@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-45 into 4 tickets under docs/features/issue-45/tickets/, committed and pushed. All go through the `ticket` graph because the `docs-demo` graph does not exist until ticket 03 lands (and pipelines.ts is outside any other scope). 01 slot feature.paragraphs (core, docs, repo+demo app fills, sync); 02 verify script + int test; 03 graph, scopes, handoffs, write/proofread skills (depends on 02); 04 CONTRIBUTING rule, demo script/README, ADR, recipe (depends on 01-03)."
+}
