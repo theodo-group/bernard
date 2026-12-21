@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-42-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 16,
+      "reviewed": 16
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 16,
+      "reviewed": 16
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 16,
+      "reviewed": 16
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "demo/scripts/tracker-env.sh",
+      "line": 53,
+      "rule": null,
+      "finding": "A stub is reused by a second script, but only the script that started it owns it: its EXIT trap (line 56) kills the stub whatever else still uses it. Run `pnpm demo:replay --tracker jira` in one terminal, then `pnpm demo:viewer` in another to follow the run, which is the viewer's main use (demo/README.md:140). The viewer finds the replay's stub serving and starts none (line 53). When the replay ends, its trap kills the stub, and the viewer's Nouveau run Feature list, and any run started from it with Lancer, now get connection refused on 127.0.0.1:7091. The reverse case breaks the same way: a `--resume` replay that reuses the viewer's stub loses its tracker mid-run when the viewer is stopped.",
+      "fix": "Make a stub shared between the two scripts outlive both of them. For example, start it detached (`nohup node ... &` with a pid file under $STATE_DIR) and stop it explicitly, through a `pnpm demo:down` step or when a fresh replay resets the state. Or have viewer.sh start its own stub whenever it cannot own the running one, and document that the replay's stub stops when the replay ends. Then add a tracker-env.int.test.ts scenario in which the stub's owner exits while the other script still uses it.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts",
+      "line": 59,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The seed pins the exact set of in-project tasks without `completed_since` (…101 to …104, …106, …107, …108), but the test only checks `toContain('1200000000000108')`. It would still pass if the stub also listed …105, the task of another project, on this path.",
+      "fix": "Assert the full list: `expect(answer.data.map(({ gid }) => gid)).toEqual(['1200000000000101', '1200000000000102', '1200000000000103', '1200000000000104', '1200000000000106', '1200000000000107', '1200000000000108'])`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo/github-lists-open-issues.int.test.ts",
+      "line": 80,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title says only 'reads every page of a list longer than one page', but the seed adds a closed issue 231 and a pull request 232, and the exact-key assertion also checks that both are left out, which is a separate behaviour named in the acceptance criterion. Its Asana and Jira counterparts name that filter in their titles ('without the completed tasks', 'without the done issues').",
+      "fix": "Rename it to 'reads every page of a list longer than one page, without the closed issue and the pull request'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/demo/tracker-env.int.test.ts",
+      "line": 142,
+      "rule": null,
+      "finding": "The test cannot fail on the branch it claims to cover. Delete the early return `tracker_stub_serves \"$1\" && return 0` (demo/scripts/tracker-env.sh:53): viewer.sh then starts a second github-stub.mjs, which dies with EADDRINUSE on 7092, the probe loop succeeds against the replay's stub, the fake bernard prints `stub: 200`, and the replay's stub still answers 200, so the test stays green. The `replayed` token file it writes is never asserted either, so a viewer that hands bernard view a token the running stub refuses would also pass.",
+      "fix": "Assert what only the early return guarantees: `expect(viewed.stderr).not.toContain('EADDRINUSE')`, and that bernard view gets the running stub's token: `expect(variablesIn(viewed.stdout).GH_TOKEN).toBe('replayed')`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/demo/tracker-env.int.test.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The integration test is named after a file, `demo/scripts/tracker-env.sh`, not after a behaviour. Half of it also drives `viewer.sh` (the 'pnpm demo:viewer' describe), which the file name hides.",
+      "fix": "Rename it after the behaviour, e.g. `viewer-serves-the-tracker-stub.int.test.ts`, and update the reference in demo/README.md.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/demo/tracker-env.int.test.ts",
+      "line": 21,
+      "rule": "docs/glossary/factory-structure.md § Overlay",
+      "finding": "`factory()` returns the app's `.factory/` folder, which is the project's overlay. Here 'factory' names the overlay folder with the word the glossary uses for Bernard itself.",
+      "fix": "Rename it `overlay()` (or `overlayDir()`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/demo-stubs.ts",
+      "line": 21,
+      "rule": null,
+      "finding": "`prefix` and `ready` are fixed by `name` (jira -> JIRA, /__issues; github -> GITHUB, /__issues; asana -> ASANA, /__tasks), yet every caller has to restate them, so the stubs' internals leak into the helper's interface. A call `startDemoStub({ name: 'jira', prefix: 'GITHUB', ... })` sets GITHUB_STUB_PORT, so the Jira stub binds its default 7091 while the helper polls the free port for 5 s and throws 'the jira stub did not start'. If a demo Jira stub is already serving on 7091, the test talks to the wrong stub.",
+      "fix": "Keep a table inside the helper, `const STUBS = { jira: { prefix: 'JIRA', ready: '/__issues' }, github: { prefix: 'GITHUB', ready: '/__issues' }, asana: { prefix: 'ASANA', ready: '/__tasks' } } as const`, and let callers pass only `name`, `env` and `state`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 1,
+    "minor": 1,
+    "nit": 4
+  }
+}
