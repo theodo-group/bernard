@@ -1,0 +1,63 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. check:sync loads the config (scopes, executable script, handoffs used)",
+      "tests": [
+        "pnpm check:sync"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. bernard pipeline draws verify and proofread as lanes of one review step",
+      "tests": [
+        "bernard pipeline --cwd . output shows the review step running verify, proofread at once"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. write handoff schema refuses needs ['dockr'], accepts docker with demos []",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. review has no onExhausted and resolves to BLOCK",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts § blocks the ticket once the review step has spent its failures"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. The descriptions route docs and demo tickets to docs-demo and other source to ticket",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts § offers the tickets step the docs-demo graph"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. ticket and config-evolution graphs unchanged, parallel.test.ts passes",
+      "tests": [
+        "pnpm test"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. All checks pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:consumers",
+        "pnpm check:sync",
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
