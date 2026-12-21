@@ -1,0 +1,3 @@
+{
+  "summary": "The four ticket files from attempt 1 are unchanged, committed and pushed (branch in sync with origin). The previous failure was only that the returned entries named no graph, so this attempt returns `graph: ticket` on all four. They all go through `ticket`: the `docs-demo` graph does not exist until ticket 03 lands, and `.factory/pipelines.ts` is outside the `config-evolution` scope. Order: 01 slot (no deps), 02 verify script (no deps), 03 graph and skills (depends on 02), 04 docs, ADR, recipe and demo (depends on 01, 02, 03). Each ticket's scope stays within the `ticket` graph's `implement` scope. The tracker key `#45` is the feature's, so it is set on ticket 01 only."
+}
