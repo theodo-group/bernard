@@ -1,0 +1,155 @@
+{
+  "status": "active",
+  "value": "delivering",
+  "context": {
+    "feature": "issue-42",
+    "naming": {},
+    "trackerKey": "#42",
+    "input": "# List available tickets in the viewer when tracker available\n\n### Why\n\nRight now, when entering the name of the ticket / issue, we need to check on the board beforehand\nIt'd better to have a scrolling menu showing tickets\n\nThe *Feature* field of *Nouveau run* is a bare text field: launching a run means opening the tracker, finding the issue, copying its key and pasting it in the viewer.\n\n### What\n\nIt should propose tickets, fill when typing/ searching for a ticket name\n\nOn a project with a tracker, the *Feature* field of the home page lists the tracker issues a feature can start from, searchable by key, title and status. Picking one fills the field with its tracker key.\n\n### Expected output\n\n```\nFeature                                  Pipeline\n┌────────────────────────────────────┐  ┌──────────┐\n│ viewer                           ▾ │  │ feature ▾│  [ Lancer ]\n├────────────────────────────────────┤  └──────────┘\n│ #412  The viewer lists a run whose…│\n│       Refinement team · Ready for… │\n│ #443  Group a segment call's steps…│\n│       Backlog · Ready for next team│\n└────────────────────────────────────┘\n```\n\n1. **The list.** Opening the field shows the open issues of the tracker's project, each with its key, its title and its current status. Typing filters on any of the three, ignoring case and accents.\n2. **What is listed.**\n   - Every open issue, whatever its status. The status is shown and searchable, so typing `Refinement team` narrows the list to it. No new config field.\n   - Not the issues a feature already tracks, as its own or a ticket's. Those that were already started are resumed from their feature's page.\n   - Not GitHub pull requests.\n   - At most 500 issues. When there are more, the list says it is partial, and any key can still be typed.\n3. **Picking** an issue puts its tracker key in the field and launches nothing. *Lancer* sends that key, as if it had been typed.\n4. **Free text still works**: a slug, or a key the list does not hold, launches as today. *Repartir de zéro* on a tracked issue goes through it.\n5. **The status shown** is the tracker's own:\n\n   | Tracker | Open means | Status shown | Order |\n   | --- | --- | --- | --- |\n   | GitHub | the issue is open | the board fields that `statuses` names, such as `Refinement team · Ready for next team`; none when the issue is not on the board | last updated first |\n   | Jira | its status category is not _Done_ | the status | last updated first |\n   | Asana | the task is not completed | its section in `ASANA_PROJECT` | the project's order |\n\n6. **It never blocks a launch.** While the list loads, the field can be typed in. When the tracker cannot be read (missing variable, rejected token, network), the field stays a text field, with a short note that the list is unavailable; the detail goes to `bernard view`'s terminal, never to the page.\n7. **Without a tracker**, and in `pnpm dev:viewer`, nothing changes.\n8. **Freshness**: the list is read when the home page opens, and again when the field is opened if it is more than a minute old. It is not polled.\n9. **Demo**: after `pnpm demo:replay --tracker jira`, `github` or `asana`, the home page of `pnpm demo:viewer` lists the stub's open issues, without the ones the replay tracks. Listed under _What it shows_ in `demo/README.md`.\n10. **Docs**: `packages/viewer/README.md` (*Nouveau run*) and `docs/overlay/tracker.md`, with what the token must be able to read.\n\n### Macro-strategy\n\n1. **Port** (`packages/contracts/src/tracker.ts`): one read, `open()`, giving `{ issues: { key, title, status? }[], partial }`. `status` is a description to display, as `move` already returns one, so the port still names no tool's status (ADR-0069). No new ADR.\n2. **Adapters** (`packages/cli/src/adapters/{github,jira,asana}/tracker.ts`), each paginating up to the cap:\n   - GitHub: GraphQL `repository.issues(states: OPEN)` with each issue's `projectItems`, keeping the item of the configured board. It reads the board's fields in the same call and leaves pull requests out.\n   - Jira: `POST /search/jql`, on `project = … AND statusCategory != Done ORDER BY updated DESC`.\n   - Asana: `GET /projects/<gid>/tasks?completed_since=now`, with the name and the memberships' sections.\n3. **CLI** (`packages/cli/src/viewer/`): an action that builds the tracker with `createTracker`, calls `open()`, and leaves out the keys the records hold. That set is what `keysOfOtherFeatures` (`packages/cli/src/trackers/tracker.ts`) computes: share it rather than write it twice. It does not call `checkStatuses()`: a wrong mapping is the launch's refusal, not the list's. A record that cannot be read is skipped with a warning, as today.\n4. **Viewer**:\n   - `Actions` (`packages/viewer/shared/actions.ts`) gains the read, absent without a tracker, and `GET /api/tracker-issues` serves it. The viewer still never imports the CLI (ADR-0050).\n   - `new-run-card.tsx` swaps the `TextField` for HeroUI's `ComboBox`, with custom values allowed, filtering in the page.\n5. **Tests**, with fakes:\n   - each adapter: pagination, the cap, what is left out, the status, an issue with none;\n   - the action: the tracked issues left out (a feature's own, and a ticket's), an unreadable record, no tracker;\n   - the API: the list, no tracker, a tracker error that does not leak its message;\n   - the card, in `packages/viewer/test/new-run-card.int.test.ts`: search by key, title and status, pick then launch, a free slug, a failed list.\n6. **Demo**: the stubs `demo/scripts/{github,jira,asana}-stub.mjs` answer the new reads, checked by their tests in `packages/cli/test/demo/`. `pnpm demo:viewer` needs the stub running and its variables, which only the replay sets up today.\n\n### Out of scope\n\n- Launching several issues at once.\n- Filtering on a \"ready\" status set in the config: to add if searching by status proves too little.\n- Listing the features to resume: the home page already shows them.\n- The same list in the terminal, for `bernard run` with no feature.\n\n\n<!-- moved-from: 430 -->",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Port open() and its three adapters",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "CLI action and GET /api/tracker-issues",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "Nouveau run lists the tracker's issues",
+        "dependsOn": [
+          "02"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "04",
+        "title": "Demo: stubs answer the list, demo:viewer shows it",
+        "dependsOn": [
+          "01",
+          "02",
+          "03"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "05",
+        "title": "Docs: viewer README and tracker overlay",
+        "dependsOn": [
+          "01",
+          "03"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03",
+      "05"
+    ],
+    "merged": [
+      "01",
+      "02",
+      "03",
+      "05"
+    ],
+    "landed": [
+      "01",
+      "02",
+      "03",
+      "05"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "list-tracker-issues-viewer",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "list-tracker-issues-viewer"
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Port open() and its three adapters",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "CLI action and GET /api/tracker-issues",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "Nouveau run lists the tracker's issues",
+              "dependsOn": [
+                "02"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "04",
+              "title": "Demo: stubs answer the list, demo:viewer shows it",
+              "dependsOn": [
+                "01",
+                "02",
+                "03"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "05",
+              "title": "Docs: viewer README and tracker overlay",
+              "dependsOn": [
+                "01",
+                "03"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
