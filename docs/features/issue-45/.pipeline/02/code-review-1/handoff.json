@@ -1,0 +1,128 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 2,
+      "reviewed": 2
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": ".factory/scripts/verify",
+      "line": 85,
+      "rule": "docs/glossary/pipeline.md § Secret",
+      "finding": "The probe helper `token` checks that an env var holding a harness credential (CLAUDE_CODE_OAUTH_TOKEN, COPILOT_GITHUB_TOKEN) is set: the glossary calls that value a Secret and lists `token` under _Avoid_. The need names `claude-token` and `copilot-token` are the plan's closed enum and are not in question; the code identifier is.",
+      "fix": "Rename the helper: `const secret = (name) => (env[name] ? undefined : `${name} is not set`)`, and call `secret('CLAUDE_CODE_OAUTH_TOKEN')` / `secret('COPILOT_GITHUB_TOKEN')`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": ".factory/scripts/verify",
+      "line": 64,
+      "rule": null,
+      "finding": "`exited` reads every exit code 127 as the command's first word missing from PATH, but `runShell` runs through `bash -c`, so 127 also comes back when the command exists and a binary it calls is missing. Example: a demo `demo/scripts/up.sh` that calls `docker compose up` on a machine without docker and declares no `needs` gets the result reason \"`demo/scripts/up.sh` is not on PATH\". The script exists, and the `write` step that has to fix the failure is pointed at the wrong cause.",
+      "fix": "Map 127 to 'not on PATH' only where the binary is spawned directly (the probes, whose `run` returns NOT_FOUND on ENOENT). For `runShell`, report the plain \"exited with 127\" message, or change `exited` to take a flag that says whether the command was spawned directly.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": ".factory/scripts/verify",
+      "line": 97,
+      "rule": null,
+      "finding": "`need in known` also matches keys inherited from `Object.prototype`, so `known[need]()` runs a prototype method instead of returning 'not a need verify knows'. With `needs: ['__proto__']`, `known.__proto__()` throws a TypeError outside any try/catch: verify crashes with a stack trace and writes no `result.json`. With `needs: ['constructor']`, the demo becomes not-run with the reason 'needs constructor: [object Object]'.",
+      "fix": "Use `Object.hasOwn(known, need)` in `missingNeed` (or build `known` with `Object.create(null)` / a `Map`).",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": ".factory/scripts/verify",
+      "line": 66,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The `chromium` probe has three branches (a `chromium-*` folder under `PLAYWRIGHT_BROWSERS_PATH`, Playwright resolvable but its executable absent, Playwright not resolvable) and no scenario reaches any of them; the `coder` probe is unreached too. A wrong `not-run` decision on a demo needing `chromium` or `coder` would pass the suite.",
+      "fix": "Add a scenario with `needs: ['chromium']` and `PLAYWRIGHT_BROWSERS_PATH` pointing to a temp dir holding `chromium-1234/` (demo runs, `passed`), and one with an empty `PLAYWRIGHT_BROWSERS_PATH` dir and no `packages/viewer` in the working copy (demo `not-run`, reason starting `needs chromium: Playwright's Chromium is not installed`); add a fake `coder` on PATH exiting 1 for `coder whoami`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": ".factory/scripts/verify",
+      "line": 83,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "A probe command that is on PATH but exits non-zero (`docker info` with the daemon down, the common case on a developer machine) takes the `exited with <code>` branch of `exited`, which no scenario reaches: the only probe scenario has `docker` absent from PATH (code 127).",
+      "fix": "Add a scenario with a fake `docker` script on PATH that exits 1, and assert the demo is `not-run` with reason 'needs docker: `docker info` exited with 1'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": ".factory/scripts/verify",
+      "line": 97,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The fallback for a need outside the enum (`not a need verify knows`) has no scenario; a regression that calls `known[need]()` on it and throws would crash verify, and no test would see it.",
+      "fix": "Add a scenario with a demo whose `needs` is `['dokcer']`, and assert it is `not-run` with reason `needs dokcer: not a need verify knows` and its marker file absent.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": ".factory/scripts/verify",
+      "line": 122,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "In this file `write` denotes the `write` step (`latestWrite`, the `write handoff` pseudo check), yet the closure `write` writes this step's `result.json`. The two meanings sit a dozen lines apart in the same function; a more explicit name removes the double reading.",
+      "fix": "Rename the closure `writeResult` and its two call sites (lines 128 and 159).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/scripts/verify",
+      "line": 139,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`runShell` takes `kind` and the command line, yet returns only half a result, so each caller re-spells the same `kind` and `name` around it (`{ kind: 'check', name: line, ...runShell(line, { kind: 'check', run }) }`, and again on line 152 for a demo). Its interface is as wide as its job, and the result's shape is assembled in two places.",
+      "fix": "Have `runShell` return the whole result, `{ kind, name: line, state, reason? }`, and push it as is: `results.push(runShell(line, { kind: 'check', run }))`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/verify-script.int.test.ts",
+      "line": 199,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "Two error paths of the AC4 'missing write handoff' family have no scenario: a `write-<n>` directory that holds no `handoff.json` (`.factory/scripts/verify` line 48) and a request with no `handoffDir` (line 44). The only 'missing' scenario has no `write-<n>` directory at all, so a regression that crashes on `readFileSync` of an absent file, instead of recording a `failed` `write handoff`, stays green.",
+      "fix": "Add `fails on a write directory that holds no handoff` (create `write-1/` with no file, assert exit 1 and a `write handoff` result whose reason ends `handoff.json does not exist`), and `fails on a request that names no handoff directory` (write the request without `handoffDir`, assert the `write handoff` result with reason `the request names no handoffDir`).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/verify-script.int.test.ts",
+      "line": 144,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The test checks three behaviours at once: a missing `docker`, an empty `CLAUDE_CODE_OAUTH_TOKEN`, and a set `COPILOT_GITHUB_TOKEN` letting its demo run. When it fails, its title does not tell which probe broke.",
+      "fix": "Split it into one test per probe, or at least move the `copilot-token` run case into its own test such as `runs a demo whose needs are met`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 6,
+    "nit": 3
+  }
+}
