@@ -1,0 +1,3 @@
+{
+  "summary": "Fixed attempt 1's failure: added a `Graph: ticket` line to each of the 4 existing ticket files in docs/features/issue-30/tickets/. Ticket 04 also needs demo/app/.factory and package.json, which the docs-demo graph can't write, so it goes through `ticket` too. All four end on merge, so stacking is fine. Committed and pushed."
+}
