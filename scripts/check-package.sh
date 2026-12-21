@@ -16,6 +16,8 @@ tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/dist/docs/index.html$' 
   { echo "✗ the package lacks dist/docs/, which bernard view serves under /docs/ (ADR-0037)" >&2; exit 1; }
 tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/dist/docs/screenshots/.*\.png$' >/dev/null ||
   { echo "✗ the package lacks the viewer's screenshots in dist/docs/screenshots/" >&2; exit 1; }
+tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/core/scripts/build-bundle.mjs$' >/dev/null ||
+  { echo "✗ the package lacks core/scripts/build-bundle.mjs, which bernard review-bundle runs" >&2; exit 1; }
 tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/LICENSE$' >/dev/null ||
   { echo "✗ the package lacks LICENSE, which Apache 2.0 asks to ship (ADR-0070)" >&2; exit 1; }
 tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/NOTICE$' >/dev/null ||

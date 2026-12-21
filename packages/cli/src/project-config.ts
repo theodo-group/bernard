@@ -33,7 +33,13 @@ function rowOf(step: DeliveryStep, id: string): Row {
 
 function promptLabel(prompt: Prompt | PromptRecord): string {
   const recorded = promptRecordOf(prompt)
-  return 'freeText' in recorded ? 'free text' : JSON.stringify(recorded.params)
+  if ('freeText' in recorded) {
+    return 'free text'
+  }
+  const { params } = recorded
+  return typeof params === 'object' && params !== null && Object.keys(params).length === 0
+    ? 'no params'
+    : JSON.stringify(params)
 }
 
 function upstreamOrder(pipeline: Pipeline): [string, DeliveryStep][] {

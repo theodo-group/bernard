@@ -112,7 +112,7 @@ describe('the prompt of an agent step', { timeout: 120_000 }, () => {
 
     expect(status).toBe(1)
     expect(output).toContain(
-      'feature invoices cannot resume: its sessions start from the prompts of the config, which no longer gives the steps of its pipeline "main" as they were recorded:',
+      `feature invoices cannot resume: its sessions start from the prompts of the config, which no longer gives the steps of its pipeline "main" as they were recorded. A resume checks that each recorded agent step is still an agent step, with the same params and the same subagents; a prompt's text is not recorded, so an edit to a prompt's source, or a swap for another prompt with equal params, goes unseen:`,
     )
     expect(output).toContain(
       `- the prompt of step "build" of the graph "ticket" of the pipeline "main" was recorded with {"params":{"target":"the web"}}, and the config now gives it {"params":{"target":"mobile"}}`,

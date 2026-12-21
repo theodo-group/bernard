@@ -210,6 +210,30 @@ describe('claude code driver', () => {
       })
     })
 
+    it("passes each subagent its tier's effort when the config maps one", () => {
+      const effortful = claudeCodeDriver({
+        env: { apiKey: 'key' },
+        handoffs: {},
+        models: { deep: 'opus-x' },
+        efforts: { deep: 'high' },
+      })
+      const agents = JSON.parse(
+        agentsOf(
+          effortful.command(request, {
+            launch: aLaunch({
+              subagents: [
+                { ...reviewer, model: 'deep' },
+                { ...reviewer, name: 'review-quality' },
+              ],
+            }),
+            folder,
+          }),
+        ) ?? '',
+      )
+      expect(agents['review-tests']).toMatchObject({ model: 'opus-x', effort: 'high' })
+      expect(agents['review-quality']).not.toHaveProperty('effort')
+    })
+
     it("writes large agents to a file in the attempt's folder, past what one argument holds", () => {
       const large = aLaunch({ subagents: [{ ...reviewer, prompt: 'x'.repeat(70 * 1024) }] })
       const command = driver.command(request, { launch: large, folder })

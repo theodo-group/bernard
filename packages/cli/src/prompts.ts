@@ -71,15 +71,30 @@ export function promptAt(config: FactoryConfig, at: StepAt): StepPrompt {
   return found
 }
 
-function promptProblem(config: FactoryConfig, { at, recorded }: { at: StepAt; recorded: PromptRecord }) {
+interface RecordedStep {
+  prompt: PromptRecord
+  subagents: string[]
+}
+
+function stepProblems(config: FactoryConfig, { at, recorded }: { at: StepAt; recorded: RecordedStep }): string[] {
   const found = lookUp(config, at)
   if (typeof found === 'string') {
-    return found
+    return [found]
   }
   const live = found.prompt.toJSON()
-  return isDeepStrictEqual(live, recorded)
-    ? undefined
-    : `the prompt of ${where(at)} was recorded with ${JSON.stringify(recorded)}, and the config now gives it ${JSON.stringify(live)}`
+  const subagents = found.subagents.map(({ name }) => name)
+  return [
+    ...(isDeepStrictEqual(live, recorded.prompt)
+      ? []
+      : [
+          `the prompt of ${where(at)} was recorded with ${JSON.stringify(recorded.prompt)}, and the config now gives it ${JSON.stringify(live)}`,
+        ]),
+    ...(isDeepStrictEqual(subagents, recorded.subagents)
+      ? []
+      : [
+          `the subagents of ${where(at)} were recorded as ${JSON.stringify(recorded.subagents)}, and the config now gives it ${JSON.stringify(subagents)}`,
+        ]),
+  ]
 }
 
 export function recordedPromptProblems(
@@ -98,7 +113,10 @@ export function recordedPromptProblems(
         return []
       }
       const at = { pipeline: name, graph, step: StepId.parse(id) }
-      return promptProblem(config, { at, recorded: promptRecordOf(step.prompt) }) ?? []
+      const subagents = (step.subagents ?? []).map((subagent) =>
+        typeof subagent === 'string' ? subagent : subagent.name,
+      )
+      return stepProblems(config, { at, recorded: { prompt: promptRecordOf(step.prompt), subagents } })
     }),
   )
   return [...new Set(problems)]
@@ -118,9 +136,9 @@ export function launchOf(
   { pipeline, request, ctx }: { pipeline: string; request: AgentRequest; ctx: PromptContext },
 ): Launch {
   const at = { pipeline, graph: request.graph, step: request.step }
-  const problem = promptProblem(config, { at, recorded: request.prompt })
-  if (problem !== undefined) {
-    throw new PromptError(`${problem}: the session cannot start from it`)
+  const problems = stepProblems(config, { at, recorded: { prompt: request.prompt, subagents: request.subagents } })
+  if (problems.length > 0) {
+    throw new PromptError(`${problems.join('; ')}: the session cannot start from it`)
   }
   const { prompt, subagents } = promptAt(config, at)
   return {

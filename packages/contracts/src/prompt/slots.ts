@@ -106,14 +106,12 @@ function merge(declared: SlotDeclaration, merging: Merging): Map<string, SlotNod
   return nodes
 }
 
-/** What keeps the values from fitting the declaration: a required slot left out, a key no slot has, a value of the wrong kind. */
 export function slotProblems(declaration: SlotDeclaration, values: unknown): string[] {
   const problems: string[] = []
   merge(declaration, { path: '', value: values, problems })
   return problems
 }
 
-/** Whether the value is a declaration `defineSlots` takes: a tree of text, functions returning text and `required()`. */
 export function isSlotDeclaration(value: unknown): value is SlotDeclaration {
   return isTree(value) && Object.values(value).every((entry) => isLeaf(entry) || isSlotDeclaration(entry))
 }

@@ -13,6 +13,7 @@ const SECRETS = [
 ]
 
 const build = definePrompt(z.strictObject({ depth: z.string() }), ({ depth }) => `Build it, ${depth}.`)
+const report = definePrompt(z.strictObject({}), () => 'Report.')
 
 const configOf = () =>
   factoryConfigSchema(RENDERED_FOLDERS).parse({
@@ -57,7 +58,7 @@ const configOf = () =>
                 },
                 checks: { script: 'checks.sh', onPass: 'review' },
                 review: { gate: true, onPass: 'report' },
-                report: { prompt: 'Report.', onPass: 'DONE' },
+                report: { prompt: report(), onPass: 'DONE' },
               },
             },
             slow: {
@@ -156,7 +157,7 @@ describe('configSummary', () => {
     expect(side?.graphs[0]).not.toHaveProperty('description')
   })
 
-  it("lists an agent step with its prompt's params, harness, model, effort and scope, and its attempts from its graph", () => {
+  it("lists an agent step with its prompt's params, or no params, harness, model, effort and scope, and its attempts from its graph", () => {
     expect(summary.steps.filter(({ pipeline, graph }) => pipeline === 'main' && graph === 'fast')).toEqual([
       {
         pipeline: 'main',
@@ -186,7 +187,7 @@ describe('configSummary', () => {
         graph: 'fast',
         step: 'report',
         kind: 'agent',
-        prompt: 'free text',
+        prompt: 'no params',
         stepKind: 'ai',
         harness: 'claude-code',
         maxAttempts: 4,

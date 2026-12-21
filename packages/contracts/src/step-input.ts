@@ -58,7 +58,8 @@ export interface AgentStepInput {
   prompt: Prompt | string
   /**
    * The subagents the step's session may launch, built with `defineAgent`, such as `coreReviewers` of
-   * `@theodo/bernard/prompts`. A subagent's `model` tier, as the step's, must be one the harness maps.
+   * `@theodo/bernard/prompts`. Unlike a skill's, their `model` tiers are not checked when the config loads: on
+   * GitHub Copilot, a step's subagent runs on the harness's default model, whatever its tier.
    */
   subagents?: Subagent[] | undefined
   /** The next step once the step passes, or `DONE`. Required, except for a lane of a parallel step, which takes none. */

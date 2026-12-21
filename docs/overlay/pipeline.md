@@ -110,7 +110,7 @@ bernard run my-feature --pipeline bugfix
 - A project without `.factory/pipelines.ts` runs the core's, named `default`.
 - Every project also has the core's [`optimise`](../recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs) and [`maintenance`](../recipes/maintenance.md), with nothing to declare.
 - A feature resumes on the pipeline its record names. The record and the viewer show the name.
-- The record holds each agent step's prompt by its params, never its text. A resume refuses a record whose prompts the config no longer gives the same params, or one written before steps carried their prompt: run that feature afresh.
+- The record holds each agent step's prompt by its params, never its text, and its subagents by their names. A resume checks that each recorded agent step is still an agent step in the config, with the same params and the same subagents, and refuses the record otherwise, or one written before steps carried their prompt: run that feature afresh. A prompt's text is not recorded, so a resume does not detect an edit to a prompt's source, nor one prompt swapped for another with equal params.
 
 ## The upstream graph
 
@@ -220,7 +220,7 @@ delivery: {
 
 - Every target exists, and every step is reachable from `start`.
 - The `onPass` edges reach `DONE`, which follows [one ending](#how-a-graph-ends).
-- Every agent step's prompt is a prompt or text, its params valid, and every tier it or a subagent names has a model.
+- Every agent step's prompt is a prompt or text, its params valid, and the tier it names has a model. The tiers of a step's subagents are not checked: on GitHub Copilot, they run on the harness's default model.
 
 </details>
 

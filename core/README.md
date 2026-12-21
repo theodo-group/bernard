@@ -6,7 +6,7 @@
 
 ```
 core/
-├── scripts/build-bundle.mjs   # the review bundle the code-review prompt builds, run from the installed package
+├── scripts/build-bundle.mjs   # the review bundle the code-review prompt builds with `bernard review-bundle`
 └── coder/template/            # the reference Coder template, pushed by `bernard run`
 
 packages/contracts/src/core/
@@ -62,7 +62,7 @@ A subagent's `tools` are neutral, and mapped per harness:
 | `find` | `Glob` | `find` | `search` |
 | `ls` | `Glob` | `ls` | `search` |
 
-Its `model` is a tier. On Claude Code, the tiers map to `haiku`, `sonnet` and `opus` unless the overlay sets `models.claudeCode`; on Pi and GitHub Copilot, a tier needs a model in `models.pi` or `models.copilot`.
+Its `model` is a tier. On Claude Code, the tiers map to `haiku`, `sonnet` and `opus` unless the overlay sets `models.claudeCode`; on Pi and GitHub Copilot, a skill's subagent's tier needs a model in `models.pi` or `models.copilot`, which the config load checks. A step's subagents are not checked: on GitHub Copilot, they run on the harness's default model, whatever their tier.
 
 ## Writing rules
 

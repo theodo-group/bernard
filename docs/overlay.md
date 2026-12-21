@@ -95,7 +95,7 @@ models: { claudeCode: { deep: 'opus', effort: { deep: 'high' } } },
 <summary>Effort, and tiers with no model</summary>
 
 - `effort` sets the reasoning effort of each tier, from `low` to `max`; a step's own `effort` wins. Claude Code only: `models.pi` and `models.copilot` take none.
-- `models.pi` and `models.copilot` have no default. A tier they leave out fails the load of the config for a step or a skill's subagent that names it: `"deep" has no model in models.pi`.
+- `models.pi` and `models.copilot` have no default. A tier they leave out fails the load of the config for a step or a skill's subagent that names it: `"deep" has no model in models.pi`. A step's subagents are not checked: on GitHub Copilot, a step's subagent runs on the harness's default model, whatever its tier.
 
 </details>
 

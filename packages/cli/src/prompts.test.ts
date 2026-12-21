@@ -1,4 +1,4 @@
-import { definePrompt, factoryConfigSchema, resolvePipeline, z } from '@bernard/contracts/config'
+import { defineAgent, definePrompt, factoryConfigSchema, resolvePipeline, z } from '@bernard/contracts/config'
 import { StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { PromptContext } from '@bernard/contracts/prompt/context'
@@ -85,6 +85,18 @@ describe('the prompt of an agent step', () => {
     )
   })
 
+  it('refuses to start a step whose recorded subagents the config no longer gives', () => {
+    const request = aStepRequest({
+      step: inSegment,
+      graph: 'ticket',
+      prompt: { params: { depth: 'deep' } },
+      subagents: ['proofreader'],
+    })
+    expect(() => launchOf(config, { pipeline: 'main', request, ctx })).toThrow(
+      'the subagents of step "build--write" of the graph "ticket" of the pipeline "main" were recorded as ["proofreader"], and the config now gives it []: the session cannot start from it',
+    )
+  })
+
   it('writes the core code review and each of its reviewers from the core slots, as the project fills them', () => {
     const core = configOf({ pipelines: undefined, slots: { checks: { command: 'Run `pnpm check`.' } } })
     const request = aStepRequest({
@@ -150,6 +162,29 @@ describe('a recorded pipeline checked against the config', () => {
       'the config has no step "plan" of the pipeline "main"',
       'step "tickets" of the pipeline "main" is no longer an agent step in the config',
       'the prompt of step "build--write" of the graph "ticket" of the pipeline "main" was recorded with {"params":{"depth":"deep"}}, and the config now gives it {"params":{"depth":"light"}}',
+    ])
+  })
+
+  it('names each agent step whose subagents the config changed', () => {
+    const proofreader = defineAgent({ name: 'proofreader', description: 'Proofreads.', prompt: 'Proofread.' })
+    const withProofreader = configOf({
+      segments: {
+        build: {
+          start: 'write',
+          exits: ['built'],
+          steps: {
+            write: {
+              prompt: write({ depth: 'deep' }),
+              subagents: [proofreader],
+              onPass: 'built',
+              handoff: 'implement',
+            },
+          },
+        },
+      },
+    })
+    expect(recordedPromptProblems(withProofreader, recorded())).toEqual([
+      'the subagents of step "build--write" of the graph "ticket" of the pipeline "main" were recorded as [], and the config now gives it ["proofreader"]',
     ])
   })
 })

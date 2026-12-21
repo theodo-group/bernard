@@ -42,7 +42,6 @@ type PromptFields = Parameters<typeof modelMissing>[0] & {
   pipelines?: Record<string, PipelineDefinition> | undefined
 }
 
-/** A project's own slot named as a core one, the slots that do not fit the core's and the project's own, a skill's subagent on a tier the harness does not map. */
 export const promptFieldIssues = (config: PromptFields, issue: Issue) => {
   for (const name of Object.keys(config.ownSlots).filter((key) => Object.hasOwn(coreSlots, key))) {
     issue(`"${name}" is a core slot: fill it under "slots", or give the project's own slot another name`, [

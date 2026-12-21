@@ -46,6 +46,7 @@ import { runMaintenanceScope } from './commands/maintenance.ts'
 import { FEATURE_COMMANDS, MENU } from './commands/menu.ts'
 import { runOptimiseDigest, runOptimiseStep } from './commands/optimise.ts'
 import { runPipeline } from './commands/pipeline.ts'
+import { exitOnReviewBundle } from './commands/review-bundle.ts'
 import { runAttach, runStatus } from './commands/status.ts'
 import { isSyncRefusal, runSync } from './commands/sync.ts'
 import { commandGuide, overview, printUsage, unknownCommand, usage } from './commands/usage.ts'
@@ -195,6 +196,7 @@ function isRefusal(error: unknown): error is Error {
   )
 }
 
+exitOnReviewBundle(process.argv.slice(2))
 const { positionals, values } = parseCommandLine()
 const cwd = values.cwd ?? process.cwd()
 const cli: Cli = {
@@ -273,7 +275,8 @@ try {
   } else if (command === 'ready-for-review') {
     await runReadyForReview(cli)
   } else if (command === 'coder up') {
-    await runCoderUp()
+    await ensureLocalCoder({ say: (line) => console.log(line), env: readEnv(CODER_ENV, process.env) })
+    console.log(`✓ local Coder ready at ${LOCAL_CODER_URL}`)
   } else if (command === 'interventions export') {
     await runInterventionsExport(cli)
   } else if (command === 'optimise digest') {
@@ -292,9 +295,4 @@ try {
   }
   console.error(`✗ ${error.message}`)
   process.exit(1)
-}
-
-async function runCoderUp() {
-  await ensureLocalCoder({ say: (line) => console.log(line), env: readEnv(CODER_ENV, process.env) })
-  console.log(`✓ local Coder ready at ${LOCAL_CODER_URL}`)
 }

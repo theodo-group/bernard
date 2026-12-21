@@ -83,7 +83,6 @@ const attempt = (step: string, ticket?: string) => {
 
 const TICKETS = [{ id: '01', title: 'Export the invoices', dependsOn: [] }]
 
-/** A project whose records and run folder hold the feature `invoices`, run by 0.1.4 up to its ticket's first step. */
 function leftBySkills({ onTestFinished }: Pick<TestContext, 'onTestFinished'>): CliProject {
   const project = cliProject(CONFIG, onTestFinished)
   commitRecordsOnRemote(project.cwd, {

@@ -183,7 +183,6 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
   return parsed.data
 }
 
-/** The default export of the file. What its evaluation throws, such as a prompt refusing its params, names the file. */
 async function importConfigFile(jiti: Jiti, file: string): Promise<unknown> {
   try {
     return await jiti.import(file, { default: true })

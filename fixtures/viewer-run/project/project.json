@@ -35,7 +35,7 @@
         "model": "deep",
         "effort": "high",
         "maxAttempts": 3,
-        "prompt": "{}",
+        "prompt": "no params",
         "scope": ["packages/**"]
       },
       {

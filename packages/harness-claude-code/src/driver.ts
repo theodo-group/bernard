@@ -43,7 +43,7 @@ export function claudeCodeDriver(options: {
 }): HarnessDriver {
   const model = (request: AgentRequest) => stepModel(request, { override: options.model, models: options.models })
   const effort = (request: AgentRequest) => stepEffort(request, options.efforts ?? {})
-  const agents = (launch: Launch) => agentsJson(launch, options.models)
+  const agents = (launch: Launch) => agentsJson(launch, { models: options.models, efforts: options.efforts ?? {} })
   return {
     model,
     effort,
@@ -120,7 +120,10 @@ const MAX_INLINE_AGENTS = 64 * 1024
 
 const AGENTS_FILE = 'agents.json'
 
-function agentsJson(launch: Launch, models: Partial<Record<ModelTier, string>>): string | undefined {
+function agentsJson(
+  launch: Launch,
+  { models, efforts }: { models: Partial<Record<ModelTier, string>>; efforts: Partial<Record<ModelTier, Effort>> },
+): string | undefined {
   if (launch.subagents.length === 0) {
     return undefined
   }
@@ -128,6 +131,7 @@ function agentsJson(launch: Launch, models: Partial<Record<ModelTier, string>>):
     Object.fromEntries(
       launch.subagents.map((agent) => {
         const model = agent.model === undefined ? undefined : models[agent.model]
+        const effort = agent.model === undefined ? undefined : efforts[agent.model]
         return [
           agent.name,
           {
@@ -135,6 +139,7 @@ function agentsJson(launch: Launch, models: Partial<Record<ModelTier, string>>):
             prompt: agent.prompt,
             ...(agent.tools !== undefined && { tools: claudeCodeTools(agent.tools) }),
             ...(model !== undefined && { model }),
+            ...(effort !== undefined && { effort }),
           },
         ]
       }),

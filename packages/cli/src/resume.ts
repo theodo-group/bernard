@@ -124,7 +124,7 @@ function refuseChangedPrompts(project: Project, { feature, start }: { feature: F
   }
   throw new RecordError(
     [
-      `feature ${feature} cannot resume: its sessions start from the prompts of the config, which no longer gives the steps of its pipeline "${start.name}" as they were recorded:`,
+      `feature ${feature} cannot resume: its sessions start from the prompts of the config, which no longer gives the steps of its pipeline "${start.name}" as they were recorded. A resume checks that each recorded agent step is still an agent step, with the same params and the same subagents; a prompt's text is not recorded, so an edit to a prompt's source, or a swap for another prompt with equal params, goes unseen:`,
       ...problems.map((problem) => `- ${problem}`),
       `Put those steps back in the config as they were, or start the feature again from scratch with \`bernard run ${feature} --fresh\``,
     ].join('\n'),
