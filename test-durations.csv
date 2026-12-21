@@ -1,3 +1,4 @@
 date,sha,suite,wall_ms,sum_ms,tests,slowest_ms,slowest_test
 2026-12-21T13:27:11.165Z,9a124fd64bcaa6824acabe05cea4e2675036ccc5,unit,9618,18443,2615,715,"/home/runner/work/bernard/bernard/packages/cli/src/config.test.ts › loadConfig with a local config resolves the same models and harness with a local runner as without a local file"
 2026-12-21T13:29:08.449Z,9a124fd64bcaa6824acabe05cea4e2675036ccc5,int-1,141763,494442,817,10668,"/home/runner/work/bernard/bernard/packages/cli/test/fresh-ticket.int.test.ts › bernard run -t <ticket> --fresh is replayed by a new process, and by status, without running a step again"
+2026-12-21T13:30:52.811Z,9a124fd64bcaa6824acabe05cea4e2675036ccc5,int-2,237257,986539,665,112847,"/home/runner/work/bernard/bernard/packages/cli/test/maintenance.int.test.ts › the maintenance pipeline runs each ticket through its graph, and leaves its pull request open on the base branch, and opens none for the feature"
