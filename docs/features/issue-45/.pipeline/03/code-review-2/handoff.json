@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 5,
+      "reviewed": 5
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/pipelines.ts",
+      "line": 3,
+      "rule": null,
+      "finding": "The `Need` enum repeats the keys of `probes()` in `.factory/scripts/verify`, so the list now lives in two places. If a need is added to `probes` but not to the enum, the write handoff refuses every demo that declares it. If it is added to the enum but not to `probes`, the demo passes the schema and is then not run, with 'not a need verify knows'.",
+      "fix": "Keep one list: have the verify script check its probe keys against the same list, or note next to `Need` that it must match `probes()` in `.factory/scripts/verify`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/pipelines.ts",
+      "line": 107,
+      "rule": "docs/adr/0065-how-the-tickets-step-learns-the-graphs.md § Decision",
+      "finding": "The docs-demo description copies the `write` scope globs into its prose, which repeats lines 46-56. Per ADR-0065 the tickets request already carries each step's write scope. `config-evolution` (line 96) only says 'the files its `config` step may write', so editing one list leaves the other out of date.",
+      "fix": "Follow the config-evolution wording: 'A change only to documentation or the demo, the files its `write` step may write, with no other source and no test. ...'. Leave the globs to the scope.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": ".factory/pipelines.ts",
+      "line": 138,
+      "rule": null,
+      "finding": "The handoff directory whose findings a verdict answers is `findingsFrom` in the `config` handoff (line 165) and a bare `from` in the `write` handoff's verdicts (lines 138, 140). One concept now has two names in the same file, and the shorter one does not say what it comes from.",
+      "fix": "Name the field `findingsFrom` in the write verdicts too, and update the write skill (step 5) and the test fixtures to match.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "standards",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 58,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The titles 'refuses a contested answer with no proof' (line 58) and 'accepts a contested answer with its proof' (line 69) call a verdict an answer. In the glossary an Answer is what a step's session ends with (its outcome and handoff), and a contested verdict is a Contest. The same file runs `answerSchema` on the whole answer, so a reader takes 'answer' to mean the whole answer.",
+      "fix": "Retitle to 'refuses a contest with no proof' and 'accepts a contest with its proof' (or 'a contested verdict').",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 124,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises only the order in which the graphs are offered, but the test also asserts the docs-demo description's routing clause (line 128) and its `merge` ending (line 129). If the description assertion breaks, the title points at graph order, and a reader of the titles cannot tell the description is pinned at all.",
+      "fix": "Split it: keep `offers the tickets step the docs-demo graph after the other graphs` with the order assertion only, and move lines 128-129 to `describes the docs-demo graph as a change with no other source and no test, ending in merge`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 135,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises the write step's scope, but the `toEqual` pins the whole ordered step list of the graph: `review` and the three `merge--*` steps included. A change to the merge segment fails a test titled after the write scope.",
+      "fix": "Assert only the write step: `expect(docsDemo?.steps.find(({ id }) => id === 'write')?.scope).toEqual([...])`, or retitle it `lists the docs-demo steps in order, with the write step limited to docs and demo scripts`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 10,
+      "rule": null,
+      "finding": "`type Config = Awaited<ReturnType<typeof loadTeamConfig>>` works out a type that already exists under a name: `loadTeamConfig` returns `Promise<FactoryConfig>`, and `FactoryConfig` is exported from `@bernard/contracts/config`, which the file already imports.",
+      "fix": "Import `type FactoryConfig` from '@bernard/contracts/config' and type `config` with it. Drop the alias.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 3,
+    "nit": 4
+  }
+}
