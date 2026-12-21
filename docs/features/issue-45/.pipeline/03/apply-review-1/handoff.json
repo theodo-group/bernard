@@ -1,0 +1,64 @@
+{
+  "findingsFrom": "docs/features/issue-45/.pipeline/03/code-review-1/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test packages/cli/test/docs-demo-graph.test.ts && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
