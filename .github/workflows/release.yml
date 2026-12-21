@@ -67,13 +67,13 @@ jobs:
             npm publish "theodo-bernard-${TAG#v}.tgz" --tag "$DIST_TAG"
           fi
       # A project installs the new version from npm, as getting-started.md says.
-      # Warning: the registry serves a version some time after it is published: the install is tried again for 3 minutes.
+      # Warning: the registry serves a version up to 12 minutes after it is published
       - run: |
           cd "$(mktemp -d)" && mkdir .factory
-          for attempt in $(seq 12); do
+          for delay in 15 15 15 15 30 30 30 30 60 60 60 60 60 60 60 60 60 60 60 60 last; do
             pnpm --dir .factory --ignore-workspace add -E "@theodo/bernard@${TAG#v}" && break
-            [ "$attempt" -lt 12 ] || exit 1
-            sleep 15
+            [ "$delay" != last ] || exit 1
+            sleep "$delay"
           done
           .factory/node_modules/.bin/bernard --version
       # The release creates the tag on the merge commit. A version with a suffix, such as 0.1.0-beta.0, is a pre-release.
