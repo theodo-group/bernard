@@ -1,0 +1,49 @@
+package.json
+  s_7ef7fb98a05dbb::t_69fef2c8999c46 34-37
+packages/cli/src/config.test.ts
+  s_7ef7fb98a05dbb::t_d485ea434d6aa6 4,371-421
+packages/cli/src/config.ts
+  s_7ef7fb98a05dbb::t_217a6b7bd826eb 7,9,18,146,148-149,161,173,186-201
+packages/cli/src/package.ts
+  s_7ef7fb98a05dbb::t_31bd8020762c8f 43-45
+packages/contracts/src/config-input.ts
+  s_7ef7fb98a05dbb::t_d467eae68ccd5d 1,3-5,15,46-75,276-278
+packages/contracts/src/config.test.ts
+  s_7ef7fb98a05dbb::t_35221e2cc99ae0 2-12,16,529-531,537-543,773-848
+packages/contracts/src/config.ts
+  s_7ef7fb98a05dbb::t_8eefaf8ca02123 23-27,31,40,42,46-47,53,151,170-172,185
+packages/contracts/src/core/core.ts
+  s_7ef7fb98a05dbb::t_5f9ea9c951e01b 1-49
+packages/contracts/src/frontmatter.ts
+  s_7ef7fb98a05dbb::t_50fc2c2f56e33d 2
+packages/contracts/src/prompt/context.ts
+  s_7ef7fb98a05dbb::t_f8299162fa1310 1,10-13
+packages/contracts/src/prompt/fields.ts
+  s_7ef7fb98a05dbb::t_3750692793a3c8 1-69
+packages/contracts/src/prompt/prompt.ts
+  s_7ef7fb98a05dbb::t_c70d31aba41816 28-31,44-52
+packages/contracts/src/prompt/slots.ts
+  s_7ef7fb98a05dbb::t_2fee5312aea0f0 13,34-37,42,109-120
+packages/contracts/src/prompt/subagent.ts
+  s_7ef7fb98a05dbb::t_739e8d3cb08772 5,15-18
+packages/contracts/src/tracker.ts
+  s_7ef7fb98a05dbb::t_f3b90d1a62033a 1-2,30-74
+tsdown.config.ts
+  s_7ef7fb98a05dbb::t_cde582b49eeb79 3-4,7-11,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fb7c4cf75d73d97233b7048680d339c746a43022",
+  "prompts": {},
+  "sessions": {
+    "s_7ef7fb98a05dbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b4aa8d0-b983-4658-837d-e58c2ddd8b24",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
