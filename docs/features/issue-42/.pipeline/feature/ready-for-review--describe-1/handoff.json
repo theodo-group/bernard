@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with all work already committed beyond origin/main; no conflict failure, so no merge or checks. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(#42): list the tracker's open issues in the viewer's Nouveau run",
+    "featureSection": "The *Feature* field of *Nouveau run* becomes a searchable ComboBox listing the open issues of the project's tracker (GitHub, Jira or Asana) with key, title and status, minus those a feature already tracks. Picking one fills the field with its key, free text still works, and an unreadable tracker leaves a plain text field. Tickets delivered:\n`01-tracker-open-port-and-adapters` Port `open()` and its three adapters.\n`02-viewer-tracker-issues-action-and-api` CLI action and `GET /api/tracker-issues`.\n`03-new-run-card-combobox` *Nouveau run* lists the tracker's issues.\n`04-demo-stubs-and-viewer` Demo: stubs answer the list, `demo:viewer` shows it.\n`05-docs` Docs: viewer README and tracker overlay.\n\n**Tested:** adapter tests (pagination, cap, exclusions, status), CLI action and API tests (tracked issues left out, unreadable record, no tracker, no error leak), viewer integration tests of the card (search by key, title and status, pick then launch, free slug, failed list), and the demo stub tests.",
+    "featureCloses": "Closes #42"
+  }
+}
