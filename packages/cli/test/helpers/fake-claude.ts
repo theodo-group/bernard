@@ -9,14 +9,20 @@ import { dirname, join } from 'node:path'
 // into its working copy first, which it commits when its `commits/<step>` file exists.
 // A session whose `silent/<step>-<ticket>` file exists takes it, then writes nothing and never ends. Each session
 // writes its process id to `pids/<step>-<ticket>`. A session answers the handoff `handoffs/<step>.json` when it exists,
-// and copies the `handoff.json` of its request's `ticketsHandoffDir` to `read/<step>-<ticket>.json`.
+// and copies the `handoff.json` of its request's `ticketsHandoffDir` to `read/<step>-<ticket>.json`. It keeps the
+// prompt it was given after `--` in `prompts/<step>-<ticket>`, and its `--agents`, inline or the file they name, in
+// `agents/<step>-<ticket>.json`.
 const script = (dir: string) => `#!/bin/sh
 FAKE_DIR='${dir}'
 is_step=
 system=
+agents=
+prompt=
 prev=
 for arg in "$@"; do
   if [ "$prev" = --append-system-prompt ]; then system=$arg; fi
+  if [ "$prev" = --agents ]; then agents=$arg; fi
+  if [ "$prev" = -- ]; then prompt=$arg; fi
   if [ "$arg" = --json-schema ]; then is_step=1; fi
   prev=$arg
 done
@@ -27,6 +33,9 @@ step="\${step_id##*--}"
 ticket=$(field ticket)
 echo "$step \${ticket:--}" >> "$FAKE_DIR/sessions"
 mkdir -p "$FAKE_DIR/pids" && echo $$ >> "$FAKE_DIR/pids/$step-\${ticket:--}"
+mkdir -p "$FAKE_DIR/prompts" && printf '%s' "$prompt" > "$FAKE_DIR/prompts/$step-\${ticket:--}"
+if [ -f "$agents" ]; then agents=$(cat "$agents"); fi
+if [ -n "$agents" ]; then mkdir -p "$FAKE_DIR/agents" && printf '%s' "$agents" > "$FAKE_DIR/agents/$step-\${ticket:--}.json"; fi
 tickets_dir=$(field ticketsHandoffDir)
 if [ -n "$tickets_dir" ]; then mkdir -p "$FAKE_DIR/read" && cp "$tickets_dir/handoff.json" "$FAKE_DIR/read/$step-$ticket.json"; fi
 if [ -d "$FAKE_DIR/writes/$step" ]; then cp -R "$FAKE_DIR/writes/$step/." .; fi
@@ -74,6 +83,8 @@ export interface FakeClaude {
   sessions: () => string[]
   started: (step: string, ticket?: string) => number
   pids: (step: string, ticket?: string) => number[]
+  prompt: (step: string, ticket?: string) => string | undefined
+  agents: (step: string, ticket?: string) => Record<string, unknown> | undefined
 }
 
 export function fakeClaude(dir: string): FakeClaude {
@@ -129,6 +140,14 @@ export function fakeClaude(dir: string): FakeClaude {
     pids: (step, ticket = '-') => {
       const file = control('pids', `${step}-${ticket}`)
       return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map(Number) : []
+    },
+    prompt: (step, ticket = '-') => {
+      const file = control('prompts', `${step}-${ticket}`)
+      return existsSync(file) ? readFileSync(file, 'utf8') : undefined
+    },
+    agents: (step, ticket = '-') => {
+      const file = control('agents', `${step}-${ticket}.json`)
+      return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
     },
   }
 }

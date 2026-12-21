@@ -50,7 +50,7 @@ export function projectWithHandWrittenHook() {
   return cwd
 }
 
-const MANUAL_PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } }`
+const MANUAL_PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } } }`
 
 const OTHER_PIPELINE = MANUAL_PIPELINE.replaceAll('plan', 'triage')
 
@@ -91,7 +91,7 @@ function trackerGitProject({
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),
-    `export default { harness: 'copilot', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'local' }, tracker: ${tracker}${records === undefined ? '' : `, records: ${records}`} }${defaultPipeline === null ? '' : `, defaultPipeline: '${defaultPipeline}'`} }\n`,
+    `export default { harness: 'copilot', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'local' }, tracker: ${tracker}${records === undefined ? '' : `, records: ${records}`} }${defaultPipeline === null ? '' : `, defaultPipeline: '${defaultPipeline}'`}, skills: { plan: { description: 'Plans.', prompt: 'Plan.' }, triage: { description: 'Triages.', prompt: 'Triage.' } } }\n`,
   )
   writeFileSync(
     join(cwd, '.factory/pipelines.ts'),

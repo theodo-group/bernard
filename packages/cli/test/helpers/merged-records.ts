@@ -33,10 +33,10 @@ export const reviewed = PipelineSchema.parse({
     graphs: {
       ticket: {
         steps: {
-          implement: { onPass: 'validate', maxFailures: 1, onExhausted: 'validate' },
-          validate: { onPass: 'review' },
+          implement: { prompt: 'implement', onPass: 'validate', maxFailures: 1, onExhausted: 'validate' },
+          validate: { prompt: 'validate', onPass: 'review' },
           review: { gate: true, onPass: 'report', onChanges: 'implement' },
-          report: { onPass: 'DONE' },
+          report: { prompt: 'report', onPass: 'DONE' },
         },
       },
     },
@@ -45,14 +45,27 @@ export const reviewed = PipelineSchema.parse({
 
 export const plain = PipelineSchema.parse({
   upstream: aLinearUpstream('plan'),
-  downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
-  delivery: { graphs: { ticket: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+  delivery: {
+    graphs: {
+      ticket: {
+        steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
+      },
+    },
+  },
 })
 
 export const parking = PipelineSchema.parse({
   upstream: aLinearUpstream('plan'),
   delivery: {
-    graphs: { ticket: { steps: { implement: { onPass: 'report', maxFailures: 2 }, report: { onPass: 'DONE' } } } },
+    graphs: {
+      ticket: {
+        steps: {
+          implement: { prompt: 'implement', onPass: 'report', maxFailures: 2 },
+          report: { prompt: 'report', onPass: 'DONE' },
+        },
+      },
+    },
   },
 })
 
@@ -61,7 +74,10 @@ export const scopedCheck = PipelineSchema.parse({
   delivery: {
     graphs: {
       ticket: {
-        steps: { implement: { onPass: 'report', maxFailures: 1, onExhausted: 'report' }, report: { onPass: 'DONE' } },
+        steps: {
+          implement: { prompt: 'implement', onPass: 'report', maxFailures: 1, onExhausted: 'report' },
+          report: { prompt: 'report', onPass: 'DONE' },
+        },
       },
     },
   },

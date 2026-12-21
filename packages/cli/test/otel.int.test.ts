@@ -14,14 +14,14 @@ const config = (graph: string) => ({
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: ${graph} } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: ${graph} } },
   },
 } }
 `,
 })
 
-const STRAIGHT = `{ start: 'build', steps: { build: { onPass: 'report' }, report: { onPass: 'DONE' } } }`
+const STRAIGHT = `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`
 
 const invoices = ({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) =>
   cliProject(config(STRAIGHT), onTestFinished)
@@ -67,7 +67,6 @@ describe.concurrent('bernard run with an OTLP endpoint', () => {
         'step tickets',
         'step build',
         'step report',
-        'step wrap-up',
         'attempt 1',
       ]),
     )

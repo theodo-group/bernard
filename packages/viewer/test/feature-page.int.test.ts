@@ -312,7 +312,7 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page"
       const name = step.split('--')[1] ?? step
       return name === 'publish'
         ? { ...base, command: 'bernard ready-for-review', timeout: 600_000 }
-        : { ...base, skill: name, handoff: name }
+        : { ...base, prompt: { params: {} }, subagents: [], handoff: name }
     }
     const attempt = (step: string, { n, minute, outcome }: { n: number; minute: number; outcome: object }) => [
       {
@@ -432,7 +432,7 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page"
     const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
     const start = JSON.parse(first)
     start.pipeline.upstream.steps['spec-review'].onChanges = 'rework'
-    start.pipeline.upstream.steps.rework = { onPass: 'spec-review', onExhausted: 'BLOCK' }
+    start.pipeline.upstream.steps.rework = { prompt: { freeText: true }, onPass: 'spec-review', onExhausted: 'BLOCK' }
     const inRework = {
       at: '2026-11-04T09:48:48.500Z',
       type: 'state',

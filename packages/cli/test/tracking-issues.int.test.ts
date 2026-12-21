@@ -23,8 +23,8 @@ const overlay = (trackerConfig: string) => ({
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'tickets', steps: { tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'pull-request' }, 'pull-request': { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    upstream: { start: 'tickets', steps: { tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'pull-request' }, 'pull-request': { prompt: 'pull-request', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,
@@ -257,7 +257,7 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
       tracker: trackerDouble().tracker,
     })
     const held = first.featureLines
-      .filter((line) => line.kind === 'start' || (line.kind === 'result' && line.step !== 'wrap-up'))
+      .filter((line) => line.kind === 'start' || (line.kind === 'result' && line.step !== 'report'))
       .map((line) => JSON.stringify(line.kind === 'start' ? { ...line, trackerKey: 'EXP-1' } : line))
       .join('\n')
     const { runner, recordsPort, requests } = memoryRunner({ held: `${held}\n` })
