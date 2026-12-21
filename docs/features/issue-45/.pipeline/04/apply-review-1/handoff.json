@@ -1,0 +1,14 @@
+{
+  "findingsFrom": "docs/features/issue-45/.pipeline/04/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint; pnpm check:docs; docs-demo.sh run from /tmp and with relative args from demo/",
+    "green": true
+  }
+}
