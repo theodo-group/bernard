@@ -1,0 +1,51 @@
+{
+  "criteria": [
+    {
+      "criterion": "A red check: the demos still run, the exit is 1, result.json has the check failed and every demo's result.",
+      "tests": [
+        "packages/cli/test/verify-script.int.test.ts > the verify script > runs every demo after a red check, and fails with the check failed and each demo’s result"
+      ]
+    },
+    {
+      "criterion": "A failing demo followed by a passing one: the second runs and is passed, the exit is 1, and the checks' results are in the handoff.",
+      "tests": [
+        "packages/cli/test/verify-script.int.test.ts > the verify script > runs the demo after a failing one, and fails with the checks’ results too"
+      ]
+    },
+    {
+      "criterion": "A demo with needs ['docker'] and no docker on PATH: state not-run with its reason, its command never executed, exit 0, the handoff names it.",
+      "tests": [
+        "packages/cli/test/verify-script.int.test.ts > the verify script > leaves a demo whose need is missing not run, with its reason, and passes"
+      ]
+    },
+    {
+      "criterion": "A missing or invalid write handoff yields a failed `write handoff` result, exit 1, no crash.",
+      "tests": [
+        "packages/cli/test/verify-script.int.test.ts > the verify script > fails on a missing write handoff, and still runs the checks",
+        "packages/cli/test/verify-script.int.test.ts > the verify script > fails on a write handoff that is not JSON",
+        "packages/cli/test/verify-script.int.test.ts > the verify script > fails on a write handoff whose demos have no command",
+        "packages/cli/test/verify-script.int.test.ts > the verify script > runs the demos of the latest write handoff"
+      ]
+    },
+    {
+      "criterion": "A checks.command.md with no pnpm command fails loudly; the <file-path> placeholder form is ignored.",
+      "tests": [
+        "packages/cli/test/verify-script.int.test.ts > the verify script > blocks loudly on a checks slot that names no pnpm command",
+        "packages/cli/test/verify-script.int.test.ts > the verify script > runs the checks of the slot, never its placeholder form"
+      ]
+    },
+    {
+      "criterion": "pnpm test:int on the new file, pnpm lint (shell and executable-bit checks), typecheck, test and check:consumers pass; .factory/scripts/int-tests.sh behaviour unchanged.",
+      "tests": [
+        "pnpm test:int packages/cli/test/verify-script.int.test.ts (9 passed)",
+        "pnpm lint, pnpm typecheck, pnpm test, pnpm check:consumers, pnpm check:sync, pnpm check:docs all green; int-tests.sh and scripts/lint-shell.sh untouched"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/verify-script.int.test.ts",
+    "green": true
+  }
+}
