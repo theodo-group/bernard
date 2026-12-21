@@ -1,0 +1,54 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/verify-script.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Red check: demos still run, exit 1, check failed, every demo's result",
+      "tests": [
+        "verify-script.int.test.ts: runs every demo after a red check, and fails with the check failed and each demo’s result"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Failing demo then passing demo: second runs, exit 1, checks' results in handoff",
+      "tests": [
+        "verify-script.int.test.ts: runs the demo after a failing one, and fails with the checks’ results too"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. needs docker with no docker on PATH: not-run with reason, never executed, exit 0, named in handoff",
+      "tests": [
+        "verify-script.int.test.ts: leaves a demo whose need is missing not run, with its reason, and passes"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Missing or invalid write handoff yields failed write handoff result, exit 1, no crash",
+      "tests": [
+        "verify-script.int.test.ts: fails on a missing write handoff, and still runs the checks",
+        "verify-script.int.test.ts: fails on a write handoff that is not JSON",
+        "verify-script.int.test.ts: fails on a write handoff whose demos have no command"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. checks.command.md with no pnpm command fails loudly; <file-path> placeholder ignored",
+      "tests": [
+        "verify-script.int.test.ts: blocks loudly on a checks slot that names no pnpm command",
+        "verify-script.int.test.ts: runs the checks of the slot, never its placeholder form"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. test:int, lint, typecheck, test, check:consumers pass; int-tests.sh unchanged",
+      "tests": [
+        "pnpm test:int packages/cli/test/verify-script.int.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
