@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as two commits: e3ceaef (demo tracker stubs list open issues, with helpers and tests) and 7f6a83e (shared tracker-env.sh for viewer, replay and down, plus the README and its test). The tree is clean. There was no conflict, so I ran no checks. The exhausted code-review findings stay unfixed: tracker-env.int.test.ts:195 (tests use the fixed demo port 7092), tracker-env.int.test.ts:213 (the PID-reuse test cannot fail), and demo/scripts/tracker-env.sh:59 (no test for a stub failing to start)."
+}
