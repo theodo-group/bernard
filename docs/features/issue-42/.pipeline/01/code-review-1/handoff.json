@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-42-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 14,
+      "reviewed": 14
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/github/tracker.test.ts",
+      "line": 183,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The GitHub `open()` suite has no failure scenario. The Jira (line 280) and Asana (line 571) suites each test a refused listing, but nothing here shows what `open()` does when the GraphQL issues query fails or GitHub answers `errors`, or when the board read it now depends on fails (tracker.ts:175). That shared board read decides whether the whole listing rejects or comes back without statuses, and no scenario pins it.",
+      "fix": "Add `rejects a listing GitHub refuses`: stub `fetch` to answer `{ errors: [{ message: 'no repository' }] }` (or a 500) and assert `open()` rejects with the adapter's message. If the board-read failure is meant to reject the listing too, add a case where the `organization(login` query fails with statuses set.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/github/tracker.test.ts",
+      "line": 209,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The fake drops pull requests whatever the query asks (`!issue.pullRequest &&` with no condition), so the 'leaving out ... the pull requests' half of the test at line 257 cannot fail. What actually keeps pull requests out is the query pinned at line 251, which uses the `issues(` connection. The test is accurate, but the protection sits somewhere other than where its title says.",
+      "fix": "Either make the fake return pull requests unless the query uses the `issues(` connection, or drop 'and the pull requests' from the title at line 257 and let line 251 carry that rule.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/adapters/github/tracker.ts",
+      "line": 119,
+      "rule": "docs/adr/0038-where-adapters-live.md § Decision",
+      "finding": "`statusFields` and `statusOf` read the single-select values of an issue's item on the project board (projectItems -> fieldValues -> field name). That is the board concept `board.ts` already owns: its ITEMS_QUERY reads the same item field values for `setFields`. Putting it in `tracker.ts` splits knowledge of the board item's shape across two files.",
+      "fix": "Move `statusOf` (taking the board id and the field names) and the field-value parsing into `board.ts`, for example as `export function itemStatus(issue: unknown, { board, fields }: { board: string; fields: string[] }): string | undefined`. `tracker.ts` would then only map the open-issue nodes.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/jira/tracker.ts",
+      "line": 95,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The JQL escaping of `\"` and `\\` in the project key is a branch no scenario reaches: every test uses `JIRA_PROJECT: 'DATA'`. Removing the `.replace(...)` keeps the whole suite green.",
+      "fix": "Add one case that builds the tracker with a project holding a quote, e.g. `JIRA_PROJECT: 'DA\"TA'`, and assert the sent `jql` starts with `project = \"DA\\\"TA\"`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 2
+  }
+}
