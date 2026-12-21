@@ -128,17 +128,18 @@ describe('a parked ticket retried from a step', () => {
     it('drops the exhausted mark of a failure the pipeline routed on, the human having chosen to rerun', async () => {
       const ticket = startTicket({
         steps: {
-          implement: { onPass: 'validate' },
-          validate: { onPass: 'code-review', onFail: 'implement' },
+          implement: { prompt: 'implement', onPass: 'validate' },
+          validate: { prompt: 'validate', onPass: 'code-review', onFail: 'implement' },
           'code-review': {
+            prompt: 'code-review',
             onPass: 'pull-request',
             onFail: 'apply-review',
             onExhausted: 'pull-request',
             maxFailures: 0,
           },
-          'apply-review': { onPass: 'code-review' },
-          'pull-request': { onPass: 'report' },
-          report: { onPass: 'DONE' },
+          'apply-review': { prompt: 'apply-review', onPass: 'code-review' },
+          'pull-request': { prompt: 'pull-request', onPass: 'report' },
+          report: { prompt: 'report', onPass: 'DONE' },
         },
       })
       await ticket.run('implement', { how: 'pass' })
@@ -258,10 +259,16 @@ describe('a parked ticket retried from a step', () => {
     it('does not hand the failure of a step that ran out of failures to the step its onExhausted routes to', async () => {
       const ticket = startTicket({
         steps: {
-          implement: { onPass: 'validate' },
-          validate: { onPass: 'report', onFail: 'implement', onExhausted: 'pull-request', maxFailures: 0 },
-          'pull-request': { onPass: 'report' },
-          report: { onPass: 'DONE' },
+          implement: { prompt: 'implement', onPass: 'validate' },
+          validate: {
+            prompt: 'validate',
+            onPass: 'report',
+            onFail: 'implement',
+            onExhausted: 'pull-request',
+            maxFailures: 0,
+          },
+          'pull-request': { prompt: 'pull-request', onPass: 'report' },
+          report: { prompt: 'report', onPass: 'DONE' },
         },
       })
       await ticket.run('implement', { how: 'pass' })
@@ -278,10 +285,10 @@ describe('a parked ticket retried from a step', () => {
 
   describe('with a failure class routed to another step', () => {
     const steps = {
-      implement: { onPass: 'validate' },
-      validate: { onPass: 'report', onFail: { 'row-count': 'fix-data' } },
-      'fix-data': { onPass: 'validate' },
-      report: { onPass: 'DONE' },
+      implement: { prompt: 'implement', onPass: 'validate' },
+      validate: { prompt: 'validate', onPass: 'report', onFail: { 'row-count': 'fix-data' } },
+      'fix-data': { prompt: 'fix-data', onPass: 'validate' },
+      report: { prompt: 'report', onPass: 'DONE' },
     }
 
     async function blockedAfterRowCount() {
@@ -319,10 +326,10 @@ describe('a parked ticket retried from a step', () => {
     it('hands the step the error of the attempt it was routed from, not of the later failure', async () => {
       const ticket = startTicket({
         steps: {
-          implement: { onPass: 'validate' },
-          validate: { onPass: 'report', onFail: { 'row-count': 'fix-data' } },
-          'fix-data': { onPass: 'validate' },
-          report: { onPass: 'DONE' },
+          implement: { prompt: 'implement', onPass: 'validate' },
+          validate: { prompt: 'validate', onPass: 'report', onFail: { 'row-count': 'fix-data' } },
+          'fix-data': { prompt: 'fix-data', onPass: 'validate' },
+          report: { prompt: 'report', onPass: 'DONE' },
         },
       })
       await ticket.run('implement', { how: 'pass' })
@@ -358,11 +365,11 @@ describe('a parked ticket retried from a step', () => {
 
   describe('with a parallel step', () => {
     const steps = {
-      implement: { onPass: 'checks' },
+      implement: { prompt: 'implement', onPass: 'checks' },
       checks: { parallel: ['validate', 'review'], onPass: 'report' },
-      report: { onPass: 'DONE' },
-      validate: {},
-      review: {},
+      report: { prompt: 'report', onPass: 'DONE' },
+      validate: { prompt: 'validate' },
+      review: { prompt: 'review' },
     }
 
     it('enters a parallel step as a new entry, running every lane again, and takes no step of a lane', async () => {

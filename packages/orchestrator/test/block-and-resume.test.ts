@@ -216,7 +216,7 @@ describe('blocking a ticket', () => {
 describe('blocking a feature', () => {
   const interactive = {
     start: 'plan',
-    steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+    steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } },
   }
   const states: {
     name: string
@@ -300,7 +300,10 @@ describe('blocking a feature', () => {
   it('counts the failed result of an upstream step once, so that the retry of its block is the next attempt', async () => {
     const upstream = {
       start: 'plan',
-      steps: { plan: { maxFailures: 0, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+      steps: {
+        plan: { prompt: 'plan', maxFailures: 0, onPass: 'tickets' },
+        tickets: { prompt: 'tickets', onPass: 'DELIVER' },
+      },
     }
     const { runner, calls } = fakeRunner({ plan: [{ result: 'failed', error: 'broke' }] })
     const run = await startRecorded(aPipeline({ upstream }), { runner, records: fakeRecords() })
@@ -316,7 +319,7 @@ describe('blocking a feature', () => {
       steps: {
         plan: { interactive: true, onPass: 'plan-review' },
         'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' },
-        tickets: { onPass: 'DELIVER' },
+        tickets: { prompt: 'tickets', onPass: 'DELIVER' },
       },
     }
     const records = fakeRecords()
@@ -343,9 +346,9 @@ describe('blocking a feature', () => {
     expect((await at(run.actor, 'BLOCK')).context.blocked?.step).toBe('tickets')
   })
 
-  it('parks a declared tickets step, and a retry runs it again with its skill', async () => {
+  it('parks a declared tickets step, and a retry runs it again with its prompt', async () => {
     const pipeline = aPipeline({
-      upstream: { start: 'tickets', steps: { tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' } } },
+      upstream: { start: 'tickets', steps: { tickets: { prompt: 'bugfix-tickets', onPass: 'DELIVER' } } },
     })
     const { runner, calls } = fakeRunner({ tickets: ['hang'] })
     const run = await startRecorded(pipeline, { runner, records: fakeRecords() })
@@ -354,9 +357,9 @@ describe('blocking a feature', () => {
     expect((await at(run.actor, 'BLOCK')).context.blocked?.step).toBe('tickets')
     await run.send({ type: 'retry' })
     await settle()
-    expect(calls.slice(0, 2).map((call) => [call.step, call.skill, call.attempt])).toEqual([
-      ['tickets', 'bugfix-tickets', 1],
-      ['tickets', 'bugfix-tickets', 2],
+    expect(calls.slice(0, 2).map((call) => [call.step, call.prompt, call.attempt])).toEqual([
+      ['tickets', { freeText: true }, 1],
+      ['tickets', { freeText: true }, 2],
     ])
   })
 
@@ -450,7 +453,10 @@ describe('blocking a feature', () => {
         delivery: {
           graphs: {
             default: {
-              steps: { implement: { onPass: 'merge' }, merge: { segment: 'merge', exits: { merged: 'DONE' } } },
+              steps: {
+                implement: { prompt: 'implement', onPass: 'merge' },
+                merge: { segment: 'merge', exits: { merged: 'DONE' } },
+              },
             },
           },
         },
@@ -624,7 +630,16 @@ describe('replaying a block', () => {
   it('replays a feature block only once the ticket it parked, started after the first finished, has started', async () => {
     const pipeline = aPipeline({
       upstream: auto,
-      delivery: { graphs: { default: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+      delivery: {
+        graphs: {
+          default: {
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
+      },
     })
     const records = fakeRecords()
     const script = {

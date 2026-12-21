@@ -93,10 +93,10 @@ It runs once every ticket is `DONE`, on the feature's branch, and targets `main`
 | Step | Budget | Pass | Failure | Exhausted |
 |---|---|---|---|---|
 | `sync--pull` (segment `sync`), runs a command | 2 failures | `ready-for-review--describe` | `sync--pull`, conflict: `sync--prepare`, uncommitted: `sync--prepare` | `BLOCK` |
-| `sync--prepare` (segment `sync`), runs `prepare` | 2 failures | `sync--pull` | `sync--prepare` | `BLOCK` |
-| `ready-for-review--describe` (segment `ready-for-review`), runs `prepare` | 2 failures | `ready-for-review--publish` | `ready-for-review--describe` | `BLOCK` |
+| `sync--prepare` (segment `sync`) | 2 failures | `sync--pull` | `sync--prepare` | `BLOCK` |
+| `ready-for-review--describe` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--describe` | `BLOCK` |
 | `ready-for-review--publish` (segment `ready-for-review`), runs a command | 2 failures | `DONE` | `ready-for-review--publish`, conflict: `ready-for-review--describe`, uncommitted: `ready-for-review--describe`, ci-red: `ready-for-review--ci-fix` | `BLOCK` |
-| `ready-for-review--ci-fix` (segment `ready-for-review`), runs `ci-fix` | 2 failures | `ready-for-review--publish` | `ready-for-review--ci-fix` | `BLOCK` |
+| `ready-for-review--ci-fix` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--ci-fix` | `BLOCK` |
 
 ### Ticket
 
@@ -104,11 +104,11 @@ Every ticket goes through the one graph below.
 
 - Each step leaves through its pass edge.
 - A failed result follows the step's failure edges as long as it has failures left, then its exhausted edge.
-- `BLOCK` waits for a human `retry`, which resumes where the last failure was sent, or `retry --from <step>`, which runs a skill, command or parallel step of the graph instead, with the latest failure routed to it.
+- `BLOCK` waits for a human `retry`, which resumes where the last failure was sent, or `retry --from <step>`, which runs an agent step, command or parallel step of the graph instead, with the latest failure routed to it.
 - A parallel step runs its lanes at once and passes once every lane passed; when a lane failed, the others end first, then the first failed lane, in the order the step lists them, picks the route, with the failures of every failed lane. A retry after a block runs again the lanes that did not end.
 - The lanes share the ticket's working copy: their write scopes may not overlap, and a lane that writes into a sibling's scope goes unseen (ADR-0066).
 - A gate passes when the team approves or merges the pull request; the team acts on its review itself, unless the gate sends change requests back to a step.
-- A graph ends on one of three endings, and `DONE` follows it directly: a call to `merge`, which lands the ticket on the feature branch (the base branch with `per-ticket`) so a ticket's `DONE` counts as merged, a call to `ready-for-review`, which makes the ticket's pull request ready for the team, or a step that runs `report`, which lands no code (ADR-0056).
+- A graph ends on one of three endings, and `DONE` follows it directly: a call to `merge`, which lands the ticket on the feature branch (the base branch with `per-ticket`) so a ticket's `DONE` counts as merged, a call to `ready-for-review`, which makes the ticket's pull request ready for the team, or an agent step named `report`, which lands no code (ADR-0056).
 - With several graphs, the `tickets` step reads each graph's description from its request and names the graph of every ticket. Tickets the delivery cannot schedule (none, duplicate ids, an unknown dependency, a cycle, a missing or unknown graph) fail the step, and its retry gets the reason as feedback, the declared graphs for a graph.
 - A ticket's dependents start once it is `DONE`: off the feature branch (the base branch with `per-ticket`) when it was merged, stacked on its branch when it was not.
 
@@ -122,9 +122,9 @@ It starts at `implement`.
 | `validate` | 2 failures | `code-review` | `implement` | `BLOCK` |
 | `code-review` | 2 failures | `ready-for-review--describe` | `apply-review` | `ready-for-review--describe` |
 | `apply-review` | 2 failures | `code-review` | `apply-review` | `BLOCK` |
-| `ready-for-review--describe` (segment `ready-for-review`), runs `prepare` | 2 failures | `ready-for-review--publish` | `ready-for-review--describe` | `BLOCK` |
+| `ready-for-review--describe` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--describe` | `BLOCK` |
 | `ready-for-review--publish` (segment `ready-for-review`), runs a command | 2 failures | `DONE` | `ready-for-review--publish`, conflict: `ready-for-review--describe`, uncommitted: `ready-for-review--describe`, ci-red: `ready-for-review--ci-fix` | `BLOCK` |
-| `ready-for-review--ci-fix` (segment `ready-for-review`), runs `ci-fix` | 2 failures | `ready-for-review--publish` | `ready-for-review--ci-fix` | `BLOCK` |
+| `ready-for-review--ci-fix` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--ci-fix` | `BLOCK` |
 
 ```mermaid
 stateDiagram-v2

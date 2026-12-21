@@ -4,8 +4,10 @@ import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/featur
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
-import type { SkillRequest, StepOutcome } from '#orchestrator/step/step.ts'
+import type { AgentRequest, StepOutcome } from '#orchestrator/step/step.ts'
 import { type FeatureActor, historyOf, oneTicket, resumed, start, startRecorded, ticketAt, until } from './helpers.ts'
+
+const IMPLEMENTING = 'Implement the ticket.'
 
 describe('ticket delivery', () => {
   type Steps = Record<string, Record<string, unknown>>
@@ -28,8 +30,8 @@ describe('ticket delivery', () => {
   const revising = (steps: Steps = {}) =>
     withSteps({
       'human-review': { gate: true, onPass: 'deploy', onChanges: 'apply-pr-feedback' },
-      'apply-pr-feedback': { onPass: 'human-review' },
-      deploy: { onPass: 'report' },
+      'apply-pr-feedback': { prompt: 'apply-pr-feedback', onPass: 'human-review' },
+      deploy: { prompt: 'deploy', onPass: 'report' },
       ...steps,
     })
   const failed = (failureClass?: string, error?: string): Partial<StepOutcome> => ({
@@ -37,8 +39,9 @@ describe('ticket delivery', () => {
     ...(failureClass !== undefined && { failureClass }),
     ...(error !== undefined && { error }),
   })
-  const callsTo = (calls: SkillRequest[], skill: string) => calls.filter((call) => call.skill === skill)
-  const describes = (calls: SkillRequest[]) => calls.filter((call) => call.handoff === 'describe')
+  const callsTo = (calls: AgentRequest[], step: string) => calls.filter((call) => call.step === step)
+  const implementing = (calls: AgentRequest[]) => calls.filter((call) => ['implement', 'fix'].includes(call.step))
+  const describes = (calls: AgentRequest[]) => calls.filter((call) => call.handoff === 'describe')
   const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
   it('ends the ticket of the core’s default graph on ready-for-review, then runs the downstream', async () => {
@@ -54,7 +57,12 @@ describe('ticket delivery', () => {
     const { actor, calls } = deliver(
       {},
       {
-        graph: { steps: { implement: { onPass: 'merge' }, merge: { segment: 'merge', exits: { merged: 'DONE' } } } },
+        graph: {
+          steps: {
+            implement: { prompt: 'implement', onPass: 'merge' },
+            merge: { segment: 'merge', exits: { merged: 'DONE' } },
+          },
+        },
       },
     )
     await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
@@ -144,7 +152,7 @@ describe('ticket delivery', () => {
     const graph = (pullRequest: Record<string, unknown> = {}) =>
       revising({
         'code-review': { ...GATED_STEPS['code-review'], maxFailures: 0 },
-        'pull-request': { onPass: 'human-review', ...pullRequest },
+        'pull-request': { prompt: 'pull-request', onPass: 'human-review', ...pullRequest },
       })
     const refusal = failed(undefined, 'blocker unfixed, nothing to land')
 
@@ -210,13 +218,17 @@ describe('ticket delivery', () => {
 
   it('runs a ticket through a segment, with the failure budget counted per call', async () => {
     const segments = {
-      checked: { start: 'check', exits: ['ok'], steps: { check: { onPass: 'ok', onExhausted: 'ok' } } },
+      checked: {
+        start: 'check',
+        exits: ['ok'],
+        steps: { check: { prompt: 'check', onPass: 'ok', onExhausted: 'ok' } },
+      },
     }
     const steps: Steps = {
-      implement: { onPass: 'first' },
+      implement: { prompt: 'implement', onPass: 'first' },
       first: { segment: 'checked', exits: { ok: 'second' } },
       second: { segment: 'checked', exits: { ok: 'report' } },
-      report: { onPass: 'DONE' },
+      report: { prompt: 'report', onPass: 'DONE' },
     }
     const { actor, steps: ran } = deliver(
       { check: [failed(), failed(), failed(), failed()] },
@@ -233,11 +245,14 @@ describe('ticket delivery', () => {
     ])
   })
 
-  it('asks each step for the handoff it names, or the one of its own name, whatever skill it runs', async () => {
+  it('asks each step for the handoff it names, or the one of its own name, whatever prompt it runs, and a ticket step in its graph', async () => {
     const pipeline = aPipeline({
       upstream: {
         start: 'plan',
-        steps: { plan: { handoff: 'plan', onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+        steps: {
+          plan: { prompt: 'plan', handoff: 'plan', onPass: 'tickets' },
+          tickets: { prompt: 'tickets', onPass: 'DELIVER' },
+        },
       },
       delivery: {
         segments: {
@@ -245,18 +260,18 @@ describe('ticket delivery', () => {
             start: 'check',
             exits: ['done'],
             steps: {
-              check: { skill: 'code-review', onPass: 'verify', handoff: 'verdict' },
-              verify: { skill: 'validate', onPass: 'done' },
+              check: { prompt: 'code-review', onPass: 'verify', handoff: 'verdict' },
+              verify: { prompt: 'validate', onPass: 'done' },
             },
           },
         },
         graphs: {
           ticket: {
             steps: {
-              implement: { onPass: 'fix', handoff: 'validate' },
-              fix: { skill: 'implement', onPass: 'review' },
+              implement: { prompt: 'implement', onPass: 'fix', handoff: 'validate' },
+              fix: { prompt: 'implement', onPass: 'review' },
               review: { segment: 'review', exits: { done: 'report' } },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },
@@ -264,15 +279,15 @@ describe('ticket delivery', () => {
     })
     const { runner, calls } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }] })
     await done(start(pipeline, runner))
-    expect(calls.map(({ step, skill, handoff }) => ({ step, skill, handoff }))).toEqual([
-      { step: 'plan', skill: 'plan', handoff: 'plan' },
-      { step: 'tickets', skill: 'tickets', handoff: 'tickets' },
-      { step: 'implement', skill: 'implement', handoff: 'validate' },
-      { step: 'fix', skill: 'implement', handoff: 'fix' },
-      { step: 'review--check', skill: 'code-review', handoff: 'verdict' },
-      { step: 'review--verify', skill: 'validate', handoff: 'verify' },
-      { step: 'report', skill: 'report', handoff: 'report' },
-      { step: 'ready-for-review--describe', skill: 'prepare', handoff: 'describe' },
+    expect(calls.map(({ step, graph, handoff }) => ({ step, graph, handoff }))).toEqual([
+      { step: 'plan', handoff: 'plan' },
+      { step: 'tickets', handoff: 'tickets' },
+      { step: 'implement', graph: 'ticket', handoff: 'validate' },
+      { step: 'fix', graph: 'ticket', handoff: 'fix' },
+      { step: 'review--check', graph: 'ticket', handoff: 'verdict' },
+      { step: 'review--verify', graph: 'ticket', handoff: 'verify' },
+      { step: 'report', graph: 'ticket', handoff: 'report' },
+      { step: 'ready-for-review--describe', handoff: 'describe' },
     ])
   })
 
@@ -348,10 +363,10 @@ describe('ticket delivery', () => {
 
   it('refills a step when it passes', async () => {
     const steps: Steps = {
-      implement: { onPass: 'validate' },
-      validate: { onPass: 'review', onFail: 'implement' },
-      review: { onPass: 'report', onFail: 'implement' },
-      report: { onPass: 'DONE' },
+      implement: { prompt: 'implement', onPass: 'validate' },
+      validate: { prompt: 'validate', onPass: 'review', onFail: 'implement' },
+      review: { prompt: 'review', onPass: 'report', onFail: 'implement' },
+      report: { prompt: 'report', onPass: 'DONE' },
     }
     const { actor, steps: ran } = deliver(
       { validate: [failed(), { result: 'passed' }, failed()], review: [failed()] },
@@ -375,9 +390,9 @@ describe('ticket delivery', () => {
 
   it('goes on to DONE when a step is out of failures', async () => {
     const steps: Steps = {
-      implement: { onPass: 'smoke-test' },
-      'smoke-test': { onPass: 'report', onExhausted: 'report', maxFailures: 0 },
-      report: { onPass: 'DONE' },
+      implement: { prompt: 'implement', onPass: 'smoke-test' },
+      'smoke-test': { prompt: 'smoke-test', onPass: 'report', onExhausted: 'report', maxFailures: 0 },
+      report: { prompt: 'report', onPass: 'DONE' },
     }
     const { actor, steps: ran } = deliver({ 'smoke-test': [failed('flaky')] }, { graph: { steps } })
     await done(actor)
@@ -386,11 +401,11 @@ describe('ticket delivery', () => {
 
   it('routes a failure by its class, and reruns the step for an unmapped class', async () => {
     const steps: Steps = {
-      implement: { onPass: 'deploy' },
-      deploy: { onPass: 'report', onFail: { 'ci-red': 'repair', conflict: 'rebase' } },
-      repair: { onPass: 'deploy' },
-      rebase: { onPass: 'deploy' },
-      report: { onPass: 'DONE' },
+      implement: { prompt: 'implement', onPass: 'deploy' },
+      deploy: { prompt: 'deploy', onPass: 'report', onFail: { 'ci-red': 'repair', conflict: 'rebase' } },
+      repair: { prompt: 'repair', onPass: 'deploy' },
+      rebase: { prompt: 'rebase', onPass: 'deploy' },
+      report: { prompt: 'report', onPass: 'DONE' },
     }
     const {
       actor,
@@ -431,7 +446,11 @@ describe('ticket delivery', () => {
       { validate: [failed('row-count'), failed('row-count'), failed('row-count')] },
       {
         graph: withSteps({
-          validate: { onPass: 'code-review', onFail: { default: 'implement', 'row-count': 'validate' } },
+          validate: {
+            prompt: 'validate',
+            onPass: 'code-review',
+            onFail: { default: 'implement', 'row-count': 'validate' },
+          },
         }),
       },
     )
@@ -448,6 +467,7 @@ describe('ticket delivery', () => {
       {
         graph: withSteps({
           validate: {
+            prompt: 'validate',
             onPass: 'code-review',
             onFail: { default: 'implement', 'row-count': 'validate', 'out-of-scope-write': 'implement' },
           },
@@ -489,8 +509,8 @@ describe('ticket delivery', () => {
   const requestChanges = (actor: FeatureActor, feedback: string) =>
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.changesRequested', feedback } })
   const ciDetour = revising({
-    'apply-pr-feedback': { onPass: 'human-review', onFail: { 'ci-red': 'repair-ci' } },
-    'repair-ci': { onPass: 'apply-pr-feedback' },
+    'apply-pr-feedback': { prompt: 'apply-pr-feedback', onPass: 'human-review', onFail: { 'ci-red': 'repair-ci' } },
+    'repair-ci': { prompt: 'repair-ci', onPass: 'apply-pr-feedback' },
   })
 
   it('withholds the feedback from a step the revision fails over to', async () => {
@@ -512,7 +532,11 @@ describe('ticket delivery', () => {
   it('clears the feedback when the gate approves a revision that came back without passing', async () => {
     const { actor, calls } = deliver(
       { 'apply-pr-feedback': [failed()], deploy: [{ result: 'blocked' }] },
-      { graph: revising({ 'apply-pr-feedback': { onPass: 'human-review', onFail: 'human-review' } }) },
+      {
+        graph: revising({
+          'apply-pr-feedback': { prompt: 'apply-pr-feedback', onPass: 'human-review', onFail: 'human-review' },
+        }),
+      },
     )
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     requestChanges(actor, 'Rename it.')
@@ -523,19 +547,23 @@ describe('ticket delivery', () => {
     expect(blocked.context.steps[StepId.parse('apply-pr-feedback')]?.feedback).toBeUndefined()
   })
 
-  it('sends the feedback to the step the gate names, not to another step running the same skill', async () => {
+  it('sends the feedback to the step the gate names, not to another step running the same prompt', async () => {
     const steps: Steps = {
-      implement: { onPass: 'review' },
+      implement: { prompt: IMPLEMENTING, onPass: 'review' },
       review: { gate: true, onPass: 'report', onChanges: 'fix' },
-      report: { onPass: 'DONE' },
-      fix: { skill: 'implement', onPass: 'review', onFail: 'implement' },
+      report: { prompt: 'report', onPass: 'DONE' },
+      fix: { prompt: IMPLEMENTING, onPass: 'review', onFail: 'implement' },
     }
     const { actor, calls } = deliver({ implement: [{}], fix: [failed()] }, { graph: { steps } })
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'review' })
     requestChanges(actor, 'Rename it.')
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'review' })
     // implement, then fix, which fails over to implement while the feedback is still pending.
-    expect(callsTo(calls, 'implement').map(({ feedback }) => feedback)).toEqual([undefined, 'Rename it.', undefined])
+    expect(implementing(calls).map(({ step, feedback }) => [step, feedback])).toEqual([
+      ['implement', undefined],
+      ['fix', 'Rename it.'],
+      ['implement', undefined],
+    ])
   })
 
   it('revises with the latest feedback only, round after round', async () => {
@@ -554,7 +582,7 @@ describe('ticket delivery', () => {
       {
         graph: withSteps({
           'human-review': { gate: true, onPass: 'deploy', policy: 'decide-and-log' },
-          deploy: { onPass: 'report' },
+          deploy: { prompt: 'deploy', onPass: 'report' },
         }),
       },
     )
@@ -569,12 +597,12 @@ describe('ticket delivery', () => {
     ])
   })
 
-  it('runs one skill from two steps, each with its own edges, history and write scope', async () => {
+  it('runs one prompt from two steps, each with its own edges, history and write scope', async () => {
     const steps: Steps = {
-      implement: { onPass: 'validate' },
-      validate: { onPass: 'report', onFail: 'fix' },
-      report: { onPass: 'DONE' },
-      fix: { skill: 'implement', onPass: 'validate' },
+      implement: { prompt: IMPLEMENTING, onPass: 'validate' },
+      validate: { prompt: 'validate', onPass: 'report', onFail: 'fix' },
+      report: { prompt: 'report', onPass: 'DONE' },
+      fix: { prompt: IMPLEMENTING, onPass: 'validate' },
     }
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
@@ -589,7 +617,7 @@ describe('ticket delivery', () => {
     const actor = start(pipeline, { ...runner, workingCopy })
     await done(actor)
 
-    const implement = callsTo(calls, 'implement')
+    const implement = implementing(calls)
     expect(implement.map(({ attempt, writeScope }) => ({ attempt, writeScope }))).toEqual([
       { attempt: 1, writeScope: ['src/**'] },
       { attempt: 1, writeScope: ['test/**'] },

@@ -63,13 +63,13 @@ describe('what a feature starts from', () => {
     const factory = { version: '0.4.0', overlay: '3f2a9c0d1e4b5a6978a1b2c3d4e5f60718293a4b' }
     expect(startOf(feature, { feature: [{ ...start, factory }], tickets: {} })).toEqual({
       name: 'default',
-      pipeline: aPipeline({}),
+      pipeline: start.pipeline,
       factory,
     })
   })
 
   it('reads no factory from a start line written before it was kept', () => {
-    expect(startOf(feature, { feature: [start], tickets: {} })).toEqual({ name: 'default', pipeline: aPipeline({}) })
+    expect(startOf(feature, { feature: [start], tickets: {} })).toEqual({ name: 'default', pipeline: start.pipeline })
   })
 })
 

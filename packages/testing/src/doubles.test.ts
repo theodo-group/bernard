@@ -20,10 +20,6 @@ describe('fakeRunner', () => {
       'blocked',
     )
   })
-
-  it('does not play the outcome scripted for the skill the step runs', async () => {
-    await expect(resultOf({ checks: [{ result: 'failed' }] })).resolves.toBe('passed')
-  })
 })
 
 describe('pendingRunner', () => {

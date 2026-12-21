@@ -15,34 +15,40 @@ import { type Records, startOf } from '#orchestrator/records.ts'
 import { featureView, pipelineSnapshot, ticketSnapshot } from '#orchestrator/status.ts'
 import type { StepRun } from '#orchestrator/step/step.ts'
 
-const REPORT = { report: { onPass: 'DONE' } }
+const REPORT = { report: { prompt: 'report', onPass: 'DONE' } }
 
 const reviewed = {
   start: 'implement',
   steps: {
-    implement: { onPass: 'validate' },
-    validate: { onPass: 'code-review', onFail: 'implement' },
-    'code-review': { onPass: 'report', onFail: 'apply-review', onExhausted: 'report', maxFailures: 1 },
-    'apply-review': { onPass: 'code-review' },
+    implement: { prompt: 'implement', onPass: 'validate' },
+    validate: { prompt: 'validate', onPass: 'code-review', onFail: 'implement' },
+    'code-review': {
+      prompt: 'code-review',
+      onPass: 'report',
+      onFail: 'apply-review',
+      onExhausted: 'report',
+      maxFailures: 1,
+    },
+    'apply-review': { prompt: 'apply-review', onPass: 'code-review' },
     ...REPORT,
   },
 }
 const gated = {
   start: 'implement',
   steps: {
-    implement: { onPass: 'human-review' },
+    implement: { prompt: 'implement', onPass: 'human-review' },
     'human-review': { gate: true, onPass: 'validate', onChanges: 'implement' },
-    validate: { onPass: 'report', onFail: 'implement' },
+    validate: { prompt: 'validate', onPass: 'report', onFail: 'implement' },
     ...REPORT,
   },
 }
 const parallel = {
   start: 'implement',
   steps: {
-    implement: { onPass: 'checks' },
+    implement: { prompt: 'implement', onPass: 'checks' },
     checks: { parallel: ['validate', 'review'], onPass: 'report', onFail: 'implement', maxFailures: 1 },
-    validate: {},
-    review: {},
+    validate: { prompt: 'validate' },
+    review: { prompt: 'review' },
     ...REPORT,
   },
 }
@@ -50,7 +56,10 @@ const parallel = {
 const REVIEW_LOOP = {
   start: 'look',
   exits: ['ok'],
-  steps: { look: { onPass: 'ok', onFail: 'fix', maxFailures: 1 }, fix: { onPass: 'look' } },
+  steps: {
+    look: { prompt: 'look', onPass: 'ok', onFail: 'fix', maxFailures: 1 },
+    fix: { prompt: 'fix', onPass: 'look' },
+  },
 }
 const looped = {
   ...parallel,

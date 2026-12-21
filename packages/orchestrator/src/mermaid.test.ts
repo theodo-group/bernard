@@ -49,14 +49,18 @@ describe('the diagram of a pipeline', () => {
     const pipeline = aPipeline({
       delivery: {
         segments: {
-          review: { start: 'code-review', exits: ['reviewed'], steps: { 'code-review': { onPass: 'reviewed' } } },
+          review: {
+            start: 'code-review',
+            exits: ['reviewed'],
+            steps: { 'code-review': { prompt: 'code-review', onPass: 'reviewed' } },
+          },
         },
         graphs: {
           ticket: {
             steps: {
-              implement: { onPass: 'review' },
+              implement: { prompt: 'implement', onPass: 'review' },
               review: { segment: 'review', exits: { reviewed: 'report' } },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },
@@ -69,7 +73,11 @@ describe('the diagram of a pipeline', () => {
   it('draws the failure routes the project configured', () => {
     const steps = {
       ...DEFAULT_GRAPH.steps,
-      'code-review': { onPass: 'ready-for-review', onFail: { regression: 'implement', default: 'apply-review' } },
+      'code-review': {
+        prompt: 'code-review',
+        onPass: 'ready-for-review',
+        onFail: { regression: 'implement', default: 'apply-review' },
+      },
     }
     const pipeline = aPipeline({ delivery: { graphs: { ticket: { steps } } } })
     const diagram = toMermaid(graphState(ticketMachine(pipeline), 'ticket'))
@@ -92,9 +100,9 @@ describe('the diagram of a pipeline', () => {
             start: 'checks',
             steps: {
               checks: { parallel: ['validate', 'review'], onPass: 'report' },
-              report: { onPass: 'DONE' },
-              validate: {},
-              review: {},
+              report: { prompt: 'report', onPass: 'DONE' },
+              validate: { prompt: 'validate' },
+              review: { prompt: 'review' },
             },
           },
         },

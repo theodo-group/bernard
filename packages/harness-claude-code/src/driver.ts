@@ -3,7 +3,7 @@ import { type EnvOf, type EnvSpec, variablesOf } from '@bernard/contracts/env'
 import { toJsonSchema } from '@bernard/contracts/handoff'
 import type { Effort, ModelTier } from '@bernard/contracts/step'
 import { type HarnessDriver, type Launch, stepEffort, stepModel } from '@bernard/orchestrator/ports'
-import { requestJson, type SkillRequest, type StepAnswer } from '@bernard/orchestrator/step/step'
+import { type AgentRequest, requestJson, type StepAnswer } from '@bernard/orchestrator/step/step'
 import { z } from 'zod'
 import { checkPermissionMode, deniedActions, permissionFlags } from './permissions.ts'
 import { describeLine } from './session-log.ts'
@@ -41,8 +41,8 @@ export function claudeCodeDriver(options: {
   handoffs: Handoffs
   trusted?: string[]
 }): HarnessDriver {
-  const model = (request: SkillRequest) => stepModel(request, { override: options.model, models: options.models })
-  const effort = (request: SkillRequest) => stepEffort(request, options.efforts ?? {})
+  const model = (request: AgentRequest) => stepModel(request, { override: options.model, models: options.models })
+  const effort = (request: AgentRequest) => stepEffort(request, options.efforts ?? {})
   const agents = (launch: Launch) => agentsJson(launch, options.models)
   return {
     model,

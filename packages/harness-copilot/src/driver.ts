@@ -3,7 +3,7 @@ import { type EnvOf, type EnvSpec, variablesOf } from '@bernard/contracts/env'
 import { toJsonSchema } from '@bernard/contracts/handoff'
 import type { ModelTier } from '@bernard/contracts/step'
 import { type HarnessDriver, type Launch, stepModel } from '@bernard/orchestrator/ports'
-import { requestJson, type SkillRequest, type StepAnswer } from '@bernard/orchestrator/step/step'
+import { type AgentRequest, requestJson, type StepAnswer } from '@bernard/orchestrator/step/step'
 import { describeLine, parseEvent } from './session-log.ts'
 
 /** The variables a Copilot session takes its token from, in the order Copilot reads them. */
@@ -28,7 +28,7 @@ export function copilotDriver(options: {
   /** The overlay's handoffs, which the steps' schemas are built from. */
   handoffs: Handoffs
 }): HarnessDriver {
-  const model = (request: SkillRequest) => stepModel(request, { override: options.model, models: options.models })
+  const model = (request: AgentRequest) => stepModel(request, { override: options.model, models: options.models })
   return {
     model,
     effort: () => undefined,
@@ -97,7 +97,7 @@ function lastJson(message: string): unknown {
   }
 }
 
-function prompt(request: SkillRequest, { launch, handoffs }: { launch: Launch; handoffs: Handoffs }): string {
+function prompt(request: AgentRequest, { launch, handoffs }: { launch: Launch; handoffs: Handoffs }): string {
   return `${stepInstructions({
     request: requestJson(request),
     task: 'The orchestrator runs the step in `<step>` with this request:',

@@ -168,12 +168,12 @@ describe('starting a ticket afresh', () => {
           ticket: {
             start: 'implement',
             steps: {
-              implement: { onPass: 'checks' },
+              implement: { prompt: 'implement', onPass: 'checks' },
               checks: { parallel: ['validate', 'review'], onPass: 'human-review' },
               'human-review': { gate: true, onPass: 'report' },
-              report: { onPass: 'DONE' },
-              validate: {},
-              review: {},
+              report: { prompt: 'report', onPass: 'DONE' },
+              validate: { prompt: 'validate' },
+              review: { prompt: 'review' },
             },
           },
         },

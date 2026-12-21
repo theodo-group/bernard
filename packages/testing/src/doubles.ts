@@ -4,9 +4,9 @@ import { StepNotFoundError, type StepRunner, type WorkingCopy } from '@bernard/o
 import { parseRecord, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
 import { type Records, ticketsOf } from '@bernard/orchestrator/records'
 import {
+  type AgentRequest,
   type CommandRequest,
   isCommandRequest,
-  type SkillRequest,
   type StepOutcome,
   type StepRun,
 } from '@bernard/orchestrator/step/step'
@@ -30,9 +30,9 @@ export function fakeRunner(
 ) {
   const script = structuredClone(given)
   const rejoinScript = structuredClone(options.rejoin)
-  const calls: SkillRequest[] = []
+  const calls: AgentRequest[] = []
   const commands: CommandRequest[] = []
-  const rejoined: SkillRequest[] = []
+  const rejoined: AgentRequest[] = []
   const play = (next: ScriptedRejoin | undefined): Promise<StepRun> => {
     if (next === 'hang') {
       return new Promise(() => {})
@@ -45,7 +45,7 @@ export function fakeRunner(
     }
     return Promise.resolve({ outcome: anOutcome(next) })
   }
-  const nextOf = <T>(scripted: Record<string, T[]>, request: SkillRequest | CommandRequest) => {
+  const nextOf = <T>(scripted: Record<string, T[]>, request: AgentRequest | CommandRequest) => {
     for (const key of keysOf(request.step)) {
       const next = (request.ticket && scripted[`${request.ticket}:${key}`]?.shift()) || scripted[key]?.shift()
       if (next !== undefined) {
@@ -66,7 +66,7 @@ export function fakeRunner(
     ...(rejoinScript !== undefined && {
       rejoin: (request) => {
         if (isCommandRequest(request)) {
-          return Promise.reject(new Error('this runner rejoins skills only'))
+          return Promise.reject(new Error('this runner rejoins agent steps only'))
         }
         rejoined.push(request)
         return play(nextOf(rejoinScript, request))
@@ -86,12 +86,11 @@ export function fakeRunner(
  * command step and a `report` step, which end a graph, pass at once.
  */
 export function pendingRunner() {
-  const calls: SkillRequest[] = []
+  const calls: AgentRequest[] = []
   const running = new Map<string, { settle: (run: Promise<StepRun>) => void }[]>()
   const runner: StepRunner = {
     run: (request, options) => {
-      // TODO: drop the match on `skill` once a step has none: `'wrap-up': { skill: 'report' }` still ends a graph.
-      if (isCommandRequest(request) || keysOf(request.step).includes('report') || request.skill === 'report') {
+      if (isCommandRequest(request) || keysOf(request.step).includes('report')) {
         return Promise.resolve({ outcome: anOutcome() })
       }
       calls.push(request)
