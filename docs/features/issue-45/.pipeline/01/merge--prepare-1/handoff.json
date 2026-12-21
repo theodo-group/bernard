@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the change as two commits: feat(core) adding the feature.paragraphs slot (core skill, README, overlay docs, slot files, test) and chore(sync) with the rendered files. Tree is clean. No conflict, so no merge and no full checks; pnpm check:sync is green. No description was requested."
+}
