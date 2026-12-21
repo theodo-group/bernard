@@ -82,7 +82,7 @@ The fast checks stay in `checks.command`: the steps that write code need them to
 
 ## Give a reviewer your own criteria
 
-1. Copy the default criteria from the core agent, such as the list in [core/agents/review-security-bugs.md](../../core/agents/review-security-bugs.md) between `{{#slot "review.security-bugs.criteria"}}` and `{{/slot}}`, into `.factory/slots/review.security-bugs.criteria.md`.
+1. Copy the default criteria of a reviewer, such as `coreSlots.review['security-bugs'].criteria` of `@theodo/bernard/prompts`, defined in [packages/contracts/src/core/slots/review.ts](../../packages/contracts/src/core/slots/review.ts), into `slots.review['security-bugs'].criteria` of `.factory/factory.config.ts`.
 2. Edit it: add your rules, drop the ones that do not apply.
 
 The slot replaces the whole list, all three of its subsections: _Security_, _Bugs_ and _Performance_.

@@ -44,7 +44,6 @@
     "packages/orchestrator/src/status.ts": ["exports"],
     "packages/orchestrator/src/ticket.ts": ["types"],
     "packages/render/src/harness.ts": ["exports"],
-    "packages/render/src/render.ts": ["types"],
-    "packages/render/src/sources.ts": ["exports"]
+    "packages/render/src/render.ts": ["types"]
   }
 }

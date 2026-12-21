@@ -1,7 +1,7 @@
 import type { FactoryConfig, HarnessName } from '@bernard/contracts/config'
+import type { HarnessContext } from '@bernard/contracts/prompt/context'
 import { stringify } from 'yaml'
 import type { RenderOutput } from './render.ts'
-import type { RenderContext } from './templates.ts'
 
 /** A file `bernard sync` owns in the project, relative to the project root. */
 export type GeneratedFile =
@@ -9,11 +9,11 @@ export type GeneratedFile =
   /** A file shared with the project: the factory only rewrites the keys it owns. */
   | { path: string; mergeJson: (existing: unknown) => unknown }
 
-/** What each harness package provides: its template variables and its native layout. */
+/** What each harness package provides: what its prompts read of it, and its native layout. */
 export interface HarnessTarget {
   name: HarnessName
   renderedFolders: string[]
-  context: RenderContext['harness']
+  context: HarnessContext
   emit(output: RenderOutput, config: FactoryConfig): GeneratedFile[]
 }
 

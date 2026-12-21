@@ -10,7 +10,6 @@ import { HarnessName } from './harness.ts'
 import { KebabCase } from './ids.ts'
 import { defineLocalConfig, LOCAL_CONFIG_KEYS, type LocalConfigInput } from './local-config.ts'
 import { MaintenanceSchema } from './maintenance.ts'
-import { OverridesSchema } from './override.ts'
 import {
   DEFAULT_PIPELINE_NAME,
   type Pipeline,
@@ -168,7 +167,6 @@ const ConfigObjectSchema = z.strictObject({
         ctx.addIssue({ code: 'custom', ...problem })
       }
     }),
-  overrides: OverridesSchema,
   slots: SlotsSchema,
   ownSlots: OwnSlotsSchema,
   skills: SkillsSchema,

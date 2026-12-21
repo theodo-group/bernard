@@ -19,7 +19,7 @@ export interface FactoryConfigInput<OwnSlots extends SlotDeclaration = Record<ne
    * `claude-code`: Copilot reads its files, and `.factory/factory.local.ts` sets it on one machine.
    */
   harness: 'claude-code' | 'pi' | 'copilot'
-  /** The project, as the core's templates name it. */
+  /** The project, as a prompt's context names it. */
   project: ProjectInput
   /** The folders the factory uses in the project's repo, from its root. */
   paths?: PathsInput | undefined
@@ -41,8 +41,6 @@ export interface FactoryConfigInput<OwnSlots extends SlotDeclaration = Record<ne
   defaultPipeline?: string | undefined
   /** The adapters of the core's ports, and their settings (ADR-0004). */
   adapters: AdaptersInput
-  /** Whole core items the overlay replaces. Each one must say why (ADR-0010). Prefer a slot when one fits. */
-  overrides?: OverrideInput[] | undefined
   /**
    * The text the project puts in the prompts' slots, the core's (`coreSlots` of `@theodo/bernard/prompts`) and its
    * own (`ownSlots`): text, or a function of the prompt's context that returns it. A slot it leaves out keeps its
@@ -76,7 +74,7 @@ interface SkillInput {
 }
 
 interface ProjectInput {
-  /** The project's name, as `{{project.name}}` in templates. */
+  /** The project's name, as `project.name` in a prompt's context. */
   name: string
   /**
    * Language of deliverables: feature documents, review findings, PR text. Core instructions stay in English. Default:
@@ -260,16 +258,6 @@ interface BranchTelemetryInput {
   branch?: string | undefined
   /** The folder of the runs, from the project's root, which `bernard view` copies while a run goes on. Default: `runs/` in `paths.scratch`. */
   dir?: string | undefined
-}
-
-/** A core item the overlay replaces with its own, of the same name. */
-interface OverrideInput {
-  /** What the overlay replaces: a `skill`, an `agent` or a `fragment`. */
-  kind: 'skill' | 'agent' | 'fragment'
-  /** The name of the core item, which the overlay's item carries too. */
-  name: string
-  /** Why the project replaces the core item. */
-  reason: string
 }
 
 /** Typed helper for `.factory/factory.config.ts`. */

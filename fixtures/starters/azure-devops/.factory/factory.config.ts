@@ -7,6 +7,24 @@ export default defineConfig({
   // The env vars whose values never reach a committed record: the harnesses' credentials.
   paths: { features: 'docs/features', scratch: 'tmp/factory' },
   adapters: { forge: { type: 'azure-devops' } },
+  slots: {
+    checks: {
+      command: `\`pnpm check\`, which runs the formatter, the linter, the type-checker and the unit tests.`,
+    },
+    context: {
+      sources: ({ harness }) =>
+        `- \`${harness.contextFile}\`: the conventions, the layout and what not to touch.
+- \`docs/adr/\`: the decisions.
+- \`CONTEXT.md\`: the glossary, with the terms to avoid.`,
+    },
+    review: {
+      detectors: `| Family | Detector | Guarantee |
+|---|---|---|
+| A type error | \`tsc\` strict | hard |
+| Formatting and import order | the formatter in \`pnpm check\` | hard |
+| A behaviour a test covers | the unit tests in \`pnpm check\` | only for the cases the tests exercise |`,
+    },
+  },
   skills: {
     plan: {
       description: 'Plan a feature with the developer, in its `plan.md`.',

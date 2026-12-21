@@ -22,11 +22,11 @@ export function project() {
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),
     // One core step is enough here.
-    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, defaultPipeline: 'main' }\n`,
+    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, defaultPipeline: 'main', skills: { plan: { description: 'Plans the feature.', prompt: 'Plan.' } } }\n`,
   )
   writeFileSync(
     join(cwd, '.factory/pipelines.ts'),
-    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } } } }\n`,
+    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } } }\n`,
   )
   return cwd
 }
@@ -43,10 +43,10 @@ export function gitlabProject() {
 }
 
 /** A project with no lock and a hand-written file at a path sync generates. */
-export function projectWithHandWrittenAgent() {
+export function projectWithHandWrittenHook() {
   const cwd = project()
-  mkdirSync(join(cwd, '.claude/agents'), { recursive: true })
-  writeFileSync(join(cwd, '.claude/agents/review-quality.md'), 'hand made')
+  mkdirSync(join(cwd, '.claude/hooks'), { recursive: true })
+  writeFileSync(join(cwd, '.claude/hooks/sync-factory.sh'), 'hand made')
   return cwd
 }
 

@@ -9,12 +9,7 @@ export function syncWarnings(
   { config, previous }: { config: FactoryConfig; previous: Lock | undefined },
   { lock, undeclared }: { lock: Lock; undeclared: Set<string> },
 ): string[] {
-  const warnings: string[] = [
-    ...undeclared,
-    ...Object.entries(lock.overrides)
-      .filter(([key, hash]) => previous?.overrides[key] !== undefined && previous.overrides[key] !== hash)
-      .map(([key]) => `the core changed ${key.replace(':', ' "')}" since the last sync: review your override`),
-  ]
+  const warnings: string[] = [...undeclared]
   const ownGraph = Object.entries(config.pipelines).some(
     ([name, pipeline]) =>
       !CORE_PIPELINE_NAMES.includes(name) &&

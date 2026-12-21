@@ -28,7 +28,7 @@ Done when you have stated the scope and the slug.
 
 The reviewers take every family their detector table lists as proven by the checks, so the checks must be green first. Run:
 
-`pnpm check`, which runs the formatter, the linter, the type-checker and the unit tests.
+`pnpm check`, which runs the formatter, the linter, the type-checker and the unit tests. When it documents none, say so in the recap and go on.
 
 Red stops the review: report the failing command. Reviewing red code pays three reviewers to rediscover what a tool already reports.
 

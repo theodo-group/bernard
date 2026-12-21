@@ -18,10 +18,10 @@ export const claudeCode: HarnessTarget = {
     const models = claudeCodeModels(config)
     const efforts = claudeCodeEfforts(config)
     return [
-      ...output.skills.flatMap((skill) => [
-        { path: `.claude/skills/${skill.name}/SKILL.md`, content: markdownDocument(skill.frontmatter, skill.body) },
-        ...skill.files.map((file) => ({ path: `.claude/skills/${skill.name}/${file.path}`, content: file.content })),
-      ]),
+      ...output.skills.map((skill) => ({
+        path: `.claude/skills/${skill.name}/SKILL.md`,
+        content: markdownDocument(skill.frontmatter, skill.body),
+      })),
       ...output.agents.map(({ name, frontmatter, body }) => ({
         path: `.claude/agents/${name}.md`,
         content: markdownDocument(

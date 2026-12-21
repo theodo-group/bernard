@@ -1,4 +1,4 @@
-interface HarnessContext {
+export interface HarnessContext {
   name: string
   skillsDir: string
   subagentTool: string

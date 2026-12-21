@@ -28,21 +28,18 @@ export const pi: HarnessTarget = {
   emit(output: RenderOutput, config: FactoryConfig): GeneratedFile[] {
     const models = config.models.pi ?? {}
     return [
-      ...output.skills.flatMap((skill) => [
-        {
-          path: `.pi/skills/${skill.name}/SKILL.md`,
-          // Pi ignores argument-hint; the other portable fields are honored.
-          content: markdownDocument(
-            {
-              name: skill.frontmatter.name,
-              description: skill.frontmatter.description,
-              'disable-model-invocation': skill.frontmatter['disable-model-invocation'],
-            },
-            skill.body,
-          ),
-        },
-        ...skill.files.map((file) => ({ path: `.pi/skills/${skill.name}/${file.path}`, content: file.content })),
-      ]),
+      ...output.skills.map((skill) => ({
+        path: `.pi/skills/${skill.name}/SKILL.md`,
+        // Pi ignores argument-hint; the other portable fields are honored.
+        content: markdownDocument(
+          {
+            name: skill.frontmatter.name,
+            description: skill.frontmatter.description,
+            'disable-model-invocation': skill.frontmatter['disable-model-invocation'],
+          },
+          skill.body,
+        ),
+      })),
       ...output.agents.map(({ name, frontmatter, body }) => ({
         path: `.pi/agents/${name}.md`,
         content: markdownDocument(

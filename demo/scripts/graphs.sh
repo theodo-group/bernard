@@ -8,8 +8,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$REPO_DIR"
 
-echo "==> the app has no tickets skill of its own besides bugfix-tickets: the core's routes on the descriptions"
-ls demo/app/.factory/skills/planning
+echo "==> the app has no tickets prompt of its own besides bugfix-tickets: the core's routes on the descriptions"
+ls demo/app/.factory/prompts
 
 echo "==> each graph of the app's pipelines carries its description"
 grep -n -A2 -E "^          (api|storage|spike): \{" demo/app/.factory/pipelines.ts

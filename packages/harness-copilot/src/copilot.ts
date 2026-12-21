@@ -27,21 +27,18 @@ export const copilot: HarnessTarget = {
   emit(output: RenderOutput, config: FactoryConfig): GeneratedFile[] {
     const models = copilotModels(config)
     return [
-      ...output.skills.flatMap((skill) => [
-        {
-          path: `.github/skills/${skill.name}/SKILL.md`,
-          // Copilot ignores argument-hint; the other portable fields are honored.
-          content: markdownDocument(
-            {
-              name: skill.frontmatter.name,
-              description: skill.frontmatter.description,
-              'disable-model-invocation': skill.frontmatter['disable-model-invocation'],
-            },
-            skill.body,
-          ),
-        },
-        ...skill.files.map((file) => ({ path: `.github/skills/${skill.name}/${file.path}`, content: file.content })),
-      ]),
+      ...output.skills.map((skill) => ({
+        path: `.github/skills/${skill.name}/SKILL.md`,
+        // Copilot ignores argument-hint; the other portable fields are honored.
+        content: markdownDocument(
+          {
+            name: skill.frontmatter.name,
+            description: skill.frontmatter.description,
+            'disable-model-invocation': skill.frontmatter['disable-model-invocation'],
+          },
+          skill.body,
+        ),
+      })),
       ...output.agents.map(({ name, frontmatter, body }) => ({
         path: `.github/agents/${name}.agent.md`,
         content: markdownDocument(

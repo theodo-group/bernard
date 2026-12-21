@@ -90,7 +90,7 @@ The project's checks are green before you run. The detector table lists each def
 | Formatting and import order | Biome formatter and `organizeImports` | hard |
 | A file that no production source consumes | `knip --production` | hard |
 | An export or a type that no production source consumes | `knip --production` | baseline: the files listed under `ignoreIssues` in `knip.json` |
-| A generated file that no longer matches `core/` | `pnpm check:sync` | hard |
+| A generated file that no longer matches the config | `pnpm check:sync` | hard |
 | A `docs/pipeline.md` that no longer matches the state machines | `pnpm check:docs` | hard |
 | A dead link, or a markdown file neither a page of the documentation site nor declared as none | `pnpm check:docs` | hard |
 
@@ -109,7 +109,7 @@ The citable sources:
 - `README.md`: what the factory is, and its commands.
 - `CONTRIBUTING.md`: the repo's layout, the boundaries between the packages, the checks to run, `cliProject`, with which an integration test drives `bernard run`, and § Tests: where a test lives and how it is titled. A criterion about what `bernard run` does is proven through `bernard run`, not by a test of each part it wires.
 - `CONTEXT.md`: the index of the vocabulary, with the terms to avoid. The terms live in `docs/glossary/`: read the section you need, and cite `docs/glossary/<section>.md § <term>`.
-- `core/agents/review-tests.md § Criteria`: what code review demands of a test: each branch of the code under test, a condition, an early return, a caught error or a refusal, reached by a scenario of its own, and assertions that prove all an acceptance criterion and a title promise.
+- `packages/contracts/src/core/agents/review/tests.ts § Criteria`: what code review demands of a test: each branch of the code under test, a condition, an early return, a caught error or a refusal, reached by a scenario of its own, and assertions that prove all an acceptance criterion and a title promise.
 - `docs/idr/`: the rules of how the factory is built today, by subject. Code follows them.
 - `docs/adr/`: the decisions and their reasons, as a dated log. One that is `Superseded` no longer holds. TODO: until each subject has its IDR, its ADRs still hold the rules.
 - `core/README.md`: the format and writing rules for core content.

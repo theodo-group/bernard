@@ -535,7 +535,6 @@ describe('the config', () => {
         },
       },
       defaultPipeline: 'default',
-      overrides: [],
       slots: {},
       ownSlots: {},
       skills: {},
@@ -680,17 +679,6 @@ describe('the config', () => {
     it('refuses an unknown key on the tracker', () => {
       expect(config({ statuses: {}, project: '1200000000000001' }).success).toBe(false)
     })
-  })
-
-  it('requires a reason for every override', () => {
-    expect(
-      ConfigSchema.safeParse({
-        harness: 'pi',
-        project: { name: 'Acme' },
-        adapters: { forge: { type: 'github' } },
-        overrides: [{ kind: 'skill', name: 'code-review' }],
-      }).success,
-    ).toBe(false)
   })
 
   describe('named pipelines', () => {

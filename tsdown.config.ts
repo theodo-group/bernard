@@ -20,7 +20,6 @@ export default defineConfig({
       '@opentelemetry/sdk-trace',
       '@opentelemetry/semantic-conventions',
       '@clack/prompts',
-      'handlebars',
       'jiti',
       'mongodb',
       'verkit',

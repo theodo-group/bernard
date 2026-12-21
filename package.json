@@ -121,7 +121,6 @@
     "@opentelemetry/sdk-trace": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
     "@clack/prompts": "catalog:",
-    "handlebars": "catalog:",
     "jiti": "catalog:",
     "mongodb": "catalog:",
     "verkit": "catalog:",

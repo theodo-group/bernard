@@ -106,9 +106,6 @@ const worktrees = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd
 // inside the repo, such as one created by hand at its root. The dot folders are never globbed.
 const NOT_PAGES = [
   '**/node_modules/**',
-  'core/agents/**',
-  'core/fragments/**',
-  'core/skills/**',
   'demo/app/**',
   'demo/runs/**',
   'docs/features/**',

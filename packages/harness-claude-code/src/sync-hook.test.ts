@@ -1,4 +1,4 @@
-import { RenderError } from '@bernard/render/templates'
+import { RenderError } from '@bernard/render/render'
 import { describe, expect, it } from 'vitest'
 import { addSyncHook, editedFile } from './sync-hook.ts'
 
