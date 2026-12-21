@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -28,7 +29,7 @@ interface Demo {
 }
 
 function workingCopy(slot = CHECKS_SLOT) {
-  const cwd = mkdtempSync(join(tmpdir(), 'verify-'))
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'verify-')))
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
   const bin = join(cwd, 'bin')
   mkdirSync(bin)
