@@ -1,6 +1,6 @@
 {
   "name": "@theodo/bernard",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Bernard the taktician: an agentic factory, a shared core that each project adapts to its own context.",
   "license": "Apache-2.0",
   "keywords": [

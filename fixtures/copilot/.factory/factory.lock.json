@@ -1,5 +1,5 @@
 {
-  "factoryVersion": "0.1.4",
+  "factoryVersion": "0.2.0",
   "harness": "copilot",
   "files": {
     ".github/agents/review-quality.agent.md": "aa0827b3e82221f32b9fa6eaab16a167269542ec61185df1cc9d901b78afa31d",
