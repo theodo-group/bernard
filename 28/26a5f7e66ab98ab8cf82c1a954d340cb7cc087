@@ -1,0 +1,19 @@
+.github/workflows/release.yml
+  s_8e8a1b907670a7::t_edfdde9e72031b 70-71,74,76-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2826a5f7e66ab98ab8cf82c1a954d340cb7cc087",
+  "prompts": {},
+  "sessions": {
+    "s_8e8a1b907670a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d36319f1-3469-48cd-93cd-f307957436cc",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
