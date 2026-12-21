@@ -1,0 +1,19 @@
+packages/cli/test/verify-script.int.test.ts
+  s_7d57defdb5ce0c::t_6aaf8abc90153c 8,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ff261bbd5179c1ee39de9f3fe8c727eff6fcde0",
+  "prompts": {},
+  "sessions": {
+    "s_7d57defdb5ce0c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a0d5da2-754c-4c57-a4db-1e1a1558e155",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
