@@ -1,0 +1,19 @@
+{
+  "findingsFrom": "docs/features/issue-42/.pipeline/04/code-review-2",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test:int packages/cli/test/demo/tracker-env.int.test.ts && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
