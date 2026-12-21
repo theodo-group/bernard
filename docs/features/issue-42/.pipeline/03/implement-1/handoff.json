@@ -1,0 +1,57 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. Each item shows key, title and status; typing filters on key, title or status, ignoring case and accents",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > lists each open issue of the tracker with its key, title and status",
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > narrows the issues on their key, title or status, ignoring case and accents"
+      ]
+    },
+    {
+      "criterion": "2. Picking an issue fills the field with its key and launches nothing; Lancer then calls startRun with that key",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > fills the field with the key of a picked issue and launches nothing until Lancer"
+      ]
+    },
+    {
+      "criterion": "3. A free slug, or a key absent from the list, launches as before; Repartir de zéro on a tracked issue still works",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > launches a free slug and a key absent from the list as typed",
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > starts a picked issue from scratch once Repartir de zéro is confirmed",
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > empties its fields once a run is asked, and launches another feature while the first is still checked"
+      ]
+    },
+    {
+      "criterion": "4. While the list loads the field accepts typing; on failure it remains a text field with the note «Liste des tickets indisponible» and no detail shown",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > accepts typing and launches while the list is still loading",
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > notes the list is unavailable when the tracker fails, shows no detail, and still launches"
+      ]
+    },
+    {
+      "criterion": "5. A partial list shows «Liste partielle : saisissez la clé d'un ticket absent» (rendered with the typographic apostrophe the card's French text uses)",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > asks for the key of an absent issue when the list is partial",
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > shows no partial note when the list is whole"
+      ]
+    },
+    {
+      "criterion": "6. With tracker: false the plain field renders and no request is made (also pnpm dev:viewer, whose simulated actions have no trackerIssues)",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > keeps the plain field and asks for no list when the project has no tracker"
+      ]
+    },
+    {
+      "criterion": "7. Freshness (fake timers): one fetch at mount, none on opening within a minute, one on opening after 61 s, no polling",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts > the Nouveau run card > reads the list once at mount, again on opening only once it is over a minute old, and never polls"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/viewer/test/new-run-card.int.test.ts",
+    "green": true
+  }
+}
