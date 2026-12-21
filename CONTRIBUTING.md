@@ -69,6 +69,10 @@ The builders and doubles several packages need live in `@bernard/testing` ([pack
 
 Biome bans `@bernard/testing` from production code: a `src/*.ts` that is not a `*.test.ts` fails `pnpm lint` on the import. `contracts` imports no package, so its tests build their values locally.
 
+### Demo scripts
+
+A demo script fails by itself when its claim is false, and has no test of its own: `set -euo pipefail`, and an explicit `exit 1` when the output it checks is wrong. A demo that needs Docker, Coder, a token or Chromium declares it in `needs` of the `write` handoff, one of `docker`, `coder`, `claude-token`, `copilot-token` and `chromium`, and is `not-run`, with the reason, where one is missing. A `not-run` demo does not block its ticket: the feature's pull request lists it, with its reason.
+
 ## Run the factory on this repo
 
 `bernard run` runs each ticket in a workspace of a local Coder, cloned from `main` on GitHub: a ticket's changes to the factory reach the workspaces once merged. The runner sets `local: true`, so the run starts that Coder in Docker, signs the Coder CLI in to it and pushes the reference template as `ai-mod-factory` ([docs/overlay/coder.md](docs/overlay/coder.md#run-a-local-coder)), with the image of [.factory/coder/Dockerfile](.factory/coder/Dockerfile): `tmux`, `shellcheck`, which `pnpm lint` runs, and the Chromium of pnpm-lock.yaml's Playwright, which the viewer's screenshot tests require there (`REQUIRE_CHROMIUM=1`). A change to that Dockerfile, or to the reference template, reaches the Coder at the next run, and each workspace before its next step (ADR-0064).

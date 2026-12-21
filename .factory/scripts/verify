@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const CHECKS_SLOT = '.factory/slots/checks.command.md'
+const BLOCKED = 75
+const NOT_FOUND = 127
+
+function checkCommands(slot) {
+  const commands = [...slot.matchAll(/`([^`]+)`/g)]
+    .map(([, span]) => span)
+    .filter((span) => span.startsWith('pnpm ') && !span.includes('<'))
+  if (commands.length === 0) {
+    throw new Error(`${CHECKS_SLOT} names no \`pnpm\` command: verify has no check to run`)
+  }
+  return commands
+}
+
+function latestWrite(handoffDir) {
+  const parent = dirname(handoffDir)
+  const numbers = existsSync(parent)
+    ? readdirSync(parent)
+        .map((name) => /^write-(\d+)$/.exec(name)?.[1])
+        .filter((n) => n !== undefined)
+        .map(Number)
+    : []
+  if (numbers.length === 0) {
+    throw new Error(`no write-<n> directory next to ${basename(handoffDir)} in ${parent}`)
+  }
+  return join(parent, `write-${Math.max(...numbers)}`, 'handoff.json')
+}
+
+const isDemo = (demo) =>
+  typeof demo === 'object' &&
+  demo !== null &&
+  typeof demo.command === 'string' &&
+  Array.isArray(demo.needs) &&
+  demo.needs.every((need) => typeof need === 'string')
+
+function readDemos(cwd, handoffDir) {
+  if (typeof handoffDir !== 'string') {
+    throw new Error('the request names no handoffDir')
+  }
+  const file = latestWrite(join(cwd, handoffDir))
+  if (!existsSync(file)) {
+    throw new Error(`${file} does not exist`)
+  }
+  let handoff
+  try {
+    handoff = JSON.parse(readFileSync(file, 'utf8'))
+  } catch (error) {
+    throw new Error(`${file} is not JSON: ${error.message}`)
+  }
+  if (!Array.isArray(handoff?.demos) || !handoff.demos.every(isDemo)) {
+    throw new Error(`${file} has no valid \`demos\`: an array of { command, proves, needs }`)
+  }
+  return handoff.demos
+}
+
+const exited = (command, code) => `\`${command}\` exited with ${code}`
+
+function chromiumWhy({ env, cwd }) {
+  const browsers = env.PLAYWRIGHT_BROWSERS_PATH
+  if (browsers !== undefined && existsSync(browsers) && readdirSync(browsers).some((name) => name.startsWith('chromium-'))) {
+    return undefined
+  }
+  try {
+    const { chromium } = createRequire(join(cwd, 'packages/viewer/package.json'))('playwright')
+    return existsSync(chromium.executablePath()) ? undefined : `${chromium.executablePath()} does not exist`
+  } catch (error) {
+    return `Playwright's Chromium is not installed: ${error.message}`
+  }
+}
+
+function probes({ env, run, cwd }) {
+  const command = (line) => {
+    const [name, ...args] = line.split(' ')
+    const code = run({ command: name, args, quiet: true })
+    if (code === 0) {
+      return undefined
+    }
+    return code === NOT_FOUND ? `\`${name}\` is not on PATH` : exited(line, code)
+  }
+  const secret = (name) => (env[name] ? undefined : `${name} is not set`)
+  return {
+    docker: () => command('docker info'),
+    coder: () => command('coder whoami'),
+    'claude-token': () => secret('CLAUDE_CODE_OAUTH_TOKEN'),
+    'copilot-token': () => secret('COPILOT_GITHUB_TOKEN'),
+    chromium: () => chromiumWhy({ env, cwd }),
+  }
+}
+
+function missingNeed(needs, { probe, known }) {
+  for (const need of needs) {
+    const why = Object.hasOwn(known, need) ? probe(need) : 'not a need verify knows'
+    if (why !== undefined) {
+      return `needs ${need}: ${why}`
+    }
+  }
+  return undefined
+}
+
+function runShell(line, { kind, run }) {
+  console.log(`\n== ${kind}: ${line}`)
+  const code = run({ command: 'bash', args: ['-c', line], quiet: false })
+  return code === 0
+    ? { kind, name: line, state: 'passed' }
+    : { kind, name: line, state: 'failed', reason: exited(line, code) }
+}
+
+function errorOf(results) {
+  const failed = results.filter(({ state }) => state === 'failed')
+  if (failed.length === 0) {
+    return undefined
+  }
+  return `verify is red: ${failed.map(({ kind, name }) => `${kind} \`${name}\``).join(', ')} failed`
+}
+
+export function verify({ env, run, cwd }) {
+  const handoffDir = env.BERNARD_HANDOFF_DIR
+  const request = JSON.parse(readFileSync(env.BERNARD_REQUEST, 'utf8'))
+  const writeResult = (result) => writeFileSync(join(handoffDir, 'result.json'), `${JSON.stringify(result)}\n`)
+  let checks
+  try {
+    checks = checkCommands(readFileSync(join(cwd, CHECKS_SLOT), 'utf8'))
+  } catch (error) {
+    console.error(error.message)
+    writeResult({ error: error.message })
+    return BLOCKED
+  }
+  const results = []
+  let demos = []
+  try {
+    demos = readDemos(cwd, request.handoffDir)
+  } catch (error) {
+    results.push({ kind: 'check', name: 'write handoff', state: 'failed', reason: error.message })
+  }
+  for (const line of checks) {
+    results.push(runShell(line, { kind: 'check', run }))
+  }
+  const known = probes({ env, run, cwd })
+  const probed = new Map()
+  const probe = (need) => {
+    if (!probed.has(need)) {
+      probed.set(need, known[need]())
+    }
+    return probed.get(need)
+  }
+  for (const demo of demos) {
+    const reason = missingNeed(demo.needs, { probe, known })
+    if (reason === undefined) {
+      results.push(runShell(demo.command, { kind: 'demo', run }))
+    } else {
+      console.log(`\n== demo not run: ${demo.command}: ${reason}`)
+      results.push({ kind: 'demo', name: demo.command, state: 'not-run', reason })
+    }
+  }
+  const error = errorOf(results)
+  writeResult(error === undefined ? { handoff: { results } } : { failureClass: 'verify-red', error, handoff: { results } })
+  return error === undefined ? 0 : 1
+}
+
+function run({ command, args, quiet }) {
+  const output = quiet ? 'ignore' : 'inherit'
+  const { status, error } = spawnSync(command, args, { stdio: ['ignore', output, output] })
+  if (error?.code === 'ENOENT') {
+    return NOT_FOUND
+  }
+  return status ?? 1
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.exit(verify({ env: process.env, run, cwd: process.cwd() }))
+}
