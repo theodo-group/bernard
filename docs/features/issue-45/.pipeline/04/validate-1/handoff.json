@@ -1,0 +1,51 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; demo/scripts/docs-demo.sh",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "CONTRIBUTING.md states the rule on demo scripts, with the closed enum of needs",
+      "tests": [
+        "CONTRIBUTING.md § Demo scripts (read, and pnpm check:docs)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "pnpm demo:docs-demo exits 0 on the repo and non-zero on a broken copy",
+      "tests": [
+        "demo/scripts/docs-demo.sh on the repo: exit 0",
+        "on a demo app copy without the slot: exit 1 with the Migrations message",
+        "on a project copy with a review lacking proofread: exit 1 (pipeline refused)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists both entries under What it shows",
+      "tests": [
+        "demo/README.md diff"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The new ADR follows the ADR format and edits no accepted ADR",
+      "tests": [
+        "docs/adr/0078-how-a-docs-and-demo-ticket-is-reviewed.md; git status shows no other ADR changed"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The checks pass and the other demo scripts still pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:consumers",
+        "pnpm check:sync",
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
