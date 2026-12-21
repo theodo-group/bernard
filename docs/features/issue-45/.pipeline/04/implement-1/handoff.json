@@ -1,0 +1,44 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. CONTRIBUTING.md states the rule on demo scripts, in the words of the Why and with the closed enum of needs",
+      "tests": [
+        "CONTRIBUTING.md § Checks › Demo scripts: a demo fails by itself when its claim is false and has no test of its own; it declares needs from the closed enum docker, coder, claude-token, copilot-token, chromium, and is not-run with its reason when one is missing (ADR-0078). Proofread lane and pnpm check:docs read it."
+      ]
+    },
+    {
+      "criterion": "2. pnpm demo:docs-demo exits 0 on the repo, and non-zero when the drawing lacks a lane or the rendered demo app skill lacks its Migrations paragraph",
+      "tests": [
+        "pnpm demo:docs-demo exits 0 on the repo",
+        "demo/scripts/docs-demo.sh <copy> on a .factory copy whose review lanes are ['verify', 'spellcheck']: exits 1 with 'the docs-demo graph has no review step running verify and proofread at once'",
+        "demo/scripts/docs-demo.sh <copy> on a .factory copy whose review has one lane: exits 1, because the config load refuses it",
+        "demo/scripts/docs-demo.sh . <app copy> on a demo/app copy without .factory/slots/feature.paragraphs.md: exits 1 with 'the demo app's rendered prepare skill has no Migrations paragraph'"
+      ]
+    },
+    {
+      "criterion": "3. demo/README.md lists both entries under What it shows, and every demo script in demo/scripts/ is still listed",
+      "tests": [
+        "demo/README.md § What it shows: the entries 'A graph for docs and demo tickets' and 'The project's paragraphs on the feature's pull request'. A loop over demo/scripts/* finds the same five unlisted helpers as before the change (allow-viewer.ts, interventions-table.mjs, jaeger.sh, later-feature.mjs, review-attempts.mjs), and no new one"
+      ]
+    },
+    {
+      "criterion": "4. The new ADR follows the ADR format and does not edit an accepted ADR",
+      "tests": [
+        "docs/adr/0078-how-a-docs-and-demo-ticket-is-reviewed.md is written from the adr skill's template and edits no other ADR. Its status is Proposed, as the adr skill requires when no human can be asked, so pnpm check:adrs stays red until a human switches it to Accepted before the merge"
+      ]
+    },
+    {
+      "criterion": "5. pnpm check:docs, lint, typecheck, test, check:consumers and check:sync pass, and the other demo scripts still pass",
+      "tests": [
+        "pnpm lint, pnpm typecheck, pnpm test (2634 passed), pnpm check:consumers, pnpm check:sync and pnpm check:docs all green",
+        "demo/scripts/graphs.sh, per-ticket.sh and command-step.sh exit 0"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm demo:docs-demo",
+    "green": true
+  }
+}
