@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/feature-paragraphs.test.ts",
+      "line": 21,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "Both slot tests only check the opening of each paragraph (lines 21-25 for the Demos not run paragraph, line 32 for Migrations). Neither checks the empty case the ticket's scope requires: 'Leave the paragraph out when no demo was left not run' / 'when the feature adds no migration'. If that sentence is dropped from either slot file, `prepare` writes an empty `**Demos not run:**` or `**Migrations:**` heading on every feature and the tests stay green.",
+      "fix": "In each test, also assert the closing clause: `expect(feature).toContain('Leave the paragraph out when no demo was left not run.')` and `expect(feature).toContain('Leave the paragraph out when the feature adds no migration.')`, or assert the whole rendered bullet line.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/test/feature-paragraphs.test.ts",
+      "line": 5,
+      "rule": "docs/glossary/factory-structure.md § Harness",
+      "finding": "The parameter `project` (here and in the `it.each` callback at line 47) never holds a project: it receives '.claude', 'demo/app/.claude' or 'fixtures/claude-code/.claude', the folder of a project's harness that the generated files are written to. The `%s` of the title at line 46 then prints '.claude' where the reader expects a project name.",
+      "fix": "Rename it after what it holds, such as `harnessDir` (`readPrepareSkill(harnessDir: string)`, `(harnessDir) => …`), or pass the project root ('.', 'demo/app', 'fixtures/claude-code') and append `/.claude` inside `readPrepareSkill`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/feature-paragraphs.test.ts",
+      "line": 8,
+      "rule": "docs/glossary/factory-structure.md § Slot",
+      "finding": "`BULLET` names the shape of the text, not what it is: the lead-in of the `feature.paragraphs` slot's bullet in the rendered `prepare` skill. The file reads other bullets too (`featureCloses` at line 40), so the bare name leaves the reader to look up which one.",
+      "fix": "Rename it `PARAGRAPHS_BULLET` or `FEATURE_PARAGRAPHS_LEAD`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/feature-paragraphs.test.ts",
+      "line": 37,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The default 'Add no paragraph.' rendering is checked only for the claude-code fixture. The pi and copilot fixtures render `prepare` through the other harnesses, and the starters render it as well. Acceptance criterion 2 is about the fixtures in general.",
+      "fix": "Run the test with `it.each` over 'fixtures/claude-code/.claude', 'fixtures/pi/.pi' and 'fixtures/copilot/.github'.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 1,
+    "nit": 2
+  }
+}
