@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-42-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 17,
+      "reviewed": 17
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "demo/scripts/tracker-env.sh",
+      "line": 59,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "No scenario reaches the error path of `start_tracker_stub`: a stub that never answers, after which the final `curl -fsS` fails, so `viewer.sh` and `replay.sh` stop under `set -e` instead of running against a dead stub. Every viewer scenario starts a healthy stub or reuses one that is already running. If line 59 were dropped, the viewer would start `bernard view` with no stub serving and every test would still pass.",
+      "fix": "Add a scenario to `tracker-env.int.test.ts` that makes the stub exit at startup, for example by writing a non-JSON `.state/github/issues.json` before `scripts/viewer.sh`. Assert a non-zero status, and assert that the fake `bernard` never printed `args:`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "demo/scripts/tracker-env.sh",
+      "line": 53,
+      "rule": "docs/adr/0038-where-adapters-live.md § Decision",
+      "finding": "tracker-env.sh holds two concepts: the tracker's variables (tracker_of_config, export_tracker_env) and the stub's process lifecycle (tracker_stub_probe, tracker_stub_serves, start_tracker_stub, kill_tracker_stub, stop_tracker_stub). Most of its functions are named after the stub, not the env, so down.sh sources a file called tracker-env.sh only to kill stubs.",
+      "fix": "Move the stub lifecycle functions into demo/scripts/tracker-stub.sh. replay.sh and viewer.sh source both files, and down.sh sources only tracker-stub.sh. Alternatively, rename the file to tracker.sh so its name covers both concepts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/test/demo/tracker-env.int.test.ts",
+      "line": 195,
+      "rule": null,
+      "finding": "These tests drive the stub on the demo's fixed port 7092, which this change deliberately leaves bound after `pnpm demo:replay --tracker github` or `pnpm demo:viewer` (the stub outlives both). Run `pnpm demo:replay --tracker github`, then the integration tests: `start_tracker_stub github` sees the demo's stub serving, starts none and writes no pidfile, so `stop_tracker_stub github` kills nothing, polls 5 s and returns 1, and 'stops the stub it started and removes its pidfile' fails on `status: 0`. In the same state the stubs spawned at lines 147 and 221 die with EADDRINUSE and `vi.waitFor` is satisfied by the developer's stub, so those two tests pass without checking what they claim.",
+      "fix": "Make the stub port configurable in tracker-env.sh (e.g. `JIRA_STUB_PORT`/`GITHUB_STUB_PORT`/`ASANA_STUB_PORT` defaulting to 7091/7092/7093, used both for the `*_API_URL`/`JIRA_BASE_URL` export and passed to the stub), and have the test pick a free port per test, as `startDemoStub` does, instead of 7092.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/demo/tracker-env.int.test.ts",
+      "line": 213,
+      "rule": null,
+      "finding": "Both assertions run right after the synchronous `bash()` (spawnSync). spawnSync blocks the event loop, so Node cannot reap `bystander`. Say `kill_tracker_stub` loses its `ps -o args= ... | grep -q \"$1-stub.mjs\"` guard and kills the `sleep 30` bystander: the process stays an unreaped zombie, `bystander.exitCode` is still `null`, and `process.kill(pid, 0)` still succeeds on a zombie. The test stays green and does not prove the PID-reuse guard it is named after.",
+      "fix": "Let the event loop run before asserting, then check the child's own exit state, for example `await new Promise((resolve) => setTimeout(resolve, 200)); expect([bystander.exitCode, bystander.signalCode]).toEqual([null, null])`. Make the test `async`. Or read the process state with `ps -o stat= -p <pid>` and assert that it does not start with `Z`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 3,
+    "minor": 0,
+    "nit": 1
+  }
+}
