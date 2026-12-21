@@ -1,0 +1,23 @@
+package.json
+  s_ed80ec49e5e173::t_6b3e82f1dc9c92 100
+CONTRIBUTING.md
+  s_ed80ec49e5e173::t_b3020e02501075 13,76
+scripts/worktree-setup.sh
+  s_ed80ec49e5e173::t_b3020e02501075 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e99cfc8f9f506541deada66325ed1226ad3ef395",
+  "prompts": {},
+  "sessions": {
+    "s_ed80ec49e5e173": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc92b632-d26c-4ce3-8f6e-71ac5d11f6a3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
