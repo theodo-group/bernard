@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy in two commits: feat(demo) for the docs-demo script, its package.json entry and the demo README; docs(factory) for the ADR-0078, the CONTRIBUTING, overlay pipeline and graphs recipe docs. The tree is clean. No conflict failure, so no merge and no checks were run. No description was requested."
+}
