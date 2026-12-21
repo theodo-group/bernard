@@ -44,6 +44,19 @@ const checksRed = {
   outcome: { result: 'failed', failureClass: 'checks-red', error: 'the types do not check', openQuestions: [] },
 }
 const ticket = log(checksRed, { ...passed('implement'), attempt: 2 }, passed('pull-request'))
+const withSkills = {
+  baseBranch: 'main',
+  upstream: { start: 'tickets', steps: { tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' } } },
+  delivery: {
+    pullRequests: 'per-feature',
+    graphs: {
+      ticket: {
+        start: 'implement',
+        steps: { implement: { onPass: 'wrap-up' }, 'wrap-up': { skill: 'report', onPass: 'DONE' } },
+      },
+    },
+  },
+}
 commitRecordsOnRemote(project.cwd, {
   files: {
     'docs/features/118/.pipeline/feature/log.jsonl': log(
@@ -58,6 +71,11 @@ commitRecordsOnRemote(project.cwd, {
     ),
     'docs/features/118/.pipeline/01/log.jsonl': ticket,
     'docs/features/118/.pipeline/02/log.jsonl': ticket,
+    'docs/features/119/.pipeline/feature/log.jsonl': log(
+      { at, kind: 'start', name: 'bugfix', factory: { version: '0.1.4' }, pipeline: withSkills },
+      passed('tickets', { tickets: [{ id: '01', dependsOn: [] }] }),
+    ),
+    'docs/features/119/.pipeline/01/log.jsonl': log(passed('implement')),
   },
   message: 'a record of v0.1.3',
 })
@@ -87,6 +105,11 @@ const { causes } = JSON.parse(bernard('optimise', 'digest').stdout)
 console.log(JSON.stringify(causes, null, 2))
 console.log(bernard('status').stdout)
 console.log(bernard('resume', '118').stderr)
+const refusal = bernard('resume', '119').stderr
+console.log(refusal)
+if (!refusal.includes('whose agent steps ran skills')) {
+  throw new Error('the resume of the feature whose steps ran skills does not say so')
+}
 
 const view = spawn(process.execPath, [bin, 'view', '--port', port, '-C', project.cwd], {
   env,
@@ -113,10 +136,15 @@ async function features(): Promise<{ feature: string; state: string; past?: obje
 }
 
 try {
-  const [old] = await features()
-  console.log(JSON.stringify(old, null, 2))
+  const listed = await features()
+  const old = listed.find(({ feature }) => feature === '118')
+  const skilled = listed.find(({ feature }) => feature === '119')
+  console.log(JSON.stringify([old, skilled], null, 2))
   if (old?.past === undefined || old.state !== 'done' || causes.length !== 1) {
     throw new Error('the old feature has no row, is not done, or gave the digest no cause')
+  }
+  if (skilled === undefined) {
+    throw new Error('the feature whose steps ran skills has no row')
   }
   const runs = await (await fetch(`${url}/api/runs`)).json()
   const trace = runs.find((summary: { id: string }) => summary.id === run)

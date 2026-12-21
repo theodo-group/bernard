@@ -104,7 +104,7 @@ export default definePipelines({
         start: 'plan',
         steps: {
           plan: { interactive: true, onPass: 'tickets' },
-          tickets: agent(bugfixTickets(), { onPass: 'DELIVER' }),
+          tickets: agent(bugfixTickets({ maxTickets: 4 }), { onPass: 'DELIVER' }),
         },
       },
       openQuestions: 'decide-and-log',

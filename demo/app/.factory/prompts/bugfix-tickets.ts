@@ -2,15 +2,15 @@ import { definePrompt, z } from '@theodo/bernard/config'
 import type { CoreContext } from '@theodo/bernard/prompts'
 
 export const bugfixTickets = definePrompt(
-  z.strictObject({}),
+  z.strictObject({ maxTickets: z.int().min(1).max(9) }),
   (
-    _params,
+    { maxTickets },
     { slots, paths }: CoreContext,
   ) => `Split the bugfix's plan into tickets for the \`implement\` step. Read the code it cites.
 
 ${slots.tickets.documents}
 
-A ticket fixes one work item of the plan's \`## Work items\`, and no more (a work item that names a bug fixes that bug, otherwise it is the defect to correct): each runs the whole delivery pipeline, and a bugfix goes into develop in small pull requests.
+A ticket fixes one work item of the plan's \`## Work items\`, and no more (a work item that names a bug fixes that bug, otherwise it is the defect to correct): each runs the whole delivery pipeline, and a bugfix goes into develop in small pull requests. A bugfix holds at most ${maxTickets} tickets: when its plan needs more, write none, and fail the step saying the bugfix is a feature.
 
 Write each to \`${paths.features}/<feature>/tickets/<NN>-<slug>.md\`, in the plan's order: the defect, the scope of its fix, acceptance criteria each checkable by a test (the first reproduces the defect), the behaviour the fix must not change, and what it leaves out. Commit them alone (\`docs(<feature>): split the plan into tickets\`) and push.
 

@@ -17,8 +17,8 @@ const project = scratchProject({
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'Build it.', onPass: 'report' }, report: { prompt: 'Report on the ticket.', onPass: 'DONE' } } } } },
   },
 } }
 `,

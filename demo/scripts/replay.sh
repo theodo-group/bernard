@@ -321,7 +321,7 @@ if [ -n "$out" ] && [ "$command" = run ] && [ "${pipeline[1]:-}" = bugfix ]; the
   node "$DEMO_DIR/scripts/tickets-handoff.mjs" "$out" || status=1
 fi
 if [ -n "$out" ] && [ "$command" = run ] && [ "$run_status" -eq 0 ]; then
-  echo "==> the models of the skill steps, on their result lines and in the digest: each step's model, even with no tier"
+  echo "==> the models of the agent steps, on their result lines and in the digest: each step's model, even with no tier"
   node "$DEMO_DIR/scripts/models.mjs" "$out" "$GIT_DIR/app.git" "$work" || status=1
 fi
 if [ -n "$out" ]; then
