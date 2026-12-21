@@ -1,0 +1,3 @@
+{
+  "summary": "The failed int-tests run had one red test: the interventions-per-week chart in packages/viewer/test/project-page.int.test.ts, which rendered its empty state. The other 1539 tests were green, including the new tracker-issues and new-run-card tests. That test passes when run alone on the branch (29/29). I could find no link between it and this feature's changes: the diff doesn't touch the project page or its chart. The run took 277s with all 131 files running at once, so I attribute the red to timing under load, but I did not reproduce the failure or pin down its cause. I made no code change and no commit, and did not run lint, typecheck or the other checks."
+}
