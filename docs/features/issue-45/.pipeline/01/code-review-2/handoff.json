@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/feature-paragraphs.test.ts",
+      "line": 18,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises one behaviour, listing the demos not run from the latest verify handoff, but the test also asserts a separate branch of the slot text: the fallback that reads `.pipeline/` from the records branch with `git show origin/bernard/records:<path>` (line 27) when the folder is missing from the working copy. If that assertion fails, the failing test's title points the reader at the wrong behaviour.",
+      "fix": "Move line 27 into its own test, for example `it(\"reads a ticket's verify handoff on the records branch when its .pipeline folder is not in the working copy\", ...)`, and keep lines 21-28 minus line 27 under the current title.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 0
+  }
+}
