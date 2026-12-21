@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-42/plan.md. It covers the new Tracker.open() port with the 500 cap and `partial`, GitHub/Jira/Asana adapters, a CLI action that drops keys tracked by other features by sharing keysOfOtherFeatures, GET /api/tracker-issues with no error leak, and a ComboBox in new-run-card. It also covers the demo stubs and viewer.sh setup, the docs, and a test per acceptance criterion. Decisions logged in the plan: the card learns a tracker exists from a `tracker` flag in the /api/actions payload, the tracker is built per call, and GitHub status joins the fields `statuses` names. Not verified against the code: whether docs/idr exists (the ls failed), and the exact test file locations for the action and API tests."
+}
