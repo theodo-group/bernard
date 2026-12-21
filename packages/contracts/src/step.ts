@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { Duration } from './duration.ts'
 import { DeclaredStepId, HandoffName, KebabCase, SkillName, StepId } from './ids.ts'
+import { isPrompt, isSubagent, type Prompt, type PromptRecord, PromptRecordSchema, toPrompt } from './prompt/prompt.ts'
+import type { Subagent } from './prompt/subagent.ts'
 
 export const GatePolicy = z.enum(['block', 'decide-and-log'])
 export type GatePolicy = z.infer<typeof GatePolicy>
@@ -40,8 +42,24 @@ const RouteFields = {
   maxFailures: z.int().min(0).optional(),
 }
 
-const RunStepSchema = z.strictObject({
-  skill: SkillName.optional(),
+// Warning: typed as a project writes them, a prompt and its subagents, but a record of a past run holds what their
+// toJSON wrote, the prompt's params and the subagents' names: the strict pipeline of a resume parses those too.
+const StepPromptSchema = z
+  .custom<Prompt | string>(
+    (value) => (isPrompt(value) && value !== '') || PromptRecordSchema.safeParse(value).success,
+    { error: 'a prompt, built with definePrompt, or text' },
+  )
+  .transform((value): Prompt | PromptRecord => (typeof value === 'string' ? toPrompt(value) : value))
+
+const StepSubagentSchema = z
+  .custom<Subagent>((value) => isSubagent(value) || KebabCase.safeParse(value).success, {
+    error: 'a subagent, built with defineAgent',
+  })
+  .transform((value): Subagent | string => value)
+
+const AgentStepSchema = z.strictObject({
+  prompt: StepPromptSchema,
+  subagents: z.array(StepSubagentSchema).optional(),
   ...RouteFields,
   model: ModelTier.optional(),
   effort: Effort.optional(),
@@ -82,14 +100,14 @@ const InteractiveStepSchema = z.strictObject({
 })
 type InteractiveStep = z.output<typeof InteractiveStepSchema>
 
-export const SegmentStepSchema = z.union([GateStepSchema, RunStepSchema, CommandStepSchema])
+export const SegmentStepSchema = z.union([GateStepSchema, AgentStepSchema, CommandStepSchema])
 export type SegmentStep = z.output<typeof SegmentStepSchema>
 
 export type DeliveryStep = SegmentStep | ParallelStep | InteractiveStep
 
 export const GraphStepSchema = z.union([
   GateStepSchema,
-  RunStepSchema,
+  AgentStepSchema,
   CommandStepSchema,
   CallStepSchema,
   ParallelStepSchema,
@@ -128,6 +146,8 @@ export const isParallel = <S extends object>(step: S): step is Extract<S, { para
 export const isInteractive = <S extends object>(step: S): step is Extract<S, { interactive: true }> =>
   'interactive' in step
 export const isCall = <S extends object>(step: S): step is Extract<S, { segment: string }> => 'segment' in step
+
+export const isAgent = <S extends object>(step: S): step is Extract<S, { prompt: unknown }> => 'prompt' in step
 
 export type StepKind = 'ai' | 'command' | 'human'
 

@@ -21,12 +21,13 @@ import {
 import { definePipelines, type PipelinesInput } from './pipeline-input.ts'
 import { listed } from './problem.ts'
 import type { PromptContext } from './prompt/context.ts'
-import { OwnSlotsSchema, promptFieldIssues, SkillsSchema, SlotsSchema } from './prompt/fields.ts'
+import { OwnSlotsSchema, promptFieldIssues, SkillsSchema, SlotsSchema, stepPromptIssues } from './prompt/fields.ts'
 import { definePrompt, type Prompt } from './prompt/prompt.ts'
 import { defineSlots, required } from './prompt/slots.ts'
 import { defineAgent, type Subagent } from './prompt/subagent.ts'
 import { SegmentsSchema } from './segment.ts'
 import { Effort, ModelTier } from './step.ts'
+import { type AgentOptions, agent } from './step-input.ts'
 import { tierIssues } from './tier-checks.ts'
 import { TrackerSchema } from './tracker.ts'
 
@@ -37,8 +38,9 @@ const DEFAULT_RECORDS_BRANCH = 'bernard/records'
 export const DEFAULT_RUNS_BRANCH = 'bernard/runs'
 
 // Warning: re-exported for `@theodo/bernard/config`, the module projects import (tsdown.config.ts).
-export type { FactoryConfigInput, LocalConfigInput, PipelinesInput, Prompt, PromptContext, Subagent }
+export type { AgentOptions, FactoryConfigInput, LocalConfigInput, PipelinesInput, Prompt, PromptContext, Subagent }
 export {
+  agent,
   defineAgent,
   defineConfig,
   defineLocalConfig,
@@ -183,6 +185,7 @@ function checkConfig(config: ConfigToCheck, ctx: z.RefinementCtx): void {
   recordsIssues(config, issue)
   runsIssues(config, issue)
   promptFieldIssues(config, issue)
+  stepPromptIssues(config, issue)
   const declared = Object.keys(declaredPipelines(config.pipelines))
   if (config.defaultPipeline !== undefined && !declared.includes(config.defaultPipeline)) {
     issue(`"${config.defaultPipeline}" is not a declared pipeline: ${listed('declared pipelines', declared)}`, [

@@ -1,3 +1,6 @@
+import type { Prompt } from './prompt/prompt.ts'
+import type { Subagent } from './prompt/subagent.ts'
+
 interface ShellCommandInput {
   /** The shell command, run with `bash -c` from the working copy's root. */
   command: string
@@ -27,7 +30,7 @@ export interface CallStepInput {
  * write scopes of the lanes must not overlap.
  */
 export interface ParallelStepInput {
-  /** The lanes: at least two steps of this graph, which may be skill steps, commands, gates or segment calls. */
+  /** The lanes: at least two steps of this graph, which may be agent steps, commands, gates or segment calls. */
   parallel: string[]
   /** The next step once every lane passed, or `DONE`. */
   onPass: string
@@ -43,10 +46,21 @@ export interface ParallelStepInput {
   maxFailures?: number | undefined
 }
 
-/** A step of a ticket's graph that runs a skill. */
-export interface RunStepInput {
-  /** The skill the step runs. Default: the step's name. */
-  skill?: string | undefined
+/**
+ * A step of a graph that runs an agent session on a prompt, as `agent` writes it:
+ * `agent(implement(), { onPass: 'validate', model: 'deep' })`.
+ */
+export interface AgentStepInput {
+  /**
+   * The instructions of the step's session: a prompt built with `definePrompt`, such as a core one of
+   * `@theodo/bernard/prompts`, or plain text.
+   */
+  prompt: Prompt | string
+  /**
+   * The subagents the step's session may launch, built with `defineAgent`, such as `coreReviewers` of
+   * `@theodo/bernard/prompts`. A subagent's `model` tier, as the step's, must be one the harness maps.
+   */
+  subagents?: Subagent[] | undefined
   /** The next step once the step passes, or `DONE`. Required, except for a lane of a parallel step, which takes none. */
   onPass?: string | undefined
   /**
@@ -71,7 +85,7 @@ export interface RunStepInput {
    */
   effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined
   /**
-   * The handoff the step's session answers with, whatever skill it runs: one of the core's (`implement`, `validate`,
+   * The handoff the step's session answers with, whatever prompt it runs: one of the core's (`implement`, `validate`,
    * `code-review`, `apply-review`, `optimise`, `describe`) or one of `handoffs` of this file. Default: the handoff with the
    * step's name, or `{ summary }` when there is none. A segment's step keeps its name in every call's copy.
    */
@@ -106,7 +120,7 @@ interface ScriptInput extends CommandStepBase, ShellScriptInput {}
 export type CommandStepInput = CommandInput | ScriptInput
 
 /**
- * A step of a ticket's graph where the team reviews the pull request. It runs no skill. `DONE` cannot follow
+ * A step of a ticket's graph where the team reviews the pull request. It runs no agent. `DONE` cannot follow
  * a gate: to merge once the team approves, write `ready-for-review`, the gate, then `merge` (ADR-0056).
  */
 export interface GateStepInput {
@@ -128,7 +142,7 @@ export interface GateStepInput {
 export interface InteractiveStepInput {
   /** Makes the step interactive. */
   interactive: true
-  /** The skill the human runs. Default: the step's name. */
+  /** The skill the human runs, one of `skills` of the config. Default: the step's name. */
   skill?: string | undefined
   /** The next step once the human is done. Required. */
   onPass?: string | undefined
@@ -144,4 +158,17 @@ export interface InteractiveStepInput {
   effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined
   /** Refused: the step hands off nothing to check. */
   handoff?: string | undefined
+}
+
+/** The options of an agent step: everything but its prompt. */
+export type AgentOptions = Omit<AgentStepInput, 'prompt'>
+
+/**
+ * An agent step: a session on `prompt`, with its routes, its model tier, its effort, its handoff and its subagents.
+ *
+ * @example
+ * implement: agent(implement(), { onPass: 'validate', model: 'deep' })
+ */
+export function agent(prompt: Prompt | string, options: AgentOptions = {}): AgentStepInput {
+  return { prompt, ...options }
 }

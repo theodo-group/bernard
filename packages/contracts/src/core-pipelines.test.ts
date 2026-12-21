@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { agentStep, coreStep, recorded } from '#contracts-test/agent.ts'
 import { factoryConfigSchema, resolvePipeline } from './config.ts'
 import { endingOf } from './ending.ts'
 import { deliveryGraphs, downstreamGraph } from './pipeline.ts'
@@ -15,7 +16,7 @@ describe('the config', () => {
   describe('named pipelines', () => {
     const base = { harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }
     const parse = (extra: Record<string, unknown>) => ConfigSchema.safeParse({ ...base, ...extra })
-    const review = { start: 'review', exits: ['done'], steps: { review: { onPass: 'done' } } }
+    const review = { start: 'review', exits: ['done'], steps: { review: agentStep({ onPass: 'done' }) } }
     const messages = (extra: Record<string, unknown>) =>
       parse(extra).error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) ?? []
 
@@ -72,12 +73,9 @@ describe('the config', () => {
         })
         const graph = deliveryGraphs(resolved.pipeline.delivery).optimise
         expect(graph?.start).toBe('optimise--digest')
-        expect(graph?.steps['optimise--optimise']).toEqual({
-          skill: 'optimise',
-          handoff: 'optimise',
-          onPass: 'merge--prepare',
-          onExhausted: 'BLOCK',
-        })
+        expect(recorded(graph?.steps['optimise--optimise'])).toEqual(
+          coreStep({ handoff: 'optimise', onPass: 'merge--prepare', onExhausted: 'BLOCK' }),
+        )
         expect(graph && endingOf(graph)).toBe('merge')
         expect(endingOf(downstreamGraph(resolved.pipeline))).toBe('ready-for-review')
       })
@@ -89,11 +87,11 @@ describe('the config', () => {
           throw new Error('maintenance does not resolve')
         }
         const { pipeline } = resolved
-        expect(pipeline.upstream.steps).toMatchObject({
+        expect(recorded(pipeline.upstream.steps)).toMatchObject({
           scope: { command: 'bernard maintenance scope', onPass: 'app-hygiene' },
-          'app-hygiene': { handoff: 'hygiene', onPass: 'test-hygiene' },
-          'test-hygiene': { handoff: 'hygiene', onPass: 'tickets' },
-          tickets: { skill: 'maintenance-tickets', onPass: 'DELIVER' },
+          'app-hygiene': coreStep({ handoff: 'hygiene', onPass: 'test-hygiene' }),
+          'test-hygiene': coreStep({ handoff: 'hygiene', onPass: 'tickets' }),
+          tickets: coreStep({ onPass: 'DELIVER' }),
         })
         expect(pipeline.openQuestions).toBe('decide-and-log')
         expect(pipeline.delivery.pullRequests).toBe('per-ticket')

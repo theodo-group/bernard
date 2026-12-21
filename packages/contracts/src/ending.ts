@@ -1,6 +1,7 @@
 import type { DeliveryGraph } from './graph.ts'
 import type { Problem } from './problem.ts'
-import { type DeliveryStep, DONE, edgesOf, isCommand, isGate, isParallel } from './step.ts'
+import { CALL_SEPARATOR } from './segment-call.ts'
+import { type DeliveryStep, DONE, edgesOf, isAgent, isGate } from './step.ts'
 
 export const MERGE = 'merge'
 export const READY_FOR_REVIEW = 'ready-for-review'
@@ -17,10 +18,10 @@ function endingOfStep(graph: Ended, { name, step }: { name: string; step: Delive
   if (segment === MERGE || segment === READY_FOR_REVIEW) {
     return segment
   }
-  if (isGate(step) || isCommand(step) || isParallel(step)) {
+  if (!isAgent(step)) {
     return undefined
   }
-  return (step.skill ?? name) === REPORT ? REPORT : undefined
+  return name.split(CALL_SEPARATOR).at(-1) === REPORT ? REPORT : undefined
 }
 
 function closers(graph: Ended): { label: string; name: string; step: DeliveryStep; path: string[] }[] {
@@ -52,7 +53,7 @@ export function endingOf(graph: Ended): Ending {
 
 export const landsCode = (graph: Ended): boolean => endingOf(graph) === MERGE
 
-const FOLLOWS = `DONE follows a call to the segment "${MERGE}" or "${READY_FOR_REVIEW}", or a step that runs the skill "${REPORT}"`
+const FOLLOWS = `DONE follows a call to the segment "${MERGE}" or "${READY_FOR_REVIEW}", or an agent step named "${REPORT}"`
 
 export function endingProblems(graph: Ended): Problem[] {
   const problems: Problem[] = []

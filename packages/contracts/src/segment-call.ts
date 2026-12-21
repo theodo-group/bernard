@@ -1,5 +1,5 @@
 import type { DeliveryGraph } from './graph.ts'
-import { SkillName, StepId } from './ids.ts'
+import { StepId } from './ids.ts'
 import type { DeclaredSteps, Pipeline } from './pipeline.ts'
 import type { Segments } from './segment.ts'
 import {
@@ -59,9 +59,7 @@ export function expandSteps(segments: Segments, graph: DeclaredSteps): DeliveryG
     }
     for (const [inner, innerStep] of Object.entries(segment.steps)) {
       const plain: SegmentStep =
-        isGate(innerStep) || isCommand(innerStep)
-          ? innerStep
-          : { ...innerStep, skill: innerStep.skill ?? SkillName.parse(inner), handoff: handoffOf(inner, innerStep) }
+        isGate(innerStep) || isCommand(innerStep) ? innerStep : { ...innerStep, handoff: handoffOf(inner, innerStep) }
       const expandedName = StepId.parse(`${stepName}${CALL_SEPARATOR}${inner}`)
       steps[expandedName] = retarget(plain, inside)
       origins[expandedName] = { call: stepName, segment: step.segment }

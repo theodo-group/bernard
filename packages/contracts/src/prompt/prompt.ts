@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { PromptContext, SlotTree } from './context.ts'
+import type { Subagent } from './subagent.ts'
 
 const PROMPT_BRAND = Symbol.for('@theodo/bernard/prompt')
 
@@ -80,6 +81,18 @@ export function isPrompt(value: unknown): value is Prompt | string {
     (typeof value === 'object' && value !== null && PROMPT_BRAND in value && value[PROMPT_BRAND] === 'Prompt')
   )
 }
+
+export const isLivePrompt = (value: unknown): value is Prompt => typeof value !== 'string' && isPrompt(value)
+
+export const isSubagent = (value: unknown): value is Subagent =>
+  typeof value === 'object' &&
+  value !== null &&
+  'name' in value &&
+  typeof value.name === 'string' &&
+  'description' in value &&
+  typeof value.description === 'string' &&
+  'prompt' in value &&
+  isLivePrompt(value.prompt)
 
 export function toPrompt<S extends SlotTree>(prompt: Prompt<S> | string): Prompt<S> {
   return typeof prompt === 'string' ? freeText(prompt) : prompt

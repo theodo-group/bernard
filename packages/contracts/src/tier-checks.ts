@@ -1,5 +1,5 @@
 import type { FactoryConfig } from './config.ts'
-import type { ConfigStep, Issue, IssuePath } from './config-checks.ts'
+import { type ConfigStep, forEachDeclaredStep, type Issue, type IssuePath } from './config-checks.ts'
 import { withCoreSegments } from './core-pipelines.ts'
 import { type PipelineDefinition, pipelineProblems } from './pipeline.ts'
 import type { Segments } from './segment.ts'
@@ -38,27 +38,10 @@ export const tierIssues = (config: TieredConfig, issue: Issue) => {
       issue('"effort" is set on Claude Code only', [...path, 'effort'])
     }
   }
-  for (const [name, segment] of Object.entries(config.segments)) {
-    for (const [stepName, step] of Object.entries(segment.steps)) {
-      tier(step, ['segments', name, 'steps', stepName])
-    }
-  }
   for (const [name, pipeline] of Object.entries(config.pipelines ?? {})) {
     for (const problem of pipelineProblems(pipeline, segments)) {
       issue(problem.message, ['pipelines', name, ...problem.path])
     }
-    const graphs: [string[], Record<string, ConfigStep>][] = [
-      [['upstream'], pipeline.upstream.steps],
-      [['downstream'], pipeline.downstream.steps],
-      ...Object.entries(pipeline.delivery.graphs).map(([graphName, graph]): [string[], Record<string, ConfigStep>] => [
-        ['delivery', 'graphs', graphName],
-        graph.steps,
-      ]),
-    ]
-    for (const [at, steps] of graphs) {
-      for (const [stepName, step] of Object.entries(steps)) {
-        tier(step, ['pipelines', name, ...at, 'steps', stepName])
-      }
-    }
   }
+  forEachDeclaredStep(config, ({ step }, path) => tier(step, path))
 }

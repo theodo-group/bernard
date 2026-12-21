@@ -35,6 +35,32 @@ export type CheckedConfig = {
 export type IssuePath = (string | number)[]
 export type Issue = (message: string, path: IssuePath) => void
 
+export const forEachDeclaredStep = (
+  config: { segments: Segments; pipelines?: Record<string, PipelineDefinition> | undefined },
+  visit: (step: { name: string; step: ConfigStep }, path: IssuePath) => void,
+) => {
+  for (const [name, segment] of Object.entries(config.segments)) {
+    for (const [stepName, step] of Object.entries(segment.steps)) {
+      visit({ name: stepName, step }, ['segments', name, 'steps', stepName])
+    }
+  }
+  for (const [name, pipeline] of Object.entries(config.pipelines ?? {})) {
+    const graphs: [string[], Record<string, ConfigStep>][] = [
+      [['upstream'], pipeline.upstream.steps],
+      [['downstream'], pipeline.downstream.steps],
+      ...Object.entries(pipeline.delivery.graphs).map(([graphName, graph]): [string[], Record<string, ConfigStep>] => [
+        ['delivery', 'graphs', graphName],
+        graph.steps,
+      ]),
+    ]
+    for (const [at, steps] of graphs) {
+      for (const [stepName, step] of Object.entries(steps)) {
+        visit({ name: stepName, step }, ['pipelines', name, ...at, 'steps', stepName])
+      }
+    }
+  }
+}
+
 export const structureIssues = (config: CheckedConfig, issue: Issue) => {
   for (const problem of segmentsProblems(config.segments)) {
     issue(problem.message, problem.path)

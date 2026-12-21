@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import { agentStep, CORE_REVIEWERS, coreStep, recorded } from '#contracts-test/agent.ts'
 import {
+  agent,
   baseBranchesOf,
   DEFAULT_RUNS_BRANCH,
   defineAgent,
@@ -26,9 +28,14 @@ const maintenanceGraph = (step: string) => ({
   start: step,
   maxFailures: 2,
   steps: {
-    [step]: { handoff: 'implement', onPass: 'code-review', onExhausted: 'BLOCK' },
-    'code-review': { onPass: 'ready-for-review', onFail: 'apply-review', onExhausted: 'ready-for-review' },
-    'apply-review': { onPass: 'code-review', onExhausted: 'BLOCK' },
+    [step]: coreStep({ handoff: 'implement', onPass: 'code-review', onExhausted: 'BLOCK' }),
+    'code-review': coreStep({
+      subagents: CORE_REVIEWERS,
+      onPass: 'ready-for-review',
+      onFail: 'apply-review',
+      onExhausted: 'ready-for-review',
+    }),
+    'apply-review': coreStep({ onPass: 'code-review', onExhausted: 'BLOCK' }),
     'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
   },
 })
@@ -370,7 +377,9 @@ describe('the config', () => {
 
   it('fills a config with the defaults of the core pipeline', () => {
     expect(
-      ConfigSchema.parse({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }),
+      recorded(
+        ConfigSchema.parse({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }),
+      ),
     ).toEqual({
       harness: 'pi',
       teamHarness: 'pi',
@@ -387,13 +396,13 @@ describe('the config', () => {
       },
       handoffs: {},
       segments: {
-        ...DEFAULT_SEGMENTS,
+        ...recorded(DEFAULT_SEGMENTS),
         optimise: {
           start: 'digest',
           exits: ['done'],
           steps: {
             digest: { command: 'bernard optimise digest', onPass: 'optimise', onExhausted: 'BLOCK' },
-            optimise: { onPass: 'done', onExhausted: 'BLOCK' },
+            optimise: coreStep({ onPass: 'done', onExhausted: 'BLOCK' }),
           },
         },
       },
@@ -403,7 +412,7 @@ describe('the config', () => {
             start: 'tickets',
             maxFailures: 2,
             steps: {
-              tickets: { onPass: 'DELIVER', onExhausted: 'BLOCK' },
+              tickets: coreStep({ onPass: 'DELIVER', onExhausted: 'BLOCK' }),
             },
           },
           openQuestions: 'block',
@@ -419,14 +428,15 @@ describe('the config', () => {
                 start: 'implement',
                 maxFailures: 2,
                 steps: {
-                  implement: { onPass: 'validate', onExhausted: 'BLOCK' },
-                  validate: { onPass: 'code-review', onFail: 'implement', onExhausted: 'BLOCK' },
-                  'code-review': {
+                  implement: coreStep({ onPass: 'validate', onExhausted: 'BLOCK' }),
+                  validate: coreStep({ onPass: 'code-review', onFail: 'implement', onExhausted: 'BLOCK' }),
+                  'code-review': coreStep({
+                    subagents: CORE_REVIEWERS,
                     onPass: 'ready-for-review',
                     onFail: 'apply-review',
                     onExhausted: 'ready-for-review',
-                  },
-                  'apply-review': { onPass: 'code-review', onExhausted: 'BLOCK' },
+                  }),
+                  'apply-review': coreStep({ onPass: 'code-review', onExhausted: 'BLOCK' }),
                   'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
                 },
               },
@@ -489,9 +499,9 @@ describe('the config', () => {
             maxFailures: 2,
             steps: {
               scope: { command: 'bernard maintenance scope', onPass: 'app-hygiene', onExhausted: 'BLOCK' },
-              'app-hygiene': { handoff: 'hygiene', onPass: 'test-hygiene', onExhausted: 'BLOCK' },
-              'test-hygiene': { handoff: 'hygiene', onPass: 'tickets', onExhausted: 'BLOCK' },
-              tickets: { skill: 'maintenance-tickets', onPass: 'DELIVER', onExhausted: 'BLOCK' },
+              'app-hygiene': coreStep({ handoff: 'hygiene', onPass: 'test-hygiene', onExhausted: 'BLOCK' }),
+              'test-hygiene': coreStep({ handoff: 'hygiene', onPass: 'tickets', onExhausted: 'BLOCK' }),
+              tickets: coreStep({ onPass: 'DELIVER', onExhausted: 'BLOCK' }),
             },
           },
           openQuestions: 'decide-and-log',
@@ -520,7 +530,7 @@ describe('the config', () => {
           downstream: {
             start: 'report',
             maxFailures: 2,
-            steps: { report: { onPass: 'DONE', onExhausted: 'BLOCK' } },
+            steps: { report: coreStep({ onPass: 'DONE', onExhausted: 'BLOCK' }) },
           },
         },
       },
@@ -699,7 +709,7 @@ describe('the config', () => {
       const parsed = parse({
         pipelines: {
           feature: {},
-          bugfix: { upstream: { start: 'tickets', steps: { tickets: { onPass: 'DELIVER' } } } },
+          bugfix: { upstream: { start: 'tickets', steps: { tickets: agentStep({ onPass: 'DELIVER' }) } } },
         },
       })
       expect(Object.keys(parsed.data?.pipelines ?? {})).toEqual(['feature', 'bugfix', 'optimise', 'maintenance'])
@@ -778,7 +788,12 @@ describe('the prompts a project adapts', () => {
     parse(extra).error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) ?? []
   const triage = definePrompt(z.strictObject({ label: z.string() }), ({ label }) => `Triage ${label}.`)
   const reviewer = (model?: 'fast' | 'deep') =>
-    defineAgent({ name: 'review-docs', description: 'Reviews the docs.', prompt: 'Review.', ...(model && { model }) })
+    defineAgent({
+      name: 'review-docs',
+      description: 'Reviews the docs.',
+      prompt: 'Review.',
+      ...(model && { model }),
+    })
 
   it('keeps the slots, the own slots and the skills a project sets', () => {
     const ownSlots = defineSlots({ release: { notes: required() } })
@@ -828,6 +843,42 @@ describe('the prompts a project adapts', () => {
     expect(messages({ skills })).toEqual(['skills.triage.subagents.0.model: "deep" has no model in models.pi'])
     expect(messages({ skills, models: { pi: { deep: 'anthropic/claude-opus' } } })).toEqual([])
     expect(messages({ skills, harness: 'claude-code' })).toEqual([])
+  })
+
+  it('refuses an agent step whose prompt is the record of a past run, or whose subagent is only named', () => {
+    const graph = (step: object) => ({
+      pipelines: { main: { delivery: { graphs: { ticket: { start: 'report', steps: { report: step } } } } } },
+    })
+    const path = 'pipelines.main.delivery.graphs.ticket.steps.report'
+    expect(messages(graph({ prompt: { params: {} }, subagents: ['review-docs'], onPass: 'DONE' }))).toEqual([
+      `${path}.prompt: a prompt, built with definePrompt, or text`,
+      `${path}.subagents.0: a subagent, built with defineAgent`,
+    ])
+    expect(messages(graph(agent(triage({ label: 'bug' }), { subagents: [reviewer()], onPass: 'DONE' })))).toEqual([])
+  })
+
+  it('refuses an interactive step whose skill the project does not declare', () => {
+    const upstream = (plan: object) => ({
+      pipelines: {
+        main: {
+          upstream: {
+            start: 'plan',
+            steps: {
+              plan: { interactive: true, onPass: 'tickets', ...plan },
+              tickets: agentStep({ onPass: 'DELIVER' }),
+            },
+          },
+        },
+      },
+    })
+    const skills = { plan: { description: 'Plans the feature.', prompt: 'Plan.' } }
+    expect(messages(upstream({}))).toEqual([
+      'pipelines.main.upstream.steps.plan: "plan" is not a skill: no skill is declared in `skills`',
+    ])
+    expect(messages({ ...upstream({ skill: 'design' }), skills })).toEqual([
+      'pipelines.main.upstream.steps.plan.skill: "design" is not a skill: the skills are "plan"',
+    ])
+    expect(messages({ ...upstream({}), skills })).toEqual([])
   })
 
   it('types the slots against the core slots and the project own', () => {

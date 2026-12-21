@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { agentStep } from '#contracts-test/agent.ts'
 import { DEFAULT_SEGMENTS, MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT } from './default-segments.ts'
 import { endingOf } from './ending.ts'
 import { TicketId } from './ids.ts'
@@ -18,10 +19,9 @@ type Steps = Record<string, Record<string, unknown>>
 
 const merge = { segment: 'merge', exits: { merged: 'DONE' } }
 const ready = { segment: 'ready-for-review', exits: { ready: 'DONE' } }
-const report = { skill: 'report', onPass: 'DONE' }
+const report = agentStep({ onPass: 'DONE' })
 
-const FOLLOWS =
-  'DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"'
+const FOLLOWS = 'DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"'
 
 const parse = (extra: Record<string, unknown>) => PipelineSchema.safeParse(extra)
 const graphOf = (steps: Steps, start = Object.keys(steps)[0]) =>
@@ -43,7 +43,7 @@ describe('the ending of a graph', () => {
     ['ready-for-review', ready],
     ['report', report],
   ] as const)('accepts a graph that ends on %s', (name, step) => {
-    const parsed = graphOf({ implement: { onPass: name }, [name]: step })
+    const parsed = graphOf({ implement: agentStep({ onPass: name }), [name]: step })
     expect(messages(parsed)).toEqual([])
     expect(
       endingOf(deliveryGraphs(parsed.data?.delivery ?? { segments: {}, graphs: {} }).ticket ?? { steps: {} }),
@@ -61,13 +61,15 @@ describe('the ending of a graph', () => {
   })
 
   it('accepts a step named report, and a call that does not take the name of its segment', () => {
-    expect(messages(graphOf({ implement: { onPass: 'report' }, report: { onPass: 'DONE' } }))).toEqual([])
-    expect(messages(graphOf({ implement: { onPass: 'land' }, land: merge }))).toEqual([])
+    expect(
+      messages(graphOf({ implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) })),
+    ).toEqual([])
+    expect(messages(graphOf({ implement: agentStep({ onPass: 'land' }), land: merge }))).toEqual([])
   })
 
   it('accepts merging after a human: ready-for-review, a gate, then merge', () => {
     const steps = {
-      implement: { onPass: 'ready-for-review' },
+      implement: agentStep({ onPass: 'ready-for-review' }),
       'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'human-review' } },
       'human-review': { gate: true, onPass: 'merge', onChanges: 'implement' },
       merge,
@@ -78,21 +80,39 @@ describe('the ending of a graph', () => {
   })
 
   it('refuses a step that leads to DONE and is none of the three', () => {
-    expect(messages(graphOf({ implement: { onPass: 'DONE' } }))).toEqual([
-      'delivery.graphs.ticket.steps.implement.onPass: "implement" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"',
+    expect(messages(graphOf({ implement: agentStep({ onPass: 'DONE' }) }))).toEqual([
+      'delivery.graphs.ticket.steps.implement.onPass: "implement" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
     ])
   })
 
   it('refuses a gate before DONE', () => {
-    expect(messages(graphOf({ implement: { onPass: 'review' }, review: { gate: true, onPass: 'DONE' } }))).toEqual([
-      'delivery.graphs.ticket.steps.review.onPass: "review" is a gate before DONE: DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"',
+    expect(
+      messages(graphOf({ implement: agentStep({ onPass: 'review' }), review: { gate: true, onPass: 'DONE' } })),
+    ).toEqual([
+      'delivery.graphs.ticket.steps.review.onPass: "review" is a gate before DONE: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
     ])
   })
 
+  it('ends on report after an agent step named report inside a segment the graph calls', () => {
+    const wrapUp = { start: 'report', exits: ['done'], steps: { report: agentStep({ onPass: 'done' }) } }
+    const parsed = parse({
+      delivery: {
+        segments: { 'wrap-up': wrapUp },
+        graphs: { ticket: { start: 'close', steps: { close: { segment: 'wrap-up', exits: { done: 'DONE' } } } } },
+      },
+    })
+    expect(messages(parsed)).toEqual([])
+    expect(
+      endingOf(deliveryGraphs(parsed.data?.delivery ?? { segments: {}, graphs: {} }).ticket ?? { steps: {} }),
+    ).toBe('report')
+  })
+
   it.each([
-    { title: 'a step named report that runs another skill', steps: { report: { skill: 'implement', onPass: 'DONE' } } },
     { title: 'a command named report', steps: { report: { command: 'pnpm report', onPass: 'DONE' } } },
-    { title: 'a step named pull-request, which is no ending name', steps: { 'pull-request': { onPass: 'DONE' } } },
+    {
+      title: 'a step named pull-request, which is no ending name',
+      steps: { 'pull-request': agentStep({ onPass: 'DONE' }) },
+    },
     { title: 'a command that leads to DONE', steps: { publish: { command: 'pnpm publish', onPass: 'DONE' } } },
   ])('refuses $title', ({ steps }) => {
     const [name = ''] = Object.keys(steps)
@@ -102,7 +122,11 @@ describe('the ending of a graph', () => {
   })
 
   it('refuses a parallel step that leads to DONE', () => {
-    const parsed = graphOf({ checks: { parallel: ['lint', 'audit'], onPass: 'DONE' }, lint: {}, audit: {} })
+    const parsed = graphOf({
+      checks: { parallel: ['lint', 'audit'], onPass: 'DONE' },
+      lint: agentStep({}),
+      audit: agentStep({}),
+    })
     expect(messages(parsed)).toEqual([
       `delivery.graphs.ticket.steps.checks.onPass: "checks" leads to DONE but is not an ending: ${FOLLOWS}`,
     ])
@@ -119,14 +143,14 @@ describe('the ending of a graph', () => {
       },
     })
     expect(messages(parsed)).toEqual([
-      'delivery.graphs.ticket.steps.check.exits: "check" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"',
+      'delivery.graphs.ticket.steps.check.exits: "check" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
     ])
   })
 
   it('refuses a graph that ends on two endings', () => {
     const parsed = graphOf({
-      implement: { onPass: 'validate' },
-      validate: { onPass: 'merge', onFail: 'ready-for-review' },
+      implement: agentStep({ onPass: 'validate' }),
+      validate: agentStep({ onPass: 'merge', onFail: 'ready-for-review' }),
       merge,
       'ready-for-review': ready,
     })
@@ -136,19 +160,21 @@ describe('the ending of a graph', () => {
   })
 
   it('refuses an onExhausted that leaves for DONE from a step that is no ending', () => {
-    expect(messages(graphOf({ implement: { onPass: 'merge', onExhausted: 'DONE' }, merge }))).toEqual([
-      'delivery.graphs.ticket.steps.implement.onExhausted: "implement" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"',
+    expect(messages(graphOf({ implement: agentStep({ onPass: 'merge', onExhausted: 'DONE' }), merge }))).toEqual([
+      'delivery.graphs.ticket.steps.implement.onExhausted: "implement" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
     ])
   })
 
   it('applies to downstream as it does to a ticket graph', () => {
     const downstream = (steps: Steps) => parse({ downstream: { start: Object.keys(steps)[0], steps } })
     expect(messages(downstream({ publish: ready }))).toEqual([])
-    expect(messages(downstream({ publish: { skill: 'implement', onPass: 'DONE' } }))).toEqual([
-      'downstream.steps.publish.onPass: "publish" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"',
+    expect(messages(downstream({ publish: agentStep({ onPass: 'DONE' }) }))).toEqual([
+      'downstream.steps.publish.onPass: "publish" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
     ])
-    expect(messages(downstream({ implement: { onPass: 'review' }, review: { gate: true, onPass: 'DONE' } }))).toContain(
-      'downstream.steps.review.onPass: "review" is a gate before DONE: DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"',
+    expect(
+      messages(downstream({ implement: agentStep({ onPass: 'review' }), review: { gate: true, onPass: 'DONE' } })),
+    ).toContain(
+      'downstream.steps.review.onPass: "review" is a gate before DONE: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
     )
   })
 
@@ -180,7 +206,7 @@ describe('the ending of a graph', () => {
 
   it('is reported by the definition’s problems, so the config load refuses it', () => {
     const definition = PipelineDefinitionSchema.parse({
-      downstream: { start: 'publish', steps: { publish: { onPass: 'DONE' } } },
+      downstream: { start: 'publish', steps: { publish: agentStep({ onPass: 'DONE' }) } },
     })
     expect(pipelineProblems(definition, {}).map((problem) => problem.path.join('.'))).toEqual([
       'downstream.steps.publish.onPass',
@@ -214,9 +240,12 @@ describe('the downstream of a pipeline', () => {
   })
 
   it('shares no step id with upstream, but may with a ticket graph', () => {
-    const upstream = { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }
-    expect(messages(parse({ upstream, downstream: { start: 'plan', steps: { plan: report } } }))).toEqual([
-      'downstream.steps.plan: "plan" is a step of upstream and of downstream: both run in the feature, step ids are one namespace',
+    const upstream = {
+      start: 'report',
+      steps: { report: agentStep({ onPass: 'tickets' }), tickets: agentStep({ onPass: 'DELIVER' }) },
+    }
+    expect(messages(parse({ upstream, downstream: { start: 'report', steps: { report } } }))).toEqual([
+      'downstream.steps.report: "report" is a step of upstream and of downstream: both run in the feature, step ids are one namespace',
     ])
     expect(
       messages(
@@ -226,7 +255,7 @@ describe('the downstream of a pipeline', () => {
             graphs: {
               ticket: {
                 start: 'implement',
-                steps: { implement: { onPass: 'ready-for-review' }, 'ready-for-review': ready },
+                steps: { implement: agentStep({ onPass: 'ready-for-review' }), 'ready-for-review': ready },
               },
             },
           },
@@ -315,13 +344,21 @@ describe('which tickets land', () => {
   const delivery = PipelineSchema.parse({
     delivery: {
       graphs: {
-        backend: { description: 'the api', start: 'implement', steps: { implement: { onPass: 'merge' }, merge } },
+        backend: {
+          description: 'the api',
+          start: 'implement',
+          steps: { implement: agentStep({ onPass: 'merge' }), merge },
+        },
         frontend: {
           description: 'the ui',
           start: 'implement',
-          steps: { implement: { onPass: 'ready-for-review' }, 'ready-for-review': ready },
+          steps: { implement: agentStep({ onPass: 'ready-for-review' }), 'ready-for-review': ready },
         },
-        spike: { description: 'an analysis', start: 'analyse', steps: { analyse: { onPass: 'report' }, report } },
+        spike: {
+          description: 'an analysis',
+          start: 'analyse',
+          steps: { analyse: agentStep({ onPass: 'report' }), report },
+        },
       },
     },
   }).delivery

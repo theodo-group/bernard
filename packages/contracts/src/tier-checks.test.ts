@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { agentStep } from '#contracts-test/agent.ts'
 import { factoryConfigSchema } from './config.ts'
 
 const ConfigSchema = factoryConfigSchema({
@@ -9,22 +10,24 @@ const ConfigSchema = factoryConfigSchema({
 
 describe('the model tier of a step', () => {
   const base = { project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } } as const
-  const steps = { implement: { skill: 'report', onPass: 'DONE', model: 'deep' } }
+  const steps = { report: agentStep({ onPass: 'DONE', model: 'deep' }) }
   const withModels = (harness: string, extra: object = {}) => ({
     ...base,
     harness,
-    segments: { review: { start: 'check', exits: ['ok'], steps: { check: { onPass: 'ok', model: 'deep' } } } },
+    segments: {
+      review: { start: 'check', exits: ['ok'], steps: { check: agentStep({ onPass: 'ok', model: 'deep' }) } },
+    },
     pipelines: {
       main: {
         upstream: {
           start: 'analysis',
           steps: {
-            analysis: { onPass: 'spec', model: 'fast' },
-            spec: { onPass: 'tickets', model: 'balanced' },
-            tickets: { onPass: 'DELIVER' },
+            analysis: agentStep({ onPass: 'spec', model: 'fast' }),
+            spec: agentStep({ onPass: 'tickets', model: 'balanced' }),
+            tickets: agentStep({ onPass: 'DELIVER' }),
           },
         },
-        delivery: { graphs: { api: { start: 'implement', steps } } },
+        delivery: { graphs: { api: { start: 'report', steps } } },
       },
     },
     ...extra,
@@ -32,7 +35,7 @@ describe('the model tier of a step', () => {
 
   it('parses on a graph step, a segment step, an upstream step', () => {
     const config = ConfigSchema.parse(withModels('claude-code'))
-    expect(config.pipelines.main?.delivery.graphs.api?.steps.implement).toMatchObject({ model: 'deep' })
+    expect(config.pipelines.main?.delivery.graphs.api?.steps.report).toMatchObject({ model: 'deep' })
     expect(config.segments.review?.steps.check).toMatchObject({ model: 'deep' })
     expect(
       Object.values(config.pipelines.main?.upstream.steps ?? {}).map((step) =>
@@ -48,7 +51,7 @@ describe('the model tier of a step', () => {
       ['segments.review.steps.check.model', message],
       ['pipelines.main.upstream.steps.analysis.model', `"fast" has no model in models.${harness}`],
       ['pipelines.main.upstream.steps.spec.model', `"balanced" has no model in models.${harness}`],
-      ['pipelines.main.delivery.graphs.api.steps.implement.model', message],
+      ['pipelines.main.delivery.graphs.api.steps.report.model', message],
     ])
   })
 
@@ -63,16 +66,21 @@ describe('the effort of a step and of a tier', () => {
   const withEffort = (harness: string, extra: object = {}) => ({
     ...base,
     harness,
-    segments: { review: { start: 'check', exits: ['ok'], steps: { check: { onPass: 'ok', effort: 'low' } } } },
+    segments: {
+      review: { start: 'check', exits: ['ok'], steps: { check: agentStep({ onPass: 'ok', effort: 'low' }) } },
+    },
     pipelines: {
       main: {
         upstream: {
           start: 'analysis',
-          steps: { analysis: { onPass: 'tickets', effort: 'medium' }, tickets: { onPass: 'DELIVER' } },
+          steps: {
+            analysis: agentStep({ onPass: 'tickets', effort: 'medium' }),
+            tickets: agentStep({ onPass: 'DELIVER' }),
+          },
         },
         delivery: {
           graphs: {
-            api: { start: 'implement', steps: { implement: { skill: 'report', onPass: 'DONE', effort: 'high' } } },
+            api: { start: 'report', steps: { report: agentStep({ onPass: 'DONE', effort: 'high' }) } },
           },
         },
       },
@@ -85,7 +93,7 @@ describe('the effort of a step and of a tier', () => {
     const config = ConfigSchema.parse(withEffort('claude-code', { models: tiers }))
     expect(config.segments.review?.steps.check).toMatchObject({ effort: 'low' })
     expect(config.pipelines.main?.upstream.steps.analysis).toMatchObject({ effort: 'medium' })
-    expect(config.pipelines.main?.delivery.graphs.api?.steps.implement).toMatchObject({ effort: 'high' })
+    expect(config.pipelines.main?.delivery.graphs.api?.steps.report).toMatchObject({ effort: 'high' })
     expect(config.models.claudeCode?.effort).toEqual({ fast: 'low', deep: 'xhigh' })
   })
 
@@ -95,7 +103,7 @@ describe('the effort of a step and of a tier', () => {
     expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual([
       ['segments.review.steps.check.effort', '"effort" is set on Claude Code only'],
       ['pipelines.main.upstream.steps.analysis.effort', '"effort" is set on Claude Code only'],
-      ['pipelines.main.delivery.graphs.api.steps.implement.effort', '"effort" is set on Claude Code only'],
+      ['pipelines.main.delivery.graphs.api.steps.report.effort', '"effort" is set on Claude Code only'],
     ])
   })
 
@@ -107,7 +115,11 @@ describe('the effort of a step and of a tier', () => {
   })
 
   it.each(['copilot', 'pi'])('refuses an effort key in models.%s', (harness) => {
-    const result = ConfigSchema.safeParse({ ...base, harness, models: { [harness]: { effort: { fast: 'low' } } } })
+    const result = ConfigSchema.safeParse({
+      ...base,
+      harness,
+      models: { [harness]: { effort: { fast: 'low' } } },
+    })
     expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual([`models.${harness}`])
   })
 
@@ -125,7 +137,10 @@ describe('the effort of a step and of a tier', () => {
         main: {
           upstream: {
             start: 'analysis',
-            steps: { analysis: { onPass: 'tickets', effort: 'x' }, tickets: { onPass: 'DELIVER' } },
+            steps: {
+              analysis: agentStep({ onPass: 'tickets', effort: 'x' }),
+              tickets: agentStep({ onPass: 'DELIVER' }),
+            },
           },
         },
       },
@@ -138,7 +153,10 @@ describe('the effort of a step and of a tier', () => {
         main: {
           upstream: {
             start: 'analysis',
-            steps: { analysis: { onPass: 'tickets', effort: 'high' }, tickets: { onPass: 'DELIVER' } },
+            steps: {
+              analysis: agentStep({ onPass: 'tickets', effort: 'high' }),
+              tickets: agentStep({ onPass: 'DELIVER' }),
+            },
           },
         },
       },

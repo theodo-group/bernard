@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { HandoffName, SkillName } from './ids.ts'
+import { agentStep } from '#contracts-test/agent.ts'
+import { HandoffName } from './ids.ts'
 import { deliveryGraphs, PipelineSchema } from './pipeline.ts'
 
 describe('segments shared between ticket graphs', () => {
@@ -7,16 +8,16 @@ describe('segments shared between ticket graphs', () => {
     start: 'code-review',
     exits: ['reviewed'],
     steps: {
-      'code-review': { onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' },
-      'apply-review': { onPass: 'code-review' },
+      'code-review': agentStep({ onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' }),
+      'apply-review': agentStep({ onPass: 'code-review' }),
     },
   }
   const api = {
     steps: {
-      implement: { onPass: 'validate' },
-      validate: { onPass: 'review', onFail: 'implement' },
-      review: { segment: 'review', exits: { reviewed: 'pull-request' } },
-      'pull-request': { skill: 'report', onPass: 'DONE' },
+      implement: agentStep({ onPass: 'validate' }),
+      validate: agentStep({ onPass: 'review', onFail: 'implement' }),
+      review: { segment: 'review', exits: { reviewed: 'report' } },
+      report: agentStep({ onPass: 'DONE' }),
     },
   }
   const expanded = (delivery: Record<string, unknown>, name = 'api') => {
@@ -38,35 +39,30 @@ describe('segments shared between ticket graphs', () => {
     const graph = expanded({ segments: { review }, graphs: { api } })
     expect(graph.steps.validate).toMatchObject({ onPass: 'review--code-review' })
     expect(graph.steps.review).toBeUndefined()
-    expect(graph.steps['review--code-review']).toEqual({
-      skill: SkillName.parse('code-review'),
-      handoff: HandoffName.parse('code-review'),
-      onPass: 'pull-request',
-      onFail: 'review--apply-review',
-      onExhausted: 'pull-request',
-    })
-    expect(graph.steps['review--apply-review']).toMatchObject({
-      skill: SkillName.parse('apply-review'),
-      onPass: 'review--code-review',
-    })
+    expect(graph.steps['review--code-review']).toEqual(
+      agentStep({
+        handoff: HandoffName.parse('code-review'),
+        onPass: 'report',
+        onFail: 'review--apply-review',
+        onExhausted: 'report',
+      }),
+    )
+    expect(graph.steps['review--apply-review']).toMatchObject({ onPass: 'review--code-review' })
   })
 
-  it('keeps the skill a step names, its own name as its handoff, and the graph budget', () => {
+  it('gives a step its own name as its handoff, and the graph budget', () => {
     const graph = expanded({
       segments: {
         review: {
           ...review,
-          steps: { ...review.steps, 'apply-review': { skill: SkillName.parse('fix'), onPass: 'code-review' } },
+          steps: { ...review.steps, 'apply-review': agentStep({ onPass: 'code-review' }) },
         },
       },
       graphs: { api: { ...api, maxFailures: 5 } },
     })
-    expect(graph.steps['review--apply-review']).toEqual({
-      skill: SkillName.parse('fix'),
-      handoff: HandoffName.parse('apply-review'),
-      onPass: 'review--code-review',
-      onExhausted: 'BLOCK',
-    })
+    expect(graph.steps['review--apply-review']).toEqual(
+      agentStep({ handoff: HandoffName.parse('apply-review'), onPass: 'review--code-review', onExhausted: 'BLOCK' }),
+    )
     expect(graph.maxFailures).toBe(5)
   })
 
@@ -76,10 +72,10 @@ describe('segments shared between ticket graphs', () => {
       graphs: {
         api: {
           steps: {
-            implement: { onPass: 'first' },
+            implement: agentStep({ onPass: 'first' }),
             first: { segment: 'review', exits: { reviewed: 'second' } },
-            second: { segment: 'review', exits: { reviewed: 'wrap' } },
-            wrap: { skill: 'report', onPass: 'DONE' },
+            second: { segment: 'review', exits: { reviewed: 'report' } },
+            report: agentStep({ onPass: 'DONE' }),
           },
         },
       },
@@ -88,12 +84,12 @@ describe('segments shared between ticket graphs', () => {
       'first--apply-review',
       'first--code-review',
       'implement',
+      'report',
       'second--apply-review',
       'second--code-review',
-      'wrap',
     ])
     expect(graph.steps['first--code-review']).toMatchObject({ onPass: 'second--code-review' })
-    expect(graph.steps['second--code-review']).toMatchObject({ onPass: 'wrap' })
+    expect(graph.steps['second--code-review']).toMatchObject({ onPass: 'report' })
   })
 
   it('wires an exit to BLOCK through onExhausted, and starts at a call', () => {
@@ -104,13 +100,13 @@ describe('segments shared between ticket graphs', () => {
         steps: { ...review.steps, 'code-review': { ...review.steps['code-review'], onExhausted: 'abandoned' } },
       },
     }
-    const call = { segment: 'review', exits: { reviewed: 'wrap', abandoned: 'BLOCK' } }
+    const call = { segment: 'review', exits: { reviewed: 'report', abandoned: 'BLOCK' } }
     const graph = expanded({
       segments,
-      graphs: { api: { start: 'review', steps: { review: call, wrap: { skill: 'report', onPass: 'DONE' } } } },
+      graphs: { api: { start: 'review', steps: { review: call, report: agentStep({ onPass: 'DONE' }) } } },
     })
     expect(graph.start).toBe('review--code-review')
-    expect(graph.steps['review--code-review']).toMatchObject({ onPass: 'wrap', onExhausted: 'BLOCK' })
+    expect(graph.steps['review--code-review']).toMatchObject({ onPass: 'report', onExhausted: 'BLOCK' })
   })
 
   it('retargets a gate onChanges and an onFail map under expansion', () => {
@@ -128,13 +124,13 @@ describe('segments shared between ticket graphs', () => {
         api: {
           steps: {
             ...api.steps,
-            'pull-request': { skill: 'report', onPass: 'DONE', onFail: { regression: 'review' } },
+            report: agentStep({ onPass: 'DONE', onFail: { regression: 'review' } }),
           },
         },
       },
     })
     expect(graph.steps['review--approve']).toMatchObject({ onChanges: 'review--apply-review' })
-    expect(graph.steps['pull-request']).toMatchObject({ onFail: { regression: 'review--code-review' } })
+    expect(graph.steps.report).toMatchObject({ onFail: { regression: 'review--code-review' } })
   })
 
   it('records the call and the segment of each expanded step', () => {
@@ -156,7 +152,7 @@ describe('a command step', () => {
         graphs: {
           ticket: {
             start: 'check',
-            steps: { check: { segment: 'check', exits: { ok: 'wrap' } }, wrap: { skill: 'report', onPass: 'DONE' } },
+            steps: { check: { segment: 'check', exits: { ok: 'report' } }, report: agentStep({ onPass: 'DONE' }) },
           },
         },
       },
@@ -165,7 +161,7 @@ describe('a command step', () => {
     const steps = parsed.data && deliveryGraphs(parsed.data.delivery).ticket?.steps
     expect(steps?.['check--lint']).toEqual({
       command: 'pnpm lint',
-      onPass: 'wrap',
+      onPass: 'report',
       onExhausted: 'BLOCK',
     })
   })
@@ -176,18 +172,18 @@ describe('a parallel step whose lane calls a segment', () => {
     start: 'code-review',
     exits: ['reviewed'],
     steps: {
-      'code-review': { onPass: 'reviewed', onFail: 'apply-review' },
-      'apply-review': { onPass: 'code-review' },
+      'code-review': agentStep({ onPass: 'reviewed', onFail: 'apply-review' }),
+      'apply-review': agentStep({ onPass: 'code-review' }),
     },
   }
   const checks = {
     start: 'implement',
     steps: {
-      implement: { onPass: 'checks' },
-      checks: { parallel: ['validate', 'audit'], onPass: 'pull-request', onFail: { audit: 'implement' } },
-      validate: {},
+      implement: agentStep({ onPass: 'checks' }),
+      checks: { parallel: ['validate', 'audit'], onPass: 'report', onFail: { audit: 'implement' } },
+      validate: agentStep({}),
       audit: { segment: 'review', exits: { reviewed: 'checks' } },
-      'pull-request': { skill: 'report', onPass: 'DONE' },
+      report: agentStep({ onPass: 'DONE' }),
     },
   }
 
@@ -196,7 +192,7 @@ describe('a parallel step whose lane calls a segment', () => {
     const graph = deliveryGraphs(parsed.delivery).checks
     expect(graph?.steps.checks).toEqual({
       parallel: ['validate', 'audit--code-review'],
-      onPass: 'pull-request',
+      onPass: 'report',
       onFail: { 'audit--code-review': 'implement' },
       onExhausted: 'BLOCK',
     })
