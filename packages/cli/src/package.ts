@@ -40,6 +40,9 @@ export function maintenanceJob(forge: Forge): MaintenanceJob | undefined {
 /** The module a project's config imports as `@theodo/bernard/config`. */
 export const CONFIG_MODULE_FILE = join(ROOT, fromSource ? 'packages/contracts/src/config.ts' : 'dist/config.mjs')
 
+/** The module a project's config imports as `@theodo/bernard/prompts`: the core's prompts, slots and reviewers. */
+export const PROMPTS_MODULE_FILE = join(ROOT, fromSource ? 'packages/contracts/src/core/core.ts' : 'dist/prompts.mjs')
+
 /** The run viewer `bernard view` serves, which `pnpm build` builds into dist/ and the package ships (ADR-0035). */
 export const VIEWER_DIR = join(ROOT, 'dist/viewer')
 

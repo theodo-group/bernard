@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isPrompt } from '@bernard/contracts/prompt/prompt'
 import { describe, expect, it } from 'vitest'
 import { ConfigError, loadConfig } from './config.ts'
 
@@ -364,6 +365,57 @@ export default definePipelines({
     const pipelines = `export default { pipelines: { feature: {} }, segments: { check: { start: 'lint', exits: [], steps: {} } } }`
     await expect(loadConfig(factory({ pipelines }))).rejects.toThrow(
       /^\S*pipelines\.ts: invalid pipelines\n[\s\S]*segments\.check/,
+    )
+  })
+})
+
+describe('loadConfig with prompts', () => {
+  const withSkills = (skills: string) =>
+    TEAM.replace(
+      'export default {',
+      `import { definePrompt, z } from '@theodo/bernard/config'
+import { coreReviewers, report } from '@theodo/bernard/prompts'
+const triage = definePrompt(z.strictObject({ label: z.string() }), ({ label }) => \`Triage \${label}.\`)
+export default {
+  skills: ${skills},`,
+    )
+
+  it('loads the core prompts a config imports, as prompts the CLI recognises', async () => {
+    const config = await loadConfig(
+      factory({
+        team: withSkills(
+          "{ report: { description: 'Reports.', prompt: report(), subagents: coreReviewers }, triage: { description: 'Triages.', prompt: triage({ label: 'bug' }) } }",
+        ),
+      }),
+    )
+    expect(isPrompt(config.skills.report?.prompt)).toBe(true)
+    expect(config.skills.triage?.prompt).toHaveProperty('params', { label: 'bug' })
+    expect(config.skills.report?.subagents?.map(({ name }) => name)).toEqual([
+      'review-quality',
+      'review-security-bugs',
+      'review-tests',
+    ])
+  })
+
+  it('names the config file when a prompt refuses its params', async () => {
+    const error = await loadConfig(
+      factory({ team: withSkills("{ triage: { description: 'Triages.', prompt: triage({ label: 7 }) } }") }),
+    ).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ConfigError)
+    expect(error).toHaveProperty('message', expect.stringMatching(/factory\.config\.ts: cannot load\n/))
+    expect(error).toHaveProperty('message', expect.stringContaining('expected string, received number'))
+    expect(error).toHaveProperty('message', expect.stringContaining('→ at label'))
+  })
+
+  it('names the config file and the slot when a required slot is left unfilled', async () => {
+    const team = TEAM.replace(
+      'export default {',
+      `import { defineSlots, required } from '@theodo/bernard/config'
+export default {
+  ownSlots: defineSlots({ release: { notes: required() } }),`,
+    )
+    await expect(loadConfig(factory({ team }))).rejects.toThrow(
+      /factory\.config\.ts: invalid config\n.*release\.notes: required, and not filled/,
     )
   })
 })

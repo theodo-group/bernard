@@ -10,7 +10,7 @@ export interface RequiredSlot {
   readonly [REQUIRED_BRAND]: true
 }
 
-export type SlotValue = string | ((ctx: PromptContext) => string)
+type SlotValue = string | ((ctx: PromptContext) => string)
 export type SlotDeclaration = { readonly [key: string]: SlotValue | RequiredSlot | SlotDeclaration }
 
 type HasRequired<D> = D extends RequiredSlot
@@ -31,10 +31,15 @@ export type ResolvedSlots<D> = {
   readonly [K in keyof D]: D[K] extends RequiredSlot | SlotValue ? string : ResolvedSlots<D[K]>
 }
 
+/**
+ * Declares slots: a tree whose leaves are the default text of a slot, a function of the prompt's context that returns
+ * it, or `required()`. A project declares its own in `ownSlots` and fills them, as the core's, in `slots`.
+ */
 export function defineSlots<D extends SlotDeclaration>(declaration: D): D {
   return declaration
 }
 
+/** A slot without a default, which the project must fill in `slots`: the config fails to load without it. */
 export function required(): RequiredSlot {
   return { [REQUIRED_BRAND]: true }
 }
@@ -99,6 +104,18 @@ function merge(declared: SlotDeclaration, merging: Merging): Map<string, SlotNod
     }
   }
   return nodes
+}
+
+/** What keeps the values from fitting the declaration: a required slot left out, a key no slot has, a value of the wrong kind. */
+export function slotProblems(declaration: SlotDeclaration, values: unknown): string[] {
+  const problems: string[] = []
+  merge(declaration, { path: '', value: values, problems })
+  return problems
+}
+
+/** Whether the value is a declaration `defineSlots` takes: a tree of text, functions returning text and `required()`. */
+export function isSlotDeclaration(value: unknown): value is SlotDeclaration {
+  return isTree(value) && Object.values(value).every((entry) => isLeaf(entry) || isSlotDeclaration(entry))
 }
 
 interface Resolution {

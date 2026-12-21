@@ -25,6 +25,10 @@ export const PromptRecordSchema = z.union([
 ])
 export type PromptRecord = z.infer<typeof PromptRecordSchema>
 
+/**
+ * The instructions of an agent step, a skill or a subagent, as `definePrompt` builds them from their params. A run
+ * records its params, never its text: the text is written from the prompt's context when the session starts.
+ */
 export interface Prompt<S extends SlotTree = SlotTree> {
   readonly [PROMPT_BRAND]: 'Prompt'
   readonly params: PromptParams
@@ -37,6 +41,15 @@ type PromptCall<Schema extends z.ZodType<PromptParams>, S extends SlotTree> =
     ? (params?: z.input<Schema>) => Prompt<S>
     : (params: z.input<Schema>) => Prompt<S>
 
+/**
+ * Declares a prompt: the Zod schema of its params, and the function that writes its text from the params and the
+ * prompt's context (`slots`, `harness`, `project`, `paths`). It returns the function a pipeline or a skill calls with
+ * the params, which the schema checks when the config loads.
+ *
+ * @example
+ * const triage = definePrompt(z.strictObject({ label: z.string() }), ({ label }, { project }) =>
+ *   `Triage the issues of ${project.name} labelled ${label}.`)
+ */
 export function definePrompt<Schema extends z.ZodType<PromptParams>, S extends SlotTree = SlotTree>(
   schema: Schema,
   render: (params: z.output<Schema>, ctx: PromptContext<S>) => string,

@@ -1,4 +1,8 @@
+import type { coreSlots } from './core/slots.ts'
 import type { MaintenanceInput } from './maintenance-input.ts'
+import type { Prompt } from './prompt/prompt.ts'
+import type { SlotDeclaration, SlotsInput } from './prompt/slots.ts'
+import type { Subagent } from './prompt/subagent.ts'
 import type { CoderRunnerInput, LocalRunnerInput } from './runner-input.ts'
 import type { AsanaTrackerInput, GithubTrackerInput, JiraTrackerInput } from './tracker-input.ts'
 
@@ -8,7 +12,7 @@ import type { AsanaTrackerInput, GithubTrackerInput, JiraTrackerInput } from './
  * published types keep the docs of a written type, and tsgo drops those of an inferred one. A test keeps it equal to
  * the schema's input.
  */
-export interface FactoryConfigInput {
+export interface FactoryConfigInput<OwnSlots extends SlotDeclaration = Record<never, never>> {
   /**
    * The harness the project runs, `claude-code`, `pi` or `copilot` (GitHub Copilot CLI). `bernard sync` writes its
    * files: `.claude/`, `.pi/` or `.github/`. A team with developers on both Claude Code and Copilot picks
@@ -39,6 +43,36 @@ export interface FactoryConfigInput {
   adapters: AdaptersInput
   /** Whole core items the overlay replaces. Each one must say why (ADR-0010). Prefer a slot when one fits. */
   overrides?: OverrideInput[] | undefined
+  /**
+   * The text the project puts in the prompts' slots, the core's (`coreSlots` of `@theodo/bernard/prompts`) and its
+   * own (`ownSlots`): text, or a function of the prompt's context that returns it. A slot it leaves out keeps its
+   * default; a slot declared `required()` must be filled. A key no slot has fails the load.
+   */
+  slots?: NoInfer<SlotsInput<typeof coreSlots & OwnSlots>> | undefined
+  /**
+   * The project's own slots, declared with `defineSlots`, for its own prompts to read and `slots` to fill. A name the
+   * core's slots already take fails the load.
+   */
+  ownSlots?: OwnSlots | undefined
+  /** The skills the project's developers call in their sessions, keyed by their kebab-case name. */
+  skills?: Record<string, SkillInput> | undefined
+}
+
+/** A skill a developer calls in a session, by its name or as the model sees fit. */
+interface SkillInput {
+  /** What the skill does and when to call it, which the harness shows and the model reads to choose it. */
+  description: string
+  /** The skill's instructions: a prompt built with `definePrompt`, or plain text. */
+  prompt: Prompt | string
+  /**
+   * The subagents the skill launches, built with `defineAgent`. Each is rendered with the skill. A subagent's `model`
+   * tier must have a model on the harness, in `models`.
+   */
+  subagents?: Subagent[] | undefined
+  /** The arguments the skill takes, as the harness hints them after its name: `<ticket> [--draft]`. */
+  argumentHint?: string | undefined
+  /** `true` keeps the model from calling the skill on its own: only a developer does. Default: `false`. */
+  disableModelInvocation?: boolean | undefined
 }
 
 interface ProjectInput {
@@ -239,6 +273,8 @@ interface OverrideInput {
 }
 
 /** Typed helper for `.factory/factory.config.ts`. */
-export function defineConfig(config: FactoryConfigInput): FactoryConfigInput {
+export function defineConfig<OwnSlots extends SlotDeclaration = Record<never, never>>(
+  config: FactoryConfigInput<OwnSlots>,
+): FactoryConfigInput<OwnSlots> {
   return config
 }

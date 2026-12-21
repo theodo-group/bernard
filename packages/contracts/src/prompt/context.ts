@@ -1,4 +1,4 @@
-export interface HarnessContext {
+interface HarnessContext {
   name: string
   skillsDir: string
   subagentTool: string
@@ -7,6 +7,10 @@ export interface HarnessContext {
 
 export type SlotTree = { readonly [key: string]: string | SlotTree }
 
+/**
+ * What a prompt writes its text from, besides its params: the slots, filled by the project or left to their default,
+ * the harness the session runs on, the project, and its folders.
+ */
 export interface PromptContext<S extends SlotTree = SlotTree> {
   slots: S
   harness: HarnessContext

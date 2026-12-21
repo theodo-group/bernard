@@ -31,6 +31,10 @@
     "./config": {
       "types": "./dist/config.d.mts",
       "default": "./dist/config.mjs"
+    },
+    "./prompts": {
+      "types": "./dist/prompts.d.mts",
+      "default": "./dist/prompts.mjs"
     }
   },
   "files": [

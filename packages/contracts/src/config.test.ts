@@ -1,8 +1,19 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { baseBranchesOf, DEFAULT_RUNS_BRANCH, factoryConfigSchema, type z } from './config.ts'
+import {
+  baseBranchesOf,
+  DEFAULT_RUNS_BRANCH,
+  defineAgent,
+  defineConfig,
+  definePrompt,
+  defineSlots,
+  factoryConfigSchema,
+  required,
+  z,
+} from './config.ts'
 import type { FactoryConfigInput } from './config-input.ts'
 import { DEFAULT_SEGMENTS } from './default-segments.ts'
 import type { PipelinesInput } from './pipeline-input.ts'
+import type { SlotDeclaration } from './prompt/slots.ts'
 
 const ConfigSchema = factoryConfigSchema({
   'claude-code': ['.claude/**'],
@@ -515,12 +526,21 @@ describe('the config', () => {
       },
       defaultPipeline: 'default',
       overrides: [],
+      slots: {},
+      ownSlots: {},
+      skills: {},
     })
   })
 
   it('types the config and the pipelines a project writes as the schema parses them', () => {
     type Input = z.input<typeof ConfigSchema>
-    expectTypeOf<FactoryConfigInput>().toEqualTypeOf<Omit<Input, 'pipelines' | 'segments' | 'handoffs'>>()
+    type Prompted = 'slots' | 'ownSlots' | 'skills'
+    expectTypeOf<Omit<FactoryConfigInput, Prompted>>().toEqualTypeOf<
+      Omit<Input, 'pipelines' | 'segments' | 'handoffs' | Prompted>
+    >()
+    expectTypeOf<FactoryConfigInput['slots']>().toEqualTypeOf<Input['slots']>()
+    expectTypeOf<FactoryConfigInput<SlotDeclaration>['ownSlots']>().toEqualTypeOf<Input['ownSlots']>()
+    expectTypeOf<FactoryConfigInput['skills']>().toEqualTypeOf<Input['skills']>()
     expectTypeOf<PipelinesInput['pipelines'] | undefined>().toEqualTypeOf<Input['pipelines']>()
     expectTypeOf<Omit<PipelinesInput, 'pipelines'>>().toEqualTypeOf<Pick<Input, 'segments' | 'handoffs'>>()
   })
@@ -748,5 +768,81 @@ describe('the config', () => {
       expect(messages({ pipelines: {} })).toEqual(['pipelines: declare at least one pipeline'])
       expect(parse({ pipelines: { Feature: {} } }).success).toBe(false)
     })
+  })
+})
+
+describe('the prompts a project adapts', () => {
+  const base = { harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }
+  const parse = (extra: Record<string, unknown>) => ConfigSchema.safeParse({ ...base, ...extra })
+  const messages = (extra: Record<string, unknown>) =>
+    parse(extra).error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) ?? []
+  const triage = definePrompt(z.strictObject({ label: z.string() }), ({ label }) => `Triage ${label}.`)
+  const reviewer = (model?: 'fast' | 'deep') =>
+    defineAgent({ name: 'review-docs', description: 'Reviews the docs.', prompt: 'Review.', ...(model && { model }) })
+
+  it('keeps the slots, the own slots and the skills a project sets', () => {
+    const ownSlots = defineSlots({ release: { notes: required() } })
+    const skill = { description: 'Triages issues.', prompt: triage({ label: 'bug' }), subagents: [reviewer()] }
+    const parsed = parse({
+      ownSlots,
+      slots: { checks: { command: 'pnpm check' }, release: { notes: 'CHANGELOG.md' } },
+      skills: { triage: skill, hello: { description: 'Says hello.', prompt: 'Say hello.' } },
+    })
+    expect(parsed.data?.ownSlots).toBe(ownSlots)
+    expect(parsed.data?.slots).toEqual({ checks: { command: 'pnpm check' }, release: { notes: 'CHANGELOG.md' } })
+    expect(parsed.data?.skills).toEqual({ triage: skill, hello: { description: 'Says hello.', prompt: 'Say hello.' } })
+  })
+
+  it('refuses a required slot left unfilled and a key no slot has, naming the slot', () => {
+    expect(
+      messages({ ownSlots: defineSlots({ release: { notes: required() } }), slots: { checks: { comand: 'make' } } }),
+    ).toEqual(['slots: checks.comand: no such slot', 'slots: release.notes: required, and not filled'])
+  })
+
+  it('refuses an own slot named as a core slot', () => {
+    expect(messages({ ownSlots: defineSlots({ checks: 'make check' }) })).toEqual([
+      'ownSlots.checks: "checks" is a core slot: fill it under "slots", or give the project\'s own slot another name',
+    ])
+  })
+
+  it('refuses own slots that are not a declaration', () => {
+    expect(messages({ ownSlots: { release: 42 } })).toEqual([
+      'ownSlots: slots declared with defineSlots: text, a function returning text, or required()',
+    ])
+  })
+
+  it('refuses a skill name that is not kebab-case', () => {
+    expect(parse({ skills: { Triage: { description: 'Triages.', prompt: 'Triage.' } } }).success).toBe(false)
+  })
+
+  it('refuses a skill prompt that is no prompt, and a subagent defineAgent did not build', () => {
+    const skill = { description: 'Triages.', prompt: { text: 'Triage.' }, subagents: [{ name: 'review-docs' }] }
+    expect(messages({ skills: { triage: skill } })).toEqual([
+      'skills.triage.prompt: a prompt, built with definePrompt, or text',
+      'skills.triage.subagents.0: a subagent, built with defineAgent',
+    ])
+  })
+
+  it('refuses a skill subagent on a tier the harness maps to no model', () => {
+    const skills = { triage: { description: 'Triages.', prompt: 'Triage.', subagents: [reviewer('deep')] } }
+    expect(messages({ skills })).toEqual(['skills.triage.subagents.0.model: "deep" has no model in models.pi'])
+    expect(messages({ skills, models: { pi: { deep: 'anthropic/claude-opus' } } })).toEqual([])
+    expect(messages({ skills, harness: 'claude-code' })).toEqual([])
+  })
+
+  it('types the slots against the core slots and the project own', () => {
+    const ownSlots = defineSlots({ release: { notes: required() } })
+    const forge = { type: 'github' } as const
+    defineConfig({
+      harness: 'pi',
+      project: { name: 'Acme' },
+      adapters: { forge },
+      ownSlots,
+      slots: { release: { notes: 'CHANGELOG.md' } },
+    })
+    // @ts-expect-error the project's own required slot is left unfilled
+    defineConfig({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge }, ownSlots, slots: {} })
+    // @ts-expect-error no slot is named so
+    defineConfig({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge }, slots: { chekcs: 'make' } })
   })
 })

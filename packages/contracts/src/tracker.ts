@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export const TRACKER_EVENTS = ['started', 'inReview', 'blocked', 'done'] as const
 export type TrackerEvent = (typeof TRACKER_EVENTS)[number]
 
@@ -40,3 +42,48 @@ export interface Tracker {
   /** `from` blocks `to`. */
   link: (link: { from: string; to: string }) => Promise<void>
 }
+
+export const TrackerSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('jira'),
+    statuses: z.partialRecord(z.enum(TRACKER_EVENTS), z.string().min(1)),
+    create: z.strictObject({ issueType: z.string().min(1), linkType: z.string().min(1).default('Blocks') }).optional(),
+  }),
+  z.strictObject({
+    type: z.literal('github'),
+    statuses: z.partialRecord(
+      z.enum(TRACKER_EVENTS),
+      z.record(z.string().min(1), z.string().min(1)).refine((fields) => Object.keys(fields).length > 0, {
+        error: 'at least one field: leave the event out to move nothing',
+      }),
+    ),
+    create: z.strictObject({ issueType: z.string().min(1) }).optional(),
+  }),
+  z.strictObject({
+    type: z.literal('asana'),
+    statuses: z.partialRecord(
+      z.enum(TRACKER_EVENTS),
+      z
+        .strictObject({
+          section: z.string().min(1).optional(),
+          fields: z
+            .record(z.string().min(1), z.string().min(1))
+            .refine((fields) => Object.keys(fields).length > 0, {
+              error: 'at least one field: leave `fields` out to set none',
+            })
+            .optional(),
+          completed: z.boolean().optional(),
+        })
+        .refine(
+          ({ section, fields, completed }) => section !== undefined || fields !== undefined || completed !== undefined,
+          { error: 'a section, fields or completed: leave the event out to move nothing' },
+        ),
+    ),
+    create: z
+      .strictObject({
+        tags: z.array(z.string().min(1)).min(1).optional(),
+        assignee: z.string().min(1).optional(),
+      })
+      .optional(),
+  }),
+])
