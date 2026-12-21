@@ -1,0 +1,27 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 7,
+      "reviewed": 7
+    }
+  ],
+  "findings": [],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 0
+  }
+}
