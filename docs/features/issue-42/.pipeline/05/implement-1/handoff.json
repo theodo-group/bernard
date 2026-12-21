@@ -1,0 +1,35 @@
+{
+  "criteria": [
+    {
+      "criterion": "The viewer README covers the list, search on key/title/status, what is left out, the 500 cap and partial note, freshness, the plain-field fallback.",
+      "tests": [
+        "packages/viewer/README.md § What it drives: Nouveau run table row, three new bullets (list and search, left-out issues and 500 cap/partial note, freshness and plain-field fallback), GET /api/actions `tracker` and GET /api/tracker-issues (404/502); § In development notes the simulated actions have no tracker",
+        "pnpm check:docs (site build renders the README and its link to docs/overlay/tracker.md#pick-the-issue-in-the-viewer)"
+      ]
+    },
+    {
+      "criterion": "tracker.md gives open() per tracker with the status shown and order table, and what each token must read (GitHub issues and board, Jira Browse Projects, Asana project tasks and sections).",
+      "tests": [
+        "docs/overlay/tracker.md § Pick the issue in the viewer: table per tracker (listed and order, status shown, token reads) and a details block on left-out issues, 500 cap, freshness, unavailable list",
+        "node packages/docs/diagrams/check-guides.ts (page 294 lines ≤ 300, cells ≤ 160 chars, paragraphs ≤ 3 lines)"
+      ]
+    },
+    {
+      "criterion": "Docs checks of the repo (links, lint) pass; no source change.",
+      "tests": [
+        "pnpm check:docs",
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:consumers",
+        "pnpm check:sync"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
