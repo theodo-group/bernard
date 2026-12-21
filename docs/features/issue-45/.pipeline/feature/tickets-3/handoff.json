@@ -1,0 +1,3 @@
+{
+  "summary": "The four ticket files in docs/features/issue-45/tickets/ are unchanged and already committed and pushed. I made no change this attempt. Attempt 2 failed because ticket 01 carried tracker key #45, which is the feature's own issue. This time no ticket has a trackerKey, since the plan names no ticket issue. All four go through the `ticket` graph. The `docs-demo` graph doesn't exist until ticket 03 lands, and `.factory/pipelines.ts` is outside the `config-evolution` scope. Order: 01 slot (no deps), 02 verify script (no deps), 03 graph and skills (depends on 02), 04 docs, ADR, recipe and demo (depends on 01, 02, 03)."
+}
