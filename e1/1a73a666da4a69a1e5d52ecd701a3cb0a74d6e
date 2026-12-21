@@ -1,0 +1,23 @@
+CONTRIBUTING.md
+  s_ea579d499daf06::t_2c7f5f3d8dec26 11,13,15
+.factory/bin/bernard
+  s_ea579d499daf06::t_2aaba9514d8db5 3-7
+scripts/allow-envrc.sh
+  s_ea579d499daf06::t_2c7f5f3d8dec26 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e11a73a666da4a69a1e5d52ecd701a3cb0a74d6e",
+  "prompts": {},
+  "sessions": {
+    "s_ea579d499daf06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa5908e7-1c88-4397-857c-ecf16da1cd7a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
