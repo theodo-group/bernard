@@ -1,0 +1,138 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 5,
+      "reviewed": 5
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "security",
+      "file": ".factory/pipelines.ts",
+      "line": 55,
+      "rule": null,
+      "finding": "The `write` scope lets the docs-demo graph change the root `package.json`, then merge with no code-review lane. Proofread judges only whether the docs are true, and verify only runs the checks. Scenario: a write attempt adds or changes a `prepare` or `postinstall` script, or a dependency. The change lands on the feature branch unreviewed, and runs on every developer's and CI's `pnpm install`. A dependency added this way cannot update `pnpm-lock.yaml`, which is outside the scope. Verify passes on the existing node_modules, and CI's `pnpm install --frozen-lockfile` then fails at merge.",
+      "fix": "Drop `package.json` from the `write` scope and route a new `demo:*` script through `ticket`, or add a code-review lane to `review` that covers `package.json`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": ".factory/pipelines.ts",
+      "line": 48,
+      "rule": null,
+      "finding": "`demo/**` covers the demo app's source and tests (`demo/app/src/**`, `demo/app/test/employees.test.ts`, `demo/app/db`, `demo/app/package.json`) and `demo/coder/workspace.Dockerfile`. The graph's description promises 'no other source and no test', but the scope is what gets enforced. Scenario: a docs-demo ticket edits `demo/app/src/employees/*` and passes the scope check. Verify's `pnpm test` only runs `packages/` (vitest.config.ts `dir: 'packages'`), and proofread reviews no code, so the broken app source merges unreviewed and untested.",
+      "fix": "Narrow the scope to what a docs and demo ticket writes, such as `demo/README.md` and `demo/scripts/**`, and leave `demo/app/**` and `demo/coder/**` to `ticket`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": ".factory/pipelines.ts",
+      "line": 137,
+      "rule": "docs/glossary/pipeline.md § Verdict",
+      "finding": "The `write` handoff field that holds one verdict per finding is named `answers`, but the glossary's term for that concept is Verdict, and `Answer` (same file, § Answer) means a step session's outcome plus handoff. Every other fixing step names this field `verdicts` (the `config` handoff in this same file, `packages/contracts/src/handoffs/implement.ts`, `apply-review.ts`), and the request a step receives already has an `answers` field for open-question answers. So the write skill reads the request's `answers` and writes a different `answers`. The plan supplied the name, but the code is where that gets corrected (criterion 11).",
+      "fix": "Rename the field to `verdicts` in `.factory/pipelines.ts` (and its describe text), in `.factory/skills/write/SKILL.md` lines 15 and 19, in `.factory/skills/proofread/SKILL.md` lines 14 and 19, and in `packages/cli/test/docs-demo-graph.test.ts` lines 19 and 60.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": ".factory/pipelines.ts",
+      "line": 3,
+      "rule": null,
+      "finding": "The const `needs` holds the schema of a single need (one enum value), not a list, and it shares its name with the `needs` field it builds at line 131, so `z.array(needs)` reads as an array of lists. The plan calls it `Need`.",
+      "fix": "Rename to `Need` (`const Need = z.enum([...])`, then `needs: z.array(Need)`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/pipelines.ts",
+      "line": 107,
+      "rule": null,
+      "finding": "The `docs-demo` description repeats the `write` scope's glob list from lines 46-56 by hand. Suppose someone adds a glob to the `write` scope (say `fixtures/**/README.md`) and leaves the description alone: the tickets step is then offered a graph whose description leaves out a file the step may write, and it sends a ticket touching that file to `ticket`.",
+      "fix": "Extract the scope into a const (for example `const docsDemoScope = [...]`), use it in `scopes.write`, and build the description from it, or describe the scope without listing the globs (\"the files its `write` step may write\").",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": ".factory/skills/proofread/SKILL.md",
+      "line": 13,
+      "rule": null,
+      "finding": "`git diff origin/<baseBranch>` is a two-dot diff of the base's current tip against the working tree. Tickets of one feature merge into the feature branch while others run. Say ticket B merges docs lines after ticket A branched: A's proofread then sees B's lines as removed by A. It may flag them as stale or missing mentions (major, which fails the lane), and send `write` into a loop that ends in BLOCK. The code-review skill avoids this with `git merge-base <ref> HEAD` (core/skills/code-review/SKILL.md:19).",
+      "fix": "Diff against the merge base: `git diff $(git merge-base origin/<baseBranch> HEAD)`, plus the untracked files.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": ".factory/skills/write/SKILL.md",
+      "line": 11,
+      "rule": null,
+      "finding": "For a ticket, `baseBranch` is the feature's branch (packages/contracts/src/answer.ts:67), and the ticket branch starts at its tip, so on the first attempt `git diff origin/<baseBranch>...HEAD` is empty: the write step never commits, and nothing runs before it. For issue-45 ticket 04, the feature's change (tickets 01-03, already merged into the feature branch) never shows up in that diff. Step 2 ('find every mention of what changed') then works from nothing but the ticket text.",
+      "fix": "Name the feature's actual diff, e.g. `git diff $(git merge-base origin/<pipeline base branch> origin/<baseBranch>) origin/<baseBranch>`, or give the request field that carries the feature's base, and keep the ticket's own working-tree diff separate.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 74,
+      "rule": null,
+      "finding": "The test asserts only `parsed.success === false`, and no test shows that a proofread finding with a valid severity is accepted. If the `proofread` entry were removed from `handoffs` in `.factory/pipelines.ts`, `answerSchema` would fall back to `DEFAULT_HANDOFF`, a strict object that rejects the `findings` key, and this test would stay green. The same holds if a new required field were added to a finding. The test does not prove that the severity enum is what refuses `nit`.",
+      "fix": "Assert where the refusal comes from, as the first test does: `expect(parsed.error?.issues[0]?.path).toEqual(['handoff', 'findings', 0, 'severity'])`. Optionally add the accepted counterpart with `severity: 'minor'`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 63,
+      "rule": null,
+      "finding": "The test asserts only that the parse fails. If the `answers` field were dropped from the `write` handoff, the strict handoff object would reject the `answers` key and the test would stay green. It would also stay green if `from` gained a format the sample path does not match. Nothing pins the refusal to the missing `proof` of a `contested` verdict.",
+      "fix": "Capture the parse result and assert the issue path, e.g. `expect(parsed.error?.issues[0]?.path).toEqual(['handoff', 'answers', 0, 'proof'])` (check the exact path the discriminated union reports). Add a passing case with the `proof` present.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 85,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises one behaviour: the tickets step is offered the docs-demo graph with its write scope. The test also asserts the full list and order of graphs, the exact narrowed description of the `ticket` graph, the docs-demo description and its `ending`. When the `ticket` description assertion breaks, the title points at the docs-demo graph.",
+      "fix": "Split the test: one test for the docs-demo steps and scope, one titled e.g. `describes the ticket graph as a change to source or tests` for the ticket description, and one for the routing descriptions (AC5).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/docs-demo-graph.test.ts",
+      "line": 78,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title names only the exhaustion behaviour (`onExhausted: 'BLOCK'`, AC4). The `toMatchObject` also asserts the two parallel lanes and the `onFail: 'write'` route, which are separate behaviours.",
+      "fix": "Keep only `onExhausted: 'BLOCK'` in this test, or rename it to cover the lanes and the retry route as well.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 6,
+    "minor": 2,
+    "nit": 3
+  }
+}
