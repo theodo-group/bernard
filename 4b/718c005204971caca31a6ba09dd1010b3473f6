@@ -1,0 +1,33 @@
+.factory/factory.lock.json
+  s_8e8a1b907670a7::t_07bc0b80454f5f 2
+fixtures/claude-code/.factory/factory.lock.json
+  s_8e8a1b907670a7::t_94d64db549048a 2
+fixtures/copilot/.factory/factory.lock.json
+  s_8e8a1b907670a7::t_6ed707c7042fe3 2
+fixtures/pi/.factory/factory.lock.json
+  s_8e8a1b907670a7::t_93011ac521350c 2
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_8e8a1b907670a7::t_f51157e60c6e5f 2
+fixtures/starters/github/.factory/factory.lock.json
+  s_8e8a1b907670a7::t_b52fd1cff018de 2
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_8e8a1b907670a7::t_b777eb4ec2dd17 2
+package.json
+  s_8e8a1b907670a7::t_c5f8ecc04225ba 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4b718c005204971caca31a6ba09dd1010b3473f6",
+  "prompts": {},
+  "sessions": {
+    "s_8e8a1b907670a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d36319f1-3469-48cd-93cd-f307957436cc",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <67641702+Lerri-Cofannos@users.noreply.github.com>"
+    }
+  }
+}
