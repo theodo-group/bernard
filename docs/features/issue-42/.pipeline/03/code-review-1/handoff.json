@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-42-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 3,
+      "reviewed": 3
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 170,
+      "rule": "docs/glossary/pipeline.md § Pipeline",
+      "finding": "The change makes `actionsQuery` return the whole `ActionsPayload` (line 77 of api.ts), which now also says whether the project has a tracker, yet the card still holds it under `pipelines` (line 85), so line 170 reads `pipelines.tracker`, as if a tracker belonged to the project's Pipelines. The name stands for the pipeline list and the default pipeline. It does not cover the tracker flag it now carries.",
+      "fix": "Rename the destructured value after its content, e.g. `const { data: actions } = useQuery(actionsQuery)`, and read `actions.tracker`, `actions.names` and `actions.defaultPipeline`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 28,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`opened` has two branches that no scenario reaches. One is the retry after a failure: with `dataUpdatedAt` at 0, only `errorUpdatedAt` decides whether an opening a minute later fetches again. The other is the `isFetching` guard. The failure test at line 222 never reopens the field after the error, so a regression that never retries a failed list, or that retries it on every opening, stays green.",
+      "fix": "Add a scenario: the tracker fails, the clock moves forward 61 s, the field opens, and the list is read again. The tracker double then succeeds and the note «Liste des tickets indisponible» disappears.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/new-run-card.int.test.ts",
+      "line": 283,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The 'never polls' half of acceptance criterion 7 is checked with a synchronous `expect(calls.length).toBe(2)` right after `clock.fastForward(10 * 60_000)` and a `waitFor` on a field that is already visible. With a `refetchInterval: 60_000` added to `trackerIssuesQuery`, the fast-forward fires the interval, but the fetch it starts has not reached the fixture server when `calls.length` is read. The test stays green, so it reports a no-polling guarantee it cannot detect.",
+      "fix": "Before the negative check, wait on a barrier that only resolves once any fetch started by the fast-forward would have landed. For example, record `/api/tracker-issues` requests with `page.on('request')` and run a known round trip after the fast-forward (such as `await page.evaluate(() => fetch('/api/actions'))`), or use `expect.poll(...)` that has to stay at 2 for a fixed window. Only then assert the count is still 2.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/new-run-card.int.test.ts",
+      "line": 276,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "Acceptance criterion 7 requires no fetch on an opening within a minute, but nothing is asserted after the 30 s opening. The only checks are an `expect.poll(...).toBe(2)` after the 61 s opening and the racy check at line 283. If `opened` refetched on every opening (calls 1 → 2 at 30 s → 3 at 61 s), the poll can sample 2 before the third request lands and pass. The same applies to the mount check at line 273: a double fetch at mount passes `toBe(1)` transiently.",
+      "fix": "After the 30 s `openField()`, assert that the count holds at 1 behind a round-trip barrier, as for the polling check. After the 61 s opening, wait for that response (`page.waitForResponse(/\\/api\\/tracker-issues/)`) and then assert exactly 2, so the poll cannot accept a transient value on the way to 3.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/new-run-card.int.test.ts",
+      "line": 60,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`listing()` counts reads by pushing `calls.length` into a `number[]`. The array's contents mean nothing, and only its length is ever read, so a reader has to work out that the array is a counter.",
+      "fix": "Keep a plain counter, such as `let reads = 0` with an accessor `reads: () => reads`, or push something meaningful like a timestamp.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 2,
+    "nit": 1
+  }
+}
