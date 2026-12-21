@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 7,
+      "reviewed": 7
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "demo/scripts/docs-demo.sh",
+      "line": 11,
+      "rule": null,
+      "finding": "The script runs `cd \"$REPO_DIR\"` (line 9) before it resolves its `<project>` and `<app>` arguments, so a relative argument resolves against the repo root, not the caller's directory. Run from `/tmp/copy` as `/repo/demo/scripts/docs-demo.sh . ./app`, `.` becomes the repo itself and `./app` fails or picks `/repo/app`, so the script checks this repo's graph and passes, a false green for the copy it was asked to check. `pnpm demo:docs-demo <relative path>` from a subdirectory has the same problem, since pnpm runs the script from the root.",
+      "fix": "Resolve the arguments before `cd \"$REPO_DIR\"`, e.g. move `project=\"$(cd \"${1:-$REPO_DIR}\" && pwd)\"` and `app=\"$(cd \"${2:-$REPO_DIR/demo/app}\" && pwd)\"` above the `cd`, defaulting to absolute paths.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 0
+  }
+}
