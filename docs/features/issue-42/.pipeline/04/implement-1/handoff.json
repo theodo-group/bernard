@@ -1,0 +1,67 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. Each stub's test calls the new read: open issues only, pull requests and closed issues absent, pagination, statuses/sections.",
+      "tests": [
+        "packages/cli/test/demo/github-lists-open-issues.int.test.ts > lists the open issues of the seed, the highest number first, with their board fields, without the pull request and the closed issue",
+        "packages/cli/test/demo/github-lists-open-issues.int.test.ts > reads every page of a list longer than one page",
+        "packages/cli/test/demo/github-lists-open-issues.int.test.ts > stops at 500 issues and marks the list partial when more are open",
+        "packages/cli/test/demo/github-lists-open-issues.int.test.ts > answers NOT_FOUND for the issues of another repository",
+        "packages/cli/test/demo/github-lists-open-issues.int.test.ts > refuses a page of %i issues",
+        "packages/cli/test/demo/jira-lists-open-issues.int.test.ts > lists the issues of the seed not done, the highest key first, with their status",
+        "packages/cli/test/demo/jira-lists-open-issues.int.test.ts > keeps the done issues for a JQL that does not leave them out",
+        "packages/cli/test/demo/jira-lists-open-issues.int.test.ts > refuses a JQL on another project with 400",
+        "packages/cli/test/demo/jira-lists-open-issues.int.test.ts > reads every page of a list longer than one page, without the done issues",
+        "packages/cli/test/demo/jira-lists-open-issues.int.test.ts > stops at 500 issues and marks the list partial when more are not done",
+        "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts > lists the incomplete tasks of the seed's project, in its order, with their section",
+        "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts > keeps the completed tasks without completed_since",
+        "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts > refuses a page of %s tasks with 400",
+        "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts > answers 404 for the tasks of another project",
+        "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts > reads every page of a list longer than one page, without the completed tasks",
+        "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts > stops at 500 tasks and marks the list partial when more are incomplete",
+        "packages/cli/test/demo/github-creates-issues.int.test.ts > answers a closed issue as closed and an open one as open"
+      ]
+    },
+    {
+      "criterion": "2. replay.sh keeps exporting the same variables (and unsetting GITHUB_TRACKER_*) through tracker-env.sh; existing stub tests pass.",
+      "tests": [
+        "packages/cli/test/demo/tracker-env.int.test.ts > exports the Jira stub variables, with a token made at the first use, and unsets GITHUB_TRACKER_*",
+        "packages/cli/test/demo/tracker-env.int.test.ts > exports the GitHub stub variables in place of those of the shell",
+        "packages/cli/test/demo/tracker-env.int.test.ts > exports the Asana stub variables, and unsets GITHUB_TRACKER_*",
+        "packages/cli/test/demo/tracker-env.int.test.ts > keeps the token made by an earlier use",
+        "packages/cli/test/demo/tracker-env.int.test.ts > reads the tracker of a config holding %s",
+        "packages/cli/test/demo/jira-creates-issues.int.test.ts (all, updated for the larger seed: EXP-8 first)",
+        "packages/cli/test/demo/github-creates-issues.int.test.ts (all, updated for the larger seed: issue 9 first, seeded items of 6 and 7)",
+        "packages/cli/test/demo/asana-creates-tasks.int.test.ts (all, updated for the larger seed: …109 first)",
+        "packages/cli/test/github-tracker.int.test.ts (all, items of issue 3 read apart from the seeded ones)"
+      ]
+    },
+    {
+      "criterion": "3. viewer.sh starts the stub if needed and exports the tracker variables when the app's config has a tracker.",
+      "tests": [
+        "packages/cli/test/demo/tracker-env.int.test.ts > starts the stub of the app's tracker and gives bernard view its variables, then stops the stub",
+        "packages/cli/test/demo/tracker-env.int.test.ts > keeps a stub that already serves, such as the replay's, serving after bernard view"
+      ]
+    },
+    {
+      "criterion": "4. demo/README.md lists the feature and how to see it.",
+      "tests": [
+        "demo/README.md § What it shows: bullet 'The tracker's open issues in Nouveau run' (documentation; pnpm check:docs green)"
+      ]
+    },
+    {
+      "criterion": "5. Without a tracker, pnpm demo:viewer behaves as before.",
+      "tests": [
+        "packages/cli/test/demo/tracker-env.int.test.ts > serves bernard view as before without a tracker: no tracker variable, GITHUB_TRACKER_* unset, no stub",
+        "packages/cli/test/demo/tracker-env.int.test.ts > exports no tracker variable without a tracker, and unsets GITHUB_TRACKER_*",
+        "packages/cli/test/demo/tracker-env.int.test.ts > refuses to serve before a replay installed bernard in the app"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/demo/ packages/cli/test/github-tracker.int.test.ts packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts",
+    "green": true
+  }
+}
