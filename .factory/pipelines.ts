@@ -1,5 +1,7 @@
 import { definePipelines, z } from '@theodo/bernard/config'
 
+const Need = z.enum(['docker', 'coder', 'claude-token', 'copilot-token', 'chromium'])
+
 const sources = [
   'packages/**',
   'package.json',
@@ -40,6 +42,20 @@ export default definePipelines({
         'apply-review': { write: sources },
         validate: { write: ['tmp/**', 'packages/docs/.vitepress/.temp/**'] },
         'code-review': { write: ['tmp/**', 'packages/docs/.vitepress/.temp/**'] },
+        write: {
+          write: [
+            'docs/**',
+            'demo/README.md',
+            'demo/scripts/**',
+            'README.md',
+            'CONTEXT.md',
+            'CONTRIBUTING.md',
+            'CLAUDE.md',
+            'packages/*/README.md',
+            'packages/docs/**',
+          ],
+        },
+        verify: { write: ['tmp/**', 'packages/docs/.vitepress/.temp/**'] },
         config: {
           write: [
             'biome.json',
@@ -61,7 +77,7 @@ export default definePipelines({
       delivery: {
         graphs: {
           ticket: {
-            description: 'A change to source, tests, docs or the demo.',
+            description: 'A change to source or tests, with the docs and demo that go with it.',
             steps: {
               implement: { onPass: 'validate', model: 'deep' },
               validate: { onPass: 'code-review', onFail: 'implement' },
@@ -86,11 +102,65 @@ export default definePipelines({
               merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
+          'docs-demo': {
+            description:
+              'A change only to documentation or the demo: the files its `write` step may write (`docs/**`, `demo/README.md`, `demo/scripts/**`, the root Markdown files, package READMEs, `packages/docs/**`), with no other source and no test. A ticket that also changes other source goes through `ticket`.',
+            start: 'write',
+            steps: {
+              write: { onPass: 'review', model: 'deep' },
+              review: { parallel: ['verify', 'proofread'], onPass: 'merge', onFail: 'write' },
+              verify: { script: 'verify', timeout: '30m' },
+              proofread: { model: 'deep' },
+              merge: { segment: 'merge', exits: { merged: 'DONE' } },
+            },
+          },
         },
       },
     },
   },
   handoffs: {
+    write: {
+      demos: z
+        .array(
+          z.strictObject({
+            command: z.string().min(1).describe('The shell command that runs the demo, from the repository root.'),
+            proves: z
+              .string()
+              .min(1)
+              .describe('The claim the demo proves: it fails by itself when the claim is false.'),
+            needs: z.array(Need).describe('What the demo cannot run without. A demo whose need is missing is not run.'),
+          }),
+        )
+        .describe('The demos the ticket adds or changes, for the `verify` lane to run. Empty for a docs-only ticket.'),
+      verdicts: z
+        .array(
+          z.discriminatedUnion('verdict', [
+            z.strictObject({ from: z.string().min(1), finding: z.int().min(0), verdict: z.literal('fixed') }),
+            z.strictObject({
+              from: z.string().min(1),
+              finding: z.int().min(0),
+              verdict: z.literal('contested'),
+              proof: z.string().min(1),
+            }),
+          ]),
+        )
+        .describe(
+          "One verdict per finding of each failed lane: `from` is the failure's `handoffDir`, and `finding` the finding's position in its handoff's `findings` (proofread) or `results` (verify). Empty on the first attempt.",
+        ),
+    },
+    proofread: {
+      findings: z
+        .array(
+          z.strictObject({
+            file: z.string().min(1),
+            line: z.int().min(1).optional(),
+            severity: z.enum(['blocking', 'major', 'minor']),
+            summary: z.string().min(1).describe('The defect, in one sentence.'),
+            evidence: z.string().min(1).describe('The code, doc or demo line that shows it.'),
+          }),
+        )
+        .describe('What is wrong with the docs and demos of the ticket. Empty when nothing is.'),
+    },
     config: {
       findingsFrom: z
         .string()
