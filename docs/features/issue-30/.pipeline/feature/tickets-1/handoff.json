@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-30 into 4 tickets, all on the `ticket` graph (merge ending), written to docs/features/issue-30/tickets/ and pushed: 01 contract, 02 orchestrator, 03 CLI/viewer/tracker/digest, 04 docs+ADR+demo (needs demo/app source so not docs-demo graph). Dependencies are linear-ish. Note: the plan says the amended ADR is 0071, not 0068."
+}
