@@ -10,7 +10,9 @@ import type { z } from 'zod'
 import {
   type ActionResult,
   type Actions,
+  type ActionsPayload,
   LaunchId,
+  type OpenIssues,
   ResumeRequestSchema,
   RunRequestSchema,
   StopRequestSchema,
@@ -194,7 +196,27 @@ export function createApi(
     [
       'GET',
       'actions',
-      ({ response }) => driving(response, async ({ pipelines }) => json(response, { status: 200, body: pipelines })),
+      ({ response }) =>
+        driving(response, async ({ pipelines, trackerIssues }) =>
+          json(response, {
+            status: 200,
+            body: { ...pipelines, tracker: trackerIssues !== undefined } satisfies ActionsPayload,
+          }),
+        ),
+    ],
+    [
+      'GET',
+      'tracker-issues',
+      async ({ response }) => {
+        if (actions?.trackerIssues === undefined) {
+          return json(response, { status: 404, body: { error: 'no tracker' } })
+        }
+        // Warning: the error can quote the tracker's answer or the project's variables: the viewer gets none of it.
+        const listed: OpenIssues | undefined = await actions.trackerIssues().catch(() => undefined)
+        return listed === undefined
+          ? json(response, { status: 502, body: { error: 'tracker unavailable' } })
+          : json(response, { status: 200, body: listed })
+      },
     ],
     [
       'GET',
