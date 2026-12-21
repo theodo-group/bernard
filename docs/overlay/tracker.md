@@ -7,6 +7,7 @@ With a tracker, a feature starts from an issue, and the issue moves as the run g
 - [start a feature from a Jira issue](#start-a-feature-from-a-jira-issue)
 - [start a feature from a GitHub issue](#start-a-feature-from-a-github-issue)
 - [start a feature from an Asana task](#start-a-feature-from-an-asana-task)
+- [pick the issue from a list in the viewer](#pick-the-issue-in-the-viewer)
 - [set the tracker's variables once, for `bernard run` and `bernard view`](#set-the-variables-once)
 - [have Bernard create the tickets' issues](#let-bernard-create-the-tickets-issues)
 - [link issues my team created](#link-the-issues-your-team-created)
@@ -167,6 +168,28 @@ An event that sets none of the three is refused.
 - `bernard resume 1201234567890123` takes the key as well; `bernard status` takes the feature's id, `task-1201234567890123`.
 - A feature starts only from a task of `ASANA_PROJECT`, and from none that another feature tracks.
 - An event moves the task to its section of `ASANA_PROJECT`, then sets its fields and its completion. A task not in the project joins it on its first move; its sections in other projects are left as they are.
+
+</details>
+
+## Pick the issue in the viewer
+
+With a tracker, the *Feature* field of *Nouveau run* in `bernard view` lists the project's open issues, through the tracker's `open()`. Type to search, pick one, then *Lancer*: the run starts from its key, as `bernard run <key>` does.
+
+| Tracker | Listed, in this order | Status shown | The token must read |
+|---|---|---|---|
+| Jira | The issues of `JIRA_PROJECT` not in the _Done_ category, last updated first | The issue's status | The issues: _Browse Projects_ on `JIRA_PROJECT`, `read:jira-work` for a scoped token |
+| GitHub | The open issues of `GITHUB_TRACKER_REPO`, last updated first, no pull request | The board fields `statuses` names, joined: `Dev team · In progress` | The issues and the board: `repo` and `read:project`, which `project` includes |
+| Asana | The tasks of `ASANA_PROJECT` not completed, in the project's order | The task's section in `ASANA_PROJECT` | The project's tasks and their sections |
+
+<details>
+<summary>What the list leaves out, and when it is read</summary>
+
+- An issue another feature tracks, as its own or as a ticket's, is left out. A record that cannot be read is skipped, with a warning in `bernard view`'s terminal.
+- At most 500 issues are read: when more are open, the field says the list is partial, and the key of an issue left out can still be typed.
+- A GitHub issue off the board, or a GitHub tracker whose `statuses` name no field, shows no status.
+- The list is read as the home page opens, and again as the field opens or takes the focus over a minute later. It is never polled.
+- A tracker that cannot be read, a variable missing or a token refused, leaves a plain field that says the list is unavailable; the terminal says why. A typed slug or key launches as before.
+- The list checks no status: `bernard run` still does, as the launch starts.
 
 </details>
 
