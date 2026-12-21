@@ -17,6 +17,8 @@ The request's `graphs` lists the ticket graphs: each one's name, description, st
 
 A ticket that renames, removes or changes what other files name lists in its scope every file `git grep` finds naming it: the README, the docs, the demo scripts and the demo app's overlay included.
 
+Tickets that do not depend on each other run at the same time, each on a branch that lacks the others' code. A ticket depends on every ticket whose code its scope or its acceptance criteria need: the ticket of the docs and the demo depends on each ticket it documents or shows. Write them in the ticket, on a `Depends on:` line, and return the same ids in `dependsOn`. A ticket stacks on one ticket at most: of the tickets it depends on, one at most goes through a graph that ends on `ready-for-review`, and none when its own graph ends on `merge`.
+
 When the plan names a ticket's tracker issue, such as `EXP-2`, return its key as `trackerKey`.
 
-Write each to `docs/features/<feature>/tickets/<NN>-<slug>.md`, in delivery order: its goal, scope, acceptance criteria each checkable by a test, one for each existing behaviour it must keep included, and what it leaves out. Commit them alone (`docs(<feature>): split the feature into tickets`) and push.
+Write each to `docs/features/<feature>/tickets/<NN>-<slug>.md`, in delivery order: its goal, the tickets it depends on, scope, acceptance criteria each checkable by a test, one for each existing behaviour it must keep included, and what it leaves out. Commit them alone (`docs(<feature>): split the feature into tickets`) and push.

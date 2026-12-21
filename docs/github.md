@@ -50,17 +50,12 @@ A ticket with the `tooling` label improves how this repo is built, not what it s
 
 ### Good for Bernard
 
-The `good for bernard` label marks a ticket that can be launched today on an autonomous `bernard run`: Bernard does the work with no one in the session, and a human only acts at the pipeline's gates. A ticket gets it when all of these hold:
+The `good for bernard` label marks a ticket that can be launched today on an autonomous `bernard run`: Bernard does the work with no one in the session, and a human only acts at the pipeline's gates.
 
-- It is refined: in `Refinement team` / `Ready for next team`, not yet launched.
-- No open ticket blocks it.
-- Its expected output is checked by the repo's automated checks: tests with fakes, `pnpm check`, the demo replay.
-
-It does not get it when it needs, during the work:
+A ticket does not get the label when it needs, during the work:
 
 - a decision: a `question` ticket never gets it;
-- real infrastructure that the tests do not stand in for: a Coder workspace, Windows, a forge's settings;
-- a check by hand or by eye: a viewer layout, a flaky or manual test.
+- real infrastructure that the tests do not stand in for: a Coder workspace, Windows, a forge's settings.
 
 Such a ticket is done in one Claude session that a human drives. The label is set when the ticket reaches `Refinement team` / `Ready for next team`, and removed when that stops being true.
 

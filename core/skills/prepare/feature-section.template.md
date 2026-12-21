@@ -5,6 +5,8 @@ The description of a pull request. Keep its shape: each paragraph in this order.
 
 **Tested:** <the tests that prove it, by kind and by what they cover>.
 
+**Not run:** <each check or demo that could not run, and why>.
+
 **Left from the review:** <the findings left unfixed, then each reviewer that reviewed fewer files than it was given, named as a gap in the review>.
 
 | Rank | Cause | Action | Cost |
@@ -34,7 +36,7 @@ The description of a pull request. Keep its shape: each paragraph in this order.
 **Drafted issues:** <each new issue's title and each addition's #<number>, with the `optimise.json` files that hold its body or addition>. A human files them.
 ````
 
-Leave out the review paragraph when the review left nothing. The table, its legend, the proposals, the follow-up table and the drafted issues come only after a step that ran the `optimise` skill, from the latest handoff of that step in the directory next to your `handoffDir`, and of the `digest` step next to it; draw no Mermaid chart.
+Leave out the not run paragraph when every check and demo ran, and the review paragraph when the review left nothing. The table, its legend, the proposals, the follow-up table and the drafted issues come only after a step that ran the `optimise` skill, from the latest handoff of that step in the directory next to your `handoffDir`, and of the `digest` step next to it; draw no Mermaid chart.
 
 - The table: one row per entry of its handoff's `causes` that is a cause of the `digest` step's last handoff or a cause of the usage lens, keyed `usage:<step>`, in their order, leaving out the followed keys the handoff appends after them (the follow-up table shows those, with no bar and no row above the cut), each cell a few words. A major cause's bar holds 1 to 5 filled squares, its cost's share of the highest cost of its lens, rounded up, then empty ones to 5: the digest's `count` of the cause with the same `key` for the failures lens, the `totalMs` of its step for the usage lens. The row `| — | cut at 80% | — | — |` follows the last major cause.
 - A proposal per cause that ends `changed` or `issue`, in the table's order: its `summary` in the feature's `optimise.json` gives the root cause. Quote up to two findings of its evidence (a review cause holds one, its sample), each cited by its `handoff.json` path in the feature's folder and its index in `findings`, never by a link to the forge; a cause with no findings quotes the excerpts of two samples, cited by their `record`. The diff is the change to `.factory/` the cause made; a drafted issue shows its title instead.

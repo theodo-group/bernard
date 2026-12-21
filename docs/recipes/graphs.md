@@ -6,7 +6,7 @@ Each recipe changes the steps a ticket or a feature goes through, in `.factory/p
 
 - change a step: [add one](#add-a-step-to-the-delivery-graph), [remove one](#remove-a-step-or-a-gate), [change its model](#run-a-step-on-another-model), [limit what it writes](#restrict-what-a-step-may-write)
 - choose what follows: [a failure](#route-a-failure-by-its-class), [the last step](#end-a-graph)
-- have several: [graphs](#deliver-tickets-through-different-graphs), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [steps they share](#share-a-chain-of-steps-between-graphs)
+- have several: [graphs](#deliver-tickets-through-different-graphs), [a review for docs tickets](#review-docs-and-demo-tickets-apart), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [steps they share](#share-a-chain-of-steps-between-graphs)
 - [change how the core merges](#override-a-core-segment)
 
 **Check it worked**, after any of them: `bernard pipeline` draws the result.
@@ -128,6 +128,19 @@ feature: {
 
 - **The `description`** sends a ticket to its graph: the core's `tickets` skill reads it to write each ticket's `graph` ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md), [ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
 - With several graphs, one without a description is refused, and a ticket that names none fails the `tickets` step.
+
+## Review docs and demo tickets apart
+
+This repo's `docs-demo` graph reviews a ticket that changes only docs and the demo with a script and a read-only skill at once, both answered by one writer:
+
+```ts
+review: { parallel: ['verify', 'proofread'], onPass: 'merge', onFail: 'write' },
+verify: { script: 'verify' },
+proofread: { model: 'deep' },
+```
+
+- `write` gets the failure of each failed lane, and with no `onExhausted` a ticket blocks once `review` spent its failures. `proofread` has no write scope, so it is read-only.
+- **Why not the `ticket` graph**: across 27 docs and demo tickets, `code-review` took 61% of the cost for one major or blocking finding in Markdown, and some demos passed without being run. `verify` runs each declared demo, or says why it did not. The price: 18 of the 28 major or blocking findings were in the demo, and no code reviewer reads the demo scripts anymore. `proofread` only looks for a demo that could pass while its claim is false.
 
 ## Share a chain of steps between graphs
 
