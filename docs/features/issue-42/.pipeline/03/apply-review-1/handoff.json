@@ -1,0 +1,34 @@
+{
+  "findingsFrom": "docs/features/issue-42/.pipeline/03/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/viewer/test/new-run-card.int.test.ts",
+    "green": true
+  }
+}
