@@ -67,8 +67,7 @@ jobs:
             npm publish "theodo-bernard-${TAG#v}.tgz" --tag "$DIST_TAG"
           fi
       # A project installs the new version from npm, as getting-started.md says.
-      # Warning: the registry serves a version some time after it is published, 11 minutes for 0.2.0: the install is
-      # tried again for 15 minutes, every 15 s for a minute, every 30 s for 2 minutes, then every minute.
+      # Warning: the registry serves a version up to 12 minutes after it is published
       - run: |
           cd "$(mktemp -d)" && mkdir .factory
           for delay in 15 15 15 15 30 30 30 30 60 60 60 60 60 60 60 60 60 60 60 60 last; do
