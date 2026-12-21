@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy in two commits: the docs-demo graph with its write and proofread skills (sources, rendered copies, lock and pipelines.ts), then its test. The tree is clean. There was no conflict, so I did not merge the target or run any checks. No description was needed."
+}
