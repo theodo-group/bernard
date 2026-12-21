@@ -8,11 +8,11 @@ Node 24, pnpm, `jq`, `tmux` and a `timeout` that takes `-s` and `-k` (on macOS, 
 
 ### Set this repo's variables
 
-`bernard run` and `bernard view` read the ticket's repository and board from their environment. [.envrc](.envrc) sets them for everyone, through [direnv](https://direnv.net). Install direnv once on your machine, with `brew install direnv` or your package manager, and [hook it into your shell](https://direnv.net/docs/hook.html).
+`bernard run` and `bernard view` read the ticket's repository and board from their environment. [.envrc](.envrc) sets them for everyone, through [direnv](https://direnv.net). Install direnv once on your machine, with `brew install direnv` or your package manager. No need to hook it into your shell: this repo's launcher, [.factory/bin/bernard](.factory/bin/bernard), runs the CLI through `direnv exec`, so each `bernard` command loads `.envrc` itself, wherever you launch it from.
 
-`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/allow-envrc.sh](scripts/allow-envrc.sh)), and each shell that enters the repo has the variables. It also installs `.factory/`, which sets up `.factory/node_modules/.bin/bernard`. After a pull that changes `.envrc`, run it again.
+`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/allow-envrc.sh](scripts/allow-envrc.sh)); a launch while `.envrc` is not allowed stops with direnv's error. It also installs `.factory/`, which sets up `.factory/node_modules/.bin/bernard`, the link to that launcher. `pnpm bernard` skips the launcher, and so `.envrc`. After a pull that changes `.envrc`, run it again.
 
-Your own variables and secrets go in `.env`, at the root: git ignores it, and `.envrc` loads it last, so it wins. A `bernard view` already running keeps the environment it started with: restart it. Without direnv, export the two variables of `.envrc` yourself.
+Your own variables and secrets go in `.env`, at the root: git ignores it, and `.envrc` loads it last, so it wins. A `bernard view` already running keeps the environment it started with: restart it. Without direnv, the launcher runs the CLI as is: export the two variables of `.envrc` yourself.
 
 ## Checks
 
