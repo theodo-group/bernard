@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import { readEnv } from '@bernard/contracts/env'
 import type { Tracker } from '@bernard/contracts/tracker'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { JIRA_ENV } from './env.ts'
 import { createJiraTracker } from './tracker.ts'
 
@@ -174,5 +174,113 @@ describe('the Jira tracker creating and linking', () => {
     await expect(
       jira({ statuses: {}, create: { issueType: 'Task', linkType: 'Nope' } }).link({ from: 'DATA-20', to: 'DATA-21' }),
     ).rejects.toThrow('Jira answered 400 to POST /issueLink: {"errorMessages":["no such link type"]}')
+  })
+})
+
+describe('the Jira tracker listing the open issues', () => {
+  type Seeded = { key: string; summary: string; status: string; done?: boolean }
+  let seeded: Seeded[] = []
+  let calls: { url: string; method: string | undefined; body: Record<string, unknown> }[] = []
+
+  beforeEach(() => {
+    seeded = []
+    calls = []
+    vi.stubGlobal('fetch', async (input: unknown, init: RequestInit) => {
+      const body = JSON.parse(String(init.body))
+      calls.push({ url: String(input), method: init.method, body })
+      const listed = seeded.filter((issue) => !(String(body.jql).includes('statusCategory != Done') && issue.done))
+      const start = body.nextPageToken === undefined ? 0 : Number(body.nextPageToken)
+      const end = start + Number(body.maxResults)
+      return new Response(
+        JSON.stringify({
+          issues: listed
+            .slice(start, end)
+            .map(({ key, summary, status }) => ({ key, fields: { summary, status: { name: status } } })),
+          ...(end < listed.length ? { nextPageToken: String(end), isLast: false } : { isLast: true }),
+        }),
+        { status: 200 },
+      )
+    })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const tracker = () =>
+    createJiraTracker(
+      readEnv(JIRA_ENV, {
+        JIRA_BASE_URL: 'https://acme.atlassian.net/',
+        JIRA_EMAIL: 'dev@acme.test',
+        JIRA_API_TOKEN: 'secret',
+        JIRA_PROJECT: 'DATA',
+      }),
+      { statuses: { started: 'Nowhere' } },
+    )
+  const openOnes = (count: number): Seeded[] =>
+    Array.from({ length: count }, (_, index) => ({ key: `DATA-${1000 - index}`, summary: 'Task', status: 'To Do' }))
+
+  it('searches the open issues of the project, the last updated first', async () => {
+    await tracker().open()
+    expect(calls).toEqual([
+      {
+        url: 'https://acme.atlassian.net/rest/api/3/search/jql',
+        method: 'POST',
+        body: {
+          jql: 'project = "DATA" AND statusCategory != Done ORDER BY updated DESC',
+          fields: ['summary', 'status'],
+          maxResults: 100,
+        },
+      },
+    ])
+  })
+
+  it('lists the open issues with their status name, leaving out the done ones', async () => {
+    seeded = [
+      { key: 'DATA-14', summary: 'Export invoices', status: 'In Progress' },
+      { key: 'DATA-9', summary: 'Old export', status: 'Done', done: true },
+      { key: 'DATA-3', summary: 'Import payroll', status: 'To Do' },
+    ]
+    expect(await tracker().open()).toEqual({
+      issues: [
+        { key: 'DATA-14', title: 'Export invoices', status: 'In Progress' },
+        { key: 'DATA-3', title: 'Import payroll', status: 'To Do' },
+      ],
+      partial: false,
+    })
+  })
+
+  it('follows nextPageToken until the last page', async () => {
+    seeded = openOnes(250)
+    const { issues, partial } = await tracker().open()
+    expect(calls.map(({ body }) => body.nextPageToken)).toEqual([undefined, '100', '200'])
+    expect(issues).toHaveLength(250)
+    expect(issues.at(-1)?.key).toBe('DATA-751')
+    expect(partial).toBe(false)
+  })
+
+  it('stops at 500 issues and marks the list partial when more are open', async () => {
+    seeded = openOnes(501)
+    const { issues, partial } = await tracker().open()
+    expect(calls).toHaveLength(5)
+    expect(issues).toHaveLength(500)
+    expect(partial).toBe(true)
+  })
+
+  it('lists 500 open issues as a whole list', async () => {
+    seeded = openOnes(500)
+    expect((await tracker().open()).partial).toBe(false)
+  })
+
+  it('lists the issues without reading the workflow the statuses are checked against', async () => {
+    seeded = [{ key: 'DATA-14', summary: 'Export', status: 'In Progress' }]
+    await tracker().open()
+    expect(calls.map(({ url }) => url)).toEqual(['https://acme.atlassian.net/rest/api/3/search/jql'])
+  })
+
+  it('rejects a search Jira refuses', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{"errorMessages":["no project"]}', { status: 400 }))
+    await expect(tracker().open()).rejects.toThrow(
+      'Jira answered 400 to POST /search/jql: {"errorMessages":["no project"]}',
+    )
   })
 })

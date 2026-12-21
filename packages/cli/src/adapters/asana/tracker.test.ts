@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import { readEnv, secretsOf } from '@bernard/contracts/env'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
 import { ASANA_ENV } from './env.ts'
 import { createAsanaTracker } from './tracker.ts'
@@ -474,5 +474,104 @@ describe('the Asana tracker on the endpoints', () => {
       globalThis.fetch = real
     }
     expect(requested).toEqual([`https://app.asana.com/api/1.0/tasks/${Task}?opt_fields=projects.gid`])
+  })
+})
+
+describe('the Asana tracker listing the open tasks', () => {
+  type Seeded = { gid: string; name: string; memberships?: unknown[] }
+  const TasksUrl = `https://app.asana.com/api/1.0/projects/${PROJECT}/tasks?completed_since=now&opt_fields=name,memberships.project.gid,memberships.section.name`
+  let seeded: Seeded[] = []
+  let urls: string[] = []
+
+  beforeEach(() => {
+    seeded = []
+    urls = []
+    vi.stubGlobal('fetch', async (input: unknown) => {
+      const url = new URL(String(input))
+      urls.push(String(input))
+      const start = Number(url.searchParams.get('offset') ?? 0)
+      const end = start + Number(url.searchParams.get('limit'))
+      return new Response(
+        JSON.stringify({
+          data: seeded.slice(start, end),
+          next_page: end < seeded.length ? { offset: String(end), path: '/x', uri: 'https://x' } : null,
+        }),
+        { status: 200 },
+      )
+    })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const membership = (project: string, section: string) => ({ project: { gid: project }, section: { name: section } })
+  const openOnes = (count: number): Seeded[] =>
+    Array.from({ length: count }, (_, index) => ({ gid: String(1000 + index), name: `Task ${index}` }))
+
+  it('asks the project for its tasks not completed, by pages of 100', async () => {
+    await asana(FULL).open()
+    expect(urls).toEqual([`${TasksUrl}&limit=100`])
+  })
+
+  it('lists the tasks in the project order, with the section of the project as status', async () => {
+    seeded = [
+      {
+        gid: '1201',
+        name: 'Export invoices',
+        memberships: [membership('1299999999999999', 'Elsewhere'), membership(PROJECT, 'In progress')],
+      },
+      { gid: '1199', name: 'Import payroll', memberships: [membership(PROJECT, 'Review')] },
+    ]
+    expect(await asana(FULL).open()).toEqual({
+      issues: [
+        { key: '1201', title: 'Export invoices', status: 'In progress' },
+        { key: '1199', title: 'Import payroll', status: 'Review' },
+      ],
+      partial: false,
+    })
+  })
+
+  it('gives no status to a task without a membership of the project', async () => {
+    seeded = [{ gid: '1201', name: 'Export', memberships: [membership('1299999999999999', 'Elsewhere')] }]
+    expect((await asana(FULL).open()).issues).toEqual([{ key: '1201', title: 'Export' }])
+  })
+
+  it('follows next_page.offset until the last page', async () => {
+    seeded = openOnes(250)
+    const { issues, partial } = await asana(FULL).open()
+    expect(urls).toEqual([
+      `${TasksUrl}&limit=100`,
+      `${TasksUrl}&limit=100&offset=100`,
+      `${TasksUrl}&limit=100&offset=200`,
+    ])
+    expect(issues).toHaveLength(250)
+    expect(issues.at(-1)).toEqual({ key: '1249', title: 'Task 249' })
+    expect(partial).toBe(false)
+  })
+
+  it('stops at 500 tasks and marks the list partial when more are open', async () => {
+    seeded = openOnes(501)
+    const { issues, partial } = await asana(FULL).open()
+    expect(urls).toHaveLength(5)
+    expect(issues).toHaveLength(500)
+    expect(partial).toBe(true)
+  })
+
+  it('lists 500 open tasks as a whole list', async () => {
+    seeded = openOnes(500)
+    expect((await asana(FULL).open()).partial).toBe(false)
+  })
+
+  it('lists the tasks without reading the sections the statuses are checked against', async () => {
+    seeded = [{ gid: '1201', name: 'Export', memberships: [membership(PROJECT, 'Nowhere')] }]
+    await asana(FULL, { statuses: { started: { section: 'Missing' } } }).open()
+    expect(urls).toEqual([`${TasksUrl}&limit=100`])
+  })
+
+  it('rejects a listing Asana refuses', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{"errors":[{"message":"Forbidden"}]}', { status: 403 }))
+    await expect(asana(FULL).open()).rejects.toThrow(
+      `Asana answered 403 to GET /projects/${PROJECT}/tasks?completed_since=now`,
+    )
   })
 })
