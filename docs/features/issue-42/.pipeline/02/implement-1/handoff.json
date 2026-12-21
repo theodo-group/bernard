@@ -1,0 +1,61 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The action builds the tracker with `createTracker`, calls `open()`, and leaves out keys held by a feature's own record and by a ticket's record (fake records).",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › lists the open issues no feature tracks, leaving out a feature’s own issue and its tickets’",
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › builds the tracker at each list, so that the environment is read again"
+      ]
+    },
+    {
+      "criterion": "2. An unreadable record is skipped with a warning, the list still returned.",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › skips a record that cannot be read with a warning, and still lists the issues"
+      ]
+    },
+    {
+      "criterion": "3. `checkStatuses()` is never called; `partial` is kept as the adapter set it.",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › keeps a partial list partial, and never checks the tracker’s statuses"
+      ]
+    },
+    {
+      "criterion": "4. Without `config.adapters.tracker` the action is absent and `tracker` is false.",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › has no list without a tracker",
+        "packages/viewer/test/server/launches.int.test.ts › gives the project’s pipelines, and tells a viewer without actions that it drives no run",
+        "packages/viewer/test/server/tracker-issues.int.test.ts › tells the page the project has a tracker when the actions list its issues"
+      ]
+    },
+    {
+      "criterion": "5. A tracker construction error (missing variable) or `open()` error is logged with its detail through the terminal `warn` and surfaces as a thrown plain error; `bernard view` still starts.",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › warns of a missing variable with its detail and fails the list with a plain error, the viewer still built",
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › warns of a tracker that cannot list its issues with its detail, and fails the list with a plain error",
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › fails the list when the tracker adapter builds no tracker, warning of it",
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts › builds the tracker at each list, so that the environment is read again"
+      ]
+    },
+    {
+      "criterion": "6. API: 200 with the list; 404 when the action is absent; 502 with the fixed body `{ error: 'tracker unavailable' }` that does not contain the error message.",
+      "tests": [
+        "packages/viewer/test/server/tracker-issues.int.test.ts › answers the open issues of the tracker the actions list",
+        "packages/viewer/test/server/tracker-issues.int.test.ts › answers 404 when the project has no tracker, or the viewer drives no run",
+        "packages/viewer/test/server/tracker-issues.int.test.ts › answers 502 with a fixed body that quotes nothing of the tracker’s error"
+      ]
+    },
+    {
+      "criterion": "7. `launch` behaviour of `keysOfOtherFeatures` (excluding the given feature) keeps its tests passing; `simulated-actions` tests unchanged.",
+      "tests": [
+        "packages/cli/src/trackers/tracker.test.ts › a feature started from a tracker issue (all cases, unchanged)",
+        "packages/viewer/dev/simulated-actions.test.ts (unchanged, passing)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts packages/viewer/test/server/ packages/cli/test/viewer-without-tmux.int.test.ts packages/cli/test/launch-ended-at-once.int.test.ts packages/cli/test/stopping-a-run-from-the-viewer.int.test.ts",
+    "green": true
+  }
+}
