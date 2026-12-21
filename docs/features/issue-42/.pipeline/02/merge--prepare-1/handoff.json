@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the ticket 02 change (tracker issues viewer action + API + tests) as one commit `feat(viewer): list the open issues of the tracker from the viewer`; tree clean. No conflict failure, so no merge or checks run. No description requested."
+}
