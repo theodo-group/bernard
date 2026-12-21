@@ -1,6 +1,7 @@
 # Contract: an upstream graph may route to DONE
 
 Depends on: none
+Graph: ticket
 
 ## Goal
 

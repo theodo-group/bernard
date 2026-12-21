@@ -1,6 +1,7 @@
 # Orchestrator: DONE ends the feature without delivery
 
 Depends on: 01-contract-upstream-done
+Graph: ticket
 
 ## Goal
 

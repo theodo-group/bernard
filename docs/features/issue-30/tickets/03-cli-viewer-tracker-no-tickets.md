@@ -1,6 +1,7 @@
 # CLI, viewer, tracker and digest: a feature done with no tickets
 
 Depends on: 01-contract-upstream-done, 02-orchestrator-feature-done
+Graph: ticket
 
 ## Goal
 

@@ -1,6 +1,7 @@
 # Docs, ADR and demo of an analysis-only pipeline
 
 Depends on: 01-contract-upstream-done, 02-orchestrator-feature-done, 03-cli-viewer-tracker-no-tickets
+Graph: ticket
 
 ## Goal
 
