@@ -12,9 +12,6 @@ worktree="$(jq -r '.tool_response.worktreePath // .tool_response.path // .cwd' <
 
 log="$worktree/.claude/worktree-setup.log"
 mkdir -p "$(dirname "$log")"
-nohup bash -c '
-  cd "$1" && pnpm install --frozen-lockfile --prefer-offline
-  if [ -f .factory/pnpm-lock.yaml ]; then pnpm --dir .factory --ignore-workspace install --frozen-lockfile --prefer-offline; fi
-' _ "$worktree" >"$log" 2>&1 </dev/null &
+nohup bash -c 'cd "$1" && pnpm install --frozen-lockfile --prefer-offline' _ "$worktree" >"$log" 2>&1 </dev/null &
 echo "Installing dependencies in the background, log: $log" >&2
 exit 0

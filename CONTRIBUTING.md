@@ -10,7 +10,7 @@ Node 24, pnpm, `jq`, `tmux` and a `timeout` that takes `-s` and `-k` (on macOS, 
 
 `bernard run` and `bernard view` read the ticket's repository and board from their environment. [.envrc](.envrc) sets them for everyone, through [direnv](https://direnv.net). Install direnv once on your machine, with `brew install direnv` or your package manager, and [hook it into your shell](https://direnv.net/docs/hook.html).
 
-`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/allow-envrc.sh](scripts/allow-envrc.sh)), and each shell that enters the repo has the variables. After a pull that changes `.envrc`, run it again.
+`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/allow-envrc.sh](scripts/allow-envrc.sh)), and each shell that enters the repo has the variables. It also installs `.factory/`, which sets up `.factory/node_modules/.bin/bernard`. After a pull that changes `.envrc`, run it again.
 
 Your own variables and secrets go in `.env`, at the root: git ignores it, and `.envrc` loads it last, so it wins. A `bernard view` already running keeps the environment it started with: restart it. Without direnv, export the two variables of `.envrc` yourself.
 
@@ -73,7 +73,7 @@ Biome bans `@bernard/testing` from production code: a `src/*.ts` that is not a `
 
 `bernard run` runs each ticket in a workspace of a local Coder, cloned from `main` on GitHub: a ticket's changes to the factory reach the workspaces once merged. The runner sets `local: true`, so the run starts that Coder in Docker, signs the Coder CLI in to it and pushes the reference template as `ai-mod-factory` ([docs/overlay/coder.md](docs/overlay/coder.md#run-a-local-coder)), with the image of [.factory/coder/Dockerfile](.factory/coder/Dockerfile): `tmux`, `shellcheck`, which `pnpm lint` runs, and the Chromium of pnpm-lock.yaml's Playwright, which the viewer's screenshot tests require there (`REQUIRE_CHROMIUM=1`). A change to that Dockerfile, or to the reference template, reaches the Coder at the next run, and each workspace before its next step (ADR-0064).
 
-[Set this repo's variables](#set-this-repos-variables) first. This repo's `.factory/` runs bernard from its source: `pnpm --dir .factory --ignore-workspace install` once sets up `.factory/node_modules/.bin/bernard`.
+[Set this repo's variables](#set-this-repos-variables) first. This repo's `.factory/` runs bernard from its source, through the `.factory/node_modules/.bin/bernard` that `pnpm install` sets up.
 
 ```sh
 export GH_TOKEN="$(gh auth token)"   # the workspaces clone, push and open pull requests with it, and the run moves the ticket: it needs the `project` scope, `gh auth refresh -s project`
