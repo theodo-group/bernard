@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-42-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 3,
+      "reviewed": 3
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 28,
+      "rule": null,
+      "finding": "The open issues' freshness rule is split in two: api.ts exports TRACKER_ISSUES_STALE_MS so that TrackerIssuesField can recompute staleness itself from dataUpdatedAt/errorUpdatedAt. If the query's staleTime is set inline to 5 minutes (it is a plain queryOptions field), the component still refetches on every opening after 60 s, because the component holds its own copy of the rule. This is information leakage in Ousterhout's sense: one decision, two modules that must change together.",
+      "fix": "Keep the rule in api.ts next to trackerIssuesQuery, e.g. `export const trackerIssuesOutdated = (state: { dataUpdatedAt: number; errorUpdatedAt: number }) => Date.now() - Math.max(state.dataUpdatedAt, state.errorUpdatedAt) > TRACKER_ISSUES_STALE_MS`, and stop exporting the constant. The component then only asks whether the issues are outdated.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/new-run-card.int.test.ts",
+      "line": 188,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The test runs its two cases (a free slug, a key absent from the list) through a `for` loop, so a reader has to unroll it to see the scenario, and a failure inside it does not say which feature failed.",
+      "fix": "Unroll the loop into two explicit `await launch(page, …)` / `expect.poll(…)` pairs, or split it into two tests: `launches a free slug as typed` and `launches a key absent from the list as typed`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/new-run-card.int.test.ts",
+      "line": 265,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "This test hand-rolls the read counter that `listing()` already provides, while the other tests use `listing()` only for `.trackerIssues` and never read its counter. The two ways of counting reads make the double harder to follow.",
+      "fix": "Have `listing()` accept a sequence of answers (first a rejection, then `LISTED`), and use it here, or inline the counter only in the two tests that read it.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/new-run-card.int.test.ts",
+      "line": 291,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`landed` proves a negative (no extra read) with a same-page fetch to `/api/actions` and then a fixed 300 ms real-time sleep. Its name does not say it is a barrier that lets any pending request reach the server, so a reader has to work out why it is there.",
+      "fix": "Rename it to say what it waits for (e.g. `settleRequests`) and keep the barrier as it is.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 4
+  }
+}
