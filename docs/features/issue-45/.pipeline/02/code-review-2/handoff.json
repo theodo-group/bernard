@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-45-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 2,
+      "reviewed": 2
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": ".factory/scripts/verify",
+      "line": 173,
+      "rule": null,
+      "finding": "`run` maps a null `status` to 1, so a check or demo killed by a signal is recorded with a false reason. For example, a demo that is OOM-killed (SIGKILL) or that kills itself with SIGTERM ends up in result.json as `failed` with the reason \"`demo/scripts/x.sh` exited with 1\". The same happens to any spawn error other than ENOENT, such as EACCES. The reader of the handoff then looks for an exit 1 that never happened.",
+      "fix": "Return the signal from `run` too, e.g. `{ status, signal }`, and build the reason from it: `signal ? `\\`${line}\\` was killed by ${signal}` : exited(line, status)`. For any other `error`, report its message instead of a made-up exit code.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/scripts/verify",
+      "line": 97,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`missingNeed(needs, { probe, known })` takes both the memoizing `probe` and the probe table `known` only to test membership, so the caller has to know that `probe` crashes on a need outside `known` and pass the table twice over. The unknown-need rule belongs in `probe` itself, which would leave `missingNeed` one dependency.",
+      "fix": "Have `probe(need)` return 'not a need verify knows' when `!Object.hasOwn(known, need)`, and call `missingNeed(demo.needs, probe)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/test/verify-script.int.test.ts",
+      "line": 159,
+      "rule": null,
+      "finding": "The helper `notRun` runs one demo with the given needs and returns its result whatever its state, and two tests use it for a demo that is `passed` (lines 226 and 243, 'runs a demo whose needs are met', 'runs a demo needing chromium when the browsers folder holds one'). A reader of those tests sees `notRun(...)` and expects a not-run demo, while the assertion is `state: 'passed'`: the name says something false about what it does.",
+      "fix": "Rename it after what it does, e.g. `runOneDemo` (or `verifyOneDemo`), and keep `demoResult` as its return field.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/verify-script.int.test.ts",
+      "line": 253,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The chromium probe's refusal when Playwright resolves but its browser is not downloaded (`.factory/scripts/verify` line 72, `<path> does not exist`) is reached by no scenario: the only refusal test runs in a temp cwd where `playwright` cannot be required, so it only exercises the `catch` at line 73. That untested branch is the usual case on a machine where Playwright is installed and its Chromium is not.",
+      "fix": "Add a scenario where `packages/viewer/node_modules/playwright` in the working copy resolves to a stub whose `chromium.executablePath()` returns a missing path, and assert the reason `needs chromium: <path> does not exist` and the absent marker file.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/verify-script.int.test.ts",
+      "line": 24,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "Two branches of `latestWrite` and `verify` are reached by no scenario. The `existsSync(parent)` guard (`.factory/scripts/verify` line 24) is never false, because `workingCopy` always creates `HANDOFF_DIR` and therefore its parent. The probe cache (lines 147-151) is never hit, because no test has two demos sharing a need. Removing either branch keeps every test green.",
+      "fix": "Add a scenario whose request names a `handoffDir` under a missing directory and assert the `write handoff` reason. Add one with two demos needing `docker` and a fake `docker` that logs its calls, then assert that it was probed once.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/verify-script.int.test.ts",
+      "line": 176,
+      "rule": null,
+      "finding": "`result.handoff.results[3]` (and again line 295) assumes the demo's result follows exactly three check results, a count that lives in `CHECKS_SLOT` 160 lines away. Adding a fourth `pnpm` command to `CHECKS_SLOT` makes `demoResult` point at the `pnpm` check, and the not-run tests then fail on a check result rather than on the demo.",
+      "fix": "Find the demo's result by kind: `result.handoff.results.find(({ kind }) => kind === 'demo')`, or index it from `passedChecks.length`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 4,
+    "nit": 2
+  }
+}
