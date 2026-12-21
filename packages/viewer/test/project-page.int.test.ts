@@ -401,8 +401,8 @@ describe.skipIf(!canShoot)('the project page', () => {
     expect(graphFirst).toBe(true)
     expect(await page.locator('.diagram svg').count()).toBe(1)
     expect(await rowsOf(page, 'Steps')).toEqual([
-      'implement | ticket | skill | claude-code | deep | high | 3 | implement | packages/**',
-      'validate | ticket | skill | claude-code | balanced | – | 2 | validate | –',
+      'implement | ticket | agent | claude-code | deep | high | 3 | {} | packages/**',
+      'validate | ticket | agent | claude-code | balanced | – | 2 | free text | –',
       'checks | ticket | command | – | – | – | 3 | pnpm test | –',
       'spec-review | upstream | gate | – | – | – | – | – | –',
     ])

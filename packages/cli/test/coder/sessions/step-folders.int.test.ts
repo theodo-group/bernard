@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BranchName, FeatureName, HandoffName, SkillName } from '@bernard/contracts/ids'
+import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
@@ -37,7 +37,8 @@ describe('the Coder runner’s step folders', () => {
     branch: BranchName.parse('ticket/demo-01'),
     baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,

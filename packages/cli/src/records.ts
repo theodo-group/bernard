@@ -3,6 +3,7 @@ import { UnparsableError } from '@bernard/contracts/json'
 import { type History, outcomeOf, readHistory } from '@bernard/orchestrator/history/history'
 import { parsePast, type RecordOwner } from '@bernard/orchestrator/record/layout'
 import { type Records, readRecords, ticketsOf } from '@bernard/orchestrator/records'
+import { z } from 'zod'
 import type { RecordsPort } from './records/port.ts'
 import type { Runner } from './runners/runner.ts'
 
@@ -17,14 +18,17 @@ export class ReplayError extends Error {}
 export class PastRecordError extends RecordError {
   readonly history: History
 
-  constructor(feature: FeatureName, history: History) {
+  constructor(feature: FeatureName, { history, ranSkills }: { history: History; ranSkills: boolean }) {
     const version = history.start.factory?.version
     const by = version === undefined ? 'another version of Bernard' : `Bernard ${version}`
     const again = `start it again from scratch with \`bernard run ${feature} --fresh\``
+    const why = ranSkills
+      ? 'whose agent steps ran skills: this version starts each agent step from the prompt the config gives it, and cannot resume them'
+      : 'on a pipeline this version cannot resume'
     super(
       outcomeOf(history).ended
         ? `feature ${feature} is done, run by ${by}: nothing to resume, ${again}`
-        : `feature ${feature} was started by ${by}, on a pipeline this version cannot resume: finish it on that version, or ${again}`,
+        : `feature ${feature} was started by ${by}, ${why}: finish it on that version, or ${again}`,
     )
     this.history = history
   }
@@ -104,6 +108,41 @@ export async function readReplayable(
       throw error
     }
     const history = await readHistory(feature, once).catch(() => undefined)
-    throw history === undefined ? error : new PastRecordError(feature, history)
+    throw history === undefined
+      ? error
+      : new PastRecordError(feature, { history, ranSkills: ranSkills(await once({ feature })) })
   }
+}
+
+const NOT_SKILL_KEYS = ['prompt', 'gate', 'segment', 'parallel', 'command', 'script', 'interactive']
+
+const RawGraphSchema = z.object({ steps: z.record(z.string(), z.record(z.string(), z.unknown())) }).catch({ steps: {} })
+const RawStartSchema = z.object({
+  pipeline: z.object({
+    upstream: RawGraphSchema.optional(),
+    downstream: RawGraphSchema.optional(),
+    delivery: z
+      .object({
+        segments: z.record(z.string(), RawGraphSchema).catch({}),
+        graphs: z.record(z.string(), RawGraphSchema).catch({}),
+      })
+      .catch({ segments: {}, graphs: {} }),
+  }),
+})
+
+function ranSkills(text: string | undefined): boolean {
+  let line: unknown
+  try {
+    line = JSON.parse(text?.split('\n', 1)[0] ?? '')
+  } catch {
+    return false
+  }
+  const start = RawStartSchema.safeParse(line)
+  if (!start.success) {
+    return false
+  }
+  const { upstream, downstream, delivery } = start.data.pipeline
+  return [upstream, downstream, ...Object.values(delivery.segments), ...Object.values(delivery.graphs)]
+    .flatMap((graph) => Object.values(graph?.steps ?? {}))
+    .some((step) => NOT_SKILL_KEYS.every((key) => !Object.hasOwn(step, key)))
 }

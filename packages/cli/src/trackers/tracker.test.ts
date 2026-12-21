@@ -1,4 +1,4 @@
-import { BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from '@bernard/contracts/ids'
+import { BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { Session, StepOutcome, StepRequest } from '@bernard/orchestrator/step/step'
 import type { TicketRef } from '@bernard/orchestrator/ticket-ref'
@@ -75,7 +75,8 @@ const tracker: Tracker = {
 const request = (step: string, trackerKey?: string): StepRequest => ({
   feature: FeatureName.parse('data-12'),
   step: StepId.parse(step),
-  skill: SkillName.parse(step),
+  prompt: { params: {} },
+  subagents: [],
   handoff: HandoffName.parse(step),
   maxSilence: 60_000,
   attempt: 1,

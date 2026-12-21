@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type BranchNaming, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import type { SupervisorKind } from '@bernard/contracts/config'
-import { type AttemptId, BranchName, HandoffName, SkillName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { type AttemptId, BranchName, HandoffName, StepId, type TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
@@ -141,7 +141,8 @@ export const step = (request: Partial<StepRequest> = {}): StepRequest => {
     feature: id.FEATURE,
     ticket,
     step: id.defaultStep('implement'),
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,
@@ -158,7 +159,8 @@ export const worktree = (root: string, ticket?: TicketId) =>
 export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => ({
   feature: id.FEATURE,
   step: StepId.parse('plan'),
-  skill: SkillName.parse('plan'),
+  prompt: { params: {} },
+  subagents: [],
   handoff: HandoffName.parse('plan'),
   maxSilence: 60_000,
   attempt: 1,
@@ -180,7 +182,8 @@ export const began = (
     feature: owner.feature,
     ...(owner.ticket !== undefined && { ticket: owner.ticket }),
     step: id.defaultStep('implement'),
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,

@@ -1,7 +1,9 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
 import { passPath } from '@bernard/contracts/graph'
 import { deliveryGraphs, type Pipeline, upstreamGraph, withSegments } from '@bernard/contracts/pipeline'
-import { type DeliveryStep, isCommand, isGate, isParallel, stepKind } from '@bernard/contracts/step'
+import type { Prompt, PromptRecord } from '@bernard/contracts/prompt/prompt'
+import { type DeliveryStep, isCommand, isGate, isInteractive, isParallel, stepKind } from '@bernard/contracts/step'
+import { promptRecordOf } from '@bernard/orchestrator/step/request'
 import type { Project, StepRow } from '@bernard/viewer/shared/project'
 import { machinesOf } from './machines.ts'
 
@@ -17,15 +19,21 @@ function rowOf(step: DeliveryStep, id: string): Row {
   if (isCommand(step)) {
     return { step: id, kind: 'command', stepKind: 'command', command: 'script' in step ? step.script : step.command }
   }
-  const { skill, model, effort } = step
+  const { model, effort } = step
   return {
     step: id,
-    kind: 'skill',
+    ...(isInteractive(step)
+      ? { kind: 'interactive' as const, skill: step.skill ?? id }
+      : { kind: 'agent' as const, prompt: promptLabel(step.prompt) }),
     stepKind: stepKind(step),
-    skill: skill ?? id,
     ...(model !== undefined && { model }),
     ...(effort !== undefined && { effort }),
   }
+}
+
+function promptLabel(prompt: Prompt | PromptRecord): string {
+  const recorded = promptRecordOf(prompt)
+  return 'freeText' in recorded ? 'free text' : JSON.stringify(recorded.params)
 }
 
 function upstreamOrder(pipeline: Pipeline): [string, DeliveryStep][] {
@@ -42,7 +50,7 @@ function stepRows(name: string, { config, pipeline }: { config: FactoryConfig; p
     pipeline: name,
     ...(graph !== undefined && { graph }),
     ...row,
-    ...(row.kind === 'skill' && { harness: config.harness }),
+    ...(row.kind === 'agent' && { harness: config.harness }),
     ...(pipeline.scopes[row.step] !== undefined && { scope: pipeline.scopes[row.step]?.write }),
   })
   const upstream = upstreamOrder(pipeline).map(([id, step]) => placed(rowOf(step, id)))

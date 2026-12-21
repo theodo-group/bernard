@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
@@ -36,7 +36,8 @@ describe('the Coder runner’s stuck sessions', () => {
     branch: BranchName.parse('ticket/demo-01'),
     baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,

@@ -15,7 +15,7 @@ function project() {
   )
   writeFileSync(
     join(cwd, '.factory/pipelines.ts'),
-    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } } } }\n`,
+    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { prompt: 'Do the step.', onPass: 'tickets' }, tickets: { prompt: 'Do the step.', onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { segment: 'ready-for-review', exits: { ready: 'DONE' } } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Do the step.', onPass: 'report' }, report: { prompt: 'Do the step.', onPass: 'DONE' } } } } } } } }\n`,
   )
   return cwd
 }

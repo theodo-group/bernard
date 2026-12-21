@@ -9,7 +9,7 @@ const skill = (name: string, frontmatter = '') =>
 
 const CONFIG = `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }\n`
 
-const PIPELINES = `export default { pipelines: { main: { delivery: { graphs: { ticket: { start: 'review', steps: { review: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } } } }\n`
+const PIPELINES = `export default { pipelines: { main: { delivery: { graphs: { ticket: { start: 'review', steps: { review: { prompt: 'Review.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } } }\n`
 
 const CONFIG_FILE = '.factory/factory.config.ts'
 

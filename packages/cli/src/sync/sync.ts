@@ -8,7 +8,7 @@ import { loadTeamConfig } from '#cli/config.ts'
 import { findConflicts, LOCK_FILE, type Lock, readLock, sha256, sortKeys } from '#cli/factory-lock.ts'
 import { collectFiles, json, read, removeWithEmptyParents } from '#cli/generated-files.ts'
 import { CORE_DIR, FACTORY_VERSION } from '#cli/package.ts'
-import { assertModelsMapped, assertUpstreamSkills, checkDeliverySteps } from '#cli/rendered-output.ts'
+import { assertModelsMapped, undeclaredHandoffs } from '#cli/rendered-output.ts'
 import { TARGETS } from '#cli/targets.ts'
 import { syncLockPath, withSyncLock } from './lock.ts'
 import { syncWarnings } from './warnings.ts'
@@ -67,9 +67,7 @@ async function syncOnce({ cwd, check = false, coreDir = CORE_DIR }: SyncOptions)
   })
 
   assertModelsMapped(output, config)
-  const skills = new Map(output.skills.map((skill) => [skill.name, skill]))
-  assertUpstreamSkills(config, skills)
-  const undeclared = checkDeliverySteps(config, skills)
+  const undeclared = undeclaredHandoffs(config)
 
   const { files, merged } = collectFiles(target.emit(output, config), root)
 

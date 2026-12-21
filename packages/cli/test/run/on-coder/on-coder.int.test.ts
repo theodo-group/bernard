@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BranchName, HandoffName, SkillName } from '@bernard/contracts/ids'
+import { BranchName, HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { fake, git, result } from '#cli-test/helpers/coder-checkout.ts'
@@ -19,7 +19,8 @@ describe.concurrent('the feature branch on Coder', () => {
       feature: id.FEATURE,
       ticket: id.FIRST_TICKET,
       step: id.defaultStep('implement'),
-      skill: SkillName.parse('implement'),
+      prompt: { params: {} },
+      subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
       attempt: 1,

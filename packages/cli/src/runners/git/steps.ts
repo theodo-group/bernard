@@ -1,10 +1,10 @@
 import { AttemptId } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { isCommandRequest, type StepRequest, type StepRun } from '@bernard/orchestrator/step/step'
+import { runAgent } from '#cli/runners/agent-step.ts'
 import { withFeatureDocuments } from '#cli/runners/branch-scripts.ts'
 import { runCommand } from '#cli/runners/command-step.ts'
 import type { Runner } from '#cli/runners/runner.ts'
-import { runSkill } from '#cli/runners/skill-step.ts'
 import { type Running, stoppedOnFailure } from '#cli/runners/step-run.ts'
 import { foundAttempt, type SupervisedAttempt, supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { type Supervisor, supervisorPresent } from '#cli/runners/supervisor.ts'
@@ -29,7 +29,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
     })
 
   const dispatch = (request: StepRequest, running: Running): Promise<StepRun> =>
-    isCommandRequest(request) ? runCommand(work, { request, running }) : runSkill(work, { request, running })
+    isCommandRequest(request) ? runCommand(work, { request, running }) : runAgent(work, { request, running })
 
   const runStep = async (
     request: StepRequest,

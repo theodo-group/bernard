@@ -1,4 +1,4 @@
-import type { HarnessUsage, Session, SkillRequest, StepAnswer, StepRun } from '@bernard/orchestrator/step/step'
+import type { AgentRequest, HarnessUsage, Session, StepAnswer, StepRun } from '@bernard/orchestrator/step/step'
 import { messageOf } from '#cli/errors.ts'
 import { spoken } from '#cli/time.ts'
 import type { GitWork } from './git/git.ts'
@@ -15,9 +15,9 @@ import {
   writeHandoff,
 } from './step-run.ts'
 
-export const runSkill = async (
+export const runAgent = async (
   work: GitWork,
-  { request, running }: { request: SkillRequest; running: Running },
+  { request, running }: { request: AgentRequest; running: Running },
 ): Promise<StepRun> => {
   const { driver, launchOf, telemetry, pollMs, onEvent: emit } = work.context
   const { where, attemptId, signal, attempt, rejoin } = running

@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BranchName, FeatureName, HandoffName, SkillName } from '@bernard/contracts/ids'
+import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { StepOutcome } from '@bernard/orchestrator/step/step'
@@ -103,7 +103,8 @@ export function local(): Fixture {
       // The working copies a run has made by its first records, from `main`: a record needs them.
       const step = {
         step: id.defaultStep('implement'),
-        skill: SkillName.parse('implement'),
+        prompt: { params: {} },
+        subagents: [],
         handoff: HandoffName.parse('implement'),
         maxSilence: 60_000,
         attempt: 1,

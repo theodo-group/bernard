@@ -5,7 +5,7 @@ import type { Effort } from '@bernard/contracts/step'
 import { type HarnessDriver, type Launch, StepCrash, type StepRunner } from '@bernard/orchestrator/ports'
 import { attemptDir, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
 import type { FeatureView } from '@bernard/orchestrator/status'
-import type { SkillRequest, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
+import type { AgentRequest, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { Choose } from '#cli/pick.ts'
@@ -176,7 +176,7 @@ export type RunnerEvent =
 export interface RunnerContext {
   naming: BranchNaming
   driver: HarnessDriver
-  launchOf: (request: SkillRequest) => Launch
+  launchOf: (request: AgentRequest) => Launch
   /** The run's telemetry, where each session's raw output and readable log are written (ADR-0031). */
   telemetry: RunWriter
   /** The project's features folder, where each record lives (ADR-0017). */

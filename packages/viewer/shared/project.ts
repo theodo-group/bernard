@@ -41,12 +41,13 @@ export interface StepRow {
   pipeline: string
   graph?: string | undefined
   step: string
-  kind: 'skill' | 'command' | 'gate' | 'parallel'
+  kind: 'agent' | 'interactive' | 'command' | 'gate' | 'parallel'
   stepKind?: StepKind | undefined
   harness?: string | undefined
   model?: ModelTier | undefined
   effort?: Effort | undefined
   maxAttempts?: number | undefined
+  prompt?: string | undefined
   skill?: string | undefined
   command?: string | undefined
   scope?: string[] | undefined

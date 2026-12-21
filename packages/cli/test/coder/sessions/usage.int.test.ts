@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BranchName, FeatureName, HandoffName, SkillName } from '@bernard/contracts/ids'
+import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { runStep } from '@bernard/orchestrator/live-step'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { StepCrash } from '@bernard/orchestrator/ports'
@@ -62,7 +62,8 @@ describe('the Coder runner’s usage', () => {
       branch: BranchName.parse('ticket/demo-01'),
       baseBranch: id.MAIN_BRANCH,
       step: id.defaultStep('implement'),
-      skill: SkillName.parse('implement'),
+      prompt: { params: {} },
+      subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
       attempt: 1,

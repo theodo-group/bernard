@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BranchName, HandoffName, SkillName, TicketId } from '@bernard/contracts/ids'
+import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -116,7 +116,8 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
     await (await localRunner(root, { worktree: setup, env }).ready).run(
       step({
         step: id.defaultStep('validate'),
-        skill: SkillName.parse('validate'),
+        prompt: { params: {} },
+        subagents: [],
         handoff: HandoffName.parse('validate'),
       }),
     )

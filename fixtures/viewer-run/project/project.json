@@ -29,25 +29,25 @@
         "pipeline": "full",
         "graph": "ticket",
         "step": "implement",
-        "kind": "skill",
+        "kind": "agent",
         "stepKind": "ai",
         "harness": "claude-code",
         "model": "deep",
         "effort": "high",
         "maxAttempts": 3,
-        "skill": "implement",
+        "prompt": "{}",
         "scope": ["packages/**"]
       },
       {
         "pipeline": "full",
         "graph": "ticket",
         "step": "validate",
-        "kind": "skill",
+        "kind": "agent",
         "stepKind": "ai",
         "harness": "claude-code",
         "model": "balanced",
         "maxAttempts": 2,
-        "skill": "validate"
+        "prompt": "free text"
       },
       {
         "pipeline": "full",

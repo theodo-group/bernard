@@ -1,4 +1,4 @@
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import { deliveryGraphs, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
 import { parseTraceLine } from '@bernard/contracts/trace'
 import { laneOf } from '@bernard/telemetry/runs/lanes'
@@ -47,7 +47,8 @@ const step = StepId.parse('validate')
 const request = {
   feature: FeatureName.parse('f'),
   step,
-  skill: SkillName.parse('validate'),
+  prompt: { params: {} },
+  subagents: [],
   handoff: HandoffName.parse('validate'),
   attempt: 1,
   branch: BranchName.parse('b'),
@@ -140,7 +141,7 @@ describe('the attempts of a run', () => {
 
   it('derives a command attempt with its kind and exit code', () => {
     const lint = StepId.parse('lint')
-    const { skill: _skill, handoff: _handoff, ...base } = request
+    const { prompt: _prompt, subagents: _subagents, handoff: _handoff, ...base } = request
     const commandRequest = { ...base, step: lint, command: 'pnpm lint', timeout: 120_000 }
     const attempt = deriveRun([
       {
@@ -195,12 +196,12 @@ describe('a ticket graph with a parallel step', () => {
           ticket: {
             start: 'implement',
             steps: {
-              implement: { onPass: 'checks' },
+              implement: { prompt: 'Do the step.', onPass: 'checks' },
               checks: { parallel: ['validate', 'code-review'], onPass: 'report', onFail: 'rescue' },
-              validate: {},
-              'code-review': {},
-              report: { onPass: 'DONE' },
-              rescue: { onPass: 'checks' },
+              validate: { prompt: 'Validate.' },
+              'code-review': { prompt: 'Review.' },
+              report: { prompt: 'Do the step.', onPass: 'DONE' },
+              rescue: { prompt: 'Do the step.', onPass: 'checks' },
             },
           },
         },
@@ -240,10 +241,10 @@ describe('an upstream graph', () => {
     const upstream = upstreamOf({
       start: 'plan',
       steps: {
-        plan: { onPass: 'review' },
+        plan: { prompt: 'Do the step.', onPass: 'review' },
         review: { gate: true, onPass: 'tickets', onChanges: 'rework' },
-        rework: { onPass: 'review' },
-        tickets: { onPass: 'DELIVER' },
+        rework: { prompt: 'Do the step.', onPass: 'review' },
+        tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
       },
     })
     expect(graphLayout(upstream)).toEqual({ path: ['plan', 'review', 'tickets'], lanes: {}, detours: ['rework'] })
@@ -254,8 +255,8 @@ describe('an upstream graph', () => {
       start: 'audit',
       steps: {
         audit: { command: 'pnpm audit', onPass: 'tickets', onFail: 'fix' },
-        fix: { onPass: 'audit' },
-        tickets: { onPass: 'DELIVER' },
+        fix: { prompt: 'Do the step.', onPass: 'audit' },
+        tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
       },
     })
     expect(graphLayout(upstream)).toEqual({ path: ['audit', 'tickets'], lanes: {}, detours: ['fix'] })

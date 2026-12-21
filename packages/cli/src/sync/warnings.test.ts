@@ -27,13 +27,13 @@ const pipelinesOf = (pipelines: string, fields = '') =>
 
 const graphOf = (review: string, fields = '') =>
   pipelinesOf(
-    `{ main: { delivery: { graphs: { ticket: { start: 'review', steps: { review: ${review}, report: { onPass: 'DONE' } } } } } } }`,
+    `{ main: { delivery: { graphs: { ticket: { start: 'review', steps: { review: ${review}, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } }`,
     fields,
   )
 
 const HANDOFF = `handoffs: { verdict: { verdict: z.enum(['approved', 'changes']) } }`
 
-const GRAPH = graphOf(`{ onPass: 'report', handoff: 'verdict' }`, HANDOFF)
+const GRAPH = graphOf(`{ prompt: 'Review.', onPass: 'report', handoff: 'verdict' }`, HANDOFF)
 
 function setup(text = config(), pipelines = GRAPH) {
   const coreDir = mkdtempSync(join(tmpdir(), 'factory-core-'))
@@ -115,7 +115,7 @@ describe('sync', () => {
   })
 
   it('warns once of a changed default delivery graph when one pipeline of two wrote its own', async () => {
-    const own = `{ delivery: { graphs: { ticket: { start: 'review', steps: { review: { onPass: 'report', handoff: 'verdict' }, report: { onPass: 'DONE' } } } } } }`
+    const own = `{ delivery: { graphs: { ticket: { start: 'review', steps: { review: { prompt: 'Review.', onPass: 'report', handoff: 'verdict' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } }`
     const { coreDir, cwd } = setup(config(), pipelinesOf(`{ plain: {}, own: ${own} }`, HANDOFF))
     writeDefaultGraphSkills(coreDir)
     await sync({ cwd, coreDir })

@@ -30,15 +30,15 @@ const pipelinesOf = (pipelines: string, fields = '') =>
 
 const graphOf = (review: string, fields = '') =>
   pipelinesOf(
-    `{ main: { delivery: { graphs: { ticket: { start: 'review', steps: { review: ${review}, report: { onPass: 'DONE' } } } } } } }`,
+    `{ main: { delivery: { graphs: { ticket: { start: 'review', steps: { review: ${review}, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } }`,
     fields,
   )
 
 const HANDOFF = `handoffs: { verdict: { verdict: z.enum(['approved', 'changes']) } }`
 
-const GRAPH = graphOf(`{ onPass: 'report', handoff: 'verdict' }`, HANDOFF)
+const GRAPH = graphOf(`{ prompt: 'Review.', onPass: 'report', handoff: 'verdict' }`, HANDOFF)
 
-const BARE_GRAPH = graphOf(`{ onPass: 'report' }`)
+const BARE_GRAPH = graphOf(`{ prompt: 'Review.', onPass: 'report' }`)
 
 function setup(text = config(), pipelines = GRAPH) {
   const coreDir = mkdtempSync(join(tmpdir(), 'factory-core-'))

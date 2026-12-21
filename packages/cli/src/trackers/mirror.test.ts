@@ -200,7 +200,10 @@ describe('the tracker mirror', () => {
     const pipeline = PipelineSchema.parse({
       upstream: {
         start: 'plan',
-        steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+        steps: {
+          plan: { prompt: 'Do the step.', onPass: 'tickets' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
       },
       delivery: {
         graphs: {
