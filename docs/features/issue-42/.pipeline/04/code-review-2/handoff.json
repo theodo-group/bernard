@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-42-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 17,
+      "reviewed": 17
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "demo/scripts/tracker-env.sh",
+      "line": 63,
+      "rule": null,
+      "finding": "The stub now outlives the script that started it, so `demo/.state/<tracker>-stub.pid` stays on disk even after the stub has died (a reboot, a crash, a `kill`). Concretely: you run `pnpm demo:replay --tracker github` and later reboot. The pid file still says 4242, and that PID now belongs to one of your own processes (an editor, a shell). The next fresh `pnpm demo:replay --tracker github` runs `stop_tracker_stub`, which sends `kill 4242` and terminates that unrelated process. `pnpm demo:down` does the same through its loop at demo/scripts/down.sh:31. The old code killed only `$!` from its own EXIT trap, so the PID could not be stale.",
+      "fix": "Send the kill only after checking that the PID still runs this stub, e.g. `pid=\"$(cat \"$STATE_DIR/$1-stub.pid\")\"; ps -p \"$pid\" -o args= 2>/dev/null | grep -q \"$1-stub.mjs\" && kill \"$pid\"`. Apply the same check in the loop in down.sh.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "demo/scripts/tracker-env.sh",
+      "line": 62,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`tracker-env.int.test.ts` covers `export_tracker_env`, `tracker_of_config` and `start_tracker_stub` (through `viewer.sh`), but no scenario reaches `stop_tracker_stub`. Its error path is untested: it returns 1 when a stub the demo did not start still serves after the pidfile kill, which is how `replay.sh:164` refuses with `the <tracker> stub already serves, not started by the demo`. Its normal path is also untested: it kills the stub the pidfile names and removes the pidfile, which is how the README's 'the next fresh replay stops it' works. A regression in either path (the `[ -s ] && kill || true` chain, or the wait loop's return code) would ship green.",
+      "fix": "In `tracker-env.int.test.ts`, add two scenarios that source `env.sh` and `tracker-env.sh`: (1) after `start_tracker_stub github`, `stop_tracker_stub github` exits 0, `.state/github-stub.pid` is gone and `http://127.0.0.1:7092/__issues` no longer answers; (2) with a stub spawned directly (no pidfile, like the `replays` stub at line 147), `stop_tracker_stub github` exits 1 and the stub still serves.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 0,
+    "nit": 0
+  }
+}
