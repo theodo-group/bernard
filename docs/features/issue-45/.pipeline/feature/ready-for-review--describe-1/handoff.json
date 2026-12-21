@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with the work already committed in atomic commits, and no conflict failure was reported, so no merge or check ran. No ticket has a verify handoff, so no demos-not-run paragraph. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(#45): give docs and demo tickets their own graph",
+    "featureSection": "Docs and demo tickets no longer go through the full `ticket` graph. A new `docs-demo` graph in the `feature` pipeline runs `write`, then a `review` of two parallel lanes, `verify` (script: runs the checks, then each declared demo, and reports every result) and `proofread` (read-only skill), then `merge`. Failures of both lanes go back to `write`, and a ticket whose budget runs out blocks. The core `prepare` skill gains a slot for project paragraphs in the feature pull request, which this repo and the demo app fill. Tickets: `01-feature-paragraphs-slot` Feature paragraphs slot; `02-verify-script` Verify script; `03-docs-demo-graph` Docs-demo graph; `04-docs-demo-docs-and-demo` Docs, ADR, recipe and demo of the `docs-demo` graph.\n\n**Tested:** unit tests of the `verify` script on fakes (red check, failing demo followed by a passing one, `not-run` demo), a CLI test that the config loads and `bernard pipeline` draws the graph with its two lanes, and the existing parallel orchestrator test for both lanes failing. The demo script shows the graph in `demo/`.\n\nCloses #45",
+    "featureCloses": "Closes #45"
+  }
+}
