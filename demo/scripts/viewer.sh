@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Follows the demo's runs in the browser: `bernard view` on the app, from the package the replay installed in it,
 # serves the viewer that package ships and reads the runs through the app's telemetry, in demo/runs/ (ADR-0035).
+# When the app's config names a tracker, as after `pnpm demo:replay --tracker jira|github|asana`, it starts that
+# tracker's stub unless one already serves, and leaves it serving, and gives `bernard view` the variables the replay gives the run:
+# Nouveau run lists the stub's open issues, without the ones the replay tracks.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/tracker-env.sh"
 
 bernard="$STATE_DIR/app/.factory/node_modules/.bin/bernard"
 [ -x "$bernard" ] || { echo "✗ no app to follow: run demo/scripts/replay.sh first" >&2; exit 1; }
@@ -11,6 +15,10 @@ bernard="$STATE_DIR/app/.factory/node_modules/.bin/bernard"
 if grep -q "records: { type: 'mongodb'" "$STATE_DIR/app/.factory/factory.config.ts"; then
   export BERNARD_RECORDS_MONGODB_URI="$MONGO_URI"
 fi
-# Warning: a launch from the viewer must never move the board a contributor's shell names, such as this repo's .envrc.
-unset GITHUB_TRACKER_REPO GITHUB_TRACKER_PROJECT
-exec "$bernard" view --cwd "$STATE_DIR/app" "$@"
+tracker="$(tracker_of_config "$STATE_DIR/app/.factory/factory.config.ts")"
+export_tracker_env "$tracker"
+if [ -z "$tracker" ]; then
+  exec "$bernard" view --cwd "$STATE_DIR/app" "$@"
+fi
+start_tracker_stub "$tracker"
+"$bernard" view --cwd "$STATE_DIR/app" "$@"

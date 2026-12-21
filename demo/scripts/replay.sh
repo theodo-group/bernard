@@ -15,7 +15,7 @@
 # With --local, runs it on the local runner instead of Coder (ADR-0030): the feature and each ticket in a worktree of
 # the app's checkout, each with a database of its own on one shared Postgres. A resumed run keeps the runner it had.
 # With --tracker jira, starts the feature from the Jira issue EXP-1 of a local Jira REST stub: the feature
-# exp-1. The plan names no ticket key: the run creates the tickets' issues under EXP-1, EXP-5 first, and links their
+# exp-1. The plan names no ticket key: the run creates the tickets' issues under EXP-1, EXP-8 first, and links their
 # dependencies, then the issues move as the run goes on. It first shows the two startup errors, a missing JIRA_*
 # variable and a status no transition reaches, and prints the stub's issues, their moves and their links at the end. A
 # resumed run keeps the tracker it had.
@@ -33,6 +33,7 @@
 # BERNARD_RECORDS_MONGODB_URI. A resumed run keeps the store it had.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/tracker-env.sh"
 FEATURE=expense-reports
 
 USAGE="usage: replay.sh [--resume [--ticket <id>] [--approve | --request-changes <feedback> | --retry | --answer <id>=<text>...]]
@@ -78,9 +79,7 @@ if [ "$command" = resume ]; then
   [ -z "$tracker" ] || { echo "✗ a run resumes on the tracker it started with: drop --tracker" >&2; exit 2; }
   [ -z "$records" ] || { echo "✗ a run resumes on the records store it started with: drop --records" >&2; exit 2; }
   if grep -q "records: { type: 'mongodb'" "$config"; then records=mongodb; fi
-  if grep -q "tracker: { type: 'jira'" "$config"; then tracker=jira; fi
-  if grep -q "tracker: { type: 'github'" "$config"; then tracker=github; fi
-  if grep -q "tracker: { type: 'asana'" "$config"; then tracker=asana; fi
+  tracker="$(tracker_of_config "$config")"
 fi
 case "${harness:=claude-code}" in
   claude-code | copilot) ;;
@@ -142,56 +141,31 @@ case "$tracker" in
     # The feature starts from its Jira issue, and is named after its key in lowercase.
     FEATURE=EXP-1
     feature_id=exp-1
-    mkdir -p "$STATE_DIR"
-    [ -s "$JIRA_TOKEN_FILE" ] || (umask 077 && openssl rand -hex 16 > "$JIRA_TOKEN_FILE")
-    export JIRA_BASE_URL=http://127.0.0.1:7091 JIRA_EMAIL=demo@factory-demo.local JIRA_PROJECT=EXP
-    JIRA_API_TOKEN="$(cat "$JIRA_TOKEN_FILE")"
-    export JIRA_API_TOKEN
-    # A fresh replay starts from fresh issues; a resumed one finds them as the stopped run left them.
-    [ "$command" = resume ] || rm -rf "$STATE_DIR/jira"
-    node "$DEMO_DIR/scripts/jira-stub.mjs" &
-    stub=$!
-    trap 'kill "$stub" 2>/dev/null' EXIT
-    for _ in $(seq 1 50); do curl -fsS "$JIRA_BASE_URL/__issues" >/dev/null 2>&1 && break; sleep 0.1; done
-    curl -fsS "$JIRA_BASE_URL/__issues" >/dev/null
     ;;
   github)
     # The feature starts from its GitHub issue, and is named issue-<number>.
     [ "$harness" != copilot ] || [ -s "$COPILOT_TOKEN_FILE" ] || { echo "✗ the GitHub stub's GH_TOKEN would stand for the Copilot sessions' token: put one in $COPILOT_TOKEN_FILE" >&2; exit 1; }
     FEATURE=1
     feature_id=issue-1
-    mkdir -p "$STATE_DIR"
-    [ -s "$GITHUB_TOKEN_FILE" ] || (umask 077 && openssl rand -hex 16 > "$GITHUB_TOKEN_FILE")
-    export GITHUB_TRACKER_REPO=acme/app GITHUB_TRACKER_PROJECT=acme/1 GITHUB_API_URL=http://127.0.0.1:7092
-    GH_TOKEN="$(cat "$GITHUB_TOKEN_FILE")"
-    export GH_TOKEN
-    [ "$command" = resume ] || rm -rf "$STATE_DIR/github"
-    node "$DEMO_DIR/scripts/github-stub.mjs" &
-    stub=$!
-    trap 'kill "$stub" 2>/dev/null' EXIT
-    for _ in $(seq 1 50); do curl -fsS "$GITHUB_API_URL/__issues" >/dev/null 2>&1 && break; sleep 0.1; done
-    curl -fsS "$GITHUB_API_URL/__issues" >/dev/null
     ;;
   asana)
     # The feature starts from its Asana task, and is named task-<gid>.
     FEATURE=1200000000000101
     feature_id=task-1200000000000101
-    mkdir -p "$STATE_DIR"
-    [ -s "$ASANA_TOKEN_FILE" ] || (umask 077 && openssl rand -hex 16 > "$ASANA_TOKEN_FILE")
-    export ASANA_API_URL=http://127.0.0.1:7093 ASANA_PROJECT=1200000000000001
-    ASANA_TOKEN="$(cat "$ASANA_TOKEN_FILE")"
-    export ASANA_TOKEN
-    [ "$command" = resume ] || rm -rf "$STATE_DIR/asana"
-    node "$DEMO_DIR/scripts/asana-stub.mjs" &
-    stub=$!
-    trap 'kill "$stub" 2>/dev/null' EXIT
-    for _ in $(seq 1 50); do curl -fsS "$ASANA_API_URL/__tasks" >/dev/null 2>&1 && break; sleep 0.1; done
-    curl -fsS "$ASANA_API_URL/__tasks" >/dev/null
     ;;
   *)
     feature_id=$FEATURE
     ;;
 esac
+export_tracker_env "$tracker"
+if [ -n "$tracker" ]; then
+  # A fresh replay starts from fresh issues; a resumed one finds them as the stopped run left them.
+  if [ "$command" = run ]; then
+    stop_tracker_stub "$tracker" || { echo "✗ the $tracker stub already serves, not started by the demo: stop it first" >&2; exit 1; }
+    rm -rf "${STATE_DIR:?}/$tracker"
+  fi
+  start_tracker_stub "$tracker"
+fi
 
 if [ "$command" = run ]; then
   echo "==> resetting the app's repository, with the factory installed from its package"
