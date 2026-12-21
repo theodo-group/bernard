@@ -1,0 +1,62 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/viewer/test/new-run-card.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Each item shows key, title and status; typing filters on key, title or status, ignoring case and accents",
+      "tests": [
+        "lists each open issue of the tracker with its key, title and status",
+        "narrows the issues on their key, title or status, ignoring case and accents"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Picking an issue fills the field with its key and launches nothing; Lancer then calls startRun with that key",
+      "tests": [
+        "fills the field with the key of a picked issue and launches nothing until Lancer"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. A free slug, or a key absent from the list, launches as before; Repartir de zéro on a tracked issue still works",
+      "tests": [
+        "launches a free slug and a key absent from the list as typed",
+        "starts a picked issue from scratch once Repartir de zéro is confirmed"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. While the list loads the field accepts typing; on failure it remains a text field with the note «Liste des tickets indisponible» and no detail shown",
+      "tests": [
+        "accepts typing and launches while the list is still loading",
+        "notes the list is unavailable when the tracker fails, shows no detail, and still launches"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. A partial list shows «Liste partielle : saisissez la clé d'un ticket absent»",
+      "tests": [
+        "asks for the key of an absent issue when the list is partial",
+        "shows no partial note when the list is whole"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. With tracker: false the plain field renders and no request is made (also pnpm dev:viewer)",
+      "tests": [
+        "keeps the plain field and asks for no list when the project has no tracker"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. Freshness (fake timers): one fetch at mount, none on opening within a minute, one on opening after 61 s, no polling",
+      "tests": [
+        "reads the list once at mount, again on opening only once it is over a minute old, and never polls"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
