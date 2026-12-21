@@ -144,7 +144,7 @@ describe('the config', () => {
 
       it('refuses a segment or a pipeline with a name of the core', () => {
         expect(messages({ segments: { optimise: review } })).toEqual([
-          'segments.optimise: "optimise" is a segment of the core: override its skills, not its structure',
+          'segments.optimise: "optimise" is a segment of the core: adapt its prompts through their params and slots, not its structure',
         ])
         expect(messages({ pipelines: { optimise: {} } })).toEqual([
           'pipelines.optimise: "optimise" is a pipeline of the core: it cannot be declared',

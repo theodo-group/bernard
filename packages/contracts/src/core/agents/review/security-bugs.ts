@@ -6,7 +6,7 @@ import { defineAgent } from '#contracts/prompt/subagent.ts'
 export const reviewSecurityBugs = defineAgent({
   name: 'review-security-bugs',
   description:
-    'Security, bug and performance reviewer of a change, run on a review bundle by the code-review skill. Judges server-side input validation, where authorization is enforced, injection, secrets, error leakage and personal data, and hunts concrete failures (absent values, boundaries, dates, numbers, state, error paths, concurrency) and measurable slowness, then writes a JSON report.',
+    'Security, bug and performance reviewer of a change, run on a review bundle by the code review. Judges server-side input validation, where authorization is enforced, injection, secrets, error leakage and personal data, and hunts concrete failures (absent values, boundaries, dates, numbers, state, error paths, concurrency) and measurable slowness, then writes a JSON report.',
   tools: ['read', 'grep', 'find', 'bash', 'write'],
   model: 'deep',
   prompt: definePrompt(

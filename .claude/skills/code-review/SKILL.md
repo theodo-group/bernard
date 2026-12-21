@@ -29,7 +29,7 @@ Done when you have stated the scope and the slug.
 The reviewers take every family their detector table lists as proven by the checks, so the checks must be green first. Run:
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-If relelvant, also run `pnpm test:int <file-path>`. Avoid running the whole suite because the harness already takes care of it. When it documents none, say so in the recap and go on.
+If relelvant, also run `pnpm test:int <file-path>`. Avoid running the whole suite because the harness already takes care of it.
 
 Red stops the review: report the failing command. Reviewing red code pays three reviewers to rediscover what a tool already reports.
 

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ciFix } from '@bernard/contracts/core/prompts/ci-fix'
+import type { Prompt } from '@bernard/contracts/prompt/prompt'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { ConfigError, loadConfig } from '#cli/config.ts'
@@ -51,7 +52,8 @@ describe('init', () => {
       await init({ cwd, harness: 'copilot', forge, name: 'Acme' })
       const config = await loadConfig(join(cwd, '.factory'))
       expect(config.adapters.forge.type).toBe(forge)
-      const prompt = ciFix().text(promptContext(config))
+      const fix: Prompt = ciFix()
+      const prompt = fix.text(promptContext(config))
       expect(prompt).toContain("bernard merge --failed-log '<link>'")
       expect(prompt).not.toMatch(/`(gh|glab|az) /)
     },

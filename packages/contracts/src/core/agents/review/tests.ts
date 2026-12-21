@@ -6,7 +6,7 @@ import { defineAgent } from '#contracts/prompt/subagent.ts'
 export const reviewTests = defineAgent({
   name: 'review-tests',
   description:
-    'Test reviewer of a change, run on a review bundle by the code-review skill. Judges whether the tests the change ships are worth anything (tautologies, assertions, titles, exercised scenarios, cases that matter), then writes a JSON report.',
+    'Test reviewer of a change, run on a review bundle by the code review. Judges whether the tests the change ships are worth anything (tautologies, assertions, titles, exercised scenarios, cases that matter), then writes a JSON report.',
   tools: ['read', 'grep', 'find', 'bash', 'write'],
   model: 'deep',
   prompt: definePrompt(

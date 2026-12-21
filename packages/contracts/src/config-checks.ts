@@ -66,7 +66,10 @@ export const structureIssues = (config: CheckedConfig, issue: Issue) => {
     issue(problem.message, problem.path)
   }
   for (const name of Object.keys(config.segments).filter((key) => Object.hasOwn(CORE_SEGMENTS, key))) {
-    issue(`"${name}" is a segment of the core: override its skills, not its structure`, ['segments', name])
+    issue(`"${name}" is a segment of the core: adapt its prompts through their params and slots, not its structure`, [
+      'segments',
+      name,
+    ])
   }
   for (const name of Object.keys(config.pipelines ?? {}).filter((key) => CORE_PIPELINE_NAMES.includes(key))) {
     issue(`"${name}" is a pipeline of the core: it cannot be declared`, ['pipelines', name])

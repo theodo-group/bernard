@@ -1,13 +1,15 @@
 import { z } from 'zod'
+import { deliverySlots } from '#contracts/core/slots/delivery.ts'
 import type { CoreContext } from '#contracts/core/slots.ts'
 import { definePrompt } from '#contracts/prompt/prompt.ts'
 
-export const codeReview = definePrompt(
-  z.strictObject({}),
-  (
-    _params,
-    { slots, paths, harness }: CoreContext,
-  ) => `You orchestrate a code review. Three specialist reviewers each read the change in their own context, from a bundle you build for them. You launch each one once, merge what they find into one handoff, and print a recap.
+export const codeReview = definePrompt(z.strictObject({}), (_params, ctx: CoreContext) => {
+  const { slots, paths, harness } = ctx
+  const noChecks =
+    slots.checks.command === deliverySlots.checks.command(ctx)
+      ? ' When it documents none, say so in the recap and go on.'
+      : ''
+  return `You orchestrate a code review. Three specialist reviewers each read the change in their own context, from a bundle you build for them. You launch each one once, merge what they find into one handoff, and print a recap.
 
 This review judges the quality of the code, nothing else. Conformance to the ticket and the feature's documents belongs to validation: leave its verdicts alone, and report no scope gap as a quality finding.
 
@@ -28,7 +30,7 @@ Done when you have stated the scope and the slug.
 
 The reviewers take every family their detector table lists as proven by the checks, so the checks must be green first. Run:
 
-${slots.checks.command} When it documents none, say so in the recap and go on.
+${slots.checks.command}${noChecks}
 
 Red stops the review: report the failing command. Reviewing red code pays three reviewers to rediscover what a tool already reports.
 
@@ -102,5 +104,5 @@ Then list the \`blocking\`, \`major\` and \`minor\` findings, grouped by file, m
 
 Run by hand, print your handoff last, as JSON: \`bundle\`, \`reviewers\`, \`findings\` and \`counts\`, as the merge built them.
 
-Call the review clean only when every reviewer covered the whole bundle and nothing above \`nit\` was found. A lost or partial reviewer keeps the review from being called clean, but not from passing: the outcome is \`passed\` unless a \`blocking\` or \`major\` finding was kept. Otherwise \`failed\`, with the \`failureClass\` \`review-blocking-findings\` when a \`blocking\` finding was kept, \`review-major-findings\` otherwise. Red checks fail the review with \`checks-red\`.`,
-)
+Call the review clean only when every reviewer covered the whole bundle and nothing above \`nit\` was found. A lost or partial reviewer keeps the review from being called clean, but not from passing: the outcome is \`passed\` unless a \`blocking\` or \`major\` finding was kept. Otherwise \`failed\`, with the \`failureClass\` \`review-blocking-findings\` when a \`blocking\` finding was kept, \`review-major-findings\` otherwise. Red checks fail the review with \`checks-red\`.`
+})

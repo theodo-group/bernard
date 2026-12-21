@@ -2,9 +2,9 @@
   "factoryVersion": "0.2.0",
   "harness": "copilot",
   "files": {
-    ".github/agents/review-quality.agent.md": "aa0827b3e82221f32b9fa6eaab16a167269542ec61185df1cc9d901b78afa31d",
-    ".github/agents/review-security-bugs.agent.md": "5622dd682428d8359bb8d407a9bf8342187322323385553ae3d11cf1e183c330",
-    ".github/agents/review-tests.agent.md": "28a4d5131a129b20cc029fb634bcc0c2c2cbb489370ff56c9164bfbbdf6cb7ca",
+    ".github/agents/review-quality.agent.md": "448adba65a544fb4ae3a5d1fb6a0f0c49dc4b3306292ef4282b4f8b782757bcf",
+    ".github/agents/review-security-bugs.agent.md": "7b6e369c07847ab7ae1d7a584323bbf729bf5b9fdf5f714deccfab8fc65312d1",
+    ".github/agents/review-tests.agent.md": "7f1bbc6eeff94302a5c07c215b0aa1a1322c2d55d75ad7305c8df2ab14f314c7",
     ".github/skills/code-review/SKILL.md": "5b65b2c62dd6d5663162e9a69d09e9cc1ceaf0c93e8eca2cfe48016c5c063c8a",
     ".github/skills/plan/SKILL.md": "d926e5c79696e155e849ee78b2b3ed1f48ea1dd8ee45176e2e1847bf916ca355"
   },

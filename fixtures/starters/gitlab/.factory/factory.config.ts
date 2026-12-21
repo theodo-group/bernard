@@ -1,4 +1,5 @@
 import { defineConfig, definePrompt, z } from '@theodo/bernard/config'
+import { codeReview, coreReviewers } from '@theodo/bernard/prompts'
 
 // Every field is described in docs/overlay.md. The ones left out take the core's defaults.
 export default defineConfig({
@@ -25,6 +26,14 @@ export default defineConfig({
     },
   },
   skills: {
+    'code-review': {
+      description:
+        'Review the current change with three specialist reviewers (quality, security and bugs, tests) and merge their findings into one review handoff. Read-only.',
+      prompt: codeReview(),
+      subagents: coreReviewers,
+      argumentHint: '[base-ref]',
+      disableModelInvocation: true,
+    },
     plan: {
       description: 'Plan a feature with the developer, in its `plan.md`.',
       prompt: definePrompt(
