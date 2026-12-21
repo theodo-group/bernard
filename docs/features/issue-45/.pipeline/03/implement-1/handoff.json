@@ -1,0 +1,64 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `pnpm check:sync` loads the config: scopes do not overlap between lanes, the `verify` script is executable, every handoff is used by a step.",
+      "tests": [
+        "pnpm check:sync",
+        "packages/cli/test/docs-demo-graph.test.ts > this repo's docs-demo graph (beforeAll loads .factory through loadTeamConfig)"
+      ]
+    },
+    {
+      "criterion": "2. `bernard pipeline --cwd .` draws `verify` and `proofread` as the two lanes of one `review` step.",
+      "tests": [
+        "node packages/cli/src/bin.ts pipeline --cwd . (the `docs-demo` section draws state \"review\" with the lanes `verify (command)` and `proofread`; the table reads `review`, runs `verify`, `proofread` at once)",
+        "packages/cli/test/docs-demo-graph.test.ts > blocks the ticket once the review step has spent its failures (parallel: ['verify', 'proofread'])"
+      ]
+    },
+    {
+      "criterion": "3. A `write` handoff with `needs: ['dockr']` is refused by the schema; one with `needs: ['docker']` and `demos: []` for a docs-only ticket is accepted.",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts > refuses a write handoff whose demo needs an undeclared environment",
+        "packages/cli/test/docs-demo-graph.test.ts > accepts a write handoff whose demo needs docker",
+        "packages/cli/test/docs-demo-graph.test.ts > accepts a write handoff with no demo, for a docs-only ticket",
+        "packages/cli/test/docs-demo-graph.test.ts > refuses a contested answer with no proof",
+        "packages/cli/test/docs-demo-graph.test.ts > refuses a proofread finding of an unknown severity"
+      ]
+    },
+    {
+      "criterion": "4. `review` has no `onExhausted`: the loaded config resolves it to `BLOCK`.",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts > blocks the ticket once the review step has spent its failures"
+      ]
+    },
+    {
+      "criterion": "5. The two descriptions send docs and demo tickets to `docs-demo` and a ticket that changes other source to `ticket`.",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts > offers the tickets step the docs-demo graph with the files its write step may write"
+      ]
+    },
+    {
+      "criterion": "6. The `ticket` and `config-evolution` graphs are otherwise unchanged, and `packages/orchestrator/test/parallel.test.ts` still passes.",
+      "tests": [
+        "packages/orchestrator/test/parallel.test.ts",
+        "git diff .factory/pipelines.ts (only the `ticket` description changes in the two graphs)"
+      ]
+    },
+    {
+      "criterion": "7. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs` pass.",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:consumers",
+        "pnpm check:sync",
+        "pnpm check:docs"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
