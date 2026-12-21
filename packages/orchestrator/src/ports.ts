@@ -1,3 +1,4 @@
+import type { NeutralTool } from '@bernard/contracts/frontmatter'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { Effort, ModelTier } from '@bernard/contracts/step'
 import type { RecordLine, RecordOwner } from './record/layout.ts'
@@ -24,12 +25,26 @@ export function stepEffort(request: SkillRequest, efforts: Partial<Record<ModelT
   return request.effort ?? (request.tier === undefined ? undefined : efforts[request.tier])
 }
 
+export interface LaunchSubagent {
+  name: string
+  description: string
+  tools?: readonly NeutralTool[]
+  model?: ModelTier
+  prompt: string
+}
+
+export interface Launch {
+  prompt: string
+  subagents: readonly LaunchSubagent[]
+}
+
 /**
  * How to run one step in a harness: the command that starts its session, and how to read the outcome from
  * that session's output. One per harness; a runner executes the command where the step's working copy is.
  */
 export interface HarnessDriver {
-  command: (request: SkillRequest) => string[]
+  command: (request: SkillRequest, start: { launch: Launch; folder: string }) => string[]
+  files?: (launch: Launch) => Record<string, string>
   model: (request: SkillRequest) => string | undefined
   effort: (request: SkillRequest) => Effort | undefined
   /** The variables the session needs, such as the harness's credentials. Read on the orchestrator's machine. */

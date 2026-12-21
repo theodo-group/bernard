@@ -11,6 +11,7 @@ import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { aLaunch } from '@bernard/testing/step'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { Runner } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
@@ -123,6 +124,7 @@ export function fake() {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver,
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(root, 'runs')).start(RUN_IDENTITY),
           features: 'docs/features',
           root,

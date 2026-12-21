@@ -10,6 +10,7 @@ import type { StepRun } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { aLaunch } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -40,6 +41,7 @@ describe('the Coder runner’s usage', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: talking,
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
           features: 'docs/features',
           root: dir,

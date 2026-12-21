@@ -11,6 +11,7 @@ import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { aLaunch } from '@bernard/testing/step'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
 import type { Choose } from '#cli/pick.ts'
 import type { Runner, RunnerEvent } from '#cli/runners/runner.ts'
@@ -108,6 +109,7 @@ export function localRunner(
       context: {
         naming,
         driver: session,
+        launchOf: () => aLaunch(),
         telemetry,
         features: 'docs/features',
         root,

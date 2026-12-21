@@ -84,7 +84,7 @@ ${options.answer} It has two keys. \`outcome\` is what the orchestrator branches
 function failureClassInstruction(failures: readonly string[]): string {
   return failures.length === 0
     ? 'set `failureClass` to a short kebab-case label.'
-    : `set \`failureClass\` to the one of ${failures.map((name) => `\`${name}\``).join(', ')} that names the failure, as spelled here even where your skill spells it otherwise, or to a short kebab-case label when none does: it takes the default route.`
+    : `set \`failureClass\` to the one of ${failures.map((name) => `\`${name}\``).join(', ')} that names the failure, as spelled here even where your instructions spell it otherwise, or to a short kebab-case label when none does: it takes the default route.`
 }
 
 export function checkAnswer(schema: { handoff: HandoffName; overlay: Handoffs }, value: unknown) {

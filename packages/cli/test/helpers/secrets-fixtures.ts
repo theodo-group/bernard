@@ -9,6 +9,7 @@ import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { aLaunch } from '@bernard/testing/step'
 import { describe } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
@@ -60,6 +61,7 @@ const context = (
 ): RunnerContext => ({
   naming: DEFAULT_BRANCH_NAMING,
   driver: leaking,
+  launchOf: () => aLaunch(),
   telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
   features: 'docs/features',
   root: dir,

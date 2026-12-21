@@ -7,7 +7,7 @@ import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { InspectionEvent } from 'xstate'
 import { appendThroughRecords } from './append-record.ts'
 import { startedByOf } from './author.ts'
-import { factorySecrets, harnessOf, sessionless } from './harness.ts'
+import { factorySecrets, harnessOf, launchless, sessionless } from './harness.ts'
 import { progressLine } from './progress.ts'
 import type { Project } from './project.ts'
 import type { RecordsPort } from './records/port.ts'
@@ -178,7 +178,9 @@ async function assemble(
     armed: (archive: () => Promise<boolean>) => void
   },
 ): Promise<Session> {
-  const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
+  const harness = sessions
+    ? await harnessOf(config, { options, log: say })
+    : { driver: sessionless, secrets: [], launchOf: launchless }
   const warn = (line: string) => {
     trace({ type: 'warning', message: line })
     say(line)
@@ -214,6 +216,7 @@ async function assemble(
             context: {
               naming,
               driver: harness.driver,
+              launchOf: harness.launchOf,
               telemetry,
               features,
               root,

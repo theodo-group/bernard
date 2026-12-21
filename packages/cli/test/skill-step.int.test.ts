@@ -24,6 +24,30 @@ describe('a skill step on the local runner', () => {
     ])
   })
 
+  it("starts the session from the step's launch, with the files its command reads in the attempt's folder", async () => {
+    const { ready, events, log } = localRunner(project(), {
+      session: {
+        ...driver,
+        command: (_request, { launch, folder }) => [
+          'sh',
+          '-c',
+          `printf '%s\\n' "$1"; cat "$2"; echo; echo '${ANSWER}'`,
+          'sh',
+          launch.prompt,
+          `${folder}/agents.json`,
+        ],
+        files: () => ({ 'agents.json': `{"it's":"quoted"}` }),
+      },
+    })
+    const runner = await ready
+
+    await runner.run(step())
+
+    const start = events.find((event) => event.type === 'step.start')
+    const logged = start?.type === 'step.start' ? await log(start.attemptId) : []
+    expect(logged.map((line) => splitStamp(line).line)).toEqual(['Check the ticket.', `{"it's":"quoted"}`, ANSWER])
+  })
+
   describe('the model and the tier', () => {
     // A session that prints `model <id>` for each model it reports, then its answer.
     const reporting = (models: string[], fields: Partial<HarnessDriver> = {}): HarnessDriver => ({

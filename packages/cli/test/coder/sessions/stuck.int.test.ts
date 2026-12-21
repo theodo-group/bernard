@@ -7,6 +7,7 @@ import { AttemptId, BranchName, FeatureName, HandoffName, SkillName } from '@ber
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
+import { aLaunch } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
@@ -53,6 +54,7 @@ describe('the Coder runner’s stuck sessions', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: { ...driver, command: () => command, answer },
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
           features: 'docs/features',
           root: dir,
@@ -105,6 +107,7 @@ describe('the Coder runner’s stuck sessions', () => {
           context: {
             naming: DEFAULT_BRANCH_NAMING,
             driver: { ...driver, command: () => ['bash', '-c', 'touch started; sleep 3; echo done'] },
+            launchOf: () => aLaunch(),
             telemetry: writer,
             features: 'docs/features',
             root: dir,

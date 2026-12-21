@@ -5,6 +5,7 @@ import { BranchName, FeatureName, HandoffName, SkillName } from '@bernard/contra
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
+import { aLaunch } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/process.ts'
@@ -48,6 +49,7 @@ describe('the Coder runner’s step folders', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: talking,
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
           features: 'docs/features',
           root: dir,

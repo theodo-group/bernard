@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import { aLaunch } from '@bernard/testing/step'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { spawnDetached } from '#cli/adapters/coder/host-release.ts'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
@@ -32,6 +33,7 @@ function hostedRunner(hostName: string | undefined, pid = ORCHESTRATOR) {
       context: {
         naming: DEFAULT_BRANCH_NAMING,
         driver,
+        launchOf: () => aLaunch(),
         telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
         features: 'docs/features',
         root: dir,

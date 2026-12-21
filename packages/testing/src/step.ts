@@ -1,5 +1,6 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { HandoffName, SkillName, StepId } from '@bernard/contracts/ids'
+import type { Launch } from '@bernard/orchestrator/ports'
 import type { SkillRequest, StepOutcome } from '@bernard/orchestrator/step/step'
 import { id } from '#testing/ids.ts'
 
@@ -21,4 +22,8 @@ export function aStepRequest(override: Partial<SkillRequest> = {}): SkillRequest
     baseBranch: DEFAULT_BRANCH_NAMING.featureBranch(id.FEATURE),
     ...override,
   }
+}
+
+export function aLaunch(override: Partial<Launch> = {}): Launch {
+  return { prompt: 'Check the ticket.', subagents: [], ...override }
 }

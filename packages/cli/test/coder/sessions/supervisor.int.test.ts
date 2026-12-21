@@ -6,6 +6,7 @@ import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
+import { aLaunch } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/process.ts'
@@ -45,6 +46,7 @@ describe('the Coder runner’s stopped sessions', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: hanging,
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
           features: 'docs/features',
           root: dir,
@@ -110,6 +112,7 @@ describe('the Coder runner’s supervisor', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: talking,
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
           features: 'docs/features',
           root: dir,
@@ -187,6 +190,7 @@ describe('the Coder runner’s supervisor', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: { ...driver, command: () => ['bash', '-c', 'echo once >> runs; sleep 3; echo done'] },
+          launchOf: () => aLaunch(),
           telemetry: writer,
           features: 'docs/features',
           root: dir,

@@ -7,6 +7,7 @@ import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { splitStamp } from '@bernard/telemetry/log-stamp'
 import { id } from '@bernard/testing/ids'
+import { aLaunch } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -99,6 +100,7 @@ describe('the Coder runner’s attempts', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: talking,
+          launchOf: () => aLaunch(),
           telemetry: writer,
           features: 'docs/features',
           root: dir,
@@ -166,6 +168,7 @@ describe('the Coder runner’s command steps', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver,
+          launchOf: () => aLaunch(),
           telemetry: writer,
           features: 'docs/features',
           root: dir,

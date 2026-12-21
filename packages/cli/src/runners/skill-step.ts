@@ -19,7 +19,7 @@ export const runSkill = async (
   work: GitWork,
   { request, running }: { request: SkillRequest; running: Running },
 ): Promise<StepRun> => {
-  const { driver, telemetry, pollMs, onEvent: emit } = work.context
+  const { driver, launchOf, telemetry, pollMs, onEvent: emit } = work.context
   const { where, attemptId, signal, attempt, rejoin } = running
   const model = driver.model(request)
   const effort = driver.effort(request)
@@ -56,11 +56,15 @@ export const runSkill = async (
   await begin(attempt, {
     rejoin,
     signal,
-    input: () => ({
-      exports: driver.environment(),
-      command: driver.command(request).map(quote).join(' '),
-      merged: false,
-    }),
+    input: () => {
+      const launch = launchOf(request)
+      return {
+        exports: driver.environment(),
+        command: driver.command(request, { launch, folder: attempt.folder }).map(quote).join(' '),
+        files: driver.files?.(launch) ?? {},
+        merged: false,
+      }
+    },
     crash,
   })
   const { stream, followed: ended } = await followAttempt(attempt, {
