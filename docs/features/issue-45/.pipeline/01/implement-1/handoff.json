@@ -1,0 +1,47 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The rendered prepare skill of this repo contains the feature.paragraphs text, and the rendered prepare skill of the demo app contains its Migrations paragraph",
+      "tests": [
+        "packages/cli/test/feature-paragraphs.test.ts > lists this repo's demos not run, read from the latest verify handoff of each ticket",
+        "packages/cli/test/feature-paragraphs.test.ts > adds the demo app's Migrations paragraph"
+      ]
+    },
+    {
+      "criterion": "2. A project that does not fill the slot renders 'Add no paragraph.' and its prepare output is otherwise unchanged",
+      "tests": [
+        "packages/cli/test/feature-paragraphs.test.ts > adds no paragraph for a project that does not fill the slot, right after the featureCloses bullet",
+        "pnpm check:sync (the fixtures' rendered prepare skills differ from main only by the added bullet line)"
+      ]
+    },
+    {
+      "criterion": "3. The slot applies to kind: 'feature' only: the rendering for other kinds is unchanged",
+      "tests": [
+        "packages/cli/test/feature-paragraphs.test.ts > leaves the description of a ticket's own pull request without the paragraphs in %s"
+      ]
+    },
+    {
+      "criterion": "4. docs/overlay/skills.md and core/README.md list the slot",
+      "tests": [
+        "pnpm check:docs (rows added to both slot tables; a docs row, so no unit test)"
+      ]
+    },
+    {
+      "criterion": "5. pnpm check:sync, check:consumers, check:docs, lint, typecheck and test pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:consumers",
+        "pnpm check:sync",
+        "pnpm check:docs"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
