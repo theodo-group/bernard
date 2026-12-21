@@ -1,0 +1,253 @@
+{
+  "status": "active",
+  "value": {
+    "ready-for-review--ci-fix": "blocked"
+  },
+  "context": {
+    "feature": "issue-45",
+    "naming": {},
+    "trackerKey": "#45",
+    "input": "# Give docs and demo tickets their own graph\n\n### Why\n\nMost features end on a docs and demo ticket, which goes through the same `ticket` graph as code. Across 27 of them:\n\n- `code-review` takes 61% of the cost (18 tickets with full usage data), yet only 1 of its 28 major or blocking findings was in Markdown. 18 were in the demo.\n- Some demos passed without being run, in four features.\n- The full checks run in three separate sessions.\n\n### What\n\nAdd a `docs-demo` graph to the `feature` pipeline in `.factory/pipelines.ts`:\n\n```\nwrite → review [ verify ‖ proofread ] → merge → DONE\n  ↑________|  (gets the failures of both lanes)\n```\n\n- **`write`** (skill, `deep`): starts from the feature's diff, finds every mention of what changed, and updates the docs, ADRs, glossary and demo. On a retry, it answers each finding. Its handoff lists `demos: [{ command, proves, needs }]`, which is empty for a docs-only ticket.\n- **`review`** (parallel step): any failure goes back to `write`. When its failure budget is exhausted, the ticket blocks rather than merging.\n  - **`verify`** (script): runs the checks, then each declared demo, one after the other. It runs them all even after a failure, and records each result. A demo whose `needs` are missing is `not-run`, with the reason.\n  - **`proofread`** (skill, `deep`, read-only): are the docs true to the code, is anything stale or missing, and could the demo pass while its claim is false? It runs no check and no demo.\n- **`merge`**: the existing segment.\n\n**Rules**\n\n- `write` may change `docs/**`, `demo/**`, the root Markdown files, package READMEs, `packages/docs/**` and `package.json`. Anything else goes through `ticket`.\n- A demo script fails by itself when its claim is false. It gets no test of its own.\n- A `not-run` demo doesn't block the ticket. The feature's pull request lists it with its reason.\n\n### Acceptance criteria\n\n1. The config loads, and `bernard pipeline` draws the graph with its two lanes.\n2. The graph's `description` sends docs and demo tickets to it, and tickets that change other source to `ticket`.\n3. `verify` fails on a red check or a failing demo, and still reports the remaining results.\n4. `verify` passes with a `not-run` demo, and the feature's pull request names it.\n5. When both lanes fail, `write` receives both failures.\n6. `CONTRIBUTING.md` states the rule on demo scripts.\n\n### Out of scope\n\n- Shipping the graph in the core.\n- Giving workspaces what the replay needs (Coder, a token).\n\n\n### Expected output\n\n- `.factory/pipelines.ts`: the `docs-demo` graph in the `feature` pipeline, its `description`, and the `ticket` graph's `description` narrowed to what is left.\n- `.factory/skills/write/` and `.factory/skills/proofread/`: the two skills.\n- `.factory/scripts/verify`: the script of the `verify` lane, with a test on fakes that covers a red check, a failing demo followed by a passing one, and a `not-run` demo.\n- Handoffs:\n  - `write`: `demos: [{ command, proves, needs }]`, and one verdict per finding of each failed lane. `needs` is a list from a closed enum (`docker`, `coder`, `claude-token`, `copilot-token`, `chromium`), so a typo is refused.\n  - `verify`: one result per check and per demo, `passed`, `failed` or `not-run` with its reason, in the `handoff` of its `result.json`.\n  - `proofread`: its findings.\n- A new slot in the core `prepare` skill, for paragraphs a project adds to the description of the feature's pull request. This repo fills it: list each `not-run` demo with its reason, from the latest `verify` handoff of each ticket. The demo app fills it too, and `demo/README.md` lists it under _What it shows_.\n- `CONTRIBUTING.md`: the rule on demo scripts. `docs/overlay/skills.md`: the new slot.\n\n### Macro-strategy\n\nEverything the graph needs is already in the config: parallel steps (ADR-0066), script steps (ADR-0052), `BLOCK` as the default of `onExhausted`, and the failures of every failed lane in the request of the step they route to. Only the slot is new core code.\n\n```\nwrite ──▶ review ─┬─ verify     script, scope: tmp/**, packages/docs/.vitepress/.temp/**\n  ▲               └─ proofread  skill, no scope: read-only\n  └── onFail ─────┘ onPass ──▶ merge ──▶ DONE\n      (no onExhausted: the ticket blocks)\n```\n\n1. Declare the graph: `review: { parallel: ['verify', 'proofread'], onPass: 'merge', onFail: 'write' }`, `verify: { script }`, `proofread: { model: 'deep' }`, `write: { model: 'deep' }`. The scope of `write` is the list of the _Rules_. `verify` takes the scope `validate` has today, since the checks write there. `proofread` takes none: a lane without a scope is read-only.\n2. Write `verify`: it reads `BERNARD_REQUEST`, finds the latest `write` handoff of the ticket, runs the commands of `.factory/slots/checks.command.md`, then each demo. One probe per name of the enum decides `not-run`. It never stops at a failure, writes every result to `result.json`, and exits non-zero when a check or a demo failed.\n3. Write the two skills. `write` reads the `handoffDir` of each entry of its request's `failures`, and answers each finding. `proofread` reads the diff and the `write` handoff, and runs nothing.\n4. Add the slot to `core/skills/prepare/`, fill it in `.factory/slots/` and in the demo app, and run `bernard sync`.\n5. Check: `pnpm check:sync` loads the config, `bernard pipeline` draws the two lanes, the test of `verify` covers criteria 3 and 4, and `packages/orchestrator/test/parallel.test.ts` already covers criterion 5.\n\n\n<!-- moved-from: 441 -->",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "unknown-tracker-key"
+      },
+      {
+        "step": "tickets",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 1,
+        "result": "blocked"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "The feature.paragraphs slot of the core prepare skill",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "The verify script and its test",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "The docs-demo graph, the write and proofread skills",
+        "dependsOn": [
+          "02"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "04",
+        "title": "Docs, ADR, recipe and demo of the docs-demo graph",
+        "dependsOn": [
+          "01",
+          "02",
+          "03"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "merged": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "landed": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "failureCounts": {
+      "ready-for-review--publish": 1
+    },
+    "exhausted": [],
+    "slug": "docs-demo-graph",
+    "failures": [
+      {
+        "step": {
+          "id": "ready-for-review--publish",
+          "attempt": 1
+        },
+        "class": "ci-red",
+        "error": "1 check(s) failed: check"
+      }
+    ],
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "docs-demo-graph"
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "The feature.paragraphs slot of the core prepare skill",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "The verify script and its test",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "The docs-demo graph, the write and proofread skills",
+              "dependsOn": [
+                "02"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "04",
+              "title": "Docs, ADR, recipe and demo of the docs-demo graph",
+              "dependsOn": [
+                "01",
+                "02",
+                "03"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "ci-red",
+          "error": "1 check(s) failed: check",
+          "openQuestions": []
+        },
+        "error": "1 check(s) failed: check"
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "blocked",
+          "error": "docs/adr/0078-how-a-docs-and-demo-ticket-is-reviewed.md:3: ADR still Proposed; check:adrs needs a human to set Accepted",
+          "openQuestions": [
+            {
+              "id": "accept-adr-0078",
+              "question": "Has a human read ADR-0078 and switched it to Accepted (`Accepted · 2026-12-21`)?",
+              "context": "The `check` job's `pnpm check:adrs` refuses a Proposed ADR so a human must accept it before merge. It is the only red I found."
+            }
+          ]
+        },
+        "error": "docs/adr/0078-how-a-docs-and-demo-ticket-is-reviewed.md:3: ADR still Proposed; check:adrs needs a human to set Accepted"
+      }
+    }
+  },
+  "waiting": {
+    "step": "ready-for-review--ci-fix",
+    "on": "retry",
+    "error": "docs/adr/0078-how-a-docs-and-demo-ticket-is-reviewed.md:3: ADR still Proposed; check:adrs needs a human to set Accepted"
+  }
+}
