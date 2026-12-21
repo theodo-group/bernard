@@ -1,0 +1,47 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/demo packages/cli/test/github-tracker.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Each stub's test calls the new read: open issues only, pull requests and closed issues absent, pagination, statuses/sections",
+      "tests": [
+        "github-lists-open-issues.int.test.ts",
+        "jira-lists-open-issues.int.test.ts",
+        "asana-lists-open-tasks.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "replay.sh keeps exporting the same variables (and unsetting GITHUB_TRACKER_*) through tracker-env.sh; existing stub tests pass",
+      "tests": [
+        "tracker-env.int.test.ts",
+        "github-creates-issues.int.test.ts",
+        "jira-creates-issues.int.test.ts",
+        "asana-creates-tasks.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "viewer.sh starts the stub if needed and exports the tracker variables when the app's config has a tracker",
+      "tests": [
+        "tracker-env.int.test.ts § pnpm demo:viewer"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists the feature and how to see it",
+      "tests": [],
+      "holds": true
+    },
+    {
+      "criterion": "Without a tracker, pnpm demo:viewer behaves as before",
+      "tests": [
+        "tracker-env.int.test.ts § serves bernard view as before without a tracker"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
