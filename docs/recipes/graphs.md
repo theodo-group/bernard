@@ -131,7 +131,7 @@ feature: {
 
 ## Review docs and demo tickets apart
 
-This repo's `docs-demo` graph reviews a ticket that changes only docs and the demo with a script and a read-only skill at once, both answered by one writer ([ADR-0078](../adr/0078-how-a-docs-and-demo-ticket-is-reviewed.md)):
+This repo's `docs-demo` graph reviews a ticket that changes only docs and the demo with a script and a read-only skill at once, both answered by one writer:
 
 ```ts
 review: { parallel: ['verify', 'proofread'], onPass: 'merge', onFail: 'write' },
@@ -140,6 +140,7 @@ proofread: { model: 'deep' },
 ```
 
 - `write` gets the failure of each failed lane, and with no `onExhausted` a ticket blocks once `review` spent its failures. `proofread` has no write scope, so it is read-only.
+- **Why not the `ticket` graph**: across 27 docs and demo tickets, `code-review` took 61% of the cost for one major or blocking finding in Markdown, and some demos passed without being run. `verify` runs each declared demo, or says why it did not. The price: 18 of the 28 major or blocking findings were in the demo, and no code reviewer reads the demo scripts anymore. `proofread` only looks for a demo that could pass while its claim is false.
 
 ## Share a chain of steps between graphs
 

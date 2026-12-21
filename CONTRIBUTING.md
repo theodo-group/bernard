@@ -71,7 +71,7 @@ Biome bans `@bernard/testing` from production code: a `src/*.ts` that is not a `
 
 ### Demo scripts
 
-A demo script fails by itself when its claim is false, and has no test of its own: `set -euo pipefail`, and an explicit `exit 1` when the output it checks is wrong. A demo that needs Docker, Coder, a token or Chromium declares it in `needs` of the `write` handoff, one of `docker`, `coder`, `claude-token`, `copilot-token` and `chromium`, and is `not-run`, with the reason, where one is missing (ADR-0078). A `not-run` demo does not block its ticket: the feature's pull request lists it, with its reason.
+A demo script fails by itself when its claim is false, and has no test of its own: `set -euo pipefail`, and an explicit `exit 1` when the output it checks is wrong. A demo that needs Docker, Coder, a token or Chromium declares it in `needs` of the `write` handoff, one of `docker`, `coder`, `claude-token`, `copilot-token` and `chromium`, and is `not-run`, with the reason, where one is missing. A `not-run` demo does not block its ticket: the feature's pull request lists it, with its reason.
 
 ## Run the factory on this repo
 

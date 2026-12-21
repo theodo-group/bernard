@@ -214,7 +214,7 @@ delivery: {
 <summary>A lighter review for docs and demo tickets</summary>
 
 - A graph whose review is a [parallel step](steps.md#run-steps-at-once) of a command step, which runs the checks and the demos, and a skill step with no write scope, which proofreads: a failure of either goes back to one writer.
-- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/graphs.md#review-docs-and-demo-tickets-apart), [ADR-0078](../adr/0078-how-a-docs-and-demo-ticket-is-reviewed.md)).
+- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/graphs.md#review-docs-and-demo-tickets-apart)).
 
 </details>
 
