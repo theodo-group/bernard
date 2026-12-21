@@ -1,0 +1,1 @@
+Add a **Migrations** paragraph when the tickets add files to `db/migrations/`: `**Migrations:**`, then one bullet per file the feature's diff adds there, `git diff --name-only --diff-filter=A origin/<baseBranch>...HEAD -- db/migrations/`, in their order. Leave the paragraph out when the feature adds no migration.
