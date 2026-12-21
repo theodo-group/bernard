@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-42-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 15,
+      "reviewed": 15
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 15,
+      "reviewed": 15
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 15,
+      "reviewed": 15
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/trackers/tracker.ts",
+      "line": 165,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "With `feature` now optional, `keysOfOtherFeatures` also returns the keys of every feature, so its name no longer says what it returns. The new call in packages/cli/src/viewer/tracker-issues.ts:29, `keysOfOtherFeatures(records, { warn })`, reads as if it leaves out some feature, but it leaves out none. The plan kept the name, but a name that misleads at its call site is still worth fixing in the code.",
+      "fix": "Rename it after what it returns in both uses, e.g. `trackedKeys(records, { except?: FeatureName; warn })`, and update the callers `refuseTrackedKey`, `keyProblems` and `trackerIssues` so the exclusion shows at each call site.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts",
+      "line": 165,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`reads.closed` is asserted only on the happy path; no scenario reaches the `finally` of tracker-issues.ts:31 when reading the records fails. With `createRecordReads().all` rejecting, deleting the `finally` (leaking the record reads on every failed list) leaves every test green.",
+      "fix": "Add a scenario whose `all` rejects (e.g. `all: () => Promise.reject(new Error('branch gone'))`), and assert the list rejects with `the tracker is unavailable`, the warning names the cause, and `reads.closed` is 1.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/server/tracker-issues.int.test.ts",
+      "line": 24,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "One test covers two branches of `actions?.trackerIssues === undefined` (actions without the list, and no actions at all). Its title names both, but a failure does not show which branch broke.",
+      "fix": "Split it into `answers 404 when the project has no tracker` and `answers 404 when the viewer drives no run`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 1
+  }
+}
