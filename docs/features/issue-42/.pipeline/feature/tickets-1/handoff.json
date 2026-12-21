@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-42 into 5 tickets in docs/features/issue-42/tickets/, all on the `ticket` graph: 01 port+adapters, 02 CLI action + API, 03 card ComboBox, 04 demo stubs/viewer.sh/README, 05 docs. Committed and pushed. Note: docs/idr is absent in this checkout so no IDR ticket."
+}
