@@ -1,0 +1,43 @@
+import { join } from 'node:path'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import type { HarnessDriver } from '@bernard/orchestrator/ports'
+import type { StepOutcome } from '@bernard/orchestrator/step/step'
+import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import { aRunIdentity } from '@bernard/testing/run-identity'
+import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
+import { createSecrets } from '#cli/secrets.ts'
+import { coderEnv, remoteOf } from './fake-coder.ts'
+import { SUPERVISORS } from './supervisors.ts'
+
+export const IDENTITY = aRunIdentity()
+export const outcome: StepOutcome = { result: 'passed', openQuestions: [] }
+export const driver: HarnessDriver = {
+  command: () => [],
+  model: () => undefined,
+  effort: () => undefined,
+  environment: () => ({}),
+  answer: () => ({ outcome, handoff: {} }),
+  readable: () => ({}),
+}
+
+export const coderRunnerOf = (dir: string) =>
+  createCoderRunner(
+    { template: 'bernard', repo: remoteOf(dir), supervisor: 'none' },
+    {
+      context: {
+        naming: DEFAULT_BRANCH_NAMING,
+        driver,
+        telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
+        features: 'docs/features',
+        root: dir,
+        scratch: 'tmp/factory',
+        env: coderEnv(dir),
+        secrets: createSecrets([]),
+        pollMs: 50,
+        onEvent: () => {},
+        onFatal: () => {},
+      },
+      setup: { yes: true, env: {}, say: () => {} },
+      supervisors: SUPERVISORS,
+    },
+  )

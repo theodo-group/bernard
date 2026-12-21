@@ -1,0 +1,75 @@
+name: Screenshots
+
+on:
+  pull_request:
+    paths:
+      - packages/viewer/**
+      - packages/telemetry/**
+      - packages/contracts/**
+      - pnpm-lock.yaml
+      - fixtures/viewer-run/**
+      - packages/viewer/screenshots/**
+      - .github/workflows/screenshots.yml
+  push:
+    branches: [main]
+    paths:
+      - packages/viewer/**
+      - packages/telemetry/**
+      - packages/contracts/**
+      - pnpm-lock.yaml
+      - fixtures/viewer-run/**
+      - packages/viewer/screenshots/**
+      - .github/workflows/screenshots.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Warning: the tag must be the Playwright version of pnpm-lock.yaml, or Playwright finds no browser in the image.
+    container: mcr.microsoft.com/playwright:v1.65.1-resolute
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm docs:screenshots --dry-run
+      - run: pnpm exec vitest run packages/viewer/test/screenshots.int.test.ts
+        env:
+          REQUIRE_CHROMIUM: '1'
+
+  update:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Warning: the tag must be the Playwright version of pnpm-lock.yaml, or Playwright finds no browser in the image.
+    container: mcr.microsoft.com/playwright:v1.65.1-resolute
+    concurrency:
+      group: screenshots-update
+      cancel-in-progress: true
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm docs:screenshots
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -z "$(git status --porcelain docs/assets/screenshots)" ]; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/assets/screenshots
+          git commit -m "chore(docs): refresh the viewer screenshots [skip ci]"
+          git pull --rebase origin main
+          git push

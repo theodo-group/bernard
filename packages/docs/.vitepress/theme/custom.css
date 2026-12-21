@@ -1,0 +1,129 @@
+/* Bernard's coral, as in the run viewer (packages/viewer/src/theme.css), darkened in the light theme for contrast. */
+:root {
+  --vp-c-brand-1: oklch(53% 0.15 38);
+  --vp-c-brand-2: oklch(60% 0.16 40);
+  --vp-c-brand-3: oklch(72.66% 0.1757 41.2);
+  --vp-c-brand-soft: oklch(72.66% 0.1757 41.2 / 0.14);
+}
+
+.dark {
+  --vp-c-brand-1: oklch(72.66% 0.1757 41.2);
+  --vp-c-brand-2: oklch(66% 0.17 40);
+  --vp-c-brand-3: oklch(60% 0.16 40);
+  --vp-c-brand-soft: oklch(72.66% 0.1757 41.2 / 0.16);
+}
+
+.viewer-switch {
+  display: flex;
+  align-items: center;
+  margin-left: 12px;
+  padding: 0 12px;
+  height: 32px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vp-c-text-1);
+  white-space: nowrap;
+  transition: border-color 0.25s;
+}
+
+.viewer-switch:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+/* Below 768px, VitePress moves the nav into its menu: the switch goes with it. */
+.VPNavBar .viewer-switch {
+  display: none;
+}
+
+.VPNavScreen .viewer-switch {
+  justify-content: center;
+  margin: 24px 0 0;
+}
+
+@media (min-width: 768px) {
+  .VPNavBar .viewer-switch {
+    display: flex;
+  }
+}
+
+/* A diagram comes in two files, as GitHub reads them: the one that does not match the theme is hidden. */
+:root:not(.dark) img[src$="#gh-dark-mode-only"],
+.dark img[src$="#gh-light-mode-only"] {
+  display: none;
+}
+
+/* VitePress shows every image as a block, which stacks the README's badges: a centred paragraph lays its images in a row. */
+.vp-doc p[align="center"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.vp-doc table {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.vp-doc th,
+.vp-doc td {
+  padding: 8px 12px;
+}
+
+/* A wide screen gives the page the width VitePress gives it without a sidebar: the tables wrap less. */
+@media (min-width: 1440px) {
+  .VPDoc.has-aside .container .content .content-container {
+    max-width: 784px;
+  }
+
+  .VPDoc.has-aside .container {
+    max-width: 1088px;
+  }
+}
+
+/* A term of the glossary reads as text, not as one more link: its definition shows on hover and on focus. */
+.vp-doc a.glossary-term {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: underline dotted var(--vp-c-text-3);
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
+.vp-doc a.glossary-term:hover {
+  color: var(--vp-c-brand-1);
+}
+
+#glossary-tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-3);
+  font-size: 14px;
+  line-height: 20px;
+  pointer-events: none;
+}
+
+.vp-doc details:not(.custom-block) {
+  margin: 12px 0;
+  padding: 0 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+.vp-doc details:not(.custom-block) > summary {
+  margin: 0 -16px;
+  padding: 10px 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vp-doc details:not(.custom-block) > summary:hover {
+  color: var(--vp-c-brand-1);
+}

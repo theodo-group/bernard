@@ -1,0 +1,403 @@
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { FeatureName } from '@bernard/contracts/ids'
+import { describe, expect, it, type TestContext } from 'vitest'
+import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
+import { loadConfig } from '#cli/config.ts'
+import { FeatureHeldError, HolderUnknownError } from '#cli/lock.ts'
+import { attach, runSessionOf, startRunSession } from '#cli/run/session.ts'
+import type { RunSession } from '#cli/runners/run-host.ts'
+import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
+import { cliProject } from '#cli-test/helpers/cli-project.ts'
+import { checkoutHost, checkoutShellHost, killRunServer, runServerOf } from '#cli-test/helpers/run-sessions.ts'
+import { tmuxDir } from '#cli-test/helpers/tmux.ts'
+
+// The process a run session starts, played by a script: it takes the feature's lock unless told not to, writes its
+// lines, prints the variable FAKE_ECHO names, waits while the file hold exists, then lets the lock go.
+const FAKE_BERNARD = `#!/bin/bash
+feature=$2
+lock="tmp/factory/locks/$feature.lock"
+if [ "\${FAKE_LOCK:-1}" = 1 ]; then
+  mkdir -p tmp/factory/locks
+  printf '{"pid":%s,"since":"%s"}' "$$" "\${FAKE_SINCE:-2026-11-24T09:00:00.000Z}" > "$lock"
+fi
+for line in \${FAKE_LINES:-}; do echo "$line"; sleep "\${FAKE_PAUSE:-0.1}"; done
+if [ -n "\${FAKE_ECHO:-}" ]; then echo "$FAKE_ECHO=\${!FAKE_ECHO:-}"; fi
+while [ -e hold ]; do sleep 0.1; done
+rm -f "$lock"
+exit "\${FAKE_CODE:-0}"
+`
+
+const invoices = FeatureName.parse('invoices')
+
+type Kind = 'tmux' | 'process'
+
+async function session(
+  { onTestFinished }: Pick<TestContext, 'onTestFinished'>,
+  { kind = 'tmux', env = {}, onBin = false }: { kind?: Kind; env?: Record<string, string>; onBin?: boolean } = {},
+): Promise<{ root: string; session: RunSession }> {
+  const root = mkdtempSync(join(tmpdir(), 'run-session-'))
+  onTestFinished(() => {
+    killRunServer(root)
+    rmSync(root, { recursive: true, force: true })
+  })
+  mkdirSync(join(root, '.factory'))
+  writeFileSync(
+    join(root, '.factory/factory.config.ts'),
+    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }\n`,
+  )
+  const bin = '.factory/node_modules/.bin'
+  mkdirSync(join(root, bin), { recursive: true })
+  const bernard = onBin ? join(root, bin, 'bernard') : join(root, 'fake-bernard')
+  writeFileSync(bernard, FAKE_BERNARD)
+  chmodSync(bernard, 0o755)
+  const settings = { bernard: onBin ? ['bernard'] : [bernard], env: { PATH: '/usr/bin:/bin', HOME: root, ...env } }
+  const host =
+    kind === 'tmux'
+      ? checkoutHost(root, { ...settings, bin: onBin ? [bin] : [] })
+      : processRunHost({ root, ...settings })
+  return { root, session: runSessionOf(await loadConfig(join(root, '.factory')), { root, host, feature: invoices }) }
+}
+
+function hold(root: string): () => void {
+  writeFileSync(join(root, 'hold'), '')
+  return () => rmSync(join(root, 'hold'), { force: true })
+}
+
+function hasSession(root: string, name: string): boolean {
+  try {
+    execFileSync(join(tmuxDir, 'tmux'), ['-L', runServerOf(root), 'has-session', '-t', `=${name}`], {
+      stdio: 'ignore',
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+const start = { args: ['run', 'invoices'], forwarded: {} }
+
+function bystander({ onTestFinished }: Pick<TestContext, 'onTestFinished'>): ChildProcess & { pid: number } {
+  const child = spawn('sleep', ['30'], { stdio: 'ignore' })
+  onTestFinished(() => {
+    child.kill('SIGKILL')
+  })
+  if (child.pid === undefined) {
+    throw new Error('sleep did not start')
+  }
+  return Object.assign(child, { pid: child.pid })
+}
+
+async function signalledAfterAWhile(child: ChildProcess): Promise<NodeJS.Signals | null> {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  return child.signalCode
+}
+
+const KINDS: { kind: Kind; within: (root: string) => string }[] = [
+  { kind: 'tmux', within: (root) => `run session run-invoices of the checkout ${root}` },
+  { kind: 'process', within: (root) => `the checkout ${root}` },
+]
+
+describe.concurrent.each(KINDS)(
+  'a run started in its run session, kept by $kind',
+  { timeout: 60_000 },
+  ({ kind, within }) => {
+    it('drives the feature from the working copy, its process holding the lock until it ends', async (context) => {
+      const { root, session: run } = await session(context, { kind })
+      const release = hold(root)
+
+      const started = await startRunSession(run, start)
+
+      expect(started).toEqual({ state: 'driving', pid: expect.any(Number), ended: expect.any(Function) })
+      const lock = JSON.parse(readFileSync(join(root, 'tmp/factory/locks/invoices.lock'), 'utf8'))
+      expect(lock.pid).toBe(started.state === 'driving' ? started.pid : undefined)
+      release()
+      expect(await (started.state === 'driving' ? started.ended() : undefined)).toBe(0)
+    })
+
+    it('refuses a second run while the run session drives the feature, naming its process', async (context) => {
+      const { root, session: run } = await session(context, { kind })
+      const release = hold(root)
+      context.onTestFinished(release)
+      const started = await startRunSession(run, start)
+      const pid = started.state === 'driving' ? started.pid : undefined
+
+      await expect(startRunSession(run, { args: ['resume', 'invoices'], forwarded: {} })).rejects.toThrow(
+        new FeatureHeldError(
+          `feature invoices is driven by process ${pid} in ${within(root)}: \`bernard attach invoices\` follows it, answer it from \`bernard status\` once it stalls`,
+        ),
+      )
+    })
+
+    it('names the process its run session drives the feature from, and none once the run ended', async (context) => {
+      const since = new Date().toISOString()
+      const { root, session: run } = await session(context, { kind, env: { FAKE_SINCE: since } })
+      const release = hold(root)
+      context.onTestFinished(release)
+      const started = await startRunSession(run, start)
+
+      expect(await run.host.driver(run)).toEqual({ pid: started.state === 'driving' ? started.pid : undefined, since })
+      release()
+      await (started.state === 'driving' ? started.ended() : undefined)
+      expect(await run.host.driver(run)).toBeUndefined()
+    })
+
+    it('reports a run that ends at once with its output and its exit code', async (context) => {
+      const { session: run } = await session(context, {
+        kind,
+        env: { FAKE_LOCK: '0', FAKE_LINES: '✗-refused', FAKE_CODE: '3' },
+      })
+
+      expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 3, log: '✗-refused\n' })
+    })
+
+    it("hands a forwarded variable to the run over the working copy's own", async (context) => {
+      const { session: run } = await session(context, {
+        kind,
+        env: { FAKE_LOCK: '0', FAKE_ECHO: 'TOKEN', TOKEN: 'the copy' },
+      })
+
+      const started = await startRunSession(run, { ...start, forwarded: { TOKEN: "it's forwarded" } })
+
+      expect(started).toEqual({ state: 'exited', code: 0, log: "TOKEN=it's forwarded\n" })
+    })
+
+    it('starts again a feature whose run session ended, from an empty output', async (context) => {
+      const { session: run } = await session(context, { kind, env: { FAKE_LOCK: '0', FAKE_LINES: 'first' } })
+      await startRunSession(run, start)
+
+      expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 0, log: 'first\n' })
+    })
+
+    it("prints the session's output from its start and follows it until its process ends, with its exit code", async (context) => {
+      const lines = ['first', 'second', 'third', 'fourth']
+      const { root, session: run } = await session(context, {
+        kind,
+        env: { FAKE_LINES: lines.join(' '), FAKE_PAUSE: '0.3' },
+      })
+      const release = hold(root)
+      await startRunSession(run, start)
+      release()
+      let printed = ''
+
+      const code = await attach(run, { write: (chunk) => (printed += chunk) })
+
+      expect(printed).toBe(lines.map((line) => `${line}\n`).join(''))
+      expect(code).toBe(0)
+    })
+
+    it("prints the whole output of a session whose process stalled the run, with that process's exit code", async (context) => {
+      const { session: run } = await session(context, {
+        kind,
+        env: { FAKE_LOCK: '0', FAKE_LINES: 'stalled', FAKE_CODE: '1' },
+      })
+      await startRunSession(run, start)
+      let printed = ''
+
+      expect(await attach(run, { write: (chunk) => (printed += chunk) })).toBe(1)
+      expect(printed).toBe('stalled\n')
+    })
+
+    it('refuses to attach to a feature that has no run session, naming the command that starts one', async (context) => {
+      const { root, session: run } = await session(context, { kind })
+
+      await expect(attach(run, { write: () => undefined })).rejects.toThrow(
+        `feature invoices has no run session in the checkout ${root}: \`bernard run invoices\` starts one`,
+      )
+      expect(existsSync(join(root, 'tmp'))).toBe(false)
+    })
+  },
+)
+
+describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
+  it('runs in the tmux session run-<feature>', async (context) => {
+    const { root, session: run } = await session(context)
+    const release = hold(root)
+    context.onTestFinished(release)
+
+    await startRunSession(run, start)
+
+    expect(hasSession(root, 'run-invoices')).toBe(true)
+  })
+
+  it('stops the process of a live run session, returning the holder of its lock', async (context) => {
+    const since = new Date().toISOString()
+    const { root, session: run } = await session(context, { env: { FAKE_SINCE: since } })
+    context.onTestFinished(hold(root))
+    const started = await startRunSession(run, start)
+    if (started.state !== 'driving') {
+      throw new Error(`the run session did not drive the feature: ${started.state}`)
+    }
+
+    expect(await run.host.stop(run)).toEqual({ pid: started.pid, since })
+    expect(await started.ended()).toBe(143)
+    expect(await run.host.driver(run)).toBeUndefined()
+  })
+
+  it('signals nothing, and returns no holder, when the run session ended', async (context) => {
+    const { root, session: run } = await session(context)
+    const release = hold(root)
+    const started = await startRunSession(run, start)
+    release()
+    await (started.state === 'driving' ? started.ended() : undefined)
+    const other = bystander(context)
+    writeFileSync(join(root, run.pid), `${other.pid}\n`)
+    writeFileSync(join(root, run.lock), JSON.stringify({ pid: other.pid, since: new Date().toISOString() }))
+
+    expect(await run.host.stop(run)).toBeUndefined()
+    expect(await signalledAfterAWhile(other)).toBeNull()
+  })
+
+  it("signals nothing, and returns no holder, when the lock's holder is not the run session's process", async (context) => {
+    const { root, session: run } = await session(context, { env: { FAKE_LOCK: '0' } })
+    context.onTestFinished(hold(root))
+    const started = await startRunSession(run, { ...start, timeoutMs: 500 })
+    if (started.state !== 'starting') {
+      throw new Error(`the run session took no lock, yet: ${started.state}`)
+    }
+    const other = bystander(context)
+    mkdirSync(join(root, 'tmp/factory/locks'), { recursive: true })
+    writeFileSync(join(root, run.lock), JSON.stringify({ pid: other.pid, since: new Date().toISOString() }))
+
+    expect(await run.host.stop(run)).toBeUndefined()
+    expect(await signalledAfterAWhile(other)).toBeNull()
+    expect(() => process.kill(started.pid, 0)).not.toThrow()
+  })
+
+  it('keeps no copy of a forwarded variable', async (context) => {
+    const { root, session: run } = await session(context, { env: { FAKE_LOCK: '0' } })
+
+    await startRunSession(run, { ...start, forwarded: { TOKEN: 'forwarded' } })
+
+    expect(readdirSync(join(root, 'tmp/factory/run-sessions'))).toEqual([])
+  })
+
+  it('runs the bernard of the directories the host puts first on the PATH, as a Coder workspace does', async (context) => {
+    const { session: run } = await session(context, { env: { FAKE_LOCK: '0', FAKE_LINES: 'driven' }, onBin: true })
+
+    expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 0, log: 'driven\n' })
+  })
+
+  it('refuses to start where tmux is missing, naming the working copy', async (context) => {
+    const { root, session: run } = await session(context)
+    const shell = checkoutShellHost(root, { bernard: [], env: { PATH: '/usr/bin:/bin' } })
+    const bare = {
+      ...run,
+      host: tmuxRunHost({
+        ...shell,
+        shell: (script, options) => shell.shell(`tmux() { return 127; }\n${script}`, options),
+      }),
+    }
+
+    await expect(startRunSession(bare, start)).rejects.toThrow(
+      `the run session of feature invoices needs tmux, which the checkout ${root} lacks: install it there, or run with --foreground`,
+    )
+  })
+
+  it.for(['driver', 'stop'] as const)(
+    'cannot tell who drives the feature when the shell of the run host fails, asking its %s',
+    async (ask, context) => {
+      const { root, session: run } = await session(context)
+      const shell = checkoutShellHost(root, { bernard: [], env: { PATH: '/usr/bin:/bin' } })
+      const lost = {
+        ...run,
+        host: tmuxRunHost({
+          ...shell,
+          shell: async () => ({ code: 255, stdout: '', stderr: 'ssh: connection lost\n', timedOut: false }),
+        }),
+      }
+
+      await expect(lost.host[ask](lost)).rejects.toThrow(
+        new HolderUnknownError(
+          `cannot tell whether a process drives feature invoices in the checkout ${root}: ssh: connection lost`,
+        ),
+      )
+    },
+  )
+
+  it.for(['driver', 'stop'] as const)(
+    'refuses to ask its %s where tmux is missing, naming the working copy',
+    async (ask, context) => {
+      const { root, session: run } = await session(context)
+      const shell = checkoutShellHost(root, { bernard: [], env: { PATH: '/usr/bin:/bin' } })
+      const bare = {
+        ...run,
+        host: tmuxRunHost({
+          ...shell,
+          shell: (script, options) => shell.shell(`tmux() { return 127; }\n${script}`, options),
+        }),
+      }
+
+      await expect(bare.host[ask](bare)).rejects.toThrow(
+        `the run session of feature invoices needs tmux, which the checkout ${root} lacks: install it there, or run with --foreground`,
+      )
+    },
+  )
+
+  it('finds no process driving the feature when its run session is not there', async (context) => {
+    const { session: run } = await session(context)
+
+    expect(await run.host.driver(run)).toBeUndefined()
+    expect(await run.host.stop(run)).toBeUndefined()
+  })
+})
+
+const GATED = {
+  config: `export default {
+  harness: 'claude-code',
+  project: { name: 'Acme' },
+  adapters: { forge: { type: 'github' }, runner: { type: 'local' } },
+  defaultPipeline: 'main',
+}
+`,
+  pipelines: `export default { pipelines: {
+  main: {
+    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
+    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+  },
+} }
+`,
+}
+
+describe.concurrent('bernard run in a run session', { timeout: 120_000 }, () => {
+  it('returns once the run session drives the feature, and attach follows the run until it stalls, exiting 1', async ({
+    onTestFinished,
+  }) => {
+    const project = cliProject(GATED, onTestFinished)
+    onTestFinished(() => killRunServer(project.cwd))
+
+    const started = await project.bernard(['run', 'invoices'])
+
+    expect(started.status, started.output).toBe(0)
+    expect(started.stdout).toMatch(/✓ feature invoices runs in its run session in the checkout .+, process \d+/)
+    const attached = await project.bernard(['attach', 'invoices'])
+    expect(attached.status, attached.output).toBe(1)
+    expect(attached.stdout).toContain('ticket 01  waiting on a human at review')
+  })
+
+  it("refuses to drive a run whose working copy's environment lacks the Claude Code credential", async ({
+    onTestFinished,
+  }) => {
+    const project = cliProject(GATED, onTestFinished)
+
+    const refused = await project.bernard(['run', 'invoices', '--foreground', '--checked'], {
+      CLAUDE_CODE_OAUTH_TOKEN: '',
+    })
+
+    expect(refused.status, refused.output).toBe(1)
+    expect(refused.stderr).toContain(
+      "✗ no Claude Code token: set CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) or ANTHROPIC_API_KEY in the working copy's environment, or forward it with `--forward <NAME>`",
+    )
+  })
+})

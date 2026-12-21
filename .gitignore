@@ -1,0 +1,19 @@
+node_modules/
+dist/
+# What pnpm pack writes
+/*.tgz
+tmp/
+# A contributor's own variables, which .envrc loads
+/.env
+packages/docs/.vitepress/cache/
+packages/docs/.vitepress/.temp/
+
+# Demo: local Coder state and run reports
+demo/.state/
+demo/runs/
+/tmp/factory/
+/.factory/node_modules/
+.claude/worktree-setup.log
+
+# Claude
+.claude/worktrees

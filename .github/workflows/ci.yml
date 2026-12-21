@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Writes the test durations of main to the metrics branch.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # HEAD^1 is the base branch on a pull request, and the previous main after a merge.
+          fetch-depth: 2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      # A change that touches only Markdown, LICENSE, NOTICE or renovate.json skips the checks of the code. The Markdown of core/,
+      # .claude/ and fixtures/ is code: `bernard sync` renders it.
+      - id: changes
+        run: |
+          files="$(git diff --name-only HEAD^1 HEAD)"
+          if echo "$files" | grep -E '^(core|\.claude|fixtures)/' > /dev/null \
+            || echo "$files" | grep -vE '\.md$|^(LICENSE|NOTICE)$' > /dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: pnpm install --frozen-lockfile
+      # Vitest's fsModuleCache keys each module by its content, so the latest cache of any branch is safe to restore.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.vitest-cache
+          key: vitest-${{ runner.os }}-check-${{ github.sha }}
+          restore-keys: vitest-${{ runner.os }}-check-
+      - run: pnpm lint
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm typecheck
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm test --reporter=default --reporter=json --outputFile.json=tmp/vitest-unit.json
+      # The durations of main's runs live on the metrics branch, out of main's history.
+      - if: steps.changes.outputs.code == 'true'
+        run: git fetch --depth=1 origin metrics && git worktree add tmp/metrics FETCH_HEAD || mkdir -p tmp/metrics
+      - if: steps.changes.outputs.code == 'true' && github.event_name == 'pull_request'
+        run: node scripts/test-durations.ts check --report tmp/vitest-unit.json --suite unit --history tmp/metrics/test-durations.csv --cap-ms 2000 --max-ms 120000
+      - if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        run: scripts/record-test-durations.sh unit
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm check:consumers
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm check:knip-baseline HEAD^1
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm check:file-size HEAD^1
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm check:file-prefixes
+      # This repo's own .claude/ and the reference projects must match what `bernard sync` renders from core/.
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm check:sync
+      # docs/pipeline.md is drawn from the state machines and must follow them, and the documentation site builds with no dead link.
+      - run: pnpm check:docs
+      - run: pnpm check:records
+      - run: pnpm check:adrs
+      - run: pnpm check:playwright
+      # The package a release attaches installs and runs in a project outside this repo (ADR-0023).
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm check:package
+
+  # Each shard is a suite of its own on the metrics branch: int-1 and int-2.
+  integration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Writes the test durations of main to the metrics branch.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # HEAD^1 is the base branch on a pull request, and the previous main after a merge.
+          fetch-depth: 2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      # A change that touches only Markdown, LICENSE or renovate.json skips the checks of the code. The Markdown of core/,
+      # .claude/ and fixtures/ is code: `bernard sync` renders it.
+      - id: changes
+        run: |
+          files="$(git diff --name-only HEAD^1 HEAD)"
+          if echo "$files" | grep -E '^(core|\.claude|fixtures)/' > /dev/null \
+            || echo "$files" | grep -vE '\.md$|^LICENSE$' > /dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.changes.outputs.code == 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
+      # Vitest's fsModuleCache keys each module by its content, so the latest cache of any branch is safe to restore.
+      - if: steps.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.vitest-cache
+          key: vitest-${{ runner.os }}-int-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: vitest-${{ runner.os }}-int-${{ matrix.shard }}-
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm test:int --shard=${{ matrix.shard }}/2 --reporter=default --reporter=json --outputFile.json=tmp/vitest-int-${{ matrix.shard }}.json
+      # The durations of main's runs live on the metrics branch, out of main's history.
+      - if: steps.changes.outputs.code == 'true'
+        run: git fetch --depth=1 origin metrics && git worktree add tmp/metrics FETCH_HEAD || mkdir -p tmp/metrics
+      - if: steps.changes.outputs.code == 'true' && github.event_name == 'pull_request'
+        run: node scripts/test-durations.ts check --report tmp/vitest-int-${{ matrix.shard }}.json --suite int-${{ matrix.shard }} --history tmp/metrics/test-durations.csv
+      - if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+        run: scripts/record-test-durations.sh int-${{ matrix.shard }}

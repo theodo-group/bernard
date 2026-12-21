@@ -1,0 +1,123 @@
+# Clean up the project every day
+
+The core's `maintenance` pipeline looks for the upkeep no feature does, and opens a small pull request per kind that has work:
+
+```sh
+bernard run maintenance-2026-11-17 --pipeline maintenance
+```
+
+| Kind | Ticket graph | Its skill | What its pull request does |
+|---|---|---|---|
+| Vulnerabilities | `vulnerabilities` | `upgrade-dependencies` | Upgrades the dependencies your audit reports, by the smallest step. |
+| Stale review comments | `review-comments` | `address-comments` | Applies the comments left unresolved on merged pull requests. |
+| App hygiene | `app-hygiene` | `improve-app` | Fixes small security, performance and stability issues in the code changed lately. |
+| Test hygiene | `test-hygiene` | `improve-tests` | Makes the tests changed lately shorter and clearer. |
+
+The `maintenance-tickets` skill says what is worth fixing, and the skill of each kind how to fix it. To change one, [replace it](../overlay/skills.md#overrides). Keep the _What qualifies_ section of `maintenance-tickets`: the two hygiene steps read it too.
+
+Each ticket is fixed and reviewed, then its pull request waits for your team: nothing merges on its own. A day with nothing to do ends with no ticket.
+
+## Run it in GitHub Actions
+
+`bernard init --forge github` wrote `.github/workflows/maintenance.yml`, which runs it every day at 3:00 UTC. Add its secrets to the repository:
+
+| Secret | What it is |
+|---|---|
+| `BERNARD_GH_TOKEN` | A fine-grained personal access token on this repository. |
+| `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` | On Claude Code: the token `claude setup-token` prints, or an API key. |
+| `COPILOT_GITHUB_TOKEN` | On GitHub Copilot: a fine-grained token with the _Copilot Requests_ permission. |
+
+`BERNARD_GH_TOKEN` needs:
+
+- **Read and write:** _Contents_, _Pull requests_ and _Workflows_.
+- **Read:** _Actions_ and _Commit statuses_.
+- **Read, on the organization:** _Projects_, when your [tracker](../overlay/tracker.md) is GitHub: each run checks its board.
+
+**Check it worked:** start the workflow by hand from the _Actions_ tab. It ends green, with a pull request per kind that had work.
+
+> [!WARNING]
+> The sessions read review comments, and hold the workflow's tokens. On GitHub, only the comments of the repository's owner, members and collaborators are read. Still, give `BERNARD_GH_TOKEN` access to this repository only, and review the pull requests before you merge them.
+
+<details>
+<summary>Why not the workflow's own GITHUB_TOKEN</summary>
+
+GitHub starts no workflow on what that token pushes, so the pull requests would wait for checks that never run.
+
+</details>
+
+<details>
+<summary>What your project may have to add to the workflow</summary>
+
+- **What your checks need:** a service such as a database, another runtime, or your dependencies' registry token.
+- **What sets up a working copy:** the job runs the steps on the local runner, whatever your team's runner is. It writes `.factory/factory.local.ts` for that, which keeps none of your `adapters.runner` settings when that runner is another one. Put there the [`worktree.setup`](../overlay/runner.md) your project needs.
+- **The variables of your tracker or your records store**, in the `env` of the last step.
+- **A time limit:** a job stops after 6 hours on GitHub's runners.
+
+</details>
+
+## Choose what it looks at
+
+With a `pnpm-lock.yaml` or a `package-lock.json` and tests in the usual places, there is nothing to set. Otherwise, in `.factory/factory.config.ts`:
+
+```ts
+maintenance: {
+  audit: './scripts/audit.sh',
+  app: ['src/**'],
+  tests: ['tests/**'],
+  exclude: ['src/generated/**'],
+},
+```
+
+| Field | Default | What it sets |
+|---|---|---|
+| `audit` | `pnpm audit` or `npm audit`, for each lockfile | The command that audits your production dependencies. |
+| `app` | The source files of the usual languages | The globs of your app code. |
+| `tests` | `*.test.*`, `*.spec.*`, `*_test.*`, `test_*.py`, and the `test`, `tests` and `__tests__` folders | The globs of your tests. They win over `app`. |
+| `exclude` | `[]` | What it leaves alone, lockfiles included. |
+
+Your `audit` command exits `0` and prints the advisories as JSON:
+
+```json
+[
+  {
+    "package": "django",
+    "severity": "high",
+    "title": "SQL injection in QuerySet",
+    "url": "https://example.com/advisory",
+    "fix": "django 5.1.4",
+    "broughtBy": ["django"]
+  }
+]
+```
+
+- `severity` is `info`, `low`, `moderate`, `high` or `critical`. The ticket takes every critical and high advisory, else the moderate ones of one dependency.
+- Leave `fix` out when there is none.
+- An audit that fails does not stop the run: the `scope` step warns, and the report says what was not audited.
+
+<details>
+<summary>What it looks at</summary>
+
+- The files changed and the pull requests merged since the last maintenance feature whose tickets step passed started, or in the last 7 days on a first run. The audit always covers every production dependency.
+- App and test hygiene each have a step of their own, which reads the files in batches. One that stops before the end of its list is no loss: the files it left unread come first in the next run, and the run's report counts them.
+- A feature whose record, or a handoff of its upstream steps, does not parse does not count: the output of the `scope` step names it, since the step may then look further back.
+- A command collects all of it, and leaves out the comments on a file that is gone. The sessions only judge which comments still hold and which improvements are worth a ticket.
+- A file belongs to one ticket only, the first kind of the table above that changes it, so the pull requests do not conflict.
+- No step of it writes in `.factory/` or in the folders `bernard sync` renders.
+
+</details>
+
+<details>
+<summary>When a run stalls, or you run it twice a day</summary>
+
+- A stalled run fails the job and keeps its feature branch. Carry on from your machine with `bernard resume maintenance-<date>`.
+- A run that delivered deletes its feature branch, which holds only the tickets: the records stay on `bernard/records`.
+- A second run the same day is refused, since its feature has a record. Run it under another name, such as `maintenance-2026-11-17-2`.
+
+</details>
+
+<details>
+<summary>On GitLab or Azure DevOps</summary>
+
+The pipeline runs the same there. `bernard init` writes no schedule for them: start the command above from a scheduled job of your own.
+
+</details>

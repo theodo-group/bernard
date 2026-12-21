@@ -1,0 +1,92 @@
+import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { PastStart, ProgressLine } from '@bernard/contracts/record'
+import type { RecordedGraph, RecordedPipeline } from '@bernard/contracts/recorded-pipeline'
+import { TICKETS_STEP } from '@bernard/contracts/step'
+import { parsePast, parseProgress, type RecordOwner } from '#orchestrator/record/layout.ts'
+import { lastPassedTicketsAttempt } from '#orchestrator/records.ts'
+import { expandRecorded } from './graph.ts'
+import { type Walk, walk } from './walk.ts'
+
+export interface History {
+  start: PastStart
+  feature: ProgressLine[]
+  tickets: Record<TicketId, ProgressLine[]>
+}
+
+export async function readHistory(
+  feature: FeatureName,
+  read: (owner: RecordOwner) => Promise<string | undefined>,
+): Promise<History | undefined> {
+  const text = await read({ feature })
+  if (text === undefined || text.trim() === '') {
+    return undefined
+  }
+  const { start, lines } = parsePast(text, { feature })
+  const tickets: History['tickets'] = {}
+  for (const { id } of lastPassedTicketsAttempt(lines)?.tickets ?? []) {
+    tickets[id] = parseProgress((await read({ feature, ticket: id })) ?? '', { feature, ticket: id })
+  }
+  return { start, feature: lines, tickets }
+}
+
+export interface Outcome {
+  ended: boolean
+  done: TicketId[]
+  exhausted: Record<TicketId, string[]>
+  strays: Record<TicketId, string[]>
+}
+
+function walkOver(
+  lines: ProgressLine[],
+  { graph, pipeline }: { graph: RecordedGraph; pipeline: RecordedPipeline },
+): Walk {
+  return walk(lines, {
+    graph: expandRecorded(graph, pipeline.delivery.segments),
+    maxCrashes: pipeline.maxCrashes,
+  })
+}
+
+function ticketWalks({ start: { pipeline }, feature, tickets }: History): [TicketId, Walk][] {
+  const graphs = pipeline.delivery.graphs
+  const [first = { steps: {}, maxFailures: 0 }] = Object.values(graphs)
+  return (lastPassedTicketsAttempt(feature)?.tickets ?? []).map(({ id, graph: name = '' }) => [
+    id,
+    walkOver(tickets[id] ?? [], { graph: graphs[name] ?? first, pipeline }),
+  ])
+}
+
+function downstreamEnded({ start: { pipeline }, feature }: History): boolean {
+  if (pipeline.downstream === undefined) {
+    return true
+  }
+  const created = feature.findLastIndex((line) => 'step' in line && line.step === TICKETS_STEP)
+  return walkOver(feature.slice(created + 1), { graph: pipeline.downstream, pipeline }).done
+}
+
+const stepsOf = (walks: [TicketId, Walk][], field: 'exhausted' | 'strays'): Record<TicketId, string[]> =>
+  Object.fromEntries(walks.flatMap(([id, walked]) => (walked[field].length === 0 ? [] : [[id, walked[field]]])))
+
+export function outcomeOf(history: History): Outcome {
+  const { feature } = history
+  const landed = new Set(feature.flatMap((line) => (line.kind === 'landed' ? [line.ticket] : [])))
+  const walks = ticketWalks(history)
+  const done = walks.filter(([id, walked]) => walked.done || landed.has(id)).map(([id]) => id)
+  const delivered = lastPassedTicketsAttempt(feature) !== undefined && done.length === walks.length
+  return {
+    ended: delivered && downstreamEnded(history),
+    done,
+    exhausted: stepsOf(walks, 'exhausted'),
+    strays: stepsOf(walks, 'strays'),
+  }
+}
+
+export function stepsHandingOff({ start: { pipeline } }: History, handoff: string): Set<string> {
+  const graphs = [pipeline.upstream, ...Object.values(pipeline.delivery.graphs)]
+  return new Set(
+    graphs.flatMap((graph) =>
+      Object.entries(expandRecorded(graph, pipeline.delivery.segments).steps).flatMap(([name, step]) =>
+        step.gate !== true && step.parallel === undefined && (step.handoff ?? name) === handoff ? [name] : [],
+      ),
+    ),
+  )
+}

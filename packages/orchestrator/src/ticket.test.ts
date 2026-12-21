@@ -1,0 +1,40 @@
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { deliveryGraphs } from '@bernard/contracts/pipeline'
+import { fakeRunner } from '@bernard/testing/doubles'
+import { aPipeline } from '@bernard/testing/feature'
+import { id } from '@bernard/testing/ids'
+import { describe, expect, it } from 'vitest'
+import { createActor, waitFor } from 'xstate'
+import { createTicketMachine } from '#orchestrator/ticket.ts'
+
+describe('the ticket machine', () => {
+  it('reports the missing runner when the pipeline has scopes but no runner was passed', async () => {
+    const pipeline = aPipeline({ scopes: { implement: { write: ['src/**'] } } })
+    const actor = createActor(createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery) }), {
+      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
+    })
+    const failed = await waitFor(
+      actor.start(),
+      (s) => s.context.steps[id.defaultStep('implement')]?.error !== undefined,
+      { timeout: 2000 },
+    )
+    expect(failed.context.steps[id.defaultStep('implement')]?.error).toContain('no step runner')
+  })
+
+  it('takes no fresh start in DONE', async () => {
+    const pipeline = aPipeline({
+      delivery: {
+        graphs: {
+          ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } },
+        },
+      },
+    })
+    const { runner } = fakeRunner({})
+    const actor = createActor(createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner }), {
+      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
+    })
+    const done = await waitFor(actor.start(), (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(done.can({ type: 'fresh' })).toBe(false)
+  })
+})

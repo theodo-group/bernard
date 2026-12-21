@@ -1,0 +1,312 @@
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { FeatureName } from '@bernard/contracts/ids'
+import { id } from '@bernard/testing/ids'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { pickResumable } from '#cli/commands/feature-picks.ts'
+import type { CreateRecordReads } from '#cli/records/port.ts'
+import { NoRecordError, RecordError } from '#cli/records.ts'
+import {
+  drivenFeatures,
+  featureDetail,
+  featureLines,
+  featureStatus,
+  featureStatuses,
+  recordedStatus,
+  recordlessLines,
+  unreadableLines,
+} from '#cli/status.ts'
+import { bin } from '#cli-test/helpers/bin-fixtures.ts'
+import { branchRecordReads } from '#cli-test/helpers/branch-records.ts'
+import { commitRecordsOnRemote } from '#cli-test/helpers/records-on-remote.ts'
+import { git, project } from '#cli-test/helpers/status-project.ts'
+
+describe.concurrent('the status of a feature', () => {
+  let cwd: string
+  // WARNING: building the records spawns dozens of git processes, too slow for the default timeout when the suite runs in parallel.
+  beforeAll(async () => {
+    cwd = await project({
+      invoices: '2026-10-20T10:00:00.000Z',
+      customers: '2026-10-25T10:00:00.000Z',
+      archive: '2026-10-01T10:00:00.000Z',
+    })
+  }, 30_000)
+
+  it('lists the most recently active features first, at most as many as asked', async () => {
+    const { statuses } = await featureStatuses({ cwd, limit: 2, createRecordReads: branchRecordReads, env: {} })
+    expect(statuses.map(({ view }) => view.feature)).toEqual(['customers', 'invoices'])
+    expect(featureLines(statuses).map((line) => line.split(/ {2,}/).slice(0, 2))).toEqual([
+      ['customers', '1/2 done, in progress'],
+      ['invoices', '1/2 done, in progress'],
+    ])
+  })
+
+  it('marks a feature a live process drives as running, with the command that follows it', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    const locks = join(cwd, 'tmp/factory/locks')
+    mkdirSync(locks, { recursive: true })
+    writeFileSync(join(locks, 'invoices.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+
+    const lines = featureLines(
+      (await featureStatuses({ cwd, limit: 3, createRecordReads: branchRecordReads, env: {} })).statuses,
+    )
+    expect(lines.filter((line) => line.endsWith(`running, process ${process.pid}`))).toEqual([
+      expect.stringMatching(/^invoices /),
+    ])
+    const detail = featureDetail(
+      await featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
+      ['--cwd', 'app'],
+    )
+    expect(detail[0]).toMatch(
+      new RegExp(
+        `^feature invoices · last activity .+ · running, process ${process.pid} since .+: \`bernard attach invoices --cwd app\` follows it$`,
+      ),
+    )
+    expect(detail.at(-1)).toBe('  ticket 02  implement #1 in progress')
+  })
+
+  it('lists a feature a live process drives before its record reaches the remote, and none whose process is gone', async () => {
+    const cwd = await project({})
+    const locks = join(cwd, 'tmp/factory/locks')
+    mkdirSync(locks, { recursive: true })
+    writeFileSync(join(locks, 'payroll.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+    writeFileSync(
+      join(locks, 'stale.lock'),
+      JSON.stringify({ pid: spawnSync('true').pid, since: '2026-11-10T09:00:00.000Z' }),
+    )
+
+    expect(recordlessLines(await drivenFeatures(cwd))).toEqual([
+      `payroll  no record on the remote yet  running, process ${process.pid}`,
+    ])
+  })
+
+  it('shows where each ticket of a feature stands', async () => {
+    const detail = featureDetail(
+      await featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
+      ['--cwd', 'app'],
+    )
+    expect(detail.slice(2)).toEqual([
+      '  upstream   DONE',
+      '  ticket 01  DONE',
+      '  ticket 02  implement #1 left by a stopped run, no result recorded',
+      '',
+      'A step without a result is running, or its run stopped: `bernard resume invoices --cwd app` carries a stopped run on.',
+    ])
+  })
+
+  it('shows a step its retry started as left by a stopped run, when the record holds no result after the retry', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    const log = 'docs/features/invoices/.pipeline/01/log.jsonl'
+    const at = '2026-10-21T10:00:00.000Z'
+    const blocked = JSON.stringify({
+      at,
+      kind: 'result',
+      step: 'implement',
+      attempt: 1,
+      outcome: { result: 'blocked', openQuestions: [], error: 'git timed out' },
+    })
+    const retry = JSON.stringify({ at, kind: 'event', event: { type: 'retry' } })
+    commitRecordsOnRemote(cwd, {
+      files: { [log]: `${blocked}\n${retry}\n` },
+      message: 'the record of ticket 01, rewritten',
+    })
+
+    expect(
+      featureDetail(
+        await featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
+        [],
+      ).slice(2, 5),
+    ).toEqual([
+      '  upstream   DONE',
+      '  ticket 01  implement #2 left by a stopped run after its retry, no result recorded',
+      '  ticket 02  not started, after 01',
+    ])
+  })
+
+  it('reads the records alone: no code branch of the feature holds them, and none is needed', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+
+    expect(await git(cwd, 'branch', '-a', '--list', '*invoices*')).toBe('')
+    expect(
+      (await featureStatuses({ cwd, limit: 5, createRecordReads: branchRecordReads, env: {} })).statuses.map(
+        ({ view }) => view.feature,
+      ),
+    ).toEqual(['invoices'])
+  })
+
+  it('lists apart, with why, a feature whose record does not parse and one whose record does not replay', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z', customers: '2026-10-25T10:00:00.000Z' })
+    const at = '2026-10-26T10:00:00.000Z'
+    const result = (step: string) =>
+      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', openQuestions: [] } })
+    commitRecordsOnRemote(cwd, {
+      files: {
+        'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n`,
+        'docs/features/customers/.pipeline/01/log.jsonl': `${result('implement')}\n${result('deploy')}\n`,
+      },
+      message: 'a record that does not parse, and one that does not replay',
+    })
+
+    const { statuses, unreadable } = await featureStatuses({
+      cwd,
+      limit: 5,
+      createRecordReads: branchRecordReads,
+      env: {},
+    })
+
+    expect(statuses.map(({ view }) => view.feature)).toEqual(['invoices'])
+    expect(unreadableLines(unreadable)).toEqual([
+      expect.stringMatching(/^customers {2}unreadable: the records of feature customers do not replay: .+$/),
+      expect.stringMatching(
+        /^payroll {2}unreadable: <features>\/payroll\/\.pipeline\/feature\/log\.jsonl, line 1, does not parse: .+$/,
+      ),
+    ])
+  })
+
+  it('lists a feature whose record does not parse beyond the latest, and one whose record does not replay only among them', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z', customers: '2026-10-10T10:00:00.000Z' })
+    const at = '2026-10-11T10:00:00.000Z'
+    const result = (step: string) =>
+      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', openQuestions: [] } })
+    commitRecordsOnRemote(cwd, {
+      files: {
+        'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n`,
+        'docs/features/customers/.pipeline/01/log.jsonl': `${result('implement')}\n${result('deploy')}\n`,
+      },
+      message: 'an older record that does not replay, and one that does not parse',
+    })
+
+    const { statuses, unreadable } = await featureStatuses({
+      cwd,
+      limit: 1,
+      createRecordReads: branchRecordReads,
+      env: {},
+    })
+
+    expect(statuses.map(({ view }) => view.feature)).toEqual(['invoices'])
+    expect(unreadable.map(({ feature }) => feature)).toEqual(['payroll'])
+  })
+
+  it('fails the listing on a records store error, instead of listing the feature as unreadable', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    const droppedConnection: CreateRecordReads = (config, context) => {
+      const reads = branchRecordReads(config, context)
+      return {
+        ...reads,
+        read: async () => {
+          throw new Error('connection 3 to 127.0.0.1:27017 closed')
+        },
+      }
+    }
+
+    await expect(featureStatuses({ cwd, limit: 5, createRecordReads: droppedConnection, env: {} })).rejects.toThrow(
+      'connection 3 to 127.0.0.1:27017 closed',
+    )
+  })
+
+  it('names the unreadable features when no other feature is left to resume', async () => {
+    const cwd = await project({})
+    const at = '2026-10-26T10:00:00.000Z'
+    commitRecordsOnRemote(cwd, {
+      files: { 'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n` },
+      message: 'a record that does not parse',
+    })
+
+    const refused = pickResumable(cwd, branchRecordReads)
+
+    await expect(refused).rejects.toBeInstanceOf(RecordError)
+    await expect(refused).rejects.toThrow(
+      /^no feature reads to resume:\npayroll {2}unreadable: <features>\/payroll\/\.pipeline\/feature\/log\.jsonl, line 1, does not parse: .+$/,
+    )
+  })
+
+  it('prints only the unreadable features, once each, when no feature reads', async () => {
+    const cwd = await project({})
+    const at = '2026-10-26T10:00:00.000Z'
+    commitRecordsOnRemote(cwd, {
+      files: { 'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n` },
+      message: 'a record that does not parse',
+    })
+    const locks = join(cwd, 'tmp/factory/locks')
+    mkdirSync(locks, { recursive: true })
+    writeFileSync(join(locks, 'payroll.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+
+    const { status, stdout, stderr } = spawnSync(process.execPath, [bin, 'status', '--cwd', cwd], { encoding: 'utf8' })
+
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' })
+    expect(stdout).toMatch(
+      /^payroll {2}unreadable: <features>\/payroll\/\.pipeline\/feature\/log\.jsonl, line 1, does not parse: [^\n]+\n$/,
+    )
+  })
+
+  it('prints the unreadable features above the features that read', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    const at = '2026-10-26T10:00:00.000Z'
+    commitRecordsOnRemote(cwd, {
+      files: { 'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n` },
+      message: 'a record that does not parse',
+    })
+    // WARNING: without a live lock, `bernard status` asks the Coder runner whether it drives the running step of invoices, and CI has no `coder`.
+    const locks = join(cwd, 'tmp/factory/locks')
+    mkdirSync(locks, { recursive: true })
+    writeFileSync(join(locks, 'invoices.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+
+    const { status, stdout, stderr } = spawnSync(process.execPath, [bin, 'status', '--cwd', cwd], { encoding: 'utf8' })
+
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' })
+    expect(stdout).toMatch(
+      new RegExp(
+        `^payroll {2}unreadable: <features>/payroll/\\.pipeline/feature/log\\.jsonl, line 1, does not parse: [^\\n]+\\ninvoices {2,}1/2 done, in progress {2,}[^\\n]*running, process ${process.pid}\\n$`,
+      ),
+    )
+  })
+
+  it('refuses a feature without a record, as one that has no record', async () => {
+    const refused = featureStatus({
+      cwd,
+      feature: FeatureName.parse('payroll'),
+      createRecordReads: branchRecordReads,
+      env: {},
+    })
+    await expect(refused).rejects.toBeInstanceOf(NoRecordError)
+    await expect(refused).rejects.toThrow('feature payroll has no record on origin/bernard/records')
+  })
+
+  it('reads the record of a tracker key under its lowercase id only when asked to retry it', async () => {
+    const cwd = await project({ 'abc-1': '2026-10-20T10:00:00.000Z' })
+    const key = FeatureName.parse('ABC-1')
+
+    expect(
+      (await recordedStatus({ cwd, feature: key, retryLowercase: true, createRecordReads: branchRecordReads, env: {} }))
+        ?.view.feature,
+    ).toBe('abc-1')
+    expect(await recordedStatus({ cwd, feature: key, createRecordReads: branchRecordReads, env: {} })).toBeUndefined()
+  })
+
+  it('gives undefined for a feature without a record', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    const payroll = FeatureName.parse('payroll')
+
+    expect(
+      await recordedStatus({
+        cwd,
+        feature: payroll,
+        retryLowercase: true,
+        createRecordReads: branchRecordReads,
+        env: {},
+      }),
+    ).toBeUndefined()
+  })
+
+  it('surfaces a remote that cannot be fetched as a RecordError', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    await git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'gone.git'))
+    await expect(
+      recordedStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
+    ).rejects.toBeInstanceOf(RecordError)
+    await expect(
+      recordedStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
+    ).rejects.not.toBeInstanceOf(NoRecordError)
+  })
+})

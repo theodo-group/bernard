@@ -1,0 +1,278 @@
+import type { FeatureName } from '@bernard/contracts/ids'
+import type { RunIdentity } from '@bernard/contracts/run-identity'
+import type { Tracker } from '@bernard/contracts/tracker'
+import type { AppendRecord, CrashListener, TrackLive } from '@bernard/orchestrator/ports'
+import type { RunWriter } from '@bernard/telemetry/telemetry'
+import type { TraceEntry } from '@bernard/telemetry/trace'
+import type { InspectionEvent } from 'xstate'
+import { appendThroughRecords } from './append-record.ts'
+import { factorySecrets, harnessOf, sessionless } from './harness.ts'
+import { progressLine } from './progress.ts'
+import type { Project } from './project.ts'
+import type { RecordsPort } from './records/port.ts'
+import { archiver, endingTrace } from './run/end.ts'
+import { pipelineInspector } from './run/inspector.ts'
+import type { RunOptions } from './run/run.ts'
+import { attemptKey, serialize } from './run/trace.ts'
+import { leftOnFatal } from './runners/left-on-fatal.ts'
+import { ReportedCrash, type RunnerEvent, withHandoffs } from './runners/runner.ts'
+import { withTicketsHandoff } from './runners/tickets-handoff.ts'
+import { tracked } from './runners/tracked.ts'
+import { createSecrets } from './secrets.ts'
+import { startRunWriter } from './telemetry.ts'
+import { reportTo, trackTickets } from './trackers/track.ts'
+import { withTrackerKeys } from './trackers/tracker.ts'
+import { trapSignals } from './trap-signals.ts'
+
+export type SessionOptions = Pick<
+  RunOptions,
+  | 'cwd'
+  | 'feature'
+  | 'env'
+  | 'adapterEnvs'
+  | 'createRunner'
+  | 'createRecords'
+  | 'createTelemetry'
+  | 'createTracker'
+  | 'log'
+  | 'yes'
+  | 'ask'
+  | 'resumeFlags'
+  | 'choose'
+> &
+  Partial<Pick<RunOptions, 'model' | 'prompt' | 'handoffs' | 'checked'>>
+
+export interface Session {
+  runner: ReturnType<typeof tracked>
+  /** The project's tracker, checked against its workflow, when its config names one. */
+  tracker: Tracker | undefined
+  /** The records port: its pushes settle before the run ends. */
+  records: RecordsPort
+  createsIssues: boolean
+  tracking: (feature: { feature: FeatureName; trackerKey: string | undefined }) => TrackLive | undefined
+  append: AppendRecord
+  inspect: (event: InspectionEvent) => void
+  onCrash: CrashListener
+  trace: (event: TraceEntry) => void
+  say: (line: string) => void
+  /** Says a problem the run goes on through, and traces it. */
+  warn: (line: string) => void
+  telemetry: RunWriter
+  /** The error that stopped the run, once one did. */
+  fatal: () => Error | undefined
+  /**
+   * Archives the run's trace where it outlives its host, once, after the run's end: it does nothing before the run
+   * wrote one. Resolves true once archived. A failure is said and traced as a warning, and never thrown.
+   */
+  archive: () => Promise<boolean>
+}
+
+/**
+ * The run's telemetry, then the work on its session, and the end of what it exports: the writer closes once the run
+ * has written its last line, and a signal or a crash, before or while the pipeline drives, ends the spans still open
+ * first. The exit code is the run's own, whether or not the backend answered.
+ */
+export async function open<T>(
+  options: SessionOptions,
+  {
+    project,
+    sessions = true,
+    spans = true,
+    command,
+    feature,
+    work,
+  }: {
+    project: Project
+    sessions?: boolean
+    spans?: boolean
+    command: RunIdentity['command']
+    feature: FeatureName
+    work: (session: Session) => Promise<T>
+  },
+): Promise<T> {
+  const { root, config } = project
+  const say = (line: string) => options.log(`[${new Date().toLocaleTimeString('fr-FR')}] ${line}`)
+  const identity: RunIdentity = { feature, command, pid: process.pid, startedAt: new Date().toISOString() }
+  const { writer: telemetry, builder } = spans
+    ? await startRunWriter(config, { root, env: options.env, say, identity, createTelemetry: options.createTelemetry })
+    : { writer: options.createTelemetry(config, root).start(identity), builder: undefined }
+  if (command === 'run') {
+    say(`feature ${feature}: run ${telemetry.run} started, in ${telemetry.location}`)
+  } else if (command === 'resume') {
+    say(`feature ${feature}: run ${telemetry.run} resumed from its records, in ${telemetry.location}`)
+  }
+  const close = async () => {
+    const ceiling = new Promise<void>((resolve) => {
+      setTimeout(resolve, FLUSH_CEILING_MS).unref()
+    })
+    await Promise.race([telemetry.close().catch((error: unknown) => say(String(error))), ceiling])
+  }
+  const { trace, ended } = endingTrace(telemetry, say)
+  const end = (status: 'failed' | 'interrupted', error?: string) => {
+    if (!ended()) {
+      trace({ type: 'run.end', status, waiting: [], done: [], ...(error !== undefined && { error }) })
+    }
+    builder?.end(status)
+  }
+  let session: Session | undefined
+  let archive: (() => Promise<boolean>) | undefined
+  const release =
+    sessions || builder !== undefined
+      ? trapSignals({
+          interrupt: () => end('interrupted'),
+          archive: async () => archive?.(),
+          close,
+          stop: () => session?.runner.stopAttached(),
+        })
+      : () => undefined
+  try {
+    session = await assemble(options, {
+      project,
+      sessions,
+      telemetry,
+      trace: { trace, ended },
+      say,
+      armed: (archiver) => {
+        archive = archiver
+      },
+    })
+    const result = await work(session)
+    await close()
+    return result
+  } catch (error) {
+    end('failed', error instanceof Error ? error.message : String(error))
+    await archive?.()
+    await close()
+    throw error
+  } finally {
+    release()
+  }
+}
+
+/** How long the run waits for its last spans to reach the backend before it goes on (ADR-0048). */
+const FLUSH_CEILING_MS = 5_000
+
+/** The project's runner, and what a run and a resumed run share. */
+async function assemble(
+  options: SessionOptions,
+  {
+    project: { root, config, naming, tracker },
+    sessions,
+    telemetry,
+    trace: { trace, ended: hasEnded },
+    say,
+    armed,
+  }: {
+    project: Project
+    sessions: boolean
+    telemetry: RunWriter
+    trace: ReturnType<typeof endingTrace>
+    say: (line: string) => void
+    armed: (archive: () => Promise<boolean>) => void
+  },
+): Promise<Session> {
+  const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
+  const warn = (line: string) => {
+    trace({ type: 'warning', message: line })
+    say(line)
+  }
+
+  let fatal: Error | undefined
+  const secrets = createSecrets([...harness.secrets, ...factorySecrets(options)])
+  const archive = archiver(telemetry, {
+    guard: { redact: secrets.redact, scan: secrets.scan },
+    ended: hasEnded,
+    where: config.adapters.telemetry.type === 'branch' ? config.adapters.telemetry.branch : 'its branch',
+    warn,
+  })
+  armed(archive)
+  const onFatal = (error: Error) => {
+    fatal ??= error
+  }
+  const ended = new Set<string>()
+  const { scratch, features } = config.paths
+  const records = options.createRecords(config.adapters.records, {
+    root,
+    scratch,
+    features,
+    secrets,
+    env: options.env,
+    onFatal,
+  })
+  const counted = tracked(
+    withTrackerKeys(
+      withTicketsHandoff(
+        withHandoffs(
+          options.createRunner(config.adapters.runner, {
+            context: {
+              naming,
+              driver: harness.driver,
+              telemetry,
+              features,
+              root,
+              scratch,
+              env: options.env,
+              secrets,
+              onEvent: (event) => {
+                if (event.type === 'step.end') {
+                  ended.add(attemptKey(event.request))
+                }
+                trace(serialize(event))
+                if (!('workId' in event)) {
+                  say(progressLine(event, options.handoffs ?? false))
+                }
+              },
+              onFatal,
+            },
+            setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
+          }),
+          config.paths.features,
+        ),
+        { features: config.paths.features, records },
+      ),
+      { tracker, records, warn },
+    ),
+  )
+  const runner = leftOnFatal(counted, () => fatal)
+  await runner.prepare({ checked: options.checked ?? false })
+  const create = tracker === undefined ? undefined : config.adapters.tracker?.create
+  // A record that cannot be written stops the run (ADR-0017).
+  const append = runner.counted(appendThroughRecords({ runner, records, features: config.paths.features, warn }))
+
+  return {
+    runner,
+    tracker,
+    records,
+    createsIssues: create !== undefined,
+    tracking: ({ feature, trackerKey }) =>
+      create === undefined || tracker === undefined
+        ? undefined
+        : trackTickets(tracker, {
+            feature,
+            trackerKey,
+            readTicketFile: runner.readTicketFile,
+            report: reportTo({ trace, say, warn }),
+          }),
+    append,
+    inspect: pipelineInspector(telemetry, { trace, say, warn }),
+    trace,
+    say,
+    warn,
+    telemetry,
+    archive,
+    onCrash: (request, error) => {
+      if (error instanceof ReportedCrash) {
+        return
+      }
+      const event: RunnerEvent = ended.has(attemptKey(request))
+        ? {
+            type: 'warning',
+            message: `${request.ticket === undefined ? 'feature' : `ticket ${request.ticket}`}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
+          }
+        : { type: 'step.end', request, error: error.message }
+      trace(serialize(event))
+      say(progressLine(event, false))
+    },
+    fatal: () => fatal,
+  }
+}

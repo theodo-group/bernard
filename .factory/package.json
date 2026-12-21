@@ -1,0 +1,9 @@
+{
+  "type": "module",
+  "scripts": {
+    "postinstall": "mkdir -p node_modules/.bin && ln -sf ../../bin/bernard node_modules/.bin/bernard"
+  },
+  "dependencies": {
+    "@theodo/bernard": "link:.."
+  }
+}

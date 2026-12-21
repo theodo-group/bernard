@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { passPath } from './graph.ts'
+import { PipelineDefinitionSchema, upstreamGraph } from './pipeline.ts'
+
+describe('the pass path of a graph', () => {
+  const pathOf = (start: string, steps: Record<string, unknown>) =>
+    passPath(
+      upstreamGraph({
+        upstream: PipelineDefinitionSchema.shape.upstream.parse({ start, steps }),
+        delivery: { segments: {} },
+      }),
+    )
+
+  it('follows onPass from start to the terminal', () => {
+    const steps = { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } }
+    expect(pathOf('plan', steps)).toEqual({ path: ['plan', 'tickets'], rest: [] })
+  })
+
+  it('lists the steps off the pass path after it, in declaration order', () => {
+    const steps = {
+      rework: { onPass: 'review' },
+      plan: { onPass: 'review', onFail: 'salvage' },
+      review: { gate: true, onPass: 'tickets', onChanges: 'rework' },
+      salvage: { onPass: 'tickets' },
+      tickets: { onPass: 'DELIVER' },
+    }
+    expect(pathOf('plan', steps)).toEqual({ path: ['plan', 'review', 'tickets'], rest: ['rework', 'salvage'] })
+  })
+
+  it('stops when onPass comes back to a step already seen', () => {
+    const steps = { first: { onPass: 'second' }, second: { onPass: 'first' }, tickets: { onPass: 'DELIVER' } }
+    expect(pathOf('first', steps)).toEqual({ path: ['first', 'second'], rest: ['tickets'] })
+  })
+})

@@ -1,0 +1,153 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { FeatureName } from '@bernard/contracts/ids'
+import type { Tracker } from '@bernard/contracts/tracker'
+import { describe, expect, it } from 'vitest'
+import { ConfigError } from '#cli/config.ts'
+import { preflight } from '#cli/preflight.ts'
+import { resume } from '#cli/resume.ts'
+import { type RunOptions, run } from '#cli/run/run.ts'
+
+const SINCE = new Date().toISOString()
+
+const PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } }`
+
+function project({ done = 'Done', defaultPipeline = 'main' }: { done?: string; defaultPipeline?: string | null } = {}) {
+  const cwd = mkdtempSync(join(tmpdir(), 'factory-run-'))
+  mkdirSync(join(cwd, '.factory'))
+  writeFileSync(
+    join(cwd, '.factory/factory.config.ts'),
+    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'local' }, tracker: { type: 'jira', statuses: { done: '${done}' } } }${defaultPipeline === null ? '' : `, defaultPipeline: '${defaultPipeline}'`} }\n`,
+  )
+  writeFileSync(
+    join(cwd, '.factory/pipelines.ts'),
+    `export default { pipelines: { main: ${PIPELINE}, other: ${PIPELINE} } }\n`,
+  )
+  return cwd
+}
+
+const tracker: Tracker = {
+  keyOf: (value) => (/^[A-Z]+-[0-9]+$/.test(value) ? value : undefined),
+  featureOf: (key) => key.toLowerCase(),
+  exists: async (key) => key === 'DATA-12',
+  read: async (key) => ({ key, title: 'Export invoices', markdown: '' }),
+  checkStatuses: async () => undefined,
+  move: async () => undefined,
+  create: async () => 'DATA-99',
+  link: async () => undefined,
+}
+
+const unopened = () => {
+  throw new Error('the runner opened')
+}
+
+function optionsOf(cwd: string, { feature, pipeline }: { feature: string; pipeline?: string | undefined }): RunOptions {
+  return {
+    cwd,
+    feature: FeatureName.parse(feature),
+    ...(pipeline !== undefined && { pipeline }),
+    env: {},
+    adapterEnvs: [],
+    createRunner: unopened,
+    createRecords: unopened,
+    createTelemetry: unopened,
+    findStranded: unopened,
+    createTracker: async (config) => ({
+      ...tracker,
+      checkStatuses: async () => {
+        if (config?.statuses.done === 'Archived') {
+          throw new ConfigError('unreachable status')
+        }
+      },
+    }),
+    log: () => undefined,
+    upstreamDone: false,
+    checked: false,
+    handoffs: false,
+    yes: false,
+    resumeFlags: [],
+  }
+}
+
+function heldProject() {
+  const cwd = project()
+  mkdirSync(join(cwd, 'tmp/factory/locks'), { recursive: true })
+  writeFileSync(join(cwd, 'tmp/factory/locks/invoices.lock'), JSON.stringify({ pid: process.pid, since: SINCE }))
+  return cwd
+}
+
+const HELD = `feature invoices is driven by process ${process.pid} since ${SINCE}: \`bernard attach invoices\` follows it, answer it from \`bernard status\` once it stalls`
+
+describe('a run refused before it opens the runner, with nothing recorded', () => {
+  it.each([
+    {
+      title: 'whose config maps a status the workflow never reaches',
+      cwd: () => project({ done: 'Archived' }),
+      feature: 'DATA-12',
+      pipeline: undefined,
+      error: 'unreachable status',
+    },
+    {
+      title: 'from an issue the tracker project does not hold',
+      cwd: () => project(),
+      feature: 'DATA-99',
+      pipeline: undefined,
+      error: "the tracker issue DATA-99 is not an issue of the tracker's project",
+    },
+    {
+      title: 'with no pipeline chosen, listing the declared ones',
+      cwd: () => project({ defaultPipeline: null }),
+      feature: 'DATA-12',
+      pipeline: undefined,
+      error:
+        'no pipeline is chosen: pass --pipeline <name> or set defaultPipeline; the declared pipelines are "main", "other"',
+    },
+    {
+      title: 'on an empty --pipeline instead of the default',
+      cwd: () => project(),
+      feature: 'DATA-12',
+      pipeline: '',
+      error: '"" is not a declared pipeline: the declared pipelines are "main", "other"',
+    },
+    {
+      title: 'on a pipeline the config does not declare',
+      cwd: () => project(),
+      feature: 'DATA-12',
+      pipeline: 'nope',
+      error: '"nope" is not a declared pipeline: the declared pipelines are "main", "other"',
+    },
+  ])('refuses a run $title', async ({ cwd: make, feature, pipeline, error }) => {
+    const cwd = make()
+    await expect(run({ ...optionsOf(cwd, { feature, pipeline }), fresh: false })).rejects.toThrow(error)
+    expect(existsSync(join(cwd, 'tmp'))).toBe(false)
+    expect(existsSync(join(cwd, 'docs'))).toBe(false)
+  })
+
+  it.each([
+    ['run', (cwd: string) => run({ ...optionsOf(cwd, { feature: 'invoices' }), fresh: false })],
+    ['resume', (cwd: string) => resume(optionsOf(cwd, { feature: 'invoices' }))],
+  ])('refuses to %s a feature another live process drives', async (_, start) => {
+    const cwd = heldProject()
+    await expect(start(cwd)).rejects.toThrow(HELD)
+    expect(readdirSync(join(cwd, 'tmp/factory'))).toEqual(['locks'])
+  })
+
+  it.each(['run', 'resume'] as const)(
+    'refuses to %s in a run session a feature another live process drives, before it checks the runner',
+    async (command) => {
+      const cwd = heldProject()
+      await expect(
+        preflight({
+          ...optionsOf(cwd, { feature: 'invoices' }),
+          command,
+          checkRunner: unopened,
+          createRunHost: unopened,
+          createRecordReads: unopened,
+          bernard: [],
+        }),
+      ).rejects.toThrow(HELD)
+      expect(readdirSync(join(cwd, 'tmp/factory'))).toEqual(['locks'])
+    },
+  )
+})

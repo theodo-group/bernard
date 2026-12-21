@@ -1,0 +1,17 @@
+{
+  "name": "@bernard/testing",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#testing/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@bernard/contracts": "workspace:*",
+    "@bernard/orchestrator": "workspace:*"
+  }
+}

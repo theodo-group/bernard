@@ -1,0 +1,56 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseTraceLine } from '@bernard/contracts/trace'
+import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import { describe, expect, it } from 'vitest'
+import { cliProject } from '#cli-test/helpers/cli-project.ts'
+
+const CONFIG = {
+  config: `export default {
+  harness: 'claude-code',
+  project: { name: 'Acme' },
+  adapters: { forge: { type: 'github' }, runner: { type: 'local' } },
+  defaultPipeline: 'main',
+}
+`,
+  pipelines: `export default { pipelines: {
+  main: {
+    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
+    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { command: 'echo $$ > build.pid; exec sleep 60', onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+  },
+} }
+`,
+}
+
+async function endOf(cwd: string) {
+  const telemetry = jsonlTelemetry(join(cwd, 'tmp/factory/runs'))
+  const [run] = await telemetry.runs()
+  const trace = (await telemetry.read(run?.run ?? '', { kind: 'trace' })) ?? []
+  return trace.flatMap((line) => parseTraceLine(line) ?? []).findLast((event) => event.type === 'run.end')
+}
+
+describe('a run writes how it ended', { timeout: 120_000 }, () => {
+  it('as interrupted, when a signal stops it', async ({ onTestFinished }) => {
+    const project = cliProject(CONFIG, onTestFinished)
+    const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pid')
+    const run = project.start(['run', 'invoices', '--foreground'])
+    await run.until(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '', {
+      what: 'the build command',
+      timeout: 60_000,
+    })
+
+    run.child.kill('SIGTERM')
+    await run.closed
+
+    expect(await endOf(project.cwd)).toMatchObject({ status: 'interrupted' })
+  })
+
+  it('as failed, with its error, when it stops on one', async ({ onTestFinished }) => {
+    const project = cliProject(CONFIG, onTestFinished)
+
+    const { code } = await project.start(['resume', 'invoices', '--foreground']).closed
+
+    expect(code).not.toBe(0)
+    expect(await endOf(project.cwd)).toMatchObject({ status: 'failed', error: expect.any(String) })
+  })
+})

@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "server",
+    "shared",
+    "screenshots",
+    "dev/*.ts",
+    "build-inputs.ts",
+    "mermaid-diagram.ts",
+    "vite.config.ts",
+    "src/**/*.test.ts"
+  ]
+}

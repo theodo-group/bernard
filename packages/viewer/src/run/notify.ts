@@ -1,0 +1,114 @@
+import type { AttemptId } from '@bernard/contracts/ids'
+import { ticketLane } from '@bernard/telemetry/runs/lanes'
+import { toast } from '@heroui/react'
+import { useRouter } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
+import { featureLabel } from '../../shared/labels.ts'
+import { STATUS } from '../components/status.tsx'
+import type { Run } from './current-run.ts'
+import type { RunEndEvent, StepEndEvent, TraceEvent } from './trace.ts'
+
+/** Where a live run stands, for the tab's title: the step each ticket in flight is at. */
+function runTitle({ view, status, live }: Run): string {
+  const feature = view.feature ? featureLabel(view.feature, view.slug).name : ''
+  if (!live) {
+    return `${STATUS[status].symbol} ${STATUS[status].label} · ${feature}`
+  }
+  const inFlight = view.tickets.flatMap((ticket) => {
+    const lane = ticketLane(view.views[`ticket-${ticket.id}`], { driven: live })
+    return lane ? [`${ticket.id} ${lane.step}`] : []
+  })
+  const featureStep = view.actors.feature?.[0]?.split('.')[0]
+  return `● ${inFlight.length > 0 ? inFlight.join(', ') : (featureStep ?? 'démarrage')} · ${feature}`
+}
+
+/** The tab says where the run stands, so it can be followed from another tab. */
+export function useDocumentTitle(run: Run): void {
+  const title = `${runTitle(run)} — Factory viewer`
+  useEffect(() => {
+    document.title = title
+    return () => {
+      document.title = 'Factory viewer'
+    }
+  }, [title])
+}
+
+const who = (event: StepEndEvent) => (event.ticket ? `ticket ${event.ticket}` : 'feature')
+
+type ToastAction = { children: string; variant: 'tertiary'; onPress: () => void } | undefined
+
+function toastStep(event: StepEndEvent, action: ToastAction) {
+  const step = `${who(event)} : ${event.step} #${event.attempt}`
+  if (event.error !== undefined) {
+    toast.danger(`${step} a planté`, { description: event.error.slice(0, 200), actionProps: action })
+  } else if (event.outcome?.result === 'failed') {
+    toast.warning(`${step} a échoué`, { description: event.outcome.failureClass, actionProps: action })
+  } else if (event.outcome?.result === 'blocked') {
+    toast.danger(`${step} est bloqué`, { description: event.outcome.error?.slice(0, 200), actionProps: action })
+  }
+}
+
+function toastStepEnd(
+  event: StepEndEvent,
+  { events, openAttempt }: { events: TraceEvent[]; openAttempt: (id: AttemptId) => void },
+) {
+  const start = events.findLast(
+    (e) => e.type === 'step.start' && e.ticket === event.ticket && e.step === event.step && e.attempt === event.attempt,
+  )
+  const action: ToastAction =
+    start?.type === 'step.start'
+      ? { children: 'Voir', variant: 'tertiary' as const, onPress: () => openAttempt(start.attemptId) }
+      : undefined
+  toastStep(event, action)
+}
+
+function toastRunEnd(event: RunEndEvent) {
+  if (event.status === 'done') {
+    toast.success('Feature livrée', { description: 'Chaque ticket a sa pull request.' })
+  } else if (event.status === 'failed') {
+    toast.danger('Le run a échoué', { description: event.error, timeout: 0 })
+  } else if (event.status === 'interrupted') {
+    toast.warning('Le run a été interrompu')
+  } else {
+    toast.danger('Le run s’est arrêté', { description: event.waiting.join(' · '), timeout: 0 })
+  }
+}
+
+function toastEvent(event: TraceEvent, context: { events: TraceEvent[]; openAttempt: (id: AttemptId) => void }) {
+  if (event.type === 'step.end') {
+    toastStepEnd(event, context)
+  } else if (event.type === 'ticket.done') {
+    toast.success(`Ticket ${event.ticket} livré`)
+  } else if (event.type === 'run.end') {
+    toastRunEnd(event)
+  }
+}
+
+/**
+ * Toasts what happens while the page is open: a step that failed or crashed, a ticket delivered, the run's end.
+ * The trace's backlog, written before the page opened, stays quiet.
+ */
+export function useRunToasts(runId: string, events: TraceEvent[]): void {
+  const router = useRouter()
+  const openedAt = useRef(Date.now())
+  // The trace is resent whole on a reconnection: an event is toasted once.
+  const toasted = useRef(new Set<string>())
+
+  useEffect(() => {
+    const openAttempt = (id: AttemptId) =>
+      router.navigate({ to: '.', search: (previous) => ({ ...previous, attempt: `${runId}/${id}` }) })
+
+    for (const event of events) {
+      if (new Date(event.at).getTime() < openedAt.current) {
+        continue
+      }
+      const key = `${event.at} ${event.type}`
+      if (toasted.current.has(key)) {
+        continue
+      }
+      toasted.current.add(key)
+
+      toastEvent(event, { events, openAttempt })
+    }
+  }, [events, router, runId])
+}

@@ -1,0 +1,88 @@
+import type { Waiting } from '@bernard/contracts/snapshot'
+import { FEATURE_ACTOR_ID } from '@bernard/orchestrator/feature'
+import type { WaitingView } from '@bernard/orchestrator/standing'
+import {
+  type ActorSnapshot,
+  activePaths,
+  insideGraph,
+  pipelineSnapshot,
+  viewOf,
+  waitingOf,
+} from '@bernard/orchestrator/status'
+import type { RunWriter } from '@bernard/telemetry/telemetry'
+import type { TraceEntry } from '@bernard/telemetry/trace'
+import type { InspectionEvent } from 'xstate'
+
+export function pipelineInspector(
+  telemetry: RunWriter,
+  {
+    trace,
+    say,
+    warn,
+  }: { trace: (event: TraceEntry) => void; say: (line: string) => void; warn: (line: string) => void },
+): (event: InspectionEvent) => void {
+  const lastTraced = new Map<string, string>()
+  const decisionsSeen = new Map<string, number>()
+  const unwritable = new Set<string>()
+  const writeSnapshot = (id: string, snapshot: ActorSnapshot) => {
+    const { status, value, context } = snapshot
+    // Leaves out the pipeline every context repeats.
+    const { pipeline: _, steps, ...rest } = context
+    // Warning: XState calls the inspector outside its own error handling: a throw here would reach the event's sender.
+    try {
+      const waiting = waitingOf(id, snapshot)
+      telemetry.snapshot(id, {
+        status,
+        value,
+        context: {
+          ...rest,
+          steps: Object.fromEntries(
+            Object.entries(steps).map(([step, { answers, ...state }]) => [
+              step,
+              { ...state, ...(answers !== undefined && { answers: Object.fromEntries(answers) }) },
+            ]),
+          ),
+        },
+        ...(waiting !== undefined && { waiting: snapshotWaiting(waiting) }),
+      })
+    } catch (error) {
+      if (!unwritable.has(id)) {
+        warn(`${id}'s snapshots are not written: ${String(error)}`)
+      }
+      unwritable.add(id)
+    }
+  }
+  const traceState = (id: string, snapshot: ActorSnapshot) => {
+    const paths = (id === FEATURE_ACTOR_ID ? activePaths(snapshot.value) : insideGraph(snapshot.value)).join(', ')
+    if (!paths) {
+      return
+    }
+    const view = viewOf(id, snapshot)
+    const traced = JSON.stringify([paths, view])
+    if (lastTraced.get(id) !== traced) {
+      lastTraced.set(id, traced)
+      trace({ type: 'state', actor: id, paths, view })
+    }
+  }
+  const traceDecisions = (id: string, decisions: ActorSnapshot['context']['decisions']) => {
+    for (const decision of decisions.slice(decisionsSeen.get(id) ?? 0)) {
+      trace({ type: 'decision', actor: id, decision })
+      say(`${id}: decided without a human, ${JSON.stringify(decision)}`)
+    }
+    decisionsSeen.set(id, decisions.length)
+  }
+  return (event: InspectionEvent) => {
+    const pipeline = pipelineSnapshot(event)
+    if (pipeline === undefined) {
+      return
+    }
+    const { actor: id, snapshot } = pipeline
+    writeSnapshot(id, snapshot)
+    traceState(id, snapshot)
+    traceDecisions(id, snapshot.context.decisions)
+  }
+}
+
+function snapshotWaiting({ state: _, ...waiting }: WaitingView): Waiting {
+  return waiting
+}

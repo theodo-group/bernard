@@ -1,0 +1,318 @@
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mirrorCoderRuns } from '#cli/adapters/coder/run/mirror.ts'
+import { loadConfig } from '#cli/config.ts'
+import { runsDir } from '#cli/telemetry.ts'
+
+// A fake `coder`: each folder of `workspaces` is a workspace, its `state` file holds its build status, its agent's
+// status and lifecycle. Every call is logged in `calls`. `ssh` logs the workspace it reaches, prints the notice of a
+// disabled direct connection as the real one does, and misbehaves as the workspace's `fault` file says: a `hangs`
+// or `deaf` one records its pid and sleeps, the `deaf` one ignoring SIGTERM.
+// Warning: the `cut` one closes its stdout, then exits only once tar is gone: the order a loaded machine gives now and
+// then, as a process closes its output before its parent can read its exit code.
+const FAKE_CODER = `#!/bin/bash
+echo "$1" >> "$FAKE_DIR/calls"
+case "$1" in
+  list)
+    printf '['; sep=''
+    for w in $(ls "$FAKE_DIR/workspaces"); do
+      read build status lifecycle < "$FAKE_DIR/workspaces/$w/state"
+      agents='"agents":[{"status":"'$status'","lifecycle_state":"'$lifecycle'"}]'
+      if [ "$status" = none ]; then agents='"agents":[]'; fi
+      printf '%s{"name":"%s","latest_build":{"status":"%s","resources":[{%s}]}}' "$sep" "$w" "$build" "$agents"; sep=','
+    done
+    printf ']' ;;
+  ssh)
+    echo "$2" >> "$FAKE_DIR/reached"
+    echo "Direct connections disabled." >&2
+    export HOME="$FAKE_DIR/workspaces/$2"
+    case "$(cat "$HOME/fault" 2>/dev/null)" in
+      broken) echo "ssh: the connection closed" >&2; exit 1 ;;
+      silent) exit 141 ;;
+      garbage) echo "not an archive"; exit 0 ;;
+      cut)
+        echo "not an archive"; exec >&-
+        until [ -s "$FAKE_DIR/tar-pids" ]; do sleep 0.02; done
+        while kill -0 "$(cat "$FAKE_DIR/tar-pids")" 2>/dev/null; do sleep 0.02; done
+        echo "ssh: the connection closed" >&2; exit 1 ;;
+      padded) bash -c "$5"; exec head -c 1048576 /dev/zero ;;
+      growing) PATH="$FAKE_DIR/growing:$PATH" exec bash -c "$5" ;;
+      hangs) echo $$ >> "$FAKE_DIR/ssh-pids"; exec sleep 30 ;;
+      deaf) echo $$ >> "$FAKE_DIR/ssh-pids"; trap '' TERM; exec sleep 30 ;;
+    esac
+    exec bash -c "$5" ;;
+  *) exit 1 ;;
+esac
+`
+
+const FAKE_TAR = `#!/bin/bash
+echo $$ >> "$FAKE_DIR/tar-pids"
+if [ -f "$FAKE_DIR/tar-broken" ]; then echo "tar: cannot write into the runs folder" >&2; exit 2; fi
+exec /usr/bin/env -i PATH=/usr/bin:/bin tar "$@"
+`
+
+// A tar that archives as asked, then complains as GNU tar does of a file that grew while it read it.
+const GROWING_TAR = `#!/bin/bash
+PATH=/usr/bin:/bin tar "$@"
+echo "tar: ./refunds/trace.jsonl: file changed as we read it" >&2
+exit 1
+`
+
+let dir: string
+let root: string
+let env: Record<string, string | undefined>
+let into: string
+
+type Fault = 'broken' | 'silent' | 'garbage' | 'cut' | 'padded' | 'growing' | 'hangs' | 'deaf'
+
+const workspace = (name: string, { state, fault }: { state: string; fault?: Fault }) => {
+  const runs = join(dir, 'workspaces', name, 'work', relative(root, into), name.replace(/-plan$/, ''))
+  mkdirSync(runs, { recursive: true })
+  writeFileSync(join(runs, 'trace.jsonl'), `${name}\n`)
+  writeFileSync(join(dir, 'workspaces', name, 'state'), `${state}\n`)
+  if (fault) {
+    writeFileSync(join(dir, 'workspaces', name, 'fault'), fault)
+  }
+}
+
+const copied = (feature: string) => existsSync(join(into, feature, 'trace.jsonl'))
+const reached = () =>
+  existsSync(join(dir, 'reached')) ? readFileSync(join(dir, 'reached'), 'utf8').split('\n').filter(Boolean).sort() : []
+
+const logged = (file: string) =>
+  existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8').split('\n').filter(Boolean) : []
+const gone = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return false
+  } catch {
+    return true
+  }
+}
+
+const configDir = () => join(root, '.factory')
+const mirror = async (options: { signal?: AbortSignal; timeout?: number; killGrace?: number } = {}) =>
+  mirrorCoderRuns(await loadConfig(configDir()), { root, env, into, signal: new AbortController().signal, ...options })
+
+beforeEach(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'factory-run-mirror-'))
+  writeFileSync(join(dir, 'coder'), FAKE_CODER)
+  chmodSync(join(dir, 'coder'), 0o755)
+  writeFileSync(join(dir, 'tar'), FAKE_TAR)
+  chmodSync(join(dir, 'tar'), 0o755)
+  mkdirSync(join(dir, 'growing'))
+  writeFileSync(join(dir, 'growing', 'tar'), GROWING_TAR)
+  chmodSync(join(dir, 'growing', 'tar'), 0o755)
+  env = { PATH: `${dir}:/usr/bin:/bin`, FAKE_DIR: dir }
+  root = join(dir, 'project')
+  mkdirSync(configDir(), { recursive: true })
+  writeFileSync(
+    join(configDir(), 'factory.config.ts'),
+    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'coder', template: 'acme', repo: 'https://example.com/acme.git' } } }\n`,
+  )
+  into = runsDir(await loadConfig(configDir()), root)
+})
+
+const FIX = (name: string) => `coder restart ${name} --yes, or coder delete ${name} --yes`
+
+describe('mirrorCoderRuns', () => {
+  it('copies the workspaces whose agent is connected and ready, and reports the others with how to fix them, restarting none', async () => {
+    workspace('refunds-plan', { state: 'running connected ready' })
+    workspace('invoices-plan', { state: 'running disconnected ready' })
+    workspace('orders-plan', { state: 'running connected off' })
+    workspace('claims-plan', { state: 'running timeout ready' })
+    workspace('audits-plan', { state: 'running connected shutdown_timeout' })
+
+    const pass = await mirror()
+
+    expect(copied('refunds')).toBe(true)
+    expect(copied('invoices')).toBe(false)
+    expect(reached()).toEqual(['refunds-plan'])
+    expect(logged('calls')).not.toContain('restart')
+    expect(pass).toEqual(
+      new Map([
+        ['refunds-plan', undefined],
+        [
+          'invoices-plan',
+          `workspace invoices-plan's agent is disconnected, its runs are not copied: ${FIX('invoices-plan')}`,
+        ],
+        ['orders-plan', `workspace orders-plan's agent is off, its runs are not copied: ${FIX('orders-plan')}`],
+        ['claims-plan', `workspace claims-plan's agent is timeout, its runs are not copied: ${FIX('claims-plan')}`],
+        [
+          'audits-plan',
+          `workspace audits-plan's agent is shutdown_timeout, its runs are not copied: ${FIX('audits-plan')}`,
+        ],
+      ]),
+    )
+  })
+
+  it('reports an agent whose startup script failed, and a workspace without one', async () => {
+    workspace('refunds-plan', { state: 'running connected start_error' })
+    workspace('invoices-plan', { state: 'running none none' })
+
+    const pass = await mirror()
+
+    expect(pass).toEqual(
+      new Map([
+        [
+          'refunds-plan',
+          `workspace refunds-plan's agent is start_error, its runs are not copied: ${FIX('refunds-plan')}`,
+        ],
+        ['invoices-plan', `workspace invoices-plan has no agent, its runs are not copied: ${FIX('invoices-plan')}`],
+      ]),
+    )
+  })
+
+  it('skips without a word a stopped workspace, an agent that is still connecting and one that is starting', async () => {
+    workspace('refunds-plan', { state: 'stopped disconnected off' })
+    workspace('invoices-plan', { state: 'running connecting created' })
+    workspace('orders-plan', { state: 'running connected starting' })
+
+    expect(await mirror()).toEqual(new Map())
+    expect(reached()).toEqual([])
+  })
+
+  it('ignores a workspace that is not a feature workspace', async () => {
+    workspace('refunds', { state: 'running connected ready' })
+
+    expect(await mirror()).toEqual(new Map())
+  })
+
+  it('reads coder list once per pass', async () => {
+    workspace('refunds-plan', { state: 'running connected ready' })
+    workspace('invoices-plan', { state: 'running disconnected ready' })
+
+    await mirror()
+
+    expect(logged('calls').filter((call) => call === 'list')).toHaveLength(1)
+  })
+
+  it('still copies the other workspaces when the copy of one fails', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'broken' })
+    workspace('invoices-plan', { state: 'running connected ready' })
+
+    const pass = await mirror()
+
+    expect(copied('invoices')).toBe(true)
+    expect(pass.get('invoices-plan')).toBeUndefined()
+    // Warning: GNU tar adds its own complaint about the empty stream after the failed ssh, bsdtar does not.
+    expect(pass.get('refunds-plan')).toMatch(
+      /^workspace refunds-plan's runs were not copied: ssh: the connection closed/,
+    )
+  })
+
+  it('fails a copy that exceeds the timeout, saying so', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'hangs' })
+    workspace('invoices-plan', { state: 'running connected ready' })
+
+    const pass = await mirror({ timeout: 300 })
+
+    expect(pass.get('refunds-plan')).toBe('workspace refunds-plan did not answer within 0.3 s')
+    expect(pass.get('invoices-plan')).toBeUndefined()
+    expect(copied('invoices')).toBe(true)
+  })
+
+  it('leaves neither coder ssh nor tar running after a timeout', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'hangs' })
+
+    await mirror({ timeout: 300 })
+
+    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    expect(pids).toHaveLength(2)
+    expect(pids.every(gone)).toBe(true)
+  })
+
+  it('kills with SIGKILL a coder ssh that ignores SIGTERM, after the kill grace', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'deaf' })
+
+    const pass = await mirror({ timeout: 300, killGrace: 300 })
+
+    expect(pass.get('refunds-plan')).toBe('workspace refunds-plan did not answer within 0.3 s')
+    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    expect(pids).toHaveLength(2)
+    expect(pids.every(gone)).toBe(true)
+  })
+
+  it('stops coder ssh and reports tar when tar fails while ssh still streams', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'hangs' })
+    writeFileSync(join(dir, 'tar-broken'), '')
+
+    const started = Date.now()
+    const pass = await mirror({ timeout: 20_000 })
+
+    expect(Date.now() - started).toBeLessThan(10_000)
+    expect(pass.get('refunds-plan')).toBe(
+      "workspace refunds-plan's runs were not copied: tar: cannot write into the runs folder",
+    )
+    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    expect(logged('tar-pids')).toHaveLength(1)
+    expect(pids.every(gone)).toBe(true)
+  })
+
+  it('leaves neither coder ssh nor tar running after an abort', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'deaf' })
+    const aborter = new AbortController()
+
+    const pass = mirror({ signal: aborter.signal, killGrace: 300 })
+    await vi.waitFor(() => {
+      expect(logged('ssh-pids')).toHaveLength(1)
+      expect(logged('tar-pids')).toHaveLength(1)
+    })
+    aborter.abort()
+    const outcomes = await pass
+
+    expect(outcomes.get('refunds-plan')).toBe("workspace refunds-plan's runs were not copied: the viewer stopped")
+    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    expect(pids.every(gone)).toBe(true)
+  })
+
+  it('stops coder ssh and tar of a copy that starts after the viewer stopped', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'deaf' })
+    const aborter = new AbortController()
+    aborter.abort()
+
+    const pass = await mirror({ signal: aborter.signal, killGrace: 300 })
+
+    expect(pass.get('refunds-plan')).toBe("workspace refunds-plan's runs were not copied: the viewer stopped")
+    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    expect(pids.every(gone)).toBe(true)
+  })
+
+  it('copies the runs of a workspace whose archive ends in more padding than tar reads', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'padded' })
+
+    expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+    expect(copied('refunds')).toBe(true)
+  })
+
+  it('copies the runs of a workspace whose trace grows while it is archived', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'growing' })
+
+    expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+    expect(copied('refunds')).toBe(true)
+  })
+
+  it('names how the copy ended when coder says nothing but its notice', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'silent' })
+
+    expect((await mirror()).get('refunds-plan')).toBe(
+      "workspace refunds-plan's runs were not copied: the copy exited with code 141 (SIGPIPE)",
+    )
+  })
+
+  it('names the failure of coder when tar fails on its cut stream before coder has exited', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'cut' })
+
+    expect((await mirror()).get('refunds-plan')).toBe(
+      "workspace refunds-plan's runs were not copied: ssh: the connection closed",
+    )
+  })
+
+  it("names tar's complaint when coder sends what is not an archive", async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'garbage' })
+
+    expect((await mirror()).get('refunds-plan')).toMatch(/^workspace refunds-plan's runs were not copied: tar: /)
+  })
+})

@@ -1,0 +1,1 @@
+A ticket is an issue of `theodo-group/bernard`, and its feature is named after the issue's number, such as `issue-331` for #331: read it with `gh issue view <number> --comments`. Its body states the goal, scope and acceptance criteria. The `plan` step's output lives in `{{paths.features}}/<feature>/`.

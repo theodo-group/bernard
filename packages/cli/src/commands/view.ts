@@ -1,0 +1,38 @@
+import { DOCS_DIR, VIEWER_BUILD, VIEWER_DIR } from '#cli/package.ts'
+import { askPasting } from '#cli/paste.ts'
+import { interactive } from '#cli/pick.ts'
+import { view } from '#cli/view.ts'
+import type { Cli } from './cli.ts'
+import { usage } from './usage.ts'
+
+export async function runView({ values, cwd, wiring }: Cli) {
+  const port = Number(values.port ?? 4321)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    usage('--port must be a port number, from 1 to 65535')
+  }
+  const served = await view({
+    cwd,
+    port,
+    dist: VIEWER_DIR,
+    viewerBuild: VIEWER_BUILD,
+    docs: DOCS_DIR,
+    env: process.env,
+    adapterEnvs: wiring.adapterEnvs,
+    createRunner: wiring.createRunner,
+    createRecords: wiring.createRecords,
+    createTelemetry: wiring.createTelemetry,
+    createRecordReads: wiring.createRecordReads,
+    findStranded: wiring.findStranded,
+    createTracker: wiring.createTracker,
+    checkRunner: wiring.checkRunner,
+    mirrorRuns: wiring.mirrorRuns,
+    findRunArchive: wiring.findRunArchive,
+    createRunHost: wiring.createRunHost,
+    bernard: [process.execPath, ...process.execArgv, process.argv[1] ?? ''],
+    prompt: interactive() ? askPasting : undefined,
+    isRefusal: wiring.isRefusal,
+    log: (line: string) => console.log(line),
+    warn: (line: string) => console.error(`✗ ${line}`),
+  })
+  console.log(`✓ Bernard's viewer on ${served.url}, following ${served.location}`)
+}

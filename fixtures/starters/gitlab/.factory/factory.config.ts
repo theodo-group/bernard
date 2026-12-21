@@ -1,0 +1,9 @@
+import { defineConfig } from '@theodo/bernard/config'
+
+// Every field is described in docs/overlay.md. The ones left out take the core's defaults.
+export default defineConfig({
+  harness: 'claude-code',
+  project: { name: 'Starter', language: 'English' },
+  paths: { features: 'docs/features', scratch: 'tmp/factory' },
+  adapters: { forge: { type: 'gitlab' } },
+})

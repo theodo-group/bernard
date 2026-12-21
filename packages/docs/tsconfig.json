@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    // Warning: VitePress transpiles the theme with this target, and Vite 5's esbuild knows none after es2022.
+    "target": "es2022",
+    "lib": ["es2024", "dom"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "types": ["node", "vitepress/client"]
+  },
+  "include": [".vitepress/config.ts", ".vitepress/theme/**/*.ts", ".vitepress/theme/vue.d.ts"]
+}

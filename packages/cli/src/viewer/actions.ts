@@ -1,0 +1,248 @@
+import { resolve } from 'node:path'
+import type { FactoryConfig } from '@bernard/contracts/config'
+import type { FeatureName } from '@bernard/contracts/ids'
+import type { ActionResult, Actions } from '@bernard/viewer/shared/actions'
+import { CredentialsError } from '#cli/credentials.ts'
+import { createLaunches, type LaunchSteps } from '#cli/launches.ts'
+import { FeatureHeldError } from '#cli/lock.ts'
+import { type Preflight, preflight } from '#cli/preflight.ts'
+import type { CreateRecordReads } from '#cli/records/port.ts'
+import type { RunOptions } from '#cli/run/run.ts'
+import { startRunSession } from '#cli/run/session.ts'
+import { StrandedError } from '#cli/runners/missing-supervisor.ts'
+import type { CreateRunHost, RunSessionStart } from '#cli/runners/run-host.ts'
+import type { CheckRunner } from '#cli/runners/runner.ts'
+import { recordedStatus } from '#cli/status.ts'
+import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
+import { viewerDrivers } from './drivers.ts'
+import { answerRefused, answerTheDriver, resumeArguments } from './resume.ts'
+
+export interface ViewerActionsOptions
+  extends Pick<
+    RunOptions,
+    | 'cwd'
+    | 'env'
+    | 'adapterEnvs'
+    | 'createRunner'
+    | 'createRecords'
+    | 'createTelemetry'
+    | 'createTracker'
+    | 'findStranded'
+    | 'log'
+  > {
+  checkRunner: CheckRunner
+  createRunHost: CreateRunHost
+  createRecordReads: CreateRecordReads
+  bernard: string[]
+  isRefusal: (error: unknown) => error is Error
+  now?: () => number
+}
+
+function boot(started: RunSessionStart, steps: LaunchSteps): void {
+  if (started.state === 'exited') {
+    steps.booting(undefined, Promise.resolve(started.code))
+  } else {
+    steps.booting(started.pid, started.ended())
+  }
+}
+
+const EXCERPT_LINES = 5
+
+function excerptOf(output: string, code: number): string {
+  if (output.trim() === '') {
+    return `the run session ended at once with code ${code}, with no output`
+  }
+  const lines = output.trim().split('\n')
+  const error = lines.findLastIndex((line) => line.startsWith('✗ '))
+  if (error === -1) {
+    return lines.slice(-EXCERPT_LINES).join('\n')
+  }
+  const end = lines.findIndex((line, index) => index > error && line.trim() === '')
+  return lines.slice(error, end === -1 ? undefined : end).join('\n')
+}
+
+async function spawn(
+  checked: Preflight,
+  { steps, args }: { steps: LaunchSteps; args: string[] },
+): Promise<ActionResult> {
+  steps.spawning(checked.feature, checked.log)
+  const started = await startRunSession(checked.session, { args, forwarded: checked.credentials })
+  if (started.state === 'exited' && started.code !== 0) {
+    steps.failed(started.code, started.log)
+    return { refused: excerptOf(started.log, started.code), why: 'refused' }
+  }
+  boot(started, steps)
+  return { started: checked.feature }
+}
+
+function refusalResult(error: unknown, isRefusal: (error: unknown) => error is Error): ActionResult | undefined {
+  if (error instanceof StrandedError) {
+    return {
+      refused: error.message,
+      why: 'stranded',
+      ...(error.install !== undefined && { install: error.install }),
+    }
+  }
+  if (error instanceof FeatureHeldError) {
+    return { refused: error.message, why: 'driven' }
+  }
+  if (error instanceof CredentialsError) {
+    return {
+      refused: `${error.message}; or restart \`bernard view\` at a terminal: it logs in as it starts`,
+      why: 'refused',
+    }
+  }
+  if (error instanceof MissingVariablesError) {
+    return {
+      refused: `${error.needed} in the environment of \`bernard view\`, then restart it`,
+      why: 'refused',
+      guide: error.guide,
+    }
+  }
+  if (isRefusal(error)) {
+    return { refused: error.message, why: 'refused' }
+  }
+  return undefined
+}
+
+async function runArguments(
+  feature: FeatureName,
+  {
+    root,
+    pipeline,
+    fresh,
+    createRecordReads,
+    env,
+  }: {
+    root: string
+    pipeline: string | undefined
+    fresh: boolean | undefined
+    createRecordReads: CreateRecordReads
+    env: Record<string, string | undefined>
+  },
+): Promise<string[] | ActionResult> {
+  if (!fresh && (await recordedStatus({ cwd: root, feature, createRecordReads, env })) !== undefined) {
+    return {
+      refused: `feature ${feature} has a record: resume it, or start it again from scratch`,
+      why: 'recorded',
+    }
+  }
+  return [...(pipeline !== undefined ? ['-p', pipeline] : []), ...(fresh ? ['--fresh'] : [])]
+}
+
+export function viewerActions(config: FactoryConfig, options: ViewerActionsOptions): Actions {
+  const root = resolve(options.cwd)
+  const flags = ['-C', root]
+  const launches = createLaunches()
+
+  const start = async (
+    { launch, command, feature }: { launch: string; command: 'run' | 'resume'; feature: FeatureName },
+    {
+      before = async () => undefined,
+      args,
+      pipeline,
+      restartAttached = false,
+    }: {
+      before?: () => Promise<ActionResult | undefined>
+      args: (feature: FeatureName) => Promise<string[] | ActionResult>
+      pipeline?: string | undefined
+      restartAttached?: boolean
+    },
+  ): Promise<ActionResult> => {
+    const steps = launches.begin(launch, { command, feature })
+    const refuse = (result: ActionResult) => {
+      steps.forget()
+      return result
+    }
+    try {
+      const early = await before()
+      if (early !== undefined) {
+        return refuse(early)
+      }
+      const checked = await preflight({
+        ...options,
+        cwd: root,
+        feature,
+        ...(pipeline !== undefined && { pipeline }),
+        command,
+        upstreamDone: false,
+        handoffs: false,
+        yes: false,
+        checked: false,
+        resumeFlags: flags,
+        ask: undefined,
+        prompt: undefined,
+        choose: undefined,
+        restartAttached,
+      })
+      const decided = await args(checked.feature)
+      if (!Array.isArray(decided)) {
+        return refuse(decided)
+      }
+      return await spawn(checked, {
+        steps,
+        args: [command, feature, ...decided, ...(checked.restartAttached ? ['--restart-attached'] : [])],
+      })
+    } catch (error) {
+      steps.forget()
+      const result = refusalResult(error, options.isRefusal)
+      if (result === undefined) {
+        throw error
+      }
+      return result
+    }
+  }
+
+  return {
+    pipelines: { names: Object.keys(config.pipelines), defaultPipeline: config.defaultPipeline },
+    launches: launches.list,
+    dismiss: launches.dismiss,
+    ...viewerDrivers(config, {
+      root,
+      env: options.env,
+      createRunHost: options.createRunHost,
+      now: options.now ?? Date.now,
+    }),
+    run: ({ launch, feature, pipeline, fresh }) =>
+      start(
+        { launch, command: 'run', feature },
+        {
+          args: (checked) =>
+            runArguments(checked, {
+              root,
+              pipeline,
+              fresh,
+              createRecordReads: options.createRecordReads,
+              env: options.env,
+            }),
+          pipeline,
+        },
+      ),
+    resume: ({ launch, feature, ticket, event, restartAttached }) =>
+      start(
+        { launch, command: 'resume', feature },
+        {
+          before: async () => {
+            const answering = {
+              root,
+              ticket,
+              event,
+              flags,
+              createRecordReads: options.createRecordReads,
+              env: options.env,
+            }
+            return (await answerTheDriver(feature, { ...answering, config })) ?? answerRefused(feature, answering)
+          },
+          args: (checked) =>
+            resumeArguments(checked, {
+              root,
+              ticket,
+              event,
+              createRecordReads: options.createRecordReads,
+              env: options.env,
+            }),
+          restartAttached: restartAttached === true,
+        },
+      ),
+  }
+}

@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "./theme.css";
+@import "./components/bernard/bernard.css";
+@import "./components/bernard/launch/launch.css";
+
+@theme {
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* A card's title leads its card: larger and bolder than HeroUI's. */
+.card__title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.switch {
+  --switch-control-bg: var(--field-border);
+}
+
+/*
+ * Motion, kept green: only transform and opacity animate, never layout. HTML elements run on the compositor;
+ * Bernard's SVG parts still repaint his small box, which is why he moves only while a run goes on.
+ * What loops loops only while something goes on, stops while the tab is hidden (motion.ts sets data-hidden),
+ * stops offscreen (a lane skips its rendering there) and never runs under prefers-reduced-motion.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: no motion at all, HeroUI's included, must win */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: no motion at all, HeroUI's included, must win */
+    transition: none !important;
+  }
+}
+
+:root[data-hidden] *,
+:root[data-hidden] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: a hidden tab pauses every animation, HeroUI's included */
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entering once, never looping: a lane, the drawer's body, the empty page. */
+  .rise {
+    animation: rise 0.28s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  }
+
+  .lift {
+    transition: transform 0.15s ease-out;
+  }
+  .lift:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* A lane offscreen is neither laid out nor painted, and its live dots stop. */
+.lane {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 8.5rem;
+}
+
+/* The run's tickets delivered: the bar grows by its scale, never its width. */
+.progress-fill {
+  transform-origin: left;
+}
+
+.bar-hatched {
+  background-image: repeating-linear-gradient(-45deg, transparent 0 3px, rgb(255 255 255 / 0.55) 3px 5px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progress-fill {
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+}
+
+/* Mermaid's state diagrams, scaled down to the card. */
+.diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/*
+ * Glass: one blur of what scrolls beneath, and still highlights. No refraction filter: it would cost a redraw of the
+ * header at each scrolled frame.
+ */
+.glass {
+  --glass-shine: rgb(255 255 255 / 0.85);
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 -1px 1px rgb(255 255 255 / 0.35),
+    0 8px 24px -12px rgb(31 42 68 / 0.35);
+  backdrop-filter: blur(12px) saturate(1.7);
+}
+
+.glass-lens {
+  background: color-mix(in oklab, var(--surface) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 -1px 1px rgb(31 42 68 / 0.08),
+    0 1px 4px rgb(31 42 68 / 0.18);
+}
+
+.dark .glass,
+.dark .glass-lens {
+  --glass-shine: rgb(255 255 255 / 0.16);
+}
+
+.dark .glass-lens {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* As high as what sticks at the top, so that going back by keyboard never leaves the focus under it. */
+html {
+  scroll-padding-top: 7.5rem;
+}
+
+[data-slot="drawer-body"] {
+  scroll-padding-top: 9rem;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}

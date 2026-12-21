@@ -1,0 +1,158 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { AttemptId, BranchName, FeatureName, HandoffName, SkillName } from '@bernard/contracts/ids'
+import type { HarnessDriver } from '@bernard/orchestrator/ports'
+import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import { id } from '@bernard/testing/ids'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
+import { createSecrets } from '#cli/secrets.ts'
+import { driver, IDENTITY, outcome } from '#cli-test/helpers/coder-runner.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
+import { alive } from '#cli-test/helpers/processes.ts'
+import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+
+let dir: string
+
+beforeEach(() => {
+  dir = fakeCoder()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  stopLeftAttemptsIn(join(dir, 'workspaces'), 'work')
+})
+const remote = () => remoteOf(dir)
+const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, branch })
+
+describe('the Coder runner’s stuck sessions', () => {
+  const request = {
+    feature: FeatureName.parse('demo'),
+    ticket: id.FIRST_TICKET,
+    branch: BranchName.parse('ticket/demo-01'),
+    baseBranch: id.MAIN_BRANCH,
+    step: id.defaultStep('implement'),
+    skill: SkillName.parse('implement'),
+    handoff: HandoffName.parse('implement'),
+    maxSilence: 60_000,
+    attempt: 1,
+  }
+  const pidOf = (path: string) => Number(readFileSync(path, 'utf8').trim())
+  const sessionRunner = (
+    command: string[],
+    answer: HarnessDriver['answer'] = () => {
+      throw new Error('no answer')
+    },
+  ) =>
+    createCoderRunner(
+      { template: 'bernard', repo: remote(), supervisor: 'none' },
+      {
+        context: {
+          naming: DEFAULT_BRANCH_NAMING,
+          driver: { ...driver, command: () => command, answer },
+          telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
+          features: 'docs/features',
+          root: dir,
+          scratch: 'tmp/factory',
+          env: coderEnv(dir),
+          secrets: createSecrets([]),
+          pollMs: 50,
+          onEvent: () => {},
+          onFatal: () => {},
+        },
+        setup: { yes: true, env: {}, say: () => {} },
+        supervisors: SUPERVISORS,
+      },
+    )
+
+  it('stops a session that writes nothing for its maxSilence, as a crash that names the silence', async () => {
+    workspace('demo-01', 'ticket/demo-01')
+    const marker = join(dir, 'workspaces', 'demo-01', 'session.test')
+
+    await expect(
+      sessionRunner(['bash', '-c', 'echo $$ > ../session.test; sleep 30; true']).run({ ...request, maxSilence: 1_000 }),
+    ).rejects.toThrow('the session wrote nothing for 1 s')
+
+    expect(alive(pidOf(marker))).toBe(false)
+  }, 20_000)
+
+  it('does not count a jump of the wall clock, such as a machine that slept, as silence', async () => {
+    workspace('demo-01', 'ticket/demo-01')
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
+
+    const running = sessionRunner(['bash', '-c', 'sleep 2; true'], driver.answer).run({
+      ...request,
+      maxSilence: 5_000,
+    })
+    await sleep(500)
+    vi.setSystemTime(Date.now() + 3_600_000)
+
+    await expect(running).resolves.toMatchObject({ outcome })
+  }, 20_000)
+
+  it.each(['none', 'tmux'] as const)(
+    'follows a step under %s through a dropped connection, which only delays a poll',
+    async (supervisor) => {
+      const work = workspace('demo-01', 'ticket/demo-01')
+      const telemetry = jsonlTelemetry(join(dir, 'runs'))
+      const writer = telemetry.start(IDENTITY)
+      const coder = createCoderRunner(
+        { template: 'bernard', repo: remote(), supervisor },
+        {
+          context: {
+            naming: DEFAULT_BRANCH_NAMING,
+            driver: { ...driver, command: () => ['bash', '-c', 'touch started; sleep 3; echo done'] },
+            telemetry: writer,
+            features: 'docs/features',
+            root: dir,
+            scratch: 'tmp/factory',
+            env: coderEnv(dir),
+            secrets: createSecrets([]),
+            pollMs: 50,
+            onEvent: () => {},
+            onFatal: () => {},
+          },
+          setup: { yes: true, env: {}, say: () => {} },
+          supervisors: SUPERVISORS,
+        },
+      )
+
+      const running = coder.run(request)
+      await vi.waitFor(() => expect(existsSync(join(work, 'started'))).toBe(true), { timeout: 10_000 })
+      writeFileSync(join(dir, 'drop'), '')
+
+      await expect(running).resolves.toMatchObject({ outcome })
+      expect(existsSync(join(dir, 'drop'))).toBe(false)
+      expect(
+        await telemetry.read(writer.run, {
+          kind: 'attempt-output',
+          attempt: AttemptId.parse('demo-01/01-implement-1'),
+        }),
+      ).toEqual(['done'])
+    },
+    20_000,
+  )
+
+  it('stops the session an earlier attempt left running before it starts the next one', async () => {
+    const work = workspace('demo-01', 'ticket/demo-01')
+    const server = 'bernard-$(pwd -P | cksum | cut -d" " -f1)'
+    execFileSync('bash', ['-c', `tmux -L "${server}" -f /dev/null new-session -d -s step-implement-1 'sleep 30'`], {
+      cwd: work,
+    })
+
+    await expect(sessionRunner(['true']).run({ ...request, attempt: 2 })).rejects.toThrow('no answer')
+
+    const left = execFileSync(
+      'bash',
+      ['-c', `tmux -L "${server}" has-session -t =step-implement-1 2>/dev/null && echo alive || echo stopped`],
+      {
+        cwd: work,
+        encoding: 'utf8',
+      },
+    )
+    expect(left.trim()).toBe('stopped')
+  })
+})

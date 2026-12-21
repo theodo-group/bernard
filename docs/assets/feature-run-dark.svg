@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 290" width="1050" height="290" role="img" aria-labelledby="feature-run-dark-title feature-run-dark-desc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14">
+  <title id="feature-run-dark-title">A feature, from its plan to its pull request</title>
+  <desc id="feature-run-dark-desc">The upstream steps feed the tickets step, which splits the plan into tickets. Each ticket goes through a graph of steps: implement, validate, code-review, apply-review and an ending. Gates ask a human or decide and log. The downstream of the feature ends in one pull request, and the run is recorded in the repo.</desc>
+  <defs>
+    <marker id="feature-run-dark-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b93a8"/></marker>
+  </defs>
+  <rect x="20" y="40" width="170" height="70" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="105" y="70" text-anchor="middle" fill="#eef0f6" font-weight="600">Upstream steps</text>
+  <text x="105" y="90" text-anchor="middle" fill="#aab1c3">your choice</text>
+  <rect x="210" y="40" width="150" height="70" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="285" y="70" text-anchor="middle" fill="#eef0f6" font-weight="600">Tickets</text>
+  <text x="285" y="90" text-anchor="middle" fill="#aab1c3">split the plan</text>
+  <rect x="380" y="25" width="648" height="110" rx="8" fill="#2a2f3c" stroke="#8b93a8" stroke-width="1.5"/>
+  <rect x="392" y="62" width="120" height="50" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="452" y="92" text-anchor="middle" fill="#eef0f6" font-weight="600">implement</text>
+  <rect x="518" y="62" width="120" height="50" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="578" y="92" text-anchor="middle" fill="#eef0f6" font-weight="600">validate</text>
+  <rect x="644" y="62" width="120" height="50" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="704" y="92" text-anchor="middle" fill="#eef0f6" font-weight="600">code-review</text>
+  <rect x="770" y="62" width="120" height="50" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="830" y="92" text-anchor="middle" fill="#eef0f6" font-weight="600">apply-review</text>
+  <rect x="896" y="62" width="120" height="50" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="956" y="92" text-anchor="middle" fill="#eef0f6" font-weight="600">ending</text>
+  <rect x="20" y="190" width="320" height="70" rx="8" fill="#5a2f1f" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="180" y="220" text-anchor="middle" fill="#eef0f6" font-weight="600">Downstream: one pull request</text>
+  <text x="180" y="240" text-anchor="middle" fill="#aab1c3">per feature, to the base branch</text>
+  <rect x="380" y="190" width="300" height="70" rx="8" fill="#5a2f1f" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="530" y="220" text-anchor="middle" fill="#eef0f6" font-weight="600">Gates</text>
+  <text x="530" y="240" text-anchor="middle" fill="#aab1c3">a human, or decide and log</text>
+  <rect x="740" y="190" width="288" height="70" rx="8" fill="#2a2f3c" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="884" y="220" text-anchor="middle" fill="#eef0f6" font-weight="600">Record</text>
+  <text x="884" y="240" text-anchor="middle" fill="#aab1c3">committed in your repo</text>
+  <path d="M190 75 L210 75" fill="none" stroke="#8b93a8" stroke-width="1.5" marker-end="url(#feature-run-dark-head)"/>
+  <path d="M360 75 L380 75" fill="none" stroke="#8b93a8" stroke-width="1.5" marker-end="url(#feature-run-dark-head)"/>
+  <path d="M530 135 L530 190" fill="none" stroke="#8b93a8" stroke-width="1.5" marker-end="url(#feature-run-dark-head)"/>
+  <path d="M884 135 L884 190" fill="none" stroke="#8b93a8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#feature-run-dark-head)"/>
+  <path d="M380 225 L340 225" fill="none" stroke="#8b93a8" stroke-width="1.5" marker-end="url(#feature-run-dark-head)"/>
+  <text x="394" y="47" text-anchor="start" fill="#eef0f6" font-weight="600">Each ticket's graph of steps</text>
+  <text x="898" y="168" text-anchor="start" fill="#aab1c3">writes</text>
+</svg>

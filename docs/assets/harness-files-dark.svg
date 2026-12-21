@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 350" width="900" height="350" role="img" aria-labelledby="harness-files-dark-title harness-files-dark-desc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14">
+  <title id="harness-files-dark-title">The files each harness gets</title>
+  <desc id="harness-files-dark-desc">Claude Code gets .claude/ with skills, agents, the sync hook and settings. Pi gets .pi/ with skills, agents and settings. GitHub Copilot gets .github/ with skills and agents. All three also get .factory/factory.lock.json.</desc>
+  <defs>
+    <marker id="harness-files-dark-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b93a8"/></marker>
+  </defs>
+  <rect x="20" y="30" width="210" height="70" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="125" y="60" text-anchor="middle" fill="#eef0f6" font-weight="600">claude-code</text>
+  <text x="125" y="80" text-anchor="middle" fill="#aab1c3">harness: 'claude-code'</text>
+  <rect x="20" y="120" width="210" height="70" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="125" y="150" text-anchor="middle" fill="#eef0f6" font-weight="600">pi</text>
+  <text x="125" y="170" text-anchor="middle" fill="#aab1c3">harness: 'pi'</text>
+  <rect x="20" y="210" width="210" height="70" rx="8" fill="#1f2430" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="125" y="240" text-anchor="middle" fill="#eef0f6" font-weight="600">copilot</text>
+  <text x="125" y="260" text-anchor="middle" fill="#aab1c3">harness: 'copilot'</text>
+  <rect x="300" y="30" width="580" height="70" rx="8" fill="#5a2f1f" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="590" y="60" text-anchor="middle" fill="#eef0f6" font-weight="600">.claude/</text>
+  <text x="590" y="80" text-anchor="middle" fill="#aab1c3">skills/, agents/, hooks/sync-factory.sh, settings.json</text>
+  <rect x="300" y="120" width="580" height="70" rx="8" fill="#5a2f1f" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="590" y="150" text-anchor="middle" fill="#eef0f6" font-weight="600">.pi/</text>
+  <text x="590" y="170" text-anchor="middle" fill="#aab1c3">skills/, agents/, settings.json</text>
+  <rect x="300" y="210" width="580" height="70" rx="8" fill="#5a2f1f" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="590" y="240" text-anchor="middle" fill="#eef0f6" font-weight="600">.github/</text>
+  <text x="590" y="260" text-anchor="middle" fill="#aab1c3">skills/, agents/ (*.agent.md)</text>
+  <rect x="300" y="300" width="580" height="40" rx="8" fill="#2a2f3c" stroke="#8b93a8" stroke-width="1.5"/>
+  <text x="590" y="325" text-anchor="middle" fill="#eef0f6" font-weight="600">.factory/factory.lock.json, whichever the harness</text>
+  <path d="M230 65 L300 65" fill="none" stroke="#8b93a8" stroke-width="1.5" marker-end="url(#harness-files-dark-head)"/>
+  <path d="M230 155 L300 155" fill="none" stroke="#8b93a8" stroke-width="1.5" marker-end="url(#harness-files-dark-head)"/>
+  <path d="M230 245 L300 245" fill="none" stroke="#8b93a8" stroke-width="1.5" marker-end="url(#harness-files-dark-head)"/>
+</svg>

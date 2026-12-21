@@ -1,0 +1,56 @@
+import { FeatureName } from '@bernard/contracts/ids'
+import { type Pipeline, PipelineSchema } from '@bernard/contracts/pipeline'
+import { DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step'
+import type { FeatureView } from '@bernard/orchestrator/status'
+
+/**
+ * The ticket graph of tests that park a ticket at a gate: the core's, with a gate in place of its ending, and `report`
+ * after it, so the ticket is done once the gate passes and has landed no code.
+ */
+export const GATED_STEPS = {
+  implement: { onPass: 'validate' },
+  validate: { onPass: 'code-review', onFail: 'implement' },
+  'code-review': { onPass: 'pull-request', onFail: 'apply-review', onExhausted: 'pull-request' },
+  'apply-review': { onPass: 'code-review' },
+  'pull-request': { onPass: 'human-review' },
+  'human-review': { gate: true, onPass: 'report' },
+  report: { onPass: DONE },
+} as const
+
+export const REVIEWED_UPSTREAM = {
+  start: 'research',
+  steps: {
+    research: { onPass: 'spec' },
+    spec: { onPass: 'spec-review' },
+    'spec-review': { gate: true, onPass: 'plan', onChanges: 'spec' },
+    plan: { interactive: true, onPass: 'tickets' },
+    tickets: { onPass: DELIVER },
+  },
+} as const
+
+/** A pipeline whose ticket graph is {@link GATED_STEPS} unless the override declares graphs. */
+export function aPipeline(override: { delivery?: Record<string, unknown> } & Record<string, unknown> = {}): Pipeline {
+  return PipelineSchema.parse({
+    ...override,
+    delivery: { graphs: { ticket: { steps: GATED_STEPS } }, ...override.delivery },
+  })
+}
+
+/** A linear upstream graph: the given steps in order, then `tickets`, which goes to `DELIVER`. */
+export function aLinearUpstream(...ids: string[]): { start: string; steps: Record<string, { onPass: string }> } {
+  const order = [...ids, TICKETS_STEP]
+  return {
+    start: order[0] ?? TICKETS_STEP,
+    steps: Object.fromEntries(order.map((step, index) => [step, { onPass: order[index + 1] ?? DELIVER }])),
+  }
+}
+
+export function aFeature(override: Partial<FeatureView> = {}): FeatureView {
+  return {
+    feature: FeatureName.parse('data-12'),
+    trackerKey: 'DATA-12',
+    upstream: { state: 'done' },
+    tickets: [],
+    ...override,
+  }
+}

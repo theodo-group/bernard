@@ -1,0 +1,25 @@
+{
+  "name": "@bernard/harness-claude-code",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#harness-claude-code/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/claude-code.ts",
+    "./driver": "./src/driver.ts",
+    "./models": "./src/models.ts",
+    "./sync-hook": "./src/sync-hook.ts"
+  },
+  "dependencies": {
+    "@bernard/contracts": "workspace:*",
+    "@bernard/render": "workspace:*",
+    "@bernard/orchestrator": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@bernard/testing": "workspace:*"
+  }
+}

@@ -1,0 +1,50 @@
+name: Maintenance
+
+on:
+  # TODO: run it every day, with `schedule: [{ cron: '0 3 * * *' }]`, once its secrets are set and a run by hand passed.
+  workflow_dispatch:
+
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # WARNING: GitHub starts no workflow on what the built-in GITHUB_TOKEN pushes: the pull requests would wait
+          # for checks that never run.
+          token: ${{ secrets.BERNARD_GH_TOKEN }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install the harness and the factory
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
+          npm install --global @anthropic-ai/claude-code
+          pnpm install --frozen-lockfile
+          pnpm --dir .factory --ignore-workspace install --frozen-lockfile
+      - name: Run the steps in this job
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          echo "export default { adapters: { runner: { type: 'local', worktree: { setup: 'pnpm install --frozen-lockfile' } } } }" > .factory/factory.local.ts
+      - name: Run the maintenance pipeline
+        env:
+          GH_TOKEN: ${{ secrets.BERNARD_GH_TOKEN }}
+          GITHUB_TRACKER_REPO: theodo-group/bernard
+          GITHUB_TRACKER_PROJECT: theodo-group/10
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          feature="maintenance-$(date -u +%F)"
+          .factory/node_modules/.bin/bernard run "$feature" --pipeline maintenance --foreground --yes
+          git push origin --delete "feat/$feature"

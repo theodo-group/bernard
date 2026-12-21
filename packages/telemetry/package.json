@@ -1,0 +1,25 @@
+{
+  "name": "@bernard/telemetry",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#telemetry/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@bernard/contracts": "workspace:*",
+    "@bernard/orchestrator": "workspace:*",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:",
+    "@opentelemetry/resources": "catalog:",
+    "@opentelemetry/sdk-trace": "catalog:",
+    "@opentelemetry/semantic-conventions": "catalog:"
+  },
+  "devDependencies": {
+    "@bernard/testing": "workspace:*"
+  }
+}

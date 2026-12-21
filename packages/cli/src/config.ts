@@ -1,0 +1,236 @@
+import { accessSync, constants, existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { type FactoryConfig, factoryConfigSchema } from '@bernard/contracts/config'
+import { HARNESSES_READING, HarnessName } from '@bernard/contracts/harness'
+import { LOCAL_CONFIG_KEYS } from '@bernard/contracts/local-config'
+import { isCommand } from '@bernard/contracts/step'
+import { createJiti } from 'jiti'
+import { z } from 'zod'
+import { CONFIG_MODULE_FILE } from './package.ts'
+import { RENDERED_FOLDERS } from './targets.ts'
+
+export class ConfigError extends Error {
+  override name = 'ConfigError'
+}
+
+const EXTENSIONS = ['ts', 'mts', 'js', 'mjs']
+const CONFIG_MODULE = '@theodo/bernard/config'
+
+type Plain = Record<string, unknown>
+
+const isPlain = (value: unknown): value is Plain => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Plain objects merge key by key, the local one winning; arrays and scalars are replaced whole. */
+function deepMerge(team: unknown, local: unknown): unknown {
+  if (!isPlain(team) || !isPlain(local)) {
+    return local
+  }
+  const merged: Plain = { ...team }
+  for (const [key, value] of Object.entries(local)) {
+    if (value === undefined) {
+      continue
+    }
+    merged[key] = key in team ? deepMerge(team[key], value) : value
+  }
+  return merged
+}
+
+/** A runner of another `type` replaces the team's whole: merging would keep fields the new type does not have. */
+function mergeLocal(team: Plain, local: Plain): Plain {
+  const merged = deepMerge(team, local)
+  if (!isPlain(merged)) {
+    return local
+  }
+  const teamRunner = isPlain(team.adapters) ? team.adapters.runner : undefined
+  const overrideRunner = isPlain(local.adapters) ? local.adapters.runner : undefined
+  if (isPlain(teamRunner) && isPlain(overrideRunner) && teamRunner.type !== overrideRunner.type) {
+    merged.adapters = { ...(isPlain(merged.adapters) ? merged.adapters : {}), runner: overrideRunner }
+  }
+  return merged
+}
+
+/** Throws on the first key of the local config that is not in `LOCAL_CONFIG_KEYS`, naming its path. A key that prefixes a dotted allowed path is checked one level down. */
+function checkLocalKeys(file: string, local: Plain): void {
+  const localKeys: readonly string[] = LOCAL_CONFIG_KEYS
+  const list = localKeys.join(', ')
+  for (const [key, value] of Object.entries(local)) {
+    if (value === undefined) {
+      continue
+    }
+    if (isPlain(value) && localKeys.some((path) => path.startsWith(`${key}.`))) {
+      checkSubKeys(file, { key, value })
+    } else if (!localKeys.includes(key)) {
+      throw new ConfigError(`${file}: "${key}" cannot be set locally (allowed: ${list})`)
+    }
+  }
+}
+
+function checkSubKeys(file: string, { key, value }: { key: string; value: Plain }): void {
+  const localKeys: readonly string[] = LOCAL_CONFIG_KEYS
+  for (const sub of Object.keys(value)) {
+    if (!localKeys.includes(`${key}.${sub}`)) {
+      throw new ConfigError(`${file}: "${key}.${sub}" cannot be set locally (allowed: ${localKeys.join(', ')})`)
+    }
+  }
+}
+
+const PIPELINES_KEYS = ['pipelines', 'segments', 'handoffs']
+
+/** The keys of `.factory/pipelines.*`: `pipelines`, and `segments` and `handoffs` when it sets them. Any other is refused. */
+function pipelinesOf(file: string, exported: unknown): Plain {
+  if (!isPlain(exported)) {
+    throw new ConfigError(`${file}: export default definePipelines({ pipelines: { … } })`)
+  }
+  const unknown = Object.keys(exported).find((key) => !PIPELINES_KEYS.includes(key))
+  if (unknown !== undefined) {
+    throw new ConfigError(
+      `${file}: "${unknown}" cannot be set in the pipelines file (allowed: ${PIPELINES_KEYS.join(', ')})`,
+    )
+  }
+  if (!Object.hasOwn(exported, 'pipelines')) {
+    throw new ConfigError(`${file}: declare at least one pipeline, under "pipelines"`)
+  }
+  return exported
+}
+
+const findFile = (factoryDir: string, base: string) =>
+  EXTENSIONS.map((ext) => join(factoryDir, `${base}.${ext}`)).find((path) => existsSync(path))
+
+export const localConfigFile = (factoryDir: string) => findFile(factoryDir, 'factory.local')
+
+const NamesHarness = z.looseObject({ harness: HarnessName })
+
+function checkLocalHarness(
+  local: Plain,
+  { team, file, localFile }: { team: unknown; file: string; localFile: string },
+): HarnessName | undefined {
+  if (local.harness === undefined) {
+    return undefined
+  }
+  const parsed = NamesHarness.safeParse(team)
+  if (!parsed.success) {
+    throw new ConfigError(`${file}: invalid config\n${z.prettifyError(parsed.error)}`)
+  }
+  const { harness } = parsed.data
+  const allowed = HARNESSES_READING[harness]
+  if (!allowed.some((name) => name === local.harness)) {
+    throw new ConfigError(
+      `${localFile}: the harness "${local.harness}" does not read the files rendered for the team's "${harness}" (allowed: ${allowed.join(', ')})`,
+    )
+  }
+  return harness
+}
+
+export function loadTeamConfig(factoryDir: string): Promise<FactoryConfig> {
+  return load(factoryDir, { localFile: undefined })
+}
+
+/**
+ * Loads and validates `.factory/factory.config.*`, with `.factory/factory.local.*` merged over it when the developer
+ * has one: it may set `LOCAL_CONFIG_KEYS` only. `.factory/pipelines.*`, when the project has one, sets `pipelines`,
+ * `segments` and `handoffs`, which the config itself cannot set. The whole is validated as one config, whose
+ * `teamHarness` is the one the files are rendered for, and `harness` the one the sessions run on.
+ */
+export function loadConfig(factoryDir: string): Promise<FactoryConfig> {
+  return load(factoryDir, { localFile: localConfigFile(factoryDir) })
+}
+
+async function load(factoryDir: string, { localFile }: { localFile: string | undefined }): Promise<FactoryConfig> {
+  const file = findFile(factoryDir, 'factory.config')
+  if (!file) {
+    throw new ConfigError(`no factory config found in ${factoryDir} (expected factory.config.${EXTENSIONS[0]})`)
+  }
+
+  // bernard hands the config its own `defineConfig`, so a config also loads where the package is not installed.
+  const alias = { [CONFIG_MODULE]: CONFIG_MODULE_FILE }
+  const jiti = createJiti(import.meta.url, { alias })
+  let exported: unknown = await jiti.import(file, { default: true })
+  const pipelinesPath = join(factoryDir, `pipelines.${EXTENSIONS[0]}`)
+  const config = exported
+  const inConfig = isPlain(config) ? PIPELINES_KEYS.filter((key) => Object.hasOwn(config, key)) : []
+  if (inConfig.length > 0) {
+    throw new ConfigError(
+      `${file}: ${inConfig.map((key) => `"${key}"`).join(', ')} cannot be set in the config: declare them in ${pipelinesPath}, with definePipelines`,
+    )
+  }
+
+  let teamHarness: HarnessName | undefined
+  if (localFile) {
+    const local: unknown = await jiti.import(localFile, { default: true })
+    const parsedLocal = z.looseObject({}).safeParse(local)
+    if (!parsedLocal.success) {
+      throw new ConfigError(`${localFile}: invalid config\n${z.prettifyError(parsedLocal.error)}`)
+    }
+    checkLocalKeys(localFile, parsedLocal.data)
+    teamHarness = checkLocalHarness(parsedLocal.data, { team: exported, file, localFile })
+    exported = isPlain(exported) ? mergeLocal(exported, parsedLocal.data) : exported
+  }
+
+  const pipelinesFile = findFile(factoryDir, 'pipelines')
+  if (pipelinesFile && isPlain(exported)) {
+    const pipelines: unknown = await jiti.import(pipelinesFile, { default: true })
+    exported = { ...exported, ...pipelinesOf(pipelinesFile, pipelines) }
+  }
+
+  const parsed = factoryConfigSchema(RENDERED_FOLDERS, teamHarness).safeParse(exported)
+  if (!parsed.success) {
+    const configFiles = localFile ? `${file} and ${localFile}` : file
+    throw new ConfigError(invalidFiles(parsed.error, { configFiles, pipelinesFile }))
+  }
+  checkScripts(factoryDir, parsed.data)
+  return parsed.data
+}
+
+/** The issues of the config and those of the pipelines file, each under the file at fault. */
+function invalidFiles(
+  error: z.ZodError,
+  { configFiles, pipelinesFile }: { configFiles: string; pipelinesFile: string | undefined },
+): string {
+  const inPipelines = (issue: z.core.$ZodIssue) =>
+    pipelinesFile !== undefined && PIPELINES_KEYS.includes(String(issue.path[0]))
+  const ofConfig = error.issues.filter((issue) => !inPipelines(issue))
+  const ofPipelines = error.issues.filter(inPipelines)
+  return [
+    ...(ofConfig.length > 0 ? [`${configFiles}: invalid config\n${z.prettifyError(new z.ZodError(ofConfig))}`] : []),
+    ...(ofPipelines.length > 0
+      ? [`${pipelinesFile}: invalid pipelines\n${z.prettifyError(new z.ZodError(ofPipelines))}`]
+      : []),
+  ].join('\n')
+}
+
+function checkScripts(factoryDir: string, config: FactoryConfig): void {
+  const steps = [
+    ...Object.entries(config.segments).flatMap(([name, segment]) =>
+      Object.entries(segment.steps).map(([step, definition]) => ({
+        at: `segment "${name}" step "${step}"`,
+        definition,
+      })),
+    ),
+    ...Object.entries(config.pipelines ?? {}).flatMap(([name, pipeline]) => [
+      ...Object.entries(pipeline.upstream.steps).map(([step, definition]) => ({
+        at: `pipeline "${name}" upstream step "${step}"`,
+        definition,
+      })),
+      ...Object.entries(pipeline.delivery.graphs).flatMap(([graph, { steps: graphSteps }]) =>
+        Object.entries(graphSteps).map(([step, definition]) => ({
+          at: `pipeline "${name}" graph "${graph}" step "${step}"`,
+          definition,
+        })),
+      ),
+    ]),
+  ]
+  for (const { at, definition } of steps) {
+    if (!isCommand(definition) || !('script' in definition)) {
+      continue
+    }
+    const path = join(factoryDir, 'scripts', definition.script)
+    if (!existsSync(path)) {
+      throw new ConfigError(`${at}: script "${definition.script}" not found, expected ${path}`)
+    }
+    try {
+      accessSync(path, constants.X_OK)
+    } catch {
+      throw new ConfigError(`${at}: script "${definition.script}" is not executable, run chmod +x ${path}`)
+    }
+  }
+}

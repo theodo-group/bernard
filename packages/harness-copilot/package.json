@@ -1,0 +1,24 @@
+{
+  "name": "@bernard/harness-copilot",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#harness-copilot/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/copilot.ts",
+    "./driver": "./src/driver.ts",
+    "./models": "./src/models.ts"
+  },
+  "dependencies": {
+    "@bernard/contracts": "workspace:*",
+    "@bernard/render": "workspace:*",
+    "@bernard/orchestrator": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@bernard/testing": "workspace:*"
+  }
+}

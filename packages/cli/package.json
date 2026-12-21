@@ -1,0 +1,37 @@
+{
+  "name": "@bernard/cli",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#cli/*": "./src/*",
+    "#cli-test/*": "./test/*"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@bernard/contracts": "workspace:*",
+    "@bernard/harness-claude-code": "workspace:*",
+    "@bernard/harness-copilot": "workspace:*",
+    "@bernard/harness-pi": "workspace:*",
+    "@bernard/orchestrator": "workspace:*",
+    "@bernard/render": "workspace:*",
+    "@bernard/telemetry": "workspace:*",
+    "@bernard/viewer": "workspace:*",
+    "@clack/prompts": "catalog:",
+    "jiti": "catalog:",
+    "mongodb": "catalog:",
+    "verkit": "catalog:",
+    "xstate": "catalog:",
+    "zod": "catalog:"
+  },
+  "bin": {
+    "bernard": "./src/bin.ts"
+  },
+  "devDependencies": {
+    "@bernard/testing": "workspace:*",
+    "mongodb-memory-server": "^11.4.0"
+  }
+}

@@ -1,0 +1,124 @@
+import { AttemptId } from '@bernard/contracts/ids'
+import { StepNotFoundError } from '@bernard/orchestrator/ports'
+import { isCommandRequest, type StepRequest, type StepRun } from '@bernard/orchestrator/step/step'
+import { withFeatureDocuments } from '#cli/runners/branch-scripts.ts'
+import { runCommand } from '#cli/runners/command-step.ts'
+import type { Runner } from '#cli/runners/runner.ts'
+import { runSkill } from '#cli/runners/skill-step.ts'
+import { type Running, stoppedOnFailure } from '#cli/runners/step-run.ts'
+import { foundAttempt, type SupervisedAttempt, supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
+import { type Supervisor, supervisorPresent } from '#cli/runners/supervisor.ts'
+import type { GitWork } from './git.ts'
+
+export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | 'rejoin'> {
+  const { place, context, turns } = work
+  const { features, scratch, onEvent: emit } = context
+  let sequence = 0
+  const attached = new Set<SupervisedAttempt>()
+  // Warning: once the run stops, no step starts and none settles: an attempt it stopped is no crash, and has no retry.
+  let stopping = false
+  const unsettled = new Promise<never>(() => undefined)
+
+  const attemptOf = (request: StepRequest, supervisor: Supervisor): SupervisedAttempt =>
+    supervisedAttempt((script, options) => place.shell(request, { script, ...options }), {
+      scratch: scratch,
+      at: request,
+      supervisor: supervisor,
+      supervisors: Object.values(place.supervisors),
+      keep: () => work.live.besides(request),
+    })
+
+  const dispatch = (request: StepRequest, running: Running): Promise<StepRun> =>
+    isCommandRequest(request) ? runCommand(work, { request, running }) : runSkill(work, { request, running })
+
+  const runStep = async (
+    request: StepRequest,
+    { where, signal, rejoined }: { where: string; signal: AbortSignal | undefined; rejoined?: Supervisor },
+  ) => {
+    const supervised = {
+      attempt: attemptOf(request, rejoined ?? (await place.supervisor(where))),
+      rejoin: rejoined !== undefined,
+    }
+    sequence += 1
+    const attemptId = AttemptId.parse(
+      `${where}/${String(sequence).padStart(2, '0')}-${request.step}-${request.attempt}`,
+    )
+    if (stopping) {
+      return unsettled
+    }
+    if (supervised.attempt.supervisor.held) {
+      attached.add(supervised.attempt)
+    }
+    let ran: StepRun
+    work.live.add(request)
+    try {
+      ran = await dispatch(request, { where, attemptId, signal, ...supervised })
+    } catch (error) {
+      if (stopping) {
+        return unsettled
+      }
+      throw error
+    } finally {
+      work.live.delete(request)
+      attached.delete(supervised.attempt)
+    }
+    return stopping ? unsettled : ran
+  }
+
+  const rejoinStep = async (request: StepRequest, signal: AbortSignal | undefined) => {
+    const where = await turns.placeFor(request, 'rejoin')
+    const label = `${request.step} #${request.attempt}`
+    const found = await foundAttempt((script, given) => place.shell(request, { script, ...given }), {
+      scratch,
+      at: request,
+    })
+    if (found === undefined) {
+      throw new StepNotFoundError(`${where} holds no step folder of ${label}`)
+    }
+    const supervisor = place.supervisors[found.supervisor]
+    if (!found.ended && supervisor.held) {
+      await attemptOf(request, supervisor).stop()
+      throw new StepNotFoundError(`${label} ran attached to the stopped run, which it cannot outlive`)
+    }
+    if (
+      !found.ended &&
+      !(await supervisorPresent((script, given) => place.shell(request, { script, ...given }), {
+        supervisor,
+        where,
+        timeout: turns.timeout,
+      }))
+    ) {
+      emit({
+        type: 'warning',
+        message: `${where} has no ${supervisor.package ?? supervisor.kind} any more, which ran ${label}: it cannot be followed, and runs again`,
+      })
+      throw new StepNotFoundError(`${where} has no ${supervisor.kind} to follow ${label} in`)
+    }
+    return runStep(request, { where, signal, rejoined: supervisor })
+  }
+
+  return {
+    async stopAttached() {
+      stopping = true
+      await Promise.all([...attached].map((attempt) => attempt.stop().catch(() => undefined)))
+    },
+
+    async run(request, options) {
+      const where = await turns.placeFor(request, 'step')
+      if (request.ticket !== undefined && request.featureBranch !== undefined) {
+        await turns.git(request, {
+          kind: 'prepare',
+          script: withFeatureDocuments(place.ticketBranches, {
+            folder: `${features}/${request.feature}`,
+            featureBranch: request.featureBranch,
+          }),
+        })
+      }
+      return runStep(request, { where, signal: options?.signal })
+    },
+
+    async rejoin(request, options) {
+      return stoppedOnFailure(work, { request, work: () => rejoinStep(request, options?.signal) })
+    },
+  }
+}

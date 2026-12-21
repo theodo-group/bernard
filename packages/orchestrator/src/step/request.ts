@@ -1,0 +1,123 @@
+import { type Duration, durationMs } from '@bernard/contracts/duration'
+import type { HandoffName, SkillName, StepId } from '@bernard/contracts/ids'
+import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/step'
+import { ticketBaseBranch } from '#orchestrator/branch.ts'
+import { graphsOfRequest } from '#orchestrator/request-graphs.ts'
+import { attemptsOf } from './history.ts'
+import { stepStateOf } from './state.ts'
+import type { StepContext, StepRequest } from './step.ts'
+
+export type CommandSource = ({ command: string } | { script: string }) & { timeout?: Duration | undefined }
+
+export const commandOf = (
+  step: { command: string; timeout?: Duration | undefined } | { script: string; timeout?: Duration | undefined },
+): CommandSource =>
+  'command' in step ? { command: step.command, timeout: step.timeout } : { script: step.script, timeout: step.timeout }
+
+type Work =
+  | CommandSource
+  | { skill: SkillName; handoff: HandoffName; model: ModelTier | undefined; effort: Effort | undefined }
+
+/**
+ * A request for a ticket outside a step run, to reach its working copy: the allowed files are put back before the step runs.
+ * @public Read by `bernard resume --allow`.
+ */
+export function ticketRequest(context: StepContext, step: StepId): StepRequest {
+  return stepRequest(context, { step, work: { command: 'true' }, failureClasses: undefined })
+}
+
+export function stepRequest(
+  context: StepContext,
+  {
+    step,
+    work,
+    failureClasses,
+    lane,
+    laneOf,
+    siblingSteps = [],
+  }: {
+    step: StepId
+    work: Work
+    failureClasses: string[] | undefined
+    lane?: StepId | undefined
+    laneOf?: StepId | undefined
+    siblingSteps?: StepId[] | undefined
+  },
+): StepRequest {
+  const { feedback, answers } = stepStateOf(context, step)
+  const failures = (lane === undefined ? undefined : stepStateOf(context, lane).failures) ?? context.failures
+  return {
+    feature: context.feature,
+    step,
+    ...workFields(context, work),
+    attempt: attemptsOf(context, step).length + 1,
+    ...branches(context),
+    ...(context.ticket !== undefined && { ticket: context.ticket }),
+    ...(failures !== undefined && { failures }),
+    ...scopeFields(context, { step, siblingSteps }),
+    ...(laneOf !== undefined && { laneOf }),
+    ...(failureClasses !== undefined && failureClasses.length > 0 && { failureClasses }),
+    ...(feedback !== undefined && { feedback }),
+    ...(answers !== undefined && { answers }),
+    ...(context.trackerKey !== undefined && { trackerKey: context.trackerKey }),
+    ...(step === TICKETS_STEP && context.ticket === undefined && { graphs: graphsOfRequest(context.pipeline) }),
+    ...ticketFields(context),
+    ...(context.input !== undefined && context.ticket === undefined && { input: context.input }),
+  }
+}
+
+function scopeFields(context: StepContext, { step, siblingSteps }: { step: StepId; siblingSteps: StepId[] }) {
+  const recorded = context.pipeline.scopes[step]?.write
+  const siblingScopes = [...new Set(siblingSteps.flatMap((sibling) => context.pipeline.scopes[sibling]?.write ?? []))]
+  const writeScope =
+    recorded !== undefined || siblingScopes.length > 0
+      ? [...new Set([...(recorded ?? []), ...context.allowed])]
+      : undefined
+  const { sharedCheckpoint } = stepStateOf(context, step)
+  return {
+    ...(writeScope !== undefined && { writeScope }),
+    ...(sharedCheckpoint !== undefined && { checkpoint: sharedCheckpoint }),
+    ...(writeScope !== undefined && siblingSteps.length > 0 && { siblingScopes }),
+  }
+}
+
+function workFields(context: StepContext, work: Work) {
+  if ('skill' in work) {
+    return {
+      skill: work.skill,
+      handoff: work.handoff,
+      ...(work.model !== undefined && { tier: work.model }),
+      ...(work.effort !== undefined && { effort: work.effort }),
+      maxSilence: durationMs(context.pipeline.maxSilence),
+    }
+  }
+  return {
+    ...('command' in work ? { command: work.command } : { script: work.script }),
+    timeout: durationMs(work.timeout ?? context.pipeline.commandTimeout),
+  }
+}
+
+function ticketFields(context: StepContext) {
+  if (context.ticket === undefined) {
+    return {}
+  }
+  return {
+    featureBranch: context.naming.featureBranch(context.feature, context.slug),
+    featureBase: context.pipeline.baseBranch,
+    ...(context.pipeline.delivery.pullRequests === 'per-ticket' && { perTicket: true as const }),
+    ...(context.featureTrackerKey !== undefined && { featureTrackerKey: context.featureTrackerKey }),
+  }
+}
+
+/**
+ * A ticket starts from the branch of the ticket it stacks on, or from its feature's branch, or from the pipeline's base
+ * branch under `per-ticket` (ADR-0051): a ticket that ends on merge never stacks (ADR-0041), so its base branch is its
+ * merge target.
+ */
+function branches(context: StepContext): Pick<StepRequest, 'branch' | 'baseBranch'> {
+  const { feature, ticket, slug, pipeline, naming } = context
+  if (ticket === undefined) {
+    return { branch: naming.featureBranch(feature, slug), baseBranch: pipeline.baseBranch }
+  }
+  return { branch: naming.ticketBranch(feature, ticket), baseBranch: ticketBaseBranch(context) }
+}

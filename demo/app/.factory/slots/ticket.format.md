@@ -1,0 +1,1 @@
+`{{paths.features}}/<feature>/tickets/<ticket>-<slug>.md`, `<feature>` and `<ticket>` being the request's: the `tickets` step numbers each ticket on two digits. It holds its title and the ticket it depends on, its goal, its scope (the files and modules it creates or changes), numbered acceptance criteria, and what is out of its scope.

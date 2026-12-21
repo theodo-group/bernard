@@ -1,0 +1,677 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!.claude",
+      "!**/fixtures/**/.claude",
+      "!**/fixtures/**/.pi",
+      "!**/fixtures/**/.github",
+      "!**/factory.lock.json",
+      "!**/.pipeline",
+      "!packages/viewer/src/routeTree.gen.ts"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "linter": {
+    "rules": {
+      "complexity": {
+        "useMaxParams": { "level": "error", "options": { "max": 2 } },
+        "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 14 } }
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noUnsafeTypeAssertion": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "noProcessEnv": "error",
+        "noUselessElse": "error",
+        "noParameterAssign": "error",
+        "useDefaultParameterLast": "error",
+        "useConst": "error",
+        "noNamespace": "error",
+        "useNodejsImportProtocol": "error",
+        "useImportType": "error",
+        "useExportType": "error",
+        "useBlockStatements": "error",
+        "noDefaultExport": "error",
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "strictCase": false,
+            "conventions": [
+              {
+                "selector": {
+                  "kind": "objectLiteralProperty"
+                },
+                "match": "(?:__)?(.+)",
+                "formats": ["camelCase", "CONSTANT_CASE", "snake_case", "PascalCase"]
+              },
+              {
+                "selector": {
+                  "kind": "typeProperty"
+                },
+                "formats": ["camelCase", "CONSTANT_CASE", "snake_case", "PascalCase"]
+              }
+            ]
+          }
+        }
+      },
+      "suspicious": {
+        "noConsole": "error",
+        "noImportCycles": "error",
+        "noExplicitAny": "error",
+        "noImplicitAnyLet": "error"
+      },
+      "performance": {
+        "noBarrelFile": "error",
+        "noReExportAll": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/docs/.vitepress/theme/**/*.vue"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off",
+            "noUnusedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*.config.ts",
+        "**/.factory/pipelines.ts",
+        "packages/docs/.vitepress/config.ts",
+        "packages/docs/.vitepress/theme/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["demo/**", "packages/viewer/vite.config.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          },
+          "style": {
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/contracts/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@bernard/*", "@bernard/*/**"],
+                    "message": "contracts is the bottom layer: it imports no other package of the factory."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #contracts/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/render/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-*",
+                      "@bernard/harness-*/**",
+                      "@bernard/orchestrator",
+                      "@bernard/orchestrator/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "render is harness-neutral (ADR-0003): harnesses plug in through HarnessTarget, render never imports them."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #render/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/orchestrator/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-*",
+                      "@bernard/harness-*/**",
+                      "@bernard/render",
+                      "@bernard/render/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "The orchestrator drives any harness through the StepRunner port (ADR-0005): it never imports a harness or the renderer."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #orchestrator/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/telemetry/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #telemetry/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/harness-claude-code/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@bernard/harness-pi", "@bernard/harness-pi/**", "@bernard/cli", "@bernard/cli/**"],
+                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #harness-claude-code/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/harness-pi/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-claude-code",
+                      "@bernard/harness-claude-code/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #harness-pi/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/harness-copilot/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #harness-copilot/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #cli/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["**/adapters/**", "./adapters/**", "../adapters/**", "#cli/adapters/**"],
+                    "message": "Only the entry point, bin.ts, wires an adapter (ADR-0038): a capability imports the port, never an adapter."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/viewer/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/src/bin.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          },
+          "style": {
+            "noProcessEnv": "off",
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #cli/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/src/commands/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          },
+          "style": {
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/src/adapters/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../../**"],
+                    "message": "Import another folder of the package through #cli/…, another package by its name, declared in package.json."
+                  },
+                  {
+                    "group": ["../*/**", "!../../**", "#cli/adapters/**"],
+                    "message": "An adapter never imports another adapter (ADR-0038)."
+                  },
+                  {
+                    "group": ["@bernard/testing", "@bernard/testing/**"],
+                    "message": "The factories of @bernard/testing are test code: production code never imports them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/render/**/*.test.ts", "packages/render/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-*",
+                      "@bernard/harness-*/**",
+                      "@bernard/orchestrator",
+                      "@bernard/orchestrator/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "render is harness-neutral (ADR-0003): harnesses plug in through HarnessTarget, render never imports them."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #render/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/orchestrator/**/*.test.ts", "packages/orchestrator/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-*",
+                      "@bernard/harness-*/**",
+                      "@bernard/render",
+                      "@bernard/render/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "The orchestrator drives any harness through the StepRunner port (ADR-0005): it never imports a harness or the renderer."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #orchestrator/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/telemetry/**/*.test.ts", "packages/telemetry/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #telemetry/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/harness-claude-code/**/*.test.ts", "packages/harness-claude-code/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@bernard/harness-pi", "@bernard/harness-pi/**", "@bernard/cli", "@bernard/cli/**"],
+                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #harness-claude-code/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/harness-pi/**/*.test.ts", "packages/harness-pi/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-claude-code",
+                      "@bernard/harness-claude-code/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #harness-pi/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/harness-copilot/**/*.test.ts", "packages/harness-copilot/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #harness-copilot/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/cli/**/*.test.ts", "packages/cli/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #cli/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/viewer/**/*.test.ts", "packages/viewer/**/*.test.tsx", "packages/viewer/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/testing/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-*",
+                      "@bernard/harness-*/**",
+                      "@bernard/render",
+                      "@bernard/render/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "testing builds contracts and orchestrator values only: it never imports a harness, the renderer or the CLI."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #testing/…, another package by its name, declared in package.json."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+import type { BranchNaming } from '@bernard/contracts/branch-naming'
+import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { observeFeature } from '@bernard/orchestrator/observe'
+import { resumeFeature } from '@bernard/orchestrator/record/record'
+import { type Records, startOf } from '@bernard/orchestrator/records'
+import type { FeatureView } from '@bernard/orchestrator/status'
+import { parkedAttempt } from '@bernard/orchestrator/stopped-feature'
+import { inScope } from '@bernard/orchestrator/write-scope'
+import { authorOf } from './author.ts'
+import type { CommandLineEvent } from './command-line-event.ts'
+import { drive } from './drive.ts'
+import { messageOf } from './errors.ts'
+import { freshStartEvent } from './fresh-start.ts'
+import { inboxOf } from './inbox.ts'
+import { settleLeftAttempts } from './left-attempts.ts'
+import { heldBy, whileTaken } from './lock.ts'
+import { featureLock, openProject, type Project } from './project.ts'
+import type { SentEvent } from './pulse.ts'
+import { RecordError, readFeatureRecords } from './records.ts'
+import { refusal } from './refusal.ts'
+import type { RunOptions, RunReport } from './run/run.ts'
+import { type Runner, withHandoffDirs } from './runners/runner.ts'
+import { open, type Session } from './session.ts'
+import { featureId } from './trackers/tracker.ts'
+import { rerunQuestion } from './waits.ts'
+
+/**
+ * Resumes a feature from its records, on the pipeline it started with (ADR-0020). A human event is checked against
+ * the records before the run starts, and sent once they are replayed (ADR-0007).
+ */
+export async function resume(given: RunOptions & { event?: CommandLineEvent | undefined }): Promise<RunReport> {
+  const project = await openProject(given)
+  const options = { ...given, feature: featureId(given.feature, project.tracker) }
+  return whileTaken(featureLock(project, options.feature), {
+    refused: heldBy(options.feature),
+    work: () => resumeRun(options, project),
+  })
+}
+
+async function resumeRun(
+  options: RunOptions & { event?: CommandLineEvent | undefined },
+  project: Project,
+): Promise<RunReport> {
+  return open(options, {
+    project,
+    command: 'resume',
+    feature: options.feature,
+    work: (session) => resumeIn(session, { options, project }),
+  })
+}
+
+async function resumeIn(
+  session: Session,
+  { options, project }: { options: RunOptions & { event?: CommandLineEvent | undefined }; project: Project },
+): Promise<RunReport> {
+  const { runner } = session
+  const target = options.event?.ticket
+  if (target !== undefined && options.freshTicket === undefined) {
+    // Warning: readied while the records are read, so that the event's line and the step it starts find it ready.
+    // A failure is left to that work, which meets it again and stops the run with it.
+    void runner.readyWorkingCopy({ feature: options.feature, ticket: target }).catch(() => undefined)
+  }
+  const records = await readFeatureRecords(session.records, options.feature)
+  if (records === undefined) {
+    throw new RecordError(
+      `feature ${options.feature} has no record to resume: \`bernard run ${options.feature}\` starts it`,
+    )
+  }
+  const view = await observeFeature({
+    feature: options.feature,
+    naming: project.naming,
+    records,
+    createsIssues: session.createsIssues,
+  }).catch((error: unknown) => {
+    throw new RecordError(messageOf(error))
+  })
+  await settleLeftAttempts(options, { project, view, say: session.say })
+  const { freshTicket } = options
+  const fresh =
+    freshTicket === undefined
+      ? undefined
+      : await freshStartEvent(session, { options, naming: project.naming, records, ticket: freshTicket })
+  const event = await checkedEvent(view, options)
+  const sent = fresh ?? (event === undefined ? undefined : await withAuthor(event, { project, env: options.env }))
+  if (sent?.ticket !== undefined && sent.event.type === 'allow') {
+    sent.beforeSend = await putBack({
+      runner,
+      features: project.config.paths.features,
+      feature: options.feature,
+      naming: project.naming,
+      records,
+      ticket: sent.ticket,
+      paths: sent.event.paths,
+    })
+  }
+  const featureRun = resumeFeature({
+    feature: options.feature,
+    naming: project.naming,
+    records,
+    runner,
+    track: session.tracking({ feature: options.feature, trackerKey: startOf(options.feature, records).trackerKey }),
+    append: session.append,
+    inspect: session.inspect,
+    onCrash: session.onCrash,
+  })
+  session.trace({
+    type: 'run.pipeline',
+    pipelineName: featureRun.name,
+    pipeline: featureRun.pipeline,
+    harness: project.config.harness,
+    branches: project.config.branches,
+  })
+  return drive(featureRun, { session, options, inbox: inboxOf(project, options.feature), sent })
+}
+
+async function checkedEvent(
+  view: FeatureView,
+  options: RunOptions & { event?: CommandLineEvent | undefined },
+): Promise<CommandLineEvent | undefined> {
+  const { event } = options
+  const refused = event === undefined ? undefined : refusal(view, { sent: event, flags: options.resumeFlags })
+  if (event === undefined || refused === undefined) {
+    return event
+  }
+  const question = rerunQuestion(view, event.ticket)
+  if (question === undefined || options.ask === undefined || !(await options.ask(question))) {
+    throw new RecordError(refused)
+  }
+  return undefined
+}
+
+async function withAuthor(
+  { ticket, event }: CommandLineEvent,
+  { project: { root }, env }: { project: Project; env: RunOptions['env'] },
+): Promise<SentEvent> {
+  const to = ticket === undefined ? {} : { ticket }
+  if (event.type !== 'allow') {
+    return { ...to, event }
+  }
+  return { ...to, event: { type: 'allow', paths: event.paths, by: await authorOf(root, env) } }
+}
+
+/**
+ * Checks that the files the parked attempt wrote outside its write scope and the orchestrator restored still apply,
+ * for the paths a human allows, and returns what puts them back from the patch kept in its record folder. A patch
+ * that no longer applies stops the resume before anything is recorded; the files are put back only once the
+ * allowance is about to be sent.
+ */
+async function putBack(options: {
+  runner: Runner
+  features: string
+  feature: FeatureName
+  naming: BranchNaming
+  records: Records
+  ticket: TicketId
+  paths: string[]
+}): Promise<(() => Promise<void>) | undefined> {
+  const { runner, features, records, ticket, paths } = options
+  const { workingCopy } = runner
+  const parked = await parkedAttempt({ feature: options.feature, naming: options.naming, records, ticket })
+  if (parked === undefined || !parked.outOfScope || workingCopy === undefined) {
+    return undefined
+  }
+  const covered = parked.restored.filter((path) => paths.some((glob) => inScope(path, glob)))
+  if (covered.length === 0) {
+    return undefined
+  }
+  const request = withHandoffDirs(features, parked.request)
+  try {
+    await workingCopy.applyPatch(request, { paths: covered, check: true })
+  } catch (error) {
+    throw new RecordError(
+      `the changes ${parked.request.step} #${parked.request.attempt} wrote outside its scope cannot be put back, nothing is recorded: ${messageOf(error)}`,
+    )
+  }
+  return () => workingCopy.applyPatch(request, { paths: covered, check: false })
+}

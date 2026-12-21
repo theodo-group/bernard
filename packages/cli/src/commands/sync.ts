@@ -1,0 +1,63 @@
+import { text } from 'node:stream/consumers'
+import { RenderError } from '@bernard/render/templates'
+import { ConfigError } from '#cli/config.ts'
+import { syncOnEdit } from '#cli/sync/hook.ts'
+import { SyncBusyError } from '#cli/sync/lock.ts'
+import { OutdatedFactoryError, SyncConflictError, sync } from '#cli/sync/sync.ts'
+import type { Cli } from './cli.ts'
+import { usage } from './usage.ts'
+
+export function isSyncRefusal(error: unknown): error is Error {
+  return (
+    error instanceof RenderError ||
+    error instanceof ConfigError ||
+    error instanceof SyncConflictError ||
+    error instanceof OutdatedFactoryError ||
+    error instanceof SyncBusyError
+  )
+}
+
+export async function runSync(cli: Cli) {
+  const { values, cwd } = cli
+  if (values.hook) {
+    await runSyncHook(cli)
+    return
+  }
+  const report = await sync({ cwd, check: values.check })
+  for (const warning of report.warnings) {
+    console.warn(`warning: ${warning}`)
+  }
+  if (values.check) {
+    if (report.problems.length > 0) {
+      for (const problem of report.problems) {
+        console.error(`✗ ${problem}`)
+      }
+      console.error('Run `bernard sync` and commit the result. Generated files are never edited by hand.')
+      process.exit(1)
+    }
+    console.log('✓ generated files are up to date')
+  } else {
+    console.log(
+      `✓ ${report.written.length} file(s) in sync${report.deleted.length ? `, ${report.deleted.length} removed` : ''}`,
+    )
+  }
+}
+
+async function runSyncHook({ values, cwd }: Cli) {
+  if (values.check) {
+    usage('bernard sync takes --check or --hook, not both')
+  }
+  try {
+    const report = await syncOnEdit({ cwd, payload: await text(process.stdin) })
+    if (report !== undefined) {
+      console.log(`✓ .factory/ edited: ${report.written.length} file(s) in sync`)
+    }
+  } catch (error) {
+    if (!isSyncRefusal(error)) {
+      throw error
+    }
+    // Exit 2 is how a PostToolUse hook hands its stderr to the session, which then fixes the overlay.
+    console.error(`✗ bernard sync: ${error.message}`)
+    process.exit(2)
+  }
+}

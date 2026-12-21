@@ -1,0 +1,9 @@
+import { exec } from '#cli/process.ts'
+
+export async function git(cwd: string, ...args: string[]): Promise<string> {
+  const { code, stdout, stderr } = await exec('git', { args, cwd })
+  if (code !== 0) {
+    throw new Error(`git ${args[0]} failed: ${stderr.trim()}`)
+  }
+  return stdout.trim()
+}

@@ -1,0 +1,31 @@
+{
+  "factoryVersion": "0.1.4",
+  "harness": "claude-code",
+  "files": {
+    ".claude/agents/review-quality.md": "ae407b6d20c6be991169a2142ffb5419ea9423d05713d8b6afb752c644bded6d",
+    ".claude/agents/review-security-bugs.md": "7d3150a5319162e970d51565ef647fda406840c32154039949e2983f2cc195d4",
+    ".claude/agents/review-tests.md": "82214fb07186a80e09a8229f39a9587a0546d4781b96e3bd44076d379a27e51a",
+    ".claude/hooks/sync-factory.sh": "18059525329181d9d5f56913a8e044d62f737c95df514edc2c3bb8a2b17122d6",
+    ".claude/settings.json": "d87529feab84a19dda1d57c3cd415bd648e63b7cd05b86a700e5686d98b5dc92",
+    ".claude/skills/address-comments/SKILL.md": "ee7e2cee4dad53bbe9e2b58741a54d04f6a97ecc78cfe77fb264a668a1ab9756",
+    ".claude/skills/app-hygiene/SKILL.md": "ebcf51f8d4779edc281a7c84c8231126597851309e04e427910ebe407eac85e1",
+    ".claude/skills/apply-review/SKILL.md": "908dc17085b549d753d866e9c0da851188db2b6d112248c73b0b0a6e6f7faad1",
+    ".claude/skills/ci-fix/SKILL.md": "71a82521bea1a78ece37eaba0ee04d57b67ba0086122ecd8635e680bbfc2ef35",
+    ".claude/skills/code-review/scripts/build-bundle.mjs": "ba08719eb59b2bd854a16679c33b4829f5d84a253a4e84c6532f9bd2d85b2e86",
+    ".claude/skills/code-review/SKILL.md": "2491f192481d03e32f614500d00570c7626d437b36aeea1466350b942d50fe90",
+    ".claude/skills/implement/SKILL.md": "fb82046f245c58130593bb68601ec3098720377c8a5fb75f7e1f7c4e58a8b5a5",
+    ".claude/skills/improve-app/SKILL.md": "ba78c32d55d8eb09e6f045fed240364b62e0d0acac85a184c791edbbb24a58e3",
+    ".claude/skills/improve-tests/SKILL.md": "16c6c11b48b3524d88ed9f66e55cdf90a9bc478bd3f3272a09ed1bcf0f940c27",
+    ".claude/skills/maintenance-tickets/SKILL.md": "f4b38744ab453dba2f206cb63a9097acc94c4ee36acecd2ac0d578d492bbc170",
+    ".claude/skills/optimise/SKILL.md": "b19001f001abe8d5e004a8bc1e0b694423e9bb3cb1f1533b53b6b9515fd4524a",
+    ".claude/skills/prepare/feature-section.template.md": "587728dddc41ae97b83ee075ab03b0517505c88c995d86a9f45684d74d8259a9",
+    ".claude/skills/prepare/SKILL.md": "5b101328389879c114ed00833d66bfd5e6e3c3fc335b86d3076b4aaf1d866e33",
+    ".claude/skills/report/SKILL.md": "9ceac4d3fb8bc54d777350354d638d7fbb9f589e5740239446e1de02625c7d6d",
+    ".claude/skills/test-hygiene/SKILL.md": "3366c23ebef0493b5d471c14da708cab6e99d978c2b1e818feebd23ecb328c6e",
+    ".claude/skills/tickets/SKILL.md": "c3bc7a8edfac6c310ad99a11fc34948a4ec1bf82c7bd53d52bb370b99181571a",
+    ".claude/skills/upgrade-dependencies/SKILL.md": "43672cf7f0a695384ec011d4fc53a5c040583c9d10cef8faca592b96ebe5f23c",
+    ".claude/skills/validate/SKILL.md": "2496b806eb603a60306409377ae651bdc48f7a39794bbb8edd9343e582de0fd8"
+  },
+  "overrides": {},
+  "defaultDelivery": "e138bc3671121f3780afaa4f244fdc8bfcec99b5559bb8fa686156f8988b3e2f"
+}

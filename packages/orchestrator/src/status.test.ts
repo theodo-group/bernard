@@ -1,0 +1,206 @@
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { StepId } from '@bernard/contracts/ids'
+import { aFeature, aPipeline } from '@bernard/testing/feature'
+import { id } from '@bernard/testing/ids'
+import { aBlockedTicket, aRunningTicket } from '@bernard/testing/ticket'
+import { describe, expect, it } from 'vitest'
+import type { ActorView } from '#orchestrator/standing.ts'
+import { activePaths, actorView, type FeatureView, isAt, trackerEvents } from '#orchestrator/status.ts'
+import type { StepState } from '#orchestrator/step/state.ts'
+
+describe('the states a machine is in', () => {
+  it('lists the active states as dotted paths', () => {
+    expect(activePaths({ spec: { generating: 'running' } })).toEqual(['spec.generating.running'])
+    expect(activePaths('delivering')).toEqual(['delivering'])
+  })
+
+  it('tells whether a machine is at a state or inside it', () => {
+    expect(isAt({ value: { spec: 'review' } }, 'spec')).toBe(true)
+    expect(isAt({ value: 'delivering' }, 'delivering')).toBe(true)
+    expect(isAt({ value: { spec: 'review' } }, 'pr')).toBe(false)
+  })
+})
+
+const running: ActorView = { state: 'running', step: id.defaultStep('implement'), attempt: 1, crashes: 0 }
+const atGate: ActorView = {
+  state: 'waiting',
+  step: id.defaultStep('human-review'),
+  on: 'human',
+  accepts: ['gate.approved'],
+}
+const onAnswers: ActorView = { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', questions: [] }
+const onRetry: ActorView = { state: 'waiting', step: id.defaultStep('validate'), on: 'retry' }
+
+const view = (upstream: ActorView, ...tickets: FeatureView['tickets']) => aFeature({ upstream, tickets })
+
+describe('tracker events', () => {
+  it.each([
+    { name: 'a running step', ticket: running, event: 'started' },
+    {
+      name: 'a step left by a stopped run',
+      ticket: { state: 'left', step: id.defaultStep('implement'), attempt: 1, crashes: 0 },
+      event: 'started',
+    },
+    { name: 'a gate', ticket: atGate, event: 'inReview' },
+    { name: 'open questions', ticket: onAnswers, event: 'blocked' },
+    { name: 'a retry', ticket: onRetry, event: 'blocked' },
+    { name: 'the end', ticket: { state: 'done' }, event: 'done' },
+  ] as const)("puts a ticket at $name's event", ({ ticket, event }) => {
+    const events = trackerEvents(view({ state: 'done' }, { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...ticket }))
+    expect(events.filter((e) => e.trackerKey === 'DATA-14')).toEqual([{ trackerKey: 'DATA-14', event }])
+  })
+
+  it('gives no event to a ticket not started yet', () => {
+    const events = trackerEvents(
+      view(
+        { state: 'done' },
+        { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', state: 'not started', after: [id.SECOND_TICKET] },
+      ),
+    )
+    expect(events.filter((e) => e.trackerKey === 'DATA-14')).toEqual([])
+  })
+
+  it('gives no event to a ticket without a key', () => {
+    const events = trackerEvents(view({ state: 'done' }, aRunningTicket({ ticket: id.SECOND_TICKET })))
+    expect(events).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
+  })
+
+  it.each([
+    { name: 'runs a step of its own', upstream: running, event: 'started' },
+    { name: 'waits at its own gate', upstream: atGate, event: 'inReview' },
+    { name: 'waits on its own open questions', upstream: onAnswers, event: 'blocked' },
+  ] as const)('puts the feature’s issue where the feature stands while it $name', ({ upstream, event }) => {
+    expect(trackerEvents(view(upstream))).toEqual([{ trackerKey: 'DATA-12', event }])
+  })
+
+  it('keeps the feature’s issue started while its tickets are delivered, even when one is parked', () => {
+    const events = trackerEvents(
+      view({ state: 'done' }, { ticket: id.FIRST_TICKET, state: 'done' }, aBlockedTicket({ ticket: id.SECOND_TICKET })),
+    )
+    expect(events).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
+  })
+
+  it('puts the feature’s issue at done once every ticket is', () => {
+    const events = trackerEvents(
+      view(
+        { state: 'done' },
+        { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', state: 'done' },
+        { ticket: id.SECOND_TICKET, state: 'done' },
+      ),
+    )
+    expect(events).toEqual([
+      { trackerKey: 'DATA-12', event: 'done' },
+      { trackerKey: 'DATA-14', event: 'done' },
+    ])
+  })
+
+  it('keeps the feature’s issue started while its last done ticket lands', () => {
+    const landing = aFeature({ delivering: true, tickets: [{ ticket: id.FIRST_TICKET, state: 'done' }] })
+    expect(trackerEvents(landing)).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
+  })
+
+  it('gives a feature without a key no event', () => {
+    const { trackerKey: _, ...keyless } = view(running)
+    expect(trackerEvents(keyless)).toEqual([])
+  })
+})
+
+describe('the waiting view of a failed step', () => {
+  const failedWith = (last: StepState['last']) =>
+    actorView({
+      status: 'active',
+      value: { implement: 'failed' },
+      context: {
+        feature: id.FEATURE,
+        naming: DEFAULT_BRANCH_NAMING,
+        pipeline: aPipeline(),
+        steps: { [StepId.parse('implement')]: { crashes: 0, last } },
+        allowed: [],
+        decisions: [],
+        history: [],
+      },
+      getMeta: () => ({}),
+      can: () => false,
+    })
+
+  it('lists the restored paths of a write outside the scope', () => {
+    const view = failedWith({
+      result: 'failed',
+      failureClass: 'out-of-scope-write',
+      restored: ['.github/x.yml'],
+      openQuestions: [],
+    })
+
+    expect(view).toMatchObject({ on: 'retry', restored: ['.github/x.yml'] })
+  })
+
+  it('lists the restored paths of a ticket parked in BLOCK after such a write', () => {
+    const view = actorView({
+      status: 'active',
+      value: 'BLOCK',
+      context: {
+        feature: id.FEATURE,
+        naming: DEFAULT_BRANCH_NAMING,
+        pipeline: aPipeline(),
+        steps: {
+          [StepId.parse('implement')]: {
+            crashes: 0,
+            last: {
+              result: 'failed',
+              failureClass: 'out-of-scope-write',
+              restored: ['.github/x.yml'],
+              openQuestions: [],
+            },
+          },
+        },
+        failures: [{ step: { id: StepId.parse('implement'), attempt: 1 } }],
+        allowed: [],
+        decisions: [],
+        history: [],
+      },
+      getMeta: () => ({}),
+      can: () => false,
+    })
+
+    expect(view).toMatchObject({ step: 'implement', on: 'retry', restored: ['.github/x.yml'] })
+  })
+
+  it('lists no restored path when the orchestrator restored none', () => {
+    const view = failedWith({ result: 'failed', failureClass: 'checks-red', openQuestions: [] })
+
+    expect(view).not.toHaveProperty('restored')
+  })
+})
+
+describe('the feature at the tracking state', () => {
+  it('moves no tracker issue while the feature tracks', () => {
+    expect(trackerEvents(aFeature({ trackerKey: 'EXP-1', upstream: { state: 'tracking' } }))).toEqual([])
+  })
+})
+
+describe('the view of a snapshot', () => {
+  const snapshotAt = (value: unknown) => ({
+    status: 'active',
+    value,
+    context: {
+      feature: id.FEATURE,
+      naming: DEFAULT_BRANCH_NAMING,
+      pipeline: aPipeline(),
+      steps: {},
+      allowed: [],
+      decisions: [],
+      history: [],
+    },
+    getMeta: () => ({}),
+    can: () => false,
+  })
+
+  it('shows a running step as running, never as left', () => {
+    expect(actorView(snapshotAt({ implement: 'running' }))).toEqual({
+      state: 'running',
+      step: 'implement',
+      attempt: 1,
+      crashes: 0,
+    })
+  })
+})

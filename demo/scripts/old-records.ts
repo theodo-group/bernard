@@ -1,0 +1,132 @@
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fakeClaude } from '../../packages/cli/test/helpers/fake-claude.ts'
+import { commitRecordsOnRemote } from '../../packages/cli/test/helpers/records-on-remote.ts'
+import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.ts'
+import { PAST_TRACES } from '../../packages/testing/src/past-traces.ts'
+
+const port = process.argv[2] ?? '4324'
+const project = scratchProject({
+  config: `export default {
+  harness: 'claude-code',
+  project: { name: 'Acme' },
+  adapters: { forge: { type: 'github' }, runner: { type: 'local' } },
+}
+`,
+})
+const at = '2026-11-19T10:00:00.000Z'
+const passed = (step: string, outcome: object = {}) => ({
+  at,
+  kind: 'result',
+  step,
+  attempt: 1,
+  outcome: { result: 'passed', openQuestions: [], ...outcome },
+})
+const log = (...lines: object[]) => lines.map((line) => `${JSON.stringify(line)}\n`).join('')
+const pipeline = {
+  upstream: [{ id: 'plan', mode: 'auto' }],
+  delivery: {
+    graphs: {
+      ticket: {
+        start: 'implement',
+        steps: { implement: { onPass: 'pull-request' }, 'pull-request': { onPass: 'DONE' } },
+      },
+    },
+  },
+}
+const checksRed = {
+  at,
+  kind: 'result',
+  step: 'implement',
+  attempt: 1,
+  outcome: { result: 'failed', failureClass: 'checks-red', error: 'the types do not check', openQuestions: [] },
+}
+const ticket = log(checksRed, { ...passed('implement'), attempt: 2 }, passed('pull-request'))
+commitRecordsOnRemote(project.cwd, {
+  files: {
+    'docs/features/118/.pipeline/feature/log.jsonl': log(
+      { at, kind: 'start', name: 'feature', pipeline },
+      passed('plan', { slug: 'invoice-export' }),
+      passed('tickets', {
+        tickets: [
+          { id: '01', dependsOn: [] },
+          { id: '02', dependsOn: ['01'] },
+        ],
+      }),
+    ),
+    'docs/features/118/.pipeline/01/log.jsonl': ticket,
+    'docs/features/118/.pipeline/02/log.jsonl': ticket,
+  },
+  message: 'a record of v0.1.3',
+})
+
+const run = '20261119-100000'
+const runDir = join(project.cwd, 'tmp', 'factory', 'runs', run)
+mkdirSync(runDir, { recursive: true })
+writeFileSync(
+  join(runDir, 'run.json'),
+  JSON.stringify({ feature: '118', command: 'run', pid: 1, startedAt: '2026-11-19T10:00:00.000Z' }),
+)
+writeFileSync(join(runDir, 'events.jsonl'), `${(PAST_TRACES['v0.1.3'] ?? []).join('\n')}\n`)
+
+const claude = fakeClaude(join(project.root, 'claude'))
+const bin = resolve(import.meta.dirname, '..', '..', 'dist', 'bin.mjs')
+const env = {
+  PATH: `${claude.bin}:${resolve(process.execPath, '..')}:/usr/local/bin:/usr/bin:/bin`,
+  HOME: project.root,
+  CLAUDE_CODE_OAUTH_TOKEN: 'token',
+}
+const bernard = (...args: string[]) => {
+  const { stdout, stderr } = spawnSync(process.execPath, [bin, ...args, '-C', project.cwd], { env, encoding: 'utf8' })
+  console.log(`$ bernard ${args.join(' ')}`)
+  return { stdout, stderr }
+}
+const { causes } = JSON.parse(bernard('optimise', 'digest').stdout)
+console.log(JSON.stringify(causes, null, 2))
+console.log(bernard('status').stdout)
+console.log(bernard('resume', '118').stderr)
+
+const view = spawn(process.execPath, [bin, 'view', '--port', port, '-C', project.cwd], {
+  env,
+  stdio: ['ignore', 'ignore', 'inherit'],
+})
+const stop = (code: number) => {
+  view.kill('SIGTERM')
+  project.remove()
+  process.exit(code)
+}
+process.on('SIGINT', () => stop(0))
+process.on('SIGTERM', () => stop(0))
+
+const url = `http://127.0.0.1:${port}`
+async function features(): Promise<{ feature: string; state: string; past?: object }[]> {
+  for (let tries = 0; tries < 60; tries++) {
+    const response = await fetch(`${url}/api/project?reading=demo`).catch(() => undefined)
+    if (response?.ok) {
+      return (await response.json()).features
+    }
+    await sleep(500)
+  }
+  throw new Error(`bernard view did not answer on ${url}`)
+}
+
+try {
+  const [old] = await features()
+  console.log(JSON.stringify(old, null, 2))
+  if (old?.past === undefined || old.state !== 'done' || causes.length !== 1) {
+    throw new Error('the old feature has no row, is not done, or gave the digest no cause')
+  }
+  const runs = await (await fetch(`${url}/api/runs`)).json()
+  const trace = runs.find((summary: { id: string }) => summary.id === run)
+  console.log(JSON.stringify(trace, ['id', 'pipelineName', 'status', 'steps', 'step', 'tickets', 'title'], 2))
+  if (trace?.pipelineName !== 'default' || trace.status !== 'done' || trace.steps.length !== 2) {
+    throw new Error('the run v0.1.3 traced is not listed with its pipeline, its status and its steps')
+  }
+  console.log(`\n✓ ${url} lists the feature with the run v0.1.3 traced, its steps and its ticket.`)
+  console.log(`✓ ${url}/features/118?run=${run} shows that run. Ctrl+C stops the viewer.`)
+} catch (error) {
+  console.error(error)
+  stop(1)
+}

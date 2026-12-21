@@ -1,0 +1,147 @@
+interface ShellCommandInput {
+  /** The shell command, run with `bash -c` from the working copy's root. */
+  command: string
+}
+
+interface ShellScriptInput {
+  /** A file of `.factory/scripts/`, run by its shebang. It must be executable. */
+  script: string
+}
+
+/**
+ * A step of a ticket's graph that calls a segment. An edge of the graph to the call enters the segment at its
+ * `start`. Each call has its own copy of the segment's steps, with their own failure budgets.
+ */
+export interface CallStepInput {
+  /** The segment to call. */
+  segment: string
+  /** Where each exit of the segment goes: a step of this graph, `DONE`, or `BLOCK` (only for an `onExhausted` edge). */
+  exits: Record<string, string>
+}
+
+/**
+ * A step of a ticket's graph that runs its `parallel` lanes at once in the ticket's working copy, then joins them: it
+ * passes once every lane passed, and routes `onFail` once the others have run to their end when a lane failed. A lane
+ * is a step of the graph that takes no route of its own (no `onPass`, `onFail`, `onExhausted`, `maxFailures`, or
+ * `onChanges` for a gate), belongs to this parallel step alone, and is reached by no other step nor by `start`. The
+ * write scopes of the lanes must not overlap.
+ */
+export interface ParallelStepInput {
+  /** The lanes: at least two steps of this graph, which may be skill steps, commands, gates or segment calls. */
+  parallel: string[]
+  /** The next step once every lane passed, or `DONE`. */
+  onPass: string
+  /**
+   * Where a failed lane goes, once the others ended: a step, or a map from lane to step, where `default` catches the
+   * lanes it does not name. The first failed lane in `parallel`'s order picks the route. Default: the parallel step
+   * itself.
+   */
+  onFail?: string | Record<string, string> | undefined
+  /** Where the ticket goes once the parallel step has no failures left: a step, `DONE`, or `BLOCK`. Default: `BLOCK`. */
+  onExhausted?: string | undefined
+  /** The failures the parallel step may have before it follows its `onExhausted`. Default: the graph's `maxFailures`. */
+  maxFailures?: number | undefined
+}
+
+/** A step of a ticket's graph that runs a skill. */
+export interface RunStepInput {
+  /** The skill the step runs. Default: the step's name. */
+  skill?: string | undefined
+  /** The next step once the step passes, or `DONE`. Required, except for a lane of a parallel step, which takes none. */
+  onPass?: string | undefined
+  /**
+   * Where a failed result goes: a step, or a map from failure class to step, where `default` catches the classes it
+   * does not name. Default: the step itself. A lane takes none.
+   */
+  onFail?: string | Record<string, string> | undefined
+  /** Where the ticket goes once the step has no failures left: a step, `DONE`, or `BLOCK`. Default: `BLOCK`. A lane takes none. */
+  onExhausted?: string | undefined
+  /** The failures the step may have before it follows its `onExhausted`. Default: the graph's `maxFailures`. A lane takes none. */
+  maxFailures?: number | undefined
+  /**
+   * The model tier of the step's session: `fast`, `balanced` or `deep`, mapped to a model by the harness (`models` of
+   * the config). Default: the harness's own default model. On Pi or Copilot, a tier that `models` does not map fails
+   * when the config loads.
+   */
+  model?: 'fast' | 'balanced' | 'deep' | undefined
+  /**
+   * The reasoning effort of the step's session: `low`, `medium`, `high`, `xhigh` or `max`. Default: the effort of the
+   * step's model tier (`models.claudeCode.effort` of the config), else Claude Code's own. Claude Code
+   * only: on Pi or Copilot, it fails when the config loads.
+   */
+  effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined
+  /**
+   * The handoff the step's session answers with, whatever skill it runs: one of the core's (`implement`, `validate`,
+   * `code-review`, `apply-review`, `optimise`, `describe`) or one of `handoffs` of this file. Default: the handoff with the
+   * step's name, or `{ summary }` when there is none. A segment's step keeps its name in every call's copy.
+   */
+  handoff?: string | undefined
+}
+/**
+ * A step of a ticket's graph that runs a shell command in the ticket's working copy, with no model, under the step's
+ * write scope. Set exactly one of `command` and `script`. The exit code gives the result: `0` passes, `75` blocks,
+ * `126`, `127`, a signal or the timeout crash the step, anything else fails it. The command finds `BERNARD_REQUEST`, the
+ * path of the request as JSON, and `BERNARD_HANDOFF_DIR`; a `result.json` there may give the failure class and the handoff.
+ */
+interface CommandStepBase {
+  /** How long the command may run, as `'90s'`, `'2m'` or `'1h'`. Default: the pipeline's `commandTimeout`. */
+  timeout?: string | undefined
+  /** The next step once the command passes, or `DONE`. Required, except for a lane of a parallel step, which takes none. */
+  onPass?: string | undefined
+  /**
+   * Where a failed result goes: a step, or a map from failure class to step, where `default` catches the classes it
+   * does not name. Default: the step itself. A lane takes none.
+   */
+  onFail?: string | Record<string, string> | undefined
+  /** Where the ticket goes once the step has no failures left: a step, `DONE`, or `BLOCK`. Default: `BLOCK`. A lane takes none. */
+  onExhausted?: string | undefined
+  /** The failures the step may have before it follows its `onExhausted`. Default: the graph's `maxFailures`. A lane takes none. */
+  maxFailures?: number | undefined
+}
+
+interface CommandInput extends CommandStepBase, ShellCommandInput {}
+
+interface ScriptInput extends CommandStepBase, ShellScriptInput {}
+
+export type CommandStepInput = CommandInput | ScriptInput
+
+/**
+ * A step of a ticket's graph where the team reviews the pull request. It runs no skill. `DONE` cannot follow
+ * a gate: to merge once the team approves, write `ready-for-review`, the gate, then `merge` (ADR-0056).
+ */
+export interface GateStepInput {
+  /** Makes the step a gate. */
+  gate: true
+  /** The next step once the team approves or merges the pull request, or `DONE`. */
+  onPass: string
+  /** The step that receives the reviewer's change requests. Without it, the team acts on its review itself. */
+  onChanges?: string | undefined
+  /** `block` waits for the team; `decide-and-log` approves and logs the decision. Default: `block`. */
+  policy?: 'block' | 'decide-and-log' | undefined
+}
+
+/**
+ * An upstream step where a human works in their own harness (ADR-0007): the feature waits for them, until
+ * `bernard run --upstream-done`, then goes on by `onPass`. It has no approval of its own: a gate after it is where the
+ * team reviews its output. It takes no `model`, `effort` or `handoff`.
+ */
+export interface InteractiveStepInput {
+  /** Makes the step interactive. */
+  interactive: true
+  /** The skill the human runs. Default: the step's name. */
+  skill?: string | undefined
+  /** The next step once the human is done. Required. */
+  onPass?: string | undefined
+  /** Where a failed result goes. An interactive step does not fail, so this route never fires. */
+  onFail?: string | Record<string, string> | undefined
+  /** Where the feature goes once the step has no failures left. An interactive step does not fail, so this route never fires. */
+  onExhausted?: string | undefined
+  /** The failures the step may have before it follows its `onExhausted`. It never fires. */
+  maxFailures?: number | undefined
+  /** Refused: the step runs in the human's own harness. */
+  model?: 'fast' | 'balanced' | 'deep' | undefined
+  /** Refused: the step runs in the human's own harness. */
+  effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined
+  /** Refused: the step hands off nothing to check. */
+  handoff?: string | undefined
+}

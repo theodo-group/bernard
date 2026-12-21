@@ -1,0 +1,91 @@
+import { messageOf } from './error-message.ts'
+import { StepCrash, StepNotFoundError } from './ports.ts'
+import type { RecordReplay, StepAt } from './record/replay.ts'
+import type { ScopeVerdict, Session, SessionOutcome, StepRun } from './step/step.ts'
+
+const sessionFields = ({ usage, model, tier, effort }: Session) => ({
+  usage,
+  ...(model !== undefined && { model }),
+  ...(tier !== undefined && { tier }),
+  ...(effort !== undefined && { effort }),
+})
+
+export async function runStep(
+  replay: RecordReplay,
+  {
+    name,
+    at,
+    work,
+    signal,
+  }: { name: string; at: StepAt; work: (() => Promise<StepRun>) | undefined; signal: AbortSignal | undefined },
+): Promise<SessionOutcome> {
+  const stoppedMessage = 'the run stopped while the step ran'
+  if (work === undefined) {
+    await replay.whileSettling(name, () => replay.append(name, { kind: 'crash', ...at, error: stoppedMessage }))
+    throw new Error(stoppedMessage)
+  }
+  let ran: StepRun
+  try {
+    ran = await work()
+  } catch (error) {
+    if (signal?.aborted === true) {
+      throw error
+    }
+    const thrown = error instanceof StepNotFoundError ? new Error(stoppedMessage) : error
+    await replay.append(name, {
+      kind: 'crash',
+      ...at,
+      error: messageOf(thrown),
+      ...(error instanceof StepCrash && sessionFields(error.session)),
+    })
+    throw thrown
+  }
+  const { outcome: sessionOutcome, session } = ran
+  if (signal?.aborted === true) {
+    return sessionOutcome
+  }
+  replay.progressed = true
+  const { scopeCheck, ...outcome } = sessionOutcome
+  await replay.whileSettling(name, () =>
+    replay.append(name, {
+      kind: 'result',
+      ...at,
+      outcome,
+      ...(scopeCheck !== undefined && { scopeCheck }),
+      ...(session !== undefined && sessionFields(session)),
+    }),
+  )
+  return sessionOutcome
+}
+
+export async function checkStep(
+  replay: RecordReplay,
+  {
+    name,
+    at,
+    check,
+    signal,
+  }: { name: string; at: StepAt; check: () => Promise<ScopeVerdict>; signal: AbortSignal | undefined },
+): Promise<ScopeVerdict> {
+  let verdict: ScopeVerdict
+  try {
+    verdict = await check()
+  } catch (error) {
+    if (signal?.aborted !== true) {
+      await replay.whileSettling(name, () => replay.append(name, { kind: 'scope', ...at, error: messageOf(error) }))
+    }
+    throw error
+  }
+  if (signal?.aborted === true) {
+    return verdict
+  }
+  replay.progressed = true
+  await replay.whileSettling(name, () =>
+    replay.append(name, {
+      kind: 'scope',
+      ...at,
+      ...('restart' in verdict ? { restart: true as const } : { outcome: verdict }),
+    }),
+  )
+  return verdict
+}

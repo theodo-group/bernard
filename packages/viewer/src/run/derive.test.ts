@@ -1,0 +1,311 @@
+import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from '@bernard/contracts/ids'
+import { deliveryGraphs, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
+import { parseTraceLine } from '@bernard/contracts/trace'
+import { laneOf } from '@bernard/telemetry/runs/lanes'
+import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { PAST_TRACES } from '@bernard/testing/past-traces'
+import { describe, expect, it } from 'vitest'
+import { deriveRun, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
+import { isInLane, laneLabel } from './lanes.ts'
+import type { TraceEvent } from './trace.ts'
+
+const at = '2026-01-01T00:00:00.000Z'
+
+describe('a ticket blocked by a human', () => {
+  const waiting = [
+    'ticket 02  implement blocked by a human: wait for the API key',
+    '           bernard resume invoices --ticket 02 --retry',
+  ]
+  const events: TraceEvent[] = [
+    {
+      type: 'state',
+      at,
+      actor: 'ticket-02',
+      paths: 'BLOCK',
+      view: { state: 'waiting', step: 'BLOCK', on: 'retry', reason: 'wait for the API key' },
+    },
+    { type: 'run.end', at, status: 'stalled', waiting, done: [] },
+  ]
+
+  it('is a blocked lane in the warning tone', () => {
+    const view = deriveRun([{ run: 'run-1', events }])
+    expect(view.actors['ticket-02']).toEqual(['BLOCK'])
+    const lane = laneOf(view.views['ticket-02'] ?? { state: 'tracking' })
+    expect(lane).toEqual({ tone: 'blocked', step: 'BLOCK' })
+    expect(lane && laneLabel(lane)).toBe('bloqué')
+  })
+
+  it('shows the reason and the retry command in the waiting lines', () => {
+    const view = deriveRun([{ run: 'run-1', events }])
+    expect(view.end?.status).toBe('stalled')
+    expect(view.end?.waiting.join('\n')).toContain('blocked by a human: wait for the API key')
+    expect(view.end?.waiting.join('\n')).toContain('bernard resume invoices --ticket 02 --retry')
+  })
+})
+
+const step = StepId.parse('validate')
+const request = {
+  feature: FeatureName.parse('f'),
+  step,
+  skill: SkillName.parse('validate'),
+  handoff: HandoffName.parse('validate'),
+  attempt: 1,
+  branch: BranchName.parse('b'),
+  baseBranch: BranchName.parse('main'),
+}
+const traceEndingOn = (model?: string): RunTrace => ({
+  run: 'r',
+  events: [
+    {
+      type: 'step.start',
+      at: '2026-01-01T00:00:00Z',
+      where: 'w',
+      step,
+      attempt: 1,
+      request,
+      attemptId: AttemptId.parse('w/01'),
+      model,
+      supervisor: 'none',
+    },
+    {
+      type: 'step.end',
+      at: '2026-01-01T00:01:00Z',
+      where: 'w',
+      step,
+      attempt: 1,
+      request,
+      outcome: { result: 'passed', openQuestions: [] },
+      model,
+    },
+  ],
+})
+
+describe('the attempts of a run', () => {
+  it('shows a running view for a ticket only a step start shows, and keeps the view a state gave', () => {
+    const start = traceEndingOn().events[0]
+    if (start?.type !== 'step.start') {
+      throw new Error('expected a step.start')
+    }
+    const ticket = TicketId.parse('01')
+    const waiting = { state: 'waiting', step, on: 'retry' } as const
+    const view = deriveRun([
+      {
+        run: 'r',
+        events: [
+          { ...start, ticket },
+          { type: 'state', at, actor: 'ticket-02', paths: 'validate.failed', view: waiting },
+          { ...start, ticket: TicketId.parse('02') },
+        ],
+      },
+    ])
+    expect(view.views).toEqual({
+      'ticket-01': { state: 'running', step, attempt: 1, crashes: 0 },
+      'ticket-02': waiting,
+    })
+  })
+
+  it('gives the attempt the model its step ended with', () => {
+    expect(deriveRun([traceEndingOn('haiku')]).attempts[0]?.model).toBe('haiku')
+  })
+
+  it('gives a running attempt the model its step started with', () => {
+    const started = traceEndingOn('haiku')
+    const attempt = deriveRun([{ ...started, events: started.events.slice(0, 1) }]).attempts[0]
+    expect(attempt).toMatchObject({ status: 'running', model: 'haiku' })
+  })
+
+  it('gives each attempt its supervisor, and marks the one a resumed run rejoined', () => {
+    const started = traceEndingOn('haiku')
+    const [first] = started.events
+    const rejoined: TraceEvent[] =
+      first?.type === 'step.start' ? [{ ...first, supervisor: 'tmux', rejoined: true }, ...started.events.slice(1)] : []
+    const [attached] = deriveRun([started]).attempts
+    const [followed] = deriveRun([{ ...started, events: rejoined }]).attempts
+    expect(attached).toMatchObject({ supervisor: 'none', rejoined: false })
+    expect(followed).toMatchObject({ supervisor: 'tmux', rejoined: true })
+  })
+
+  it('labels an attempt run attached as attaché, and any other by its supervisor', () => {
+    expect([supervisorLabel({ supervisor: 'none' }), supervisorLabel({ supervisor: 'tmux' })]).toEqual([
+      'attaché',
+      'tmux',
+    ])
+  })
+
+  it('leaves the model out for a step on the session’s default', () => {
+    const attempt = deriveRun([traceEndingOn(undefined)]).attempts[0]
+    expect(attempt).toMatchObject({ status: 'passed', endedAt: '2026-01-01T00:01:00Z' })
+    expect(attempt?.model).toBeUndefined()
+  })
+
+  it('derives a command attempt with its kind and exit code', () => {
+    const lint = StepId.parse('lint')
+    const { skill: _skill, handoff: _handoff, ...base } = request
+    const commandRequest = { ...base, step: lint, command: 'pnpm lint', timeout: 120_000 }
+    const attempt = deriveRun([
+      {
+        run: 'r',
+        events: [
+          {
+            type: 'step.start',
+            at,
+            where: 'w',
+            step: lint,
+            attempt: 1,
+            request: commandRequest,
+            attemptId: AttemptId.parse('w/02-lint-1'),
+            supervisor: 'none',
+          },
+          {
+            type: 'step.end',
+            at: '2026-01-01T00:00:05.000Z',
+            where: 'w',
+            step: lint,
+            attempt: 1,
+            request: commandRequest,
+            outcome: { result: 'failed', openQuestions: [] },
+            usage: { durationMs: 5000 },
+            exitCode: 1,
+          },
+        ],
+      },
+    ]).attempts[0]
+    expect(attempt).toMatchObject({ kind: 'command', status: 'failed', exitCode: 1, model: undefined })
+  })
+
+  it('derives a skill attempt as a skill', () => {
+    expect(deriveRun([traceEndingOn('haiku')]).attempts[0]).toMatchObject({ kind: 'skill' })
+    expect(deriveRun([traceEndingOn('haiku')]).attempts[0]?.exitCode).toBeUndefined()
+  })
+})
+
+const graph = (graphs: ReturnType<typeof deliveryGraphs>) => {
+  const found = graphs.ticket
+  if (found === undefined) {
+    throw new Error('no ticket graph')
+  }
+  return found
+}
+
+describe('a ticket graph with a parallel step', () => {
+  const delivery = deliveryGraphs(
+    aPipeline({
+      delivery: {
+        graphs: {
+          ticket: {
+            start: 'implement',
+            steps: {
+              implement: { onPass: 'checks' },
+              checks: { parallel: ['validate', 'code-review'], onPass: 'report', onFail: 'rescue' },
+              validate: {},
+              'code-review': {},
+              report: { onPass: 'DONE' },
+              rescue: { onPass: 'checks' },
+            },
+          },
+        },
+      },
+    }).delivery,
+  )
+
+  it('draws its lanes inside the parallel step, and none as a detour', () => {
+    expect(graphLayout(graph(delivery))).toEqual({
+      path: ['implement', 'checks', 'report'],
+      lanes: { checks: ['validate', 'code-review'] },
+      detours: ['rescue'],
+    })
+  })
+
+  it('is in a lane while the actor’s path goes through it', () => {
+    const paths = ['checks.validate.validate.running', 'checks.code-review.PASSED']
+    expect(isInLane(paths, { parallelStep: 'checks', lane: 'validate' })).toBe(true)
+    expect(isInLane(paths, { parallelStep: 'checks', lane: 'code-review' })).toBe(true)
+    expect(isInLane(['checks.validate.validate.running'], { parallelStep: 'checks', lane: 'code-review' })).toBe(false)
+    expect(isInLane(['validate.running'], { parallelStep: 'checks', lane: 'validate' })).toBe(false)
+  })
+})
+
+describe('an upstream graph', () => {
+  const upstreamOf = (upstream: object) => upstreamGraph(aPipeline({ upstream }))
+
+  it('draws the main path to tickets, with no detour', () => {
+    expect(graphLayout(upstreamOf(REVIEWED_UPSTREAM))).toEqual({
+      path: ['research', 'spec', 'spec-review', 'plan', 'tickets'],
+      lanes: {},
+      detours: [],
+    })
+  })
+
+  it('draws a step only a gate sends back to as a detour, after the main path', () => {
+    const upstream = upstreamOf({
+      start: 'plan',
+      steps: {
+        plan: { onPass: 'review' },
+        review: { gate: true, onPass: 'tickets', onChanges: 'rework' },
+        rework: { onPass: 'review' },
+        tickets: { onPass: 'DELIVER' },
+      },
+    })
+    expect(graphLayout(upstream)).toEqual({ path: ['plan', 'review', 'tickets'], lanes: {}, detours: ['rework'] })
+  })
+
+  it('draws a step only a failure leads to as a detour', () => {
+    const upstream = upstreamOf({
+      start: 'audit',
+      steps: {
+        audit: { command: 'pnpm audit', onPass: 'tickets', onFail: 'fix' },
+        fix: { onPass: 'audit' },
+        tickets: { onPass: 'DELIVER' },
+      },
+    })
+    expect(graphLayout(upstream)).toEqual({ path: ['audit', 'tickets'], lanes: {}, detours: ['fix'] })
+  })
+
+  it('draws a declared tickets step once, and ends the main path at DELIVER', () => {
+    const upstream = upstreamOf({
+      start: 'scope',
+      steps: {
+        scope: { command: 'pnpm scope', onPass: 'tickets' },
+        tickets: { command: 'pnpm split', onPass: 'DELIVER' },
+      },
+    })
+    const { path, detours } = graphLayout(upstream)
+    expect(path).toEqual(['scope', 'tickets'])
+    expect(detours).toEqual([])
+  })
+})
+
+describe('the downstream graph of a feature', () => {
+  it('is drawn from its first step to the ending, the segment’s steps named by their call, its ci-fix a detour', () => {
+    expect(graphLayout(downstreamGraph(aPipeline()))).toEqual({
+      path: ['sync--pull', 'ready-for-review--describe', 'ready-for-review--publish'],
+      lanes: {},
+      detours: ['sync--prepare', 'ready-for-review--ci-fix'],
+    })
+  })
+
+  it('is the one the pipeline declares', () => {
+    const pipeline = aPipeline({
+      downstream: { start: 'merge', steps: { merge: { segment: 'merge', exits: { merged: 'DONE' } } } },
+    })
+    expect(graphLayout(downstreamGraph(pipeline)).path).toEqual(['merge--prepare', 'merge--land'])
+  })
+})
+
+describe('a run v0.1.0 wrote', () => {
+  const events = (PAST_TRACES['v0.1.0'] ?? []).flatMap((line) => parseTraceLine(line) ?? [])
+  const view = deriveRun([{ run: 'run-1', events }])
+
+  it('keeps the pipeline’s name, without a pipeline today’s schema no longer reads', () => {
+    expect(view.start).toMatchObject({ pipelineName: 'default', pipeline: undefined })
+  })
+
+  it('shows the attempts of the steps that ran, and the paths of its actors without their view', () => {
+    expect(view.attempts.map(({ step, ticket, kind, supervisor }) => ({ step, ticket, kind, supervisor }))).toEqual([
+      { step: 'plan', ticket: undefined, kind: 'skill', supervisor: undefined },
+      { step: 'tickets', ticket: undefined, kind: 'skill', supervisor: undefined },
+      { step: 'implement', ticket: '01', kind: 'skill', supervisor: undefined },
+    ])
+    expect([view.actors['ticket-01'], view.views['ticket-01']]).toEqual([['DONE'], undefined])
+  })
+})

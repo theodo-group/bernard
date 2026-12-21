@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Blocks an agent's push to main; a human's push goes through. Claude Code sets CLAUDECODE in every shell it runs.
+[ -n "${CLAUDECODE:-}" ] || exit 0
+while read -r _ _ remote_ref _; do
+  [ "$remote_ref" = refs/heads/main ] || continue
+  cat >&2 <<'MSG'
+Agents do not push to main: nothing was pushed, and your local commits are untouched.
+Push them to a branch and open a pull request instead:
+  git push -u origin HEAD:<branch>
+  gh pr create --head <branch> --base main --fill
+MSG
+  exit 1
+done
+exit 0

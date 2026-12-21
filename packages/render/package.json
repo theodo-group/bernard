@@ -1,0 +1,22 @@
+{
+  "name": "@bernard/render",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#render/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@bernard/contracts": "workspace:*",
+    "handlebars": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@bernard/testing": "workspace:*"
+  }
+}

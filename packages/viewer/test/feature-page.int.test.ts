@@ -1,0 +1,859 @@
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { FeatureName } from '@bernard/contracts/ids'
+import type { Waiting } from '@bernard/contracts/snapshot'
+import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
+import { type Browser, chromium, type Locator, type Page } from 'playwright'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '../screenshots/fixture-server.ts'
+import { serveViewer } from '../server/serve.ts'
+import type { Actions } from '../shared/actions.ts'
+
+const repo = join(import.meta.dirname, '..', '..', '..')
+const FIXTURE = join(repo, 'fixtures', 'viewer-run')
+const DIST = join(repo, 'dist', 'viewer')
+const EARLIER = '20261103-141000'
+const LATER = '20261104-091500'
+const TIMEOUT_MS = 15_000
+
+const canShoot = await chromium
+  .launch()
+  .then((browser) => browser.close().then(() => existsSync(join(DIST, 'index.html'))))
+  .catch(() => false)
+
+let dir: string
+let browser: Browser | undefined
+let close: (() => void) | undefined
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'bernard-feature-page-'))
+})
+
+afterEach(async () => {
+  await browser?.close()
+  browser = undefined
+  close?.()
+  close = undefined
+  rmSync(dir, { recursive: true, force: true })
+})
+
+const open = (source: string, path: string) => openWith({ source, path })
+
+async function openWith({ path, ...options }: { path: string } & Omit<FixtureOptions, 'dist'>): Promise<Page> {
+  const served = await serveFixture({ ...options, dist: DIST })
+  close = served.close
+  browser = await chromium.launch()
+  const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC' })
+  await page.goto(`${served.url}${path}`)
+  return page
+}
+
+const selectTrigger = (page: Page) => page.getByRole('button', { name: /Run/ })
+
+const OTHER_FEATURE_RUN = '20261106-120000'
+
+/** The fixture, a second chain of expense-reports that resumes nothing, and the newest run, of another feature. */
+function withSecondChain() {
+  const copy = join(dir, 'fixture')
+  cpSync(FIXTURE, copy, { recursive: true })
+  const second = join(copy, '20261105-100000')
+  cpSync(join(copy, EARLIER), second, { recursive: true })
+  writeFileSync(
+    join(second, 'run.json'),
+    JSON.stringify({ feature: 'expense-reports', command: 'run', pid: 4, startedAt: '2026-11-05T10:00:00.000Z' }),
+  )
+  const other = join(copy, OTHER_FEATURE_RUN)
+  cpSync(join(copy, EARLIER), other, { recursive: true })
+  writeFileSync(
+    join(other, 'run.json'),
+    JSON.stringify({ feature: 'payroll-export', command: 'run', pid: 5, startedAt: '2026-11-06T12:00:00.000Z' }),
+  )
+  return copy
+}
+
+function withRetryingTicket({ retrySteps }: { retrySteps?: string[] }) {
+  const copy = join(dir, 'retrying')
+  cpSync(FIXTURE, copy, { recursive: true })
+  const snapshots = join(copy, LATER, 'snapshots')
+  const waiting = { on: 'retry', step: 'implement', error: 'tests red', ...(retrySteps && { retrySteps }) }
+  const ticket = JSON.parse(readFileSync(join(snapshots, 'ticket-02.json'), 'utf8'))
+  writeFileSync(join(snapshots, 'ticket-02.json'), JSON.stringify({ ...ticket, waiting }))
+  return copy
+}
+
+const INTERRUPTED = '20261105-100000'
+
+/** The second chain of expense-reports, its run left with no `run.end`: nothing ended it and it has gone silent. */
+function withInterruptedHead() {
+  const copy = withSecondChain()
+  const trace = join(copy, INTERRUPTED, 'events.jsonl')
+  writeFileSync(
+    trace,
+    readFileSync(trace, 'utf8')
+      .split('\n')
+      .filter((line) => !line.includes('"run.end"'))
+      .join('\n'),
+  )
+  return copy
+}
+
+// biome-ignore lint/style/noProcessEnv: the screenshots workflow sets it so a missing Chromium fails instead of skipping
+describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page", () => {
+  it('lists the runs of its feature in the select, a second chain included, and no run of another feature', async () => {
+    const page = await open(withSecondChain(), '/features/expense-reports')
+    await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
+    await selectTrigger(page).click()
+    const options = await page.getByRole('option').allInnerTexts()
+    expect(options).toHaveLength(4)
+    expect(options[0]).toContain('dernier run')
+    expect(options[1]).toContain('20261105-100000')
+    expect(options[2]).toContain('20261104-091500')
+    expect(options[2]).toContain('reprise')
+    expect(options[3]).toContain(EARLIER)
+    expect(options.join(' ')).not.toContain(OTHER_FEATURE_RUN)
+  }, 60_000)
+
+  it('shows a picked run alone at its own URL, with a banner leading to the feature’s page', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
+    const banner = page.getByRole('link', { name: `Repris par ${LATER} →` })
+    await banner.waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).search).toBe(`?run=${EARLIER}`)
+    await page.getByText('Les tickets apparaissent une fois l’étape tickets passée.').waitFor()
+    expect(await page.getByText('Create and list expense reports').count()).toBe(0)
+    await banner.click()
+    await page.getByText('Create and list expense reports').waitFor({ timeout: TIMEOUT_MS })
+    const url = new URL(page.url())
+    expect(url.pathname).toBe('/features/expense-reports')
+    expect(url.search).toBe('')
+  }, 60_000)
+
+  const headerStat = (page: Page, label: string) =>
+    page.locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) })
+
+  it('shows the run’s peak of memory in its header, with its method, as an upper bound', async () => {
+    const page = await open(FIXTURE, '/features/expense-reports')
+    const peak = headerStat(page, 'pic mémoire')
+    await expect
+      .poll(() => peak.locator('dd').textContent(), { timeout: TIMEOUT_MS })
+      .toBe('1.3 GB local · linux · pss-smapsupper bound: attempts rarely peak together')
+  }, 60_000)
+
+  it('words the peak of memory only under its own stat in the header of a measured run, not in its usage', async () => {
+    const page = await open(FIXTURE, '/features/expense-reports')
+    await headerStat(page, 'pic mémoire').waitFor({ timeout: TIMEOUT_MS })
+    expect(await headerStat(page, 'usage').locator('dd').textContent()).not.toContain('peak')
+  }, 60_000)
+
+  it('shows no peak of memory in the header of a run recorded before machine usage, and its usage as before', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
+    await page.getByText('Le run s’est arrêté sans livrer la feature').waitFor({ timeout: TIMEOUT_MS })
+    await expect
+      .poll(() => headerStat(page, 'usage').locator('dd').textContent(), { timeout: TIMEOUT_MS })
+      .toBe('63k tok · $0.86')
+    expect(await headerStat(page, 'pic mémoire').count()).toBe(0)
+    expect(await page.getByText('upper bound: attempts rarely peak together').count()).toBe(0)
+  }, 60_000)
+
+  it('shows an attempt’s CPU time and peak of memory in its drawer, with the method that measured them', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?attempt=${LATER}/ticket-01/implement-1`)
+    const meta = (label: string) =>
+      page.locator('span.flex-col').filter({ has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) })
+    await expect
+      .poll(() => meta('usage').locator('span.tabular-nums').textContent(), { timeout: TIMEOUT_MS })
+      .toBe('82k tok · $1.65 · 1 min 36 CPU · peak 1.2 GB')
+    expect(await meta('mesure').locator('span.tabular-nums').textContent()).toBe('local · linux · pss-smaps')
+  }, 60_000)
+
+  const retryingTicket = async (resumes: { ticket?: string | undefined; event: unknown }[]) =>
+    openWith({
+      source: withRetryingTicket({ retrySteps: ['plan', 'implement'] }),
+      path: '/features/expense-reports',
+      actions: {
+        resume: ({ ticket, event }) => {
+          resumes.push({ ticket, event })
+          return Promise.resolve({ refused: 'refused', why: 'refused' })
+        },
+      },
+    })
+
+  it('sends a plain retry when Relancer is pressed alone on a ticket that can be retried from steps', async () => {
+    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const page = await retryingTicket(resumes)
+    await page.getByRole('button', { name: 'Relancer', exact: true }).click({ timeout: TIMEOUT_MS })
+    await expect.poll(() => resumes, { timeout: TIMEOUT_MS }).toEqual([{ ticket: '02', event: { type: 'retry' } }])
+  }, 60_000)
+
+  it('sends a retry from the step picked in Relancer depuis…', async () => {
+    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const page = await retryingTicket(resumes)
+    await page.getByRole('button', { name: 'Relancer depuis…' }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('menuitem', { name: 'plan' }).click({ timeout: TIMEOUT_MS })
+    await expect
+      .poll(() => resumes, { timeout: TIMEOUT_MS })
+      .toEqual([{ ticket: '02', event: { type: 'retry', from: 'plan' } }])
+  }, 60_000)
+
+  it('offers no Relancer depuis… on a ticket waiting on a retry with no step to retry from', async () => {
+    const page = await openWith({ source: withRetryingTicket({}), path: '/features/expense-reports' })
+    await page.getByRole('button', { name: 'Relancer', exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Relancer depuis…' }).count()).toBe(0)
+  }, 60_000)
+
+  it('offers no Relancer depuis… on the feature’s own wait on a retry', async () => {
+    const copy = join(dir, 'feature-retry')
+    cpSync(FIXTURE, copy, { recursive: true })
+    const file = join(copy, LATER, 'snapshots', 'feature.json')
+    const feature = JSON.parse(readFileSync(file, 'utf8'))
+    writeFileSync(
+      file,
+      JSON.stringify({ ...feature, waiting: { on: 'retry', step: 'tickets', reason: 'down', retrySteps: ['plan'] } }),
+    )
+    const page = await openWith({ source: copy, path: '/features/expense-reports' })
+    await page.getByRole('button', { name: 'Relancer', exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Relancer depuis…' }).count()).toBe(0)
+  }, 60_000)
+
+  it('draws a parallel step as one box, its lanes side by side', async () => {
+    const page = await open(FIXTURE, '/features/expense-reports')
+    const box = page.locator('[data-parallel="checks"]').first()
+    await box.waitFor({ timeout: TIMEOUT_MS })
+    const lanes = await box.locator('[data-lanes="checks"] > div').all()
+    expect(lanes).toHaveLength(2)
+    const [first, second] = await Promise.all(lanes.map((lane) => lane.boundingBox()))
+    expect(Math.abs((first?.y ?? 0) - (second?.y ?? 1))).toBeLessThan(1)
+    expect(first && second && first.x + first.width <= second.x).toBe(true)
+    expect(await lanes[0]?.innerText()).toContain('validate')
+    expect(await lanes[1]?.innerText()).toContain('code-review')
+    expect(await page.locator('[data-parallel]').count()).toBe(2)
+  }, 60_000)
+
+  const icons = (lane: Locator, step: string) =>
+    lane
+      .locator('div.font-medium', { has: lane.page().getByText(step, { exact: true }) })
+      .locator('[aria-label]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')))
+
+  it('shows the kind of each step as an icon with its tooltip label and description', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}`)
+    const featureLane = page.locator('section.lane').first()
+    const ticketLane = page.locator('section.lane').nth(1)
+    await ticketLane.getByText('validate', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await icons(featureLane, 'research')).toEqual(['IA'])
+    expect(await icons(featureLane, 'spec')).toEqual(['IA'])
+    expect(await icons(featureLane, 'spec-review')).toEqual(['humain'])
+    expect(await icons(featureLane, 'plan')).toEqual(['humain'])
+    expect(await icons(featureLane, 'tickets')).toEqual(['IA'])
+    expect(await icons(ticketLane, 'validate')).toEqual(['commande'])
+    expect(await icons(ticketLane, 'human-review')).toEqual(['humain'])
+    const tooltipOf = async (icon: Locator, { label, description }: { label: string; description: string }) => {
+      const tooltip = page.getByRole('tooltip').filter({ hasText: description }).getByText(label, { exact: true })
+      await icon.scrollIntoViewIfNeeded()
+      // The tooltip opens on a pointer moving over its trigger, not on one that lands there: leaves and enters again until it opens.
+      await vi.waitFor(
+        async () => {
+          await page.mouse.move(0, 0)
+          const box = await icon.boundingBox()
+          await page.mouse.move((box?.x ?? 0) + 3, (box?.y ?? 0) + 3)
+          await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 4)
+          await tooltip.waitFor({ timeout: 1_000 })
+        },
+        { timeout: TIMEOUT_MS, interval: 200 },
+      )
+    }
+    await tooltipOf(featureLane.getByLabel('IA').first(), { label: 'IA', description: 'une IA exécute l’étape' })
+    await tooltipOf(ticketLane.getByLabel('commande').first(), {
+      label: 'commande',
+      description: 'une commande ou un script, sans IA',
+    })
+    await tooltipOf(
+      featureLane.locator('div.font-medium', { has: page.getByText('plan', { exact: true }) }).getByLabel('humain'),
+      { label: 'humain', description: 'un humain valide ou mène l’étape' },
+    )
+  }, 60_000)
+
+  it('sets a command step’s name in monospace, and no other step’s', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}`)
+    const validate = page.locator('section.lane').nth(1).getByText('validate', { exact: true })
+    await validate.waitFor({ timeout: TIMEOUT_MS })
+    expect(await validate.getAttribute('class')).toContain('font-mono')
+    expect(await page.getByText('research', { exact: true }).getAttribute('class')).not.toContain('font-mono')
+  }, 60_000)
+
+  it('draws the tickets step once', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}`)
+    const featureLane = page.locator('section.lane').first()
+    await featureLane.getByText('tickets', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await featureLane.getByText('tickets', { exact: true }).count()).toBe(1)
+  }, 60_000)
+
+  it('draws the downstream after the upstream, with its attempts and the ci-fix its ci-red led to as a detour', async () => {
+    const copy = join(dir, 'downstream')
+    cpSync(FIXTURE, copy, { recursive: true })
+    const events = join(copy, LATER, 'events.jsonl')
+    const lines = readFileSync(events, 'utf8').split('\n').filter(Boolean)
+    const request = (step: string, attempt: number) => {
+      const base = { feature: 'expense-reports', branch: 'feat/expense-reports', baseBranch: 'main', step, attempt }
+      const name = step.split('--')[1] ?? step
+      return name === 'publish'
+        ? { ...base, command: 'bernard ready-for-review', timeout: 600_000 }
+        : { ...base, skill: name, handoff: name }
+    }
+    const attempt = (step: string, { n, minute, outcome }: { n: number; minute: number; outcome: object }) => [
+      {
+        at: `2026-11-04T09:${minute}:00.000Z`,
+        type: 'step.start',
+        where: 'feature',
+        attemptId: `feature/${step}-${n}`,
+        supervisor: 'none',
+        step,
+        attempt: n,
+        request: request(step, n),
+      },
+      {
+        at: `2026-11-04T09:${minute}:30.000Z`,
+        type: 'step.end',
+        where: 'feature',
+        step,
+        attempt: n,
+        request: request(step, n),
+        outcome,
+      },
+    ]
+    const state = (paths: string, minute: number) => ({
+      at: `2026-11-04T09:${minute}:00.000Z`,
+      type: 'state',
+      actor: 'feature',
+      paths,
+      view: paths === 'done' ? { state: 'done' } : { state: 'running', step: paths, attempt: 1, crashes: 0 },
+    })
+    const downstream = [
+      state('ready-for-review--describe', 50),
+      ...attempt('ready-for-review--describe', { n: 1, minute: 50, outcome: { result: 'passed', openQuestions: [] } }),
+      ...attempt('ready-for-review--publish', {
+        n: 1,
+        minute: 51,
+        outcome: { result: 'failed', failureClass: 'ci-red', error: 'pnpm check is red', openQuestions: [] },
+      }),
+      ...attempt('ready-for-review--ci-fix', { n: 1, minute: 52, outcome: { result: 'passed', openQuestions: [] } }),
+      ...attempt('ready-for-review--publish', { n: 2, minute: 53, outcome: { result: 'passed', openQuestions: [] } }),
+      state('done', 54),
+    ].map((event) => JSON.stringify(event))
+    writeFileSync(events, [...lines.slice(0, -1), ...downstream, lines.at(-1), ''].join('\n'))
+    const page = await open(copy, `/features/expense-reports?run=${LATER}`)
+    const featureLane = page.locator('section.lane').first()
+    await featureLane.getByText('ready-for-review--describe', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    const text = await featureLane.innerText()
+    expect(text.indexOf('tickets')).toBeLessThan(text.indexOf('ready-for-review--describe'))
+    expect(text.indexOf('ready-for-review--describe')).toBeLessThan(text.indexOf('ready-for-review--publish'))
+    expect(text.indexOf('ready-for-review--publish')).toBeLessThan(text.indexOf('DONE'))
+    expect(text.indexOf('détours')).toBeLessThan(text.indexOf('ready-for-review--ci-fix'))
+    expect(await featureLane.getByText('ready-for-review--publish', { exact: true }).getAttribute('class')).toContain(
+      'font-mono',
+    )
+    for (const dot of [
+      /^ready-for-review--publish #1,/,
+      /^ready-for-review--publish #2,/,
+      /^ready-for-review--ci-fix #1,/,
+    ]) {
+      expect(await featureLane.getByLabel(dot).count()).toBe(1)
+    }
+    expect(await featureLane.getByLabel(/^ready-for-review--publish : tentative #2.*\(2 tentatives\)/).count()).toBe(1)
+    expect(await featureLane.getByText('DONE', { exact: true }).getAttribute('class')).toContain('text-success')
+  }, 60_000)
+
+  it('draws a tickets command step upstream declares once, as a command with its icon and a monospace name', async () => {
+    const copy = join(dir, 'tickets-command')
+    cpSync(FIXTURE, copy, { recursive: true })
+    const events = join(copy, LATER, 'events.jsonl')
+    const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
+    const start = JSON.parse(first)
+    start.pipeline.upstream.steps.tickets = { command: 'pnpm split', onPass: 'DELIVER', onExhausted: 'BLOCK' }
+    writeFileSync(events, [JSON.stringify(start), ...rest].join('\n'))
+    const page = await open(copy, `/features/expense-reports?run=${LATER}`)
+    const featureLane = page.locator('section.lane').first()
+    await featureLane.getByText('tickets', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await featureLane.getByText('tickets', { exact: true }).count()).toBe(1)
+    expect(await icons(featureLane, 'tickets')).toEqual(['commande'])
+    expect(await featureLane.getByText('tickets', { exact: true }).getAttribute('class')).toContain('font-mono')
+  }, 60_000)
+
+  it('draws a parallel step only a failure leads to as a box with its lanes, among the detours', async () => {
+    const copy = join(dir, 'parallel-detour')
+    cpSync(FIXTURE, copy, { recursive: true })
+    const events = join(copy, LATER, 'events.jsonl')
+    const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
+    const start = JSON.parse(first)
+    start.pipeline.delivery.graphs.ticket.steps.implement.onPass = 'pull-request'
+    start.pipeline.delivery.graphs.ticket.steps['pull-request'].onFail = 'checks'
+    const inChecks = {
+      at: '2026-11-04T09:49:00.000Z',
+      type: 'state',
+      actor: 'ticket-02',
+      paths: 'checks.validate.validate.running, checks.code-review.code-review.running',
+      view: { state: 'running', step: 'checks', attempt: 1, crashes: 0 },
+    }
+    writeFileSync(
+      events,
+      [
+        JSON.stringify(start),
+        ...rest.filter(Boolean).slice(0, -1),
+        JSON.stringify(inChecks),
+        rest.filter(Boolean).at(-1),
+        '',
+      ].join('\n'),
+    )
+    const page = await open(copy, `/features/expense-reports?run=${LATER}`)
+    const box = page.locator('[data-parallel="checks"]').first()
+    await box.waitFor({ timeout: TIMEOUT_MS })
+    expect(await box.locator('[data-lanes="checks"] > div').count()).toBe(2)
+    expect(await page.getByText('détours').count()).toBeGreaterThan(0)
+  }, 60_000)
+
+  it('draws a step only an upstream gate’s onChanges leads to as a detour of the feature, after the main path', async () => {
+    const copy = join(dir, 'upstream-detour')
+    cpSync(FIXTURE, copy, { recursive: true })
+    const events = join(copy, LATER, 'events.jsonl')
+    const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
+    const start = JSON.parse(first)
+    start.pipeline.upstream.steps['spec-review'].onChanges = 'rework'
+    start.pipeline.upstream.steps.rework = { onPass: 'spec-review', onExhausted: 'BLOCK' }
+    const inRework = {
+      at: '2026-11-04T09:48:48.500Z',
+      type: 'state',
+      actor: 'feature',
+      paths: 'rework',
+      view: { state: 'running', step: 'rework', attempt: 1, crashes: 0 },
+    }
+    const lines = rest.filter(Boolean)
+    writeFileSync(
+      events,
+      [JSON.stringify(start), ...lines.slice(0, -1), JSON.stringify(inRework), lines.at(-1), ''].join('\n'),
+    )
+    const page = await open(copy, `/features/expense-reports?run=${LATER}`)
+    const featureLane = page.locator('section.lane').first()
+    await featureLane.getByText('détours').waitFor({ timeout: TIMEOUT_MS })
+    const [, , current, ...drawn] = (await featureLane.innerText()).split('\n')
+    expect(current).toBe('rework')
+    expect(drawn).toEqual([
+      'research',
+      'spec',
+      'spec-review',
+      'plan',
+      'tickets',
+      'détours',
+      'rework',
+      'aval, une fois les tickets terminés',
+      'ready-for-review--describe',
+      'ready-for-review--publish',
+      'DONE',
+    ])
+  }, 60_000)
+
+  it('shows no Reprises card and no banner for a picked run that is its feature’s newest, and keeps its URL', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}`)
+    await selectTrigger(page).filter({ hasText: LATER }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Create and list expense reports').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByText('Reprises').count()).toBe(0)
+    expect(await page.getByText(/Repris par/).count()).toBe(0)
+    expect(new URL(page.url()).search).toBe(`?run=${LATER}`)
+  }, 60_000)
+
+  it('shows the banner, leading to the newest chain’s head, on the head of an older chain', async () => {
+    const page = await open(withSecondChain(), `/features/expense-reports?run=${LATER}`)
+    await page.getByRole('link', { name: 'Repris par 20261105-100000 →' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: /Reprendre/ }).count()).toBe(0)
+  }, 60_000)
+
+  it('offers Reprendre, and no Arrêter, on the interrupted head of the newest chain with no process driving it', async () => {
+    const page = await open(withInterruptedHead(), `/features/expense-reports?run=${INTERRUPTED}`)
+    await page.getByText('interrompu').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('button', { name: /Reprendre/ }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Arrêter' }).count()).toBe(0)
+  }, 60_000)
+
+  it('offers Reprendre, and no Arrêter, on the stalled head of the newest chain with no process driving it', async () => {
+    const page = await open(withSecondChain(), `/features/expense-reports?run=${INTERRUPTED}`)
+    await page.getByRole('button', { name: /Reprendre/ }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Arrêter' }).count()).toBe(0)
+  }, 60_000)
+
+  it('shows Arrêter on a live run its process drives', async () => {
+    const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', running: true })
+    await page.getByRole('button', { name: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
+  }, 60_000)
+
+  const stopButton = (page: Page) => page.getByRole('button', { name: 'Arrêter' })
+  const payrollDriver = {
+    feature: 'payroll-export',
+    driver: { pid: 2, since: '2026-11-04T10:00:00.000Z' },
+    inbox: true,
+  }
+
+  it('shows no Arrêter on a live run no process drives', async () => {
+    const page = await openWith({
+      source: FIXTURE,
+      path: '/features/payroll-export',
+      actions: { driven: async () => [] },
+      running: true,
+    })
+    await page.getByText('en cours', { exact: true }).first().waitFor({ timeout: TIMEOUT_MS })
+    await page.waitForLoadState('networkidle')
+    expect(await stopButton(page).count()).toBe(0)
+  }, 60_000)
+
+  it('shows no Arrêter on an interrupted run, though a process drives its feature', async () => {
+    const page = await openWith({
+      source: withInterruptedHead(),
+      path: `/features/expense-reports?run=${INTERRUPTED}`,
+      actions: { driven: async () => [{ ...payrollDriver, feature: 'expense-reports' }] },
+    })
+    await page.getByText('interrompu').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.waitForLoadState('networkidle')
+    expect(await stopButton(page).count()).toBe(0)
+  }, 60_000)
+
+  it('shows no Arrêter on an ended run, though a process drives its feature', async () => {
+    const page = await openWith({
+      source: FIXTURE,
+      path: `/features/expense-reports?run=${EARLIER}`,
+      actions: { driven: async () => [{ ...payrollDriver, feature: 'expense-reports' }] },
+    })
+    await page.getByRole('link', { name: `Repris par ${LATER} →` }).waitFor({ timeout: TIMEOUT_MS })
+    await page.waitForLoadState('networkidle')
+    expect(await stopButton(page).count()).toBe(0)
+  }, 60_000)
+
+  it('shows no Arrêter when the viewer has no actions', async () => {
+    const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', actions: 'none', running: true })
+    await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
+    await page.waitForLoadState('networkidle')
+    expect(await stopButton(page).count()).toBe(0)
+  }, 60_000)
+
+  it('keeps Arrêter pending once pressed, and posts the stop of its feature', async () => {
+    const stops: string[] = []
+    const page = await openWith({
+      source: FIXTURE,
+      path: '/features/payroll-export',
+      actions: {
+        stop: ({ feature }) => {
+          stops.push(feature)
+          return Promise.resolve({ stopped: feature, pid: 2 })
+        },
+      },
+    })
+    await stopButton(page).click({ timeout: TIMEOUT_MS })
+    await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(stops).toEqual(['payroll-export'])
+  }, 60_000)
+
+  it('shows the refusal of a stop, and lets Arrêter be pressed again', async () => {
+    const page = await openWith({
+      source: FIXTURE,
+      path: '/features/payroll-export',
+      actions: {
+        stop: () => Promise.resolve({ refused: 'no process drives feature payroll-export', why: 'idle' }),
+      },
+    })
+    await stopButton(page).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('alert').getByText('no process drives feature payroll-export').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
+  }, 60_000)
+
+  it('shows a refusal, and lets Arrêter be pressed again, when the stop request fails', async () => {
+    const page = await open(FIXTURE, '/features/payroll-export')
+    await page.route('**/api/stop', (route) => route.abort())
+    await stopButton(page).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('alert').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
+  }, 60_000)
+
+  it('offers Arrêter again, not pending, on the run that resumes one it stopped', async () => {
+    const telemetryDir = join(dir, 'runs')
+    const telemetry = jsonlTelemetry(telemetryDir)
+    const pipeline = readFileSync(join(FIXTURE, LATER, 'events.jsonl'), 'utf8')
+      .split('\n')
+      .find((line) => line.includes('"run.pipeline"'))
+    if (pipeline === undefined) {
+      throw new Error(`run ${LATER} has no pipeline line in the fixture`)
+    }
+    const feature = FeatureName.parse('expense-reports')
+    const startLive = (command: 'run' | 'resume', pid: number) => {
+      const writer = telemetry.start({ feature, command, pid, startedAt: new Date().toISOString() })
+      writer.append({ kind: 'trace' }, pipeline)
+      return writer
+    }
+    startLive('run', 41)
+    let driven: DrivenFeature[] = [{ feature, driver: { pid: 41, since: new Date().toISOString() }, inbox: false }]
+    const served = await serveViewer({
+      telemetry,
+      actions: {
+        ...REFUSING_ACTIONS,
+        driven: async () => driven,
+        stop: () => Promise.resolve({ stopped: feature, pid: 41 }),
+      },
+      dist: DIST,
+      docs: join(DIST, 'no-docs'),
+      port: await freePort(),
+      warn: () => {},
+    })
+    close = served.close
+    browser = await chromium.launch()
+    const page = await browser.newPage()
+    await page.goto(`${served.url}/features/expense-reports`)
+    await stopButton(page).click({ timeout: TIMEOUT_MS })
+    await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
+    driven = []
+    await stopButton(page).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    startLive('resume', 42)
+    driven = [{ feature, driver: { pid: 42, since: new Date().toISOString() }, inbox: false }]
+    await stopButton(page).waitFor({ timeout: 30_000 })
+    expect(await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).count()).toBe(0)
+  }, 90_000)
+
+  const GateButtons = ['Approuver', 'Demander des changements', 'Marquer comme fusionnée']
+  const GateWait = {
+    on: 'human' as const,
+    step: 'spec-review',
+    accepts: ['gate.approved' as const, 'gate.changesRequested' as const, 'pr.merged' as const],
+  }
+  const RetryWait = { on: 'retry' as const, step: 'spec', error: 'tests red' }
+  const liveWait = (options: { inbox: boolean; waiting?: Waiting; resume?: Actions['resume'] }) =>
+    openWith({
+      source: FIXTURE,
+      path: '/features/payroll-export',
+      running: true,
+      waits: { feature: options.waiting ?? GateWait },
+      actions: {
+        driven: async () => [{ ...payrollDriver, inbox: options.inbox }],
+        ...(options.resume !== undefined && { resume: options.resume }),
+      },
+    })
+  const isEnabled = (page: Page, name: string) =>
+    page.getByRole('button', { name, exact: true }).isEnabled({ timeout: TIMEOUT_MS })
+
+  it('enables the gate’s buttons on a live run when its process takes answers through its inbox, saying the answer goes to it', async () => {
+    const page = await liveWait({ inbox: true })
+    await page
+      .getByText(
+        'Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.',
+      )
+      .first()
+      .waitFor({ timeout: TIMEOUT_MS })
+    await expect
+      .poll(() => Promise.all(GateButtons.map((name) => isEnabled(page, name))), { timeout: TIMEOUT_MS })
+      .toEqual([true, true, true])
+    expect(
+      await page.getByText('Un process pilote la feature : les actions reviennent quand il s’arrête.').count(),
+    ).toBe(0)
+  }, 60_000)
+
+  it('keeps the gate’s buttons disabled on a live run whose process takes no answer, saying the actions come back when it stops', async () => {
+    const page = await liveWait({ inbox: false })
+    await page
+      .getByText('Un process pilote la feature : les actions reviennent quand il s’arrête.')
+      .first()
+      .waitFor({ timeout: TIMEOUT_MS })
+    await page.waitForLoadState('networkidle')
+    expect(await Promise.all(GateButtons.map((name) => isEnabled(page, name)))).toEqual([false, false, false])
+  }, 60_000)
+
+  it('keeps Relancer disabled on a live run though its process takes a gate’s answer through its inbox', async () => {
+    const page = await liveWait({ inbox: true, waiting: RetryWait })
+    await page
+      .getByText(
+        'Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.',
+      )
+      .first()
+      .waitFor({ timeout: TIMEOUT_MS })
+    await page.waitForLoadState('networkidle')
+    expect(await isEnabled(page, 'Relancer')).toBe(false)
+  }, 60_000)
+
+  it('sends an approval to the inbox from a live run and opens no launch', async () => {
+    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const page = await liveWait({
+      inbox: true,
+      resume: ({ feature, ticket, event }) => {
+        resumes.push({ ticket, event })
+        return Promise.resolve({ answered: feature })
+      },
+    })
+    await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
+    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor({ timeout: TIMEOUT_MS })
+    expect(resumes).toEqual([{ ticket: undefined, event: { type: 'gate.approved' } }])
+    expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
+  }, 60_000)
+
+  it('shows the refusal of an answer the inbox does not take, and opens no launch', async () => {
+    const page = await liveWait({
+      inbox: true,
+      resume: () => Promise.resolve({ refused: 'ticket 01 waits on no human', why: 'refused' }),
+    })
+    await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
+    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await page.getByText('ticket 01 waits on no human').waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
+  }, 60_000)
+
+  it('refetches the run’s snapshots once the inbox takes the answer', async () => {
+    const page = await liveWait({ inbox: true, resume: ({ feature }) => Promise.resolve({ answered: feature }) })
+    await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
+    const held: string[] = []
+    await page.route('**/api/runs/*/snapshots', (route) => {
+      held.push(route.request().url())
+    })
+    await expect.poll(() => held.length, { timeout: TIMEOUT_MS }).toBe(1)
+    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor({ timeout: TIMEOUT_MS })
+    await expect.poll(() => held.length, { timeout: TIMEOUT_MS }).toBe(2)
+    expect(held[1]).toBe(held[0])
+  }, 60_000)
+
+  it('picks a run from the select keeping the tab, and the latest run to clear the pick', async () => {
+    const page = await open(FIXTURE, '/features/expense-reports/machines')
+    await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
+    await selectTrigger(page).click()
+    await page.getByRole('option', { name: new RegExp(EARLIER) }).click()
+    await page.getByRole('link', { name: `Repris par ${LATER} →` }).waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
+    expect(new URL(page.url()).search).toBe(`?run=${EARLIER}`)
+    await selectTrigger(page).click()
+    await page.getByRole('option', { name: /dernier run/ }).click()
+    await selectTrigger(page).filter({ hasText: 'dernier run' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
+    expect(new URL(page.url()).search).toBe('')
+  }, 60_000)
+
+  it('moves to a resume that starts, with no reload, when no run is picked', async () => {
+    const telemetryDir = join(dir, 'runs')
+    mkdirSync(telemetryDir)
+    cpSync(join(FIXTURE, EARLIER), join(telemetryDir, EARLIER), { recursive: true })
+    const served = await serveViewer({
+      telemetry: jsonlTelemetry(telemetryDir),
+      actions: REFUSING_ACTIONS,
+      dist: DIST,
+      docs: join(DIST, 'no-docs'),
+      port: await freePort(),
+      warn: () => {},
+    })
+    close = served.close
+    browser = await chromium.launch()
+    const page = await browser.newPage()
+    await page.goto(`${served.url}/features/expense-reports`)
+    await selectTrigger(page).filter({ hasText: EARLIER }).waitFor({ timeout: TIMEOUT_MS })
+    await page.evaluate(() => Reflect.set(window, 'marker', 'kept'))
+    cpSync(join(FIXTURE, LATER), join(telemetryDir, LATER), { recursive: true })
+    await selectTrigger(page).filter({ hasText: LATER }).waitFor({ timeout: 30_000 })
+    expect(await page.evaluate(() => Reflect.get(window, 'marker'))).toBe('kept')
+    expect(new URL(page.url()).search).toBe('')
+  }, 90_000)
+
+  it('leads back to the home page and its card with the back arrow', async () => {
+    const page = await open(FIXTURE, '/features/expense-reports')
+    await page.getByRole('link', { name: '← Fonctionnalités' }).click()
+    await page.getByRole('link', { name: 'expense-reports' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).pathname).toBe('/')
+  }, 60_000)
+
+  it('says Run introuvable at an unknown run’s URL, and links to the feature’s newest run', async () => {
+    const page = await open(FIXTURE, '/features/expense-reports?run=nope')
+    await page.getByText('Run introuvable').waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).search).toBe('?run=nope')
+    await page.getByRole('link', { name: new RegExp(LATER) }).click()
+    await selectTrigger(page).filter({ hasText: LATER }).waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).search).toBe('')
+  }, 60_000)
+
+  it('says Run introuvable for a feature without runs, and links to the home page', async () => {
+    const page = await open(FIXTURE, '/features/no-such-feature')
+    await page.getByText('Run introuvable').waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).pathname).toBe('/features/no-such-feature')
+    await page.getByRole('link', { name: 'Retour aux fonctionnalités' }).click()
+    await page.getByRole('link', { name: 'expense-reports' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).pathname).toBe('/')
+  }, 60_000)
+
+  it('keeps the picked run and the open attempt across tabs and a closed drawer', async () => {
+    const attempt = `${EARLIER}/feature/research-1`
+    const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}&attempt=${attempt}`)
+    await page.getByRole('dialog').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('tab', { name: 'Machines', includeHidden: true }).dispatchEvent('click')
+    await page.waitForURL(/\/machines/)
+    expect(new URL(page.url()).searchParams.get('run')).toBe(EARLIER)
+    expect(new URL(page.url()).searchParams.get('attempt')).toBe(attempt)
+    await page.keyboard.press('Escape')
+    await page.waitForURL((url) => !url.searchParams.has('attempt'))
+    expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
+    expect(new URL(page.url()).searchParams.get('run')).toBe(EARLIER)
+  }, 60_000)
+
+  it('shows the time of each log line in the drawer', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-01/implement-1`)
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('I read the ticket and the plan').waitFor({ timeout: TIMEOUT_MS })
+    const times = await dialog.locator('time').allInnerTexts()
+    expect(times).toEqual(['09:23:12', '09:23:57', '09:25:28', '09:26:58', '09:28:29', '09:30:00'])
+  }, 60_000)
+
+  it('shows a handoff as a card per field, with a table, a list of keys and values, a folded cell and a flag, and its exact JSON behind the toggle', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/implement-1`)
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('tab', { name: 'Handoff' }).click()
+    const handoff = dialog.getByRole('region', { name: 'Handoff', exact: true })
+    const criteria = handoff.getByRole('table', { name: 'criteria' })
+    await criteria.waitFor({ timeout: TIMEOUT_MS })
+    expect(await criteria.getByRole('columnheader').allInnerTexts()).toEqual(['criterion', 'tests'])
+    const headings = handoff.getByRole('heading', { level: 3 })
+    expect(await headings.evaluateAll((all) => all.map((heading) => heading.textContent))).toEqual([
+      'criteria2 éléments',
+      'findingsFrom',
+      'verdicts',
+      'checks',
+    ])
+    expect(await handoff.getByRole('term').allInnerTexts()).toEqual(['command', 'green'])
+    expect(await handoff.getByRole('definition').last().innerText()).toContain('oui')
+
+    const tests = 'src/reports/submit.test.ts › notifies the approver'
+    expect(await handoff.getByText(tests).isVisible()).toBe(false)
+    await criteria.getByRole('button', { name: 'tests, ligne 1 : 2 éléments' }).click()
+    await handoff.getByText(tests).waitFor({ timeout: TIMEOUT_MS })
+
+    await dialog.getByText('JSON brut').click()
+    const raw = dialog.getByRole('region', { name: 'Handoff en JSON brut' })
+    const events = readFileSync(join(FIXTURE, LATER, 'events.jsonl'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+    const end = events.map((line) => JSON.parse(line)).find((e) => e.type === 'step.end' && e.where === 'ticket-02')
+    expect(JSON.parse(await raw.innerText())).toEqual(end.handoff)
+  }, 60_000)
+
+  it('shows what a live session waits on and its slow badge on its card and in its drawer, with no last command', async () => {
+    const page = await openWith({ source: FIXTURE, path: '/', running: true })
+    const card = page.getByRole('link', { name: /implement #1/ })
+    await card.getByText(/attend Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
+    expect(await card.innerText()).not.toContain('→')
+    const badge = card.getByText(/lent · \d+ min \(habituel 5\)/)
+    const tooltip = page.getByText(/médiane 5 min 00 · p90 6 min 52 · 7 tentatives réussies/)
+    // The tooltip opens on a pointer moving over its trigger, not on one that lands there: leaves and enters again until it opens.
+    await vi.waitFor(
+      async () => {
+        await page.mouse.move(0, 0)
+        const box = await badge.boundingBox()
+        await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 5)
+        await page.mouse.move((box?.x ?? 0) + 8, (box?.y ?? 0) + 6)
+        await tooltip.waitFor({ timeout: 1_000 })
+      },
+      { timeout: TIMEOUT_MS, interval: 200 },
+    )
+
+    await card.click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('dernière activité', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByText(/attend Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByText(/lent · \d+ min \(habituel 5\)/).waitFor({ timeout: TIMEOUT_MS })
+  }, 60_000)
+})

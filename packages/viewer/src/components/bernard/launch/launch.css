@@ -1,0 +1,167 @@
+/*
+ * The launch, told by Bernard's shell and claw. Low-tech as bernard.css: every part swaps its poses on the same
+ * half-second beat, so that the drawing repaints about twice a second, and it loops only while the run starts.
+ */
+.bernard-launch {
+  --launch-ink: #1f2a44;
+  --launch-gold: var(--bernard-gear);
+  --launch-chimney: #4a5878;
+  --launch-bare: oklch(95.5% 0.015 220);
+  --launch-track: oklch(86% 0.022 250);
+  --launch-puff: oklch(72% 0.03 255);
+  --launch-current: oklch(64% 0.19 39);
+
+  align-self: center;
+  overflow: visible;
+  height: 8rem;
+}
+
+/* His navy outline is the dark theme's own surface: there, the lighter fills carry the shape. */
+.dark .bernard-launch {
+  --launch-ink: oklch(14% 0.03 264);
+  --launch-chimney: oklch(58% 0.05 265);
+  --launch-bare: oklch(33% 0.04 250);
+  --launch-track: oklch(44% 0.04 260);
+  --launch-puff: var(--bernard-mist);
+  --launch-current: var(--accent);
+}
+
+.bernard-launch[data-standing="failed"] {
+  --launch-gold: oklch(80% 0.02 250);
+}
+
+/* Wound to the end, it is his own shell again. */
+.bernard-launch[data-standing="started"] {
+  --launch-bare: var(--bernard-shell-light);
+  --launch-track: var(--bernard-shell-light);
+}
+
+.dark .bernard-launch[data-standing="started"] {
+  --launch-bare: var(--bernard-shell);
+  --launch-track: var(--bernard-shell);
+}
+
+.launch-eyes[data-eyes="inside"] {
+  transform: translateY(21px);
+}
+
+.launch-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.launch-thumb {
+  transform: rotate(-6deg);
+  transform-origin: 15px 17px;
+}
+
+[data-act="wait"] .launch-thumb,
+[data-act="store"] .launch-thumb {
+  transform: rotate(24deg);
+}
+
+/* Stored in the shell: the step leaves his claw once caught. */
+[data-act="store"] .launch-token {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bernard-launch[data-standing="running"] {
+    .launch-gear {
+      animation: launch-tick 1s step-end infinite;
+    }
+    .launch-current {
+      animation: launch-beat 1s step-end infinite;
+    }
+    .launch-eye {
+      animation: launch-blink 6s step-end infinite;
+    }
+    .launch-smoke circle {
+      animation: launch-puff 2s step-end infinite;
+    }
+    .launch-smoke circle:nth-child(2) {
+      animation-delay: 0.5s;
+    }
+    .launch-smoke circle:nth-child(3) {
+      animation-delay: 1s;
+    }
+  }
+
+  [data-act="store"] .launch-thumb {
+    animation: launch-catch 1.2s step-end;
+  }
+  [data-act="store"] .launch-token {
+    animation: launch-store 1.2s step-end;
+  }
+  [data-act="keep"] .launch-thumb {
+    animation: launch-grip 0.4s step-end;
+  }
+}
+
+/* Half a tooth: a whole one would show the same gear. */
+@keyframes launch-tick {
+  50% {
+    transform: rotate(22.5deg);
+  }
+}
+
+@keyframes launch-beat {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes launch-blink {
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes launch-puff {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes launch-grip {
+  0% {
+    transform: rotate(24deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes launch-catch {
+  0% {
+    transform: rotate(24deg);
+  }
+  17% {
+    transform: rotate(-6deg);
+  }
+  60% {
+    transform: rotate(24deg);
+  }
+}
+
+@keyframes launch-store {
+  0%,
+  17% {
+    opacity: 1;
+    transform: none;
+  }
+  60% {
+    opacity: 1;
+    transform: translate(16px, -14px) scale(0.85);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(34px, -8px) scale(0.7);
+  }
+  90% {
+    opacity: 0;
+  }
+}

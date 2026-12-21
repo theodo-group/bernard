@@ -1,0 +1,249 @@
+import { Alert, Drawer, Tabs } from '@heroui/react'
+import { useQuery } from '@tanstack/react-query'
+import { type ReactNode, useEffect, useState } from 'react'
+import { attemptLogUrl, subagentsQuery } from '../api.ts'
+import { useNow } from '../format.ts'
+import { useRun } from '../run/current-run.ts'
+import { type Attempt, attemptKey, reasonOf } from '../run/derive.ts'
+import { NO_FILTER } from '../run/log-filter.ts'
+import { useTail } from '../run/tail.ts'
+import { AttemptMeta } from './attempt-meta.tsx'
+import { HandoffView } from './handoff-view.tsx'
+import { LogPanel } from './log-panel.tsx'
+import { LaneBadge } from './pipeline.tsx'
+import { ReviewTable } from './review.tsx'
+import { reviewOf } from './review-rows.ts'
+import { LiveDot, STATUS } from './status.tsx'
+import { SubagentsTable } from './subagents-table.tsx'
+import type { Tone } from './tone.ts'
+
+/** The last defined value: what a drawer keeps showing while it slides out. */
+function useLastDefined<T>(value: T | undefined): T | undefined {
+  const [last, setLast] = useState(value)
+  if (value !== undefined && value !== last) {
+    setLast(value)
+  }
+  return value ?? last
+}
+
+function SideDrawer(props: { open: boolean; onClose: () => void; heading: ReactNode; children: ReactNode }) {
+  return (
+    <Drawer.Backdrop isOpen={props.open} onOpenChange={(open) => open || props.onClose()} variant="transparent">
+      <Drawer.Content placement="right">
+        <Drawer.Dialog className="w-[min(52rem,94vw)] sm:w-[min(52rem,94vw)]">
+          <Drawer.CloseTrigger />
+          <Drawer.Header>{props.heading}</Drawer.Header>
+          <Drawer.Body className="text-foreground">{props.children}</Drawer.Body>
+        </Drawer.Dialog>
+      </Drawer.Content>
+    </Drawer.Backdrop>
+  )
+}
+
+/** An attempt's readable log, followed live, with what it is: its step, its result and its subagents. */
+export function AttemptDrawer(props: {
+  attemptKey: string | undefined
+  onClose: () => void
+  onSelect: (attemptKey: string) => void
+}) {
+  const { view } = useRun()
+  const shown = useLastDefined(props.attemptKey)
+  const attempt = view.attempts.find((a) => attemptKey(a) === shown)
+  const siblings = attempt ? view.attempts.filter((a) => a.ticket === attempt.ticket && a.step === attempt.step) : []
+  const index = attempt ? siblings.indexOf(attempt) : -1
+  const previous = siblings[index - 1]
+  const next = siblings[index + 1]
+  useArrowKeys({
+    enabled: props.attemptKey !== undefined,
+    left: previous && attemptKey(previous),
+    right: next && attemptKey(next),
+    onSelect: props.onSelect,
+  })
+  return (
+    <SideDrawer
+      heading={
+        <Drawer.Heading className="flex flex-wrap items-center gap-2.5 text-lg">
+          {attempt ? (
+            <>
+              <LaneBadge>{attempt.ticket ?? 'feature'}</LaneBadge>
+              <span className="font-semibold tracking-tight">{attempt.step}</span>
+              {siblings.length > 1 ? (
+                <AttemptTabs attempts={siblings} onSelect={props.onSelect} selected={attempt} />
+              ) : (
+                <span className="font-mono text-muted text-sm">#{attempt.attempt}</span>
+              )}
+            </>
+          ) : (
+            <span className="font-mono">{shown}</span>
+          )}
+        </Drawer.Heading>
+      }
+      onClose={props.onClose}
+      open={props.attemptKey !== undefined}
+    >
+      {shown && attempt ? (
+        <AttemptBody attempt={attempt} key={attemptKey(attempt)} />
+      ) : (
+        <p className="text-muted italic">Session absente de la trace.</p>
+      )}
+    </SideDrawer>
+  )
+}
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+
+function useArrowKeys(props: {
+  enabled: boolean
+  left: string | undefined
+  right: string | undefined
+  onSelect: (attemptKey: string) => void
+}) {
+  const { enabled, left, right, onSelect } = props
+  useEffect(() => {
+    if (!enabled) {
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isPlainKey(event)) {
+        return
+      }
+      const target = event.key === 'ArrowLeft' ? left : event.key === 'ArrowRight' ? right : undefined
+      if (target !== undefined) {
+        event.preventDefault()
+        onSelect(target)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [enabled, left, right, onSelect])
+}
+
+function isPlainKey(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+    return false
+  }
+  return !isTyping(event.target)
+}
+
+const TONE_TEXT: Record<Tone, string> = {
+  default: 'text-muted',
+  accent: 'text-accent',
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+}
+
+function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: (attemptKey: string) => void }) {
+  return (
+    <Tabs
+      className="text-sm"
+      onSelectionChange={(key) => props.onSelect(String(key))}
+      selectedKey={attemptKey(props.selected)}
+    >
+      <Tabs.ListContainer className="max-w-full overflow-x-auto">
+        <Tabs.List aria-label="Tentatives de l’étape" className="w-max">
+          {props.attempts.map((attempt, index) => {
+            const { symbol, tone, label } = STATUS[attempt.status]
+            const resumed = index > 0 && props.attempts[index - 1]?.run !== attempt.run
+            return (
+              <Tabs.Tab
+                aria-label={`#${attempt.attempt}, ${label}${resumed ? `, run ${attempt.run}` : ''}`}
+                className="w-auto gap-1 px-2.5 font-mono"
+                id={attemptKey(attempt)}
+                key={attemptKey(attempt)}
+              >
+                {resumed && <span className="text-muted">↻</span>}
+                <span className={TONE_TEXT[tone]}>{attempt.status === 'running' ? <LiveDot /> : symbol}</span>#
+                {attempt.attempt}
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            )
+          })}
+        </Tabs.List>
+      </Tabs.ListContainer>
+    </Tabs>
+  )
+}
+
+function ReasonAlert({ attempt, reason }: { attempt: Attempt; reason: string }) {
+  return (
+    <Alert status={attempt.status === 'failed' || attempt.status === 'crashed' ? 'danger' : 'default'}>
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>
+          {attempt.failures?.length && !attempt.outcome?.error ? 'Pourquoi cette étape' : 'Résultat'}
+        </Alert.Title>
+        <Alert.Description>
+          {reason.includes('\n') ? (
+            <ul className="list-disc ps-4">
+              {reason
+                .split('\n')
+                .filter((line) => line.trim() !== '')
+                .map((line, index) => (
+                  // The lines never reorder: their position is a stable key.
+                  <li key={index}>{line}</li>
+                ))}
+            </ul>
+          ) : (
+            <span className="whitespace-pre-wrap">{reason}</span>
+          )}
+        </Alert.Description>
+      </Alert.Content>
+    </Alert>
+  )
+}
+
+const keepLine = (line: string) => line
+
+function AttemptBody({ attempt }: { attempt: Attempt }) {
+  const running = attempt.status === 'running'
+  const now = useNow(running)
+  const log = useTail(attemptLogUrl(attempt.run, attempt.id), { parse: keepLine })
+  const { data: subagents = [] } = useQuery(
+    subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'skill' }),
+  )
+  const [filter, setFilter] = useState(NO_FILTER)
+  const review = reviewOf(attempt.handoff, subagents)
+  const reason = reasonOf(attempt)
+
+  const logPanel = <LogPanel filter={filter} items={log.items} onFilter={setFilter} running={running} />
+
+  return (
+    <div className="rise flex flex-col gap-5">
+      <AttemptMeta attempt={attempt} now={now} running={running} />
+
+      {reason && <ReasonAlert attempt={attempt} reason={reason} />}
+
+      {review && <ReviewTable review={review} />}
+
+      {!review && subagents.length > 0 && <SubagentsTable subagents={subagents} />}
+
+      {attempt.handoff === undefined ? (
+        logPanel
+      ) : (
+        <Tabs defaultSelectedKey="log" variant="secondary">
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Vues de la session" className="w-max">
+              <Tabs.Tab className="w-auto" id="log">
+                Log
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab className="w-auto" id="handoff">
+                Handoff
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
+          <Tabs.Panel className="pt-3" id="log">
+            {logPanel}
+          </Tabs.Panel>
+          <Tabs.Panel className="pt-3" id="handoff">
+            <HandoffView handoff={attempt.handoff} />
+          </Tabs.Panel>
+        </Tabs>
+      )}
+    </div>
+  )
+}

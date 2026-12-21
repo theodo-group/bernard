@@ -1,0 +1,754 @@
+{
+  "config": {
+    "defaultPipeline": "full",
+    "pipelines": [
+      {
+        "name": "full",
+        "upstream": ["research", "spec", "spec-review", "plan", "tickets"],
+        "graphs": [
+          {
+            "name": "ticket",
+            "description": "Implement a ticket, then check it and open its pull request.",
+            "mermaid": "stateDiagram-v2\n  [*] --> ticket_ticket_implement\n  state \"implement\" as ticket_ticket_implement\n  state \"checks\" as ticket_ticket_checks {\n    [*] --> ticket_ticket_checks_validate_ENTER\n    state \"ENTER\" as ticket_ticket_checks_validate_ENTER\n    state \"validate\" as ticket_ticket_checks_validate_validate\n    state \"PASSED\" as ticket_ticket_checks_validate_PASSED\n    ticket_ticket_checks_validate_PASSED --> [*]\n    state \"FAILED\" as ticket_ticket_checks_validate_FAILED\n    ticket_ticket_checks_validate_FAILED --> [*]\n    ticket_ticket_checks_validate_ENTER --> ticket_ticket_checks_validate_PASSED : passed before\n    ticket_ticket_checks_validate_ENTER --> ticket_ticket_checks_validate_FAILED : failed before\n    ticket_ticket_checks_validate_ENTER --> ticket_ticket_checks_validate_validate : always [checkpointTaken]\n    ticket_ticket_checks_validate_validate --> ticket_ticket_checks_validate_FAILED : failed\n    ticket_ticket_checks_validate_validate --> ticket_ticket_checks_validate_PASSED : passed\n    --\n    [*] --> ticket_ticket_checks_code_review_ENTER\n    state \"ENTER\" as ticket_ticket_checks_code_review_ENTER\n    state \"code-review\" as ticket_ticket_checks_code_review_code_review\n    state \"PASSED\" as ticket_ticket_checks_code_review_PASSED\n    ticket_ticket_checks_code_review_PASSED --> [*]\n    state \"FAILED\" as ticket_ticket_checks_code_review_FAILED\n    ticket_ticket_checks_code_review_FAILED --> [*]\n    ticket_ticket_checks_code_review_ENTER --> ticket_ticket_checks_code_review_PASSED : passed before\n    ticket_ticket_checks_code_review_ENTER --> ticket_ticket_checks_code_review_FAILED : failed before\n    ticket_ticket_checks_code_review_ENTER --> ticket_ticket_checks_code_review_code_review : always [checkpointTaken]\n    ticket_ticket_checks_code_review_code_review --> ticket_ticket_checks_code_review_FAILED : failed\n    ticket_ticket_checks_code_review_code_review --> ticket_ticket_checks_code_review_PASSED : passed\n  }\n  state \"pull-request\" as ticket_ticket_pull_request\n  state \"human-review\" as ticket_ticket_human_review\n  state \"BLOCK\" as ticket_ticket_BLOCK\n  state \"DONE\" as ticket_ticket_DONE\n  ticket_ticket_DONE --> [*]\n  ticket_ticket_implement --> ticket_ticket_implement : failed\n  ticket_ticket_implement --> ticket_ticket_BLOCK : no failures left\n  ticket_ticket_implement --> ticket_ticket_checks : passed\n  ticket_ticket_checks --> ticket_ticket_pull_request : passed\n  ticket_ticket_checks --> ticket_ticket_implement : failed\n  ticket_ticket_checks --> ticket_ticket_BLOCK : no failures left\n  ticket_ticket_checks --> ticket_ticket_BLOCK : error\n  ticket_ticket_pull_request --> ticket_ticket_pull_request : failed\n  ticket_ticket_pull_request --> ticket_ticket_BLOCK : no failures left\n  ticket_ticket_pull_request --> ticket_ticket_human_review : passed\n  ticket_ticket_human_review --> ticket_ticket_DONE : gate.approved\n  ticket_ticket_human_review --> ticket_ticket_DONE : pr.merged\n  ticket_ticket_BLOCK --> ticket_ticket_implement : retry\n  ticket_ticket_BLOCK --> ticket_ticket_checks : retry\n  ticket_ticket_BLOCK --> ticket_ticket_pull_request : retry\n  ticket_ticket_BLOCK --> ticket_ticket_human_review : retry\n  ticket_ticket_BLOCK --> ticket_ticket_implement : allow\n  ticket_ticket_BLOCK --> ticket_ticket_checks : allow\n  ticket_ticket_BLOCK --> ticket_ticket_pull_request : allow\n  ticket_ticket_BLOCK --> ticket_ticket_human_review : allow\n  classDef human fill:#fde68a,stroke:#b45309,color:#1f2937\n  class ticket_ticket_human_review,ticket_ticket_BLOCK human\n"
+          }
+        ]
+      },
+      {
+        "name": "quick",
+        "upstream": ["tickets"],
+        "graphs": [
+          {
+            "name": "ticket",
+            "mermaid": "stateDiagram-v2\n  [*] --> ticket_ticket_implement\n  state \"implement\" as ticket_ticket_implement\n  state \"checks\" as ticket_ticket_checks {\n    [*] --> ticket_ticket_checks_validate_ENTER\n    state \"ENTER\" as ticket_ticket_checks_validate_ENTER\n    state \"validate\" as ticket_ticket_checks_validate_validate\n    state \"PASSED\" as ticket_ticket_checks_validate_PASSED\n    ticket_ticket_checks_validate_PASSED --> [*]\n    state \"FAILED\" as ticket_ticket_checks_validate_FAILED\n    ticket_ticket_checks_validate_FAILED --> [*]\n    ticket_ticket_checks_validate_ENTER --> ticket_ticket_checks_validate_PASSED : passed before\n    ticket_ticket_checks_validate_ENTER --> ticket_ticket_checks_validate_FAILED : failed before\n    ticket_ticket_checks_validate_ENTER --> ticket_ticket_checks_validate_validate : always [checkpointTaken]\n    ticket_ticket_checks_validate_validate --> ticket_ticket_checks_validate_FAILED : failed\n    ticket_ticket_checks_validate_validate --> ticket_ticket_checks_validate_PASSED : passed\n    --\n    [*] --> ticket_ticket_checks_code_review_ENTER\n    state \"ENTER\" as ticket_ticket_checks_code_review_ENTER\n    state \"code-review\" as ticket_ticket_checks_code_review_code_review\n    state \"PASSED\" as ticket_ticket_checks_code_review_PASSED\n    ticket_ticket_checks_code_review_PASSED --> [*]\n    state \"FAILED\" as ticket_ticket_checks_code_review_FAILED\n    ticket_ticket_checks_code_review_FAILED --> [*]\n    ticket_ticket_checks_code_review_ENTER --> ticket_ticket_checks_code_review_PASSED : passed before\n    ticket_ticket_checks_code_review_ENTER --> ticket_ticket_checks_code_review_FAILED : failed before\n    ticket_ticket_checks_code_review_ENTER --> ticket_ticket_checks_code_review_code_review : always [checkpointTaken]\n    ticket_ticket_checks_code_review_code_review --> ticket_ticket_checks_code_review_FAILED : failed\n    ticket_ticket_checks_code_review_code_review --> ticket_ticket_checks_code_review_PASSED : passed\n  }\n  state \"pull-request\" as ticket_ticket_pull_request\n  state \"human-review\" as ticket_ticket_human_review\n  state \"BLOCK\" as ticket_ticket_BLOCK\n  state \"DONE\" as ticket_ticket_DONE\n  ticket_ticket_DONE --> [*]\n  ticket_ticket_implement --> ticket_ticket_implement : failed\n  ticket_ticket_implement --> ticket_ticket_BLOCK : no failures left\n  ticket_ticket_implement --> ticket_ticket_checks : passed\n  ticket_ticket_checks --> ticket_ticket_pull_request : passed\n  ticket_ticket_checks --> ticket_ticket_implement : failed\n  ticket_ticket_checks --> ticket_ticket_BLOCK : no failures left\n  ticket_ticket_checks --> ticket_ticket_BLOCK : error\n  ticket_ticket_pull_request --> ticket_ticket_pull_request : failed\n  ticket_ticket_pull_request --> ticket_ticket_BLOCK : no failures left\n  ticket_ticket_pull_request --> ticket_ticket_human_review : passed\n  ticket_ticket_human_review --> ticket_ticket_DONE : gate.approved\n  ticket_ticket_human_review --> ticket_ticket_DONE : pr.merged\n  ticket_ticket_BLOCK --> ticket_ticket_implement : retry\n  ticket_ticket_BLOCK --> ticket_ticket_checks : retry\n  ticket_ticket_BLOCK --> ticket_ticket_pull_request : retry\n  ticket_ticket_BLOCK --> ticket_ticket_human_review : retry\n  ticket_ticket_BLOCK --> ticket_ticket_implement : allow\n  ticket_ticket_BLOCK --> ticket_ticket_checks : allow\n  ticket_ticket_BLOCK --> ticket_ticket_pull_request : allow\n  ticket_ticket_BLOCK --> ticket_ticket_human_review : allow\n  classDef human fill:#fde68a,stroke:#b45309,color:#1f2937\n  class ticket_ticket_human_review,ticket_ticket_BLOCK human\n"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "pipeline": "full",
+        "graph": "ticket",
+        "step": "implement",
+        "kind": "skill",
+        "stepKind": "ai",
+        "harness": "claude-code",
+        "model": "deep",
+        "effort": "high",
+        "maxAttempts": 3,
+        "skill": "implement",
+        "scope": ["packages/**"]
+      },
+      {
+        "pipeline": "full",
+        "graph": "ticket",
+        "step": "validate",
+        "kind": "skill",
+        "stepKind": "ai",
+        "harness": "claude-code",
+        "model": "balanced",
+        "maxAttempts": 2,
+        "skill": "validate"
+      },
+      {
+        "pipeline": "full",
+        "graph": "ticket",
+        "step": "checks",
+        "kind": "command",
+        "stepKind": "command",
+        "maxAttempts": 3,
+        "command": "pnpm test"
+      },
+      {
+        "pipeline": "full",
+        "step": "spec-review",
+        "kind": "gate",
+        "stepKind": "human"
+      }
+    ],
+    "adapters": {
+      "forge": {
+        "type": "github"
+      },
+      "runner": {
+        "type": "local"
+      },
+      "records": {
+        "type": "branch"
+      },
+      "telemetry": {
+        "type": "jsonl"
+      }
+    }
+  },
+  "features": [
+    {
+      "feature": "payroll-export",
+      "state": "in progress",
+      "startedAt": "2026-11-02T10:00:00.000Z",
+      "lastActivity": "2026-11-04T10:00:00.000Z",
+      "attempts": 7,
+      "durationMs": 1500000,
+      "ticketsDone": 5,
+      "ticketsTotal": 8,
+      "interventions": [
+        {
+          "event": "questions.answered",
+          "at": "2026-11-02T15:00:00.000Z",
+          "step": "spec"
+        }
+      ],
+      "trackerKey": "PAY-14",
+      "title": "Export the payroll",
+      "factory": {
+        "version": "0.2.0",
+        "overlay": "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"
+      },
+      "delivered": ["01", "02", "03", "04", "05"]
+    },
+    {
+      "feature": "expense-reports",
+      "state": "blocked",
+      "startedAt": "2026-10-30T09:00:00.000Z",
+      "lastActivity": "2026-11-04T09:55:00.000Z",
+      "attempts": 9,
+      "costUsd": 6.5,
+      "durationMs": 2700000,
+      "ticketsDone": 1,
+      "ticketsTotal": 2,
+      "interventions": [
+        {
+          "event": "gate.changesRequested",
+          "ticket": "01",
+          "at": "2026-10-31T11:00:00.000Z",
+          "step": "validate"
+        },
+        {
+          "event": "block",
+          "ticket": "02",
+          "at": "2026-11-03T09:00:00.000Z",
+          "step": "implement"
+        }
+      ],
+      "trackerKey": "EXP-7",
+      "title": "File expense reports",
+      "factory": {
+        "version": "0.2.0",
+        "overlay": "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"
+      },
+      "delivered": ["01"]
+    },
+    {
+      "feature": "leave-requests",
+      "state": "done",
+      "startedAt": "2026-10-25T10:00:00.000Z",
+      "lastActivity": "2026-10-28T16:00:00.000Z",
+      "attempts": 6,
+      "aiCredits": 42,
+      "durationMs": 1800000,
+      "ticketsDone": 3,
+      "ticketsTotal": 3,
+      "interventions": [],
+      "trackerKey": "LEAVE-3",
+      "title": "Request a leave",
+      "factory": {
+        "version": "0.2.0",
+        "overlay": "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"
+      },
+      "delivered": ["01", "02", "03"]
+    },
+    {
+      "feature": "invoice-export",
+      "state": "done",
+      "startedAt": "2026-10-20T10:00:00.000Z",
+      "lastActivity": "2026-10-22T11:30:00.000Z",
+      "attempts": 5,
+      "costUsd": 1.75,
+      "durationMs": 1200000,
+      "ticketsDone": 2,
+      "ticketsTotal": 2,
+      "interventions": [
+        {
+          "event": "allow",
+          "ticket": "02",
+          "at": "2026-10-21T14:00:00.000Z",
+          "step": "implement"
+        }
+      ],
+      "trackerKey": "INV-21",
+      "title": "Export the invoices",
+      "factory": {
+        "version": "0.1.0",
+        "overlay": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
+      },
+      "delivered": ["01", "02"]
+    },
+    {
+      "feature": "time-off-balance",
+      "state": "done",
+      "startedAt": "2026-10-08T10:00:00.000Z",
+      "lastActivity": "2026-10-14T16:00:00.000Z",
+      "attempts": 7,
+      "costUsd": 2.2,
+      "durationMs": 2100000,
+      "ticketsDone": 3,
+      "ticketsTotal": 3,
+      "interventions": [
+        {
+          "event": "block",
+          "ticket": "02",
+          "at": "2026-10-10T09:00:00.000Z",
+          "step": "implement"
+        },
+        {
+          "event": "retry",
+          "ticket": "02",
+          "at": "2026-10-11T09:00:00.000Z"
+        }
+      ],
+      "trackerKey": "LEAVE-1",
+      "title": "Show the time-off balance",
+      "factory": {
+        "version": "0.1.0",
+        "overlay": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
+      },
+      "delivered": ["01", "02", "03"]
+    },
+    {
+      "feature": "currency-switch",
+      "state": "done",
+      "startedAt": "2026-10-02T10:00:00.000Z",
+      "lastActivity": "2026-10-06T16:00:00.000Z",
+      "attempts": 4,
+      "costUsd": 1.3,
+      "durationMs": 1200000,
+      "ticketsDone": 2,
+      "ticketsTotal": 2,
+      "interventions": [],
+      "delivered": ["01", "02"]
+    },
+    {
+      "feature": "notifications",
+      "state": "done",
+      "startedAt": "2026-09-25T10:00:00.000Z",
+      "lastActivity": "2026-09-30T16:00:00.000Z",
+      "attempts": 5,
+      "aiCredits": 15,
+      "durationMs": 1500000,
+      "ticketsDone": 2,
+      "ticketsTotal": 2,
+      "interventions": [
+        {
+          "event": "questions.answered",
+          "at": "2026-09-25T14:00:00.000Z"
+        }
+      ],
+      "delivered": ["01", "02"]
+    },
+    {
+      "feature": "csv-import",
+      "state": "done",
+      "startedAt": "2026-09-21T10:00:00.000Z",
+      "lastActivity": "2026-09-23T16:00:00.000Z",
+      "attempts": 4,
+      "costUsd": 1.1,
+      "durationMs": 900000,
+      "ticketsDone": 2,
+      "ticketsTotal": 2,
+      "interventions": [],
+      "delivered": ["01", "02"]
+    },
+    {
+      "feature": "user-roles",
+      "state": "done",
+      "startedAt": "2026-09-14T10:00:00.000Z",
+      "lastActivity": "2026-09-19T16:00:00.000Z",
+      "attempts": 8,
+      "costUsd": 2.4,
+      "durationMs": 1800000,
+      "ticketsDone": 4,
+      "ticketsTotal": 4,
+      "interventions": [
+        {
+          "event": "gate.changesRequested",
+          "ticket": "03",
+          "at": "2026-09-17T10:00:00.000Z",
+          "step": "validate"
+        },
+        {
+          "event": "retry",
+          "ticket": "03",
+          "at": "2026-09-18T10:00:00.000Z",
+          "step": "implement"
+        }
+      ],
+      "delivered": ["01", "02", "03", "04"]
+    },
+    {
+      "feature": "audit-log",
+      "state": "done",
+      "startedAt": "2026-09-10T10:00:00.000Z",
+      "lastActivity": "2026-09-12T16:00:00.000Z",
+      "attempts": 3,
+      "costUsd": 0.8,
+      "aiCredits": 5,
+      "durationMs": 600000,
+      "ticketsDone": 1,
+      "ticketsTotal": 1,
+      "interventions": [],
+      "delivered": ["01"]
+    },
+    {
+      "feature": "tax-rates",
+      "state": "done",
+      "startedAt": "2026-09-05T10:00:00.000Z",
+      "lastActivity": "2026-09-09T16:00:00.000Z",
+      "attempts": 6,
+      "aiCredits": 18,
+      "durationMs": 1200000,
+      "ticketsDone": 3,
+      "ticketsTotal": 3,
+      "interventions": [
+        {
+          "event": "retry",
+          "ticket": "02",
+          "at": "2026-09-07T10:00:00.000Z",
+          "step": "checks"
+        }
+      ],
+      "delivered": ["01", "02", "03"]
+    },
+    {
+      "feature": "onboarding-flow",
+      "state": "done",
+      "startedAt": "2026-09-01T10:00:00.000Z",
+      "lastActivity": "2026-09-04T16:00:00.000Z",
+      "attempts": 4,
+      "costUsd": 1.2,
+      "durationMs": 900000,
+      "ticketsDone": 2,
+      "ticketsTotal": 2,
+      "interventions": [],
+      "delivered": ["01", "02"]
+    },
+    {
+      "feature": "old-billing",
+      "state": "done",
+      "startedAt": "2026-08-18T09:00:00.000Z",
+      "lastActivity": "2026-08-20T09:00:00.000Z",
+      "attempts": 12,
+      "durationMs": 0,
+      "ticketsDone": 3,
+      "ticketsTotal": 3,
+      "interventions": [],
+      "delivered": ["01", "02", "03"],
+      "past": { "slug": "legacy-billing", "upstreamSteps": 2 }
+    }
+  ],
+  "totals": {
+    "inputTokens": 570000,
+    "outputTokens": 120000
+  },
+  "steps": [
+    {
+      "step": "implement",
+      "attempts": 12,
+      "firstPassRate": 0.75,
+      "passedAfterRetryRate": 0.15,
+      "notPassedRate": 0.1,
+      "medianMs": 240000,
+      "p90Ms": 540000,
+      "totalMs": 3600000,
+      "inputTokens": 420000,
+      "outputTokens": 90000,
+      "costUsd": 9.5,
+      "aiCredits": 30,
+      "models": ["claude-opus-5-5"],
+      "efforts": ["high"],
+      "withoutUsage": 0,
+      "interventions": 4
+    },
+    {
+      "step": "validate",
+      "attempts": 8,
+      "firstPassRate": 0.5,
+      "passedAfterRetryRate": 0.25,
+      "notPassedRate": 0.25,
+      "medianMs": 120000,
+      "p90Ms": 300000,
+      "totalMs": 1200000,
+      "inputTokens": 150000,
+      "outputTokens": 30000,
+      "costUsd": 2,
+      "models": ["claude-sonnet-5-5"],
+      "efforts": [],
+      "withoutUsage": 1,
+      "interventions": 2
+    },
+    {
+      "step": "spec",
+      "attempts": 3,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "totalMs": 0,
+      "aiCredits": 12,
+      "models": [],
+      "efforts": [],
+      "withoutUsage": 3,
+      "interventions": 1
+    },
+    {
+      "step": "checks",
+      "attempts": 5,
+      "firstPassRate": 0.8,
+      "passedAfterRetryRate": 0.1,
+      "notPassedRate": 0.1,
+      "totalMs": 0,
+      "models": [],
+      "efforts": [],
+      "withoutUsage": 5,
+      "interventions": 1
+    }
+  ],
+  "skipped": [
+    {
+      "feature": "broken-import",
+      "reason": "its records do not parse"
+    }
+  ],
+  "interventions": {
+    "byStep": {
+      "steps": {
+        "spec": 1,
+        "validate": 2,
+        "implement": 4,
+        "checks": 1
+      },
+      "unknown": 2
+    },
+    "matrix": {
+      "steps": ["spec", "validate", "implement", "checks"],
+      "rows": [
+        {
+          "feature": "payroll-export",
+          "trackerKey": "PAY-14",
+          "title": "Export the payroll",
+          "cells": {
+            "steps": {
+              "spec": 1,
+              "validate": 0,
+              "implement": 0,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "expense-reports",
+          "trackerKey": "EXP-7",
+          "title": "File expense reports",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 1,
+              "implement": 1,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "leave-requests",
+          "trackerKey": "LEAVE-3",
+          "title": "Request a leave",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 0,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "invoice-export",
+          "trackerKey": "INV-21",
+          "title": "Export the invoices",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 1,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "time-off-balance",
+          "trackerKey": "LEAVE-1",
+          "title": "Show the time-off balance",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 1,
+              "checks": 0
+            },
+            "unknown": 1
+          }
+        },
+        {
+          "feature": "currency-switch",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 0,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "notifications",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 0,
+              "checks": 0
+            },
+            "unknown": 1
+          }
+        },
+        {
+          "feature": "csv-import",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 0,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "user-roles",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 1,
+              "implement": 1,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "audit-log",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 0,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "tax-rates",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 0,
+              "checks": 1
+            },
+            "unknown": 0
+          }
+        },
+        {
+          "feature": "onboarding-flow",
+          "cells": {
+            "steps": {
+              "spec": 0,
+              "validate": 0,
+              "implement": 0,
+              "checks": 0
+            },
+            "unknown": 0
+          }
+        }
+      ]
+    },
+    "trend": {
+      "week": [
+        {
+          "period": "2026-W37",
+          "feature": "tax-rates",
+          "step": "checks",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W38",
+          "feature": "user-roles",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W38",
+          "feature": "user-roles",
+          "step": "validate",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W39",
+          "feature": "notifications",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W41",
+          "feature": "time-off-balance",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W41",
+          "feature": "time-off-balance",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W43",
+          "feature": "invoice-export",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W44",
+          "feature": "expense-reports",
+          "step": "validate",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W45",
+          "feature": "expense-reports",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-W45",
+          "feature": "payroll-export",
+          "step": "spec",
+          "interventions": 1
+        }
+      ],
+      "month": [
+        {
+          "period": "2026-09",
+          "feature": "notifications",
+          "interventions": 1
+        },
+        {
+          "period": "2026-09",
+          "feature": "tax-rates",
+          "step": "checks",
+          "interventions": 1
+        },
+        {
+          "period": "2026-09",
+          "feature": "user-roles",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-09",
+          "feature": "user-roles",
+          "step": "validate",
+          "interventions": 1
+        },
+        {
+          "period": "2026-10",
+          "feature": "expense-reports",
+          "step": "validate",
+          "interventions": 1
+        },
+        {
+          "period": "2026-10",
+          "feature": "invoice-export",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-10",
+          "feature": "time-off-balance",
+          "interventions": 1
+        },
+        {
+          "period": "2026-10",
+          "feature": "time-off-balance",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-11",
+          "feature": "expense-reports",
+          "step": "implement",
+          "interventions": 1
+        },
+        {
+          "period": "2026-11",
+          "feature": "payroll-export",
+          "step": "spec",
+          "interventions": 1
+        }
+      ]
+    },
+    "firstPass": {
+      "ticketsClean": 25,
+      "ticketsDelivered": 30,
+      "rate": 0.8333333333333334
+    },
+    "byFactory": [
+      {
+        "version": "unknown",
+        "firstRun": "2026-09-01T10:00:00.000Z",
+        "interventions": 4,
+        "features": 7,
+        "tickets": 16,
+        "firstPass": {
+          "ticketsClean": 14,
+          "ticketsDelivered": 16,
+          "rate": 0.875
+        }
+      },
+      {
+        "version": "0.1.0 a1b2c3d",
+        "firstRun": "2026-10-08T10:00:00.000Z",
+        "interventions": 3,
+        "features": 2,
+        "tickets": 5,
+        "firstPass": {
+          "ticketsClean": 3,
+          "ticketsDelivered": 5,
+          "rate": 0.6
+        }
+      },
+      {
+        "version": "0.2.0 e4f5a6b",
+        "firstRun": "2026-10-25T10:00:00.000Z",
+        "interventions": 3,
+        "features": 3,
+        "tickets": 13,
+        "firstPass": {
+          "ticketsClean": 8,
+          "ticketsDelivered": 9,
+          "rate": 0.8888888888888888
+        }
+      }
+    ]
+  }
+}

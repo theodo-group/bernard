@@ -1,0 +1,101 @@
+/*
+ * The viewer's HeroUI theme, in Bernard's colors (docs/assets/bernard.svg): his navy ink, his coral body, his teal
+ * shell and his gold gear. It overrides HeroUI's default theme, light and dark, on the selectors theme.ts sets.
+ * Each status wears one of his colors: running is coral, Bernard at work; passed is his shell; blocked his gear.
+ */
+@layer base {
+  :root {
+    --bernard-ink: oklch(28.83% 0.0503 265.9); /* #1F2A44, his outline */
+    --bernard-mist: oklch(94.66% 0.0114 252.09); /* #E8EEF5, his smoke */
+    --bernard-coral: oklch(72.66% 0.1757 41.2); /* #FF7A45, his body */
+    --bernard-shell: oklch(56.02% 0.0892 189.95); /* #1E8580, his shell */
+    --bernard-shell-light: oklch(66.56% 0.1035 189.23); /* #2FA8A1, his shell in the light */
+    --bernard-gear: oklch(86% 0.1539 85); /* #FFC845, his gear and his chimney's cap */
+
+    --field-border-width: 1px;
+  }
+
+  :root,
+  .light,
+  [data-theme="light"] {
+    --background: oklch(97% 0.008 255);
+    --foreground: var(--bernard-ink);
+
+    --surface: var(--white);
+    --surface-secondary: oklch(95.5% 0.01 255);
+    --surface-tertiary: oklch(93.5% 0.012 255);
+    --overlay: var(--white);
+
+    --muted: oklch(52% 0.045 265);
+
+    --default: oklch(93% 0.014 258);
+    --default-foreground: var(--foreground);
+
+    --accent: var(--bernard-coral);
+    --accent-foreground: var(--bernard-ink);
+    /* Coral is too light for text on white: its text is a burnt coral. */
+    --accent-soft-foreground: oklch(53% 0.15 38);
+
+    --success: var(--bernard-shell);
+    --success-foreground: var(--white);
+
+    --warning: var(--bernard-gear);
+    --warning-foreground: var(--bernard-ink);
+    /* Gold is too light for text on white: its text is a bronze. */
+    --warning-soft-foreground: oklch(52% 0.11 75);
+
+    /* A crimson, away from his coral, so a failure never reads as a run going on. */
+    --danger: oklch(56% 0.2 12);
+    --danger-foreground: var(--white);
+
+    --field-background: var(--white);
+    --field-foreground: var(--foreground);
+    --field-border: oklch(62% 0.03 260);
+
+    --segment: var(--white);
+    --segment-foreground: var(--foreground);
+
+    --border: oklch(90% 0.016 258);
+    --separator: oklch(92% 0.012 258);
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --background: oklch(17% 0.03 264);
+    --foreground: var(--bernard-mist);
+
+    --surface: oklch(22% 0.035 264);
+    --surface-secondary: oklch(25% 0.038 264);
+    --surface-tertiary: oklch(28% 0.04 264);
+    --overlay: oklch(24% 0.036 264);
+
+    --muted: oklch(72% 0.03 258);
+
+    --default: oklch(28% 0.035 264);
+    --default-foreground: var(--foreground);
+
+    --accent: var(--bernard-coral);
+    --accent-foreground: var(--bernard-ink);
+    --accent-soft-foreground: color-mix(in oklab, var(--accent) 80%, var(--foreground) 30%);
+
+    --success: var(--bernard-shell-light);
+    --success-foreground: var(--bernard-ink);
+
+    --warning: var(--bernard-gear);
+    --warning-foreground: var(--bernard-ink);
+    --warning-soft-foreground: color-mix(in oklab, var(--warning) 80%, var(--foreground) 30%);
+
+    --danger: oklch(60% 0.2 14);
+    --danger-foreground: var(--white);
+
+    --field-background: var(--surface);
+    --field-foreground: var(--foreground);
+    --field-border: oklch(55% 0.03 262);
+
+    --segment: oklch(36% 0.04 264);
+    --segment-foreground: var(--foreground);
+
+    --border: oklch(31% 0.035 264);
+    --separator: oklch(27% 0.032 264);
+  }
+}

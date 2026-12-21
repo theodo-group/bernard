@@ -1,0 +1,6 @@
+{"at":"2026-11-01T10:30:00.000Z","type":"run.pipeline","pipelineName":"default","pipeline":{},"harness":"claude-code"}
+{"at":"2026-11-01T10:30:01.000Z","type":"tickets","tickets":[{"id":"01","dependsOn":[]}]}
+{"at":"2026-11-01T10:30:02.000Z","type":"step.start","where":"local","attemptId":"local/01-validate-1","supervisor":"none","step":"validate","ticket":"01","attempt":1,"request":{"feature":"7","step":"validate","skill":"validate","handoff":"validate","attempt":1,"branch":"feat/7","baseBranch":"main","ticket":"01"}}
+{"at":"2026-11-01T10:31:02.000Z","type":"step.end","where":"local","step":"validate","ticket":"01","attempt":1,"request":{"feature":"7","step":"validate","skill":"validate","handoff":"validate","attempt":1,"branch":"feat/7","baseBranch":"main","ticket":"01"},"outcome":{"result":"passed","openQuestions":[]}}
+{"at":"2026-11-01T10:31:03.000Z","type":"ticket.done","ticket":"01"}
+{"at":"2026-11-01T10:31:04.000Z","type":"run.end","status":"done","waiting":[],"done":["01"]}

@@ -1,0 +1,1 @@
+- `{{harness.contextFile}}`: the conventions, the layout and what not to touch.

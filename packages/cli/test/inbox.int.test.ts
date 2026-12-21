@@ -1,0 +1,183 @@
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it, type TestContext } from 'vitest'
+import type { Started } from './helpers/bernard-cli.ts'
+import { type CliProject, cliProject } from './helpers/cli-project.ts'
+import { recordFile } from './helpers/records-on-remote.ts'
+
+const GATED = {
+  config: `export default {
+  harness: 'claude-code',
+  project: { name: 'Acme' },
+  adapters: { forge: { type: 'github' }, runner: { type: 'local' } },
+  defaultPipeline: 'main',
+}
+`,
+  pipelines: `export default { pipelines: {
+  main: {
+    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
+    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+  },
+} }
+`,
+}
+
+const INBOX = 'tmp/factory/inbox/invoices'
+const WITHIN = { timeout: 60_000 }
+
+const inboxFiles = (project: CliProject) =>
+  existsSync(join(project.cwd, INBOX))
+    ? readdirSync(join(project.cwd, INBOX)).filter((name) => name.endsWith('.json'))
+    : []
+
+const eventLines = (project: CliProject, ticket: string) =>
+  (recordFile(project.cwd, `docs/features/invoices/.pipeline/${ticket}/log.jsonl`) ?? '')
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => JSON.parse(line))
+    .filter((line) => line.kind === 'event')
+
+async function waitingWhileDriven(
+  finished: TestContext['onTestFinished'],
+): Promise<{ project: CliProject; run: Started; pid: number }> {
+  const project = cliProject(GATED, finished)
+  project.claude.answerTickets({ id: '01' }, { id: '02' })
+  project.claude.hang('build', '02')
+  const run = project.start(['run', 'invoices', '--foreground'])
+  await run.until(
+    async () =>
+      project.claude.started('build', '02') === 1 &&
+      (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  waiting on a human at review'),
+    { what: 'ticket 01 at its gate while build 02 runs', ...WITHIN },
+  )
+  return { project, run, pid: run.child.pid ?? 0 }
+}
+
+describe.concurrent("a gate's answer to a feature another process drives", { timeout: 180_000 }, () => {
+  it('is written to the inbox, naming its ticket and gate step, and the driving process sends it as resume would', async (context) => {
+    const { project, run, pid } = await waitingWhileDriven(context.onTestFinished)
+    // The run is paused so that the answer is read before the run takes it.
+    process.kill(pid, 'SIGSTOP')
+    const answered = await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])
+    const files = inboxFiles(project)
+    const written = files.map((file) => JSON.parse(readFileSync(join(project.cwd, INBOX, file), 'utf8')))
+    process.kill(pid, 'SIGCONT')
+
+    expect(answered.status, answered.output).toBe(0)
+    expect(answered.stdout).toContain(`✓ answer sent to process ${pid}, which drives feature invoices`)
+    expect(files).toEqual([expect.stringMatching(/^\d{13}-[0-9a-f]{8}\.json$/)])
+    expect(written).toEqual([{ feature: 'invoices', ticket: '01', step: 'review', event: { type: 'gate.approved' } }])
+    await run.until(() => run.output().includes('ticket 01: DONE'), { what: 'ticket 01 done', ...WITHIN })
+    expect(run.output()).toContain('ticket 01: gate.approved sent from the command line')
+    expect(project.claude.started('build', '02')).toBe(1)
+    expect(run.output()).not.toContain('ticket 02: DONE')
+    expect(inboxFiles(project)).toEqual([])
+    await run.until(() => eventLines(project, '01').length > 0, { what: 'the approval recorded', ...WITHIN })
+    expect(eventLines(project, '01')).toEqual([
+      { at: expect.any(String), kind: 'event', event: { type: 'gate.approved' } },
+    ])
+  })
+
+  it('replays an answer taken from the inbox as the state the driving process left', async (context) => {
+    const { project, run } = await waitingWhileDriven(context.onTestFinished)
+    expect((await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])).status).toBe(0)
+    await run.until(() => eventLines(project, '01').length > 0, { what: 'the approval recorded', ...WITHIN })
+
+    await project.crash(run)
+    project.claude.release('build', '02')
+    const replayed = await project.bernard(['resume', 'invoices', '--foreground'])
+
+    expect(replayed.status, replayed.output).toBe(1)
+    expect(replayed.output).toContain('ticket 01: DONE')
+    expect(replayed.output).toContain('ticket 02  waiting on a human at review')
+    expect(replayed.output).not.toContain('ticket 01  waiting on a human')
+  })
+
+  it('refuses a second answer to a gate that no longer waits, saying why and writing nothing', async (context) => {
+    const { project, run } = await waitingWhileDriven(context.onTestFinished)
+    expect((await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])).status).toBe(0)
+    await run.until(() => eventLines(project, '01').length > 0, { what: 'the approval recorded', ...WITHIN })
+
+    const again = await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])
+
+    expect(again.status, again.output).toBe(1)
+    expect(again.stderr).toContain('✗ ticket 01 waits on no human')
+    expect(inboxFiles(project)).toEqual([])
+  })
+
+  it.for([
+    { flag: '--retry', args: ['--retry'] },
+    { flag: '--allow', args: ['--allow', 'src/**'] },
+    { flag: '--answer', args: ['--answer', 'q1=yes'] },
+  ])('refuses $flag as long as the process drives the feature', async ({ args }, context) => {
+    const { project, pid } = await waitingWhileDriven(context.onTestFinished)
+
+    const refused = await project.bernard(['resume', 'invoices', '-t', '01', ...args])
+
+    expect(refused.status, refused.output).toBe(1)
+    expect(refused.stderr).toContain(`✗ feature invoices is driven by process ${pid}`)
+    expect(inboxFiles(project)).toEqual([])
+  })
+
+  it('refuses an answer to a ticket that waits at no gate, saying why and writing nothing', async (context) => {
+    const { project } = await waitingWhileDriven(context.onTestFinished)
+
+    const refused = await project.bernard(['resume', 'invoices', '-t', '02', '--approve'])
+
+    expect(refused.status, refused.output).toBe(1)
+    expect(refused.stderr).toContain('✗ ticket 02 waits on no human: build #1 in progress')
+    expect(inboxFiles(project)).toEqual([])
+  })
+
+  it('refuses an answer while the driving process has no ticket yet, saying why and writing nothing', async (context) => {
+    const project = cliProject(GATED, context.onTestFinished)
+    project.claude.hang('plan')
+    const run = project.start(['run', 'invoices', '--foreground'])
+    await run.until(() => project.claude.started('plan') === 1, { what: 'the plan step running', ...WITHIN })
+
+    const refused = await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])
+
+    expect(refused.status, refused.output).toBe(1)
+    expect(refused.stderr).toContain('✗ feature invoices has no tickets yet')
+    expect(inboxFiles(project)).toEqual([])
+  })
+
+  it('refuses an answer to a feature a process holds but that has no record yet, writing nothing', async (context) => {
+    const project = cliProject(GATED, context.onTestFinished)
+    const holder = spawn('sleep', ['60'])
+    context.onTestFinished(() => void holder.kill())
+    mkdirSync(join(project.cwd, 'tmp/factory/locks'), { recursive: true })
+    writeFileSync(
+      join(project.cwd, 'tmp/factory/locks/invoices.lock'),
+      JSON.stringify({ pid: holder.pid, since: new Date().toISOString() }),
+    )
+
+    const refused = await project.bernard(['resume', 'invoices', '--approve'])
+
+    expect(refused.status, refused.output).toBe(1)
+    expect(refused.stderr).toContain('✗ feature invoices has no record yet: no gate waits on an answer')
+    expect(inboxFiles(project)).toEqual([])
+  })
+})
+
+describe("a gate's answer once the process that drove the feature is gone", { timeout: 120_000 }, () => {
+  it('is sent by resume itself, with no inbox, when the lock names a dead process', async ({ onTestFinished }) => {
+    const project = cliProject(GATED, onTestFinished)
+    expect((await project.bernard(['run', 'invoices', '--foreground'])).status).toBe(1)
+    mkdirSync(join(project.cwd, 'tmp/factory/locks'), { recursive: true })
+    const dead = spawnSync('true').pid
+    writeFileSync(
+      join(project.cwd, 'tmp/factory/locks/invoices.lock'),
+      JSON.stringify({ pid: dead, since: new Date().toISOString() }),
+    )
+
+    const { status, output } = await project.bernard(['resume', 'invoices', '-t', '01', '--approve', '--foreground'])
+
+    expect(status, output).toBe(0)
+    expect(output).toContain('ticket 01: gate.approved sent from the command line')
+    expect(output).toContain('feature delivered')
+    expect(inboxFiles(project)).toEqual([])
+  })
+})

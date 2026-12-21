@@ -1,0 +1,111 @@
+import { join, resolve } from 'node:path'
+import type { FeatureName } from '@bernard/contracts/ids'
+import { namingOf } from '@bernard/orchestrator/branch'
+import { loadConfig } from '#cli/config.ts'
+import { interactive } from '#cli/pick.ts'
+import { PastRecordError } from '#cli/records.ts'
+import { attach, runSessionDriver, runSessionOf } from '#cli/run/session.ts'
+import {
+  drivenFeatures,
+  featureDetail,
+  featureLines,
+  featureStatus,
+  featureStatuses,
+  pastFeature,
+  pastLines,
+  recordlessLines,
+  unreadableLines,
+  withRunSessions,
+} from '#cli/status.ts'
+import type { Cli } from './cli.ts'
+import { pickDriven, pickStatus } from './feature-picks.ts'
+import { usage } from './usage.ts'
+
+export async function runAttach({ cwd, wiring }: Cli, given: FeatureName | undefined) {
+  const feature = given ?? (interactive() ? await pickDriven(cwd) : usage('bernard attach needs a feature'))
+  const root = resolve(cwd)
+  const config = await loadConfig(join(root, '.factory'))
+  const host = await wiring.createRunHost(config.adapters.runner, {
+    purpose: 'follow',
+    root,
+    feature,
+    baseBranch: undefined,
+    naming: namingOf(config),
+    bernard: [process.execPath, ...process.execArgv, process.argv[1] ?? ''],
+    env: process.env,
+    say: (line) => console.log(line),
+  })
+  const code = await attach(runSessionOf(config, { root, host, feature }), {
+    write: (chunk) => process.stdout.write(chunk),
+  })
+  process.exit(code)
+}
+
+async function runSessionDrivers({ cwd, wiring }: Cli) {
+  const root = resolve(cwd)
+  const config = await loadConfig(join(root, '.factory'))
+  return (feature: FeatureName) =>
+    runSessionDriver(feature, { root, config, env: process.env, createRunHost: wiring.createRunHost })
+}
+
+export async function runStatus(cli: Cli, feature: FeatureName | undefined) {
+  const { cwd, cwdFlags, wiring } = cli
+  if (feature !== undefined) {
+    const status = await featureStatus({
+      cwd,
+      feature,
+      createRecordReads: wiring.createRecordReads,
+      env: process.env,
+    }).catch((error: unknown) => {
+      if (error instanceof PastRecordError) {
+        return pastFeature(feature, error.history)
+      }
+      throw error
+    })
+    if ('outcome' in status) {
+      console.log(pastLines([status]).join('\n'))
+      return
+    }
+    const [driven = status] = await withRunSessions([status], await runSessionDrivers(cli))
+    console.log(featureDetail(driven, cwdFlags).join('\n'))
+    return
+  }
+  const {
+    statuses: recorded,
+    past,
+    unreadable,
+  } = await featureStatuses({
+    cwd,
+    limit: 10,
+    createRecordReads: wiring.createRecordReads,
+    env: process.env,
+  })
+  const statuses = await withRunSessions(recorded, await runSessionDrivers(cli))
+  const listed = new Set([
+    ...statuses.map(({ view }) => view.feature),
+    ...[...past, ...unreadable].map(({ feature }) => feature),
+  ])
+  const headLines = [
+    ...recordlessLines((await drivenFeatures(cwd)).filter(({ feature }) => !listed.has(feature))),
+    ...unreadableLines(unreadable),
+    ...pastLines(past),
+  ]
+  if (headLines.length > 0) {
+    console.log(headLines.join('\n'))
+  }
+  if (statuses.length === 0) {
+    if (headLines.length === 0) {
+      console.log('No feature has a record yet: `bernard run <slug>` starts one.')
+    }
+    return
+  }
+  const lines = featureLines(statuses)
+  if (!interactive()) {
+    console.log(lines.join('\n'))
+    return
+  }
+  const status = await pickStatus('Feature', { statuses, lines })
+  if (status !== undefined) {
+    console.log(featureDetail(status, cwdFlags).join('\n'))
+  }
+}

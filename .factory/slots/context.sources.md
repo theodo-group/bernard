@@ -1,0 +1,9 @@
+- `CLAUDE.md`: the project stage and its principles.
+- `README.md`: what the factory is, and its commands.
+- `CONTRIBUTING.md`: the repo's layout, the boundaries between the packages, the checks to run, `cliProject`, with which an integration test drives `bernard run`, and § Tests: where a test lives and how it is titled. A criterion about what `bernard run` does is proven through `bernard run`, not by a test of each part it wires.
+- `CONTEXT.md`: the index of the vocabulary, with the terms to avoid. The terms live in `docs/glossary/`: read the section you need, and cite `docs/glossary/<section>.md § <term>`.
+- `core/agents/review-tests.md § Criteria`: what code review demands of a test: each branch of the code under test, a condition, an early return, a caught error or a refusal, reached by a scenario of its own, and assertions that prove all an acceptance criterion and a title promise.
+- `docs/idr/`: the rules of how the factory is built today, by subject. Code follows them.
+- `docs/adr/`: the decisions and their reasons, as a dated log. One that is `Superseded` no longer holds. TODO: until each subject has its IDR, its ADRs still hold the rules.
+- `core/README.md`: the format and writing rules for core content.
+- `SECTIONS` in `packages/docs/.vitepress/config.ts`: the pages of the documentation site.

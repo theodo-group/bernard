@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    // Warning: VitePress's esbuild reads this file while loading its config, and knows no target after es2022.
+    "target": "es2022",
+    "lib": ["es2024"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "paths": {
+      "@theodo/bernard/config": ["./packages/contracts/src/config.ts"]
+    }
+  },
+  "exclude": ["packages/viewer/src"],
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "packages/*/diagrams",
+    ".factory/*.ts",
+    "fixtures/*/.factory/*.ts",
+    "fixtures/starters/*/.factory/*.ts",
+    "demo/app/.factory/*.ts",
+    "scripts"
+  ]
+}

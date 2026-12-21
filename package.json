@@ -1,0 +1,133 @@
+{
+  "name": "@theodo/bernard",
+  "version": "0.1.4",
+  "description": "Bernard the taktician: an agentic factory, a shared core that each project adapts to its own context.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agentic",
+    "coding-agents",
+    "claude-code",
+    "github-copilot",
+    "pipeline",
+    "code-review",
+    "pull-request"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theodo-group/bernard.git"
+  },
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "bernard": "./dist/bin.mjs"
+  },
+  "exports": {
+    "./config": {
+      "types": "./dist/config.d.mts",
+      "default": "./dist/config.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/viewer-inputs.json",
+    "core",
+    "fixtures/starters/github/.factory",
+    "fixtures/starters/github/.github/workflows",
+    "fixtures/starters/gitlab/.factory",
+    "fixtures/starters/azure-devops/.factory",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsdown && pnpm --filter @bernard/viewer build && pnpm --filter @bernard/docs build",
+    "check:adrs": "node scripts/check-adrs.ts",
+    "check:consumers": "knip --production --include files,exports,types,dependencies,unlisted && knip -c knip.testing.json --workspace packages/testing --include files,exports,types",
+    "check:docs": "node packages/docs/diagrams/pipeline-page.ts --check && node packages/docs/diagrams/draw.ts --check && node packages/docs/diagrams/check-guides.ts && pnpm --filter @bernard/docs build && node packages/docs/diagrams/check-site.ts",
+    "check:knip-baseline": "node scripts/check-knip-baseline.ts",
+    "check:package": "scripts/check-package.sh",
+    "check:playwright": "node scripts/check-playwright.ts",
+    "check:records": "node scripts/check-records.ts",
+    "check:sync": "node packages/cli/src/bin.ts sync --check --cwd . && node packages/cli/src/bin.ts sync --check --cwd fixtures/claude-code && node packages/cli/src/bin.ts sync --check --cwd fixtures/pi && node packages/cli/src/bin.ts sync --check --cwd fixtures/copilot && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/github && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/gitlab && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/azure-devops",
+    "demo:allow": "demo/scripts/allow.sh",
+    "demo:block": "demo/scripts/block.sh",
+    "demo:branch-names": "demo/scripts/branch-names.sh",
+    "demo:coder-timeouts": "demo/scripts/coder-timeouts.sh",
+    "demo:conflict": "demo/scripts/conflict.sh",
+    "demo:detached-steps": "demo/scripts/detached-steps.sh",
+    "demo:down": "demo/scripts/down.sh",
+    "demo:fresh-ticket": "demo/scripts/fresh-ticket.sh",
+    "demo:otel": "demo/scripts/otel.sh",
+    "demo:graphs": "demo/scripts/graphs.sh",
+    "demo:inbox": "demo/scripts/inbox.sh",
+    "demo:interventions": "demo/scripts/interventions.sh",
+    "demo:left": "demo/scripts/left.sh",
+    "demo:live-attempt": "demo/scripts/live-attempt.sh",
+    "demo:machine-usage": "demo/scripts/machine-usage.sh",
+    "demo:maintenance": "demo/scripts/maintenance.sh",
+    "demo:merged": "demo/scripts/merged.sh",
+    "demo:missing-variables": "demo/scripts/missing-variables.sh",
+    "demo:old-records": "demo/scripts/old-records.sh",
+    "demo:optimise": "demo/scripts/optimise.sh",
+    "demo:records": "demo/scripts/records.sh",
+    "demo:preparing": "demo/scripts/preparing.sh",
+    "demo:per-ticket": "demo/scripts/per-ticket.sh",
+    "demo:run-archive": "demo/scripts/run-archive.sh",
+    "demo:retry-from": "demo/scripts/retry-from.sh",
+    "demo:replay": "demo/scripts/replay.sh",
+    "demo:screenshots": "demo/scripts/screenshots.sh",
+    "demo:scope-check": "demo/scripts/scope-check.sh",
+    "demo:stop": "demo/scripts/stop.sh",
+    "demo:starters": "demo/scripts/starters.sh",
+    "demo:up": "demo/scripts/up.sh",
+    "demo:viewer": "demo/scripts/viewer.sh",
+    "demo:windows-lock": "demo/scripts/windows-lock.sh",
+    "demo:workspace-image": "demo/scripts/workspace-image.sh",
+    "dev": "pnpm --parallel --filter @bernard/viewer --filter @bernard/docs dev",
+    "dev:docs": "pnpm --filter @bernard/docs dev",
+    "dev:viewer": "pnpm --filter @bernard/viewer dev",
+    "docs:diagrams": "node packages/docs/diagrams/draw.ts",
+    "docs:screenshots": "pnpm --filter @bernard/viewer build && node packages/viewer/screenshots/shoot.ts",
+    "docs:pipeline": "node packages/docs/diagrams/pipeline-page.ts",
+    "bernard": "node packages/cli/src/bin.ts",
+    "format": "biome check --write",
+    "lint": "biome check && scripts/lint-shell.sh",
+    "prepack": "pnpm build",
+    "prepare": "scripts/allow-envrc.sh",
+    "release": "node scripts/release.ts",
+    "sync:all": "node packages/cli/src/bin.ts sync --cwd . && node packages/cli/src/bin.ts sync --cwd fixtures/claude-code && node packages/cli/src/bin.ts sync --cwd fixtures/pi && node packages/cli/src/bin.ts sync --cwd fixtures/copilot && node packages/cli/src/bin.ts sync --cwd fixtures/starters/github && node packages/cli/src/bin.ts sync --cwd fixtures/starters/gitlab && node packages/cli/src/bin.ts sync --cwd fixtures/starters/azure-devops",
+    "test": "vitest run --project unit",
+    "test:int": "vitest run --project int",
+    "typecheck": "tsc -p tsconfig.json && pnpm --filter @bernard/viewer typecheck && pnpm --filter @bernard/docs typecheck",
+    "check:file-size": "node scripts/check-file-size.ts",
+    "check:file-prefixes": "node scripts/check-file-prefixes.ts"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:",
+    "@opentelemetry/resources": "catalog:",
+    "@opentelemetry/sdk-trace": "catalog:",
+    "@opentelemetry/semantic-conventions": "catalog:",
+    "@clack/prompts": "catalog:",
+    "handlebars": "catalog:",
+    "jiti": "catalog:",
+    "mongodb": "catalog:",
+    "verkit": "catalog:",
+    "xstate": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@bernard/docs": "workspace:*",
+    "@biomejs/biome": "2.5.15",
+    "@types/node": "^24",
+    "knip": "^6.39.0",
+    "tsdown": "0.23.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  }
+}

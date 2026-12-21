@@ -1,0 +1,82 @@
+name: Release
+
+# A merge to main that brings a version of package.json with no tag yet publishes it on npm, under the dist-tag `next`
+# for a version with a suffix and `latest` otherwise, then creates its GitHub release and the tag vX.Y.Z on the merge
+# commit (ADR-0035).
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+
+concurrency: release
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      released: ${{ steps.version.outputs.released }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        run: |
+          tag="v$(node -p 'require("./package.json").version')"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: version
+    if: needs.version.outputs.released != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # npm's trusted publishing signs the job in to npmjs.com with its OIDC token: no npm token is stored.
+      id-token: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      DIST_TAG: ${{ contains(needs.version.outputs.tag, '-') && 'next' || 'latest' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@11
+      - run: pnpm install --frozen-lockfile
+      # check:sync makes sure the lock files record the version of package.json.
+      - run: pnpm check:sync
+      - run: pnpm check:package
+      # npm shows the packed README and resolves its relative images and links outside the repo: rewrite them to
+      # the package on jsDelivr and to the tag on GitHub, in this checkout only.
+      - run: node packages/docs/npm-readme.ts
+      # npm publishes the tarball pnpm packs: only pnpm replaces the `catalog:` versions of the dependencies.
+      - run: pnpm pack
+      # Warning: a version is published once. A run that failed after this step skips it when run again.
+      - run: |
+          if [ -n "$(npm view "@theodo/bernard@${TAG#v}" version 2>/dev/null)" ]; then
+            echo "@theodo/bernard@${TAG#v} is already on npm"
+          else
+            npm publish "theodo-bernard-${TAG#v}.tgz" --tag "$DIST_TAG"
+          fi
+      # A project installs the new version from npm, as getting-started.md says.
+      # Warning: the registry serves a version some time after it is published: the install is tried again for 3 minutes.
+      - run: |
+          cd "$(mktemp -d)" && mkdir .factory
+          for attempt in $(seq 12); do
+            pnpm --dir .factory --ignore-workspace add -E "@theodo/bernard@${TAG#v}" && break
+            [ "$attempt" -lt 12 ] || exit 1
+            sleep 15
+          done
+          .factory/node_modules/.bin/bernard --version
+      # The release creates the tag on the merge commit. A version with a suffix, such as 0.1.0-beta.0, is a pre-release.
+      - run: gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes ${{ env.DIST_TAG == 'next' && '--prerelease' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}

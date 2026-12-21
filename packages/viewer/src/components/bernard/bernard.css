@@ -1,0 +1,244 @@
+/*
+ * Bernard's motion, kept low-tech: each part holds two poses and swaps them on a beat, as a manga drawn on few frames,
+ * so that he repaints a few times a second rather than at each frame. A mood plays a few beats as it appears, then
+ * again under the pointer. He loops only while a run goes on.
+ */
+/* Warning: not inherited, or the pose of his body would move his eyes and his claws a second time. */
+@property --pose {
+  syntax: "*";
+  inherits: false;
+}
+
+.bernard {
+  --beats: 6;
+  --beat: 0.5s;
+  overflow: visible;
+}
+
+.bernard:hover,
+.bernard[data-working] {
+  --beats: infinite;
+}
+
+.bernard-eye,
+.bernard-gaze,
+.bernard-gear,
+.bernard-note,
+.bernard-orbit,
+.bernard-puddle,
+.bernard-vein {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* His chimney smokes only while something goes on. */
+.bernard:not([data-working]) .bernard-smoke {
+  display: none;
+}
+
+/* How he holds himself: `transform` is his first pose, `--pose` his second. Asleep or crying, he sits, legs folded. */
+.bernard:is([data-mood="asleep"], [data-mood="crying"]) {
+  .bernard-body {
+    --pose: translateY(48px);
+    transform: translateY(44px);
+  }
+  .bernard-leg-a,
+  .bernard-leg-b {
+    --pose: scaleY(0.36);
+    transform: scaleY(0.36);
+  }
+}
+/* Lost, he sways. */
+.bernard[data-mood="dizzy"] .bernard-body {
+  --pose: rotate(5deg);
+  transform: rotate(-6deg);
+  transform-origin: 210px 440px;
+}
+
+/* His eyes above an edge: what stays behind it is cut, what he holds on either side shows. */
+.bernard-peek {
+  display: block;
+  clip-path: inset(-60% -70% 0);
+}
+/* The gloom that falls behind him needs his shell. */
+.bernard-peek[data-mood="crying"] {
+  clip-path: inset(-60% 5% 0 0);
+}
+.bernard-peek svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bernard-watch {
+  display: block;
+  flex-shrink: 0;
+}
+/* From the middle of the first mark to the middle of the last: it moves by its own width, its end on a mark. */
+.bernard-rail {
+  position: absolute;
+  right: 12px;
+  bottom: calc(100% - 5px);
+  width: calc(100% - 24px);
+  height: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bernard-body,
+  .bernard-bubble,
+  .bernard-claw,
+  .bernard-gaze,
+  .bernard-gear,
+  .bernard-leg-a,
+  .bernard-leg-b,
+  .bernard-note,
+  .bernard-orbit,
+  .bernard-puddle,
+  .bernard-stream,
+  .bernard-vein {
+    animation: bernard-pose var(--beat) step-end var(--beats);
+  }
+
+  .bernard-beat {
+    animation: bernard-blip calc(var(--beat) * 3) step-end var(--beats);
+  }
+  .bernard-beat:nth-child(2n) {
+    animation-delay: var(--beat);
+  }
+  .bernard-beat:nth-child(3n) {
+    animation-delay: calc(var(--beat) * 2);
+  }
+
+  .bernard[data-working] {
+    .bernard-body {
+      --pose: translateY(-9px);
+    }
+    .bernard-leg-a {
+      --pose: rotate(14deg);
+    }
+    .bernard-leg-b {
+      --pose: rotate(-14deg);
+    }
+    .bernard-gear {
+      --pose: rotate(22.5deg);
+    }
+    .bernard-smoke circle {
+      animation: bernard-blip 1.5s step-end infinite;
+    }
+    .bernard-smoke circle:nth-child(2) {
+      animation-delay: 0.25s;
+    }
+    .bernard-smoke circle:nth-child(3) {
+      animation-delay: 0.5s;
+    }
+  }
+
+  .bernard[data-mood="asleep"] {
+    --beat: 1.2s;
+    .bernard-bubble {
+      --pose: scale(0.5);
+    }
+  }
+  .bernard[data-mood="happy"] {
+    .bernard-body {
+      --pose: translateY(-16px);
+    }
+    .bernard-note {
+      --pose: rotate(16deg);
+    }
+  }
+  .bernard[data-mood="starry"] {
+    .bernard-body {
+      --pose: translateY(-40px);
+    }
+    .bernard-gaze {
+      --pose: scale(1.14);
+    }
+    .bernard-claw {
+      --pose: rotate(-22deg);
+    }
+  }
+  .bernard[data-mood="impatient"] {
+    .bernard-leg-a {
+      --pose: rotate(16deg);
+    }
+    .bernard-vein {
+      --pose: scale(1.3);
+    }
+  }
+  .bernard[data-mood="dizzy"] {
+    .bernard-gaze {
+      animation: bernard-turn 1s steps(6) var(--beats);
+    }
+    .bernard-orbit {
+      --pose: translateX(22px) rotate(8deg);
+    }
+  }
+  .bernard[data-mood="shocked"] {
+    --beat: 0.2s;
+    .bernard-body {
+      --pose: translate(5px, -12px);
+    }
+  }
+  .bernard[data-mood="crying"] {
+    .bernard-stream {
+      --pose: translateY(18px);
+    }
+    .bernard-puddle {
+      --pose: scaleX(1.08);
+    }
+  }
+  /* Getting ready, he stretches on the spot, where at work he runs. */
+  .bernard[data-mood="happy"][data-working] {
+    .bernard-body {
+      --pose: scale(0.96, 1.08);
+      transform-origin: 250px 440px;
+    }
+    .bernard-leg-a,
+    .bernard-leg-b {
+      --pose: none;
+    }
+  }
+
+  /* In the header, always on screen, only his smoke and his gear move. */
+  .bernard.bernard-calm :is(.bernard-body, .bernard-leg-a, .bernard-leg-b) {
+    animation: none;
+  }
+
+  .bernard-rail {
+    transition: transform 0.9s steps(6);
+  }
+  .bernard-peek[data-mood="fired-up"] svg {
+    --pose: translateY(8%);
+    animation: bernard-pose 0.5s step-end infinite;
+  }
+  .bernard-pupils {
+    --pose: translateX(4px);
+    animation: bernard-pose 4s step-end infinite;
+  }
+  .bernard-watch[data-reading] .bernard-pupils {
+    animation-duration: 0.8s;
+  }
+}
+
+@keyframes bernard-pose {
+  50% {
+    transform: var(--pose, none);
+  }
+}
+
+@keyframes bernard-blip {
+  0% {
+    opacity: 0.15;
+  }
+  33% {
+    opacity: 1;
+  }
+}
+
+@keyframes bernard-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

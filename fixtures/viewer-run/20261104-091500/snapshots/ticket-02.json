@@ -1,0 +1,10 @@
+{
+  "status": "active",
+  "value": "human-review",
+  "context": {},
+  "waiting": {
+    "on": "human",
+    "step": "human-review",
+    "accepts": ["gate.approved", "gate.changesRequested"]
+  }
+}

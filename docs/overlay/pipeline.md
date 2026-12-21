@@ -1,0 +1,278 @@
+# Pipeline
+
+A pipeline is the steps a feature goes through, from its specification to its pull request. The core has one ready: write `.factory/pipelines.ts` only to change it.
+
+**I want to…**
+
+- [declare a pipeline](#declare-a-pipeline), then [run it](#run-a-pipeline)
+- [limit what a step may write](../recipes/graphs.md#restrict-what-a-step-may-write)
+- [change the steps before the tickets](#the-tickets-step), or [those of a ticket](#the-delivery-graphs)
+- [choose who merges](#how-a-graph-ends)
+- [change how the feature ends](#the-downstream)
+- [share steps between graphs](segments.md)
+
+Each kind of step, and its fields, are on the [Steps](steps.md) page. The [recipes](../recipes/graphs.md) give ready-made changes.
+
+## Declare a pipeline
+
+In `.factory/pipelines.ts`:
+
+```ts
+import { definePipelines } from '@theodo/bernard/config'
+
+export default definePipelines({
+  pipelines: {
+    feature: {
+      upstream: {
+        start: 'plan',
+        steps: {
+          plan: { interactive: true, onPass: 'tickets' },
+          tickets: { onPass: 'DELIVER' },
+        },
+      },
+    },
+    bugfix: { baseBranch: 'develop' },
+  },
+})
+```
+
+**Check it worked:** `bernard pipeline` draws each pipeline under its name.
+
+The file takes three keys:
+
+| Key | Default | What it sets |
+|---|---|---|
+| `pipelines` | required | The pipelines, at least one, each under a kebab-case name ([ADR-0045](../adr/0045-named-pipelines.md)). |
+| `segments` | the core's | The chains of steps the graphs share: [Segments](segments.md). |
+| `handoffs` | `{}` | The fields a step hands off to the next: [handoffs](steps.md#handoffs). |
+
+Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the default:
+
+| Field | Default | What it sets |
+|---|---|---|
+| `upstream` | `tickets → DELIVER` | The graph before the delivery: [below](#the-upstream-graph). |
+| `delivery` | the core's graph | The graphs a ticket goes through, and where its pull request goes: [below](#the-delivery-graphs). |
+| `downstream` | `sync → ready-for-review → DONE` | The graph that ends the feature: [below](#the-downstream). |
+| `baseBranch` | `main` | The branch the feature branches start from and merge into. |
+| `scopes` | none | The paths each step may write, as globs: `{ implement: { write: ['src/**'] } }`. |
+| `openQuestions` | `block` | What open questions do: `block` waits for a human, `decide-and-log` goes on and logs the decision. |
+| `maxCrashes` | `2` | How many times a crashed step is rerun. |
+| `maxSilence` | `15m` | How long a session may write nothing before the run stops it, such as `90s`, `20m` or `1h`. |
+| `commandTimeout` | `10m` | How long a [command step](steps.md#run-a-command) may run, unless it sets its own `timeout`. |
+
+<details>
+<summary>More on <code>scopes</code></summary>
+
+- A scope is keyed by the step's id, `<call>--<step>` for a step of a segment call. Two steps that run one skill each have their own ([ADR-0015](../adr/0015-how-a-project-shapes-its-ticket-flow.md)).
+- A step without a scope may write anywhere. A change outside its scope fails the step and is restored ([ADR-0014](../adr/0014-what-a-step-may-change.md)).
+- The check is a step of its own: a git failure in it blocks the step with the git error, and never reruns the session ([ADR-0059](../adr/0059-the-scope-check-is-a-step-of-its-own.md)).
+- `bernard resume --allow` widens the scopes of one ticket's steps, without changing the config ([ADR-0060](../adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md)).
+- On Claude Code, a step that may write `.factory/**` also writes the generated files, as the sync hook renders them after each edit: give it `.claude/**` too ([ADR-0053](../adr/0053-how-generated-files-follow-an-edit-of-the-overlay.md)).
+
+</details>
+
+<details>
+<summary>More on <code>maxSilence</code></summary>
+
+- The run stops the attached process, or its `tmux` session, whatever the runner's `supervisor`. The step crashes with `the session wrote nothing for 15 min`, and is rerun under `maxCrashes`.
+- Only the time the machine running the run is awake counts: a laptop that sleeps does not make a step silent.
+- A tool call that runs for minutes keeps the session writing its progress.
+- A working copy the runner cannot reach counts as silent too: a dropped poll only delays the next.
+- Before a step starts, the run stops any step a stopped run left running in the working copy, under either supervisor.
+
+</details>
+
+<details>
+<summary>More on <code>baseBranch</code></summary>
+
+- A feature's tickets start from and merge into its feature branch (ADR-0029), unless [`delivery.pullRequests`](#the-pull-request-mode) is `per-ticket`: then they start from and target this branch.
+- The run records it with the pipeline, so a resumed run keeps it.
+
+</details>
+
+<details>
+<summary>How the file is loaded</summary>
+
+- bernard validates it with the config, as one: a step can name a model tier of the config, and `defaultPipeline` a pipeline of the file. An error names the file at fault.
+- `pipelines`, `segments` or `handoffs` in `factory.config.ts` fails the load, naming `.factory/pipelines.ts`. The local config cannot declare them either, and this file takes no other key.
+- It may also be `.mts`, `.js` or `.mjs`. `definePipelines` only types it.
+
+</details>
+
+## Run a pipeline
+
+```sh
+bernard run my-feature --pipeline bugfix
+```
+
+- Without the flag, `defaultPipeline` of the config runs. With neither, `bernard run` lists the declared pipelines.
+- A project without `.factory/pipelines.ts` runs the core's, named `default`.
+- Every project also has the core's [`optimise`](../recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs) and [`maintenance`](../recipes/maintenance.md), with nothing to declare.
+- A feature resumes on the pipeline its record names. The record and the viewer show the name.
+
+## The upstream graph
+
+The steps before the delivery. By default it is the [`tickets` step](#the-tickets-step) alone, which cuts the feature from the documents already in its folder, and from its tracker issue when the run started from one. Declare yours to write those documents in the run, such as a `plan` step.
+
+It has a `start`, its `steps`, and an optional `description` and `maxFailures` (2 by default), like a delivery graph ([ADR-0071](../adr/0071-how-upstream-is-written.md)):
+
+- It ends at `DELIVER`, which hands the feature to its tickets. `DONE` is refused here.
+- The review of a document is a gate of its own, such as `spec-review` after `spec`.
+- It alone takes [interactive steps](steps.md#work-with-a-human-in-their-harness).
+- The runner works in a worktree or a workspace cut from the [base branch](runner.md#change-the-base-branch): commit the documents you wrote yourself there before the run, and push them for Coder.
+
+### The `tickets` step
+
+Every upstream graph has a step named `tickets`, and it alone reaches `DELIVER`. It runs the core's skill, yours, or a command:
+
+```ts
+tickets: { onPass: 'DELIVER' },                                           // the core's skill
+tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' },                  // your skill
+tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },      // a command
+```
+
+<details>
+<summary>What the step writes, and who reads it</summary>
+
+- It keeps its id and its handoff, `tickets`: the record, the tracker and the viewer find it there.
+- A command writes the feature's tickets in place of the skill: its `result.json` handoff carries the `tickets`, as the skill's does. The core's `optimise` pipeline declares one.
+- The step may write no ticket, with an empty `tickets` list, when the pipeline's `downstream` ends on `report`, as the core's `maintenance` does: the feature goes straight to its downstream. With another ending, an empty list is an `invalid-tickets` failure: there would be nothing to open a pull request on.
+- Every step of a ticket reads the handoff of the `tickets` attempt that created it, the last one that passed, in the folder its request names in `ticketsHandoffDir` ([ADR-0063](../adr/0063-where-a-runs-records-are-stored.md)). It holds the fields `handoffs.tickets` adds to the skill's, or the `handoff` of a command's `result.json`.
+
+</details>
+
+<details>
+<summary>When it fails</summary>
+
+- Like any upstream step, it reruns up to its `maxFailures`, then takes its `onExhausted`: `BLOCK` by default, which parks the feature for a retry.
+- A step that crashed with its crashes spent waits in `failed` for a `retry`.
+- A command's `onFail` can route the `invalid-tickets` failure to an earlier step ([ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
+
+</details>
+
+<details>
+<summary>What the config load refuses</summary>
+
+Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
+
+- a graph with no `tickets` step, or whose `tickets` step does not reach `DELIVER`;
+- a step other than `tickets` that reaches `DELIVER`;
+- a `tickets` step that is a gate, an `interactive` step, a segment call or a parallel step, or sits in a segment or a lane;
+- a `tickets` step that runs a skill whose handoff is not `tickets`;
+- an `interactive` step that sets a `model`, an `effort` or a `handoff`, or is a lane of a parallel step;
+- a step id used twice across `upstream`, the delivery's graphs and the downstream;
+- a `tickets` field on the pipeline itself.
+
+`bernard sync` fails on a `skill` that neither the core nor `.factory/` provides.
+
+</details>
+
+## The delivery graphs
+
+The steps of a ticket. Without `delivery.graphs`, every ticket goes through the core's graph, `ticket`. Setting it replaces that graph, so write every step:
+
+```ts
+delivery: {
+  graphs: {
+    ticket: {
+      steps: {
+        implement: { onPass: 'validate' },
+        validate: { onPass: 'merge', onFail: 'implement' },
+        merge: { segment: 'merge', exits: { merged: 'DONE' } },
+      },
+    },
+  },
+},
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `steps` | required | The [steps](steps.md), and where their results go. |
+| `start` | `implement` | The first step. |
+| `maxFailures` | `2` | The failures a step may have before its budget is spent. |
+| `description` | none | Which tickets go through this graph. Required with several graphs. |
+
+<details>
+<summary>How a ticket is sent to one of several graphs</summary>
+
+- Write a graph's `description` as the rule that sends a ticket to it: what it is for, and what it excludes or depends on ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md)).
+- The `tickets` step reads each graph from its request: its name, its description, its steps in order with the paths each may write, and its ending. It writes the graph that fits in the ticket's `graph` field ([ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
+- A ticket that names none, or an unknown one, fails the step, which runs again with the declared graphs as feedback.
+
+</details>
+
+<details>
+<summary>What the sync checks in every graph</summary>
+
+- Every target exists, and every step is reachable from `start`.
+- The `onPass` edges reach `DONE`, which follows [one ending](#how-a-graph-ends).
+- Every step's skill exists, with `disable-model-invocation: true`.
+
+</details>
+
+### The pull request mode
+
+`delivery.pullRequests` says where a ticket's branch starts from and where its pull request goes ([ADR-0051](../adr/0051-where-a-tickets-pull-request-goes.md)):
+
+| Mode | A ticket starts from and targets | The feature's pull request holds |
+|---|---|---|
+| `per-feature` (default) | its feature branch | all the code |
+| `per-ticket` | the pipeline's `baseBranch` | the plan and the tickets only |
+
+<details>
+<summary>Stacked tickets, <code>merge</code> and resumed runs</summary>
+
+- A ticket stacked on a blocker keeps its blocker's branch until the blocker merged.
+- With `per-ticket`, a graph that ends on `merge` lands its tickets on the base branch itself.
+- The run records the setting with the pipeline, so a resumed run keeps it. `bernard pipeline` prints it under each pipeline.
+
+</details>
+
+## How a graph ends
+
+`DONE` follows one of three endings, and a graph has exactly one ([ADR-0056](../adr/0056-how-a-ticket-ends.md)). Pick by who merges:
+
+| Ending | Who merges | What it does |
+|---|---|---|
+| `ready-for-review` | The team, on the forge | Opens the pull request, or updates it, and waits until it is green and has no conflict. The core's default. |
+| `merge` | The factory | Lands the branch on its target, with no pull request. |
+| `report` | Nobody | Runs the `report` skill, and lands no code. |
+
+To merge after a human, write `ready-for-review`, a gate, then `merge` ([recipe](../recipes/graphs.md#end-a-graph)).
+
+<details>
+<summary>More on each ending</summary>
+
+- **`merge`** lands on the feature's branch, or on the base branch with `per-ticket`. The checks it waits for are those a push triggers in your CI.
+- **`ready-for-review`:** the ticket is not known to be merged, so its dependents stack on its branch. How its merge is learned is left for later.
+- **`report`:** what the steps before it pushed stays unmerged on the remote. Override the skill to reach outside the repo, such as a message on Slack.
+- The elements that lead to `DONE` are each a call to a core segment, or a step that runs the skill `report`, and all name the same ending. The config load refuses anything else, a gate included.
+- The feature's pull request is opened by the [downstream](#the-downstream), not by its tickets.
+
+</details>
+
+## The downstream
+
+Once every ticket is `DONE`, the downstream ends the feature, on its branch. By default it opens the feature's pull request to the `baseBranch`. To land the feature instead:
+
+```ts
+downstream: {
+  start: 'sync',
+  steps: {
+    sync: { segment: 'sync', exits: { synced: 'merge' } },
+    merge: { segment: 'merge', exits: { merged: 'DONE' } },
+  },
+},
+```
+
+Start with `sync`: it brings in what the tickets landed. Without it, the next steps read a stale copy. It ends on one of the three [endings](#how-a-graph-ends), like a delivery graph.
+
+<details>
+<summary>What the feature's pull request says</summary>
+
+- Its description is rewritten whole on each run, from the `featureSection` of the `describe` handoff. Its title is `featureTitle`, set at creation only. The slot `feature.closes` writes the line that closes the feature's issue.
+- The handoff's `description` is a union on `kind`: `{ kind: 'ticket', title, body }` for a ticket's own pull request, `{ kind: 'feature', featureTitle, featureSection, featureCloses? }` for the feature's. One that lacks a field of its kind fails the step's answer.
+
+</details>
+
+The viewer draws the downstream with its attempts.
