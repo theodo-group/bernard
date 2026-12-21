@@ -1,0 +1,2 @@
+date,sha,suite,wall_ms,sum_ms,tests,slowest_ms,slowest_test
+2026-12-21T13:27:11.165Z,9a124fd64bcaa6824acabe05cea4e2675036ccc5,unit,9618,18443,2615,715,"/home/runner/work/bernard/bernard/packages/cli/src/config.test.ts › loadConfig with a local config resolves the same models and harness with a local runner as without a local file"
