@@ -1,0 +1,71 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "GitHub: GraphQL issues(states: OPEN) by last update, paginated by 100 up to the cap; no PRs or closed issues",
+      "tests": [
+        "packages/cli/src/adapters/github/tracker.test.ts: asks for the open issues of the repository, the last updated first",
+        "lists the open issues in the order GitHub gives, leaving out the closed issues and the pull requests",
+        "follows the pages of 100 until the last one"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "GitHub: status from the configured board's fields named by statuses, deduplicated, joined with ' · '; none if off-board or no statuses",
+      "tests": [
+        "describes the status with the board fields the statuses name, joined in config order",
+        "gives no status to an issue on another board only",
+        "gives no status to an issue on no board",
+        "gives no status and reads no board when the statuses name no field"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Jira: POST /search/jql with the JQL, following nextPageToken; status is the status name",
+      "tests": [
+        "packages/cli/src/adapters/jira/tracker.test.ts: searches the open issues of the project, the last updated first",
+        "follows nextPageToken until the last page"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Asana: GET /projects/<gid>/tasks?completed_since=now, following next_page.offset, order kept; status is the section of the project membership",
+      "tests": [
+        "packages/cli/src/adapters/asana/tracker.test.ts: asks the project for its tasks not completed, by pages of 100",
+        "lists the tasks in the project order, with the section of the project as status",
+        "gives no status to a task without a membership of the project",
+        "follows next_page.offset until the last page"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Each adapter stops at 500 and sets partial only when more exist",
+      "tests": [
+        "stops at 500 issues and marks the list partial when more are open (3 adapters)",
+        "lists 500 open issues as a whole list (3 adapters)",
+        "packages/cli/src/trackers/open-issues.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "open() never calls checkStatuses() and the port names no tool's status",
+      "tests": [
+        "lists the issues of a board the statuses do not match, without checking the statuses",
+        "lists the issues without reading the workflow the statuses are checked against",
+        "lists the tasks without reading the sections the statuses are checked against"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing move, create, checkStatuses behaviours and tests keep passing",
+      "tests": [
+        "pnpm test: 203 files passed"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
