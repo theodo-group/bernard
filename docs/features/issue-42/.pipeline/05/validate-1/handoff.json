@@ -1,0 +1,31 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "The viewer README covers the list, search on key/title/status, what is left out, the 500 cap and partial note, freshness, the plain-field fallback.",
+      "tests": [
+        "pnpm check:docs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "tracker.md gives open() per tracker with the status shown and order table, and what each token must read.",
+      "tests": [
+        "pnpm check:docs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Docs checks of the repo (links, lint) pass; no source change.",
+      "tests": [
+        "pnpm lint",
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
