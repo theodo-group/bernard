@@ -1,35 +1,37 @@
-# Review and skills
+# Review and prompts
 
-Change what the reviewers check, and what a core skill does.
+Change what the reviewers check, and what a core prompt says.
 
 **I want to…**
 
 - [add a check to the review](#add-a-check-to-the-review), such as a linter
 - [run a slow suite once per feature](#run-a-slow-suite-once-per-feature), instead of in every step
 - [give a reviewer my own criteria](#give-a-reviewer-your-own-criteria)
-- [replace a core skill](#replace-a-core-skill), when no slot covers the change
+- [replace a core prompt](#replace-a-core-prompt), when no slot covers the change
 - review some tickets apart, in their own graph: [docs and demo tickets](#review-docs-and-demo-tickets-apart), [the pages a viewer ticket changes](#review-the-pages-a-viewer-ticket-changes)
 
-Each recipe ends with `bernard sync`, and a commit of `.factory/` with the generated files.
+Each recipe changes `.factory/`, which you commit. A change to a slot or a step's prompt needs no `bernard sync`.
 
 ## Add a check to the review
 
 Say your project runs `knip` to catch dead code.
 
-1. Add it to the command the steps run, in `.factory/slots/checks.command.md`:
+1. Add it to the command the steps run, in `slots` of `.factory/factory.config.ts`:
 
-   ```md
-   `pnpm check`, which runs the linter, the type-checker, `knip` and the unit tests.
+   ```ts
+   checks: { command: '`pnpm check`, which runs the linter, the type-checker, `knip` and the unit tests.' },
    ```
 
    `implement` and `apply-review` run it before they finish, `validate` reports it red, and `code-review` stops on red before it pays three reviewers.
 
-2. Tell the reviewers what it guarantees, in a row of `.factory/slots/review.detectors.md`:
+2. Tell the reviewers what it guarantees, in a row of the `review.detectors` slot:
 
-   ```md
-   | Family | Detector | Guarantee |
+   ```ts
+   review: {
+     detectors: `| Family | Detector | Guarantee |
    |---|---|---|
-   | An export, a type or a file that nothing consumes | `knip` | hard |
+   | An export, a type or a file that nothing consumes | \`knip\` | hard |`,
+   },
    ```
 
    A `hard` family is left to the tool. A partial guarantee says where it stops, such as `only for the cases the tests exercise` or `baseline: the files listed in knip.json`.
@@ -43,12 +45,14 @@ Every step that runs the checks runs the whole of `checks.command`, and each tic
 
 This repository does it for `pnpm test:int`.
 
-1. Take the suite out of `.factory/slots/checks.command.md`, and say there that a step of the pipeline runs it, so that no skill does:
+1. Take the suite out of the `checks.command` slot, and say there that a step of the pipeline runs it, so that no session does:
 
-   ```md
-   `pnpm check`: the linter, the type-checker and the unit tests.
+   ```ts
+   checks: {
+     command: `\`pnpm check\`: the linter, the type-checker and the unit tests.
 
-   Never run the whole of `pnpm test:int`: the pipeline's `int-tests` step runs it, once per feature. Run an integration test by its file, and only one you wrote or changed.
+   Never run the whole of \`pnpm test:int\`: the pipeline's \`int-tests\` step runs it, once per feature. Run an integration test by its file, and only one you wrote or changed.`,
+   },
    ```
 
 2. Write `.factory/scripts/int-tests.sh`, executable, which answers a red suite as a red CI:
@@ -64,7 +68,7 @@ This repository does it for `pnpm test:int`.
    exit 1
    ```
 
-3. Run it between `sync` and `ready-for-review`, in the pipeline's `downstream`, and send its red to the core's `ci-fix` skill, which reads `failedChecks`:
+3. Run it between `sync` and `ready-for-review`, in the pipeline's `downstream`, and send its red to a step on the core's `ciFix` prompt, which reads `failedChecks`:
 
    ```ts
    downstream: {
@@ -72,7 +76,7 @@ This repository does it for `pnpm test:int`.
      steps: {
        sync: { segment: 'sync', exits: { synced: 'int-tests' } },
        'int-tests': { script: 'int-tests.sh', onPass: 'ready-for-review', onFail: { 'ci-red': 'ci-fix' }, timeout: '30m' },
-       'ci-fix': { onPass: 'int-tests' },
+       'ci-fix': agent(ciFix(), { onPass: 'int-tests' }),
        'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
      },
    },
@@ -87,29 +91,43 @@ The fast checks stay in `checks.command`: the steps that write code need them to
 
 The slot replaces the whole list, all three of its subsections: _Security_, _Bugs_ and _Performance_.
 
-## Replace a core skill
+## Replace a core prompt
 
-When no slot covers the change, replace the whole skill. Say your team writes its commits its own way, and `prepare` must follow:
+When no slot covers the change, give the step your own prompt. Say your team writes its commits its own way, and the `prepare` step of `merge` must follow:
 
-1. Copy `core/skills/prepare/` to `.factory/skills/prepare/`, and edit it. Keep its `name` and `disable-model-invocation: true`.
-2. Declare it in `.factory/factory.config.ts`:
+1. Write the prompt in `.factory/prompts/prepare.ts`, from the core's [prepare.ts](../../packages/contracts/src/core/prompts/prepare.ts), and keep the slots it reads:
 
    ```ts
-   overrides: [
-     { kind: 'skill', name: 'prepare', reason: "Commits follow the team's own convention." },
-   ],
+   import { definePrompt, z } from '@theodo/bernard/config'
+   import type { CoreContext } from '@theodo/bernard/prompts'
+
+   export const prepare = definePrompt(z.strictObject({}), (_params, { slots }: CoreContext) => `…`)
    ```
 
-From now on, `bernard sync` warns when the core changes `prepare`: compare your version with the new one. An agent or a fragment is overridden the same way, with `kind: 'agent'` or `kind: 'fragment'`.
+2. Declare a segment named `merge` in `.factory/pipelines.ts`, which spreads the core's and swaps the step's prompt:
+
+   ```ts
+   import { MERGE_SEGMENT, definePipelines } from '@theodo/bernard/config'
+   import { prepare } from './prompts/prepare.ts'
+
+   export default definePipelines({
+     pipelines: { default: {} },
+     segments: {
+       merge: { ...MERGE_SEGMENT, steps: { ...MERGE_SEGMENT.steps, prepare: { ...MERGE_SEGMENT.steps.prepare, prompt: prepare() } } },
+     },
+   })
+   ```
+
+The `ready-for-review` segment's `describe` step runs `prepare` too: spread `READY_FOR_REVIEW_SEGMENT` the same way. Your prompt no longer follows the core's: read the changelog of each upgrade.
 
 ## Review docs and demo tickets apart
 
-This repo's `docs-demo` graph reviews a ticket that changes only docs and the demo with a script and a read-only skill at once, both answered by one writer:
+This repo's `docs-demo` graph reviews a ticket that changes only docs and the demo with a script and a read-only agent step at once, both answered by one writer:
 
 ```ts
 review: { parallel: ['verify', 'proofread'], onPass: 'merge', onFail: 'write' },
 verify: { script: 'verify' },
-proofread: { model: 'deep' },
+proofread: agent(proofread(), { model: 'deep' }),
 ```
 
 - `write` gets the failure of each failed lane, and with no `onExhausted` a ticket blocks once `review` spent its failures. `proofread` has no write scope, so it is read-only.
@@ -120,11 +138,11 @@ proofread: { model: 'deep' },
 This repo's `viewer` graph gives a ticket that changes what the viewer shows a second review lane, which looks at the pages, then pushes their screenshots for the feature's pull request:
 
 ```ts
-validate: { onPass: 'review', onFail: 'implement' },
+validate: agent(validate(), { onPass: 'review', onFail: 'implement' }),
 review: { parallel: ['code-review', 'ui-review'], onPass: 'screenshots', onFail: 'apply-review' },
-'code-review': { model: 'deep' },
-'ui-review': { model: 'deep' },
-'apply-review': { onPass: 'review' },
+'code-review': agent(codeReview(), { model: 'deep', subagents: coreReviewers }),
+'ui-review': agent(uiReview(), { model: 'deep' }),
+'apply-review': agent(applyReview(), { onPass: 'review' }),
 screenshots: { script: 'screenshots', onPass: 'merge', timeout: '10m' },
 ```
 

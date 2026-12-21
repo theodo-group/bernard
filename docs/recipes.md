@@ -1,13 +1,13 @@
 # Recipes
 
-Each recipe changes your overlay in a few lines. Pick what you want to do, copy the snippet, then run `bernard sync` and commit `.factory/` with the generated files.
+Each recipe changes your overlay in a few lines. Pick what you want to do, copy the snippet, then commit `.factory/`, with the generated files when `bernard sync` changed them.
 
-**Change the review and the skills**
+**Change the review and the prompts**
 
-- [add a check to the review](recipes/review-and-skills.md#add-a-check-to-the-review)
-- [give a reviewer your own criteria](recipes/review-and-skills.md#give-a-reviewer-your-own-criteria)
-- [replace a core skill](recipes/review-and-skills.md#replace-a-core-skill)
-- review [docs and demo tickets](recipes/review-and-skills.md#review-docs-and-demo-tickets-apart), or [the pages a viewer ticket changes](recipes/review-and-skills.md#review-the-pages-a-viewer-ticket-changes), in their own graph
+- [add a check to the review](recipes/review-and-prompts.md#add-a-check-to-the-review)
+- [give a reviewer your own criteria](recipes/review-and-prompts.md#give-a-reviewer-your-own-criteria)
+- [replace a core prompt](recipes/review-and-prompts.md#replace-a-core-prompt)
+- review [docs and demo tickets](recipes/review-and-prompts.md#review-docs-and-demo-tickets-apart), or [the pages a viewer ticket changes](recipes/review-and-prompts.md#review-the-pages-a-viewer-ticket-changes), in their own graph
 
 **Change the pipeline**
 
@@ -16,7 +16,7 @@ Each recipe changes your overlay in a few lines. Pick what you want to do, copy 
 - [run a step on another model](recipes/graphs.md#run-a-step-on-another-model)
 - [restrict what a step may write](recipes/graphs.md#restrict-what-a-step-may-write)
 - [use several graphs](recipes/graphs.md#deliver-tickets-through-different-graphs), [several pipelines](recipes/graphs.md#run-different-kinds-of-work-through-named-pipelines), or [share steps between them](recipes/graphs.md#share-a-chain-of-steps-between-graphs)
-- [end a graph](recipes/graphs.md#end-a-graph), or [override a core segment](recipes/graphs.md#override-a-core-segment)
+- [end a graph](recipes/graphs.md#end-a-graph), or [replace a core segment](recipes/graphs.md#replace-a-core-segment)
 
 **Act on a run**
 

@@ -15,7 +15,7 @@ The pages are the markdown files of the repo, written for GitHub and read there 
 
 ## What makes a page
 
-`SECTIONS` in [.vitepress/config.ts](.vitepress/config.ts) is the sidebar, the nav and the list of pages. Every ADR of `docs/adr/` is a page, numbered in the sidebar under its `# heading`, and so is every IDR of `docs/idr/`, in the section _Implementation_; every other page is listed there, in reading order. `NOT_PAGES` lists the markdown that is never a page: the core's skills and agents, the fixtures, the demo's app, a feature's records and `tmp/`.
+`SECTIONS` in [.vitepress/config.ts](.vitepress/config.ts) is the sidebar, the nav and the list of pages. Every ADR of `docs/adr/` is a page, numbered in the sidebar under its `# heading`, and so is every IDR of `docs/idr/`, in the section _Implementation_; every other page is listed there, in reading order. `NOT_PAGES` lists the markdown that is never a page: the fixtures, the demo's app, a feature's records and `tmp/`.
 
 - **A new ADR or IDR** needs nothing more.
 - **Any other new markdown file** goes in a section of `SECTIONS`, or in `NOT_PAGES`: the build fails on a file in neither.
@@ -29,7 +29,7 @@ A page's sidebar label is its first `# heading`, or the one `LABELS` gives it wh
 Write links as GitHub reads them, relative to the page. On the site:
 
 - a link to a page stays on the site;
-- a link to any other file or folder of the repo, such as `packages/cli/src/package.ts` or `core/skills/`, opens it on GitHub, at the tag of the version the site documents;
+- a link to any other file or folder of the repo, such as `packages/cli/src/package.ts` or `core/scripts/`, opens it on GitHub, at the tag of the version the site documents;
 - a link to nothing fails the build, whatever its extension. A link to `localhost` passes: the guides name the local Coder and the viewer.
 
 An image in an HTML tag starts with `./`, such as `<img src="./docs/assets/bernard.svg">`: VitePress resolves the path as a module otherwise. `docs/assets/` is the site's public folder: the logo comes from there.

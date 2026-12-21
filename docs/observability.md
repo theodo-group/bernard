@@ -50,7 +50,7 @@ The viewer's *Project* link, `/project`, shows the project beside its runs, in t
 
 - **Overview** (`/project`): the totals as cards (the tickets delivered; the human interventions, the features a human stepped into out of all of them, with the count of interventions under it; the first-pass rate, the share of the tickets delivered that no one stepped into, with the counts under it; the cost in USD, with the AI credits and the tokens under it; the mean time a run, over the attempts whose harness reported their duration, with the total under it), then a table per feature, each row a link to the feature's page, with its human interventions counted and named, and, folded under it, the features left out, each with its reason, then the [human interventions](#human-interventions) one by one, over time and per factory version, then the cost of each step in one unit at a time, USD or AI credits, and the time each step took.
 - **Steps** (`/project/steps`): the **pipeline flow**, then a table per step (attempts, median time, tokens, cost, outcome, human interventions, the models it ran on). The flow draws the default pipeline, or another one picked: the upstream graph's steps once per feature, from its `start` to `DELIVER` with its review gates and detours, then each ticket graph's steps, each step with its step kind's icon, its model and effort, its runs, its median time and its outcome, its left edge coloured by the share of its first attempts not passed. A step's outcome is one bar that splits its first attempts, one per record, into those that passed first time, those that passed after a retry, and those not passed; each part has its mark (✓, ↻, ✗) and its percentage beside the colour, the not-passed part is hatched so that it does not rest on colour alone, and a legend above the flow names them.
-- **Configuration** (`/project/config`): each port with its icon and the type of its adapter with its logo, never a URL, a token or any other value of its config, then the pipeline picked, the default one first: its upstream graph, each ticket graph with its description and its diagram, each step in it marked by its step kind (✨ AI, 💻 command, 👤 human) with a legend under it, then a table of its steps (graph, harness, model, effort, maximum attempts, skill or command, write scope).
+- **Configuration** (`/project/config`): each port with its icon and the type of its adapter with its logo, never a URL, a token or any other value of its config, then the pipeline picked, the default one first: its upstream graph, each ticket graph with its description and its diagram, each step in it marked by its step kind (✨ AI, 💻 command, 👤 human) with a legend under it, then a table of its steps (graph, harness, model, effort, maximum attempts, prompt, skill or command, write scope).
 
 Where the figures come from:
 
@@ -253,7 +253,7 @@ The digest also reads the `handoff.json` of each failed attempt, to split a fail
 
 ## An attempt's machine usage
 
-On the Coder and the local runner, each attempt, a skill or a command, records what it cost the machine it ran on, beside its duration (ADR-0076):
+On the Coder and the local runner, each attempt, a session or a command, records what it cost the machine it ran on, beside its duration (ADR-0076):
 
 - `cpuMs`: the CPU time, user and system, of the processes the attempt waited for, read with the shell's `times` once its command ended.
 - `peakMemoryBytes`: the highest memory the attempt's processes held together, read every two seconds by a meter beside the command, and once more when it ends.

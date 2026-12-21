@@ -157,6 +157,9 @@ bernard run optimise-2026-11-17 --pipeline optimise
 
 It makes at most 3 changes a run, aimed at about 80% of the cost. You review the pull request like any other.
 
+- A change is the smallest that removes a cause: a line of a slot, a prompt's params, the source of one of your prompts in `.factory/`, a scope, a script, a handoff field, a step's `model` or `effort`.
+- It never edits a core prompt. When params and slots cannot remove a cause, it rebuilds the step's graph or segment in `.factory/pipelines.ts` with a prompt of the project.
+
 <details>
 <summary>Run it at the end of each feature instead</summary>
 
@@ -200,7 +203,7 @@ delivery: {
 
 - The causes are ranked by the attempts, crashes and review rounds they cost. Each has a `key`, such as `failure:validate:acceptance-gap` or `review:code-review:review-tests:tests`, the same from one run to the next.
 - A failed code review is split: each `reviewer`, `category` and `rule` of its blocking and major findings is a cause of its own, sharing the attempt.
-- Each step's usage, model and effort is profiled too: the skill challenges the slowest with a cheaper `model` or a lower `effort`.
+- Each step's usage, model and effort is profiled too: the `optimise` step challenges the slowest with a cheaper `model` or a lower `effort`.
 - The profile also gives each step's CPU time and peak memory, one row per runner, platform and method, so that figures measured differently never mix ([An attempt's machine usage](../observability.md#an-attempts-machine-usage)).
 - A major cause ends `changed`, `issue`, `fixed` or `unproven`. It ends `none` only past the 3 changes of a run, or when its follow-up expired. A minor cause not acted on ends `none` too.
 
@@ -222,6 +225,6 @@ Each cause recorded `changed` or `unproven` is followed from the day its change 
 
 - A feature whose folder holds an `optimise.json` on the base branch is never analysed again. A pull request left unmerged leaves its features for the next run.
 - Each `optimise.json` holds `{ analysedAt, causes }`, its `analysedAt` the same in every file of one run, each cause with its `key`, `rank`, `action` and the fields of that action, and its `followUps`. The digest lists a file of another shape as skipped.
-- `bernard optimise digest` prints what the skill reads.
+- `bernard optimise digest` prints what the `optimise` step reads.
 
 </details>
