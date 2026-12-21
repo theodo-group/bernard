@@ -69,7 +69,7 @@ describe('ticket delivery', () => {
 
   it('does not reach done while the downstream is failing', async () => {
     const { actor, calls } = deliver(
-      { '01:prepare': [{}], prepare: Array(10).fill(failed(undefined, 'no title')) },
+      { '01:describe': [{}], describe: Array(10).fill(failed(undefined, 'no title')) },
       { graph: {} },
     )
     await until(() => describes(calls).some((call) => call.ticket === undefined))
@@ -530,7 +530,7 @@ describe('ticket delivery', () => {
       report: { onPass: 'DONE' },
       fix: { skill: 'implement', onPass: 'review', onFail: 'implement' },
     }
-    const { actor, calls } = deliver({ implement: [{}, failed()] }, { graph: { steps } })
+    const { actor, calls } = deliver({ implement: [{}], fix: [failed()] }, { graph: { steps } })
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'review' })
     requestChanges(actor, 'Rename it.')
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'review' })

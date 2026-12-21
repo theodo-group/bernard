@@ -36,8 +36,8 @@ export function fakeSteps({ root, claude }: { root: string; claude: FakeClaude }
   // Warning: the runner passes the steps only the variables it knows, so the fake's own is set by a wrapper.
   command('gh', `FAKE_FORGE='${state}' exec '${process.execPath}' '${join(fakes, 'gh')}'`)
   command('bernard', `exec '${process.execPath}' '${BIN}'`)
-  for (const skill of ['implement', 'upgrade-dependencies', 'address-comments', 'improve-app', 'improve-tests']) {
-    claude.handOff(skill, IMPLEMENTED)
+  for (const step of ['implement', 'upgrade-dependencies', 'address-comments', 'improve-app', 'improve-tests']) {
+    claude.handOff(step, IMPLEMENTED)
   }
   claude.handOff('code-review', REVIEWED)
   for (const step of ['app-hygiene', 'test-hygiene']) {

@@ -34,7 +34,7 @@ export interface Attempt {
   step: string
   attempt: number
   /** A harness session or a command. */
-  kind?: 'skill' | 'command' | undefined
+  kind?: 'agent' | 'command' | undefined
   /** The environment the attempt ran in, such as a Coder workspace. */
   where: string
   startedAt: string
@@ -95,7 +95,7 @@ function startedAttempt(
     ticket: event.ticket,
     step: event.step,
     attempt: event.attempt,
-    kind: event.request && ('skill' in event.request ? 'skill' : 'command'),
+    kind: event.request && ('handoff' in event.request ? 'agent' : 'command'),
     where: event.where,
     startedAt: event.at,
     failures: event.request?.failures,

@@ -347,7 +347,7 @@ describe('blocking a feature', () => {
     const pipeline = aPipeline({
       upstream: { start: 'tickets', steps: { tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' } } },
     })
-    const { runner, calls } = fakeRunner({ 'bugfix-tickets': ['hang'] })
+    const { runner, calls } = fakeRunner({ tickets: ['hang'] })
     const run = await startRecorded(pipeline, { runner, records: fakeRecords() })
     await at(run.actor, 'tickets.running')
     await run.send(block())

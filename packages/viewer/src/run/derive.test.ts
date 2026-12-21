@@ -173,8 +173,8 @@ describe('the attempts of a run', () => {
     expect(attempt).toMatchObject({ kind: 'command', status: 'failed', exitCode: 1, model: undefined })
   })
 
-  it('derives a skill attempt as a skill', () => {
-    expect(deriveRun([traceEndingOn('haiku')]).attempts[0]).toMatchObject({ kind: 'skill' })
+  it('derives an AI attempt as an agent attempt', () => {
+    expect(deriveRun([traceEndingOn('haiku')]).attempts[0]).toMatchObject({ kind: 'agent' })
     expect(deriveRun([traceEndingOn('haiku')]).attempts[0]?.exitCode).toBeUndefined()
   })
 })
@@ -332,9 +332,9 @@ describe('a run v0.1.0 wrote', () => {
 
   it('shows the attempts of the steps that ran, and the paths of its actors without their view', () => {
     expect(view.attempts.map(({ step, ticket, kind, supervisor }) => ({ step, ticket, kind, supervisor }))).toEqual([
-      { step: 'plan', ticket: undefined, kind: 'skill', supervisor: undefined },
-      { step: 'tickets', ticket: undefined, kind: 'skill', supervisor: undefined },
-      { step: 'implement', ticket: '01', kind: 'skill', supervisor: undefined },
+      { step: 'plan', ticket: undefined, kind: 'agent', supervisor: undefined },
+      { step: 'tickets', ticket: undefined, kind: 'agent', supervisor: undefined },
+      { step: 'implement', ticket: '01', kind: 'agent', supervisor: undefined },
     ])
     expect([view.actors['ticket-01'], view.views['ticket-01']]).toEqual([['DONE'], undefined])
   })

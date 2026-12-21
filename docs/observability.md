@@ -158,11 +158,12 @@ run expense-reports
 - **`run <feature>`**: `bernard.feature`, `bernard.pipeline`, `bernard.harness`, `bernard.command` (`run`, `resume` or `block`), `bernard.run` (the run's id in the telemetry), `bernard.status` (`done`, `stalled`, `interrupted` or `failed`).
 - **`feature <feature>`**: `bernard.feature`. Its children are the steps of the feature's upstream graph and its tickets.
 - **`ticket <id>`**: `bernard.ticket`, `bernard.tracker_key` when the ticket has an issue, `bernard.graph`.
-- **`step <id>`**: `bernard.step`, `bernard.skill`, `bernard.attempts`, `bernard.outcome`, `bernard.failure_class`, `bernard.gate.decision` (`autonomous` or `human`) and `bernard.gate.decision.kind`.
+- **`step <id>`**: `bernard.step`, `bernard.attempts`, `bernard.outcome`, `bernard.failure_class`, `bernard.gate.decision` (`autonomous` or `human`) and `bernard.gate.decision.kind`.
 - **`attempt <n>`**:
-  - `bernard.attempt`, `bernard.step`, `bernard.skill`, `bernard.harness`, `bernard.attempt.id` (`<where>/<name>`, which names its log), `bernard.outcome` (`passed`, `failed`, `blocked` or `crashed`), `bernard.failure_class`, `bernard.error` on a crash.
+  - `bernard.attempt`, `bernard.step`, `bernard.step.kind` (`agent` or `command`), `bernard.attempt.id` (`<where>/<name>`, which names its log), `bernard.outcome` (`passed`, `failed`, `blocked` or `crashed`), `bernard.failure_class`, `bernard.error` on a crash.
   - On a lane's attempt, `bernard.step.lane_of` (the parallel step).
-  - A command step's attempt has `bernard.step.kind` (`command`) and, once it ended, `bernard.command.exit_code`, and no `bernard.skill` or `bernard.harness`.
+  - An agent step's attempt has `bernard.harness`; nothing of its prompt is an attribute.
+  - A command step's attempt has, once it ended, `bernard.command.exit_code`, and no `bernard.harness`.
 - **`work <kind>`**:
   - `bernard.work.kind` (`prepare`, `checkpoint`, `scope-check`, `restore`, `record`, `push`, `land`, `release` or `other`), `bernard.work.id`, `bernard.environment` (the working copy), `bernard.ticket`, `bernard.work.queued_ms`, `bernard.error` when it failed, `bernard.work.timed_out` when its git script ran past its time limit.
   - It is a child of the attempt it surrounds, else of the run (ADR-0062). It shows once it has ended; its error's message is not an attribute (ADR-0042).

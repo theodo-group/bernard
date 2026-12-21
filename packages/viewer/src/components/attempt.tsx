@@ -41,7 +41,7 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
   const { tone, label } = STATUS[attempt.status]
   const failure = attempt.outcome?.failureClass ?? attempt.error?.split('\n')[0]?.slice(0, 80)
   const { data: subagents = [] } = useQuery(
-    subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'skill' }),
+    subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'agent' }),
   )
   return (
     <>

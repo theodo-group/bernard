@@ -27,8 +27,8 @@ const invoices = ({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) =>
   cliProject(config(STRAIGHT), onTestFinished)
 
 // A session that writes a token-shaped string in the feature's folder, which the runner refuses to commit.
-const leak = (project: CliProject, skill: string) =>
-  project.claude.write(skill, { path: 'docs/features/invoices/leak.md', content: `ghp_${'a1B2'.repeat(6)}\n` })
+const leak = (project: CliProject, step: string) =>
+  project.claude.write(step, { path: 'docs/features/invoices/leak.md', content: `ghp_${'a1B2'.repeat(6)}\n` })
 
 const parsed = (line: string): Record<string, unknown> => JSON.parse(line)
 

@@ -228,7 +228,7 @@ describe('feature pipeline', () => {
       steps: { ...aLinearUpstream(...before).steps, tickets: declared },
     })
     const pipeline = aPipeline({ upstream: upstreamOf('spec') })
-    const scripted = { 'bugfix-tickets': TWO_TICKETS.tickets }
+    const scripted = { tickets: TWO_TICKETS.tickets }
 
     it('runs its skill and model under the id and the handoff tickets, then delivers the tickets it returns', async () => {
       const { runner, calls, steps } = fakeRunner(scripted)
@@ -264,7 +264,7 @@ describe('feature pipeline', () => {
     })
 
     it('fails when it returns no ticket, and parks the feature once its failures are spent', async () => {
-      const { runner } = fakeRunner({ 'bugfix-tickets': [{ tickets: [] }] })
+      const { runner } = fakeRunner({ tickets: [{ tickets: [] }] })
       const actor = start(pipeline, runner)
 
       await at(actor, 'BLOCK')
@@ -817,7 +817,7 @@ describe('several ticket graphs', () => {
         steps: { spec: { onPass: 'tickets' }, tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' } },
       }
       const pipeline = aPipeline({ upstream, delivery: scoped.delivery })
-      const { runner, calls } = fakeRunner({ 'bugfix-tickets': oneTicketOf('backend').tickets })
+      const { runner, calls } = fakeRunner({ tickets: oneTicketOf('backend').tickets })
       const actor = start(pipeline, runner)
       await at(actor, 'delivering')
 

@@ -44,19 +44,18 @@ describe('a straight run', () => {
     })
     expect(implement.attributes).toMatchObject({
       'bernard.step': 'implement',
-      'bernard.skill': 'implement',
       'bernard.attempts': 1,
       'bernard.outcome': 'passed',
     })
     expect(named(spans, { name: 'attempt 1', parent: implement }).attributes).toMatchObject({
       'bernard.attempt': 1,
       'bernard.step': 'implement',
-      'bernard.skill': 'implement',
+      'bernard.step.kind': 'agent',
       'bernard.harness': 'claude-code',
       'bernard.outcome': 'passed',
       'bernard.attempt.id': 'local/01-implement-1',
     })
-    expect(named(spans, { name: 'attempt 1', parent: implement }).attributes).not.toHaveProperty('bernard.step.kind')
+    expect(implement.attributes).not.toHaveProperty('bernard.skill')
     expect(named(spans, { name: 'attempt 1', parent: implement }).attributes).not.toHaveProperty(
       'bernard.command.exit_code',
     )

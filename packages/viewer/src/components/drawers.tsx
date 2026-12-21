@@ -202,7 +202,7 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
   const now = useNow(running)
   const log = useTail(attemptLogUrl(attempt.run, attempt.id), { parse: keepLine })
   const { data: subagents = [] } = useQuery(
-    subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'skill' }),
+    subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'agent' }),
   )
   const [filter, setFilter] = useState(NO_FILTER)
   const review = reviewOf(attempt.handoff, subagents)

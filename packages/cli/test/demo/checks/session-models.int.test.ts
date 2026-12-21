@@ -22,9 +22,9 @@ interface Replay {
 }
 
 const events = [
-  { type: 'step.start', step: 'plan', attempt: 1, request: { skill: 'plan' } },
-  { type: 'step.start', ticket: '01', step: 'implement', attempt: 1, request: { skill: 'implement' } },
-  { type: 'step.start', ticket: '01', step: 'validate', attempt: 1, request: { skill: 'validate' }, tier: 'fast' },
+  { type: 'step.start', step: 'plan', attempt: 1, request: { handoff: 'plan' } },
+  { type: 'step.start', ticket: '01', step: 'implement', attempt: 1, request: { handoff: 'implement' } },
+  { type: 'step.start', ticket: '01', step: 'validate', attempt: 1, request: { handoff: 'validate' }, tier: 'fast' },
   { type: 'step.start', ticket: '01', step: 'lint', attempt: 1, request: {} },
 ]
 
@@ -77,8 +77,8 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe("the replay's check of the skill steps' models", () => {
-  it("accepts a run where each skill step's result line carries a model, and prints its tier", () => {
+describe("the replay's check of the agent steps' models", () => {
+  it("accepts a run where each agent step's result line carries a model, and prints its tier", () => {
     const check = checkModels('good', { results: everyModel, digest: { features: [], steps: [] } })
     expect(check.stderr).toBe('')
     expect(check.status).toBe(0)
@@ -93,23 +93,23 @@ describe("the replay's check of the skill steps' models", () => {
     expect(check.stdout).not.toContain('lint')
   })
 
-  it("refuses a run where a skill step's result line has no model", () => {
+  it("refuses a run where an agent step's result line has no model", () => {
     const results = [...everyModel.slice(0, 1), { record: '01', step: 'implement' }, ...everyModel.slice(2)]
     const check = checkModels('no-model', { results, digest: { features: [], steps: [] } })
     expect(check.status).toBe(1)
     expect(check.stderr).toContain('01: implement #1 has a result line with no model')
   })
 
-  it('refuses a run with no result line of a skill step', () => {
+  it('refuses a run with no result line of an agent step', () => {
     const check = checkModels('no-result', {
       results: [{ record: '01', step: 'lint' }],
       digest: { features: [], steps: [] },
     })
     expect(check.status).toBe(1)
-    expect(check.stderr).toContain(`no result line of a skill step on bernard/records for ${FEATURE}`)
+    expect(check.stderr).toContain(`no result line of an agent step on bernard/records for ${FEATURE}`)
   })
 
-  it("prints the digest's models, tiers and withoutModel of each skill step when it lists the feature", () => {
+  it("prints the digest's models, tiers and withoutModel of each agent step when it lists the feature", () => {
     const digest = {
       features: [FEATURE],
       steps: [
@@ -125,7 +125,7 @@ describe("the replay's check of the skill steps' models", () => {
     expect(check.stdout).not.toContain('digest lint')
   })
 
-  it('refuses a digest that lists a skill step with no model', () => {
+  it('refuses a digest that lists an agent step with no model', () => {
     const digest = { features: [FEATURE], steps: [{ step: 'implement', models: [], tiers: [], withoutModel: 1 }] }
     const check = checkModels('digest-no-model', { results: everyModel, digest })
     expect(check.status).toBe(1)

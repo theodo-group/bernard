@@ -1,4 +1,5 @@
 import { TicketId } from '@bernard/contracts/ids'
+import { CALL_SEPARATOR } from '@bernard/contracts/segment-call'
 import { StepNotFoundError, type StepRunner, type WorkingCopy } from '@bernard/orchestrator/ports'
 import { parseRecord, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
 import { type Records, ticketsOf } from '@bernard/orchestrator/records'
@@ -17,10 +18,12 @@ export type Scripted = Partial<StepOutcome> | Error | 'hang'
 export type ScriptedRejoin = Scripted | 'missing'
 
 /**
- * A runner that passes every step, except the outcomes scripted per `skill` or `ticket:skill`, or per step id for a
- * command step; `hang` never settles. A command step is passed and kept in `commands`, not in `calls`.
+ * A runner that passes every step, except the outcomes scripted per `step` or `ticket:step`, where `step` is the step
+ * id or, for a step a segment call expanded, the part of it after the last `--`; `hang` never settles. A command step is passed and kept in `commands`, not in `calls`.
  * Given `rejoin`, it rejoins a step a stopped run started as scripted the same way, and passes it when nothing is scripted.
  */
+const keysOf = (step: string) => [step, step.slice(step.lastIndexOf(CALL_SEPARATOR) + CALL_SEPARATOR.length)]
+
 export function fakeRunner(
   given: Record<string, Scripted[]> = {},
   options: { rejoin?: Record<string, ScriptedRejoin[]> } = {},
@@ -43,8 +46,13 @@ export function fakeRunner(
     return Promise.resolve({ outcome: anOutcome(next) })
   }
   const nextOf = <T>(scripted: Record<string, T[]>, request: SkillRequest | CommandRequest) => {
-    const key = isCommandRequest(request) ? request.step : request.skill
-    return (request.ticket && scripted[`${request.ticket}:${key}`]?.shift()) || scripted[key]?.shift()
+    for (const key of keysOf(request.step)) {
+      const next = (request.ticket && scripted[`${request.ticket}:${key}`]?.shift()) || scripted[key]?.shift()
+      if (next !== undefined) {
+        return next
+      }
+    }
+    return undefined
   }
   const runner: StepRunner = {
     run: (request) => {
@@ -75,14 +83,15 @@ export function fakeRunner(
 /**
  * A runner whose runs end when the test says so: `pass`, `fail` and `crash` settle the oldest run of a step still
  * running, which lets a test prove that two steps ran at once. A run the machine aborted is no longer waiting. A
- * command step and a step of the `report` skill, which end a graph, pass at once.
+ * command step and a `report` step, which end a graph, pass at once.
  */
 export function pendingRunner() {
   const calls: SkillRequest[] = []
   const running = new Map<string, { settle: (run: Promise<StepRun>) => void }[]>()
   const runner: StepRunner = {
     run: (request, options) => {
-      if (isCommandRequest(request) || request.skill === 'report') {
+      // TODO: drop the match on `skill` once a step has none: `'wrap-up': { skill: 'report' }` still ends a graph.
+      if (isCommandRequest(request) || keysOf(request.step).includes('report') || request.skill === 'report') {
         return Promise.resolve({ outcome: anOutcome() })
       }
       calls.push(request)
