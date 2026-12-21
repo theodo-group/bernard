@@ -1,0 +1,82 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. GitHub: GraphQL issues(states: OPEN) ordered by last update, paginated by 100 up to the cap; pull requests and closed issues are absent (test with a fake fetch).",
+      "tests": [
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > asks for the open issues of the repository, the last updated first",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > lists the open issues in the order GitHub gives, leaving out the closed issues and the pull requests",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > lists no issue and no partial list when the repository has no open issue",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > follows the pages of 100 until the last one"
+      ]
+    },
+    {
+      "criterion": "2. GitHub: status is the board fields named by statuses, deduplicated, joined with ' · ', from the item of the configured board only; none when the issue is not on the board or statuses is empty.",
+      "tests": [
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > describes the status with the board fields the statuses name, joined in config order",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > describes the status with the fields the board item has a value of only",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > gives no status to an issue on another board only",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > gives no status to an issue on no board",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > gives no status and reads no board when the statuses name no field"
+      ]
+    },
+    {
+      "criterion": "3. Jira: POST /search/jql with project = \"<KEY>\" AND statusCategory != Done ORDER BY updated DESC, following nextPageToken; status is the Jira status name.",
+      "tests": [
+        "packages/cli/src/adapters/jira/tracker.test.ts > the Jira tracker listing the open issues > searches the open issues of the project, the last updated first",
+        "packages/cli/src/adapters/jira/tracker.test.ts > the Jira tracker listing the open issues > lists the open issues with their status name, leaving out the done ones",
+        "packages/cli/src/adapters/jira/tracker.test.ts > the Jira tracker listing the open issues > follows nextPageToken until the last page",
+        "packages/cli/src/adapters/jira/tracker.test.ts > the Jira tracker listing the open issues > rejects a search Jira refuses"
+      ]
+    },
+    {
+      "criterion": "4. Asana: GET /projects/<gid>/tasks?completed_since=now, following next_page.offset, project order kept; status is the section of the ASANA_PROJECT membership, none without one.",
+      "tests": [
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > asks the project for its tasks not completed, by pages of 100",
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > lists the tasks in the project order, with the section of the project as status",
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > gives no status to a task without a membership of the project",
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > follows next_page.offset until the last page",
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > rejects a listing Asana refuses"
+      ]
+    },
+    {
+      "criterion": "5. Each adapter stops at 500 issues and sets partial true only when more exist; under the cap partial is false.",
+      "tests": [
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > stops at 500 issues and marks the list partial when more are open",
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > lists 500 open issues as a whole list",
+        "packages/cli/src/adapters/jira/tracker.test.ts > the Jira tracker listing the open issues > stops at 500 issues and marks the list partial when more are open",
+        "packages/cli/src/adapters/jira/tracker.test.ts > the Jira tracker listing the open issues > lists 500 open issues as a whole list",
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > stops at 500 tasks and marks the list partial when more are open",
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > lists 500 open tasks as a whole list",
+        "packages/cli/src/trackers/open-issues.test.ts > the open issues of a tracker > stops at an empty page that claims another, as a whole list",
+        "packages/cli/src/trackers/open-issues.test.ts > the open issues of a tracker > keeps 500 issues of a page longer than asked, and marks the list partial"
+      ]
+    },
+    {
+      "criterion": "6. open() never calls checkStatuses() and the port names no tool's status (ADR-0069).",
+      "tests": [
+        "packages/cli/src/adapters/github/tracker.test.ts > the GitHub tracker listing the open issues > lists the issues of a board the statuses do not match, without checking the statuses",
+        "packages/cli/src/adapters/jira/tracker.test.ts > the Jira tracker listing the open issues > lists the issues without reading the workflow the statuses are checked against",
+        "packages/cli/src/adapters/asana/tracker.test.ts > the Asana tracker listing the open tasks > lists the tasks without reading the sections the statuses are checked against"
+      ]
+    },
+    {
+      "criterion": "7. Existing move, create, checkStatuses behaviours and their tests keep passing.",
+      "tests": [
+        "packages/cli/src/adapters/github/tracker.test.ts",
+        "packages/cli/src/adapters/jira/tracker.test.ts",
+        "packages/cli/src/adapters/asana/tracker.test.ts",
+        "packages/cli/src/trackers/mirror.test.ts",
+        "packages/cli/src/trackers/track.test.ts",
+        "packages/cli/src/trackers/tracker.test.ts",
+        "packages/cli/test/run/refusals.test.ts",
+        "packages/cli/test/tracking-issues.int.test.ts"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/tracking-issues.int.test.ts",
+    "green": true
+  }
+}
