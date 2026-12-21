@@ -1,0 +1,44 @@
+{
+  "findingsFrom": "docs/features/issue-42/.pipeline/04/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "blocking",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check:sync; pnpm check:docs; pnpm check:consumers; pnpm test:int packages/cli/test/demo/ packages/cli/test/github-tracker.int.test.ts",
+    "green": true
+  }
+}
