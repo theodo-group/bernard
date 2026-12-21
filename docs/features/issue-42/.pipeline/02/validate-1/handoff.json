@@ -1,0 +1,59 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int (3 new/changed files)",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Action builds tracker with createTracker, calls open(), excludes keys of feature and ticket records",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Unreadable record skipped with warning, list returned",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. checkStatuses never called; partial kept",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Without tracker adapter the action is absent and tracker false",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts",
+        "packages/viewer/test/server/launches.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Construction/open error warned with detail, thrown as plain error; view still starts",
+      "tests": [
+        "packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. API 200 / 404 / 502 with fixed body",
+      "tests": [
+        "packages/viewer/test/server/tracker-issues.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. keysOfOtherFeatures launch behaviour and simulated-actions tests keep passing",
+      "tests": [
+        "pnpm test (unit project)"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
