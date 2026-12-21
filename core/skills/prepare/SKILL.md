@@ -35,4 +35,3 @@ An `exhausted` failure that names the code review means its findings stand unfix
   - `featureTitle`: as `title`, from the feature's documents or the feature input, with `featureTrackerKey` as the scope, such as `feat(DATA-12): export invoices as CSV`: the tracker links the pull request by it.
   - `featureSection`: the template, filled.
   - `featureCloses`: the one line that closes the feature's issue when the pull request merges. {{#slot "feature.closes"}}The feature has no issue the forge closes: leave it out.{{/slot}}
-  - The project's own paragraphs, at the end of `featureSection`, after every other paragraph of the template and before the drafted issues. {{#slot "feature.paragraphs"}}Add no paragraph.{{/slot}}

@@ -278,7 +278,7 @@ Start with `sync`: it brings in what the tickets landed. Without it, the next st
 <details>
 <summary>What the feature's pull request says</summary>
 
-- Its description is rewritten whole on each run, from the `featureSection` of the `describe` handoff. Its title is `featureTitle`, set at creation only. The slot `feature.closes` writes the line that closes the feature's issue. The slot `feature.paragraphs` adds the project's own paragraphs at the end of the description, before the drafted issues.
+- Its description is rewritten whole on each run, from the `featureSection` of the `describe` handoff. Its title is `featureTitle`, set at creation only. The slot `feature.closes` writes the line that closes the feature's issue.
 - The handoff's `description` is a union on `kind`: `{ kind: 'ticket', title, body }` for a ticket's own pull request, `{ kind: 'feature', featureTitle, featureSection, featureCloses? }` for the feature's. One that lacks a field of its kind fails the step's answer.
 
 </details>

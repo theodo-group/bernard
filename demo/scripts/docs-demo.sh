@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# Shows this repo's `docs-demo` graph and the `feature.paragraphs` slot of the core's `prepare` skill. It draws the
-# graph with `bernard pipeline` and fails unless `verify` and `proofread` are lanes of one `review` state, runs the
-# test of the `verify` script on fakes, then renders the demo app into a temp copy with `bernard sync` and fails unless
-# its `prepare` skill holds the app's **Migrations** paragraph. It needs neither Coder nor a token, and has no test of
-# its own: it fails by itself when its claim is false. `docs-demo.sh <project> <app>` checks another copy of each.
+# Shows this repo's `docs-demo` graph. It draws the graph with `bernard pipeline` and fails unless `verify` and
+# `proofread` are lanes of one `review` state, then runs the test of the `verify` script on fakes. It needs neither
+# Coder nor a token, and has no test of its own: it fails by itself when its claim is false. `docs-demo.sh <project>`
+# checks another copy.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 project="$(cd "${1:-$REPO_DIR}" && pwd)"
-app="$(cd "${2:-$REPO_DIR/demo/app}" && pwd)"
 cd "$REPO_DIR"
 
 bernard=(node "$REPO_DIR/packages/cli/src/bin.ts")
@@ -34,12 +32,3 @@ done
 
 echo "==> verify runs every check and demo even after a failure, and leaves a demo whose needs are missing not run"
 pnpm exec vitest run --project int packages/cli/test/verify-script.int.test.ts --reporter verbose
-
-echo "==> bernard sync renders the demo app's feature.paragraphs slot into its prepare skill"
-cp -R "$app" "$scratch/app"
-rm -rf "$scratch/app/.claude"
-"${bernard[@]}" sync --cwd "$scratch/app" >/dev/null
-if ! grep -F '**Migrations**' "$scratch/app/.claude/skills/prepare/SKILL.md"; then
-  echo "the demo app's rendered prepare skill has no Migrations paragraph" >&2
-  exit 1
-fi
