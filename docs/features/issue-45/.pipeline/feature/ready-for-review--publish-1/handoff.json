@@ -1,0 +1,9 @@
+{
+  "failedChecks": [
+    {
+      "name": "check",
+      "state": "FAILURE",
+      "link": "https://github.com/theodo-group/bernard/actions/runs/50853758664/job/156957251394"
+    }
+  ]
+}
