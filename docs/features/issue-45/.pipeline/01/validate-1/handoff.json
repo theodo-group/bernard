@@ -1,0 +1,50 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check:consumers; pnpm check:sync; pnpm check:docs; vitest run packages/cli/test/feature-paragraphs.test.ts; sync --check demo/app",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Rendered prepare skill of this repo contains the feature.paragraphs text; the demo app's contains its Migrations paragraph",
+      "tests": [
+        "packages/cli/test/feature-paragraphs.test.ts: lists this repo's demos not run…",
+        "packages/cli/test/feature-paragraphs.test.ts: adds the demo app's Migrations paragraph"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A project not filling the slot renders 'Add no paragraph.' and prepare is otherwise unchanged",
+      "tests": [
+        "packages/cli/test/feature-paragraphs.test.ts: adds no paragraph for a project that does not fill the slot…"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The slot applies to kind 'feature' only",
+      "tests": [
+        "packages/cli/test/feature-paragraphs.test.ts: leaves the description of a ticket's own pull request without the paragraphs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "docs/overlay/skills.md and core/README.md list the slot",
+      "tests": [
+        "pnpm check:docs",
+        "git diff of both files"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "check:sync, check:consumers, check:docs, lint, typecheck and test pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm check:consumers",
+        "pnpm check:sync",
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
