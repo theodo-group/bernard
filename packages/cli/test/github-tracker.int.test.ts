@@ -31,6 +31,7 @@ describe('the GitHub tracker on the stub', () => {
   const RepoEnv = { GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: TOKEN }
 
   const state = async (): Promise<StubState> => (await fetch(`${base}/__issues`)).json()
+  const itemsOf = async (issue: number) => (await state()).items.filter((item) => item.issue === issue)
   const tracker = (options: Partial<Parameters<typeof createGithubTracker>[1]> = {}): Tracker =>
     github({ ...RepoEnv, GITHUB_API_URL: base }, options)
 
@@ -142,7 +143,7 @@ describe('the GitHub tracker on the stub', () => {
     it('adds the issue to the board on its first move, sets both fields, and adds it once', async () => {
       const mover = tracker({ statuses: { started: STARTED_FIELDS, inReview: { 'Team progress': 'In review' } } })
       expect(await mover.move('#3', 'started')).toBe('Status: Dev team, Team progress: In progress')
-      expect((await state()).items).toMatchObject([
+      expect(await itemsOf(3)).toMatchObject([
         {
           issue: 3,
           fields: STARTED_FIELDS,
@@ -153,7 +154,7 @@ describe('the GitHub tracker on the stub', () => {
         },
       ])
       expect(await mover.move('#3', 'inReview')).toBe('Team progress: In review')
-      const { items } = await state()
+      const items = await itemsOf(3)
       expect(items).toHaveLength(1)
       expect(items[0]?.moves.map(({ field, to }) => `${field}: ${to}`)).toEqual([
         'Status: Dev team',
@@ -167,9 +168,9 @@ describe('the GitHub tracker on the stub', () => {
         statuses: { started: STARTED_FIELDS, blocked: { Status: 'Dev team', 'Team progress': 'In review' } },
       })
       await mover.move('#3', 'started')
-      const before = (await state()).items[0]?.moves.length ?? 0
+      const before = (await itemsOf(3))[0]?.moves.length ?? 0
       expect(await mover.move('#3', 'blocked')).toBe('Status: Dev team, Team progress: In review')
-      const { items } = await state()
+      const items = await itemsOf(3)
       expect(items[0]?.fields).toEqual({ Status: 'Dev team', 'Team progress': 'In review' })
       expect(items[0]?.moves.slice(before)).toMatchObject([{ field: 'Team progress', to: 'In review' }])
     })
@@ -177,9 +178,9 @@ describe('the GitHub tracker on the stub', () => {
     it('does not rewrite fields that are all already at the target', async () => {
       const mover = tracker({ statuses: { started: STARTED_FIELDS } })
       await mover.move('#3', 'started')
-      const before = (await state()).items[0]?.moves.length
+      const before = (await itemsOf(3))[0]?.moves.length
       await mover.move('#3', 'started')
-      expect((await state()).items[0]?.moves).toHaveLength(before ?? -1)
+      expect((await itemsOf(3))[0]?.moves).toHaveLength(before ?? -1)
     })
 
     it('throws on a call GitHub refuses', async () => {
