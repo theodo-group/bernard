@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the validated change as one commit, 30c8afb feat(trackers): list the open issues of a tracker. It covers the contracts, the three adapters (asana, github, jira), the new open-issues module and its tests. They go together because the contract change breaks the build without the adapters. The tree is clean. There was no conflict failure, so I ran no merge and no checks. The ticket ends on merge, so I wrote no description."
+}
