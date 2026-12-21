@@ -1,0 +1,25 @@
+docs/recipes/graphs.md
+  s_f45c87ec5d0754::t_322b4c872da4c2 134,143
+CONTRIBUTING.md
+  s_f45c87ec5d0754::t_322b4c872da4c2 74
+docs/overlay/pipeline.md
+  s_f45c87ec5d0754::t_322b4c872da4c2 217
+demo/README.md
+  s_f45c87ec5d0754::t_322b4c872da4c2 102-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "60b448010fd4e5be109511e8dfa3042e0308b198",
+  "prompts": {},
+  "sessions": {
+    "s_f45c87ec5d0754": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84e28157-0f85-4942-beb9-e2a8173bccd3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
