@@ -60,6 +60,7 @@
     "demo:conflict": "demo/scripts/conflict.sh",
     "demo:detached-steps": "demo/scripts/detached-steps.sh",
     "demo:down": "demo/scripts/down.sh",
+    "demo:docs-demo": "demo/scripts/docs-demo.sh",
     "demo:fresh-ticket": "demo/scripts/fresh-ticket.sh",
     "demo:otel": "demo/scripts/otel.sh",
     "demo:graphs": "demo/scripts/graphs.sh",
