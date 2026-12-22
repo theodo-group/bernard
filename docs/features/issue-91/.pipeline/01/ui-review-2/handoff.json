@@ -1,0 +1,17 @@
+{
+  "shots": [
+    "handoff"
+  ],
+  "screenshots": [
+    "tmp/ui-review/handoff.png"
+  ],
+  "findings": [
+    {
+      "shot": "handoff",
+      "severity": "nit",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "The shot shows the link in a top-level card, but the links in the nested object, the table cell and the list item are below the fold of the drawer.",
+      "evidence": "tmp/ui-review/handoff.png shows the pullRequest card: the long URL is underlined and wraps with break-all, but the bottom of the drawer cuts it off. The fixture's sources.issue, reviews[0].url and pages[0] links do not appear because the shot's last action waits on the criteria table at the top. These contexts use the same Content case, and the integration test covers them. A second shot that waits on a lower element would show them, if the shot DSL can scroll there."
+    }
+  ]
+}
