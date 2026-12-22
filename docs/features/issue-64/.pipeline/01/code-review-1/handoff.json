@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-64-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 4,
+      "reviewed": 4
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/src/digest.ts",
+      "line": 100,
+      "rule": "docs/adr/0055-how-the-factory-suggests-its-own-improvements.md § Decision",
+      "finding": "ADR-0055 (Accepted, not superseded) decides that the digest reads every analysed feature's optimise.json against a strict schema, that 'a file that does not match is listed in `skipped`, its feature still analysed', and that a `changed` entry is followed 'from the day its file first reached the base branch'. This change reverses both: an unparsed file now unmarks its feature as analysed and leaves `skipped` (digest.ts:94-101, follow-up.ts:51-60), and the follow-up date is now the latest commit that adds or modifies the file (remote-records.ts:118-130, digest.ts:105). The plan states 'No ADR', but CLAUDE.md § Project stage requires a decision that reverses an accepted ADR to be recorded in a new ADR, so the code now contradicts the documented decision record.",
+      "fix": "Record the reversal in a new ADR that amends ADR-0055 § Decision 2 (an unparsed optimise.json no longer marks its feature as analysed, and a changed entry is dated by the latest commit that adds or modifies the file), and add the amendment to ADR-0055's status line. Only the plan step writes an ADR, so return this to the plan step.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/digest.ts",
+      "line": 95,
+      "rule": null,
+      "finding": "After this change, `files` holds `Analysis | undefined` for each feature, not files. Line 100 filters it into `analyses`, so the same values are called by two names within six lines.",
+      "fix": "Rename `files` to `held` or `maybeAnalyses`, or filter inline: `const analyses = (await Promise.all(...)).filter((analysis) => analysis !== undefined)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/digest.int.test.ts",
+      "line": 1210,
+      "rule": null,
+      "finding": "`commitAt` repeats the dated-git-commit logic of the `dated` helper in the sibling test at line 1176, including the same biome-ignore for `process.env` and `GIT_COMMITTER_DATE`. The same workaround now lives in two places.",
+      "fix": "Lift `dated(cwd, date, ...args)` to a helper inside the `optimise digest follow-up` describe block and call it from both tests.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/digest.int.test.ts",
+      "line": 1241,
+      "rule": null,
+      "finding": "The fixtures of the follow-up suite pin the skipped set exactly: 'analysed-garbled' is analysed, so no feature is skipped. `not.toContain('old-format')` asserts less than that pin; it would still pass if another feature (for example 'analysed-garbled') started appearing in `skipped`.",
+      "fix": "Assert the pinned set: `expect(digested.skipped).toEqual([])`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 3
+  }
+}
