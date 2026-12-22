@@ -1,0 +1,54 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/digest.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "`bernard status` prints DONE for a view in `done` with `tickets: []`.",
+      "tests": [
+        "packages/cli/src/status.test.ts: reads DONE",
+        "packages/cli/src/status.test.ts: reads DONE when recorded on a pipeline this version cannot resume"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The tracker mirror moves the feature's issue to its mapped done status for such a view.",
+      "tests": [
+        "packages/cli/src/trackers/mirror.test.ts: moves the feature issue to done when its upstream ends it with no ticket"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The digest counts a record of a run with no ticket as ended, not stuck.",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts: analyses a feature whose upstream ended it with no ticket, as a run that ended",
+        "packages/orchestrator/src/history/history.test.ts: ended when its upstream reached DONE without a tickets step"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "`derive` of a pipeline without `tickets` yields no `tickets` step and no `DELIVER`; with `tickets` it is unchanged.",
+      "tests": [
+        "packages/viewer/src/run/derive.test.ts: the graphs of the feature lane"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The toast of a done run with no ticket reads as an ending with no tickets; with tickets it still reads \"Feature livrée\".",
+      "tests": [
+        "packages/viewer/src/run/done-toast.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept: status, mirror, digest and viewer tests for features with tickets pass unchanged.",
+      "tests": [
+        "pnpm test (204 files, 2665 passed)",
+        "digest.int.test.ts (55 passed)"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
