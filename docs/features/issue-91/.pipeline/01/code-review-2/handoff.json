@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-91-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 5,
+      "reviewed": 5
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 847,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The test also asserts that a long link wraps (`word-break: break-all`, line 888) and that `javascript:alert(1)` stays plain text (line 889), but its title names neither. Its title already lists several behaviours, so this is a nit: when the wrapping or the refused scheme fails, the title does not point to it.",
+      "fix": "Move the wrapping and `javascript:` assertions into a test of their own, such as `wraps a long link and leaves a javascript URL as text`, or add both to the current title.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 1
+  }
+}
