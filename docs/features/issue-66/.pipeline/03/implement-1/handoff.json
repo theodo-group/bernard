@@ -1,0 +1,43 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `prepare` renders the slot with its default when the overlay has no `feature.screenshots.md` (sync test / fixtures diff).",
+      "tests": [
+        "packages/render/test/feature-screenshots-slot.test.ts > adds no screenshots paragraph to the feature's pull request when the project leaves the slot empty",
+        "packages/render/test/feature-screenshots-slot.test.ts > leaves the screenshots out of the description of a ticket's own pull request"
+      ]
+    },
+    {
+      "criterion": "2. A project's `.factory/slots/feature.screenshots.md` replaces the default (test).",
+      "tests": [
+        "packages/render/test/feature-screenshots-slot.test.ts > writes the project's screenshots paragraph in place of the default"
+      ]
+    },
+    {
+      "criterion": "3. `pnpm check:sync` passes and the fixtures and the demo app's overlay are regenerated.",
+      "tests": [
+        "pnpm check:sync",
+        "node packages/cli/src/bin.ts sync --check --cwd demo/app"
+      ]
+    },
+    {
+      "criterion": "4. `apply-review` renders the sentence; its behaviour with only `findingsFrom` is unchanged (existing tests pass).",
+      "tests": [
+        "packages/render/test/apply-review-lane-findings.test.ts > tells apply-review to answer another lane's findings in the fields its handoff adds beside findingsFrom",
+        "pnpm test"
+      ]
+    },
+    {
+      "criterion": "5. The slot and the sentence are listed in the docs that list the slots.",
+      "tests": [
+        "pnpm check:docs"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
