@@ -1,0 +1,82 @@
+{
+  "status": "active",
+  "value": {
+    "ticket": {
+      "code-review": "running"
+    }
+  },
+  "context": {
+    "feature": "issue-90",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "log-agent-decisions",
+    "featureTrackerKey": "#90",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {
+      "code-review": 1
+    },
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-blocking-findings",
+          "error": "packages/cli/src/resume.ts:87: refused event + accepted rerun falls through to keptDecisions, confirming decisions unseen\npackages/orchestrator/src/step/node.test.ts:448: scope-failure-before-decisions test only reads config order, runs no scope check",
+          "openQuestions": []
+        },
+        "error": "packages/cli/src/resume.ts:87: refused event + accepted rerun falls through to keptDecisions, confirming decisions unseen\npackages/orchestrator/src/step/node.test.ts:448: scope-failure-before-decisions test only reads config order, runs no scope check"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
