@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-30-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 12,
+      "reviewed": 12
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 12,
+      "reviewed": 12
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 12,
+      "reviewed": 12
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/status.test.ts",
+      "line": 72,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises a feature 'recorded on a pipeline this version cannot resume', but the recorded start holds `{ upstream }` alone, a pipeline today's PipelineSchema accepts (mirror.test.ts parses the same shape at line 172). The past-schema case, the one `bernard status` reaches through a PastRecordError, is never set up: the test only proves that pastLines formats an ended history as DONE.",
+      "fix": "Record the start with a pipeline today's schema refuses, as history.test.ts does with `{ ...V0_1_3, upstream: AUDIT }`, so the fixture matches the title. Or retitle it to what it proves, e.g. `reads DONE in the past-record line when its upstream ended it with no ticket`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/history/history.ts",
+      "line": 79,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`outcomeOf` decides whether a feature delivers tickets from a fact in its record (`lastPassedTicketsAttempt(feature) === undefined`). The pipeline already answers that question with `deliversTickets`, which `describe.ts`, `feature.ts` and the viewer use. The same concept is now worked out in two ways, and the implicit one hides the reason for the branch: an upstream with no `tickets` step.",
+      "fix": "Branch on the recorded pipeline: `deliversTickets(history.start.pipeline) ? done.length === walks.length && downstreamEnded(history) : upstreamEnded(history)`. Keep the record check only if the recorded upstream cannot satisfy `deliversTickets`'s parameter type.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/run/derive.test.ts",
+      "line": 316,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`expect(downstream).toEqual(downstreamGraph(pipeline))` computes the expected value with the same expression featureGraphs uses, so it is tautological. The concrete path assertion on the next line already proves the downstream is drawn.",
+      "fix": "Drop the assertion at line 316 and keep the concrete path assertion at line 317.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/src/run/derive.ts",
+      "line": 256,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The change adds a new JSDoc on `featureGraphs`, a viewer internal. It is not a warning, an unusual pattern, a TODO, or the JSDoc of something `@theodo/bernard/config` exposes. The neighbouring functions carry JSDoc too, but the rule binds the comments a change adds.",
+      "fix": "Drop the JSDoc: the name `featureGraphs` and its return type `{ upstream; downstream? }` already say what it returns.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/src/run/done-toast.ts",
+      "line": 3,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The new file adds a JSDoc on `doneToast` that restates its two branches. None of the exceptions in CLAUDE.md § Comments covers it.",
+      "fix": "Remove the comment.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 4
+  }
+}
