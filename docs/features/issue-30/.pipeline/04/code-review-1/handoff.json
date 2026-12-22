@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-30-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 17,
+      "reviewed": 17
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "demo/app/.factory/pipelines.ts",
+      "line": 163,
+      "rule": null,
+      "finding": "The `audit-review` gate carries `policy: 'decide-and-log'`, which `gate()` in packages/orchestrator/src/gates.ts turns into an `always` transition straight to `onPass`. So a `bernard run` of an `audit` feature never stops for review: `report` runs right after `audit`, and `onChanges: 'audit'` can never fire. That contradicts the comment on line 157 (\"The human's gate approves the audit before the report\"), the `audit` skill (\"the `report` step after the human's review\"), demo/scripts/analysis-only.sh line 2 (\"waits for a human's review\") and demo/README.md line 35 (\"waits at the `audit-review` gate\"). ADR-0078 and docs/overlay/pipeline.md show the same gate without a policy, which defaults to `block`.",
+      "fix": "Drop `policy: 'decide-and-log'` so the gate blocks for a human, matching the ADR example. If the demo is meant to run unattended, keep the policy and change the comment, the skill text, the script header and the README line to say that the gate approves and logs, as the other `human-review` gates in this file do.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 0
+  }
+}
