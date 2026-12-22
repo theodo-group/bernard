@@ -1,5 +1,6 @@
 import { FeatureName, OpenQuestionId, StepId, TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record'
+import type { OpenIssues } from '@bernard/contracts/tracker'
 import type { DrivenFeature, RunSummary } from '@bernard/telemetry/runs/summary'
 import { z } from 'zod'
 
@@ -39,9 +40,15 @@ type StopRequest = z.output<typeof StopRequestSchema>
 
 export type StopResult = { stopped: FeatureName; pid: number } | { refused: string; why: 'idle' | 'unknown' }
 
+export type { OpenIssues }
+
 interface Pipelines {
   names: string[]
   defaultPipeline?: string | undefined
+}
+
+export interface ActionsPayload extends Pipelines {
+  tracker: boolean
 }
 
 type RefusalReason = 'driven' | 'recorded' | 'refused'
@@ -79,4 +86,5 @@ export interface Actions {
   launches: (runs: LaunchedRun[]) => Launch[]
   dismiss: (launch: string) => void
   driven: (open: FeatureName[]) => Promise<DrivenFeature[]>
+  trackerIssues?: () => Promise<OpenIssues>
 }

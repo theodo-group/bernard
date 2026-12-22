@@ -2,6 +2,7 @@ import { missingOf } from '@bernard/contracts/env'
 import type { NewIssue, Tracker, TrackerEvent, TrackerIssue } from '@bernard/contracts/tracker'
 import { ConfigError } from '#cli/config.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
+import { openIssuesOf } from '#cli/trackers/open-issues.ts'
 import { adfToMarkdown } from './adf.ts'
 import { JIRA_ENV, type JiraEnv } from './env.ts'
 import { markdownToAdf } from './markdown.ts'
@@ -87,6 +88,36 @@ export function createJiraTracker(
       throw new ConfigError(
         `\`adapters.tracker.statuses\` maps statuses that no transition of the project's workflow leads to: ${named}. The workflow reaches ${[...reachable].map((status) => `"${status}"`).join(', ')}`,
       )
+    },
+
+    open() {
+      const path = '/search/jql'
+      const jql = `project = "${project.replace(/["\\]/g, '\\$&')}" AND statusCategory != Done ORDER BY updated DESC`
+      return openIssuesOf(async ({ size, cursor }) => {
+        const body = {
+          jql,
+          fields: ['summary', 'status'],
+          maxResults: size,
+          ...(cursor !== undefined && { nextPageToken: cursor }),
+        }
+        const answer = await (
+          await checked(await call({ method: 'POST', path, body }), { method: 'POST', path })
+        ).json()
+        const listed = field(answer, 'issues')
+        const token = field(answer, 'nextPageToken')
+        return {
+          issues: (Array.isArray(listed) ? listed : []).map((issue) => {
+            const fields = field(issue, 'fields')
+            const status = field(field(fields, 'status'), 'name')
+            return {
+              key: String(field(issue, 'key')),
+              title: String(field(fields, 'summary') ?? ''),
+              ...(typeof status === 'string' && { status }),
+            }
+          }),
+          cursor: field(answer, 'isLast') !== true && typeof token === 'string' ? token : undefined,
+        }
+      })
     },
 
     async move(key, event) {

@@ -3,10 +3,13 @@
 // http://127.0.0.1:7093 (ASANA_STUB_PORT), with a bearer token on ASANA_TOKEN, for the project 1200000000000001. Every
 // body goes in and out wrapped in `{ data }`, as Asana's. It keeps its state in demo/.state/asana/tasks.json
 // (ASANA_STUB_STATE), so a resumed replay finds it as it was, and seeds that file when missing: the task
-// 1200000000000101, the expense reports feature, the tasks …102 to …104, one per work item of the plan, and
-// …105, a task of another project. The project has the sections `To do`, `In progress`, `Review` and `Done`, the enum
-// field `Stage` and the text field `Notes`; the workspace has the tag `bernard`, 1200000000000031.
-// GET /projects/{gid}/sections and /projects/{gid}/custom_field_settings; GET /tasks/{gid} (404 for an unknown gid);
+// 1200000000000101, the expense reports feature, the tasks …102 to …104, one per work item of the plan, …105, a task
+// of another project, …106 and …107, in the sections `In progress` and `Review`, and …108, completed in `Done`. The
+// project has the sections `To do`, `In progress`, `Review` and `Done`, the enum field `Stage` and the text field
+// `Notes`; the workspace has the tag `bernard`, 1200000000000031.
+// GET /projects/{gid}/sections and /projects/{gid}/custom_field_settings; GET /projects/{gid}/tasks, the project's
+// tasks in its order, without the completed ones with `completed_since=now`, `limit` (1 to 100) at a time after
+// `offset`, each with its name and memberships; GET /tasks/{gid} (404 for an unknown gid);
 // POST /tasks and POST /tasks/{gid}/subtasks (only into the project, with known tags; the gid after the highest, in
 // the section `To do`); POST /tasks/{gid}/addProject (with an optional `section`), POST /sections/{gid}/addTask,
 // PUT /tasks/{gid} (`custom_fields` maps a field gid to an option gid, and `completed`) and
@@ -52,14 +55,14 @@ if (!ASANA_TOKEN) {
 }
 
 function seed() {
-  const task = (gid, { name, html_notes = '', inProject = true }) => ({
+  const task = (gid, { name, html_notes = '', inProject = true, section = 'To do', completed = false }) => ({
     gid,
     name,
     html_notes,
     inProject,
-    section: inProject ? 'To do' : null,
+    section: inProject ? section : null,
     fields: {},
-    completed: false,
+    completed,
     tags: [],
     moves: [],
   })
@@ -77,6 +80,9 @@ function seed() {
     task('1200000000000103', { name: 'Submit an expense' }),
     task('1200000000000104', { name: 'Monthly summary' }),
     task('1200000000000105', { name: 'Travel policy', inProject: false }),
+    task('1200000000000106', { name: 'Receipt photos', section: 'In progress' }),
+    task('1200000000000107', { name: 'Expense approval', section: 'Review' }),
+    task('1200000000000108', { name: 'Expense categories', section: 'Done', completed: true }),
   ]
   return { tasks, dependencies: [] }
 }
@@ -122,6 +128,8 @@ function readData({ request, send }, onData) {
 }
 
 const sectionGid = (name) => SECTIONS.find((section) => section.name === name)?.gid
+const membershipsOf = (task) =>
+  task.inProject ? [{ project: { gid: PROJECT }, section: { gid: sectionGid(task.section), name: task.section } }] : []
 const apiTask = (task) => ({
   gid: task.gid,
   name: task.name,
@@ -129,9 +137,7 @@ const apiTask = (task) => ({
   completed: task.completed,
   parent: task.parent === undefined ? null : { gid: task.parent },
   projects: task.inProject ? [{ gid: PROJECT }] : [],
-  memberships: task.inProject
-    ? [{ project: { gid: PROJECT }, section: { gid: sectionGid(task.section), name: task.section } }]
-    : [],
+  memberships: membershipsOf(task),
 })
 
 function recordMove(task, { field, to }) {
@@ -233,12 +239,31 @@ function addDependencies({ task, body: { dependencies: blockers = [] } }, send) 
   send(200, { data: {} })
 }
 
-function projectRoute({ request, gid, resource }, send) {
+function projectTasks(query, send) {
+  const limit = Number(query.get('limit') ?? 100)
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    return send(400, errors('limit: Must be between 1 and 100'))
+  }
+  const listed = tasks.filter((task) => task.inProject && !(query.get('completed_since') === 'now' && task.completed))
+  const start = Number(query.get('offset') ?? 0)
+  const end = start + limit
+  send(200, {
+    data: listed
+      .slice(start, end)
+      .map((task) => ({ gid: task.gid, name: task.name, memberships: membershipsOf(task) })),
+    next_page: end < listed.length ? { offset: String(end) } : null,
+  })
+}
+
+function projectRoute({ request, gid, resource, query }, send) {
   if (gid !== PROJECT) {
     return send(404, errors('project: Unknown object'))
   }
   if (request.method !== 'GET') {
     return send(405, errors('Method not allowed'))
+  }
+  if (resource === 'tasks') {
+    return projectTasks(query, send)
   }
   if (resource === 'sections') {
     return send(200, { data: SECTIONS.map(({ gid: sectionGid, name }) => ({ gid: sectionGid, name })) })
@@ -286,9 +311,10 @@ const server = createServer((request, response) => {
   if (request.method === 'POST' && url.pathname === '/tasks') {
     return readData({ request, send }, (body) => createTask(body, send))
   }
-  const [, project, resource] = url.pathname.match(/^\/projects\/([^/]+)\/(sections|custom_field_settings)$/) ?? []
+  const [, project, resource] =
+    url.pathname.match(/^\/projects\/([^/]+)\/(sections|custom_field_settings|tasks)$/) ?? []
   if (project !== undefined) {
-    return projectRoute({ request, gid: project, resource }, send)
+    return projectRoute({ request, gid: project, resource, query: url.searchParams }, send)
   }
   const [, sectionGidOf] = url.pathname.match(/^\/sections\/([^/]+)\/addTask$/) ?? []
   if (sectionGidOf !== undefined) {

@@ -160,10 +160,11 @@ async function keyProblems({
 /**
  * Each tracker key the record of a feature other than `feature` holds, its own or a ticket's, and that feature. A
  * record that cannot be read is skipped with a warning naming its feature: it does not decide for every other one.
+ * Without `feature`, the keys of every feature.
  */
-async function keysOfOtherFeatures(
+export async function keysOfOtherFeatures(
   records: Pick<RecordsPort, 'all'>,
-  { feature, warn }: { feature: FeatureName; warn: Warn },
+  { feature, warn }: { feature?: FeatureName; warn: Warn },
 ) {
   const trackedBy = new Map<string, string>()
   for (const { feature: other, record } of await records.all()) {

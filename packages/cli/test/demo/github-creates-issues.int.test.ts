@@ -18,7 +18,15 @@ type Item = {
   moves: { field: string; from: string | null; to: string }[]
 }
 type State = {
-  issues: { number: number; id: number; title: string; body: string | null; type?: string; pullRequest: boolean }[]
+  issues: {
+    number: number
+    id: number
+    title: string
+    body: string | null
+    type?: string
+    closed?: boolean
+    pullRequest: boolean
+  }[]
   subIssues: { parent: number; child: number }[]
   dependencies: { blocker: number; blocked: number }[]
   items: Item[]
@@ -30,6 +38,9 @@ let dir: string
 async function state(port = PORT): Promise<State> {
   return (await fetch(`http://127.0.0.1:${port}/__issues`)).json()
 }
+
+const itemsOf = async (issue: number) => (await state()).items.filter((item) => item.issue === issue)
+const itemIssues = async () => (await state()).items.map((item) => item.issue)
 
 async function start(port: number, file: string) {
   const child = spawn('node', [SCRIPT], {
@@ -120,17 +131,31 @@ async function move({ issue, field, option }: { issue: number; field: string; op
 }
 
 describe('the GitHub stub of the demo', () => {
-  it('seeds issue 1, a pull request and three issues, with no relation and no board item', async () => {
+  it('seeds issue 1, a pull request, five open issues, two of them on the board, and a closed one, with no relation', async () => {
     const seeded = await state()
 
-    expect(seeded.issues.map(({ number, pullRequest }) => [number, pullRequest])).toEqual([
-      [1, false],
-      [2, true],
-      [3, false],
-      [4, false],
-      [5, false],
+    expect(seeded.issues.map(({ number, pullRequest, closed }) => [number, pullRequest, closed ?? false])).toEqual([
+      [1, false, false],
+      [2, true, false],
+      [3, false, false],
+      [4, false, false],
+      [5, false, false],
+      [6, false, false],
+      [7, false, false],
+      [8, false, true],
     ])
-    expect([seeded.subIssues, seeded.dependencies, seeded.items]).toEqual([[], [], []])
+    expect(seeded.items).toEqual([
+      { id: 'PVTI_1', issue: 6, fields: { Status: 'Todo', 'Team progress': 'Not started' }, moves: [] },
+      { id: 'PVTI_2', issue: 7, fields: { Status: 'Dev team', 'Team progress': 'In review' }, moves: [] },
+    ])
+    expect([seeded.subIssues, seeded.dependencies]).toEqual([[], []])
+  })
+
+  it('answers a closed issue as closed and an open one as open', async () => {
+    expect([(await (await rest('/8')).json()).state, (await (await rest('/7')).json()).state]).toEqual([
+      'closed',
+      'open',
+    ])
   })
 
   it('answers an issue with its REST id, and a pull request with a pull_request member', async () => {
@@ -158,7 +183,7 @@ describe('the GitHub stub of the demo', () => {
 
   it('refuses a wrong token on a create with 401, and creates nothing', async () => {
     expect((await rest('', { body: { title: 'A', type: 'Task' }, token: 'nope' })).status).toBe(401)
-    expect((await state()).issues).toHaveLength(5)
+    expect((await state()).issues).toHaveLength(8)
   })
 
   it.each([
@@ -166,19 +191,19 @@ describe('the GitHub stub of the demo', () => {
     { title: 'create', request: () => call('/repos/acme/other/issues', { body: { title: 'A', type: 'Task' } }) },
   ])('refuses a $title on a wrong repo with 404', async ({ request }) => {
     expect((await request()).status).toBe(404)
-    expect((await state()).issues).toHaveLength(5)
+    expect((await state()).issues).toHaveLength(8)
   })
 
   it('refuses a type other than Task, and creates nothing', async () => {
     const response = await rest('', { body: { title: 'A', body: 'B', type: 'Bug' } })
 
     expect(response.status).toBe(422)
-    expect((await state()).issues).toHaveLength(5)
+    expect((await state()).issues).toHaveLength(8)
   })
 
   it('refuses a create with no type, and creates nothing', async () => {
     expect((await rest('', { body: { title: 'A' } })).status).toBe(422)
-    expect((await state()).issues).toHaveLength(5)
+    expect((await state()).issues).toHaveLength(8)
   })
 
   it('refuses a body that is not JSON with 400, and keeps serving', async () => {
@@ -189,7 +214,7 @@ describe('the GitHub stub of the demo', () => {
     })
 
     expect(response.status).toBe(400)
-    expect((await state()).issues).toHaveLength(5)
+    expect((await state()).issues).toHaveLength(8)
   })
 
   it('refuses a PATCH on an issue with 405', async () => {
@@ -225,19 +250,19 @@ describe('the GitHub stub of the demo', () => {
     expect(readFileSync(file, 'utf8')).toBe('{"issues": [')
   })
 
-  it('creates issues with increasing numbers, 6 first, then 7, with their type, off the board', async () => {
+  it('creates issues with increasing numbers, 9 first, then 10, with their type, off the board', async () => {
     const first = await rest('', { body: { title: 'First', body: 'Body', type: 'Task' } })
     const second = await rest('', { body: { title: 'Second', type: 'Task' } })
 
     expect(first.status).toBe(201)
-    expect(await first.json()).toMatchObject({ number: 6, id: 100006 })
-    expect(await second.json()).toMatchObject({ number: 7 })
+    expect(await first.json()).toMatchObject({ number: 9, id: 100009 })
+    expect(await second.json()).toMatchObject({ number: 10 })
     const after = await state()
-    expect(after.issues.slice(5)).toMatchObject([
-      { number: 6, title: 'First', body: 'Body', type: 'Task', pullRequest: false },
-      { number: 7, title: 'Second', body: null, type: 'Task' },
+    expect(after.issues.slice(8)).toMatchObject([
+      { number: 9, title: 'First', body: 'Body', type: 'Task', pullRequest: false },
+      { number: 10, title: 'Second', body: null, type: 'Task' },
     ])
-    expect(after.items).toEqual([])
+    expect(after.items.map((item) => item.issue)).toEqual([6, 7])
   })
 
   it('allocates the number after the highest one, not after the count', async () => {
@@ -262,10 +287,10 @@ describe('the GitHub stub of the demo', () => {
   })
 
   it('stores a sub-issue call, the issue in the path being the parent and the REST id the child', async () => {
-    const response = await rest('/1/sub_issues', { body: { sub_issue_id: 100006 } })
+    const response = await rest('/1/sub_issues', { body: { sub_issue_id: 100009 } })
 
     expect(response.status).toBe(201)
-    expect((await state()).subIssues).toEqual([{ parent: 1, child: 6 }])
+    expect((await state()).subIssues).toEqual([{ parent: 1, child: 9 }])
   })
 
   it('stores a blocked-by call, the issue in the path being blocked and the REST id the blocker', async () => {
@@ -278,13 +303,13 @@ describe('the GitHub stub of the demo', () => {
   it.each([
     { title: 'a sub-issue of an unknown id', path: '/1/sub_issues', body: { sub_issue_id: 3 } },
     { title: 'a blocker of an unknown id', path: '/4/dependencies/blocked_by', body: { issue_id: 3 } },
-    { title: 'a sub-issue of an unknown parent', path: '/99/sub_issues', body: { sub_issue_id: 100006 } },
+    { title: 'a sub-issue of an unknown parent', path: '/99/sub_issues', body: { sub_issue_id: 100009 } },
   ])('refuses $title with 404 and stores nothing', async ({ path, body }) => {
     const response = await rest(path, { body })
     const stored = await state()
 
     expect(response.status).toBe(404)
-    expect([stored.subIssues, stored.dependencies]).toEqual([[{ parent: 1, child: 6 }], [{ blocker: 3, blocked: 4 }]])
+    expect([stored.subIssues, stored.dependencies]).toEqual([[{ parent: 1, child: 9 }], [{ blocker: 3, blocked: 4 }]])
   })
 
   it('reads the board of an organization and of a user, with option ids and a text field', async () => {
@@ -360,14 +385,14 @@ describe('the GitHub stub of the demo', () => {
     const unknown = await graphql(ADD, { input: { projectId, contentId: 'I_99' } })
 
     expect(unknown.errors[0].type).toBe('NOT_FOUND')
-    expect((await state()).items).toEqual([])
+    expect(await itemIssues()).toEqual([6, 7])
   })
 
   it('refuses an item added to another project, and adds nothing', async () => {
     const refused = await graphql(ADD, { input: { projectId: 'PVT_9', contentId: 'I_3' } })
 
     expect(refused.errors[0].type).toBe('NOT_FOUND')
-    expect((await state()).items).toEqual([])
+    expect(await itemIssues()).toEqual([6, 7])
   })
 
   it('refuses a move in another project, and moves nothing', async () => {
@@ -383,7 +408,7 @@ describe('the GitHub stub of the demo', () => {
     })
 
     expect(refused.errors[0].type).toBe('NOT_FOUND')
-    expect((await state()).items).toMatchObject([{ issue: 3, fields: {}, moves: [] }])
+    expect(await itemsOf(3)).toMatchObject([{ issue: 3, fields: {}, moves: [] }])
   })
 
   it('refuses an option the field lacks, and moves nothing', async () => {
@@ -399,7 +424,7 @@ describe('the GitHub stub of the demo', () => {
     })
 
     expect(refused.errors[0].type).toBe('NOT_FOUND')
-    expect((await state()).items).toMatchObject([{ issue: 3, fields: {}, moves: [] }])
+    expect(await itemsOf(3)).toMatchObject([{ issue: 3, fields: {}, moves: [] }])
   })
 
   it('adds an issue once, and answers its item in projectItems', async () => {
@@ -409,7 +434,7 @@ describe('the GitHub stub of the demo', () => {
     const answer = await graphql(ITEMS_QUERY, { owner: 'acme', name: 'app', number: 3 })
 
     expect(again.data.addProjectV2ItemById.item.id).toBe(first.data.addProjectV2ItemById.item.id)
-    expect((await state()).items).toHaveLength(1)
+    expect(await itemsOf(3)).toHaveLength(1)
     expect(answer.data.repository.issue.projectItems.nodes).toMatchObject([
       { id: again.data.addProjectV2ItemById.item.id, project: { id: projectId } },
     ])
@@ -429,7 +454,7 @@ describe('the GitHub stub of the demo', () => {
       ],
     }
 
-    expect((await state()).items).toMatchObject([expected])
+    expect(await itemsOf(3)).toMatchObject([expected])
     const answer = await graphql(ITEMS_QUERY, { owner: 'acme', name: 'app', number: 3 })
     expect(answer.data.repository.issue.projectItems.nodes[0].fieldValues.nodes).toMatchObject([
       { name: 'Done', field: { name: 'Status' } },
@@ -443,8 +468,8 @@ describe('the GitHub stub of the demo', () => {
     const restarted = await state(RESTART_PORT)
 
     expect(restarted.items).toEqual(before.items)
-    expect(restarted.items).toHaveLength(1)
-    expect(restarted.subIssues).toEqual([{ parent: 1, child: 6 }])
+    expect(restarted.items).toHaveLength(3)
+    expect(restarted.subIssues).toEqual([{ parent: 1, child: 9 }])
     expect(restarted.dependencies).toEqual([{ blocker: 3, blocked: 4 }])
   })
 
@@ -453,9 +478,11 @@ describe('the GitHub stub of the demo', () => {
 
     expect(Object.keys(shown)).toEqual(['issues', 'subIssues', 'dependencies', 'items'])
     expect(Object.keys(shown.issues[0] ?? {})).toEqual(['number', 'id', 'title', 'body', 'pullRequest'])
-    expect(Object.keys(shown.issues[5] ?? {})).toEqual(['number', 'id', 'title', 'body', 'type', 'pullRequest'])
-    expect(Object.keys(shown.items[0] ?? {})).toEqual(['id', 'issue', 'fields', 'moves'])
-    expect(Object.keys(shown.items[0]?.moves[0] ?? {})).toEqual(['at', 'field', 'from', 'to'])
+    expect(Object.keys(shown.issues[7] ?? {})).toEqual(['number', 'id', 'title', 'body', 'closed', 'pullRequest'])
+    expect(Object.keys(shown.issues[8] ?? {})).toEqual(['number', 'id', 'title', 'body', 'type', 'pullRequest'])
+    const moved = shown.items.find((item) => item.issue === 3)
+    expect(Object.keys(moved ?? {})).toEqual(['id', 'issue', 'fields', 'moves'])
+    expect(Object.keys(moved?.moves[0] ?? {})).toEqual(['at', 'field', 'from', 'to'])
   })
 
   it('serves GET /__issues without a token', async () => {

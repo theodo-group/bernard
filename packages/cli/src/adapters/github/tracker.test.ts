@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import { readEnv } from '@bernard/contracts/env'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
 import { GITHUB_TRACKER_ENV } from './env.ts'
 import { createGithubTracker } from './tracker.ts'
@@ -177,5 +177,171 @@ describe('the GitHub tracker on the endpoints', () => {
       globalThis.fetch = real
     }
     expect(requested).toEqual(['https://api.github.com/repos/acme/app/issues/1'])
+  })
+})
+
+describe('the GitHub tracker listing the open issues', () => {
+  type Seeded = { number: number; title: string; state: 'OPEN' | 'CLOSED'; pullRequest?: boolean; items?: unknown[] }
+  const Board = 'PVT_board'
+  const Statuses = {
+    started: { Status: 'Dev team', 'Team progress': 'In progress' },
+    done: { Status: 'Done' },
+  }
+  const item = (project: string, values: Record<string, string>) => ({
+    project: { id: project },
+    fieldValues: { nodes: [{}, ...Object.entries(values).map(([name, value]) => ({ name: value, field: { name } }))] },
+  })
+  let seeded: Seeded[] = []
+  let queries: { query: string; variables: Record<string, unknown> }[] = []
+
+  const answerOf = ({ query, variables }: { query: string; variables: Record<string, unknown> }): unknown => {
+    if (query.includes('organization(login')) {
+      return {
+        organization: {
+          projectV2: {
+            id: Board,
+            fields: { nodes: [{ id: 'F1', name: 'Status', options: [{ id: 'O1', name: 'Done' }] }] },
+          },
+        },
+      }
+    }
+    const listed = seeded.filter(
+      (issue) => !issue.pullRequest && (!query.includes('issues(states: OPEN') || issue.state === 'OPEN'),
+    )
+    const start = variables.after === null ? 0 : Number(variables.after)
+    const end = start + Number(variables.first)
+    return {
+      repository: {
+        issues: {
+          pageInfo: { hasNextPage: end < listed.length, endCursor: String(end) },
+          nodes: listed
+            .slice(start, end)
+            .map(({ number, title, items = [] }) => ({ number, title, projectItems: { nodes: items } })),
+        },
+      },
+    }
+  }
+
+  beforeEach(() => {
+    seeded = []
+    queries = []
+    vi.stubGlobal('fetch', async (_input: unknown, init: RequestInit) => {
+      const request = JSON.parse(String(init.body))
+      queries.push(request)
+      return new Response(JSON.stringify({ data: answerOf(request) }), { status: 200 })
+    })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const tracker = (statuses = {}) =>
+    github({ GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: TOKEN }, { statuses })
+  const openOnes = (count: number): Seeded[] =>
+    Array.from({ length: count }, (_, index) => ({
+      number: 1000 - index,
+      title: `Issue ${1000 - index}`,
+      state: 'OPEN',
+    }))
+  const issueQueries = () => queries.filter(({ query }) => query.includes('issues('))
+
+  it('asks for the open issues of the repository, the last updated first', async () => {
+    await tracker().open()
+    expect(issueQueries()).toHaveLength(1)
+    expect(issueQueries()[0]?.query).toContain(
+      'issues(states: OPEN, first: $first, after: $after, orderBy: {field: UPDATED_AT, direction: DESC})',
+    )
+    expect(issueQueries()[0]?.variables).toEqual({ owner: 'acme', name: 'app', first: 100, after: null })
+  })
+
+  it('lists the open issues in the order GitHub gives, leaving out the closed issues and the pull requests', async () => {
+    seeded = [
+      { number: 12, title: 'Export invoices', state: 'OPEN' },
+      { number: 9, title: 'Old bug', state: 'CLOSED' },
+      { number: 7, title: 'Add export', state: 'OPEN', pullRequest: true },
+      { number: 3, title: 'Import payroll', state: 'OPEN' },
+    ]
+    expect(await tracker().open()).toEqual({
+      issues: [
+        { key: '#12', title: 'Export invoices' },
+        { key: '#3', title: 'Import payroll' },
+      ],
+      partial: false,
+    })
+  })
+
+  it('lists no issue and no partial list when the repository has no open issue', async () => {
+    expect(await tracker().open()).toEqual({ issues: [], partial: false })
+  })
+
+  it('follows the pages of 100 until the last one', async () => {
+    seeded = openOnes(250)
+    const { issues, partial } = await tracker().open()
+    expect(issueQueries().map(({ variables }) => variables.after)).toEqual([null, '100', '200'])
+    expect(issues).toHaveLength(250)
+    expect(issues[100]).toEqual({ key: '#900', title: 'Issue 900' })
+    expect(issues.at(-1)).toEqual({ key: '#751', title: 'Issue 751' })
+    expect(partial).toBe(false)
+  })
+
+  it('stops at 500 issues and marks the list partial when more are open', async () => {
+    seeded = openOnes(501)
+    const { issues, partial } = await tracker().open()
+    expect(issueQueries()).toHaveLength(5)
+    expect(issues).toHaveLength(500)
+    expect(issues.at(-1)?.key).toBe('#501')
+    expect(partial).toBe(true)
+  })
+
+  it('lists 500 open issues as a whole list', async () => {
+    seeded = openOnes(500)
+    const { issues, partial } = await tracker().open()
+    expect(issues).toHaveLength(500)
+    expect(partial).toBe(false)
+  })
+
+  it('describes the status with the board fields the statuses name, joined in config order', async () => {
+    seeded = [
+      {
+        number: 12,
+        title: 'Export invoices',
+        state: 'OPEN',
+        items: [
+          item('PVT_other', { Status: 'Elsewhere' }),
+          item(Board, { Priority: 'High', 'Team progress': 'Ready for next team', Status: 'Refinement team' }),
+        ],
+      },
+    ]
+    expect((await tracker(Statuses).open()).issues).toEqual([
+      { key: '#12', title: 'Export invoices', status: 'Refinement team · Ready for next team' },
+    ])
+  })
+
+  it('describes the status with the fields the board item has a value of only', async () => {
+    seeded = [{ number: 12, title: 'Export', state: 'OPEN', items: [item(Board, { 'Team progress': 'In progress' })] }]
+    expect((await tracker(Statuses).open()).issues).toEqual([{ key: '#12', title: 'Export', status: 'In progress' }])
+  })
+
+  it('gives no status to an issue on another board only', async () => {
+    seeded = [{ number: 12, title: 'Export', state: 'OPEN', items: [item('PVT_other', { Status: 'Dev team' })] }]
+    expect((await tracker(Statuses).open()).issues).toEqual([{ key: '#12', title: 'Export' }])
+  })
+
+  it('gives no status to an issue on no board', async () => {
+    seeded = [{ number: 12, title: 'Export', state: 'OPEN' }]
+    expect((await tracker(Statuses).open()).issues).toEqual([{ key: '#12', title: 'Export' }])
+  })
+
+  it('gives no status and reads no board when the statuses name no field', async () => {
+    seeded = [{ number: 12, title: 'Export', state: 'OPEN', items: [item(Board, { Status: 'Dev team' })] }]
+    expect((await tracker().open()).issues).toEqual([{ key: '#12', title: 'Export' }])
+    expect(queries.filter(({ query }) => query.includes('projectV2'))).toEqual([])
+  })
+
+  it('lists the issues of a board the statuses do not match, without checking the statuses', async () => {
+    seeded = [{ number: 12, title: 'Export', state: 'OPEN', items: [item(Board, { Status: 'Dev team' })] }]
+    const mismatched = tracker(Statuses)
+    await expect(mismatched.checkStatuses()).rejects.toThrow('does not match the project board')
+    expect((await mismatched.open()).issues).toEqual([{ key: '#12', title: 'Export', status: 'Dev team' }])
   })
 })

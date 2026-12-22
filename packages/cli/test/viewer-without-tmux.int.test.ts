@@ -42,6 +42,7 @@ describe('the viewer on a machine without tmux, with the local runner kept by no
       createRunHost: async (_, options) =>
         localRunHost({ supervisor: 'none' }, { root: project.cwd, bernard: options.bernard, env }),
       log: () => {},
+      warn: () => {},
       bernard: [process.execPath, bernard],
       isRefusal: (error): error is Error => error instanceof Error,
     })

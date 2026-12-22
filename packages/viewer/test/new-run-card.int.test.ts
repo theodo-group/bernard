@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '../screenshots/fixture-server.ts'
-import type { ActionResult, Actions } from '../shared/actions.ts'
+import type { ActionResult, Actions, OpenIssues } from '../shared/actions.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
@@ -28,7 +28,10 @@ afterEach(async () => {
   close = undefined
 })
 
-async function home(actions: Partial<Actions>): Promise<Page> {
+async function home(
+  actions: Partial<Actions>,
+  { beforeOpening }: { beforeOpening?: (page: Page) => Promise<void> } = {},
+) {
   const served = await serveFixture({
     source: FIXTURE,
     dist: DIST,
@@ -37,8 +40,27 @@ async function home(actions: Partial<Actions>): Promise<Page> {
   close = served.close
   browser = await chromium.launch()
   const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC' })
+  await beforeOpening?.(page)
   await page.goto(served.url)
   return page
+}
+
+const LISTED: OpenIssues = {
+  issues: [
+    { key: 'DATA-20', title: 'Exporter les factures', status: 'Refinement team · Ready for next team' },
+    { key: 'DATA-21', title: 'Payer le personnel', status: 'In progress' },
+    { key: 'DATA-3', title: 'Régler les écarts de caisse' },
+  ],
+  partial: false,
+}
+
+function listing(listed: OpenIssues = LISTED) {
+  let reads = 0
+  const trackerIssues = async () => {
+    reads += 1
+    return listed
+  }
+  return { reads: () => reads, trackerIssues }
 }
 
 function checkingRuns() {
@@ -55,11 +77,12 @@ function checkingRuns() {
 }
 
 const featureField = (page: Page) => page.getByRole('textbox', { name: 'Feature' })
+const issuesField = (page: Page) => page.getByRole('combobox', { name: 'Feature' })
 const launchButton = (page: Page) => page.getByRole('button', { name: 'Lancer' })
 const pipelineTrigger = (page: Page) => page.getByRole('button', { name: /Pipeline/ })
 
 async function launch(page: Page, feature: string) {
-  await featureField(page).fill(feature, { timeout: TIMEOUT_MS })
+  await featureField(page).or(issuesField(page)).fill(feature, { timeout: TIMEOUT_MS })
   await launchButton(page).click({ timeout: TIMEOUT_MS })
 }
 
@@ -114,5 +137,178 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('the Nouveau run car
     await page.getByRole('alert').getByText('no tracker ticket payroll-export').waitFor({ timeout: TIMEOUT_MS })
     expect(await page.getByRole('alert').getByText('no tracker ticket invoices').count()).toBe(0)
     expect(await page.getByRole('alert').getByText('payroll-export : Action refusée').count()).toBe(1)
+  }, 60_000)
+
+  it('lists each open issue of the tracker with its key, title and status', async () => {
+    const page = await home({ trackerIssues: listing().trackerIssues })
+    await issuesField(page).click({ timeout: TIMEOUT_MS })
+
+    await page.getByRole('option').first().waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('option').allTextContents()).toEqual([
+      'DATA-20Exporter les facturesRefinement team · Ready for next team',
+      'DATA-21Payer le personnelIn progress',
+      'DATA-3Régler les écarts de caisse',
+    ])
+  }, 60_000)
+
+  it('narrows the issues on their key, title or status, ignoring case and accents', async () => {
+    const page = await home({ trackerIssues: listing().trackerIssues })
+    const narrowed = async (typed: string) => {
+      await issuesField(page).fill(typed, { timeout: TIMEOUT_MS })
+      await page.getByRole('option').first().waitFor({ timeout: TIMEOUT_MS })
+      return page.getByRole('option').allTextContents()
+    }
+
+    expect(await narrowed('refinement team')).toEqual([
+      'DATA-20Exporter les facturesRefinement team · Ready for next team',
+    ])
+    expect(await narrowed('REGLER LES ECARTS')).toEqual(['DATA-3Régler les écarts de caisse'])
+    expect(await narrowed('data-21')).toEqual(['DATA-21Payer le personnelIn progress'])
+  }, 60_000)
+
+  it('fills the field with the key of a picked issue and launches nothing until Lancer', async () => {
+    const { runs, run } = checkingRuns()
+    const page = await home({ run, trackerIssues: listing().trackerIssues })
+    await issuesField(page).fill('factures', { timeout: TIMEOUT_MS })
+    await page.getByRole('option', { name: /DATA-20/ }).click({ timeout: TIMEOUT_MS })
+
+    await expect.poll(() => issuesField(page).inputValue(), { timeout: TIMEOUT_MS }).toBe('DATA-20')
+    expect(runs).toEqual([])
+
+    await launchButton(page).click({ timeout: TIMEOUT_MS })
+    await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(1)
+    expect(runs.map(({ feature, pipeline, fresh }) => ({ feature, pipeline, fresh }))).toEqual([
+      { feature: 'DATA-20', pipeline: 'feature', fresh: false },
+    ])
+  }, 60_000)
+
+  it('launches a free slug and a key absent from the list as typed', async () => {
+    const { runs, run } = checkingRuns()
+    const page = await home({ run, trackerIssues: listing().trackerIssues })
+    for (const feature of ['payroll-export', 'DATA-99']) {
+      await launch(page, feature)
+      await expect.poll(() => issuesField(page).inputValue(), { timeout: TIMEOUT_MS }).toBe('')
+    }
+
+    await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(2)
+    expect(runs.map(({ feature, fresh }) => ({ feature, fresh }))).toEqual([
+      { feature: 'payroll-export', fresh: false },
+      { feature: 'DATA-99', fresh: false },
+    ])
+  }, 60_000)
+
+  it('starts a picked issue from scratch once Repartir de zéro is confirmed', async () => {
+    const { runs, run } = checkingRuns()
+    const page = await home({ run, trackerIssues: listing().trackerIssues })
+    await issuesField(page).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('option', { name: /DATA-21/ }).click({ timeout: TIMEOUT_MS })
+    await page.getByText('Repartir de zéro', { exact: true }).click({ timeout: TIMEOUT_MS })
+    await launchButton(page).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('dialog').getByRole('button', { name: 'Repartir de zéro' }).click({ timeout: TIMEOUT_MS })
+
+    await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(1)
+    expect(runs.map(({ feature, fresh }) => ({ feature, fresh }))).toEqual([{ feature: 'DATA-21', fresh: true }])
+  }, 60_000)
+
+  it('accepts typing and launches while the list is still loading', async () => {
+    const { runs, run } = checkingRuns()
+    const pending = new Promise<OpenIssues>(() => {})
+    const page = await home({ run, trackerIssues: () => pending })
+    await launch(page, 'invoices')
+
+    await expect.poll(() => runs.map(({ feature }) => feature), { timeout: TIMEOUT_MS }).toEqual(['invoices'])
+  }, 60_000)
+
+  it('notes the list is unavailable when the tracker fails, shows no detail, and still launches', async () => {
+    const { runs, run } = checkingRuns()
+    const page = await home({
+      run,
+      trackerIssues: () => Promise.reject(new Error('JIRA_TOKEN=s3cr3t was refused by acme.atlassian.net')),
+    })
+
+    await page.getByText('Liste des tickets indisponible').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByText(/s3cr3t|atlassian|tracker unavailable/).count()).toBe(0)
+    await launch(page, 'invoices')
+    await expect.poll(() => runs.map(({ feature }) => feature), { timeout: TIMEOUT_MS }).toEqual(['invoices'])
+  }, 60_000)
+
+  it('asks for the key of an absent issue when the list is partial', async () => {
+    const page = await home({ trackerIssues: listing({ ...LISTED, partial: true }).trackerIssues })
+
+    await page.getByText('Liste partielle : saisissez la clé d’un ticket absent').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByText('Liste des tickets indisponible').count()).toBe(0)
+  }, 60_000)
+
+  it('shows no partial note when the list is whole', async () => {
+    const page = await home({ trackerIssues: listing().trackerIssues })
+    await issuesField(page).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('option').first().waitFor({ timeout: TIMEOUT_MS })
+
+    expect(await page.getByText(/Liste partielle|Liste des tickets indisponible/).count()).toBe(0)
+  }, 60_000)
+
+  it('keeps the plain field and asks for no list when the project has no tracker', async () => {
+    const { runs, run } = checkingRuns()
+    const asked: string[] = []
+    const page = await home(
+      { run },
+      { beforeOpening: async (opening) => void opening.on('request', (request) => asked.push(request.url())) },
+    )
+    await launch(page, 'invoices')
+
+    await expect.poll(() => runs.map(({ feature }) => feature), { timeout: TIMEOUT_MS }).toEqual(['invoices'])
+    expect(await issuesField(page).count()).toBe(0)
+    expect(asked.filter((url) => url.includes('/api/tracker-issues'))).toEqual([])
+  }, 60_000)
+
+  it('reads the list again on opening once a failed read is over a minute old', async () => {
+    let reads = 0
+    const trackerIssues = async () => {
+      reads += 1
+      if (reads === 1) {
+        throw new Error('tracker down')
+      }
+      return LISTED
+    }
+    const page = await home({ trackerIssues }, { beforeOpening: (opening) => opening.clock.install() })
+    await page.getByText('Liste des tickets indisponible').waitFor({ timeout: TIMEOUT_MS })
+
+    await page.clock.fastForward(61_000)
+    await issuesField(page).click({ timeout: TIMEOUT_MS })
+    await page.getByText('Liste des tickets indisponible').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    expect(reads).toBe(2)
+  }, 60_000)
+
+  it('reads the list once at mount, again on opening only once it is over a minute old, and never polls', async () => {
+    const { reads, trackerIssues } = listing()
+    const page = await home({ trackerIssues }, { beforeOpening: (opening) => opening.clock.install() })
+    const openField = async () => {
+      await issuesField(page).click({ timeout: TIMEOUT_MS })
+      await page.getByRole('option').first().waitFor({ timeout: TIMEOUT_MS })
+      await page.keyboard.press('Escape')
+      await page.getByRole('heading', { name: 'Nouveau run' }).click({ timeout: TIMEOUT_MS })
+    }
+    const landed = async () => {
+      await page.evaluate(() => fetch('/api/actions').then(() => undefined))
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+    await expect.poll(reads, { timeout: TIMEOUT_MS }).toBe(1)
+    await landed()
+    expect(reads()).toBe(1)
+
+    await page.clock.fastForward(30_000)
+    await openField()
+    await landed()
+    expect(reads()).toBe(1)
+
+    await page.clock.fastForward(31_000)
+    await openField()
+    await expect.poll(reads, { timeout: TIMEOUT_MS }).toBe(2)
+    await landed()
+    expect(reads()).toBe(2)
+
+    await page.clock.fastForward(10 * 60_000)
+    await landed()
+    expect(reads()).toBe(2)
   }, 60_000)
 })

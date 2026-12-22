@@ -66,6 +66,7 @@ const tracker: Tracker = {
   read: unused,
   exists: async (key) => ['DATA-12', 'DATA-14', 'DATA-15', 'DATA-16'].includes(key),
   checkStatuses: unused,
+  open: unused,
   move: unused,
   create: unused,
   link: unused,
