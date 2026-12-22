@@ -66,6 +66,7 @@ const SECTIONS: { text: string; files: (string | Group)[] }[] = [
         pages: [
           'docs/recipes/review-and-skills.md',
           'docs/recipes/graphs.md',
+          'docs/recipes/segments.md',
           'docs/recipes/operate.md',
           'docs/recipes/maintenance.md',
         ],

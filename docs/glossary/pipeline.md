@@ -82,7 +82,7 @@ A step the orchestrator runs headless. It never asks a human anything.
 A decision an autonomous step could not make on its own, returned in its outcome.
 
 **Gate**:
-A pipeline state where the orchestrator waits for a human decision, a document's review or a ticket's pull request. Upstream, a review is a gate step of the graph, such as `spec-review` after `spec`. Any gate passes when approved or merged. In a ticket graph or the upstream graph, a step marked `gate` that runs no skill: approved or merged, it goes on; changes requested, it sends the ticket to a step with the feedback when it names one, and otherwise leaves them to the team. A gate never merges: it observes the merge. `DONE` never follows a gate: to merge after a human, a graph writes `ready-for-review`, the gate, then `merge` (see _Ending_).
+A pipeline state where the orchestrator waits for a human decision, a document's review or a ticket's pull request. Upstream, a review is a gate step of the graph, such as `spec-review` after `spec`. Any gate passes when approved or merged. In a ticket graph or the upstream graph, a step marked `gate` that runs no skill: approved or merged, it goes on; changes requested, it sends the ticket, or upstream the feature, to a step with the feedback when it names one, and otherwise leaves them to the team. A gate never merges: it observes the merge. `DONE` never follows a gate: to merge after a human, a graph writes `ready-for-review`, the gate, then `merge` (see _Ending_).
 _Avoid_: checkpoint, approval step
 
 **Inbox**:

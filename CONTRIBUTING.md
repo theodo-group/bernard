@@ -181,8 +181,8 @@ The decisions behind it: ports (ADR-0004), write scopes (ADR-0014), records (ADR
 
 - **A ticket** on the project board: [docs/github.md](docs/github.md).
 - **The vocabulary** of [CONTEXT.md](CONTEXT.md), whose terms live in `docs/glossary/`.
-- **An ADR** in [docs/adr/](docs/adr/), written with the `/adr` skill, for a decision that is hard to reverse: one decision and its reasons, never edited once accepted. A later ADR that reverses it supersedes it.
-- **An IDR** in `docs/idr/`, written with the `/idr` skill, in every change that alters a rule of how the factory is built: the rules of a subject as they stand today, rewritten in place. Code is reviewed against the IDRs, and an ADR is read for the reasons.
+- **An ADR** in [docs/adr/](docs/adr/), written with the `/adr` skill, for a decision that is hard to reverse: one decision and its reasons, never edited once accepted. A later ADR that reverses it supersedes it. In a run, only the `plan` step writes one, as `Proposed`, and the `adr-review` gate stops the `feature` upstream before the tickets are split: approve it and `accept-adrs` switches the ADR to `Accepted`; request changes and `plan` reworks the plan and the ADR with your feedback; or rework both by hand on the feature branch, push, then approve ([recipe](docs/recipes/graphs.md#have-a-human-accept-an-adr-before-the-tickets)). Any other step that meets such a decision returns `blocked`.
+- **An IDR** in `docs/idr/`, written with the `/idr` skill, in every change that alters a rule of how the factory is built: the rules of a subject as they stand today, rewritten in place. It is written with the code or after it, by the `docs-demo` graph. Code is reviewed against the IDRs, and an ADR is read for the reasons.
 - **The guides** in `docs/` and the starters in [fixtures/starters/](fixtures/starters/) follow every change a project sees.
 - **The rules** of [CLAUDE.md](CLAUDE.md), for humans too.
 - **Core content** in English, following [core/README.md](core/README.md), and no secrets in the core or an overlay.
