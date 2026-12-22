@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the validated change in three atomic commits (98252da orchestrator: outcomeOf ends a feature on its upstream when no ticket is delivered; 0b15e78 cli tests for status, mirror and digest with no tickets; 4052db8 viewer: featureGraphs, done toast). Tree clean. No conflict, so no merge and no checks run. Ticket: docs/features/issue-30/tickets/03-cli-viewer-tracker-no-tickets.md. Suggested PR title: feat(#30): show a feature done with no tickets as done. Tested: unit tests (orchestrator history, cli status/mirror, viewer derive/done-toast) and the digest integration test. Not run: none by this step (validate ran the checks). Left from the review: none."
+}
