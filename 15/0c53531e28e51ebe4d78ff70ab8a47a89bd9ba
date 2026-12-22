@@ -1,0 +1,24 @@
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_e059fe0a551281::t_c86df7c54d7baf 166-191
+packages/cli/src/runners/git/exclude.ts
+  s_e059fe0a551281::t_56201000a5d72e 12-17
+packages/cli/src/runners/branch-scripts.ts
+  s_e059fe0a551281::t_56201000a5d72e 39-40
+  s_e059fe0a551281::t_abb2244f092f41 41,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "150c53531e28e51ebe4d78ff70ab8a47a89bd9ba",
+  "prompts": {},
+  "sessions": {
+    "s_e059fe0a551281": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4a3d6bb-c029-4a2e-b8d6-84462888c17a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
