@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createGithubForge } from '#cli/adapters/github/forge.ts'
 import { UsageError } from '#cli/command-line-event.ts'
 import type { Cli } from '#cli/commands/cli.ts'
@@ -53,6 +53,10 @@ function project(): string {
 
 const invoices = FeatureName.parse('invoices')
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 describe('a malformed command line', () => {
   it.each([
     ['a harness', ['--harness', 'cursor', '--forge', 'github']],
@@ -71,6 +75,8 @@ describe('a malformed command line', () => {
     ['pull', runPull],
     ['ready-for-review', runReadyForReview],
   ])('asks %s for the request of its command step', async (command, run) => {
+    vi.stubEnv('BERNARD_REQUEST', undefined)
+
     await expect(run(cliOf([], project()))).rejects.toThrow(
       new UsageError(`bernard ${command} runs as a command step: $BERNARD_REQUEST is not set`),
     )
