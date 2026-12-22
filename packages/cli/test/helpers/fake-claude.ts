@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 // A fake `claude`: a step session, the one given `--json-schema`, reads its step and ticket from the request in its
@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path'
 // segment call expanded. It logs its step and ticket, and answers from the files of FAKE_DIR. A session whose
 // `hang/<step>-<ticket>` file exists starts, then waits until `release` removes it, as a long session. A session
 // answers `blocked` while its `blocked/<step>` file exists, and copies `writes/<step>/` then `writes/<step>-<ticket>/`
-// into its working copy first, which it commits when its `commits/<step>` file exists.
+// into its working copy first, then removes the paths `removes/<step>` lists, and commits when its `commits/<step>` file
+// exists. A session whose request carries a reviewer's feedback appends it to `feedback/<step>-<ticket>`.
 // A session whose `silent/<step>-<ticket>` file exists takes it, then writes nothing and never ends. Each session
 // writes its process id to `pids/<step>-<ticket>`. A session answers the handoff `handoffs/<step>.json` when it exists,
 // and copies the `handoff.json` of its request's `ticketsHandoffDir` to `read/<step>-<ticket>.json`. It keeps the
@@ -40,6 +41,9 @@ tickets_dir=$(field ticketsHandoffDir)
 if [ -n "$tickets_dir" ]; then mkdir -p "$FAKE_DIR/read" && cp "$tickets_dir/handoff.json" "$FAKE_DIR/read/$step-$ticket.json"; fi
 if [ -d "$FAKE_DIR/writes/$step" ]; then cp -R "$FAKE_DIR/writes/$step/." .; fi
 if [ -d "$FAKE_DIR/writes/$step-\${ticket:--}" ]; then cp -R "$FAKE_DIR/writes/$step-\${ticket:--}/." .; fi
+if [ -e "$FAKE_DIR/removes/$step" ]; then while read -r path; do rm -f "$path"; done < "$FAKE_DIR/removes/$step"; fi
+feedback=$(field feedback)
+if [ -n "$feedback" ]; then mkdir -p "$FAKE_DIR/feedback" && echo "$feedback" >> "$FAKE_DIR/feedback/$step-\${ticket:--}"; fi
 if [ -e "$FAKE_DIR/commits/$step" ]; then git add -A && git commit -q -m "chore: $step \${ticket:-feature}"; fi
 idle() { sleep 300 & child=$!; trap 'kill $child 2>/dev/null; exit 143' TERM; wait $child; exit 0; }
 trap 'exit 143' TERM
@@ -77,10 +81,12 @@ export interface FakeClaude {
   block: (step: string) => void
   unblock: (step: string) => void
   write: (step: string, file: { path: string; content: string; ticket?: string }) => void
+  remove: (step: string, path: string) => void
   commit: (step: string) => void
   handOff: (step: string, handoff: Record<string, unknown>) => void
   ticketsHandoffRead: (step: string, ticket: string) => string | undefined
   sessions: () => string[]
+  feedback: (step: string, ticket?: string) => string[]
   started: (step: string, ticket?: string) => number
   pids: (step: string, ticket?: string) => number[]
   prompt: (step: string, ticket?: string) => string | undefined
@@ -126,6 +132,11 @@ export function fakeClaude(dir: string): FakeClaude {
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, content)
     },
+    remove: (step, path) => {
+      rmSync(control('writes', step, path), { force: true })
+      mkdirSync(control('removes'), { recursive: true })
+      appendFileSync(control('removes', step), `${path}\n`)
+    },
     commit: (step) => touch(control('commits', step)),
     handOff: (step, handoff) => {
       mkdirSync(control('handoffs'), { recursive: true })
@@ -136,6 +147,10 @@ export function fakeClaude(dir: string): FakeClaude {
       return existsSync(file) ? readFileSync(file, 'utf8') : undefined
     },
     sessions,
+    feedback: (step, ticket = '-') => {
+      const file = control('feedback', `${step}-${ticket}`)
+      return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []
+    },
     started: (step, ticket) => sessions().filter((line) => line === session(step, ticket)).length,
     pids: (step, ticket = '-') => {
       const file = control('pids', `${step}-${ticket}`)

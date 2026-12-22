@@ -87,5 +87,5 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 ## Replace a core segment
 
 - Declare one of the same name, with the same exits: it replaces the core's whole, and the load merges nothing.
-- To change one step, spread `MERGE_SEGMENT`, `READY_FOR_REVIEW_SEGMENT` or `SYNC_SEGMENT`, which `@theodo/bernard/config` exports ([recipe](../recipes/graphs.md#replace-a-core-segment)). To give a step your prompt, set its `prompt` ([recipe](../recipes/review-and-prompts.md#replace-a-core-prompt)).
+- To change one step, spread `MERGE_SEGMENT`, `READY_FOR_REVIEW_SEGMENT` or `SYNC_SEGMENT`, which `@theodo/bernard/config` exports ([recipe](../recipes/segments.md#override-a-core-segment)). To give a step your prompt, set its `prompt` ([recipe](../recipes/review-and-prompts.md#replace-a-core-prompt)).
 - `optimise` cannot be replaced: a segment or a pipeline of that name fails the config load.

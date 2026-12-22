@@ -57,6 +57,7 @@
     "check:playwright": "node scripts/check-playwright.ts",
     "check:records": "node scripts/check-records.ts",
     "check:sync": "node packages/cli/src/bin.ts sync --check --cwd . && node packages/cli/src/bin.ts sync --check --cwd fixtures/claude-code && node packages/cli/src/bin.ts sync --check --cwd fixtures/pi && node packages/cli/src/bin.ts sync --check --cwd fixtures/copilot && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/github && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/gitlab && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/azure-devops",
+    "demo:adr-review": "demo/scripts/adr-review.sh",
     "demo:allow": "demo/scripts/allow.sh",
     "demo:analysis-only": "demo/scripts/analysis-only.sh",
     "demo:block": "demo/scripts/block.sh",

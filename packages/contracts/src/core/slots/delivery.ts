@@ -18,7 +18,7 @@ export const deliverySlots = defineSlots({
   ticket: {
     format: ({ paths }) =>
       `\`${paths.features}/<feature>/tickets/<ticket>-*.md\`, \`<feature>\` and \`<ticket>\` being the request's. It states its goal, its scope (the files and modules it may change) and its numbered acceptance criteria.`,
-    sizing: `A feature is one ticket by default. Split only when an element needs a specific ticket graph, or too many architectural layers need to be modified. Documentation such as ADR, docs/ and demo belong to a dedicated ticket.`,
+    sizing: `A feature is one ticket by default. Split only when an element needs a specific ticket graph, or too many architectural layers need to be modified. Documentation such as docs/, IDRs and demo belong to a dedicated ticket.`,
   },
   tickets: {
     documents: ({ paths }) => `Read the feature's documents in \`${paths.features}/<feature>/\`.`,

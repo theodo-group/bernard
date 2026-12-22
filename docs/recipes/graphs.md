@@ -6,8 +6,9 @@ Each recipe changes the steps a ticket or a feature goes through, in `.factory/p
 
 - change a step: [add one](#add-a-step-to-the-delivery-graph), [remove one](#remove-a-step-or-a-gate), [change its model](#run-a-step-on-another-model), [limit what it writes](#restrict-what-a-step-may-write)
 - choose what follows: [a failure](#route-a-failure-by-its-class), [the last step](#end-a-graph)
-- have several: [graphs](#deliver-tickets-through-different-graphs), [a review for docs tickets](review-and-prompts.md#review-docs-and-demo-tickets-apart), [a review that looks at the page](review-and-prompts.md#review-the-pages-a-viewer-ticket-changes), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [steps they share](#share-a-chain-of-steps-between-graphs)
-- [change how the core merges](#replace-a-core-segment)
+- ask a human: [accept an ADR before the tickets](#have-a-human-accept-an-adr-before-the-tickets), [send changes back to an agent step](#send-a-gates-changes-back-to-an-agent-step)
+- have several: [graphs](#deliver-tickets-through-different-graphs), [a review for docs tickets](review-and-prompts.md#review-docs-and-demo-tickets-apart), [a review that looks at the page](review-and-prompts.md#review-the-pages-a-viewer-ticket-changes), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [steps they share](segments.md#share-a-chain-of-steps-between-graphs)
+- [change how the core merges](segments.md#override-a-core-segment)
 
 **Check it worked**, after any of them: `bernard pipeline` draws the result.
 
@@ -101,6 +102,8 @@ feature: {
 
 A scope is keyed by the step's id (`<call>--<step>` for a step of a segment call), so two steps that run one prompt each have their own. A step without a scope may write anywhere. A step that changes a file outside its scope fails, and the file is restored.
 
+A scope only adds paths: `!docs/adr/**` excludes nothing. To keep a step out of a folder, list its siblings one by one, as this repo does for `implement`, `apply-review`, `write` and `config`, which may write all of `docs/` but `docs/adr/`.
+
 ## Deliver tickets through different graphs
 
 Say a feature splits into backend and frontend tickets, which do not go through the same steps. Declare a graph for each:
@@ -133,55 +136,6 @@ feature: {
 
 - **The `description`** sends a ticket to its graph: the core's `tickets` prompt reads it to write each ticket's `graph` ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md), [ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
 - With several graphs, one without a description is refused, and a ticket that names none fails the `tickets` step.
-
-## Share a chain of steps between graphs
-
-Say two graphs review their tickets the same way. Write the chain once in the `segments` of `.factory/pipelines.ts`, beside `pipelines`, which every pipeline can call ([ADR-0043](../adr/0043-how-ticket-graphs-share-segments.md)):
-
-```ts
-segments: {
-  review: {
-    start: 'code-review',
-    exits: ['reviewed'],
-    steps: {
-      'code-review': agent(codeReview(), {
-        onPass: 'reviewed',
-        onFail: 'apply-review',
-        onExhausted: 'reviewed',
-        subagents: coreReviewers,
-      }),
-      'apply-review': agent(applyReview(), { onPass: 'code-review' }),
-    },
-  },
-},
-```
-
-Then call it from each graph of the file's `pipelines`, wiring its exits:
-
-```ts
-feature: {
-  delivery: {
-    graphs: {
-      backend: {
-        steps: {
-          implement: agent(implement(), { onPass: 'review' }),
-          review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
-          'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
-        },
-      },
-      frontend: {
-        steps: {
-          implement: agent(implement(), { onPass: 'review' }),
-          review: { segment: 'review', exits: { reviewed: 'merge' } },
-          merge: { segment: 'merge', exits: { merged: 'DONE' } },
-        },
-      },
-    },
-  },
-},
-```
-
-Each call has its own steps (`review--code-review`) and failure budgets.
 
 ## Run different kinds of work through named pipelines
 
@@ -232,6 +186,46 @@ defaultPipeline: 'feature',
 - The record keeps the pipeline's name, and a resumed feature goes on in it.
 - An upstream graph ends at `DELIVER`, from its `tickets` step, or at `DONE`, which [ends the feature without tickets](../overlay/pipeline.md#end-the-feature-without-tickets). A review is a gate step ([ADR-0071](../adr/0071-how-upstream-is-written.md)).
 
+## Have a human accept an ADR before the tickets
+
+In this repo, only `plan` writes an ADR, as `Proposed`. Its `feature` upstream takes a detour through a gate when one is `Proposed`, so a human accepts it before any ticket is built on it:
+
+```ts
+upstream: {
+  start: 'plan',
+  steps: {
+    plan: agent(plan(), { onPass: 'proposed-adrs' }),
+    'proposed-adrs': {
+      script: 'proposed-adrs.sh',
+      onPass: 'tickets',
+      onFail: { 'adr-proposed': 'adr-review' },
+      maxFailures: 10,
+    },
+    'adr-review': { gate: true, onPass: 'adr-sync', onChanges: 'plan' },
+    'adr-sync': { segment: 'sync', exits: { synced: 'accept-adrs' } },
+    'accept-adrs': { script: 'accept-adrs.sh', onPass: 'tickets' },
+    tickets: agent(tickets(), { onPass: 'DELIVER' }),
+  },
+},
+```
+
+- **`proposed-adrs`**, a script of `.factory/scripts/`, commits and pushes what `plan` changed under `docs/adr/`, a removal included. It fails with the class `adr-proposed` when an ADR holds a `Proposed · ` line, and passes otherwise.
+- **`adr-review`** waits for the human. Approve it, request changes with feedback, or rework the ADR and the plan by hand on the feature branch, push, then approve.
+- **`adr-sync`** calls the core's `sync` segment, which takes in what the human pushed. **`accept-adrs`** switches each `Proposed · ` line to `Accepted · `, commits and pushes: the tickets start from the accepted ADR.
+- **`maxFailures: 10`**: each trip to the gate counts as a failure of `proposed-adrs`. With the default budget of 2, the third would block the feature instead of asking.
+
+`pnpm demo:adr-review` draws the detour and runs its integration test on fakes.
+
+## Send a gate's changes back to an agent step
+
+A gate's `onChanges` names the step a change request goes to. That step runs again with the reviewer's words in its request's `feedback`, and the graph leads back to the gate. Say a human reviews every plan:
+
+```ts
+'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' },
+```
+
+The `plan` prompt then applies its `feedback`, as this repo's does for `adr-review`. A gate with no `onChanges` leaves the changes to the team.
+
 ## End a graph
 
 `DONE` follows one of three endings, and every ticket graph and every `downstream` has exactly one ([ADR-0056](../adr/0056-how-a-ticket-ends.md)):
@@ -247,7 +241,7 @@ merge: { segment: 'merge', exits: { merged: 'DONE' } },
 report: agent(report(), { onPass: 'DONE' }),
 ```
 
-- `merge` and `ready-for-review` are core segments: [replace one](#replace-a-core-segment) by declaring a segment of the same name.
+- `merge` and `ready-for-review` are core segments: [override one](segments.md#override-a-core-segment) by declaring a segment of the same name.
 - The config load refuses a graph where `DONE` follows anything else, a gate included.
 - A ticket that ends on `ready-for-review` is not known to be merged, so its dependents stack on its branch.
 
@@ -270,30 +264,3 @@ downstream: {
   },
 },
 ```
-
-## Replace a core segment
-
-A project with no forge, or with its own way to land, changes a step of a segment. Declare a segment of the same name in the `segments` of `.factory/pipelines.ts`, and spread the core's, `MERGE_SEGMENT` or `READY_FOR_REVIEW_SEGMENT`, down to the step you change:
-
-```ts
-import { definePipelines, MERGE_SEGMENT } from '@theodo/bernard/config'
-
-export default definePipelines({
-  segments: {
-    merge: {
-      ...MERGE_SEGMENT,
-      steps: { ...MERGE_SEGMENT.steps, land: { ...MERGE_SEGMENT.steps.land, command: 'pnpm land' } },
-    },
-  },
-})
-```
-
-<details>
-<summary>The rules, and how to run a script instead</summary>
-
-- The spread is plain JavaScript: the load merges nothing, and the segment you declare replaces the core's whole. Writing every step yourself, without the constant, works the same way.
-- A step runs a `command` or a `script`, never both. To swap the command for a script of `.factory/scripts/`, leave `command` out of the spread, as the demo does: `const { command, ...land } = MERGE_SEGMENT.steps.land`, then `land: { ...land, script: 'land.sh' }`.
-- Keep the segment's exits: `merged` for `merge`, `ready` for `ready-for-review`. The graphs call it by its name.
-- The script reads `BERNARD_REQUEST`, and answers with the exit code and the `result.json` of the command it replaces: `0` passed, `1` with a `failureClass` (`conflict`, `uncommitted`, `ci-red`), `75` blocked ([ADR-0036](../adr/0036-what-the-cores-merge-and-ready-for-review-do.md), [ADR-0052](../adr/0052-what-a-command-step-is.md)).
-
-</details>

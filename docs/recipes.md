@@ -15,8 +15,9 @@ Each recipe changes your overlay in a few lines. Pick what you want to do, copy 
 - [route a failure](recipes/graphs.md#route-a-failure-by-its-class)
 - [run a step on another model](recipes/graphs.md#run-a-step-on-another-model)
 - [restrict what a step may write](recipes/graphs.md#restrict-what-a-step-may-write)
-- [use several graphs](recipes/graphs.md#deliver-tickets-through-different-graphs), [several pipelines](recipes/graphs.md#run-different-kinds-of-work-through-named-pipelines), or [share steps between them](recipes/graphs.md#share-a-chain-of-steps-between-graphs)
-- [end a graph](recipes/graphs.md#end-a-graph), or [replace a core segment](recipes/graphs.md#replace-a-core-segment)
+- [use several graphs](recipes/graphs.md#deliver-tickets-through-different-graphs), [several pipelines](recipes/graphs.md#run-different-kinds-of-work-through-named-pipelines), or [share steps between them](recipes/segments.md#share-a-chain-of-steps-between-graphs)
+- [have a human accept an ADR before the tickets](recipes/graphs.md#have-a-human-accept-an-adr-before-the-tickets), or [send a gate's changes back to an agent step](recipes/graphs.md#send-a-gates-changes-back-to-an-agent-step)
+- [end a graph](recipes/graphs.md#end-a-graph), or [override a core segment](recipes/segments.md#override-a-core-segment)
 
 **Act on a run**
 
