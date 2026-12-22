@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the ticket 04 change in two commits: 4515ae7 feat(demo) for the audit pipeline, its skills, demo/scripts/analysis-only.sh, the package.json script and demo/README.md, and 2756d25 docs(pipeline) for ADR-0078, the overlay, glossary, CONTEXT, README and diagram docs. The tree is clean. There was no conflict, so I merged nothing and ran no checks. I wrote no description because the handoff schema has no description field."
+}
