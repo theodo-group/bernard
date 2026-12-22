@@ -30,6 +30,8 @@ A prompt writes its text from its params and its context, typed `CoreContext` fo
 | `harness.name` | `claude-code`, `pi` or `copilot`. |
 | `harness.skillsDir` | Where rendered skills live: `.claude/skills`, `.pi/skills` or `.github/skills`. |
 | `harness.subagentTool` | The tool that launches a subagent: `Agent`, `subagent` or `task`. |
+| `forge.imageUrl` | The URL that shows an image of a branch in a pull request's description, absent when none is known. |
+| `forge.descriptionLimit` | The characters past which the forge cuts a description, absent when it keeps a long one. |
 | `harness.contextFile` | The project's instruction file: `CLAUDE.md`, or `AGENTS.md` on Pi and GitHub Copilot. |
 
 ## Slots

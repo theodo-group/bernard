@@ -6,6 +6,7 @@ import { implement } from './implement.ts'
 
 const context = {
   harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Agent', contextFile: 'CLAUDE.md' },
+  forge: {},
   project: { name: 'Acme', language: 'English' },
   paths: { features: 'docs/features', scratch: 'tmp/factory' },
 }
