@@ -1,0 +1,85 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-30",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "upstream-ends-without-delivery",
+    "featureTrackerKey": "#30",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-30",
+    "ticket": "04",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "upstream-ends-without-delivery",
+    "featureTrackerKey": "#30",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "open-questions",
+        "detail": "ADR-0078 (docs/adr/0078-an-upstream-graph-may-end-the-feature.md) was written with no human to ask, so it is `Proposed`, as the `adr` skill requires. `pnpm check:adrs` (run in CI) fails until a human reads it and switches line 3 to `Accepted · <date>`. Accept it as written?",
+        "ticket": "04"
+      },
+      {
+        "step": "code-review",
+        "kind": "open-questions",
+        "detail": "Should the demo's `audit-review` gate block for a human, or keep `policy: 'decide-and-log'` and run unattended?",
+        "ticket": "04"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [
+            {
+              "id": "adr-0078-acceptance",
+              "question": "ADR-0078 (docs/adr/0078-an-upstream-graph-may-end-the-feature.md) was written with no human to ask, so it is `Proposed`, as the `adr` skill requires. `pnpm check:adrs` (run in CI) fails until a human reads it and switches line 3 to `Accepted · <date>`. Accept it as written?",
+              "context": "The `adr` skill and ADR-0074 say an agent never switches the status itself. The other checks (lint, typecheck, test, check:consumers, check:sync, check:docs) are green.",
+              "options": [
+                "Accept ADR-0078 as written",
+                "Ask for changes to ADR-0078"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}

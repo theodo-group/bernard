@@ -1,0 +1,251 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-30",
+    "naming": {},
+    "trackerKey": "#30",
+    "input": "# An upstream graph that ends without delivery\n\n## Why\n\nEvery pipeline ends in a delivery: since ADR-0068, its upstream graph must have a `tickets` step that reaches `DELIVER`. A pipeline whose work ends with a document cannot say so: an audit, an analysis, a migration study reviewed by a human. Today it would need a dummy `tickets` step, and `validTickets` (`ticket-ref.ts:20`) refuses an empty list, so that step would have to invent a ticket.\n\nADR-0056 makes how a graph ends a drawn step, checked at load. A ticket graph and the feature's `downstream` end on one of three core endings, `merge`, `ready-for-review` or `report`, and `DONE` follows it directly. An upstream graph that ends the feature takes the same rule.\n\n## Expected output\n\n- **`DONE` in the upstream graph.** Any upstream step may route to `DONE`, in a graph with or without `tickets`: a scope check that finds nothing to do (`onPass`), or `onExhausted`. As in ticket graphs, `DONE` follows an ending directly: a call to the `merge` or `ready-for-review` segment, or a step that runs the `report` skill, all naming the same one. The config check refuses anything else before `DONE`, a gate included.\n- **What `DONE` does.** The feature ends with no delivery and no `downstream`: the feature machine goes straight to its `done` state, with no tickets and no tracking.\n  - `ready-for-review` opens the feature's pull request with the document.\n  - `merge` lands the feature's branch on the base branch.\n  - `report` leaves the branch unmerged on the remote.\n- **The `tickets` step becomes optional.** The rule: a graph has a `tickets` step if and only if it reaches `DELIVER`, and only `tickets` reaches it. A graph without `tickets` must reach `DONE`. Each refusal names the step and its path.\n\n```ts\nupstream: { start: 'audit', steps: {\n  audit: { onPass: 'audit-review' },\n  'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },\n  report: { onPass: 'DONE' },\n}}\n```\n\n- **A feature done with no tickets.** It shows as done, not stuck before its delivery:\n  - `bernard status` (`cli/src/status.ts:102`): DONE, given the machine is in `done`, since `upstreamView` uses `isAt(value, 'done')` (`orchestrator/src/status.ts:188-194`);\n  - the tracker: the feature's issue moves to its mapped done status, as today (`cli/src/trackers/mirror.ts:35-51`);\n  - the digest (`digest.ts:58`);\n  - the viewer: `viewer/src/components/pipeline.tsx` and `viewer/server/run-steps.ts` do not draw a `tickets` step the graph lacks;\n  - the toast in `viewer/.../notify.ts:66` (\"Feature livrée — Chaque ticket a sa pull request.\") reads as an ending with no tickets.\n- **Docs:**\n  - `docs/pipeline.md` (regenerated), `docs/overlay.md` and the JSDoc in `pipeline-input.ts` describe an analysis-only pipeline;\n  - `packages/docs/diagrams/sources/feature-run.ts:6` no longer says every feature \"ends in one pull request\";\n  - ADR-0068 is amended with `DONE`.\n- **Demo:** an analysis-only pipeline in the demo's config, run by a demo script listed under _What it shows_ in `demo/README.md`.\n\n## Macro-strategy\n\n1. **Contract**: allow `DONE` in the upstream graph and reuse the ticket graph's ending check for it: `endingProblems` (`packages/contracts/src/ending.ts`) and its three endings validate an upstream `DONE` as they do a ticket graph's, the check shared, not copied. Replace \"a `tickets` step is required\" with the if-and-only-if rule.\n2. **Orchestrator**: wire `DONE` to the feature's `done` state, skipping tracking, delivering and `downstream`.\n3. **CLI, viewer, tracker**: handle a feature done with no tickets.\n4. **Docs, ADR, demo.**\n\nChecked by: the contract and config-check tests, the orchestrator's feature-run tests with upstream graphs ending on `report` and on `ready-for-review`, the viewer `derive` tests, `pnpm check` and the new demo script.\n\n\n\n<!-- moved-from: 359 -->",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "ready-for-review--ci-fix",
+        "kind": "open-questions",
+        "detail": "Should a human switch docs/adr/0078-an-upstream-graph-may-end-the-feature.md from Proposed to Accepted?"
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 2,
+        "result": "blocked",
+        "failureClass": "human-gate"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 3,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Contract: an upstream graph may route to DONE",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "Orchestrator: DONE ends the feature without delivery",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "CLI, viewer, tracker and digest: a feature done with no tickets",
+        "dependsOn": [
+          "01",
+          "02"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "04",
+        "title": "Docs, ADR and demo of an analysis-only pipeline",
+        "dependsOn": [
+          "01",
+          "02",
+          "03"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "merged": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "landed": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "upstream-ends-without-delivery",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "upstream-ends-without-delivery"
+        }
+      },
+      "tickets": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Contract: an upstream graph may route to DONE",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "Orchestrator: DONE ends the feature without delivery",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "CLI, viewer, tracker and digest: a feature done with no tickets",
+              "dependsOn": [
+                "01",
+                "02"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "04",
+              "title": "Docs, ADR and demo of an analysis-only pipeline",
+              "dependsOn": [
+                "01",
+                "02",
+                "03"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
