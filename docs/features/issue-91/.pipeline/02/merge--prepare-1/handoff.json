@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as two atomic commits: feat(demo) adds the sourceUrl field and its test, docs(viewer) documents clickable URLs in handoffs. Tree is clean. No conflict in failures, so no merge or checks were run. No description was requested."
+}
