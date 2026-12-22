@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+class Failure extends Error {
+  constructor(failureClass, message) {
+    super(message)
+    this.failureClass = failureClass
+  }
+}
+
+const missing = (message) => new Failure('screenshots-missing', message)
+
+function latestReview(handoffDir) {
+  const parent = dirname(handoffDir)
+  const numbers = existsSync(parent)
+    ? readdirSync(parent)
+        .map((name) => /^ui-review-(\d+)$/.exec(name)?.[1])
+        .filter((n) => n !== undefined)
+        .map(Number)
+    : []
+  if (numbers.length === 0) {
+    throw missing(`no ui-review-<n> directory next to ${basename(handoffDir)} in ${parent}`)
+  }
+  return join(parent, `ui-review-${Math.max(...numbers)}`, 'handoff.json')
+}
+
+function readScreenshots(cwd, handoffDir) {
+  if (typeof handoffDir !== 'string') {
+    throw missing('the request names no handoffDir')
+  }
+  const file = latestReview(join(cwd, handoffDir))
+  if (!existsSync(file)) {
+    throw missing(`${file} does not exist`)
+  }
+  let handoff
+  try {
+    handoff = JSON.parse(readFileSync(file, 'utf8'))
+  } catch (error) {
+    throw missing(`${file} is not JSON: ${error.message}`)
+  }
+  const listed = handoff?.screenshots
+  if (!Array.isArray(listed) || !listed.every((path) => typeof path === 'string' && path.endsWith('.png'))) {
+    throw missing(`${file} has no valid \`screenshots\`: an array of paths to PNG files`)
+  }
+  const absent = listed.filter((path) => !existsSync(resolve(cwd, path)) || !statSync(resolve(cwd, path)).isFile())
+  if (absent.length > 0) {
+    throw missing(`${file} lists screenshots that do not exist: ${absent.join(', ')}`)
+  }
+  const names = listed.map((path) => basename(path))
+  const duplicated = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))]
+  if (duplicated.length > 0) {
+    throw missing(`${file} lists several screenshots named ${duplicated.join(', ')}`)
+  }
+  return listed
+}
+
+function gitIn(dir, { run }) {
+  return (...args) => {
+    const { status, stdout, stderr } = run({ command: 'git', args: ['-C', dir, ...args] })
+    return { ok: status === 0, status, stdout: stdout.trim(), stderr: stderr.trim() }
+  }
+}
+
+function must(result, what) {
+  if (!result.ok) {
+    throw new Failure('git-failed', `${what} failed: ${result.stderr}`)
+  }
+  return result.stdout
+}
+
+function identity(git) {
+  return ['user.name', 'user.email'].flatMap((key) => {
+    const value = git('config', key)
+    return value.ok && value.stdout !== '' ? ['-c', `${key}=${value.stdout}`] : []
+  })
+}
+
+function checkoutAssets(clone, { branch, local }) {
+  const present = clone('ls-remote', '--exit-code', 'origin', `refs/heads/${branch}`)
+  if (present.status === 2) {
+    must(clone('checkout', '-q', '--orphan', local), `git checkout --orphan for ${branch}`)
+    must(clone('rm', '-r', '-f', '-q', '--ignore-unmatch', '.'), 'git rm')
+    return
+  }
+  must(present, `git ls-remote of ${branch}`)
+  must(clone('fetch', '-q', '--depth', '1', 'origin', `refs/heads/${branch}`), `git fetch of ${branch}`)
+  must(clone('checkout', '-q', '-B', local, 'FETCH_HEAD'), `git checkout of ${branch}`)
+}
+
+function replaceFolder(dir, { cwd, ticket, listed }) {
+  const folder = join(dir, ticket)
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(folder, { recursive: true })
+  for (const path of listed) {
+    cpSync(resolve(cwd, path), join(folder, basename(path)))
+  }
+}
+
+function commitFolder(clone, { cwd, run, request, listed, pushTry }) {
+  const { feature, ticket } = request
+  checkoutAssets(clone, { branch: `assets/${feature}`, local: `push-${pushTry}` })
+  replaceFolder(clone.dir, { cwd, ticket, listed })
+  must(clone('add', '-A'), 'git add')
+  if (clone('diff', '--cached', '--quiet').ok) {
+    return false
+  }
+  const author = identity(gitIn(cwd, { run }))
+  must(
+    clone(...author, 'commit', '-q', '-m', `chore(assets): screenshots of ${ticket} of ${feature}`),
+    'git commit',
+  )
+  return true
+}
+
+function push(clone, { cwd, run, request, listed }) {
+  const target = `HEAD:refs/heads/assets/${request.feature}`
+  let rejection
+  for (let pushTry = 0; pushTry < 2; pushTry++) {
+    if (!commitFolder(clone, { cwd, run, request, listed, pushTry })) {
+      return
+    }
+    const pushed = clone('push', '-q', 'origin', target)
+    if (pushed.ok) {
+      return
+    }
+    rejection = pushed.stderr
+  }
+  throw new Failure('push-rejected', `the push to assets/${request.feature} was rejected twice: ${rejection}`)
+}
+
+function publish({ cwd, run, request, listed }) {
+  const origin = must(gitIn(cwd, { run })('remote', 'get-url', 'origin'), 'git remote get-url origin')
+  if (listed.length === 0 && gitIn(cwd, { run })('ls-remote', '--exit-code', 'origin', `refs/heads/assets/${request.feature}`).status === 2) {
+    return
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'screenshots-'))
+  try {
+    const clone = Object.assign(gitIn(dir, { run }), { dir })
+    must(clone('init', '-q'), 'git init')
+    must(clone('remote', 'add', 'origin', origin), 'git remote add')
+    push(clone, { cwd, run, request, listed })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+export function screenshots({ env, run, cwd }) {
+  const request = JSON.parse(readFileSync(env.BERNARD_REQUEST, 'utf8'))
+  const writeResult = (result) =>
+    writeFileSync(join(env.BERNARD_HANDOFF_DIR, 'result.json'), `${JSON.stringify(result)}\n`)
+  const { feature, ticket } = request
+  const branch = `assets/${feature}`
+  try {
+    const listed = readScreenshots(cwd, request.handoffDir)
+    publish({ cwd, run, request, listed })
+    const files = listed.map((path) => `${ticket}/${basename(path)}`)
+    console.log(listed.length > 0 ? `pushed ${files.join(', ')} to ${branch}` : `no screenshot of ${ticket} on ${branch}`)
+    writeResult({ handoff: { branch, folder: ticket, files } })
+    return 0
+  } catch (error) {
+    if (!(error instanceof Failure)) {
+      throw error
+    }
+    console.error(error.message)
+    writeResult({ failureClass: error.failureClass, error: error.message })
+    return 1
+  }
+}
+
+function run({ command, args }) {
+  const { status, stdout, stderr } = spawnSync(command, args, { encoding: 'utf8' })
+  return { status: status ?? 1, stdout: stdout ?? '', stderr: stderr ?? '' }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.exit(screenshots({ env: process.env, run, cwd: process.cwd() }))
+}
