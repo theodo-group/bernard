@@ -86,6 +86,7 @@
     "demo:starters": "demo/scripts/starters.sh",
     "demo:up": "demo/scripts/up.sh",
     "demo:viewer": "demo/scripts/viewer.sh",
+    "demo:viewer-graph": "demo/scripts/viewer-graph.sh",
     "demo:windows-lock": "demo/scripts/windows-lock.sh",
     "demo:workspace-image": "demo/scripts/workspace-image.sh",
     "dev": "pnpm --parallel --filter @bernard/viewer --filter @bernard/docs dev",
