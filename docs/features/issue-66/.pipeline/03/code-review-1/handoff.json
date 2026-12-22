@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 18,
+      "reviewed": 18
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 18,
+      "reviewed": 18
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 18,
+      "reviewed": 18
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/render/test/feature-screenshots-slot.test.ts",
+      "line": 32,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The test renders `prepare` with no overlay slot, so the ticket section only ever sees the default `Add no paragraph.`, which contains no 'screenshots'. If the core also placed `{{#slot \"feature.screenshots\"}}` in the `kind: 'ticket'` bullets, a project's screenshots paragraph would land in every ticket's pull request and this test would still pass, so the title promises more than the assertion proves.",
+      "fix": "Render with the slot filled, e.g. `renderPrepare({ 'slots/feature.screenshots.md': 'Add a **Screenshots:** paragraph.\\n' })`, and assert the ticket section contains neither `screenshots` nor `Screenshots:`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/render/test/feature-screenshots-slot.test.ts",
+      "line": 33,
+      "rule": "docs/glossary/work-units.md § Ticket",
+      "finding": "The local `ticket` holds the slice of the rendered prepare skill that describes a ticket's own pull request, not a Ticket; its four-line scope makes it readable, but the glossary term names something else.",
+      "fix": "Rename it `ticketDescription` (or `ticketPullRequestBullets`).",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 1
+  }
+}
