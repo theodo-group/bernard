@@ -103,6 +103,7 @@ function trackerDouble({ events = [], refuses = [] }: { events?: string[]; refus
     exists: unused,
     read: unused,
     checkStatuses: async () => undefined,
+    open: unused,
     move: async () => undefined,
     create: async (issue) => {
       if (refuses.includes(issue.title)) {

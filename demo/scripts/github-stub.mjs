@@ -2,9 +2,9 @@
 // A local GitHub stub for `pnpm demo:replay --tracker github`: the REST and GraphQL calls the GitHub adapter makes, on
 // http://127.0.0.1:7092 (GITHUB_STUB_PORT), with a bearer token on GH_TOKEN, for the repository acme/app. It keeps its
 // state in demo/.state/github/issues.json (GITHUB_STUB_STATE), so a resumed replay finds it as it was, and seeds that
-// file when missing: issue 1, the expense reports feature, pull request 2, and issues 3 to 5, one per work item of
-// the plan. REST ids are `100000 + number` and node ids `I_<number>`, so a call that mixes a number up with
-// an id fails.
+// file when missing: issue 1, the expense reports feature, pull request 2, issues 3 to 5, one per work item of the
+// plan, issues 6 and 7, on the board in two different statuses, and issue 8, closed. REST ids are `100000 + number`
+// and node ids `I_<number>`, so a call that mixes a number up with an id fails.
 // REST: GET /repos/acme/app/issues/{n} (a pull request carries a `pull_request` member; 404 for an unknown number),
 // POST /repos/acme/app/issues (accepts only the type `Task`, allocates the number after the highest),
 // POST .../issues/{n}/sub_issues (`sub_issue_id`: a REST id) and POST .../issues/{n}/dependencies/blocked_by
@@ -12,8 +12,10 @@
 // GraphQL, at /graphql: `projectV2(number: 1)` of the organization `acme` or of the user `octocat` (the other kind of
 // owner answers NOT_FOUND), a board with the single-select fields `Status` and `Team progress`, and `Notes`, a text
 // field; an issue's `projectItems`, `addProjectV2ItemById` and `updateProjectV2ItemFieldValue`, which read their
-// variables from `input`. An item is on the board only once added: a create does not add it.
-// GET /__issues returns `{ issues: [{ number, id, title, body, type?, pullRequest }], subIssues: [{ parent, child }],
+// variables from `input`. An item is on the board only once added: a create does not add it. A repository's `issues`
+// lists its open issues, no pull request, the highest number first, `first` (1 to 100) at a time after the cursor
+// `after`, each with its `projectItems`.
+// GET /__issues returns `{ issues: [{ number, id, title, body, type?, closed?, pullRequest }], subIssues: [{ parent, child }],
 // dependencies: [{ blocker, blocked }], items: [{ id, issue, fields, moves: [{ at, field, from, to }] }] }`: numbers
 // everywhere, `fields` maps a field name to its option name, `moves` is the history of each item's moves.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -44,11 +46,12 @@ if (!GH_TOKEN) {
 }
 
 function seed() {
-  const issue = (number, { title, body = null, pullRequest = false }) => ({
+  const issue = (number, { title, body = null, closed = false, pullRequest = false }) => ({
     number,
     id: 100000 + number,
     title,
     body,
+    ...(closed && { closed }),
     pullRequest,
   })
   const issues = [
@@ -69,8 +72,15 @@ function seed() {
     issue(3, { title: 'Expense storage and rules' }),
     issue(4, { title: 'Submit an expense' }),
     issue(5, { title: 'Monthly summary' }),
+    issue(6, { title: 'Receipt photos' }),
+    issue(7, { title: 'Expense approval' }),
+    issue(8, { title: 'Expense categories', closed: true }),
   ]
-  return { issues, subIssues: [], dependencies: [], items: [] }
+  const items = [
+    { id: 'PVTI_1', issue: 6, fields: { Status: 'Todo', 'Team progress': 'Not started' }, moves: [] },
+    { id: 'PVTI_2', issue: 7, fields: { Status: 'Dev team', 'Team progress': 'In review' }, moves: [] },
+  ]
+  return { issues, subIssues: [], dependencies: [], items }
 }
 
 function load() {
@@ -120,7 +130,7 @@ const restIssue = (issue) => ({
   repository_url: `https://api.github.com/repos/${REPO}`,
   title: issue.title,
   body: issue.body,
-  state: 'open',
+  state: issue.closed ? 'closed' : 'open',
   ...(issue.pullRequest && { pull_request: {} }),
 })
 
@@ -257,7 +267,40 @@ function readItems(variables) {
   }
 }
 
+function openIssues({ owner, name, first, after }) {
+  if (`${owner}/${name}` !== REPO) {
+    return {
+      data: { repository: null },
+      errors: [{ type: 'NOT_FOUND', path: ['repository'], message: 'Could not resolve to a repository.' }],
+    }
+  }
+  if (!Number.isInteger(first) || first < 1 || first > 100) {
+    return { errors: [{ message: '`first` must be between 1 and 100.' }] }
+  }
+  const open = issues
+    .filter((issue) => !issue.pullRequest && !issue.closed)
+    .sort((one, other) => other.number - one.number)
+  const start = after === undefined || after === null ? 0 : Number(after)
+  const end = start + first
+  const nodes = open.slice(start, end).map((issue) => {
+    const item = itemOf(issue)
+    return {
+      number: issue.number,
+      title: issue.title,
+      projectItems: { nodes: item === undefined ? [] : [itemNode(item)] },
+    }
+  })
+  return {
+    data: {
+      repository: {
+        issues: { pageInfo: { hasNextPage: end < open.length, endCursor: String(Math.min(end, open.length)) }, nodes },
+      },
+    },
+  }
+}
+
 const OPERATIONS = [
+  [/\bissues\s*\(/, openIssues],
   [/addProjectV2ItemById/, addItem],
   [/updateProjectV2ItemFieldValue/, setField],
   [/projectItems/, readItems],

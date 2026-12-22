@@ -130,15 +130,18 @@ const newTask = (override: Record<string, unknown> = {}) => ({
 })
 
 describe('the Asana stub of the demo', () => {
-  it('seeds the feature task, three tasks of the project and one of another project, with no dependency', async () => {
+  it('seeds the feature task, six tasks of the project in their sections and one of another project, with no dependency', async () => {
     const seeded = await state()
 
-    expect(seeded.tasks.map(({ gid, inProject, section }) => [gid, inProject, section])).toEqual([
-      ['1200000000000101', true, 'To do'],
-      ['1200000000000102', true, 'To do'],
-      ['1200000000000103', true, 'To do'],
-      ['1200000000000104', true, 'To do'],
-      ['1200000000000105', false, null],
+    expect(seeded.tasks.map(({ gid, inProject, section, completed }) => [gid, inProject, section, completed])).toEqual([
+      ['1200000000000101', true, 'To do', false],
+      ['1200000000000102', true, 'To do', false],
+      ['1200000000000103', true, 'To do', false],
+      ['1200000000000104', true, 'To do', false],
+      ['1200000000000105', false, null, false],
+      ['1200000000000106', true, 'In progress', false],
+      ['1200000000000107', true, 'Review', false],
+      ['1200000000000108', true, 'Done', true],
     ])
     expect(seeded.dependencies).toEqual([])
   })
@@ -186,49 +189,49 @@ describe('the Asana stub of the demo', () => {
     const response = await call('/tasks', { data: newTask(), token: 'nope' })
 
     expect(response.status).toBe(401)
-    expect((await state()).tasks).toHaveLength(5)
+    expect((await state()).tasks).toHaveLength(8)
   })
 
   it('refuses a task created into another project', async () => {
     const response = await call('/tasks', { data: newTask({ projects: ['1200000000000002'] }) })
 
     expect(response.status).toBe(400)
-    expect((await state()).tasks).toHaveLength(5)
+    expect((await state()).tasks).toHaveLength(8)
   })
 
   it('refuses a task with no name', async () => {
     const response = await call('/tasks', { data: newTask({ name: '' }) })
 
     expect(response.status).toBe(400)
-    expect((await state()).tasks).toHaveLength(5)
+    expect((await state()).tasks).toHaveLength(8)
   })
 
   it('refuses a task with an unknown tag', async () => {
     const response = await call('/tasks', { data: newTask({ tags: ['1200000000000032'] }) })
 
     expect(response.status).toBe(400)
-    expect((await state()).tasks).toHaveLength(5)
+    expect((await state()).tasks).toHaveLength(8)
   })
 
-  it('creates a task, then a subtask, allocating 1200000000000106 then 1200000000000107', async () => {
+  it('creates a task, then a subtask, allocating 1200000000000109 then 1200000000000110', async () => {
     const task = await call('/tasks', { data: newTask({ name: 'First', tags: [TAG] }) })
     const subtask = await call('/tasks/1200000000000101/subtasks', { data: newTask({ name: 'Second' }) })
 
     expect(task.status).toBe(201)
-    expect((await task.json()).data).toMatchObject({ gid: '1200000000000106' })
-    expect((await subtask.json()).data).toMatchObject({ gid: '1200000000000107', parent: { gid: '1200000000000101' } })
-    expect((await state()).tasks.slice(5)).toMatchObject([
-      { gid: '1200000000000106', name: 'First', html_notes: '<body>Body</body>', section: 'To do', tags: [TAG] },
-      { gid: '1200000000000107', name: 'Second', parent: '1200000000000101', section: 'To do', tags: [] },
+    expect((await task.json()).data).toMatchObject({ gid: '1200000000000109' })
+    expect((await subtask.json()).data).toMatchObject({ gid: '1200000000000110', parent: { gid: '1200000000000101' } })
+    expect((await state()).tasks.slice(8)).toMatchObject([
+      { gid: '1200000000000109', name: 'First', html_notes: '<body>Body</body>', section: 'To do', tags: [TAG] },
+      { gid: '1200000000000110', name: 'Second', parent: '1200000000000101', section: 'To do', tags: [] },
     ])
-    expect((await taskOf('1200000000000106'))?.parent).toBeUndefined()
+    expect((await taskOf('1200000000000109'))?.parent).toBeUndefined()
   })
 
   it('refuses a subtask of an unknown task', async () => {
     const response = await call('/tasks/1200000000000999/subtasks', { data: newTask() })
 
     expect(response.status).toBe(404)
-    expect((await state()).tasks).toHaveLength(7)
+    expect((await state()).tasks).toHaveLength(10)
   })
 
   it('allocates the gid after the highest one, not after the count', async () => {
@@ -269,7 +272,7 @@ describe('the Asana stub of the demo', () => {
     const response = await call(`/sections/${SECTION.review}/addTask`, { data: { task: '1200000000000999' } })
 
     expect(response.status).toBe(400)
-    expect((await state()).tasks).toHaveLength(7)
+    expect((await state()).tasks).toHaveLength(10)
   })
 
   it('refuses to place a task that is not in the project, and moves nothing', async () => {
@@ -324,7 +327,7 @@ describe('the Asana stub of the demo', () => {
     })
 
     expect(response.status).toBe(400)
-    expect((await state()).tasks).toHaveLength(7)
+    expect((await state()).tasks).toHaveLength(10)
   })
 
   it('refuses a DELETE on a task with 405', async () => {

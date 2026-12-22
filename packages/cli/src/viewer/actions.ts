@@ -16,6 +16,7 @@ import { recordedStatus } from '#cli/status.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
 import { viewerDrivers } from './drivers.ts'
 import { answerRefused, answerTheDriver, resumeArguments } from './resume.ts'
+import { trackerIssues } from './tracker-issues.ts'
 
 export interface ViewerActionsOptions
   extends Pick<
@@ -36,6 +37,7 @@ export interface ViewerActionsOptions
   bernard: string[]
   isRefusal: (error: unknown) => error is Error
   now?: () => number
+  warn: (line: string) => void
 }
 
 function boot(started: RunSessionStart, steps: LaunchSteps): void {
@@ -193,8 +195,17 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
     }
   }
 
+  const listIssues = trackerIssues(config.adapters.tracker, {
+    env: options.env,
+    createTracker: options.createTracker,
+    openRecords: () =>
+      options.createRecordReads(config.adapters.records, { root, features: config.paths.features, env: options.env }),
+    warn: options.warn,
+  })
+
   return {
     pipelines: { names: Object.keys(config.pipelines), defaultPipeline: config.defaultPipeline },
+    ...(listIssues !== undefined && { trackerIssues: listIssues }),
     launches: launches.list,
     dismiss: launches.dismiss,
     ...viewerDrivers(config, {

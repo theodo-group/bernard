@@ -4,9 +4,10 @@ import { queryOptions } from '@tanstack/react-query'
 import type { z } from 'zod'
 import {
   type ActionResult,
-  type Actions,
+  type ActionsPayload,
   activeLaunch,
   type Launch,
+  type OpenIssues,
   type ResumeRequestSchema,
   type RunRequestSchema,
   type StopRequestSchema,
@@ -73,9 +74,19 @@ export const traceUrl = (runId: string) => `/api/runs/${runId}/trace`
 
 export const actionsQuery = queryOptions({
   queryKey: ['actions'],
-  queryFn: () => get<Actions['pipelines']>('/api/actions'),
+  queryFn: () => get<ActionsPayload>('/api/actions'),
   staleTime: Number.POSITIVE_INFINITY,
   retry: false,
+})
+
+export const TRACKER_ISSUES_STALE_MS = 60_000
+
+export const trackerIssuesQuery = queryOptions({
+  queryKey: ['tracker-issues'],
+  queryFn: () => get<OpenIssues>('/api/tracker-issues'),
+  staleTime: TRACKER_ISSUES_STALE_MS,
+  retry: false,
+  refetchOnWindowFocus: false,
 })
 
 export const launchesQuery = queryOptions({

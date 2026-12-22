@@ -1,24 +1,22 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { text } from 'node:stream/consumers'
 import { AttemptId } from '@bernard/contracts/ids'
-import { parseJson } from '@bernard/contracts/json'
 import { literalGlob } from '@bernard/orchestrator/write-scope'
 import { createRunList } from '@bernard/telemetry/runs/run-list'
 import { isFeatureRun } from '@bernard/telemetry/runs/summary'
 import type { RunStream, Telemetry } from '@bernard/telemetry/telemetry'
-import type { z } from 'zod'
 import {
-  type ActionResult,
   type Actions,
+  type ActionsPayload,
   LaunchId,
+  type OpenIssues,
   ResumeRequestSchema,
   RunRequestSchema,
   StopRequestSchema,
-  type StopResult,
 } from '../shared/actions.ts'
 import type { Factory, Subagent } from '../shared/api.ts'
 import { EXPORT_FORMATS, type ExportFormat, type ExportInterventions, type ReadProject } from '../shared/project.ts'
 import { filtersOf, periodOf, readingOf } from './project-query.ts'
+import { answered, bodyOf, json, postRefusal } from './response.ts'
 import { BadRequest, type Call, match, type Params, type Route } from './route.ts'
 import { serveLines } from './stream.ts'
 import { readSubagents } from './subagents.ts'
@@ -26,43 +24,11 @@ import { readSubagents } from './subagents.ts'
 // biome-ignore lint/complexity/useMaxParams: Connect fixes this signature
 export type Middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => void
 
-const json = (response: ServerResponse, { status, body }: { status: number; body: unknown }) => {
-  response.writeHead(status, { 'content-type': 'application/json' })
-  response.end(JSON.stringify(body))
-}
-
-async function bodyOf<Schema extends z.ZodType>(request: IncomingMessage, schema: Schema): Promise<z.output<Schema>> {
-  try {
-    return parseJson(schema, { text: await text(request), file: 'the request' })
-  } catch (error) {
-    throw new BadRequest(error instanceof Error ? error.message : String(error))
-  }
-}
-
-function postRefusal(request: IncomingMessage): { status: number; body: unknown } | undefined {
-  // Warning: a page of another site can POST to localhost. Only the viewer's own page may drive a run.
-  if (request.headers.origin !== `http://${request.headers.host}`) {
-    return { status: 403, body: { error: 'only the viewer’s own page drives a run' } }
-  }
-  if (!(request.headers['content-type'] ?? '').startsWith('application/json')) {
-    return { status: 415, body: { error: 'the request’s body must be JSON' } }
-  }
-  return undefined
-}
-
 const NO_PROJECT = { status: 404, body: { error: 'this viewer has no project page: `bernard view` does' } }
 
 const EXPORT_TYPES: Record<ExportFormat, string> = {
   csv: 'text/csv; charset=utf-8',
   html: 'text/html; charset=utf-8',
-}
-
-function answered(response: ServerResponse, result: ActionResult | StopResult) {
-  if (!('refused' in result)) {
-    return json(response, { status: 202, body: result })
-  }
-  const { refused, ...details } = result
-  return json(response, { status: 409, body: { error: refused, ...details } })
 }
 
 /**
@@ -194,7 +160,27 @@ export function createApi(
     [
       'GET',
       'actions',
-      ({ response }) => driving(response, async ({ pipelines }) => json(response, { status: 200, body: pipelines })),
+      ({ response }) =>
+        driving(response, async ({ pipelines, trackerIssues }) =>
+          json(response, {
+            status: 200,
+            body: { ...pipelines, tracker: trackerIssues !== undefined } satisfies ActionsPayload,
+          }),
+        ),
+    ],
+    [
+      'GET',
+      'tracker-issues',
+      async ({ response }) => {
+        if (actions?.trackerIssues === undefined) {
+          return json(response, { status: 404, body: { error: 'no tracker' } })
+        }
+        // Warning: the error can quote the tracker's answer or the project's variables: the viewer gets none of it.
+        const listed: OpenIssues | undefined = await actions.trackerIssues().catch(() => undefined)
+        return listed === undefined
+          ? json(response, { status: 502, body: { error: 'tracker unavailable' } })
+          : json(response, { status: 200, body: listed })
+      },
     ],
     [
       'GET',

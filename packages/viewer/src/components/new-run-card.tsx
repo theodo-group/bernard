@@ -1,13 +1,75 @@
-import { Button, Card, Checkbox, Input, Label, ListBox, Select, TextField } from '@heroui/react'
+import { Button, Card, Checkbox, ComboBox, Description, Input, Label, ListBox, Select, TextField } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import type { Launch } from '../../shared/actions.ts'
-import { actionsQuery, resumeRun, type Sent, startRun } from '../api.ts'
+import { actionsQuery, resumeRun, type Sent, startRun, TRACKER_ISSUES_STALE_MS, trackerIssuesQuery } from '../api.ts'
 import { type Refused, useLaunches } from '../run/launch.tsx'
 import { Dialog } from './dialog.tsx'
 import { RefusalAlert } from './launch.tsx'
 
 const LOST = 'Ses branches, records compris, sont remises à la base : le travail déjà fait est perdu.'
+
+const FEATURE_PLACEHOLDER = 'slug ou clé du tracker'
+
+const searchable = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+function TrackerIssuesField({ feature, onChange }: { feature: string; onChange: (feature: string) => void }) {
+  const { data, isError, isFetching, dataUpdatedAt, errorUpdatedAt, refetch } = useQuery(trackerIssuesQuery)
+  const issues = data?.issues ?? []
+  const byKey = new Map(issues.map((issue) => [issue.key, issue]))
+  const matches = (key: string, typed: string) => {
+    const issue = byKey.get(key)
+    return (
+      issue !== undefined &&
+      searchable([issue.key, issue.title, issue.status ?? ''].join(' ')).includes(searchable(typed))
+    )
+  }
+  const refreshed = () => {
+    if (!isFetching && Date.now() - Math.max(dataUpdatedAt, errorUpdatedAt) > TRACKER_ISSUES_STALE_MS) {
+      void refetch({ cancelRefetch: false })
+    }
+  }
+  const note = isError
+    ? 'Liste des tickets indisponible'
+    : data?.partial === true
+      ? 'Liste partielle : saisissez la clé d’un ticket absent'
+      : undefined
+
+  return (
+    <ComboBox
+      allowsCustomValue
+      className="w-72 max-w-full"
+      defaultFilter={matches}
+      inputValue={feature}
+      isRequired
+      onInputChange={onChange}
+      onOpenChange={(open) => open && refreshed()}
+      onSelectionChange={(key) => key !== null && onChange(String(key))}
+    >
+      <Label>Feature</Label>
+      <ComboBox.InputGroup>
+        <Input onFocus={refreshed} placeholder={FEATURE_PLACEHOLDER} />
+        <ComboBox.Trigger />
+      </ComboBox.InputGroup>
+      {note !== undefined && <Description>{note}</Description>}
+      <ComboBox.Popover>
+        <ListBox items={issues}>
+          {(issue) => (
+            <ListBox.Item id={issue.key} textValue={issue.key}>
+              <div className="flex min-w-0 flex-col">
+                <span className="flex min-w-0 gap-2">
+                  <span className="font-mono">{issue.key}</span>
+                  <span className="truncate">{issue.title}</span>
+                </span>
+                {issue.status !== undefined && <span className="text-muted text-xs">{issue.status}</span>}
+              </div>
+            </ListBox.Item>
+          )}
+        </ListBox>
+      </ComboBox.Popover>
+    </ComboBox>
+  )
+}
 
 interface Asked {
   feature: string
@@ -20,7 +82,7 @@ interface Refusal extends Asked {
 }
 
 export function NewRunCard() {
-  const { data: pipelines } = useQuery(actionsQuery)
+  const { data: actions } = useQuery(actionsQuery)
   const { launch } = useLaunches()
   const [feature, setFeature] = useState('')
   const [pipeline, setPipeline] = useState<string>()
@@ -32,10 +94,10 @@ export function NewRunCard() {
   if (recorded !== undefined && recorded !== lastRecorded) {
     setLastRecorded(recorded)
   }
-  if (pipelines === undefined) {
+  if (actions === undefined) {
     return null
   }
-  const chosen = pipeline ?? pipelines.defaultPipeline
+  const chosen = pipeline ?? actions.defaultPipeline
   const settle = (id: string) => setRefusals((all) => all.filter((one) => one.id !== id))
   const act = async (
     asked: Asked,
@@ -105,11 +167,15 @@ export function NewRunCard() {
       <Card.Content>
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <div className="flex flex-wrap items-end gap-4">
-            <TextField className="w-72 max-w-full" isRequired onChange={setFeature} value={feature}>
-              <Label>Feature</Label>
-              <Input placeholder="slug ou clé du tracker" />
-            </TextField>
-            {pipelines.names.length > 0 && (
+            {actions.tracker ? (
+              <TrackerIssuesField feature={feature} onChange={setFeature} />
+            ) : (
+              <TextField className="w-72 max-w-full" isRequired onChange={setFeature} value={feature}>
+                <Label>Feature</Label>
+                <Input placeholder={FEATURE_PLACEHOLDER} />
+              </TextField>
+            )}
+            {actions.names.length > 0 && (
               <Select
                 className="w-56 max-w-full"
                 isRequired
@@ -123,7 +189,7 @@ export function NewRunCard() {
                 </Select.Trigger>
                 <Select.Popover>
                   <ListBox>
-                    {pipelines.names.map((name) => (
+                    {actions.names.map((name) => (
                       <ListBox.Item id={name} key={name} textValue={name}>
                         {name}
                         <ListBox.ItemIndicator />
