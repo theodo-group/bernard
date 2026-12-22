@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-30-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 7,
+      "reviewed": 7
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/describe.ts",
+      "line": 95,
+      "rule": null,
+      "finding": "The question \"does this pipeline deliver tickets\" is asked two ways in the same function: `ending === undefined` picks the sentences on lines 95 and 99, and `delivers` gates the Downstream section on line 117. Both give the same answer today only because `ending` is derived from `delivers` on line 93.",
+      "fix": "Branch on `delivers` in all three places, and compute `endingOf(upstream)` only inside the non-delivering branch.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/feature.ts",
+      "line": 249,
+      "rule": null,
+      "finding": "Whether the feature delivers tickets is re-tested at four separate points of one machine config (the `recording` option, the spread of tracking/delivering/downstream states, the BLOCK node's step list, its `parallels`), and `downstream` and `downstreamRoute` are still built when they go unused. The code is correct, but someone adding a delivery-only state has to find all four places. Separately, `upstreamTarget` repeats `downstreamRoute`'s `target === DONE ? 'done' : target` mapping.",
+      "fix": "Gather the delivery part in one place, for example `const delivery = delivers ? { states: {...downstream states, [TRACKING], delivering}, steps: [...topSteps(downstream), TRACKING], parallels: parallelLeaves(downstream) } : undefined`, and spread it once. Have `upstreamTarget` fall back to a shared `DONE -> 'done'` mapper.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/orchestrator/test/feature-run.test.ts",
+      "line": 537,
+      "rule": null,
+      "finding": "`Audit` is a PascalCase value. It holds the steps of an audit upstream, not an audit, and it does not follow the file's other fixtures, which are SCREAMING_CASE (`REVIEWED_UPSTREAM`, `TWO_TICKETS`) or camelCase.",
+      "fix": "Rename it to `AUDIT_STEPS` (or `auditSteps`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/orchestrator/test/feature-run.test.ts",
+      "line": 543,
+      "rule": null,
+      "finding": "`startEnding` reads as \"start an ending\". What it actually does is start a feature and record what was tracked and which top-level states it visited, and the test at line 651 uses it for a pipeline that does deliver tickets.",
+      "fix": "Rename it to something like `startWatched` or `startTracked`, after what it adds to `start`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 4
+  }
+}
