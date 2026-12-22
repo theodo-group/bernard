@@ -5,12 +5,14 @@ import { Link, type ToOptions } from '@tanstack/react-router'
 import type { SyntheticEvent } from 'react'
 import { activeLaunch, type Launch } from '../../shared/actions.ts'
 import { featureLabel } from '../../shared/labels.ts'
+import { type FeatureFilter, startedByLabel } from '../feature-filter.ts'
 import { activityLabel, day, duration, useNow } from '../format.ts'
 import { attemptKey } from '../run/derive.ts'
 import { runEnvironmentLine } from '../run/environment-line.ts'
 import { Bernard } from './bernard.tsx'
 import { LaunchCard } from './launch.tsx'
 import { ProgressDots } from './progress-dots.tsx'
+import { Picker } from './project/charts.tsx'
 import { SlowBadge } from './slow-badge.tsx'
 import { LiveDot, STATUS, StatusChip } from './status.tsx'
 import { StepMark } from './step-mark.tsx'
@@ -32,6 +34,58 @@ const attemptLink = (feature: string, attempt: AttemptRef | undefined): ToOption
         search: { attempt: attemptKey(attempt) },
       }
     : featureHref(feature)
+
+type Whose = 'all' | 'mine'
+
+const WHOSE: { id: Whose; label: string }[] = [
+  { id: 'all', label: 'Tous' },
+  { id: 'mine', label: 'Mes runs' },
+]
+
+export function HomeFilter({
+  mine,
+  by,
+  user,
+  starters,
+  onChange,
+}: Omit<FeatureFilter, 'user'> & {
+  user: string | undefined
+  starters: string[]
+  onChange: (next: Omit<FeatureFilter, 'user'>) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      {user !== undefined && (
+        <Picker<Whose>
+          label="Runs"
+          onSelect={(whose) => onChange({ mine: whose === 'mine' ? true : undefined, by })}
+          options={WHOSE}
+          selected={mine ? 'mine' : 'all'}
+        />
+      )}
+      <label className="flex items-center gap-2 text-muted text-xs">
+        Lancé par
+        <select
+          aria-label="Lancé par"
+          className="h-8 rounded-lg border border-separator bg-surface px-2 text-foreground text-sm"
+          onChange={(event) => onChange({ mine, by: event.target.value === '' ? undefined : event.target.value })}
+          value={by ?? ''}
+        >
+          <option value="">Tout le monde</option>
+          {[...new Set([...starters, ...(by ? [by] : [])])].map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  )
+}
+
+export function NoMatch() {
+  return <p className="text-muted text-sm">Aucun run pour ce filtre.</p>
+}
 
 export function RunningSection({ features, launches }: { features: FeatureSummary[]; launches: Launch[] }) {
   const booting = launches.filter((launch) => launch.state !== 'started')
@@ -73,6 +127,7 @@ function RunCard({ summary }: { summary: FeatureSummary }) {
         </Link>
         {feature.id && <span className="font-mono text-muted text-xs">{feature.id}</span>}
         <span className="text-muted text-xs">démarré {day(run.startedAt)}</span>
+        <span className="text-muted text-xs">par {startedByLabel(summary.startedBy)}</span>
         <StatusChip status={run.status} />
         {resumed > 0 && (
           <Chip size="sm" variant="tertiary">
@@ -133,10 +188,10 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
       <h2 className="font-semibold text-lg tracking-tight">Features</h2>
       <div className={TABLE.base()}>
         <div className={TABLE.scrollContainer()}>
-          <table aria-label="Features" className={TABLE.content({ className: 'min-w-[44rem]' })}>
+          <table aria-label="Features" className={TABLE.content({ className: 'min-w-[52rem]' })}>
             <thead className={TABLE.header()}>
               <tr>
-                {['Feature', 'Amont', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
+                {['Feature', 'Lancé par', 'Amont', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
                   <th className={TABLE.column()} key={column} scope="col">
                     {column}
                   </th>
@@ -146,7 +201,7 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
             <tbody className={TABLE.body()}>
               {features.length === 0 && (
                 <tr>
-                  <td className="p-4 text-center text-muted italic" colSpan={5}>
+                  <td className="p-4 text-center text-muted italic" colSpan={6}>
                     Aucune autre feature.
                   </td>
                 </tr>
@@ -164,6 +219,9 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
                       </Link>
                       {feature.id && <span className="ms-2 font-mono text-muted text-xs">{feature.id}</span>}
                     </th>
+                    <td className={TABLE.cell({ className: 'text-muted text-xs' })}>
+                      {startedByLabel(summary.startedBy)}
+                    </td>
                     <td className={TABLE.cell()}>
                       <UpstreamProgress feature={summary.feature} steps={summary.steps} />
                     </td>

@@ -115,6 +115,20 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page"
     expect(options.join(' ')).not.toContain(OTHER_FEATURE_RUN)
   }, 60_000)
 
+  it('names who started each run in the select, and inconnu for a run that names no one', async () => {
+    const source = withSecondChain()
+    const file = join(source, LATER, 'run.json')
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), startedBy: 'Alice' }))
+    const page = await open(source, '/features/expense-reports')
+    await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
+    await selectTrigger(page).click()
+    const options = await page.getByRole('option').allInnerTexts()
+    expect(options[2]).toContain(LATER)
+    expect(options[2]).toContain('Alice')
+    expect(options[3]).toContain(EARLIER)
+    expect(options[3]).toContain('inconnu')
+  }, 60_000)
+
   it('shows a picked run alone at its own URL, with a banner leading to the feature’s page', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
     const banner = page.getByRole('link', { name: `Repris par ${LATER} →` })

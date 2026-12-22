@@ -1,20 +1,27 @@
 import { featureSummaries } from '@bernard/telemetry/runs/features'
-import { isLive } from '@bernard/telemetry/runs/summary'
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { varied } from '../../dev/variations.tsx'
 import type { FeatureRow } from '../../shared/project.ts'
-import { projectQuery, runsQuery } from '../api.ts'
+import { factoryQuery, projectQuery, runsQuery } from '../api.ts'
 import { Bernard } from '../components/bernard.tsx'
-import { RecentFeatures, RunningSection } from '../components/home.tsx'
+import { HomeFilter, NoMatch, RecentFeatures, RunningSection } from '../components/home.tsx'
 import { NewRunCard } from '../components/new-run-card.tsx'
 import { type OldFeature, OldFeatures } from '../components/old-features.tsx'
+import { type FeatureFilter, homeFeatures, startersOf } from '../feature-filter.ts'
 import { useLaunches } from '../run/launch.tsx'
+
+type HomeSearch = Pick<FeatureFilter, 'mine' | 'by'>
 
 /** The project's home: the runs under way and their actors, then the latest features, one row each, then the ones whose pipeline today's Bernard cannot resume. Empty until `bernard run` writes one. */
 export const Route = createFileRoute('/')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(runsQuery),
+  validateSearch: (search: Record<string, unknown>): HomeSearch => ({
+    mine: search.mine === true ? true : undefined,
+    by: typeof search.by === 'string' && search.by !== '' ? search.by : undefined,
+  }),
+  loader: ({ context }) =>
+    Promise.all([context.queryClient.ensureQueryData(runsQuery), context.queryClient.ensureQueryData(factoryQuery)]),
   component: Home,
 })
 
@@ -24,6 +31,12 @@ function Home() {
   const { data: runs = [] } = useQuery({ ...runsQuery, refetchInterval: 3_000 })
   const { launches } = useLaunches()
   const features = featureSummaries(runs)
+  const { mine, by } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const { data: factory } = useQuery(factoryQuery)
+  const user = factory?.user
+  const { live, recent } = homeFeatures(features, { mine, by, user })
+  const filtering = mine !== undefined || by !== undefined
   const reading = useRef(crypto.randomUUID())
   const { data: project } = useQuery(projectQuery({}, () => reading.current))
   const old = oldFeatures(project?.features ?? [], new Set(features.map(({ feature }) => feature)))
@@ -34,8 +47,21 @@ function Home() {
         old.length === 0 && <NoRuns />
       ) : (
         <>
-          <RunningSection features={features.filter((feature) => isLive(feature.latest.status))} launches={launches} />
-          <RecentFeatures features={features.filter((feature) => !isLive(feature.latest.status)).slice(0, 10)} />
+          <HomeFilter
+            by={by}
+            mine={mine}
+            onChange={(next) => void navigate({ search: next })}
+            starters={startersOf(features)}
+            user={user}
+          />
+          {filtering && runs.length > 0 && launches.length === 0 && live.length === 0 && recent.length === 0 ? (
+            <NoMatch />
+          ) : (
+            <>
+              <RunningSection features={live} launches={launches} />
+              <RecentFeatures features={recent} />
+            </>
+          )}
         </>
       )}
       {old.length > 0 && <OldFeatures features={old} />}
