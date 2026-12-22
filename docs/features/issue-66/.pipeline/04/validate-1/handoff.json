@@ -1,0 +1,64 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "pnpm check:sync loads the config: lane scopes do not overlap, handoffs and screenshots script accepted",
+      "tests": [
+        "pnpm check:sync"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "bernard pipeline draws code-review and ui-review as lanes of one review state followed by screenshots",
+      "tests": [
+        "packages/cli/test/viewer-graph.test.ts: draws code-review and ui-review as lanes of one review state, followed by screenshots"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A test loads .factory/pipelines.ts: viewer graph exists; sample shot parses with implement handoff shots schema",
+      "tests": [
+        "viewer-graph.test.ts: offers the tickets step the viewer graph...",
+        "viewer-graph.test.ts: accepts the sample shot of the viewer's screenshots in the implement handoff"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "ui-review handoff and apply-review extra fields accepted; failed ui-review routes to apply-review",
+      "tests": [
+        "viewer-graph.test.ts: accepts a ui-review handoff...",
+        "viewer-graph.test.ts: accepts an apply-review handoff that answers the findings of the UI review",
+        "viewer-graph.test.ts: runs the code-review and ui-review lanes in parallel, then the screenshots step"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Skill names the three README rules, changed page with no shot a finding, missing fixture state a finding",
+      "tests": [
+        "viewer-graph.test.ts: judges the shots against the three rules...",
+        "makes a changed page with no shot a finding",
+        "makes a state the fixture lacks a finding that adds it to the fixture"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "prepare SKILL renders the feature.screenshots slot",
+      "tests": [
+        "viewer-graph.test.ts: shows the screenshots of assets/<feature> in the feature's pull request description"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "ticket, config-evolution, docs-demo graphs unchanged except ticket description and code-review scope; existing tests pass",
+      "tests": [
+        "docs-demo-graph.test.ts",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
