@@ -214,7 +214,7 @@ delivery: {
 <summary>A lighter review for docs and demo tickets</summary>
 
 - A graph whose review is a [parallel step](steps.md#run-steps-at-once) of a command step, which runs the checks and the demos, and a skill step with no write scope, which proofreads: a failure of either goes back to one writer.
-- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/graphs.md#review-docs-and-demo-tickets-apart)).
+- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/review-and-skills.md#review-docs-and-demo-tickets-apart)).
 
 </details>
 
@@ -278,7 +278,7 @@ Start with `sync`: it brings in what the tickets landed. Without it, the next st
 <details>
 <summary>What the feature's pull request says</summary>
 
-- Its description is rewritten whole on each run, from the `featureSection` of the `describe` handoff. Its title is `featureTitle`, set at creation only. The slot `feature.closes` writes the line that closes the feature's issue.
+- Its description is rewritten whole on each run, from the `featureSection` of the `describe` handoff. Its title is `featureTitle`, set at creation only. The slot `feature.closes` writes the line that closes the feature's issue. Its screenshots paragraph shows the images a ticket's step pushed to a branch, when the step's handoff names the branch and the files.
 - The handoff's `description` is a union on `kind`: `{ kind: 'ticket', title, body }` for a ticket's own pull request, `{ kind: 'feature', featureTitle, featureSection, featureCloses? }` for the feature's. One that lacks a field of its kind fails the step's answer.
 
 </details>

@@ -41,14 +41,34 @@ His motion stays low-tech (`bernard.css`): each part swaps two poses on a beat, 
 CI keeps the screenshots of the documentation in `docs/assets/screenshots/` current: the home page, a feature's page with its pipeline, a session's drawer open on its log, the run select open, an earlier run picked and the project page.
 
 ```sh
-pnpm docs:screenshots                                  # builds the viewer, writes the six PNGs
+pnpm docs:screenshots                                  # builds the viewer, writes the seven PNGs
 node packages/viewer/screenshots/shoot.ts --dry-run    # writes to a temp folder: fails only on an error, compares nothing
 node packages/viewer/screenshots/shoot.ts --out <dir>  # writes to <dir>
+node packages/viewer/screenshots/shoot.ts --shots <file> --out <dir>  # shoots the shots of <file> instead
 pnpm --filter @bernard/viewer exec playwright install chromium   # once, for Chromium
 ```
 
 - `screenshots/shoot.ts` serves the built viewer (`createApi`, `serve.ts`) on `fixtures/viewer-run/`, a trimmed recorded run, through `jsonlTelemetry`, and its `project/project.json` for the project page, drives Chromium through Playwright at a fixed viewport and scale with a frozen clock and no partial repaint, and compresses each PNG with `oxipng`. It starts no session and reads no token; the viewer it serves drives no run.
 - A missing file of the fixture or a page that fails to load makes it exit non-zero.
+- `--shots <file>` shoots the shots a file declares in place of the doc shots, such as the pages a ticket changed. The file is a JSON array, checked by `DeclaredShotsSchema` of `screenshots/shots.ts` (`screenshots/sample-shots.json` is one):
+
+  ```json
+  [
+    {
+      "name": "handoff",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": ["Reprises", "ticket-02: human-review"],
+      "before": [{ "click": { "role": "tab", "name": "Handoff" } }, { "waitFor": { "role": "table", "name": "criteria" } }]
+    }
+  ]
+  ```
+
+  - `name`: the PNG's file name, `<name>.png`, in `[a-z0-9-]+`.
+  - `route`: the page's path, from `/`. `{run}` and `{feature}` are replaced by the ids of the fixture's run.
+  - `ready`: at least one text the page shows once loaded; the shot waits for each.
+  - `before`: optional, the actions to take on the page, in order: `{ "click": { "role", "name" } }` or `{ "waitFor": { "role", "name" } }`, an element found by its ARIA role and accessible name (`page.getByRole`). After them, the shot waits until no animation runs.
+
+  A file that is not JSON, an unknown action or role, or a `name` outside `[a-z0-9-]+` makes it exit non-zero with the reason, before it starts Chromium.
 - The pixels come from the runner: CI regenerates them (`.github/workflows/screenshots.yml`), and only the runner's are committed. The `check` job on a pull request only runs the script; the `update` job on `main` commits `docs/assets/screenshots/` when one changed.
 
 Node 24 and pnpm. The repository's `pnpm lint` and `pnpm typecheck` check it with the rest.
