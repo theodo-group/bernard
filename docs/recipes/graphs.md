@@ -231,7 +231,7 @@ defaultPipeline: 'feature',
 - `bernard run <slug> -p bugfix` runs the second; without `--pipeline`, `feature` runs.
 - Without a `defaultPipeline`, `bernard run` picks the pipeline at a terminal, and elsewhere lists the declared pipelines when the flag is missing.
 - The record keeps the pipeline's name, and a resumed feature goes on in it.
-- An upstream graph ends at `DELIVER`, from its `tickets` step, and a review is a gate step ([ADR-0071](../adr/0071-how-upstream-is-written.md)).
+- An upstream graph ends at `DELIVER`, from its `tickets` step, or at `DONE`, which [ends the feature without tickets](../overlay/pipeline.md#end-the-feature-without-tickets). A review is a gate step ([ADR-0071](../adr/0071-how-upstream-is-written.md)).
 
 ## End a graph
 

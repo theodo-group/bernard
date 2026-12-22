@@ -9,7 +9,7 @@ The core's pipeline `maintenance`: its `scope` step, a command that collects the
 _Avoid_: cleaner, housekeeping, chore run
 
 **Upstream graph**:
-The steps of a feature before its tickets, `upstream` in a pipeline, written like a **Ticket graph** (ADR-0071). It leaves by `DELIVER`, which only its `tickets` step reaches and hands the tickets to the delivery, or by `DONE`, which follows an **Ending** and ends the feature with no ticket, no delivery and no **Downstream**, as an audit does. It has a `tickets` step if and only if it reaches `DELIVER`, and one without must reach `DONE` (ADR-0078).
+The steps of a feature before its tickets, `upstream` in a pipeline, written like a **Ticket graph** (ADR-0071). It leaves by `DELIVER`, which only its `tickets` step reaches and hands the tickets to the delivery, or by `DONE`, which follows an **Ending** and ends the feature with no ticket, no delivery and no **Downstream**, as an audit does. It has a `tickets` step if and only if it reaches `DELIVER`, and one without must reach `DONE`.
 _Avoid_: planning phase, pre-delivery
 
 **Step**:

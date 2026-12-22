@@ -154,7 +154,7 @@ export default definePipelines({
       },
     },
     // An analysis that delivers no ticket: its upstream ends the feature on the `report` skill, with no `tickets` step
-    // and no downstream (ADR-0078). The gate approves and logs the audit before the report.
+    // and no downstream. The gate approves and logs the audit before the report.
     audit: {
       upstream: {
         start: 'audit',

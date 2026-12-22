@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows a pipeline that delivers no ticket (ADR-0078): the app's `audit` pipeline audits, passes the gate that approves and logs the
+# Shows a pipeline that delivers no ticket: the app's `audit` pipeline audits, passes the gate that approves and logs the
 # audit, then ends the feature on the core's `report` skill, with no `tickets` step and no downstream. It draws the
 # pipeline, runs the loader's tests that refuse an upstream with neither a `tickets` step nor a step reaching `DONE`,
 # and the orchestrator's tests of a feature that ends on `report` and on `ready-for-review`. Needs neither Coder nor a token.

@@ -123,7 +123,7 @@ It has a `start`, its `steps`, and an optional `description` and `maxFailures` (
 
 ### End the feature without tickets
 
-An analysis, an audit or a scope check with nothing to do delivers no ticket: its upstream reaches `DONE`, which follows one of the [endings](#how-a-graph-ends), as in a delivery graph ([ADR-0078](../adr/0078-an-upstream-graph-may-end-the-feature.md)):
+An analysis, an audit or a scope check with nothing to do delivers no ticket: its upstream reaches `DONE`, which follows one of the [endings](#how-a-graph-ends), as in a delivery graph:
 
 ```ts
 audit: { onPass: 'audit-review' },                                        // start: 'audit'
