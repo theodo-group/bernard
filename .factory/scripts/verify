@@ -4,20 +4,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checks } from '../checks.ts'
 
-const CHECKS_SLOT = '.factory/slots/checks.command.md'
-const BLOCKED = 75
 const NOT_FOUND = 127
-
-function checkCommands(slot) {
-  const commands = [...slot.matchAll(/`([^`]+)`/g)]
-    .map(([, span]) => span)
-    .filter((span) => span.startsWith('pnpm ') && !span.includes('<'))
-  if (commands.length === 0) {
-    throw new Error(`${CHECKS_SLOT} names no \`pnpm\` command: verify has no check to run`)
-  }
-  return commands
-}
 
 function latestWrite(handoffDir) {
   const parent = dirname(handoffDir)
@@ -124,14 +113,6 @@ export function verify({ env, run, cwd }) {
   const handoffDir = env.BERNARD_HANDOFF_DIR
   const request = JSON.parse(readFileSync(env.BERNARD_REQUEST, 'utf8'))
   const writeResult = (result) => writeFileSync(join(handoffDir, 'result.json'), `${JSON.stringify(result)}\n`)
-  let checks
-  try {
-    checks = checkCommands(readFileSync(join(cwd, CHECKS_SLOT), 'utf8'))
-  } catch (error) {
-    console.error(error.message)
-    writeResult({ error: error.message })
-    return BLOCKED
-  }
   const results = []
   let demos = []
   try {
