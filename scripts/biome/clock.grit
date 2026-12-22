@@ -1,0 +1,12 @@
+language js
+
+or {
+  `Date.now()`,
+  `new Date()`,
+  `performance.now()`,
+  `Math.random()`,
+  `randomUUID()`,
+  `crypto.randomUUID()`
+} as $call where {
+  register_diagnostic(span=$call, message="No clock and no random here: a builder of @bernard/testing returns fixed values, and the orchestrator is handed the time, so that a replay gives the same result.", severity="error")
+}

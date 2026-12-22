@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsTemplateChunkElement(),
+  JsStringLiteralExpression()
+} as $text where {
+  or {
+    $text <: r"(?s).*(?:\$ARGUMENTS|\\?\$\{CLAUDE_|!\\?`).*" where {
+      register_diagnostic(span=$text, message="A core prompt runs on every harness: no `$ARGUMENTS`, no command injection and no `CLAUDE_*` variable. Read the harness from the context, such as `harness.contextFile`.", severity="error")
+    },
+    $text <: r"(?s).*(?:\b(?:GitHub|GitLab|Azure DevOps|Jira|Asana|Coder|Claude|Copilot|Slack)\b|CLAUDE\.md|AGENTS\.md|\.claude/).*" where {
+      register_diagnostic(span=$text, message="The core names no external tool: what depends on one comes from the context, such as `forge.imageUrl` or `harness.contextFile`, or from a slot the project fills.", severity="error")
+    }
+  }
+}

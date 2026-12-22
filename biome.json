@@ -89,9 +89,18 @@
       "performance": {
         "noBarrelFile": "error",
         "noReExportAll": "error"
+      },
+      "security": {
+        "noSecrets": {
+          "level": "error",
+          "options": {
+            "entropyThreshold": 55
+          }
+        }
       }
     }
   },
+  "plugins": ["./scripts/biome/cast.grit"],
   "overrides": [
     {
       "includes": ["packages/docs/.vitepress/theme/**/*.vue"],
@@ -260,8 +269,15 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@bernard/harness-pi", "@bernard/harness-pi/**", "@bernard/cli", "@bernard/cli/**"],
-                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                    "group": [
+                      "@bernard/harness-copilot",
+                      "@bernard/harness-copilot/**",
+                      "@bernard/harness-pi",
+                      "@bernard/harness-pi/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -291,10 +307,12 @@
                     "group": [
                       "@bernard/harness-claude-code",
                       "@bernard/harness-claude-code/**",
+                      "@bernard/harness-copilot",
+                      "@bernard/harness-copilot/**",
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -320,6 +338,17 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-claude-code",
+                      "@bernard/harness-claude-code/**",
+                      "@bernard/harness-pi",
+                      "@bernard/harness-pi/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                  },
                   {
                     "group": ["../**"],
                     "message": "Import another folder of the package through #harness-copilot/…, another package by its name, declared in package.json."
@@ -552,8 +581,15 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@bernard/harness-pi", "@bernard/harness-pi/**", "@bernard/cli", "@bernard/cli/**"],
-                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                    "group": [
+                      "@bernard/harness-copilot",
+                      "@bernard/harness-copilot/**",
+                      "@bernard/harness-pi",
+                      "@bernard/harness-pi/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -579,10 +615,12 @@
                     "group": [
                       "@bernard/harness-claude-code",
                       "@bernard/harness-claude-code/**",
+                      "@bernard/harness-copilot",
+                      "@bernard/harness-copilot/**",
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither the other harness nor the CLI."
+                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -604,6 +642,17 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": [
+                      "@bernard/harness-claude-code",
+                      "@bernard/harness-claude-code/**",
+                      "@bernard/harness-pi",
+                      "@bernard/harness-pi/**",
+                      "@bernard/cli",
+                      "@bernard/cli/**"
+                    ],
+                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                  },
                   {
                     "group": ["../**"],
                     "message": "Import another folder of the package through #harness-copilot/…, another package by its name, declared in package.json."
@@ -686,6 +735,44 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/testing/src/**", "packages/orchestrator/src/**", "!**/*.test.ts"],
+      "plugins": ["./scripts/biome/clock.grit"]
+    },
+    {
+      "includes": ["packages/orchestrator/src/**", "!**/*.test.ts"],
+      "plugins": ["./scripts/biome/orchestrator-io.grit"]
+    },
+    {
+      "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx"],
+      "plugins": ["./scripts/biome/test-title.grit"]
+    },
+    {
+      "includes": ["packages/**/*.test.ts", "!**/*.int.test.ts"],
+      "plugins": ["./scripts/biome/child-process.grit"]
+    },
+    {
+      "includes": ["packages/contracts/src/core/**", "!**/*.test.ts"],
+      "plugins": ["./scripts/biome/core-prompt.grit"]
+    },
+    {
+      "includes": ["packages/viewer/**/*.tsx"],
+      "plugins": ["./scripts/biome/tailwind-transition.grit"]
+    },
+    {
+      "includes": ["packages/viewer/**/*.css"],
+      "plugins": ["./scripts/biome/keyframes.grit", "./scripts/biome/css-transition.grit"]
+    },
+    {
+      "includes": ["packages/cli/src/secrets.test.ts"],
+      "linter": {
+        "rules": {
+          "security": {
+            "noSecrets": "off"
           }
         }
       }

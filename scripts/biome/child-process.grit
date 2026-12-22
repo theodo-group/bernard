@@ -1,0 +1,8 @@
+language js
+
+or {
+  JsImport() as $import where { $import <: r"(?s).*['\"](?:node:)?child_process['\"].*" },
+  JsImportCallExpression() as $import where { $import <: r"(?s).*['\"](?:node:)?child_process['\"].*" }
+} where {
+  register_diagnostic(span=$import, message="A unit test spawns no process: move the test to a *.int.test.ts file of the package's test/ folder.", severity="error")
+}

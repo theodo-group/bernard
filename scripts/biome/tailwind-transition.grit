@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsxString(),
+  JsStringLiteralExpression(),
+  JsTemplateChunkElement()
+} as $classes where {
+  $classes <: r"(?s).*(?:^|[\s\"'`:])transition-(?:all\b|\[).*",
+  register_diagnostic(span=$classes, message="A transition moves `transform`, `opacity`, a color or a shadow only: use `transition-transform`, `transition-opacity`, `transition-colors` or `transition-shadow`.", severity="error")
+}
