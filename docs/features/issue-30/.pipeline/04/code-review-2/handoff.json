@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-30-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 17,
+      "reviewed": 17
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "demo/scripts/analysis-only.sh",
+      "line": 1,
+      "rule": "docs/adr/0078-an-upstream-graph-may-end-the-feature.md § Options",
+      "finding": "The demo script and its `demo:analysis-only` package script are named after the option ADR-0078 rejects (a pipeline that \"declares itself analysis-only\"), while what they show is an upstream graph that ends the feature with no ticket, in the app's `audit` pipeline. The name is not false, but it echoes the rejected pipeline kind rather than the decided behaviour.",
+      "fix": "Name the script after what it shows, such as `demo/scripts/upstream-ends-feature.sh` with `demo:upstream-ends-feature`, and update the README entry and `package.json` accordingly.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 1
+  }
+}
