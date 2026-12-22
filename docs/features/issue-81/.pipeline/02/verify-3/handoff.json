@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "kind": "check",
+      "name": "pnpm lint",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm typecheck",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm test",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm check:consumers",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm check:sync",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm check:docs",
+      "state": "passed"
+    },
+    {
+      "kind": "demo",
+      "name": "demo/scripts/adr-review.sh",
+      "state": "passed"
+    }
+  ]
+}
