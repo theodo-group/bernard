@@ -172,7 +172,16 @@ describe('the config', () => {
           {},
           {
             pipelines: {
-              one: { upstream: linear({ plan: { interactive: true, handoff: 'validate' } }) },
+              one: {
+                upstream: linear({
+                  plan: {
+                    interactive: true,
+                    prompt: 'Plan the feature.',
+                    description: 'Plans the feature.',
+                    handoff: 'validate',
+                  },
+                }),
+              },
             },
             skills: { plan: { description: 'Plans the feature.', prompt: 'Plan the feature.' } },
           },

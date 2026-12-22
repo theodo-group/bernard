@@ -136,15 +136,22 @@ export interface GateStepInput {
 }
 
 /**
- * An upstream step where a human works in their own harness (ADR-0007): the feature waits for them, until
- * `bernard run --upstream-done`, then goes on by `onPass`. It has no approval of its own: a gate after it is where the
- * team reviews its output. It takes no `model`, `effort` or `handoff`.
+ * An upstream step where a human works in their own harness (ADR-0007), as `interactive` writes it: the feature waits
+ * for them, until `bernard run --upstream-done`, then goes on by `onPass`. `bernard sync` renders its prompt as the
+ * skill the human runs, under the step's name, which the model never calls on its own. It has no approval of its own: a
+ * gate after it is where the team reviews its output. It takes no `model`, `effort` or `handoff`.
  */
 export interface InteractiveStepInput {
   /** Makes the step interactive. */
   interactive: true
-  /** The skill the human runs, one of `skills` of the config. Default: the step's name. */
-  skill?: string | undefined
+  /** The instructions of the skill the human runs: a prompt built with `definePrompt`, or plain text. */
+  prompt: Prompt | string
+  /** What the skill does, which the harness shows in its list of skills. */
+  description: string
+  /** The subagents the skill launches, built with `defineAgent`. Each is rendered with it. */
+  subagents?: Subagent[] | undefined
+  /** The arguments the skill takes, as the harness hints them after its name: `<ticket> [--draft]`. */
+  argumentHint?: string | undefined
   /** The next step once the human is done. Required. */
   onPass?: string | undefined
   /** Where a failed result goes. An interactive step does not fail, so this route never fires. */
@@ -172,4 +179,18 @@ export type AgentOptions = Omit<AgentStepInput, 'prompt'>
  */
 export function agent(prompt: Prompt | string, options: AgentOptions = {}): AgentStepInput {
   return { prompt, ...options }
+}
+
+/** The options of an interactive step: everything but its prompt. */
+export type InteractiveOptions = Omit<InteractiveStepInput, 'interactive' | 'prompt'>
+
+/**
+ * An interactive step: the skill a human runs in their own harness, with its description and its route. Two pipelines
+ * may share one step, or give two steps of the same name the same prompt and options: `bernard sync` renders it once.
+ *
+ * @example
+ * plan: interactive(plan(), { description: 'Plan a feature with the developer.', onPass: 'tickets' })
+ */
+export function interactive(prompt: Prompt | string, options: InteractiveOptions): InteractiveStepInput {
+  return { interactive: true, prompt, ...options }
 }

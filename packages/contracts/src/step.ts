@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { Duration } from './duration.ts'
-import { DeclaredStepId, HandoffName, KebabCase, SkillName, StepId } from './ids.ts'
+import { DeclaredStepId, HandoffName, KebabCase, StepId } from './ids.ts'
 import { isPrompt, isSubagent, type Prompt, type PromptRecord, PromptRecordSchema, toPrompt } from './prompt/prompt.ts'
 import type { Subagent } from './prompt/subagent.ts'
 
@@ -43,10 +43,12 @@ const RouteFields = {
 }
 
 // Warning: typed as a project writes them, a prompt and its subagents, but a record of a past run holds what their
-// toJSON wrote, the prompt's params and the subagents' names: the strict pipeline of a resume parses those too.
+// toJSON wrote, the prompt's params and the subagents' names: the strict pipeline of a resume parses those too. A
+// function passes here, as a prompt nobody called: the config's checks refuse it, at the step's own path.
 const StepPromptSchema = z
   .custom<Prompt | string>(
-    (value) => (isPrompt(value) && value !== '') || PromptRecordSchema.safeParse(value).success,
+    (value) =>
+      (isPrompt(value) && value !== '') || typeof value === 'function' || PromptRecordSchema.safeParse(value).success,
     { error: 'a prompt, built with definePrompt, or text' },
   )
   .transform((value): Prompt | PromptRecord => (typeof value === 'string' ? toPrompt(value) : value))
@@ -92,7 +94,10 @@ export type ParallelStep = z.output<typeof ParallelStepSchema>
 
 const InteractiveStepSchema = z.strictObject({
   interactive: z.literal(true),
-  skill: SkillName.optional(),
+  prompt: StepPromptSchema,
+  description: z.string().min(1),
+  subagents: z.array(StepSubagentSchema).optional(),
+  argumentHint: z.string().min(1).optional(),
   ...RouteFields,
   model: ModelTier.optional(),
   effort: Effort.optional(),
@@ -147,7 +152,9 @@ export const isInteractive = <S extends object>(step: S): step is Extract<S, { i
   'interactive' in step
 export const isCall = <S extends object>(step: S): step is Extract<S, { segment: string }> => 'segment' in step
 
-export const isAgent = <S extends object>(step: S): step is Extract<S, { prompt: unknown }> => 'prompt' in step
+export const isAgent = <S extends object>(
+  step: S,
+): step is Exclude<Extract<S, { prompt: unknown }>, { interactive: true }> => 'prompt' in step && !isInteractive(step)
 
 export type StepKind = 'ai' | 'command' | 'human'
 

@@ -33,7 +33,14 @@ describe('the upstream graph of a pipeline', () => {
         scan: { command: 'pnpm scan', timeout: '1h', onPass: 'draft' },
         draft: agentStep({ model: 'deep', onPass: 'draft-review', onFail: { 'ci-red': 'scan' } }),
         'draft-review': { gate: true, onPass: 'plan', onChanges: 'draft' },
-        plan: { interactive: true, skill: 'plan', onPass: 'check', onFail: 'scan', maxFailures: 1 },
+        plan: {
+          interactive: true,
+          prompt: 'Plan the feature.',
+          description: 'Plans the feature.',
+          onPass: 'check',
+          onFail: 'scan',
+          maxFailures: 1,
+        },
         check: { segment: 'review', exits: { done: 'tickets' } },
         tickets: { script: 'split.sh', onPass: 'DELIVER' },
       }),
@@ -64,12 +71,25 @@ describe('the upstream graph of a pipeline', () => {
 
 describe('an interactive step', () => {
   const plan = (step: Record<string, unknown>) =>
-    parse(upstreamOf({ plan: { interactive: true, onPass: 'tickets', ...step }, tickets }))
+    parse(
+      upstreamOf({
+        plan: {
+          interactive: true,
+          prompt: 'Plan the feature.',
+          description: 'Plans the feature.',
+          onPass: 'tickets',
+          ...step,
+        },
+        tickets,
+      }),
+    )
 
-  it('takes a skill and the routing fields', () => {
-    expect(
-      plan({ skill: 'plan', onFail: 'plan', onExhausted: 'BLOCK', maxFailures: 0 }).data?.upstream.steps.plan,
-    ).toMatchObject({ interactive: true, skill: 'plan', maxFailures: 0 })
+  it('takes the routing fields beside its prompt and description', () => {
+    expect(plan({ onFail: 'plan', onExhausted: 'BLOCK', maxFailures: 0 }).data?.upstream.steps.plan).toMatchObject({
+      interactive: true,
+      description: 'Plans the feature.',
+      maxFailures: 0,
+    })
   })
 
   it.each([
@@ -261,7 +281,7 @@ describe('the tickets step of an upstream graph', () => {
     },
     {
       kind: 'interactive',
-      step: { interactive: true, onPass: 'DELIVER' },
+      step: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'DELIVER' },
       field: 'interactive',
       reason: 'cannot be interactive: the plan was approved before it',
     },
@@ -294,7 +314,7 @@ describe('the tickets step of an upstream graph', () => {
   it('refuses an interactive step as a lane', () => {
     const steps = {
       checks: { parallel: ['plan', 'lint'], onPass: 'tickets' },
-      plan: { interactive: true },
+      plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.' },
       lint: agentStep({}),
       tickets,
     }

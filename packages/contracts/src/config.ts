@@ -3,7 +3,8 @@ import { handoffProblems } from './answer.ts'
 import { branchesIssues } from './branch-checks.ts'
 import { BranchTemplatesSchema } from './branch-naming.ts'
 import { handoffIssues, type Issue, recordsIssues, runsIssues, structureIssues } from './config-checks.ts'
-import { defineConfig, type FactoryConfigInput } from './config-input.ts'
+import { defineConfig, defineSkills, type FactoryConfigInput } from './config-input.ts'
+import { fillSlots } from './core/fill-slots.ts'
 import { corePipelines, declaredPipelines, withCoreSegments } from './core-pipelines.ts'
 import { MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT, SYNC_SEGMENT } from './default-segments.ts'
 import { HarnessName } from './harness.ts'
@@ -26,7 +27,7 @@ import { defineSlots, required } from './prompt/slots.ts'
 import { defineAgent, type Subagent } from './prompt/subagent.ts'
 import { SegmentsSchema } from './segment.ts'
 import { Effort, ModelTier } from './step.ts'
-import { type AgentOptions, agent } from './step-input.ts'
+import { type AgentOptions, agent, type InteractiveOptions, interactive } from './step-input.ts'
 import { tierIssues } from './tier-checks.ts'
 import { TrackerSchema } from './tracker.ts'
 
@@ -37,7 +38,16 @@ const DEFAULT_RECORDS_BRANCH = 'bernard/records'
 export const DEFAULT_RUNS_BRANCH = 'bernard/runs'
 
 // Warning: re-exported for `@theodo/bernard/config`, the module projects import (tsdown.config.ts).
-export type { AgentOptions, FactoryConfigInput, LocalConfigInput, PipelinesInput, Prompt, PromptContext, Subagent }
+export type {
+  AgentOptions,
+  FactoryConfigInput,
+  InteractiveOptions,
+  LocalConfigInput,
+  PipelinesInput,
+  Prompt,
+  PromptContext,
+  Subagent,
+}
 export {
   agent,
   defineAgent,
@@ -45,8 +55,11 @@ export {
   defineLocalConfig,
   definePipelines,
   definePrompt,
+  defineSkills,
   defineSlots,
+  fillSlots,
   HarnessName,
+  interactive,
   LOCAL_CONFIG_KEYS,
   MERGE_SEGMENT,
   ModelTier,

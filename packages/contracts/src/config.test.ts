@@ -9,6 +9,8 @@ import {
   definePrompt,
   defineSlots,
   factoryConfigSchema,
+  fillSlots,
+  interactive,
   required,
   z,
 } from './config.ts'
@@ -845,28 +847,48 @@ describe('the prompts a project adapts', () => {
     expect(messages(graph(agent(triage({ label: 'bug' }), { subagents: [reviewer()], onPass: 'DONE' })))).toEqual([])
   })
 
-  it('refuses an interactive step whose skill the project does not declare', () => {
-    const upstream = (plan: object) => ({
-      pipelines: {
-        main: {
-          upstream: {
-            start: 'plan',
-            steps: {
-              plan: { interactive: true, onPass: 'tickets', ...plan },
-              tickets: agentStep({ onPass: 'DELIVER' }),
-            },
-          },
-        },
+  const upstreamWith = (plan: object) => ({
+    pipelines: {
+      main: {
+        upstream: { start: 'plan', steps: { plan, tickets: agentStep({ onPass: 'DELIVER' }) } },
       },
+    },
+  })
+  const Plan = 'pipelines.main.upstream.steps.plan'
+
+  it('takes an interactive step with its prompt, its description and its subagents', () => {
+    const step = interactive(triage({ label: 'bug' }), {
+      description: 'Triages the bugs with the developer.',
+      subagents: [reviewer()],
+      argumentHint: '<label>',
+      onPass: 'tickets',
     })
-    const skills = { plan: { description: 'Plans the feature.', prompt: 'Plan.' } }
-    expect(messages(upstream({}))).toEqual([
-      'pipelines.main.upstream.steps.plan: "plan" is not a skill: no skill is declared in `skills`',
-    ])
-    expect(messages({ ...upstream({ skill: 'design' }), skills })).toEqual([
-      'pipelines.main.upstream.steps.plan.skill: "design" is not a skill: the skills are "plan"',
-    ])
-    expect(messages({ ...upstream({}), skills })).toEqual([])
+    expect(messages(upstreamWith(step))).toEqual([])
+    expect(parse(upstreamWith(step)).data?.pipelines.main?.upstream.steps.plan).toMatchObject(step)
+  })
+
+  it('refuses an interactive step whose subagent runs on a tier the harness maps to no model', () => {
+    const step = interactive('Plan.', { description: 'Plans.', subagents: [reviewer('deep')], onPass: 'tickets' })
+    expect(messages(upstreamWith(step))).toEqual([`${Plan}.subagents.0.model: "deep" has no model in models.pi`])
+  })
+
+  it('tells a prompt nobody called from what is no prompt, at the step', () => {
+    const uncalled = 'this prompt is a function: call it, as in implement(), with its params when it takes some'
+    expect(messages(upstreamWith({ prompt: triage, onPass: 'tickets' }))).toEqual([`${Plan}.prompt: ${uncalled}`])
+    expect(
+      messages(upstreamWith({ interactive: true, prompt: triage, description: 'Plans.', onPass: 'tickets' })),
+    ).toEqual([`${Plan}.prompt: ${uncalled}`])
+  })
+
+  it('fills the core slots, and the own slots whose declaration it is given', () => {
+    const ownSlots = defineSlots({ release: { notes: required() } })
+    const slots = fillSlots({ checks: { command: 'make' }, release: { notes: 'CHANGELOG.md' } }, ownSlots)
+    expect(messages({ ownSlots, slots })).toEqual([])
+    expect(messages({ slots: fillSlots({ checks: { command: 'make' } }) })).toEqual([])
+    // @ts-expect-error no slot is named so
+    fillSlots({ checks: { comand: 'make' } })
+    // @ts-expect-error the project's own required slot is left unfilled
+    fillSlots({ checks: { command: 'make' } }, ownSlots)
   })
 
   it('types the slots against the core slots and the project own', () => {

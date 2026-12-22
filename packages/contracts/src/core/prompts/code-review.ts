@@ -9,6 +9,7 @@ export const codeReview = definePrompt(z.strictObject({}), (_params, ctx: CoreCo
     slots.checks.command === deliverySlots.checks.command(ctx)
       ? ' When it documents none, say so in the recap and go on.'
       : ''
+
   return `You orchestrate a code review. Three specialist reviewers each read the change in their own context, from a bundle you build for them. You launch each one once, merge what they find into one handoff, and print a recap.
 
 This review judges the quality of the code, nothing else. Conformance to the ticket and the feature's documents belongs to validation: leave its verdicts alone, and report no scope gap as a quality finding.

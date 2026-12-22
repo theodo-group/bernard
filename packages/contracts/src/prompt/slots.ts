@@ -10,7 +10,7 @@ export interface RequiredSlot {
   readonly [REQUIRED_BRAND]: true
 }
 
-type SlotValue = string | ((ctx: PromptContext) => string)
+export type SlotValue = string | ((ctx: PromptContext) => string)
 export type SlotDeclaration = { readonly [key: string]: SlotValue | RequiredSlot | SlotDeclaration }
 
 type HasRequired<D> = D extends RequiredSlot
@@ -26,6 +26,11 @@ type SlotInputOf<V> = V extends RequiredSlot | SlotValue ? SlotValue : SlotsInpu
 export type SlotsInput<D> = { [K in keyof D as HasRequired<D[K]> extends true ? K : never]: SlotInputOf<D[K]> } & {
   [K in keyof D as HasRequired<D[K]> extends true ? never : K]?: SlotInputOf<D[K]>
 }
+
+/** The dotted paths of a declaration's slots, such as `checks.command`. */
+export type SlotPath<D> = {
+  [K in keyof D & string]: D[K] extends RequiredSlot | SlotValue ? K : `${K}.${SlotPath<D[K]>}`
+}[keyof D & string]
 
 export type ResolvedSlots<D> = {
   readonly [K in keyof D]: D[K] extends RequiredSlot | SlotValue ? string : ResolvedSlots<D[K]>
@@ -55,7 +60,14 @@ const isSlotValue = (value: unknown): value is SlotValue => typeof value === 'st
 const isTree = (value: unknown): value is { readonly [key: string]: unknown } =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !isRequired(value)
 
-type SlotNode = { path: string; value: SlotValue } | { path: string; children: Map<string, SlotNode> }
+interface SlotLeaf {
+  path: string
+  value: SlotValue
+  filled: boolean
+  byDefault: SlotValue | undefined
+}
+
+type SlotNode = SlotLeaf | { path: string; children: Map<string, SlotNode> }
 
 interface Merging {
   path: string
@@ -80,15 +92,16 @@ function valuesAt(declared: SlotDeclaration, merging: Merging): { readonly [key:
 
 function leafAt(declaration: SlotValue | RequiredSlot, merging: Merging): SlotNode | undefined {
   const { path, value, problems } = merging
+  const byDefault = isRequired(declaration) ? undefined : declaration
   if (isSlotValue(value)) {
-    return { path, value }
+    return { path, value, filled: true, byDefault }
   }
   if (value !== undefined) {
     problems.push(`${path}: expects text or a function returning text`)
-  } else if (isRequired(declaration)) {
+  } else if (byDefault === undefined) {
     problems.push(`${path}: required, and not filled`)
   } else {
-    return { path, value: declaration }
+    return { path, value: byDefault, filled: false, byDefault }
   }
   return undefined
 }
@@ -120,10 +133,12 @@ interface Resolution {
   ctx: PromptContext
   memo: Map<string, string>
   reading: string[]
+  onRead: ((path: string) => void) | undefined
 }
 
 function read(node: { path: string; value: SlotValue }, resolution: Resolution): string {
   const { path, value } = node
+  resolution.onRead?.(path)
   if (typeof value === 'string') {
     return value
   }
@@ -159,23 +174,56 @@ function tree(nodes: Map<string, SlotNode>, resolution: Resolution): SlotTree {
   return Object.freeze(out)
 }
 
-export function resolveSlots<D extends SlotDeclaration>(
-  declaration: D,
-  given: { values: unknown; ctx: Omit<PromptContext, 'slots'> },
-): ResolvedSlots<D>
-export function resolveSlots(
+interface Given {
+  values: unknown
+  ctx: Omit<PromptContext, 'slots'>
+  /** Told the path of each slot a prompt reads, and of each one those slots read. */
+  onRead?: ((path: string) => void) | undefined
+}
+
+function resolution(
   declaration: SlotDeclaration,
-  given: { values: unknown; ctx: Omit<PromptContext, 'slots'> },
-): SlotTree {
+  { values, ctx: given, onRead }: Given,
+): { nodes: Map<string, SlotNode>; slots: SlotTree; resolving: Resolution } {
   const problems: string[] = []
-  const nodes = merge(declaration, { path: '', value: given.values, problems })
+  const nodes = merge(declaration, { path: '', value: values, problems })
   if (problems.length > 0) {
     throw new SlotError(
       `The slots do not fit their declaration:\n${problems.map((problem) => `- ${problem}`).join('\n')}`,
     )
   }
-  const ctx: PromptContext = { ...given.ctx, slots: {} }
-  const slots = tree(nodes, { ctx, memo: new Map(), reading: [] })
+  const ctx: PromptContext = { ...given, slots: {} }
+  const resolving = { ctx, memo: new Map(), reading: [], onRead }
+  const slots = tree(nodes, resolving)
   ctx.slots = slots
-  return slots
+  return { nodes, slots, resolving }
+}
+
+export function resolveSlots<D extends SlotDeclaration>(declaration: D, given: Given): ResolvedSlots<D>
+export function resolveSlots(declaration: SlotDeclaration, given: Given): SlotTree {
+  return resolution(declaration, given).slots
+}
+
+export interface SlotView {
+  path: string
+  /** Whether the project fills the slot, or leaves it to its default. */
+  filled: boolean
+  /** The text the prompts read. */
+  text: string
+  /** The default's text, or undefined for a `required()` slot. */
+  byDefault: string | undefined
+}
+
+const leavesOf = (nodes: Map<string, SlotNode>): SlotLeaf[] =>
+  [...nodes.values()].flatMap((node) => ('children' in node ? leavesOf(node.children) : [node]))
+
+/** Every slot of the declaration, in its order, with its text and its default's. */
+export function slotViews(declaration: SlotDeclaration, given: Given): SlotView[] {
+  const { nodes, resolving } = resolution(declaration, given)
+  return leavesOf(nodes).map((leaf) => ({
+    path: leaf.path,
+    filled: leaf.filled,
+    text: read(leaf, resolving),
+    byDefault: typeof leaf.byDefault === 'function' ? leaf.byDefault(resolving.ctx) : leaf.byDefault,
+  }))
 }

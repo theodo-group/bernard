@@ -174,7 +174,13 @@ describe('the effort of a step', () => {
       upstream: {
         start: 'plan',
         steps: {
-          plan: { interactive: true, onPass: 'tickets', effort: 'high' },
+          plan: {
+            interactive: true,
+            prompt: 'Plan the feature.',
+            description: 'Plans the feature.',
+            onPass: 'tickets',
+            effort: 'high',
+          },
           tickets: agentStep({ onPass: 'DELIVER' }),
         },
       },
@@ -317,7 +323,7 @@ describe('the kind of a step', () => {
       steps: {
         analysis: agentStep({ onPass: 'review-spec' }),
         'review-spec': { gate: true, onPass: 'plan' },
-        plan: { interactive: true, onPass: 'scan' },
+        plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'scan' },
         scan: { command: 'pnpm scan', onPass: 'sync' },
         sync: { script: 'sync.mjs', onPass: 'tickets' },
         tickets: agentStep({ onPass: 'DELIVER' }),

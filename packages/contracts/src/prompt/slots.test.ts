@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PromptContext } from './context.ts'
-import { defineSlots, required, resolveSlots, type SlotsInput } from './slots.ts'
+import { defineSlots, required, resolveSlots, type SlotsInput, slotViews } from './slots.ts'
 
 const ctx: Omit<PromptContext, 'slots'> = {
   harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Task', contextFile: 'CLAUDE.md' },
@@ -61,5 +61,34 @@ describe('resolveSlots', () => {
     })
     const slots = resolveSlots(cyclic, { values: {}, ctx })
     expect(() => slots.a).toThrow('slot a reads itself: a -> b -> a')
+  })
+
+  it('tells the slots a prompt reads, and the ones those read, not the others', () => {
+    const chained = defineSlots({
+      checks: 'make',
+      style: 'terse',
+      tests: ({ slots }) => `Run ${String(slots.checks)}.`,
+    })
+    const read: string[] = []
+    const slots = resolveSlots(chained, { values: {}, ctx, onRead: (path) => read.push(path) })
+    expect(read).toEqual([])
+    expect(slots.tests).toBe('Run make.')
+    expect(read).toEqual(['tests', 'checks'])
+  })
+})
+
+describe('slotViews', () => {
+  it('lists each slot in order, with its text, its default and whether the project fills it', () => {
+    expect(slotViews(declared, { values: { checks: 'pnpm test', greeting: 'Hi.' }, ctx })).toEqual([
+      { path: 'checks', filled: true, text: 'pnpm test', byDefault: undefined },
+      { path: 'testing.writing', filled: false, text: 'Write a test first.', byDefault: 'Write a test first.' },
+      {
+        path: 'testing.naming',
+        filled: false,
+        text: 'Name a test after its behaviour.',
+        byDefault: 'Name a test after its behaviour.',
+      },
+      { path: 'greeting', filled: true, text: 'Hi.', byDefault: 'Hello shop.' },
+    ])
   })
 })

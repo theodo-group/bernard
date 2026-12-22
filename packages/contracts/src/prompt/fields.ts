@@ -3,7 +3,6 @@ import { forEachDeclaredStep, type Issue, type IssuePath } from '#contracts/conf
 import { coreSlots } from '#contracts/core/slots.ts'
 import { KebabCase } from '#contracts/ids.ts'
 import type { PipelineDefinition } from '#contracts/pipeline.ts'
-import { listed } from '#contracts/problem.ts'
 import type { Segments } from '#contracts/segment.ts'
 import { isAgent, isInteractive } from '#contracts/step.ts'
 import { modelMissing } from '#contracts/tier-checks.ts'
@@ -53,33 +52,33 @@ export const promptFieldIssues = (config: PromptFields, issue: Issue) => {
     issue(problem, ['slots'])
   }
   for (const [name, skill] of Object.entries(config.skills)) {
-    for (const [index, subagent] of (skill.subagents ?? []).entries()) {
-      const missing = subagent.model === undefined ? undefined : modelMissing(config, subagent.model)
-      if (missing !== undefined) {
-        issue(`"${subagent.model}" has no model in ${missing}`, ['skills', name, 'subagents', index, 'model'])
-      }
+    subagentModelIssues(config, { subagents: skill.subagents ?? [], path: ['skills', name], issue })
+  }
+}
+
+const subagentModelIssues = (
+  config: PromptFields,
+  { subagents, path, issue }: { subagents: unknown[]; path: IssuePath; issue: Issue },
+) => {
+  for (const [index, subagent] of subagents.entries()) {
+    const model = isSubagent(subagent) ? subagent.model : undefined
+    const missing = model === undefined ? undefined : modelMissing(config, model)
+    if (missing !== undefined) {
+      issue(`"${model}" has no model in ${missing}`, [...path, 'subagents', index, 'model'])
     }
   }
 }
 
-const skillsListed = (skills: Record<string, unknown>) =>
-  Object.keys(skills).length === 0 ? 'no skill is declared in `skills`' : listed('skills', Object.keys(skills))
-
-const interactiveSkillIssues = (
-  skills: Record<string, unknown>,
-  { name, step, path, issue }: { name: string; step: { skill?: string | undefined }; path: IssuePath; issue: Issue },
-) => {
-  const skill = step.skill ?? name
-  if (!Object.hasOwn(skills, skill)) {
-    issue(`"${skill}" is not a skill: ${skillsListed(skills)}`, step.skill === undefined ? path : [...path, 'skill'])
-  }
-}
-
-const agentStepIssues = (
+const carriedPromptIssues = (
   step: { prompt: unknown; subagents?: unknown[] | undefined },
   { path, issue }: { path: IssuePath; issue: Issue },
 ) => {
-  if (!isLivePrompt(step.prompt)) {
+  if (typeof step.prompt === 'function') {
+    issue('this prompt is a function: call it, as in implement(), with its params when it takes some', [
+      ...path,
+      'prompt',
+    ])
+  } else if (!isLivePrompt(step.prompt)) {
     issue('a prompt, built with definePrompt, or text', [...path, 'prompt'])
   }
   for (const [index, subagent] of (step.subagents ?? []).entries()) {
@@ -90,11 +89,12 @@ const agentStepIssues = (
 }
 
 export const stepPromptIssues = (config: PromptFields, issue: Issue) => {
-  forEachDeclaredStep(config, ({ name, step }, path) => {
+  forEachDeclaredStep(config, ({ step }, path) => {
     if (isInteractive(step)) {
-      interactiveSkillIssues(config.skills, { name, step, path, issue })
+      carriedPromptIssues(step, { path, issue })
+      subagentModelIssues(config, { subagents: step.subagents ?? [], path, issue })
     } else if (isAgent(step)) {
-      agentStepIssues(step, { path, issue })
+      carriedPromptIssues(step, { path, issue })
     }
   })
 }

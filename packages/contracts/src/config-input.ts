@@ -52,12 +52,15 @@ export interface FactoryConfigInput<OwnSlots extends SlotDeclaration = Record<ne
    * core's slots already take fails the load.
    */
   ownSlots?: OwnSlots | undefined
-  /** The skills the project's developers call in their sessions, keyed by their kebab-case name. */
+  /**
+   * The skills the project's developers call in their sessions, keyed by their kebab-case name. The skill of an
+   * interactive step is not one of them: the step carries it.
+   */
   skills?: Record<string, SkillInput> | undefined
 }
 
 /** A skill a developer calls in a session, by its name or as the model sees fit. */
-interface SkillInput {
+export interface SkillInput {
   /** What the skill does and when to call it, which the harness shows and the model reads to choose it. */
   description: string
   /** The skill's instructions: a prompt built with `definePrompt`, or plain text. */
@@ -258,6 +261,11 @@ interface BranchTelemetryInput {
   branch?: string | undefined
   /** The folder of the runs, from the project's root, which `bernard view` copies while a run goes on. Default: `runs/` in `paths.scratch`. */
   dir?: string | undefined
+}
+
+/** Typed helper for `.factory/skills.ts`: the skills the project's developers call by hand, keyed by their name. */
+export function defineSkills<Skills extends Record<string, SkillInput>>(skills: Skills): Skills {
+  return skills
 }
 
 /** Typed helper for `.factory/factory.config.ts`. */
