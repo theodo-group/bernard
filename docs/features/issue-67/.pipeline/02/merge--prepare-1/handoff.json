@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy in two commits on ticket/issue-67-02: cceb12f feat(viewer): serve the user running the viewer (CLI view, server, shared API, fixture server, server tests) and 237ecee feat(viewer): filter runs by who started them (feature-filter, home page, routes, tests). Tree is clean. There was no conflict failure, so I didn't merge the target or run checks. The handoff schema has no description field, so I wrote none."
+}
