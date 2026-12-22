@@ -90,7 +90,9 @@ describe('an upstream graph in the feature machine', () => {
   })
 
   describe('an interactive step', () => {
-    const planned = upstreamOf({ spec: { interactive: true, onPass: 'tickets' } })
+    const planned = upstreamOf({
+      spec: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' },
+    })
 
     it('waits for the human, then takes its onPass with no approval between', async () => {
       const { runner, calls } = fakeRunner(oneTicket)
@@ -107,7 +109,12 @@ describe('an upstream graph in the feature machine', () => {
 
     it('goes on to the step its onPass names, a gate included', async () => {
       const gated = upstreamOf({
-        spec: { interactive: true, onPass: 'spec-review' },
+        spec: {
+          interactive: true,
+          prompt: 'Plan the feature.',
+          description: 'Plans the feature.',
+          onPass: 'spec-review',
+        },
         'spec-review': { gate: true, onPass: 'tickets' },
       })
       const actor = start(gated, fakeRunner(oneTicket).runner)

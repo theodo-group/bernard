@@ -64,9 +64,24 @@ describe('init', () => {
     await init({ cwd, harness: 'claude-code', forge: 'github', name: 'Acme' })
     expect(readFileSync(join(cwd, '.factory/pipelines.ts'), 'utf8')).toContain('export default definePipelines(')
     expect(readFileSync(join(cwd, '.factory/factory.config.ts'), 'utf8')).not.toContain('pipelines')
+    expect(readdirSync(join(cwd, '.factory')).toSorted()).toEqual([
+      'factory.config.ts',
+      'package.json',
+      'pipelines.ts',
+      'prompts',
+      'skills.ts',
+      'slots.ts',
+    ])
     expect((await loadConfig(join(cwd, '.factory'))).pipelines.default?.upstream).toMatchObject({
       start: 'plan',
-      steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+      steps: {
+        plan: {
+          interactive: true,
+          description: 'Plan a feature with the developer, in its `plan.md`.',
+          onPass: 'tickets',
+        },
+        tickets: { onPass: 'DELIVER' },
+      },
     })
   })
 

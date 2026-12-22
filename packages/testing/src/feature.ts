@@ -23,7 +23,7 @@ export const REVIEWED_UPSTREAM = {
     research: { prompt: 'research', onPass: 'spec' },
     spec: { prompt: 'spec', onPass: 'spec-review' },
     'spec-review': { gate: true, onPass: 'plan', onChanges: 'spec' },
-    plan: { interactive: true, onPass: 'tickets' },
+    plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' },
     tickets: { prompt: 'tickets', onPass: DELIVER },
   },
 } as const

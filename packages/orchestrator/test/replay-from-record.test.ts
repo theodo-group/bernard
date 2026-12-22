@@ -37,13 +37,16 @@ async function recordedCrashAndRerun() {
 
 const INTERACTIVE_PLAN = {
   start: 'plan',
-  steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } },
+  steps: {
+    plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' },
+    tickets: { prompt: 'tickets', onPass: 'DELIVER' },
+  },
 }
 
 const AUTO_APPROVED_PLAN = {
   start: 'plan',
   steps: {
-    plan: { interactive: true, onPass: 'plan-review' },
+    plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'plan-review' },
     'plan-review': { gate: true, policy: 'decide-and-log', onPass: 'tickets' },
     tickets: { prompt: 'tickets', onPass: 'DELIVER' },
   },

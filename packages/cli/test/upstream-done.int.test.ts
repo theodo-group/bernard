@@ -7,7 +7,6 @@ const config = (upstream: string) => ({
   project: { name: 'Acme' },
   adapters: { forge: { type: 'github' }, runner: { type: 'local' } },
   defaultPipeline: 'main',
-  skills: { plan: { description: 'Plans the feature.', prompt: 'Plan.' } },
 }
 `,
   pipelines: `export default { pipelines: {
@@ -20,11 +19,11 @@ const config = (upstream: string) => ({
 })
 
 const INTERACTIVE = config(
-  `{ start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
+  `{ start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
 )
 
 const REVIEWED_INTERACTIVE = config(
-  `{ start: 'plan', steps: { plan: { interactive: true, onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
+  `{ start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
 )
 
 describe.concurrent('--upstream-done', { timeout: 120_000 }, () => {

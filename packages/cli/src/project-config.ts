@@ -23,7 +23,7 @@ function rowOf(step: DeliveryStep, id: string): Row {
   return {
     step: id,
     ...(isInteractive(step)
-      ? { kind: 'interactive' as const, skill: step.skill ?? id }
+      ? { kind: 'interactive' as const, skill: id }
       : { kind: 'agent' as const, prompt: promptLabel(step.prompt) }),
     stepKind: stepKind(step),
     ...(model !== undefined && { model }),

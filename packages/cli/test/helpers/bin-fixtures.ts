@@ -22,11 +22,11 @@ export function project() {
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),
     // One core step is enough here.
-    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, defaultPipeline: 'main', skills: { plan: { description: 'Plans the feature.', prompt: 'Plan.' } } }\n`,
+    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, defaultPipeline: 'main' }\n`,
   )
   writeFileSync(
     join(cwd, '.factory/pipelines.ts'),
-    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } } }\n`,
+    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } } }\n`,
   )
   return cwd
 }
@@ -50,7 +50,7 @@ export function projectWithHandWrittenHook() {
   return cwd
 }
 
-const MANUAL_PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } } }`
+const MANUAL_PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } } }`
 
 const OTHER_PIPELINE = MANUAL_PIPELINE.replaceAll('plan', 'triage')
 
@@ -91,7 +91,7 @@ function trackerGitProject({
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),
-    `export default { harness: 'copilot', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'local' }, tracker: ${tracker}${records === undefined ? '' : `, records: ${records}`} }${defaultPipeline === null ? '' : `, defaultPipeline: '${defaultPipeline}'`}, skills: { plan: { description: 'Plans.', prompt: 'Plan.' }, triage: { description: 'Triages.', prompt: 'Triage.' } } }\n`,
+    `export default { harness: 'copilot', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'local' }, tracker: ${tracker}${records === undefined ? '' : `, records: ${records}`} }${defaultPipeline === null ? '' : `, defaultPipeline: '${defaultPipeline}'`} }\n`,
   )
   writeFileSync(
     join(cwd, '.factory/pipelines.ts'),

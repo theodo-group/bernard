@@ -43,13 +43,14 @@ import { runFeature } from './commands/feature.ts'
 import { runInit } from './commands/init.ts'
 import { runInterventionsExport } from './commands/interventions.ts'
 import { runMaintenanceScope } from './commands/maintenance.ts'
-import { FEATURE_COMMANDS, MENU } from './commands/menu.ts'
+import { MENU, operandOf } from './commands/menu.ts'
 import { runOptimiseDigest, runOptimiseStep } from './commands/optimise.ts'
 import { runPipeline } from './commands/pipeline.ts'
 import { exitOnReviewBundle } from './commands/review-bundle.ts'
+import { runSlots } from './commands/slots.ts'
 import { runAttach, runStatus } from './commands/status.ts'
 import { isSyncRefusal, runSync } from './commands/sync.ts'
-import { commandGuide, overview, printUsage, unknownCommand, usage } from './commands/usage.ts'
+import { commandGuide, overview, printUsage, unknownCommand } from './commands/usage.ts'
 import { runView } from './commands/view.ts'
 import { ConfigError } from './config.ts'
 import type { CreateForge } from './forges/forge.ts'
@@ -246,18 +247,16 @@ try {
     console.error(overview())
     process.exit(2)
   }
-  const takesFeature = FEATURE_COMMANDS.includes(command ?? '')
-  if (operands.length > (takesFeature ? 1 : 0)) {
-    usage(`bernard ${command} takes ${takesFeature ? 'one feature' : 'no operand'}: ${operands.join(' ')}`)
-  }
-  const [operand] = operands
-  const feature = operand === undefined ? undefined : FeatureName.parse(operand)
+  const operand = operandOf(command, operands)
+  const feature = operand === undefined || command === 'slots' ? undefined : FeatureName.parse(operand)
   if (command === 'init') {
     await runInit(cli)
   } else if (command === 'sync') {
     await runSync(cli)
   } else if (command === 'pipeline') {
     await runPipeline(cli)
+  } else if (command === 'slots') {
+    await runSlots(cli, operand)
   } else if (command === 'run' || command === 'resume') {
     await runFeature(cli, { command, given: feature })
   } else if (command === 'block') {

@@ -122,13 +122,19 @@ export function recordedPromptProblems(
   return [...new Set(problems)]
 }
 
-export function promptContext(config: FactoryConfig): PromptContext {
+/** What the config's prompts read, and the slots' declaration behind it. */
+export function slotsOf(config: FactoryConfig) {
   const ctx = {
     harness: TARGETS[config.harness].context,
     project: { name: config.project.name, language: config.project.language },
     paths: { features: config.paths.features, scratch: config.paths.scratch },
   }
-  return { ...ctx, slots: resolveSlots({ ...coreSlots, ...config.ownSlots }, { values: config.slots, ctx }) }
+  return { ctx, values: config.slots, declaration: { ...coreSlots, ...config.ownSlots } }
+}
+
+export function promptContext(config: FactoryConfig, onRead?: (path: string) => void): PromptContext {
+  const { ctx, values, declaration } = slotsOf(config)
+  return { ...ctx, slots: resolveSlots(declaration, { values, ctx, onRead }) }
 }
 
 export function launchOf(

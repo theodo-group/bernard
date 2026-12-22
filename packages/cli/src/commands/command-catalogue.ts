@@ -33,6 +33,13 @@ export const COMMANDS = {
       "Draw the project's pipelines as Mermaid diagrams, from the orchestrator's state machines: each one under its name, or the one --pipeline names.",
     options: ['cwd', 'pipeline', 'default', 'out', 'check'],
   },
+  slots: {
+    synopsis: ['bernard slots [<slot>] [-C <project>]'],
+    summary: "list the prompts' slots, what fills them and which prompts read them",
+    description:
+      "List each slot of the core and of the project: what to put there, whether the project fills it, the steps, subagents and skills of the project's config whose prompts read it, and the start of its text. Given a slot, such as checks.command, show that one, with its whole text and its default.",
+    options: ['cwd'],
+  },
   run: {
     synopsis: [
       'bernard run [<slug|tracker key>] [-p <name>] [--fresh [-t <id>]] [-m <model>] [--upstream-done] [--handoffs] [-y] [--foreground | --forward <NAME>...] [-C <project>]',

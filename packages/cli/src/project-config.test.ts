@@ -29,7 +29,6 @@ const configOf = () =>
         create: { issueType: 'https://acme.atlassian.net' },
       },
     },
-    skills: { interview: { description: 'Interviews the human.', prompt: 'Interview me.' } },
     defaultPipeline: 'main',
     pipelines: {
       main: {
@@ -87,7 +86,12 @@ const configOf = () =>
             triage: { prompt: 'Triage.', onPass: 'review' },
             review: { gate: true, onPass: 'interview', onChanges: 'rework' },
             rework: { prompt: 'Rework.', onPass: 'review' },
-            interview: { interactive: true, onPass: 'tickets' },
+            interview: {
+              interactive: true,
+              prompt: 'Plan the feature.',
+              description: 'Plans the feature.',
+              onPass: 'tickets',
+            },
           },
         },
         delivery: {

@@ -4,9 +4,11 @@ import { type FactoryConfig, factoryConfigSchema } from '@bernard/contracts/conf
 import { HARNESSES_READING, HarnessName } from '@bernard/contracts/harness'
 import { LOCAL_CONFIG_KEYS } from '@bernard/contracts/local-config'
 import { isCommand } from '@bernard/contracts/step'
+import { RenderError, renderSkills } from '@bernard/render/render'
 import { createJiti, type Jiti } from 'jiti'
 import { z } from 'zod'
 import { CONFIG_MODULE_FILE, PROMPTS_MODULE_FILE } from './package.ts'
+import { promptContext } from './prompts.ts'
 import { RENDERED_FOLDERS } from './targets.ts'
 
 export class ConfigError extends Error {
@@ -180,6 +182,7 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
     throw new ConfigError(invalidFiles(parsed.error, { configFiles, pipelinesFile }))
   }
   checkScripts(factoryDir, parsed.data)
+  checkSkills(factoryDir, parsed.data)
   return parsed.data
 }
 
@@ -213,6 +216,17 @@ function invalidFiles(
       ? [`${pipelinesFile}: invalid pipelines\n${z.prettifyError(new z.ZodError(ofPipelines))}`]
       : []),
   ].join('\n')
+}
+
+function checkSkills(factoryDir: string, config: FactoryConfig): void {
+  try {
+    renderSkills(config, promptContext(config))
+  } catch (error) {
+    if (!(error instanceof RenderError)) {
+      throw error
+    }
+    throw new ConfigError(`${factoryDir}: ${error.message}`, { cause: error })
+  }
 }
 
 function checkScripts(factoryDir: string, config: FactoryConfig): void {
