@@ -39,8 +39,8 @@ A parallel step. It is the only option with no 🔴, and its cost, a working cop
 - **The lanes** are steps the graph declares. A lane takes no route of its own, belongs to one parallel step, and nothing else routes to it: it leaves only by the join.
 - **The failure rule.** The parallel step passes once every lane passed. When a lane fails, the others run to their end, then the first failed lane, in the order the step lists them, picks the route. The step it routes to receives the failure of every failed lane.
 - **The budget counts the join**, once, not each lane. A crash retries the lane alone. A route back to the parallel step runs every lane again; a retry after a block runs again only the lanes that did not end.
-- **Disjoint scopes.** The lanes' write scopes may not overlap. The load compares the globs conservatively, and refuses a pair it cannot tell apart. A lane with no scope is read-only. One checkpoint serves every lane, and a lane's scope check never restores a sibling's write (ADR-0062).
-- **The cost.** The lanes share one working copy. A lane that writes into a sibling's scope goes unseen, and a read-only lane sees the changes of a writing sibling. We document both and prevent neither.
+- **Disjoint scopes.** The lanes' write scopes may not overlap. The load compares the globs conservatively, and refuses a pair it cannot tell apart. One checkpoint serves every lane, and a lane's scope check never restores a sibling's write (ADR-0062).
+- **The cost.** The lanes share one working copy. A lane that writes into a sibling's scope goes unseen, and a lane sees the changes of a writing sibling. We document both and prevent neither.
 - **The record.** A lane's attempts are attempts of the ticket like any other, under the lane's own step.
 
 ## Consequences
