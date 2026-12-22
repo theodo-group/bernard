@@ -1,0 +1,31 @@
+.github/workflows/ci.yml
+  s_d154c80d1252fb::t_46698261160e92 72-86
+  s_d154c80d1252fb::t_d004ff9afbf8d2 87
+.githooks/pre-push
+  s_d154c80d1252fb::t_8826b01456639a 35
+  s_d154c80d1252fb::t_6c723852e6c8f7 2-24
+.githooks/commit-msg
+  s_d154c80d1252fb::t_f18c6111d0f4f2 1-12
+package.json
+  s_d154c80d1252fb::t_f18c6111d0f4f2 111
+scripts/set-git-hooks.sh
+  s_d154c80d1252fb::t_f18c6111d0f4f2 1-5
+.gitleaks.toml
+  s_d154c80d1252fb::t_f18c6111d0f4f2 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b39dd78131b16583ef5e25d942256f633421e9e",
+  "prompts": {},
+  "sessions": {
+    "s_d154c80d1252fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34168b1c-4e5d-4107-a349-9416628586e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
