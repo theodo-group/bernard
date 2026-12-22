@@ -1,0 +1,3 @@
+{
+  "summary": "Attempt 8 made no change and no commit. The failed check is `pnpm test:int` (no log link). Earlier attempts 1-7 found a different set of int tests red each time, with timeouts and runner crashes in tests this branch does not touch (the branch only changes the viewer's handoff-tree and handoff-view, docs, the demo overlay and one fixture). Each of those tests passes when run alone. I ran `pnpm test` (2832 passed) and `pnpm typecheck` locally: both are green. The cause looks like a slow CI runner under load, which no fix on this branch can change. A human could rerun CI, merge main, or raise the int-test timeouts or split the suite as a separate change."
+}
