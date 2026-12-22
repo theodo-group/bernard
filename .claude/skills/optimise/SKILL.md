@@ -22,6 +22,6 @@ Read `followUps` first. Each followed `key` whose `verdict` is not `pending` is 
 8. When you changed a file, run the checks until they are green:
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-Only run the integration tests you touched or must fix: `pnpm test:int <path>`.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 Your handoff is `{ summary, causes }`: one entry per cause of the digest, in the order of the ranking, a cause whose key is followed `pending` ending `unproven` with the `date` of its follow-up as `since`, then one per followed key that is not among them, with the fields of its `optimise.json` entry but `summary`, and its `issue` as `{ title, number? }`. The handoff fails a major cause that ends `none` with `reason` `cap` before 3 `changed` causes. The `describe` step builds the pull request's table of the causes from it.

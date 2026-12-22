@@ -23,7 +23,7 @@ You run headless: nobody answers a question. Decide, or return an open question.
 ## Checks
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-Only run the integration tests you touched or must fix: `pnpm test:int <path>`.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 ## One round
 

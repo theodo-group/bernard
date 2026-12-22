@@ -48,7 +48,7 @@ Write proofs in English. Stay inside the request's `writeScope`: a change anywhe
 Run the checks until they are green:
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-Only run the integration tests you touched or must fix: `pnpm test:int <path>`.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 Your handoff, in your final answer, gives one verdict per finding of the review handoff, nits included, with the finding's severity copied.
 
