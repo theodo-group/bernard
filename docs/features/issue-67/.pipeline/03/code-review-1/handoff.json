@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-67-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 8,
+      "reviewed": 8
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "standards",
+      "file": "demo/scripts/started-by.ts",
+      "line": 18,
+      "rule": "CONTRIBUTING.md § Style rules",
+      "finding": "`identityOf` returns the `any` of `JSON.parse`, so the run identity enters the script unchecked: `identity.feature` is compared with a `FeatureName` that no schema's `parse` produced, and line 54 annotates `identity.startedBy` as `string | undefined` though nothing checks it. The annotation states a type the code never establishes, an escape hatch from the type system the contracts already close with `RunIdentitySchema`.",
+      "fix": "Parse what is read: `const identityOf = (dir: string) => RunIdentitySchema.parse(JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')))`, importing `RunIdentitySchema` from `packages/contracts/src/run-identity.ts`, and drop the annotation on line 54.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "demo/scripts/started-by.ts",
+      "line": 66,
+      "rule": null,
+      "finding": "The copy stays in demo/runs as a run of the same feature started one minute after the replayed run, and linkResumes links a resume to the latest earlier run of its feature by startedAt. After `pnpm demo:replay --gates` stalls, then `pnpm demo:started-by`, then `pnpm demo:replay --resume --ticket 02 --approve`, the viewer links the resume to `<run>-started-by` (Camille's copy) instead of the stalled run: the Reprises card, the run select's chain and the `Repris par` banner name the fake copy. When the replayed run is itself a `resume`, the copy keeps `command: 'resume'` and overwrites the real run's link in `resumedBy`, so the real run is left out of its feature's chain.",
+      "fix": "Keep the copy out of the resume chain: write it with `command: 'run'` and a `startedAt` one minute before the replayed run's (and assert the other name first), or remove `<run>-started-by` from demo/runs in `pnpm demo:down` and say in demo/README.md that a resume after the script needs it gone.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "demo/scripts/started-by.ts",
+      "line": 12,
+      "rule": null,
+      "finding": "`ok` throws when `holds` is false, yet does not narrow, so after asserting `starter !== undefined` on line 57 the script still writes `starter ?? ''` three times (lines 73 and 76). The code is correct; the fallback is noise.",
+      "fix": "Declare `ok` as an assertion function, `function ok(what: string, holds: boolean): asserts holds`, and assert `starter !== undefined` directly so `starter` narrows to `string` afterwards.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 1
+  }
+}
