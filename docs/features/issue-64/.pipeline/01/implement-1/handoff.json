@@ -1,0 +1,66 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. A feature whose optimise.json on the base branch does not match the schema is in features, with its causes (failure:implement:only-analysed) and profile, and not in skipped",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > optimise digest > analyses again a feature whose optimise.json does not match the schema, with its causes and its profile",
+        "packages/cli/test/digest.int.test.ts > optimise digest > lists the features it analysed"
+      ]
+    },
+    {
+      "criterion": "2. A file with the old format gives the same: in features, absent from skipped, its old entries not followed",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > optimise digest follow-up > analyses again a feature whose optimise.json has the old format, follows none of its entries, and counts its attempts"
+      ]
+    },
+    {
+      "criterion": "3. A damaged file in today's format is treated the same way",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > optimise digest > analyses again a feature whose optimise.json in the format of today is damaged, with its causes",
+        "packages/cli/test/digest.int.test.ts > optimise digest > analyses again a feature whose optimise.json is empty"
+      ]
+    },
+    {
+      "criterion": "4. A feature whose optimise.json matches the schema is still left out of features",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > optimise digest > leaves out a feature whose optimise.json on the base branch matches the schema, and its causes",
+        "packages/cli/test/digest.int.test.ts > optimise digest follow-up > analyses again a feature whose optimise.json has the old format, follows none of its entries, and counts its attempts"
+      ]
+    },
+    {
+      "criterion": "5. An optimise.json added at one date then modified later gives a follow-up dated by the later commit, a failure between the two not recurred",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > optimise digest follow-up > follows a changed entry from the latest commit that modifies its optimise.json on the base branch, a failure before it not recurring"
+      ]
+    },
+    {
+      "criterion": "6. A file changed only on an unmerged branch changes nothing in the digest",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > optimise digest follow-up > follows a changed entry from the merge that brought its optimise.json to the base branch, not from the commit that wrote it",
+        "packages/cli/test/digest.int.test.ts > optimise digest > leaves out a feature whose record is only on a feature branch"
+      ]
+    },
+    {
+      "criterion": "7. Records that cannot be read are still listed in skipped",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > optimise digest > lists a feature whose records cannot be parsed as skipped, and digests the others",
+        "packages/cli/test/digest.int.test.ts > optimise digest > lists a feature whose ticket ran steps its pipeline does not declare as skipped, and digests the others"
+      ]
+    },
+    {
+      "criterion": "8. pnpm test:int packages/cli/test/digest.int.test.ts, lint and types pass",
+      "tests": [
+        "pnpm test:int packages/cli/test/digest.int.test.ts (58 passed)",
+        "pnpm lint",
+        "pnpm typecheck"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/digest.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
