@@ -1,0 +1,67 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check:consumers; pnpm check:sync; pnpm check:docs; vitest feature-filter; pnpm test:int (home-page, feature-page, serving, view-serves-project-page)",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. A feature run by A first and B last is kept by mine with user B, and by by:A",
+      "tests": [
+        "feature-filter.test.ts: keeps under Mes runs a feature the user ran last / first",
+        "keeps for a name"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. 12 recent, 11 B's: mine as B shows 10; live filtered too",
+      "tests": [
+        "feature-filter.test.ts: the home lists once filtered"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Feature without startedBy kept under Tous only",
+      "tests": [
+        "feature-filter.test.ts: drops a feature with no name; home-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Filter keeping nothing shows no-match message; no run at all still shows Aucun run",
+      "tests": [
+        "home-page.int.test.ts: says no run matches; shows Aucun run with no run at all"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Without user, toggle hidden and select rendered",
+      "tests": [
+        "home-page.int.test.ts: hides Mes runs when the viewer has no user"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Select lists distinct sorted names, no unknown option",
+      "tests": [
+        "feature-filter.test.ts: the names to filter on; home-page.int.test.ts: lists in Lancé par"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. Run selector label shows name or inconnu",
+      "tests": [
+        "feature-filter.test.ts: runStarterLabel; feature-page.int.test.ts: names who started each run"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. /api/factory returns user when given, omits otherwise; existing tests pass",
+      "tests": [
+        "serving.int.test.ts: answers the name / no user",
+        "view-serves-project-page.int.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
