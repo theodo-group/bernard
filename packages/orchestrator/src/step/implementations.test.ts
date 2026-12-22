@@ -5,9 +5,9 @@ import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, toPromise } from 'xstate'
-import { stepImplementations } from '#orchestrator/step/implementations.ts'
 import type { AgentRequest } from '#orchestrator/step/step.ts'
 import { OUT_OF_SCOPE_WRITE } from '#orchestrator/write-scope.ts'
+import { stepImplementations } from './implementations.ts'
 
 const implement = id.defaultStep('implement')
 

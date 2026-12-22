@@ -1,7 +1,7 @@
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { type TicketRef, validTickets } from '#orchestrator/ticket-ref.ts'
+import { type TicketRef, validTickets } from './ticket-ref.ts'
 
 describe('the tickets a tickets step returns', () => {
   const graphs = aPipeline({

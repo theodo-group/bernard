@@ -9,4 +9,4 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$REPO_DIR"
 # WARNING: paths, not `lock`: that filter would match `block.int` and the sync lock's tests too.
 pnpm exec vitest run --project unit --dir packages/cli src/lock.test src/processes.test --reporter verbose
-pnpm exec vitest run --project int --dir packages/cli src/process.int -t 'a command stopped on Windows' --reporter verbose
+pnpm exec vitest run --project int --dir packages/cli test/stopping-a-command.int -t 'a command stopped on Windows' --reporter verbose

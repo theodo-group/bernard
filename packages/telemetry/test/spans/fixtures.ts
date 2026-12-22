@@ -5,10 +5,10 @@ import type { RunIdentity } from '@bernard/contracts/run-identity'
 import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { expect } from 'vitest'
 import { exportOpenSpans } from '#telemetry/span-export.ts'
-import { spanBuilder } from './spans.ts'
+import { spanBuilder } from '#telemetry/spans/spans.ts'
 
 export const fixture = (name: string) =>
-  readFileSync(join(import.meta.dirname, '..', '..', 'test', 'fixtures', `${name}.jsonl`), 'utf8')
+  readFileSync(join(import.meta.dirname, '..', 'fixtures', `${name}.jsonl`), 'utf8')
     .split('\n')
     .filter(Boolean)
 

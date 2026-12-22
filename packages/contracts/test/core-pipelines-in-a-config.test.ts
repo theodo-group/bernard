@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { agentStep, coreStep, recorded } from '#contracts-test/agent.ts'
-import { factoryConfigSchema, resolvePipeline } from './config.ts'
-import { endingOf } from './ending.ts'
-import { deliveryGraphs, downstreamGraph } from './pipeline.ts'
+import { factoryConfigSchema, resolvePipeline } from '#contracts/config.ts'
+import { endingOf } from '#contracts/ending.ts'
+import { deliveryGraphs, downstreamGraph } from '#contracts/pipeline.ts'
+import { agentStep, coreStep, recorded } from './agent.ts'
 
 const RENDERED = {
   'claude-code': ['.claude/**'],

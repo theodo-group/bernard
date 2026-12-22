@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { sync } from './sync.ts'
+import { sync } from '#cli/sync/sync.ts'
 
 function write(root: string, files: Record<string, string>) {
   for (const [path, content] of Object.entries(files)) {
