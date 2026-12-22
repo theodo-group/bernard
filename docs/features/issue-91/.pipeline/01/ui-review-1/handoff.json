@@ -1,0 +1,17 @@
+{
+  "shots": [
+    "handoff"
+  ],
+  "screenshots": [
+    "tmp/ui-review/handoff.png"
+  ],
+  "findings": [
+    {
+      "shot": "handoff",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot (a state the fixture lacks is not worked around)",
+      "summary": "The recorded run of fixtures/viewer-run/ has no handoff holding an http(s) URL, so the handoff shot cannot show the new link state the ticket adds.",
+      "evidence": "In both runs of fixtures/viewer-run/ (20261103-141000 and 20261104-091500), no step.end handoff holds a string matching ^https?://. The only handoffs are ticket-01 and ticket-02 implement-1. tmp/ui-review/handoff.png shows the Handoff tab of ticket-02 implement #1 with the cards criteria (a table), findingsFrom, verdicts and checks, and not a single link. The integration test adds a URL handoff to a temporary copy of the fixture, but the fixture itself has none. Fix: in fixtures/viewer-run/20261104-091500/events.jsonl, add URL fields to the handoff of ticket-02 implement-1: a short URL at the top level, a long URL over 80 characters, one in a nested object, one in a table cell and one in a list item. Keep the 'criteria' table so the existing shot's waitFor still holds. Then the 'handoff' shot shows the link, how it looks and how a long URL wraps."
+    }
+  ]
+}
