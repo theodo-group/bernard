@@ -1,0 +1,3 @@
+{
+  "summary": "All 53 failures were in packages/viewer tests (feature-page, new-run-card, screenshots). Each failed because dist/viewer/index.html did not exist, so the viewer was not built before test:int. This comes from the environment, not from the ADR review detour. After I ran `pnpm --filter @bernard/viewer build` locally, `pnpm test:int packages/viewer` passed 217/217 on two repeat runs. One earlier run right after the build had a single failing test that I could not reproduce. I made no code change and no commit, because the working tree is clean and no fix belongs in the repo. The CI job should build the viewer (`pnpm build` or the viewer build) before `pnpm test:int`. If the next run is red again for the same reason, the cause is in the CI environment."
+}
