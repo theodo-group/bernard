@@ -17,7 +17,7 @@ const TICKET_MACHINE_ID = 'ticket'
 export interface TicketContext extends FailureBudgetContext, LanesContext {
   ticket: TicketId
   graph: string
-  /** Set when the team merged the ticket's pull request at a gate. A ticket whose graph ends on `merge` needs none (ADR-0056). */
+  /** Set when the team merged the ticket's pull request at a gate. A ticket whose graph ends on `merge` needs none (IDR steps-and-endings). */
   merged?: true | undefined
 }
 

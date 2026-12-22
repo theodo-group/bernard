@@ -105,7 +105,7 @@ The git half is the same on every forge. The forge's half goes through its own c
 
 - `bernard ready-for-review` merges a pull request that conflicts with its base with it, once per run, and pushes it. One that still conflicts fails with the class `conflict`, and the step goes back to `describe`.
 - `--failed-log <link>` prints the log of a failed check, which `ci-fix` reads.
-- The exit codes and the `result.json` are those of a [command step](../adr/0052-what-a-command-step-is.md).
+- The exit codes and the `result.json` are those of a [command step](steps.md#run-a-command).
 
 </details>
 
