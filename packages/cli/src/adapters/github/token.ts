@@ -16,20 +16,20 @@ function hostOf(apiUrl: string | undefined): string | undefined {
 }
 
 /**
- * Warning: takes the token of `gh auth token` for the host `GITHUB_API_URL` names (github.com by default) when
- * `GH_TOKEN` is unset or empty and `gh` is signed in to it, and sets it in `env`: the run redacts the secrets it reads
- * from that same environment. A token of another host is never sent to the API.
+ * The token the tracker signs in with: `GH_TOKEN`, else the one of `gh auth token` for the host `GITHUB_API_URL` names
+ * (github.com by default). A token of another host is never sent to the API.
+ *
+ * Warning: it is never set in `env`, which the sessions and `gh` inherit: `gh` reads `GH_TOKEN` before its own login,
+ * and would keep a token that expires after the login is renewed. The records redact it by its shape (ADR-0042).
  */
-export async function signInToken(env: Record<string, string | undefined>): Promise<void> {
-  if (env[GITHUB_TRACKER_ENV.token.name]) {
-    return
+export async function signInToken(env: Record<string, string | undefined>): Promise<string | undefined> {
+  const exported = env[GITHUB_TRACKER_ENV.token.name]
+  if (exported) {
+    return exported
   }
   const hostname = hostOf(env[GITHUB_TRACKER_ENV.apiUrl.name])
   if (hostname === undefined) {
-    return
+    return undefined
   }
-  const token = await githubToken({ interactive: false, say: () => undefined, hostname }).catch(() => undefined)
-  if (token) {
-    env[GITHUB_TRACKER_ENV.token.name] = token
-  }
+  return githubToken({ interactive: false, say: () => undefined, hostname }).catch(() => undefined)
 }

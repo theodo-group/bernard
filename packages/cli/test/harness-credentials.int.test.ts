@@ -87,16 +87,27 @@ describe('the secrets a Copilot run signs in with', () => {
   ])('signs the GitHub tracker in with the gh token of the host of GITHUB_API_URL %s', async (apiUrl, host) => {
     writeFileSync(join(dir, 'gh-logged-in'), '')
     const env: Record<string, string | undefined> = { GITHUB_API_URL: apiUrl }
-    await signInToken(env)
-    expect(env.GH_TOKEN).toBe('gho_token')
+    expect(await signInToken(env)).toBe('gho_token')
     expect(calls()).toEqual([`gh auth token --hostname ${host}`])
+  })
+
+  it('signs the GitHub tracker in with GH_TOKEN before the token of gh', async () => {
+    writeFileSync(join(dir, 'gh-logged-in'), '')
+    expect(await signInToken({ GH_TOKEN: 'exported' })).toBe('exported')
+    expect(calls()).toEqual([])
+  })
+
+  it('leaves GH_TOKEN unset, for gh to read a login renewed during the run', async () => {
+    writeFileSync(join(dir, 'gh-logged-in'), '')
+    const env: Record<string, string | undefined> = {}
+    await signInToken(env)
+    expect(env).toEqual({})
   })
 
   it('does not sign the GitHub tracker in when GITHUB_API_URL is not a URL', async () => {
     writeFileSync(join(dir, 'gh-logged-in'), '')
     const env: Record<string, string | undefined> = { GITHUB_API_URL: 'not a url' }
-    await signInToken(env)
-    expect(env.GH_TOKEN).toBeUndefined()
+    expect(await signInToken(env)).toBeUndefined()
     expect(calls()).toEqual([])
   })
 
