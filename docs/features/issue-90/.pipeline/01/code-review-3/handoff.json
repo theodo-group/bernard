@@ -1,0 +1,119 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 154,
+      "reviewed": 154
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 154,
+      "reviewed": 63
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 154,
+      "reviewed": 112
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "demo/app/.factory/pipelines.ts",
+      "line": 45,
+      "rule": "docs/adr/0080-how-an-agents-decisions-are-recorded-and-confirmed.md § Decision",
+      "finding": "The change renames the field on line 46 to `decisions: 'decide-and-log'` but leaves the comment above it saying the orchestrator \"logs the open questions and goes on\". Under ADR-0080, decisions replace open questions in every agent step, and this policy records them as taken alone. A reader of the demo overlay is told about a mechanism that no longer exists.",
+      "fix": "Reword the comment to match the field, e.g. `// No one answers during the demo: the orchestrator logs the decisions as taken alone and goes on.`",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/cli/src/resume.ts",
+      "line": 138,
+      "rule": null,
+      "finding": "Any resume that sends no event now sends `decisions.confirmed`, including resumes where the human chose not to answer. Scenario: one ticket waits on its decisions and a run is interrupted. The human runs `bernard resume feat` and picks `carry the run on, answering nothing` (feature-picks.ts:60, which makes pickAnswer return undefined), or clicks the viewer's 'Reprendre' button (resume-action.tsx, offered for interrupted/failed runs, which sends no event). keptOnResume then confirms every choice nobody reviewed, the step goes on without a gate, and the record stamps each decision `confirmed`, as if a human had kept it. With two tickets waiting on decisions, the same plain resume is refused outright, so the run cannot carry on, for example to restart a third, interrupted ticket.",
+      "fix": "Keep every choice only when the human asks for it. Either drop the implicit keep from `eventToSend` and rely on `--keep`, or apply it only to a non-interactive `bernard resume` the user typed. In both cases, make pickAnswer's 'answering nothing' option and the viewer's plain resume pass an explicit marker that skips `keptOnResume`, so those paths leave the waiting step untouched as before.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/digest.int.test.ts",
+      "line": 927,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The describe says 'a run recorded with open questions', but `tamper` rewrites only the ticket log's outcomes. The feature log's start line still records the `decisions: 'block'` policy, and the fixture holds no `questions.answered` event and no `open-questions` decision line. Every past run wrote all three, and no version wrote this hybrid. The digest half of AC 8 is therefore proven only for outcomes; a regression in how `outcomeOf` or `stepsHandingOff` read a past event or decision line would stay green.",
+      "fix": "Build the fixture as a past run wrote it: rename the start pipeline's `decisions` to `openQuestions`, and add a `questions.answered` event and an `open-questions` decision line, as status.int.test.ts 141-188 does. Otherwise, narrow the describe to 'a ticket whose outcomes hold open questions'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/contracts/src/handoff.ts",
+      "line": 14,
+      "rule": "CONTRIBUTING.md § Layout",
+      "finding": "`PastOpenQuestionSchema` is a past record's concept: read, never written, and used only by `PastStepOutcomeSchema` in record.ts. Yet it is exported from handoff.ts, the file of what an agent answers today. Its noun does not match the file's.",
+      "fix": "Move `PastOpenQuestionSchema` into packages/contracts/src/record.ts next to `PastStepOutcomeSchema`, unexported, and drop its import from handoff.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/orchestrator/src/record/layout.ts",
+      "line": 24,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "This new JSDoc on `ReadLine` restates its definition (`RecordLine | PastProgressLine`). It is not a warning, an unusual pattern, a TODO or config-facing JSDoc. The new JSDoc on `ReadRecords` in packages/orchestrator/src/records.ts:15 is the same kind of comment.",
+      "fix": "Drop both comments, or turn them into a `// Warning:` that states the constraint, as record.ts:196 does (only a resume reads strictly, ADR-0075).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/orchestrator/src/step/node.test.ts",
+      "line": 231,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The `run` harness of 'the decisions of a step' never passes `lane`, so no scenario reaches the lane side of the new `settled` routes (node.ts 153, 205, 214, 217): keeping every choice of a lane step, which ends on `clearLaneFailure` or `forwardLaneFailure` instead of `clearFailuresOnPass` or `forwardFailure`. That is the AC 4 kept path. The only lane test with decisions (parallel.test.ts 259) sends `decisions.answered` with a changed choice, so it reruns the step and never enters `settling`.",
+      "fix": "Add a scenario where a lane step returns decisions, a human sends `decisions.confirmed`, and the lane ends without a second `runStep`. Either add a `lane` option to `run` in node.test.ts, or add a sibling of parallel.test.ts 259 that sends `decisions.confirmed` and asserts `ticket.started('review')` stays at 1 and the ticket ends `done`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/orchestrator/src/step/node.ts",
+      "line": 194,
+      "rule": "CONTRIBUTING.md § Layout",
+      "finding": "The change takes node.ts from 277 to 323 lines, over the 300-line limit on a production file a change touches. Most of the growth is the new `settled` route list (lines 193-218), which restates `routes` (lines 154-192) with context guards (`stepBlocked`, `failedAs`, `stepFailed`) in place of event guards. Any route added later has to be added to both lists, or keeping every choice will send a step down a different route than its own result does.",
+      "fix": "Move the routing out of node.ts into a file of its own, such as `step/routes.ts`. Build both lists there from one table of routes, parameterised by guard flavour (event output or recorded outcome) and by whether the outcome is recorded (`recordOutcome`, `logDecisions`). node.ts then calls it for `routes` and `settled` and drops back under 300 lines.",
+      "automatable": "pnpm check:file-size (scripts/check-file-size.ts, MAX_LINES = 300)",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/src/step/request.test.ts",
+      "line": 84,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "In `decisionsFields`, `own` drops a decision only when its step, its ticket and an answered id all match (request.ts 86). No scenario makes the ticket condition decide. Take a ticket step `review` whose answers name `currency`, with a feature decision of the same step id and decision id in `featureDecisions`: it must stay in the request. Removing `taken.ticket === context.ticket` would drop it, and every test would stay green.",
+      "fix": "Add a case: a ticket context with `steps[review].answers` naming `currency`, and `featureDecisions` holding a `currency` decision of step `review` with no ticket. Assert that the request still holds that feature decision.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/test/feature-run.test.ts",
+      "line": 334,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises one behaviour: 'decides and logs instead of waiting, under a decide-and-log policy'. Lines 366-369 also assert a second one: a ticket step's request carries the feature's decisions (AC 6, the `featureDecisions` handed to the ticket machine). That is the only test of this hand-off, and its title does not name it, so a failure there reads as a logging regression.",
+      "fix": "Move lines 366-369 into their own test, titled e.g. 'tells a ticket's step the decisions its feature took'.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 2,
+    "minor": 4,
+    "nit": 2
+  }
+}
