@@ -1,0 +1,81 @@
+packages/cli/test/sync/rendered-output.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 1-113
+packages/orchestrator/src/branch.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 3
+packages/contracts/test/shared-segments.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 1-3,5-201
+  s_d154c80d1252fb::t_a4fba18cbe4237 4
+demo/scripts/windows-lock.sh
+  s_d154c80d1252fb::t_a4fba18cbe4237 12
+packages/contracts/test/model-tiers.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 3
+  s_d154c80d1252fb::t_44b48997aa2a02 1-2,4-166
+packages/orchestrator/src/write-scope.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 6
+packages/orchestrator/src/gates.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 3
+packages/orchestrator/src/step/implementations.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 10
+packages/orchestrator/src/ticket-ref.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 4
+packages/cli/test/sync/reported-warnings.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 1-72
+packages/orchestrator/src/ticket.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 8
+packages/contracts/test/core-pipelines-in-a-config.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 1-4,6-184
+  s_d154c80d1252fb::t_a4fba18cbe4237 5
+packages/orchestrator/src/feature.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 4
+packages/orchestrator/src/step/node.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 11
+packages/orchestrator/src/status.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 9
+packages/orchestrator/src/step/history.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 8
+demo/scripts/analysis-only.sh
+  s_d154c80d1252fb::t_e77894e5136aea 22
+  s_d154c80d1252fb::t_44b48997aa2a02 23
+packages/contracts/test/upstream-refusals.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 1-2,4-444
+  s_d154c80d1252fb::t_a4fba18cbe4237 3
+packages/orchestrator/src/mermaid.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 7
+packages/orchestrator/src/describe.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 6
+packages/orchestrator/src/live-step.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 5
+packages/orchestrator/src/record/layout.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 13
+packages/telemetry/test/spans/fixtures.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 1-60
+packages/contracts/test/delivery-graph-refusals.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 4
+  s_d154c80d1252fb::t_44b48997aa2a02 1-3,5-493
+packages/contracts/test/lane-refusals.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 3
+  s_d154c80d1252fb::t_44b48997aa2a02 1-2,4-66
+packages/contracts/test/refused-config.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 4
+  s_d154c80d1252fb::t_44b48997aa2a02 1-3,5-337
+packages/contracts/test/core-handoffs.test.ts
+  s_d154c80d1252fb::t_44b48997aa2a02 1-48
+packages/orchestrator/src/records.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "106fa4f525698e7943c46768dc4c66a23c659b48",
+  "prompts": {},
+  "sessions": {
+    "s_d154c80d1252fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34168b1c-4e5d-4107-a349-9416628586e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
