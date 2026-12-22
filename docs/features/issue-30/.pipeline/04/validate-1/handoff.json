@@ -1,0 +1,45 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm demo:analysis-only",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "pnpm demo:analysis-only exits 0 and its output shows the audit pipeline without tickets or Downstream",
+      "tests": [
+        "demo/scripts/analysis-only.sh (exit 0, greps the drawn feature graph for tickets, DELIVER and Downstream)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The demo config with the audit pipeline loads",
+      "tests": [
+        "pnpm test (config tests)",
+        "demo:analysis-only draws audit via bernard pipeline --cwd demo/app"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "docs/pipeline.md equals the output of bernard pipeline (generated-docs check passes)",
+      "tests": [
+        "pnpm check:docs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The demo script is listed in demo/README.md; existing demo scripts and pipelines are unchanged",
+      "tests": [
+        "git diff of demo/README.md, package.json and demo/app/.factory/pipelines.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "pnpm check passes",
+      "tests": [
+        "lint, typecheck, test, check:consumers, check:sync and check:docs all green"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
