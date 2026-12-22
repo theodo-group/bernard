@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 72,
+      "rule": "docs/adr/0038-where-adapters-live.md § Decision",
+      "finding": "The change creates `shots.ts` for the shot concept (`Shot`, `DeclaredShotsSchema`, `readShots`, `toShots`), but `shoot.ts` now also exports `docShots` and `shotsOf`. Both are shots, not the act of shooting, so one concept is split across two files, and `shots.test.ts` has to import from both.",
+      "fix": "Move `docShots` (with `WHOLE_RUN` and `EARLIER_RUN`) and `shotsOf` into `screenshots/shots.ts`, so that `shoot.ts` keeps only `shoot` and the CLI entry.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 111,
+      "rule": null,
+      "finding": "`ready` accepts an empty array, so a declared shot `{ \"name\": \"home\", \"route\": \"/\", \"ready\": [] }` passes the schema, and shoot.ts goes straight from `page.goto` (the SPA's load event) to the `before` wait on `document.getAnimations().length === 0`, which is already true while the page still waits for `/api/runs`. The script exits 0 with a PNG of a loading page. The README (line 67) promises that the shot waits for the texts the page shows once loaded.",
+      "fix": "Require at least one ready text: `ready: z.array(z.string().min(1)).min(1)`, with a message such as 'a shot waits for at least one text the loaded page shows', and update the tests that declare `ready: []`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/screenshots.int.test.ts",
+      "line": 272,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`argument` in shoot.ts (lines 136-139) refuses a flag with no value in two branches: the value is missing, or the value is another flag (`value.startsWith('--')`). Only the first is reached (`['--shots']` at the end of argv). The second is an error path that no scenario reaches: `--shots --out <dir>` must fail with `--shots needs a value`, and nothing proves it does instead of reading a file named `--out`.",
+      "fix": "Add a row to the `it.each`: `{ given: '--shots followed by another flag', args: () => ['--shots', '--out', join(dir, 'out')], message: '--shots needs a value' }`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/shots.test.ts",
+      "line": 44,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "Acceptance criterion 1 says the doc shots keep their `before` functions after `path` is renamed `route`, but the doc-shot test projects each shot down to `{ name, route }` and drops `before`. No test fails if the rename loses the `before` of `handoff`, `select` or `project`: the Chromium dry run still writes seven PNGs (the Handoff tab just stays closed), and the determinism test only compares two runs with each other.",
+      "fix": "Also project `hasBefore: typeof before === 'function'` in the mapping and expect `true` for handoff, select and project and `false` for the others, or add a separate test titled e.g. `keeps the actions of the handoff, select and project doc shots`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/test/shots.test.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The new test sits in `test/` because it covers two files, but it is named after a file (`shots`) and not after a behaviour, and it imports its subjects relatively, not through `#<package>/…`.",
+      "fix": "Once `docShots` and `shotsOf` move into `shots.ts`, put the test next to its source as `screenshots/shots.test.ts`. Otherwise rename it after the behaviour, for example `test/declared-shots.test.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/shots.test.ts",
+      "line": 37,
+      "rule": null,
+      "finding": "`aShotsFile` is copied word for word into screenshots.int.test.ts (lines 250-254). Both copies are correct; the second one only adds duplication.",
+      "fix": "Keep the duplication, or move one helper into a shared test module if a third test needs it.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 1,
+    "nit": 3
+  }
+}
