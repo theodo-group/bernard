@@ -1,0 +1,66 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/viewer/test/feature-page.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. http and https short URLs are a link",
+      "tests": [
+        "handoff-tree.test.ts: shows a string that is entirely an http or https URL as a link to it"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. A URL over 80 characters is a link, not a text",
+      "tests": [
+        "handoff-tree.test.ts: shows a URL over 80 characters as a link, not a text block"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. A URL inside a sentence stays text",
+      "tests": [
+        "handoff-tree.test.ts: leaves a URL inside a sentence or followed by a line of text as text"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. javascript:, ftp:// and data: stay text",
+      "tests": [
+        "handoff-tree.test.ts: leaves a javascript, ftp or data URL, and a scheme with no host, as text"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. The link is found in a card, a nested object, a table cell and a list item (rendering)",
+      "tests": [
+        "feature-page.int.test.ts: shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. The anchor has target=_blank, rel=noopener, the full URL as text, and break-all",
+      "tests": [
+        "feature-page.int.test.ts: shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. The same URL under any field name is a link",
+      "tests": [
+        "handoff-tree.test.ts: makes the same URL a link whatever the name of its field"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. Existing behaviour is kept, and the JSON brut switch shows the exact JSON with no link",
+      "tests": [
+        "feature-page.int.test.ts: shows a URL as a link ... and as text in the JSON",
+        "existing handoff-tree tests"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
