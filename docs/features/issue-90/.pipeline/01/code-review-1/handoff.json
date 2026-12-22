@@ -1,0 +1,118 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 153,
+      "reviewed": 62
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 153,
+      "reviewed": 153
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 153,
+      "reviewed": 153
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/project-page.ts",
+      "line": 29,
+      "rule": null,
+      "finding": "`type Lines = ReadRecords` used to narrow (`Pick<Records, 'feature' | 'tickets'>`) and is now a bare alias. It adds a second name, `Lines`, for a type that holds records, not lines.",
+      "fix": "Delete the alias and type `linesOf`'s parameter as `ReadRecords`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/cli/src/resume.ts",
+      "line": 87,
+      "rule": null,
+      "finding": "`checkedEvent` also returns undefined when the human's event was refused and they accepted `rerunQuestion`, and `keptDecisions` then runs as if no event had been sent. Scenario: ticket 01 crashed (state `left`) and ticket 02 waits on its decisions. `bernard resume invoices -t 01 --approve` is refused, the human answers yes to re-running 01, and the resume sends `decisions.confirmed` to ticket 02. Ticket 02's decisions are recorded as `confirmed` by a human who never saw them, and the step goes on. With two actors waiting on decisions, the same path throws the `keep or answer each one` refusal and cancels the rerun the human just accepted.",
+      "fix": "Apply the bare-resume keep only when the command line carried no event: `const event = options.event === undefined && fresh === undefined ? keptDecisions(view, options) : await checkedEvent(view, options)`. Alternatively, have `checkedEvent` return a marker for an accepted rerun, so that it does not fall through to `keptDecisions`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/contracts/src/handoff.ts",
+      "line": 4,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The change adds `DecisionSchema` / `Decision` to `contracts/handoff.ts` for the decision an agent logs. The names `DecisionSchema` (`contracts/record.ts`) and `Decision` (`orchestrator/answer.ts`) already denote the decision on record, a union of agent decisions and auto-approvals. One name now means two concepts. `record.ts:2` and `step/step.ts:3` have to rename it on import (`AgentDecisionSchema`, `AgentDecision`). `standing.ts:1` imports it bare, so `Decision[]` in `WaitingView` means agent decisions while `Decision[]` in `ticket.ts:41` and `step.ts:228` means recorded ones.",
+      "fix": "Rename the handoff exports to `AgentDecisionSchema` / `AgentDecision`, the names their importers already use as aliases, and drop the `as` renames in `record.ts` and `step/step.ts`. `standing.ts` and `snapshot.ts` then import `AgentDecision` / `AgentDecisionSchema`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/orchestrator/src/record/layout.ts",
+      "line": 25,
+      "rule": null,
+      "finding": "Everywhere else, the read side that accepts a past run's lines uses the `Past` prefix (`PastStart`, `PastStepOutcomeSchema`, `PastProgressLine`, `PastTraceEvent`, `parsePast`). The new `ReadLine` and `ReadRecords` (`orchestrator/src/records.ts:16`) name the same concept under a second prefix. `ReadRecords` also reads as a verb phrase, sits beside the `RecordReads` port, and has a JSDoc almost identical to `Records`'s.",
+      "fix": "Name them `PastLine` and `PastRecords`, in step with `PastProgressLine` and `parsePast`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/orchestrator/src/step/guards.ts",
+      "line": 53,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The new comment `// Each answer is the agent's own choice: the human kept them all.` restates the guard below it. It is not a warning, an unusual pattern, a TODO, or JSDoc of `@theodo/bernard/config`.",
+      "fix": "Remove the comment: the guard's name `keepsAllDecisions` and its body already say it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/orchestrator/src/step/node.test.ts",
+      "line": 448,
+      "rule": null,
+      "finding": "This is the only test cited for criterion 9's 'a scope failure is judged before the decisions'. It reads the order of `running.invoke.onDone` from the config and never runs a scope check. Suppose `holdSession` dropped `decisions` from the held outcome, or `checking.onDone` lost the `routes` order. A step with a write scope that wrote outside it and logged a decision would then go straight to `failed`/`completed` without waiting on a human, and this test would stay green.",
+      "fix": "Drive the step through the machine the other tests in this describe build. Use a pipeline with a write scope, and a fake runner with a working copy whose session writes outside the scope and returns a decision. Assert that the step reaches `awaitingAnswers` with `last` holding `result: 'failed'` and the out-of-scope failure class. Then send `decisions.confirmed` and assert it takes the failure route without a second `runStep`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/src/step/node.test.ts",
+      "line": 303,
+      "rule": null,
+      "finding": "This change adds `logDecisions` to the `blocked` route (node.ts:159) and to the rerun route (node.ts:173), but only the `failed` and `completed` routes have a decide-and-log scenario. If `logDecisions` were dropped from the `blocked` route, a step returning `{ result: 'blocked', decisions: [currency] }` under decide-and-log would park in `blocked` with `context.decisions` empty. Its decision would never reach the record, and no test would fail.",
+      "fix": "Add one decide-and-log scenario per route: a `blocked` outcome with a decision reaching `implement.blocked`, and a failed outcome of the `rerunClass` running again. Each asserts `context.decisions` holds the decision with status `taken-alone`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/orchestrator/src/step/node.test.ts",
+      "line": 271,
+      "rule": null,
+      "finding": "The `kept` helper builds the expected `detail` as `${decision.question} ${decision.choice}`, the same template `decisionsOf` uses. So the expected value of the 'confirmed' assertions comes from the code's own expression rather than a pinned string. The 'changed' case at line 416 spells its literal.",
+      "fix": "Spell the expected detail as a literal for each decision ('Which currency do the totals use? EUR', 'Round each line or the total? The total'), as lines 297 and 416 do.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/step/node.ts",
+      "line": 194,
+      "rule": null,
+      "finding": "`settled` restates the branching of `routes` (blocked, rerun class, failed, completed) with different guards, reading from context instead of from the event. A route someone adds to or changes in `routes` (a new failure route, a new action on `completed`) has to be mirrored by hand in `settled`. Otherwise a step whose decisions were all kept leaves by a different route than the same outcome without decisions would take, which breaks ADR-0080's 'by the route the step's own result gives'. Ousterhout calls this change amplification.",
+      "fix": "Build both lists from one route table, parameterised by how each guard reads the outcome (from the event output or from `stepStateOf(context, step).last`) and by whether `recordOutcome`/`logDecisions` run, so a route is declared once.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 1,
+    "minor": 2,
+    "nit": 5
+  }
+}
