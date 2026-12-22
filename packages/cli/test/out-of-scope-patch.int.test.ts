@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { describe, expect, it } from 'vitest'
@@ -39,4 +39,31 @@ describe('the patch of the changes a step wrote outside its write scope', { time
     await workingCopy.applyPatch(request, { paths: ['logo.png'], check: false })
     expect(existsSync(join(work, 'logo.png'))).toBe(false)
   })
+
+  it.each(['café.txt', 'a"b.txt', 'a\\b.txt', 'a\tb\nc.txt'])(
+    'restores %j, new or held by the checkpoint, and puts it back from its patch',
+    async (name) => {
+      const { workingCopy, work } = await ticketWorkingCopy()
+      const [held, added] = [`held/${name}`, `new/${name}`]
+      mkdirSync(join(work, 'held'))
+      mkdirSync(join(work, 'new'))
+      writeFileSync(join(work, held), 'before\n')
+      const checkpoint = await workingCopy.checkpoint(request)
+      writeFileSync(join(work, held), 'after\n')
+      writeFileSync(join(work, added), 'added\n')
+
+      const paths = await workingCopy.changedSince(request, { checkpoint })
+      const notKept = await workingCopy.saveOutside(request, { checkpoint, paths })
+      await workingCopy.restore(request, { checkpoint, paths })
+
+      expect(readFileSync(join(work, held), 'utf8')).toBe('before\n')
+      expect(existsSync(join(work, added))).toBe(false)
+      expect(paths).toEqual([held, added])
+      expect(notKept).toEqual([])
+      await workingCopy.applyPatch(request, { paths, check: true })
+      await workingCopy.applyPatch(request, { paths, check: false })
+      expect(readFileSync(join(work, held), 'utf8')).toBe('after\n')
+      expect(readFileSync(join(work, added), 'utf8')).toBe('added\n')
+    },
+  )
 })

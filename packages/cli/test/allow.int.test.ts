@@ -99,6 +99,20 @@ describe('bernard resume --allow', { timeout: 120_000 }, () => {
     )
   })
 
+  it('restores a file whose name git quotes, and puts it back with the command bernard status prints', async (context) => {
+    const path = 'docs/café "x".md'
+    const project = await wroteOutsideItsScope(context, [path])
+    expect(existsSync(worktree(project, path))).toBe(false)
+    expect((await project.bernard(['status', 'invoices'])).stdout).toContain(`--allow '${path}'`)
+    rmSync(join(project.root, 'claude/writes'), { recursive: true })
+
+    const allowed = await project.bernard(['resume', 'invoices', '-t', '01', '--allow', path, '--foreground'])
+
+    expect(allowed.status, allowed.output).toBe(1)
+    expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(readFileSync(worktree(project, path), 'utf8')).toBe('# x\n')
+  })
+
   it('allows an arbitrary glob, and a step that returned blocked, with no patch to put back', async (context) => {
     const project = invoices(context)
     project.claude.block('build')

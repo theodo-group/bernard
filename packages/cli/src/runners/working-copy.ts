@@ -7,7 +7,7 @@ import { stepFolder } from './supervised-attempt.ts'
 
 // A checkpoint commits the whole working tree, untracked files included, so a step is judged on what it
 // changed itself, not on the uncommitted work of the steps before it.
-const DIFF_MARKER = '@@@@ path '
+const DIFF_MARKER = '@@@@ path'
 
 const WORKING_TREE = 'export GIT_INDEX_FILE="$(mktemp -u)"; git add -A; git write-tree; rm -f "$GIT_INDEX_FILE"'
 
@@ -72,11 +72,11 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
       (
         await gitWithin(request, {
           kind: 'scope-check',
-          script: `tree=$(${WORKING_TREE})\ngit diff --no-renames --name-only ${quote(checkpoint)} "$tree"`,
+          script: `tree=$(${WORKING_TREE})\ngit diff --no-renames --name-only -z ${quote(checkpoint)} "$tree"`,
           timeout,
         })
       )
-        .split('\n')
+        .split('\0')
         .filter(Boolean),
     restore: async (request, { checkpoint, paths, timeout }) => {
       const restoreOne = (path: string) =>
@@ -93,19 +93,18 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
         script: `tree=$(${WORKING_TREE})\nprintf '%s\\n' "$tree"\n${paths
           .map(
             (path) =>
-              `printf '${DIFF_MARKER}%s\\n' ${quote(path)}\ngit diff --no-renames ${quote(checkpoint)} "$tree" -- ${quote(path)}`,
+              `printf '${DIFF_MARKER}\\n'\ngit diff --no-renames ${quote(checkpoint)} "$tree" -- ${quote(path)}`,
           )
           .join('\n')}`,
       })
-      const [tree = '', ...chunks] = scan.split(`\n${DIFF_MARKER}`)
-      const kept = chunks.flatMap((chunk) => {
-        const [path = '', ...lines] = chunk.split('\n')
-        const diff = lines.join('\n')
+      const [tree = '', ...diffs] = scan.split(`\n${DIFF_MARKER}`)
+      const kept = paths.filter((path, index) => {
+        const diff = diffs[index] ?? ''
         const [rule] = secrets.scan(diff)
         if (rule !== undefined) {
           refuseLeak(onFatal, { file: path, rule })
         }
-        return /^Binary files .* differ$/m.test(diff) ? [] : [path]
+        return !/^Binary files .* differ$/m.test(diff)
       })
       const file = quote(`${handoffDir}/out-of-scope`)
       const diff =
