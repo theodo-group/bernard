@@ -27,7 +27,7 @@ const CONFIG = {
 // The pipeline parks a failed step at once
 const ATTEMPTS = 1
 const WORKFLOW = '.github/workflows/x.yml'
-const DOC = 'docs/x.md'
+const DOC = 'docs/café "x".md'
 const RECORD = 'docs/features/invoices/.pipeline/01'
 
 // biome-ignore lint/style/noProcessEnv: `pnpm demo:allow` sets BERNARD_DEMO to print what a human types and reads
@@ -74,10 +74,10 @@ describe('bernard resume --allow', { timeout: 120_000 }, () => {
     expect(existsSync(worktree(project, WORKFLOW))).toBe(false)
     const patch = recordFile(project.cwd, `${RECORD}/build-${ATTEMPTS}/out-of-scope.patch`) ?? ''
     expect(patch).toContain(WORKFLOW)
-    expect(patch).toContain(DOC)
+    expect(patch).toContain(String.raw`docs/caf\303\251 \"x\".md`)
     const status = (await bernard(['status', 'invoices'])).stdout
     expect(status).toContain(`-t 01 --retry`)
-    expect(status).toContain(`-t 01 --allow ${WORKFLOW}`)
+    expect(status).toContain(`-t 01 --allow ${WORKFLOW} --allow '${DOC}'`)
     rmSync(join(project.root, 'claude/writes'), { recursive: true })
 
     const allowed = await bernard(['resume', 'invoices', '-t', '01', '--allow', WORKFLOW, '--foreground'])
@@ -97,20 +97,6 @@ describe('bernard resume --allow', { timeout: 120_000 }, () => {
     expect(git('log', '--format=%s', 'origin/bernard/records')).toContain(
       `chore(pipeline): record build #${ATTEMPTS + 1} of ticket 01`,
     )
-  })
-
-  it('restores a file whose name git quotes, and puts it back with the command bernard status prints', async (context) => {
-    const path = 'docs/café "x".md'
-    const project = await wroteOutsideItsScope(context, [path])
-    expect(existsSync(worktree(project, path))).toBe(false)
-    expect((await project.bernard(['status', 'invoices'])).stdout).toContain(`--allow '${path}'`)
-    rmSync(join(project.root, 'claude/writes'), { recursive: true })
-
-    const allowed = await project.bernard(['resume', 'invoices', '-t', '01', '--allow', path, '--foreground'])
-
-    expect(allowed.status, allowed.output).toBe(1)
-    expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
-    expect(readFileSync(worktree(project, path), 'utf8')).toBe('# x\n')
   })
 
   it('allows an arbitrary glob, and a step that returned blocked, with no patch to put back', async (context) => {

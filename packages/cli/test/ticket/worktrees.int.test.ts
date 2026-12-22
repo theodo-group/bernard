@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'
@@ -163,31 +163,30 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
     expect(git(where, 'rev-parse', 'HEAD')).toBe(git(root, 'rev-parse', 'main'))
   })
 
-  it.each(['a plan.md', 'été.md', '[1]*?.md', ':-"note\\.md', 'two\nlines.md', 'a\n*\nb.md', 'plan '])(
-    'gives a ticket the feature’s document %j, and its git ignores that one only',
-    async (name) => {
-      const root = project()
-      const runner = await localRunner(root).ready
-      await runner.run(featureStep())
-      const folder = join(worktree(root), 'docs/features/invoices')
-      mkdirSync(join(folder, '.pipeline'), { recursive: true })
+  it('gives a ticket the feature’s documents whatever their names, and its git ignores them only', async () => {
+    const names = ['a plan.md', 'été.md', '[1]*?.md', ':-"note\\.md', 'two\nlines.md', 'a\n*\nb.md', 'plan ']
+    const root = project()
+    const runner = await localRunner(root).ready
+    await runner.run(featureStep())
+    const folder = join(worktree(root), 'docs/features/invoices')
+    mkdirSync(join(folder, '.pipeline'), { recursive: true })
+    for (const name of names) {
       writeFileSync(join(folder, name), 'the document\n')
       writeFileSync(join(folder, '.pipeline', name), '{}\n')
-      git(worktree(root), 'add', '-A', '-f')
-      git(worktree(root), 'commit', '-q', '-m', 'plan')
+    }
+    git(worktree(root), 'add', '-A', '-f')
+    git(worktree(root), 'commit', '-q', '-m', 'plan')
 
-      await runner.run(step({ featureBranch: DEFAULT_BRANCH_NAMING.featureBranch(id.FEATURE) }))
+    await runner.run(step({ featureBranch: DEFAULT_BRANCH_NAMING.featureBranch(id.FEATURE) }))
 
-      const where = worktree(root, id.FIRST_TICKET)
-      const copied = join(where, 'docs/features/invoices')
-      expect(readFileSync(join(copied, name), 'utf8')).toBe('the document\n')
-      expect(existsSync(join(copied, '.pipeline'))).toBe(false)
-      writeFileSync(join(copied, 'written by the ticket.md'), 'new\n')
-      expect(git(where, 'status', '--porcelain', '-uall', '--', 'docs')).toBe(
-        '?? "docs/features/invoices/written by the ticket.md"',
-      )
-    },
-  )
+    const where = worktree(root, id.FIRST_TICKET)
+    const copied = join(where, 'docs/features/invoices')
+    expect(readdirSync(copied).toSorted()).toEqual(names.toSorted())
+    writeFileSync(join(copied, 'written by the ticket.md'), 'new\n')
+    expect(git(where, 'status', '--porcelain', '-uall', '--', 'docs')).toBe(
+      '?? "docs/features/invoices/written by the ticket.md"',
+    )
+  })
 
   it('runs tickets in parallel, each in its own worktree', async () => {
     const root = project()

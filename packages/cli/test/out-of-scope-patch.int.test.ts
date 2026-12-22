@@ -40,32 +40,34 @@ describe('the patch of the changes a step wrote outside its write scope', { time
     expect(existsSync(join(work, 'logo.png'))).toBe(false)
   })
 
-  it.each(['café.txt', 'a"b.txt', 'a\\b.txt', 'a\tb\nc.txt'])(
-    'restores %j, new or held by the checkpoint, and puts it back from its patch',
-    async (name) => {
-      const { workingCopy, work } = await ticketWorkingCopy()
-      const [held, added] = [`held/${name}`, `new/${name}`]
-      mkdirSync(join(work, 'held'))
-      mkdirSync(join(work, 'new'))
-      writeFileSync(join(work, held), 'before\n')
-      const checkpoint = await workingCopy.checkpoint(request)
-      writeFileSync(join(work, held), 'after\n')
-      writeFileSync(join(work, added), 'added\n')
+  it('restores files whatever their names, new or held by the checkpoint, and puts them back from the patch', async () => {
+    const { workingCopy, work } = await ticketWorkingCopy()
+    const names = ['café.txt', 'a"b.txt', 'a\\b.txt', 'a\tb\nc.txt']
+    const held = names.map((name) => `held/${name}`)
+    const added = names.map((name) => `new/${name}`)
+    const textOf = (path: string) => readFileSync(join(work, path), 'utf8')
+    mkdirSync(join(work, 'held'))
+    mkdirSync(join(work, 'new'))
+    for (const path of held) {
+      writeFileSync(join(work, path), 'before\n')
+    }
+    const checkpoint = await workingCopy.checkpoint(request)
+    for (const path of [...held, ...added]) {
+      writeFileSync(join(work, path), 'after\n')
+    }
 
-      const paths = await workingCopy.changedSince(request, { checkpoint })
-      const notKept = await workingCopy.saveOutside(request, { checkpoint, paths })
-      await workingCopy.restore(request, { checkpoint, paths })
+    const paths = await workingCopy.changedSince(request, { checkpoint })
+    const notKept = await workingCopy.saveOutside(request, { checkpoint, paths })
+    await workingCopy.restore(request, { checkpoint, paths })
 
-      expect(readFileSync(join(work, held), 'utf8')).toBe('before\n')
-      expect(existsSync(join(work, added))).toBe(false)
-      expect(paths).toEqual([held, added])
-      expect(notKept).toEqual([])
-      await workingCopy.applyPatch(request, { paths, check: true })
-      await workingCopy.applyPatch(request, { paths, check: false })
-      expect(readFileSync(join(work, held), 'utf8')).toBe('after\n')
-      expect(readFileSync(join(work, added), 'utf8')).toBe('added\n')
-    },
-  )
+    expect(paths.toSorted()).toEqual([...held, ...added].toSorted())
+    expect(notKept).toEqual([])
+    expect(held.map(textOf)).toEqual(held.map(() => 'before\n'))
+    expect(added.filter((path) => existsSync(join(work, path)))).toEqual([])
+    await workingCopy.applyPatch(request, { paths, check: true })
+    await workingCopy.applyPatch(request, { paths, check: false })
+    expect(paths.map(textOf)).toEqual(paths.map(() => 'after\n'))
+  })
 
   it('runs nothing of a file name that holds the lines of a script', async () => {
     const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
@@ -80,24 +82,25 @@ describe('the patch of the changes a step wrote outside its write scope', { time
     expect(existsSync(join(work, name))).toBe(false)
   })
 
-  it.each(['[a].txt', '*.txt', ':!b.txt'])(
-    'restores %s and no other file its name matches as a pattern',
-    async (name) => {
-      const { workingCopy, work } = await ticketWorkingCopy()
-      writeFileSync(join(work, name), 'before\n')
-      writeFileSync(join(work, 'a.txt'), 'before\n')
-      const checkpoint = await workingCopy.checkpoint(request)
-      writeFileSync(join(work, name), 'after\n')
-      writeFileSync(join(work, 'a.txt'), 'in scope\n')
+  it('restores a file whose name reads as a pattern, and no other file it matches', async () => {
+    const { workingCopy, work } = await ticketWorkingCopy()
+    const paths = ['[a].txt', '*.txt', ':!b.txt']
+    for (const path of [...paths, 'a.txt']) {
+      writeFileSync(join(work, path), 'before\n')
+    }
+    const checkpoint = await workingCopy.checkpoint(request)
+    for (const path of paths) {
+      writeFileSync(join(work, path), 'after\n')
+    }
+    writeFileSync(join(work, 'a.txt'), 'in scope\n')
 
-      await workingCopy.saveOutside(request, { checkpoint, paths: [name] })
-      await workingCopy.restore(request, { checkpoint, paths: [name] })
+    await workingCopy.saveOutside(request, { checkpoint, paths })
+    await workingCopy.restore(request, { checkpoint, paths })
 
-      expect(readFileSync(join(work, name), 'utf8')).toBe('before\n')
-      expect(readFileSync(join(work, 'a.txt'), 'utf8')).toBe('in scope\n')
-      expect(readFileSync(join(work, HANDOFF_DIR, 'out-of-scope.patch'), 'utf8')).not.toContain('in scope')
-    },
-  )
+    expect(paths.map((path) => readFileSync(join(work, path), 'utf8'))).toEqual(paths.map(() => 'before\n'))
+    expect(readFileSync(join(work, 'a.txt'), 'utf8')).toBe('in scope\n')
+    expect(readFileSync(join(work, HANDOFF_DIR, 'out-of-scope.patch'), 'utf8')).not.toContain('in scope')
+  })
 
   it.each([
     ['the line that separates two diffs', '\n@@@@ path\n@@@@ path\n'],
