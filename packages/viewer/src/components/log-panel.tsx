@@ -1,6 +1,6 @@
 import { type PairedLine, pairResults, parseLogLine } from '@bernard/telemetry/log-line'
 import { type RefObject, useMemo, useRef } from 'react'
-import { isFiltering, isShown, type LogFilter, logKinds, NO_FILTER } from '../run/log-filter.ts'
+import { isFiltering, isShown, type LogFilter, logKinds, NO_FILTER } from '#viewer/src/run/log-filter.ts'
 import { AttemptLog } from './log.tsx'
 import { LiveDot } from './status.tsx'
 

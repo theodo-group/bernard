@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useIsDark } from '../theme.ts'
+import { useIsDark } from '#viewer/src/theme.ts'
 import { Loading } from './bernard/loading.tsx'
 
 let renders = 0

@@ -2,7 +2,7 @@ import { PipelineSchema } from '@bernard/contracts/pipeline'
 import { createFeatureMachine } from '@bernard/orchestrator/feature'
 import { toMermaid } from '@bernard/orchestrator/mermaid'
 import { describe, expect, it } from 'vitest'
-import { MERMAID_DIAGRAM } from '../mermaid-diagram.ts'
+import { MERMAID_DIAGRAM } from '#viewer/mermaid-diagram.ts'
 
 describe('MERMAID_DIAGRAM', () => {
   it('is the kind of diagram the orchestrator draws', () => {

@@ -1,6 +1,6 @@
 import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import type { FactoryFigures, TrendPoint } from '../shared/project.ts'
+import type { FactoryFigures, TrendPoint } from '#viewer/shared/project.ts'
 import { comparisonOf, firstPassOf, trendOf } from './interventions.ts'
 
 const payroll = FeatureName.parse('payroll-export')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { StepRow } from '../../../shared/project.ts'
+import type { StepRow } from '#viewer/shared/project.ts'
 import { markStepKinds } from './step-kinds.ts'
 
 const row = (step: string, kinds: Pick<StepRow, 'kind' | 'stepKind'>): StepRow => ({

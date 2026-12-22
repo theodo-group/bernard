@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { trendOf } from '../../interventions.ts'
+import { trendOf } from '#viewer/src/interventions.ts'
 import { ChartCard, Columns, Picker } from './charts.tsx'
 import { useProject } from './context.tsx'
 

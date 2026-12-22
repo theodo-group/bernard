@@ -1,5 +1,5 @@
-import type { StepProfile } from '../../../shared/project.ts'
-import { percent } from '../../format.ts'
+import type { StepProfile } from '#viewer/shared/project.ts'
+import { percent } from '#viewer/src/format.ts'
 
 const OUTCOMES = [
   { rate: 'firstPassRate', label: 'passed first time', mark: '✓', bar: 'bg-success' },

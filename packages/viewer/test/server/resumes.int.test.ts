@@ -1,6 +1,6 @@
 import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import { api, apiDrivenBy, IDENTITY, listedRuns, setUpViewer, writtenRun } from '../helpers.ts'
+import { api, apiDrivenBy, IDENTITY, listedRuns, setUpViewer, writtenRun } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

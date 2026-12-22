@@ -1,6 +1,6 @@
 import { Chip, Table } from '@heroui/react'
-import type { Subagent } from '../../shared/api.ts'
-import { tokens } from '../format.ts'
+import type { Subagent } from '#viewer/shared/api.ts'
+import { tokens } from '#viewer/src/format.ts'
 
 export function SubagentsTable({ subagents }: { subagents: Subagent[] }) {
   return (

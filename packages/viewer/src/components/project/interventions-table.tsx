@@ -1,6 +1,6 @@
 import { Table } from '@heroui/react'
-import { NONE, utcMinuteOf } from '../../format.ts'
-import { interventionLabel } from '../../interventions.ts'
+import { NONE, utcMinuteOf } from '#viewer/src/format.ts'
+import { interventionLabel } from '#viewer/src/interventions.ts'
 import { useProject } from './context.tsx'
 
 export function InterventionsTable() {

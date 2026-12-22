@@ -1,7 +1,7 @@
 import { CODE_REVIEW_HANDOFF } from '@bernard/contracts/handoffs/code-review'
 import type { Severity } from '@bernard/contracts/review'
 import { z } from 'zod'
-import type { Subagent } from '../../shared/api.ts'
+import type { Subagent } from '#viewer/shared/api.ts'
 
 const ReviewHandoff = z.object(CODE_REVIEW_HANDOFF)
 const REVIEWERS = CODE_REVIEW_HANDOFF.reviewers.element.shape.reviewer.options

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Project } from '../../../shared/project.ts'
+import type { Project } from '#viewer/shared/project.ts'
 
 export const ProjectContext = createContext<Project | undefined>(undefined)
 

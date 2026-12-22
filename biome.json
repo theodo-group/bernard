@@ -373,6 +373,14 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["@bernard/cli", "@bernard/cli/**"],
+                    "message": "The viewer never imports the CLI (ADR-0050): `bernard view` hands its server the telemetry and the actions."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #viewer/…, another package by its name, declared in package.json."
+                  },
+                  {
                     "group": ["@bernard/testing", "@bernard/testing/**"],
                     "message": "The factories of @bernard/testing are test code: production code never imports them."
                   }
@@ -635,7 +643,16 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "patterns": []
+                "patterns": [
+                  {
+                    "group": ["@bernard/cli", "@bernard/cli/**"],
+                    "message": "The viewer never imports the CLI (ADR-0050): `bernard view` hands its server the telemetry and the actions."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import another folder of the package through #viewer/…, another package by its name, declared in package.json."
+                  }
+                ]
               }
             }
           }

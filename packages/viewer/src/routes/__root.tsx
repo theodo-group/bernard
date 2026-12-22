@@ -10,13 +10,13 @@ import {
   type ToOptions,
   useRouter,
 } from '@tanstack/react-router'
-import { DevBar } from '../../dev/bar.tsx'
-import { activeLaunch } from '../../shared/actions.ts'
-import { factoryQuery, runsQuery } from '../api.ts'
-import { Bernard } from '../components/bernard.tsx'
-import { StrandedDialog } from '../components/launch.tsx'
-import { LaunchesProvider, useLaunches } from '../run/launch.tsx'
-import { type Theme, useTheme } from '../theme.ts'
+import { DevBar } from '#viewer/dev/bar.tsx'
+import { activeLaunch } from '#viewer/shared/actions.ts'
+import { factoryQuery, runsQuery } from '#viewer/src/api.ts'
+import { Bernard } from '#viewer/src/components/bernard.tsx'
+import { StrandedDialog } from '#viewer/src/components/launch.tsx'
+import { LaunchesProvider, useLaunches } from '#viewer/src/run/launch.tsx'
+import { type Theme, useTheme } from '#viewer/src/theme.ts'
 
 // HeroUI's links, tabs and rows navigate with TanStack Router: their `href` is a route, typed like a <Link>'s.
 declare module 'react-aria-components' {

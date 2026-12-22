@@ -1,6 +1,6 @@
 import type { RunStatus } from '@bernard/telemetry/runs/summary'
 import { Chip } from '@heroui/react'
-import type { AttemptStatus } from '../run/derive.ts'
+import type { AttemptStatus } from '#viewer/src/run/derive.ts'
 import { Watch } from './bernard/peek.tsx'
 import type { Tone } from './tone.ts'
 
