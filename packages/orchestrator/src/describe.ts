@@ -1,11 +1,19 @@
 import { type BranchTemplates, DEFAULT_BRANCH_TEMPLATES, templateShown } from '@bernard/contracts/branch-naming'
+import { endingOf } from '@bernard/contracts/ending'
 import { type DeliveryGraph, passPath } from '@bernard/contracts/graph'
 import { StepId } from '@bernard/contracts/ids'
-import { deliveryGraphs, downstreamGraph, type Pipeline, upstreamGraph } from '@bernard/contracts/pipeline'
+import {
+  deliversTickets,
+  deliveryGraphs,
+  downstreamGraph,
+  type Pipeline,
+  upstreamGraph,
+} from '@bernard/contracts/pipeline'
 import {
   BLOCK,
   DELIVER,
   type DeliveryStep,
+  DONE,
   failureRoutes,
   isCommand,
   isGate,
@@ -81,27 +89,41 @@ function describePipeline({ name, pipeline }: { name: string; pipeline: Pipeline
   const path = upstreamPath(upstream)
     .map(([name, step]) => `\`${name}\`${kindOf(name, step)}`)
     .join(' → ')
+  const delivers = deliversTickets(pipeline)
+  const ending = delivers ? undefined : endingOf(upstream)
+  const after =
+    ending === undefined
+      ? "then each ticket is delivered in its own machine, in dependency order, then the downstream runs on the feature's branch"
+      : `then ends on \`${ending}\`: with no \`tickets\` step, it delivers no ticket and runs no downstream`
+  const leaves =
+    ending === undefined
+      ? `\`${DELIVER}\` hands the tickets of the \`tickets\` step to tracking, then to delivery`
+      : `\`${DONE}\` ends the feature on its ending, \`${ending}\``
 
   return `## \`${name}\`
 
-A feature goes through ${path}, then each ticket is delivered in its own machine, in dependency order, then the downstream runs on the feature's branch.
+A feature goes through ${path}, ${after}.
 
 pull requests: ${describePullRequests(pipeline, branches)}
 
 ### Feature
 
-It starts at \`${upstream.start}\`; \`${DELIVER}\` hands the tickets of the \`tickets\` step to tracking, then to delivery.
+It starts at \`${upstream.start}\`; ${leaves}.
 
 ${stepTable(upstream)}
 
 ${fence(toMermaid(feature))}
-### Downstream
+${
+  delivers
+    ? `### Downstream
 
 It runs once every ticket is \`DONE\`, on the feature's branch, and targets \`${pipeline.baseBranch}\`. It starts at \`${downstream.start}\` and ends on one of the three endings, as a ticket's graph does. It is drawn in the feature's diagram above.
 
 ${stepTable(downstream)}
 
-### Ticket
+`
+    : ''
+}### Ticket
 
 ${graphs.length === 1 ? 'Every ticket goes through the one graph below.' : 'A ticket goes through the graph it names: each one is drawn below.'}
 

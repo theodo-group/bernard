@@ -15,7 +15,7 @@ function ticketsStepProblems(upstream: DeclaredSteps): Problem[] {
   const step = Object.hasOwn(upstream.steps, TICKETS_STEP) ? upstream.steps[TICKETS_STEP] : undefined
   const field = (...path: string[]) => at(TICKETS_STEP, ...path)
   if (step === undefined) {
-    return [{ message: 'upstream needs a "tickets" step: the delivery starts from its output', path: at() }]
+    return []
   }
   if (isGate(step)) {
     return [
@@ -104,9 +104,16 @@ function deliverProblems(upstream: DeclaredSteps): Problem[] {
   )
 }
 
-export function ticketsProblems(upstream: DeclaredSteps): Problem[] {
+function endProblems(upstream: DeclaredSteps): Problem[] {
+  const ends = Object.values(upstream.steps).some((step) => routesOf(step).some(({ target }) => target === DONE))
+  return ends
+    ? []
+    : [{ message: `an upstream with no "${TICKETS_STEP}" step must end the feature: a step reaches DONE`, path: at() }]
+}
+
+export function ticketsProblems(upstream: DeclaredSteps, delivers: boolean): Problem[] {
   return [
-    ...ticketsStepProblems(upstream),
+    ...(delivers ? ticketsStepProblems(upstream) : endProblems(upstream)),
     ...ticketsLaneProblems(upstream),
     ...interactiveLaneProblems(upstream),
     ...deliverProblems(upstream),
@@ -114,14 +121,14 @@ export function ticketsProblems(upstream: DeclaredSteps): Problem[] {
 }
 
 export function upstreamGraphProblems(upstream: DeclaredSteps, segments: Segments): Problem[] {
-  return declaredGraphProblems({ segments, graph: upstream, terminal: DELIVER }).map((problem) => ({
+  return declaredGraphProblems({ segments, graph: upstream, terminals: [DELIVER, DONE] }).map((problem) => ({
     ...problem,
     path: [UPSTREAM, ...problem.path],
   }))
 }
 
 export function downstreamGraphProblems(downstream: DeclaredSteps, segments: Segments): Problem[] {
-  return declaredGraphProblems({ segments, graph: downstream, terminal: DONE }).map((problem) => ({
+  return declaredGraphProblems({ segments, graph: downstream, terminals: [DONE] }).map((problem) => ({
     ...problem,
     path: [DOWNSTREAM, ...problem.path],
   }))

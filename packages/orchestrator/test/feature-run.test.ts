@@ -10,7 +10,7 @@ import { commandOutcome } from '#orchestrator/command-step.ts'
 import { createFeatureMachine, ticketActorId } from '#orchestrator/feature.ts'
 import { StepCrash, type StepRunner } from '#orchestrator/ports.ts'
 import { attemptDir } from '#orchestrator/record/layout.ts'
-import { isAt } from '#orchestrator/status.ts'
+import { activePaths, isAt } from '#orchestrator/status.ts'
 import type { StepOutcome, StepRequest } from '#orchestrator/step/step.ts'
 import { answersOf, at, historyOf, oneTicket, start, startRecorded, TWO_TICKETS, ticketAt, until } from './helpers.ts'
 
@@ -532,6 +532,135 @@ describe('feature pipeline', () => {
 })
 
 const oneTicketOf = (graph: string) => ({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [], graph }] }] })
+
+describe('an upstream that ends the feature', () => {
+  const Audit = {
+    audit: { skill: 'audit', onPass: 'audit-review' },
+    'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
+    'wrap-up': { skill: 'report', onPass: 'DONE' },
+  }
+
+  function startEnding(upstream: Record<string, unknown>, given: Parameters<typeof fakeRunner>[0] = {}) {
+    const fake = fakeRunner(given)
+    const tracked: unknown[] = []
+    const pipeline = aPipeline({ upstream })
+    const actor = createActor(
+      createFeatureMachine(pipeline, {
+        runner: fake.runner,
+        tracks: {
+          track: async (tickets) => {
+            tracked.push(tickets)
+            return {}
+          },
+        },
+      }),
+      { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
+    )
+    const visited = new Set<string>()
+    actor.subscribe(({ value }) => {
+      for (const path of activePaths(value)) {
+        visited.add(path.split('.')[0] ?? '')
+      }
+    })
+    actor.start()
+    return { ...fake, actor, tracked, visited }
+  }
+
+  it('ends on report after its gate: no tracking, no ticket, no downstream, nothing landed', async () => {
+    const { actor, steps, commands, tracked, visited } = startEnding({ start: 'audit', steps: Audit })
+
+    await at(actor, 'audit-review')
+    actor.send({ type: 'gate.approved' })
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['audit', 'wrap-up'])
+    expect(commands).toEqual([])
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['audit', 'audit-review', 'wrap-up', 'done'])
+    expect(actor.getSnapshot().children).toEqual({})
+    expect(actor.getSnapshot().context).toMatchObject({ tickets: [], started: [], done: [], merged: [] })
+  })
+
+  it('ends on ready-for-review: it opens the pull request of the feature, then runs no downstream', async () => {
+    const { actor, steps, commands, tracked, visited } = startEnding({
+      start: 'audit',
+      steps: { audit: { onPass: 'end' }, end: { segment: 'ready-for-review', exits: { ready: 'DONE' } } },
+    })
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['audit', 'end--describe'])
+    expect(commands).toMatchObject([{ step: 'end--publish', command: 'bernard ready-for-review' }])
+    expect(commands[0]?.ticket).toBeUndefined()
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['audit', 'end--describe', 'end--publish', 'done'])
+    expect(actor.getSnapshot().context.tickets).toEqual([])
+  })
+
+  it('ends on merge: it lands the feature, then runs no downstream', async () => {
+    const { actor, steps, commands, tracked, visited } = startEnding({
+      start: 'audit',
+      steps: { audit: { onPass: 'end' }, end: { segment: 'merge', exits: { merged: 'DONE' } } },
+    })
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['audit', 'end--prepare'])
+    expect(commands).toMatchObject([{ step: 'end--land', command: 'bernard merge' }])
+    expect(commands[0]?.ticket).toBeUndefined()
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['audit', 'end--prepare', 'end--land', 'done'])
+  })
+
+  it('ends the feature with no tickets when the scope check of a graph with tickets passes to DONE', async () => {
+    const { actor, steps, tracked, visited } = startEnding(
+      {
+        start: 'scope',
+        steps: { scope: { skill: 'report', onPass: 'DONE', onFail: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+      },
+      oneTicket,
+    )
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['scope'])
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['scope', 'done'])
+    expect(actor.getSnapshot().context.tickets).toEqual([])
+  })
+
+  it('ends the feature with no tickets when the scope check of a graph with tickets runs out of failures', async () => {
+    const { actor, steps, tracked, visited } = startEnding(
+      {
+        start: 'scope',
+        steps: {
+          scope: { skill: 'report', onPass: 'tickets', maxFailures: 1, onExhausted: 'DONE' },
+          tickets: { onPass: 'DELIVER' },
+        },
+      },
+      { ...oneTicket, report: [{ result: 'failed' }, { result: 'failed' }] },
+    )
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['scope', 'scope'])
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['scope', 'done'])
+  })
+
+  it('still delivers the tickets when the scope check of a graph with tickets passes to them', async () => {
+    const { actor, steps } = startEnding(
+      {
+        start: 'scope',
+        steps: { scope: { skill: 'report', onPass: 'tickets', onExhausted: 'DONE' }, tickets: { onPass: 'DELIVER' } },
+      },
+      oneTicket,
+    )
+
+    await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    expect(steps()).toEqual(['scope', 'tickets'])
+  })
+})
 
 describe('several ticket graphs', () => {
   const graphs = aPipeline({

@@ -237,6 +237,24 @@ describe('the config', () => {
       ).toEqual(['pipelines.two.delivery.graphs.ticket.steps.check.exits.done: "nowhere" is not a step'])
     })
 
+    it('loads a pipeline whose upstream ends the feature through a call of a top-level segment', () => {
+      const upstream = {
+        start: 'audit',
+        steps: {
+          audit: { segment: 'review', exits: { done: 'wrap' } },
+          wrap: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+        },
+      }
+      expect(messages({ segments: { review }, pipelines: { audit: { upstream } } })).toEqual([])
+    })
+
+    it('refuses a pipeline whose upstream has no tickets step and no step reaching DONE, under its own name', () => {
+      const upstream = { start: 'audit', steps: { audit: { segment: 'review', exits: { done: 'BLOCK' } } } }
+      expect(messages({ segments: { review }, pipelines: { audit: { upstream } } })).toContain(
+        'pipelines.audit.upstream.steps: an upstream with no "tickets" step must end the feature: a step reaches DONE',
+      )
+    })
+
     it('reports a call of a segment the config does not declare', () => {
       expect(messages({ pipelines: { one: calling({ done: 'DONE' }) } })).toEqual([
         'pipelines.one.delivery.graphs.ticket.steps.check.segment: "review" is not a segment',

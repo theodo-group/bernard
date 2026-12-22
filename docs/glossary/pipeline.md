@@ -8,6 +8,10 @@ _Avoid_: workflow, flow
 The core's pipeline `maintenance`: its `scope` step, a command that collects the vulnerabilities to fix, the unresolved review threads and the changed files, its `app-hygiene` and `test-hygiene` steps, which read the changed files batch by batch, the `maintenance-tickets` skill in its `tickets` step, which dispatches what they found, one ticket per ticket graph that has work, or none, and its four ticket graphs, `vulnerabilities`, `review-comments`, `app-hygiene` and `test-hygiene`. That skill says what qualifies. Each graph starts with a skill of its own, which says how to fix it, and leaves the ticket's pull request open for the team. It looks back to the start of the last maintenance feature whose `tickets` step passed, its _lookback_, and gives each hygiene step the files that feature left unread first.
 _Avoid_: cleaner, housekeeping, chore run
 
+**Upstream graph**:
+The steps of a feature before its tickets, `upstream` in a pipeline, written like a **Ticket graph** (ADR-0071). It leaves by `DELIVER`, which only its `tickets` step reaches and hands the tickets to the delivery, or by `DONE`, which follows an **Ending** and ends the feature with no ticket, no delivery and no **Downstream**, as an audit does. It has a `tickets` step if and only if it reaches `DELIVER`, and one without must reach `DONE`.
+_Avoid_: planning phase, pre-delivery
+
 **Step**:
 A node of the pipeline, of one of five kinds: a skill's step, a command step, a gate, a segment call or a parallel step. It runs one skill in a harness session, with a typed input and a typed output, or a shell command (see _Command step_); in the ticket graph it is a gate, it calls a segment, or it runs lanes at once (see _Parallel step_). A step runs the skill with its name unless it names another. Its id and its skill's name are identifiers, built by parsing: see _Identifier_ in [work-units.md](work-units.md).
 _Avoid_: phase, stage, task, station, loop, validation step, building block

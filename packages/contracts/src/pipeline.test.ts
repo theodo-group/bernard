@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema } from './config.ts'
-import { PipelineDefinitionSchema, PipelineSchema, pipelineProblems } from './pipeline.ts'
+import {
+  DEFAULT_UPSTREAM,
+  deliversTickets,
+  PipelineDefinitionSchema,
+  PipelineSchema,
+  pipelineProblems,
+} from './pipeline.ts'
 
 const ConfigSchema = factoryConfigSchema({
   'claude-code': ['.claude/**'],
@@ -130,6 +136,41 @@ describe('segments shared between ticket graphs', () => {
   it('accepts no other field on a call', () => {
     const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'pull-request' }, onPass: 'DONE' } }
     expect(parse({ segments: { review }, graphs: { api: { ...api, steps } } }).success).toBe(false)
+  })
+})
+
+describe('whether a pipeline delivers tickets', () => {
+  const audit = {
+    start: 'audit',
+    steps: {
+      audit: { skill: 'audit', onPass: 'audit-review' },
+      'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+      report: { skill: 'report', onPass: 'DONE' },
+    },
+  }
+
+  it('is true for the default upstream, the tickets step alone', () => {
+    expect(PipelineSchema.parse({}).upstream.steps).toEqual({ tickets: { onPass: 'DELIVER', onExhausted: 'BLOCK' } })
+    expect(deliversTickets(PipelineSchema.parse({}))).toBe(true)
+  })
+
+  it('is true for an upstream with a tickets step that also ends the feature elsewhere', () => {
+    const upstream = {
+      start: 'scope',
+      steps: { scope: { skill: 'report', onPass: 'tickets', onExhausted: 'DONE' }, ...DEFAULT_UPSTREAM.steps },
+    }
+    expect(deliversTickets(PipelineSchema.parse({ upstream }))).toBe(true)
+  })
+
+  it('is false for an upstream with no tickets step, which ends the feature', () => {
+    expect(deliversTickets(PipelineSchema.parse({ upstream: audit }))).toBe(false)
+  })
+
+  it('leaves a declared downstream unrefused when the upstream has no tickets step', () => {
+    const downstream = { start: 'wrap', steps: { wrap: { skill: 'report', onPass: 'DONE' } } }
+    const parsed = PipelineSchema.safeParse({ upstream: audit, downstream })
+    expect(parsed.error).toBeUndefined()
+    expect(parsed.data?.downstream.start).toBe('wrap')
   })
 })
 

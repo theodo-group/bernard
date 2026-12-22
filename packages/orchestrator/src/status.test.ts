@@ -94,6 +94,10 @@ describe('tracker events', () => {
     ])
   })
 
+  it('puts the issue of a feature its upstream ended, with no ticket, at done', () => {
+    expect(trackerEvents(view({ state: 'done' }))).toEqual([{ trackerKey: 'DATA-12', event: 'done' }])
+  })
+
   it('keeps the feature’s issue started while its last done ticket lands', () => {
     const landing = aFeature({ delivering: true, tickets: [{ ticket: id.FIRST_TICKET, state: 'done' }] })
     expect(trackerEvents(landing)).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])

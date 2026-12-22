@@ -116,14 +116,27 @@ The steps before the delivery. By default it is the [`tickets` step](#the-ticket
 
 It has a `start`, its `steps`, and an optional `description` and `maxFailures` (2 by default), like a delivery graph ([ADR-0071](../adr/0071-how-upstream-is-written.md)):
 
-- It ends at `DELIVER`, which hands the feature to its tickets. `DONE` is refused here.
+- It ends at `DELIVER`, which hands the feature to its tickets, or at `DONE`, which [ends the feature](#end-the-feature-without-tickets) with no ticket.
 - The review of a document is a gate of its own, such as `spec-review` after `spec`.
 - It alone takes [interactive steps](steps.md#work-with-a-human-in-their-harness).
 - The runner works in a worktree or a workspace cut from the [base branch](runner.md#change-the-base-branch): commit the documents you wrote yourself there before the run, and push them for Coder.
 
+### End the feature without tickets
+
+An analysis, an audit or a scope check with nothing to do delivers no ticket: its upstream reaches `DONE`, which follows one of the [endings](#how-a-graph-ends), as in a delivery graph:
+
+```ts
+audit: { onPass: 'audit-review' },                                        // start: 'audit'
+'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+report: { onPass: 'DONE' },
+```
+
+- `DONE` ends the feature: no ticket is tracked or delivered, and the [downstream](#the-downstream) does not run: `bernard pipeline` and the viewer leave it out. The feature's tracker issue moves to done. The ending runs on the feature's branch: `merge` lands the feature, `ready-for-review` opens its pull request, `report` leaves what was pushed unmerged.
+- A graph without a `tickets` step must reach `DONE`. A graph with one may reach `DONE` too, such as a scope check that passes to `DONE` when there is nothing to do and to `tickets` otherwise.
+
 ### The `tickets` step
 
-Every upstream graph has a step named `tickets`, and it alone reaches `DELIVER`. It runs the core's skill, yours, or a command:
+An upstream graph has a step named `tickets` if and only if it reaches `DELIVER`, and that step alone reaches it. It runs the core's skill, yours, or a command:
 
 ```ts
 tickets: { onPass: 'DELIVER' },                                           // the core's skill
@@ -155,7 +168,8 @@ tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },      // a c
 
 Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
 
-- a graph with no `tickets` step, or whose `tickets` step does not reach `DELIVER`;
+- a graph with no `tickets` step and no step reaching `DONE`, or whose `tickets` step does not reach `DELIVER`;
+- a `DONE` that follows no [ending](#how-a-graph-ends), a gate included, or two different endings;
 - a step other than `tickets` that reaches `DELIVER`;
 - a `tickets` step that is a gate, an `interactive` step, a segment call or a parallel step, or sits in a segment or a lane;
 - a `tickets` step that runs a skill whose handoff is not `tickets`;
@@ -255,7 +269,7 @@ To merge after a human, write `ready-for-review`, a gate, then `merge` ([recipe]
 - **`ready-for-review`:** the ticket is not known to be merged, so its dependents stack on its branch. How its merge is learned is left for later.
 - **`report`:** what the steps before it pushed stays unmerged on the remote. Override the skill to reach outside the repo, such as a message on Slack.
 - The elements that lead to `DONE` are each a call to a core segment, or a step that runs the skill `report`, and all name the same ending. The config load refuses anything else, a gate included.
-- The feature's pull request is opened by the [downstream](#the-downstream), not by its tickets.
+- The feature's pull request is opened by the [downstream](#the-downstream), not by its tickets, or by an upstream that [ends the feature](#end-the-feature-without-tickets) on `ready-for-review`.
 
 </details>
 

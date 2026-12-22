@@ -30,6 +30,12 @@ const V0_1_3 = {
   },
 }
 
+const AUDIT = {
+  start: 'audit',
+  maxFailures: 2,
+  steps: { audit: { onPass: 'report' }, report: { onPass: 'DONE' } },
+}
+
 async function historyOf({
   pipeline = V0_1_3,
   feature = [result('plan'), TICKETS],
@@ -63,6 +69,17 @@ describe('the history of a feature on a pipeline today’s schema refuses', () =
 
   it('did not end when its tickets step never passed', async () => {
     const history = await historyOf({ feature: [result('plan')] })
+    expect(outcomeOf(history).ended).toBe(false)
+  })
+
+  it('ended when its upstream reached DONE without a tickets step', async () => {
+    const pipeline = { ...V0_1_3, upstream: AUDIT }
+    const history = await historyOf({ pipeline, feature: [result('audit'), result('report')] })
+    expect(outcomeOf(history)).toEqual({ ended: true, done: [], exhausted: {}, strays: {} })
+  })
+
+  it('did not end while its upstream is short of DONE without a tickets step', async () => {
+    const history = await historyOf({ pipeline: { ...V0_1_3, upstream: AUDIT }, feature: [result('audit')] })
     expect(outcomeOf(history).ended).toBe(false)
   })
 

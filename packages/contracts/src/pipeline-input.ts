@@ -14,19 +14,24 @@ interface PipelineInput {
   baseBranch?: string | undefined
   /**
    * The graph of steps before the delivery: the same graph as a delivery's, whose steps run once for the feature, from
-   * `start` to `tickets`. Default: `tickets` alone, which cuts the feature from the documents already in its
-   * folder, and from its tracker issue when the run started from one.
+   * `start` to `tickets`, or to the ending of the feature. Default: `tickets` alone, which cuts the feature from the
+   * documents already in its folder, and from its tracker issue when the run started from one.
    *
    * Besides the steps of a delivery graph, a step may be `interactive`. The graph ends at `DELIVER`, which hands the
-   * feature to tracking, then to the delivery of its tickets. Only the `tickets` step goes to `DELIVER`; `DONE` is not
-   * a target here, and `BLOCK` parks the feature as `onExhausted` does in a delivery graph.
+   * feature to tracking, then to the delivery of its tickets, or at `DONE`, which ends the feature: no ticket, no
+   * tracking, no `downstream`. Only the `tickets` step goes to `DELIVER`. `DONE` follows one of the three core endings,
+   * as in a ticket graph: a call to the segment `merge` or `ready-for-review`, or a step that runs the skill `report`,
+   * by its `onPass`, its `onExhausted` or a call's exit. `BLOCK` parks the feature as `onExhausted` does in a delivery
+   * graph.
    *
-   * Every upstream graph has a step named `tickets`, the step that writes the feature's tickets. It runs a skill, to
-   * set the `skill` or the `model` the run cuts the tickets with: it hands off nothing but `tickets`. It may instead
-   * run a `command` or a `script`, whose `result.json` handoff carries the `tickets`. It is a step of this graph: not a
-   * gate, not interactive, not a segment call, not a parallel step, not a lane. Its `onFail` may route the failure
-   * class `invalid-tickets`, when the delivery cannot schedule its tickets. It may write no ticket, with an empty list,
-   * when the `downstream` ends on `report`. Step ids are one namespace across upstream and delivery.
+   * A graph has a step named `tickets` if and only if it delivers: an upstream without one must reach `DONE`, such as
+   * an analysis that audits, waits at a gate, then runs `report`. One with it may also reach `DONE` elsewhere, as a
+   * scope check with nothing to do. The `tickets` step writes the feature's tickets. It runs a skill, to set the `skill`
+   * or the `model` the run cuts the tickets with: it hands off nothing but `tickets`. It may instead run a `command` or
+   * a `script`, whose `result.json` handoff carries the `tickets`. It is a step of this graph: not a gate, not
+   * interactive, not a segment call, not a parallel step, not a lane. Its `onFail` may route the failure class
+   * `invalid-tickets`, when the delivery cannot schedule its tickets. It may write no ticket, with an empty list, when
+   * the `downstream` ends on `report`. Step ids are one namespace across upstream and delivery.
    */
   upstream?: UpstreamInput | undefined
   /**
@@ -80,8 +85,8 @@ interface UpstreamInput {
   start: string
   /**
    * The steps, by name in kebab-case: steps that run a skill, interactive steps, steps that run a command, gates,
-   * segment calls, and parallel steps. One is named `tickets` and goes to `DELIVER`. Setting `upstream` replaces the
-   * whole default graph, so write every step.
+   * segment calls, and parallel steps. One named `tickets` goes to `DELIVER`; without it, a step reaches `DONE`.
+   * Setting `upstream` replaces the whole default graph, so write every step.
    */
   steps: Record<
     string,

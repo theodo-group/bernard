@@ -82,6 +82,10 @@ const selfReviewed = PipelineSchema.parse({
   },
 })
 
+const audit = PipelineSchema.parse({
+  upstream: { start: 'audit', steps: { audit: { onPass: 'report' }, report: { onPass: 'DONE' } } },
+})
+
 const reviewFinding = (overrides: object = {}) => ({
   severity: 'major',
   category: 'tests',
@@ -126,6 +130,7 @@ describe.concurrent('optimise digest', () => {
         },
       },
       plain: { script: { pipeline: plain } },
+      audited: { script: { pipeline: audit, name: 'audit' } },
       unstepped: {
         script: { pipeline: reviewed, changes: 'Rename it.' },
         tamper: (text) => text.replace(',"step":"review"}', '}'),
@@ -434,6 +439,10 @@ describe.concurrent('optimise digest', () => {
     expect(names).toContain('reported')
   })
 
+  it('analyses a feature whose upstream ended it with no ticket, as a run that ended', () => {
+    expect(names).toContain('audited')
+  })
+
   it('leaves out a feature whose record is only on a feature branch', () => {
     expect(names).not.toContain('live')
   })
@@ -477,6 +486,7 @@ describe.concurrent('optimise digest', () => {
 
   it('lists the features it analysed', () => {
     expect(names).toEqual([
+      'audited',
       'minor',
       'plain',
       'recovered',
