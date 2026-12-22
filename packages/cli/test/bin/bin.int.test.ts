@@ -20,6 +20,7 @@ describe('bernard', () => {
       'init',
       'sync',
       'pipeline',
+      'slots',
       'run',
       'resume',
       'optimise digest',

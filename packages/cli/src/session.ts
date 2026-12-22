@@ -1,9 +1,7 @@
 import type { FeatureName } from '@bernard/contracts/ids'
-import type { PromptContext } from '@bernard/contracts/prompt/context'
 import type { RunIdentity } from '@bernard/contracts/run-identity'
 import type { Tracker } from '@bernard/contracts/tracker'
-import type { AppendRecord, CrashListener, Launch, TrackLive } from '@bernard/orchestrator/ports'
-import type { AgentRequest } from '@bernard/orchestrator/step/step'
+import type { AppendRecord, CrashListener, TrackLive } from '@bernard/orchestrator/ports'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { InspectionEvent } from 'xstate'
@@ -12,7 +10,7 @@ import { startedByOf } from './author.ts'
 import { factorySecrets, harnessOf, sessionless } from './harness.ts'
 import { progressLine } from './progress.ts'
 import type { Project } from './project.ts'
-import { launchOf, promptContext } from './prompts.ts'
+import { launcher } from './prompts.ts'
 import type { RecordsPort } from './records/port.ts'
 import { archiver, endingTrace } from './run/end.ts'
 import { pipelineInspector } from './run/inspector.ts'
@@ -183,15 +181,7 @@ async function assemble(
   },
 ): Promise<Session> {
   const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
-  let pipeline: string | undefined
-  let ctx: PromptContext | undefined
-  const launch = (request: AgentRequest): Launch => {
-    if (pipeline === undefined) {
-      throw new Error('the run named no pipeline before its first session')
-    }
-    ctx ??= promptContext(config)
-    return launchOf(config, { pipeline, request, ctx })
-  }
+  const { launchOf, runsPipeline } = launcher(config)
   const warn = (line: string) => {
     trace({ type: 'warning', message: line })
     say(line)
@@ -227,7 +217,7 @@ async function assemble(
             context: {
               naming,
               driver: harness.driver,
-              launchOf: launch,
+              launchOf,
               telemetry,
               features,
               root,
@@ -295,8 +285,6 @@ async function assemble(
       say(progressLine(event, false))
     },
     fatal: () => fatal,
-    runsPipeline: (name) => {
-      pipeline = name
-    },
+    runsPipeline,
   }
 }

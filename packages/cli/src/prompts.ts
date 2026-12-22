@@ -160,3 +160,24 @@ export function launchOf(
     ),
   }
 }
+
+/** The launch of each step of a run, whose pipeline is known only once it starts. */
+export function launcher(config: FactoryConfig): {
+  launchOf: (request: AgentRequest) => Launch
+  runsPipeline: (name: string) => void
+} {
+  let pipeline: string | undefined
+  let ctx: PromptContext | undefined
+  return {
+    launchOf: (request) => {
+      if (pipeline === undefined) {
+        throw new Error('the run named no pipeline before its first session')
+      }
+      ctx ??= promptContext(config)
+      return launchOf(config, { pipeline, request, ctx })
+    },
+    runsPipeline: (name) => {
+      pipeline = name
+    },
+  }
+}
