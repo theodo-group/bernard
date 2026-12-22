@@ -22,7 +22,7 @@ CI runs them on every pull request ([ci.yml](.github/workflows/ci.yml)):
 pnpm lint                  # Biome, and shellcheck over .factory/scripts/ and demo/**/.factory/scripts/ when they hold a shell script; pnpm format fixes Biome's findings
 pnpm typecheck
 pnpm test                  # the unit tests, in a few seconds: no test spawns a process, and the files share their modules, so no test leaves a module changed
-pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs and dist/bin.mjs, which each run builds first, in minutes
+pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs, dist/bin.mjs and the viewer's page in dist/viewer/, which each run builds first, in minutes
 pnpm test:int <path> -t <name>  # a subset. No `--`: vitest ignores the files after it
 pnpm check:consumers       # knip: code lands only when production source uses it (ADR-0013), and every export of packages/testing is used by a test
 pnpm check:knip-baseline   # the exceptions in knip.json only shrink
@@ -40,7 +40,7 @@ pnpm check:playwright      # the workspace image of .factory/coder/Dockerfile an
 
 A feature run of the factory runs `pnpm test:int` once, in the `int-tests` step of its downstream ([.factory/scripts/int-tests.sh](.factory/scripts/int-tests.sh)): its other steps run the other checks, and an integration test only by its file.
 
-CI runs the integration tests in two jobs, each on one shard (`pnpm test:int --shard=1/2` and `2/2`), and the other checks in a third.
+CI runs the integration tests in two jobs, each on one shard (`pnpm test:int --shard=1/2` and `2/2`), and the other checks in a third. The viewer's browser tests skip on a machine without Playwright's Chromium. CI and the workspace image set `REQUIRE_CHROMIUM`, so there a missing browser fails them.
 
 CI also watches how long the tests take, `unit` for `pnpm test` and `int-1` and `int-2` for the two shards of `pnpm test:int`. Each push to main appends a row per suite to `test-durations.csv` on the `metrics` branch: the wall time of the run, the durations of its tests summed, their count and the slowest one ([scripts/record-test-durations.sh](scripts/record-test-durations.sh)). A pull request fails when a suite's run takes more than the larger of 35% and 3 s over the median of main's last 20 runs of that suite (main's own runs vary by about 25% from one runner to the next), each scaled to the pull request's number of tests so that adding tests is not a slowdown, when the unit suite takes more than 2 min, or when a unit test takes more than 2 s: a test that needs longer spawns something, and belongs in a `*.int.test.ts` file ([scripts/test-durations.ts](scripts/test-durations.ts)). To see the trend, `git show origin/metrics:test-durations.csv`.
 

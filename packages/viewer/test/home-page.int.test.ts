@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { freePort, serveFixture } from '../screenshots/fixture-server.ts'
 import { serveViewer } from '../server/serve.ts'
 import type { Actions } from '../shared/actions.ts'
+import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
@@ -14,11 +15,6 @@ const DIST = join(repo, 'dist', 'viewer')
 const EARLIER = '20261103-141000'
 const LATER = '20261104-091500'
 const TIMEOUT_MS = 15_000
-
-const canShoot = await chromium
-  .launch()
-  .then((browser) => browser.close().then(() => existsSync(join(DIST, 'index.html'))))
-  .catch(() => false)
 
 let dir: string
 let browser: Browser | undefined
@@ -77,8 +73,7 @@ const recentRow = (page: Page, feature: string) =>
 const liveCard = (page: Page) => page.getByRole('link', { name: 'payroll-export', exact: true })
 const mine = (page: Page) => page.getByRole('radio', { name: 'Mes runs' })
 
-// biome-ignore lint/style/noProcessEnv: the screenshots workflow sets it so a missing Chromium fails instead of skipping
-describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('who started the runs, on the home page', () => {
+describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () => {
   it('names everyone who ran a feature on its row, first first, and inconnu on a live run that names no one', async () => {
     const page = await open('/')
     await recentRow(page, 'expense-reports').waitFor({ timeout: TIMEOUT_MS })

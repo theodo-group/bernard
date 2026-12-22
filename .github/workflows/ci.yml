@@ -102,6 +102,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.changes.outputs.code == 'true'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
+      - if: steps.changes.outputs.code == 'true'
+        run: pnpm --filter @bernard/viewer exec playwright install --with-deps --only-shell chromium
       # Vitest's fsModuleCache keys each module by its content, so the latest cache of any branch is safe to restore.
       - if: steps.changes.outputs.code == 'true'
         uses: actions/cache@v4
@@ -111,6 +113,8 @@ jobs:
           restore-keys: vitest-${{ runner.os }}-int-${{ matrix.shard }}-
       - if: steps.changes.outputs.code == 'true'
         run: pnpm test:int --shard=${{ matrix.shard }}/2 --reporter=default --reporter=json --outputFile.json=tmp/vitest-int-${{ matrix.shard }}.json
+        env:
+          REQUIRE_CHROMIUM: '1'
       # The durations of main's runs live on the metrics branch, out of main's history.
       - if: steps.changes.outputs.code == 'true'
         run: git fetch --depth=1 origin metrics && git worktree add tmp/metrics FETCH_HEAD || mkdir -p tmp/metrics
