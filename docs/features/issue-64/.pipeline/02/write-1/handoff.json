@@ -1,0 +1,10 @@
+{
+  "demos": [
+    {
+      "command": "bash demo/scripts/old-records.sh",
+      "proves": "A feature (120) whose optimise.json on main was written by v0.1.3 (causes with `step` in place of `key`) shows up in the digest's `features` with its cause failure:implement:tests-red and is not in `skipped`. Once an optimise.json in today's format replaces it on main, the next digest leaves 120 and its cause out. The demo's earlier assertions still pass: the 119 resume refusal, the 118 view row (done, with 2 causes in the first digest) and the v0.1.3 run in /api/runs. Any wrong output throws and the demo exits 1.",
+      "needs": []
+    }
+  ],
+  "verdicts": []
+}
