@@ -11,7 +11,7 @@ import { type RunOptions, run } from '#cli/run/run.ts'
 
 const SINCE = new Date().toISOString()
 
-const PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } }`
+const PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { prompt: 'Plan.', onPass: 'tickets' }, tickets: { prompt: 'Do the step.', onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { segment: 'ready-for-review', exits: { ready: 'DONE' } } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Do the step.', onPass: 'report' }, report: { prompt: 'Do the step.', onPass: 'DONE' } } } } } }`
 
 function project({ done = 'Done', defaultPipeline = 'main' }: { done?: string; defaultPipeline?: string | null } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'factory-run-'))

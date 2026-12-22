@@ -36,9 +36,9 @@ if ! grep -qE '^  ticket_viewer_review --> ticket_viewer_screenshots : passed$' 
 fi
 echo "    screenshots follows review"
 
-echo "==> the feature's pull request shows the screenshots: the paragraph of the prepare skill's template"
-if ! grep -F '**Screenshots:**' "$project/.claude/skills/prepare/feature-section.template.md"; then
-  echo "the pull request template of the prepare skill has no screenshots paragraph" >&2
+echo "==> the feature's pull request shows the screenshots: the paragraph of the core's prepare prompt"
+if ! grep -F '**Screenshots:**' "$project/packages/contracts/src/core/prompts/prepare.ts"; then
+  echo "the pull request template of the prepare prompt has no screenshots paragraph" >&2
   exit 1
 fi
 

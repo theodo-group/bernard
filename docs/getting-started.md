@@ -2,20 +2,20 @@
 
 Six steps take your project from the factory's package to a green `bernard sync`, and leave it with a `.factory/` folder and the native files of your harness.
 
-![What bernard sync reads and writes: the core and your overlay in, the harness files and the lock file out, and sync --check in CI.](assets/sync-light.svg#gh-light-mode-only)
-![What bernard sync reads and writes: the core and your overlay in, the harness files and the lock file out, and sync --check in CI.](assets/sync-dark.svg#gh-dark-mode-only)
+![What bernard sync reads and writes: the core and your overlay in, the declared skills, the harness settings and the lock file out, and sync --check in CI.](assets/sync-light.svg#gh-light-mode-only)
+![What bernard sync reads and writes: the core and your overlay in, the declared skills, the harness settings and the lock file out, and sync --check in CI.](assets/sync-dark.svg#gh-dark-mode-only)
 
 At the end, your project has:
 
 - a `.factory/` folder: the factory's package, pinned, and your overlay, your project's settings and content, which you own;
-- the native files of your harness (`.claude/`, `.pi/` or `.github/`), rendered by `bernard sync` from the core and your overlay, and committed.
+- the native files of your harness (`.claude/`, `.pi/` or `.github/`), the skills your config declares and the harness's settings, rendered by `bernard sync` and committed.
 
 To run a feature through the pipeline with `bernard run`, you need a runner:
 
 - Start with the local one, which runs the feature and each ticket in a git worktree on your machine: `adapters: { runner: { type: 'local' } }` ([Runner](overlay/runner.md)).
 - The [demo](../demo/README.md) shows a feature end to end, on it or on Coder.
 
-The words this guide uses (core, overlay, slot, override, step…) are defined in [CONTEXT.md](../CONTEXT.md).
+The words this guide uses (core, overlay, prompt, slot, skill, step…) are defined in [CONTEXT.md](../CONTEXT.md).
 
 ## Prerequisites
 
@@ -63,30 +63,32 @@ bernard init --harness claude-code --forge github --name "My project"
 ├── package.json                # the factory's pinned version
 ├── pnpm-lock.yaml
 ├── factory.config.ts           # harness, project, paths, forge
+├── slots.ts                    # your text in the core's prompts
+├── skills.ts                   # the skills your developers call
 ├── pipelines.ts                # the pipeline, its steps, gates and routes
-├── slots/
-│   ├── checks.command.md       # the command that runs your checks
-│   ├── context.sources.md      # where your standards, ADRs and glossary live
-│   └── review.detectors.md     # what your tools already guarantee
+└── prompts/plan.ts             # the prompt of the plan step, yours to change
 ```
 
 In `factory.config.ts`:
 
 - `adapters.forge` is your forge.
 - `project.language` is the language of the feature's documents, the review findings and the PR text: English until you change it.
+- `slots`, from `slots.ts`, fills the text the core's prompts share: the next section.
+- `skills`, from `skills.ts`, declares the skills your developers call: `code-review` reviews a change on demand with the core's three reviewers.
 - Every other field but the harness and the project's name is optional and described in [overlay.md](overlay.md).
 - The config imports `defineConfig` from `@theodo/bernard/config`, which your editor types from the installed package.
+- It imports `slots.ts` as `./slots.js`: TypeScript finds the `.ts` file, with no option to set in your `tsconfig.json`.
 
 In `pipelines.ts`:
 
 - `definePipelines` declares the pipelines a feature goes through, and the segments and handoffs their steps share.
-- The starter's `upstream` is an interactive `plan` step, where you write the feature's `plan.md` in your own harness, then `tickets`. The core's graph delivers the tickets.
+- The starter's `upstream` is an interactive `plan` step, whose prompt `bernard sync` renders as the `/plan` skill: with it, you write the feature's `plan.md` in your own harness. Then comes `tickets`, an agent step on the core's `tickets` prompt: `agent(tickets(), { onPass: 'DELIVER' })`. The core's graph delivers the tickets.
 - The runner works in a worktree or a workspace cut from the base branch: commit `plan.md` there, and push it for Coder, then `bernard run <feature> --upstream-done` ends the `plan` step and goes on.
 - Delete the file and the core's pipeline applies: its upstream runs `tickets` alone, from the documents in the feature's folder, committed on the base branch, or from its tracker issue. [Pipeline](overlay/pipeline.md) says how to shape your own.
 
 ## 3. Fill the slots
 
-A slot is a place in a core skill where your project's content goes. Each file in `.factory/slots/` replaces the default of the slot with its name. Rewrite the starter's three for your project:
+A slot is a text the core's prompts share, where your project's content goes. `slots.ts` replaces the default of each slot it names. Rewrite the starter's three for your project:
 
 | Slot | Write | Example |
 |---|---|---|
@@ -94,15 +96,16 @@ A slot is a place in a core skill where your project's content goes. Each file i
 | `context.sources` | The documents that hold your standards, ADRs and glossary. | `` - `docs/adr/`: the decisions. `` |
 | `review.detectors` | A table of the defect families a tool already guarantees, so the reviewers skip them. | `` A type error \| `tsc` strict \| hard `` |
 
-- A slot file is a Handlebars template like the core: `{{paths.features}}` and the other variables of [core/README.md](../core/README.md) work in it.
-- Delete a slot file and the core's default applies.
-- The other slots, such as `ticket.format` or the reviewers' criteria, are listed in [Skills and slots](overlay/skills.md#slots).
+- A slot is text, or a function of the prompt's context: ``({ harness }) => `${harness.contextFile}` `` names `CLAUDE.md` or `AGENTS.md`.
+- Leave a slot out and the core's default applies. A key no slot has fails the load of the config.
+- `bernard slots` lists every slot, what to put there, and the steps that read it. `bernard slots checks.command` shows one whole, with its default.
+- The other slots, such as `ticket.format` or the reviewers' criteria, are listed in [Prompts, slots and skills](overlay/prompts.md#slots).
 
 ## 4. Sign in to your forge
 
 A ticket and a feature end on `ready-for-review` by default: the core's segment of that name runs `bernard ready-for-review`:
 
-- Its `describe` step runs the core's `prepare` skill, which commits the change and writes the description of the pull request. The command syncs the branch with its base, opens the pull request on your forge and waits for its checks, and the `ci-fix` skill fixes them when they are red.
+- Its `describe` step runs the core's `prepare` prompt, which commits the change and writes the description of the pull request. The command syncs the branch with its base, opens the pull request on your forge and waits for its checks, and the `ci-fix` step fixes them when they are red.
 - Its commit conventions are Conventional Commits, and it starts the title with the ticket's key in your tracker, such as `feat(SHOP-142): …`, so that Jira links the pull request.
 - It goes through your forge's tool, signed in where the steps run ([the overlay](overlay/forge.md)):
 
@@ -119,12 +122,13 @@ bernard sync
 ```
 
 ```
-✓ 12 file(s) in sync
+✓ 7 file(s) in sync
 ```
 
-- `bernard sync` rendered the core skills and agents with your slots into `.claude/` (`.pi/` on Pi, `.github/skills/` and `.github/agents/` on GitHub Copilot).
+- `bernard sync` rendered the skills of your config and of its interactive steps, with the subagents they list, into `.claude/` (`.pi/` on Pi, `.github/skills/` and `.github/agents/` on GitHub Copilot).
 - It wrote `.factory/factory.lock.json`, the list of what it generated.
-- Open `.claude/skills/validate/SKILL.md`: your checks command is in it.
+- Open `.claude/skills/code-review/SKILL.md`: your checks command is in it, and its three reviewers are in `.claude/agents/`.
+- The steps' prompts are not rendered: a session gets its own when it starts.
 - Commit `.factory/` and the generated files together.
 - Never edit a generated file: change the overlay and sync again.
 - `bernard sync` only touches the files its lock lists, so your own skills in `.claude/` stay.
@@ -137,10 +141,8 @@ On Claude Code, the sync also writes `.claude/hooks/sync-factory.sh` and adds a 
 
 When it fails, it says why, and writes nothing:
 
-- an invalid config field;
-- a slot file that matches no slot;
-- a delivery step whose skill nobody provides;
-- a file of yours where it would write one, such as your own `.claude/skills/implement/`.
+- an invalid config field, a slot neither the core nor `ownSlots` declares, or a prompt's params that its schema refuses;
+- a file of yours where it would write one, such as your own `.claude/skills/plan/`.
 
 ## 6. Check it in CI
 
@@ -176,15 +178,15 @@ pnpm --dir .factory --ignore-workspace add -E @theodo/bernard@latest
 bernard sync
 ```
 
-- Review the diff of the generated files like any other change, then commit it with `.factory/package.json` and `.factory/pnpm-lock.yaml`.
+- Review the diff of the generated files like any other change, then commit it with `.factory/package.json` and `.factory/pnpm-lock.yaml`. The core's prompts change without a diff in your repo: read the changelog of the version.
 - Renovate and Dependabot follow the pin like any npm dependency, in `.factory/`.
-- `bernard sync` warns when the core changed a skill you override, or the default delivery graph you reshaped: review your version against it.
+- `bernard sync` warns when the core changed the default delivery graph you reshaped: review your version against it. A prompt you wrote in place of a core one gets no warning.
 - A teammate who pulls the upgrade reinstalls the factory with `pnpm --dir .factory --ignore-workspace install`.
 - Until then, `bernard sync` refuses to run: the bernard they have installed is older than the one that last synced the project, and would take the generated files back to its own core.
 
 ## Next
 
-- [overlay.md](overlay.md): every config field, every slot, and how to add or override a skill.
+- [overlay.md](overlay.md): every config field, every slot, and how to write a prompt or add a skill.
 - [recipes.md](recipes.md): common changes, such as adding a check to the review or removing a gate.
 - [pipeline.md](pipeline.md): the default pipeline, drawn from the orchestrator.
 - [observability.md](observability.md): following a run's spans in Jaeger, Grafana Tempo, Honeycomb or Datadog.

@@ -1,7 +1,7 @@
 import { branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { FeatureName, OpenQuestionId, StepId, type TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
-import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
@@ -37,15 +37,18 @@ async function recordedCrashAndRerun() {
 
 const INTERACTIVE_PLAN = {
   start: 'plan',
-  steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+  steps: {
+    plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' },
+    tickets: { prompt: 'tickets', onPass: 'DELIVER' },
+  },
 }
 
 const AUTO_APPROVED_PLAN = {
   start: 'plan',
   steps: {
-    plan: { interactive: true, onPass: 'plan-review' },
+    plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'plan-review' },
     'plan-review': { gate: true, policy: 'decide-and-log', onPass: 'tickets' },
-    tickets: { onPass: 'DELIVER' },
+    tickets: { prompt: 'tickets', onPass: 'DELIVER' },
   },
 }
 
@@ -55,7 +58,7 @@ describe('writing a feature’s record', () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner().runner, records })
     await at(run.actor, 'spec-review')
-    expect(records.lines('feature')[0]).toEqual({ kind: 'start', name: 'bugfix', pipeline })
+    expect(records.lines('feature')[0]).toEqual({ kind: 'start', name: 'bugfix', pipeline: recordedPipeline(pipeline) })
   })
 
   it('passes a gate on an approval', async () => {
@@ -398,11 +401,11 @@ describe('resuming a feature', () => {
           default: {
             start: 'implement',
             steps: {
-              implement: { onPass: 'checks' },
-              checks: { parallel: ['validate', 'review'], onPass: 'ship' },
-              validate: {},
-              review: {},
-              ship: { skill: 'report', onPass: 'DONE' },
+              implement: { prompt: 'implement', onPass: 'checks' },
+              checks: { parallel: ['validate', 'review'], onPass: 'report' },
+              validate: { prompt: 'validate' },
+              review: { prompt: 'review' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },
@@ -411,15 +414,15 @@ describe('resuming a feature', () => {
     const records = fakeRecords()
     const first = fakeWorkingCopy({})
     const run = await startRecorded(pipeline, {
-      runner: { ...fakeRunner({ ...oneTicket, ship: ['hang'] }).runner, workingCopy: first.workingCopy },
+      runner: { ...fakeRunner({ ...oneTicket, report: ['hang'] }).runner, workingCopy: first.workingCopy },
       records,
     })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'ship.running' })
+    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'report.running' })
     run.actor.stop()
     expect(first.checkpoints).toContain('checks')
 
     const { workingCopy, checkpoints } = fakeWorkingCopy({})
-    await replayed(resumed({ ...fakeRunner({ ship: ['hang'] }).runner, workingCopy }, { records }))
+    await replayed(resumed({ ...fakeRunner({ report: ['hang'] }).runner, workingCopy }, { records }))
 
     expect(checkpoints).toEqual([])
   })
@@ -500,7 +503,16 @@ describe('resuming a feature', () => {
   it('keeps the slug the feature started with over the one its first step returns', async () => {
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
-      delivery: { graphs: { ticket: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+      delivery: {
+        graphs: {
+          ticket: {
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
+      },
     })
     const records = fakeRecords()
     const { runner, calls } = fakeRunner({ ...oneTicket, plan: [{ slug: 'new' }], implement: ['hang'] })
@@ -516,7 +528,12 @@ describe('resuming a feature', () => {
     run.actor.start()
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
     run.actor.stop()
-    expect(records.lines('feature')[0]).toEqual({ kind: 'start', name: 'default', pipeline, slug: 'old' })
+    expect(records.lines('feature')[0]).toEqual({
+      kind: 'start',
+      name: 'default',
+      pipeline: recordedPipeline(pipeline),
+      slug: 'old',
+    })
     expect(calls.find((call) => call.ticket === '01')?.baseBranch).toBe('feat/invoices-old')
 
     const again = fakeRunner()
@@ -532,7 +549,16 @@ describe('resuming a feature', () => {
   it('runs a ticket that starts after the resume as a fresh one', async () => {
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
-      delivery: { graphs: { ticket: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+      delivery: {
+        graphs: {
+          ticket: {
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
+      },
     })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, {
@@ -742,8 +768,8 @@ describe('observing a feature', () => {
         graphs: {
           default: {
             steps: {
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'merge' },
+              implement: { prompt: 'implement', onPass: 'validate' },
+              validate: { prompt: 'validate', onPass: 'merge' },
               merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
@@ -870,7 +896,15 @@ describe('observing a feature', () => {
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
       delivery: {
-        graphs: { ticket: { maxFailures: 1, steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } },
+        graphs: {
+          ticket: {
+            maxFailures: 1,
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
       },
     })
     const records = fakeRecords()
@@ -907,7 +941,15 @@ describe('observing a feature', () => {
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
       delivery: {
-        graphs: { ticket: { maxFailures: 1, steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } },
+        graphs: {
+          ticket: {
+            maxFailures: 1,
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
       },
     })
     const failing = {
@@ -971,7 +1013,16 @@ describe('observing a feature', () => {
   it('shows a ticket waiting for answers, with its open questions', async () => {
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
-      delivery: { graphs: { ticket: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+      delivery: {
+        graphs: {
+          ticket: {
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
+      },
     })
     const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?', options: ['EUR', 'USD'] }
     const records = fakeRecords()
@@ -1004,14 +1055,17 @@ describe('observing a feature', () => {
         graphs: {
           storage: {
             description: 'storage tickets',
-            steps: { implement: { onPass: 'merge' }, merge: { segment: 'merge', exits: { merged: 'DONE' } } },
+            steps: {
+              implement: { prompt: 'implement', onPass: 'merge' },
+              merge: { segment: 'merge', exits: { merged: 'DONE' } },
+            },
           },
           api: {
             description: 'api tickets',
             steps: {
-              implement: { onPass: 'human-review' },
+              implement: { prompt: 'implement', onPass: 'human-review' },
               'human-review': { gate: true, onPass: 'report' },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },
@@ -1077,7 +1131,16 @@ describe('observing a feature', () => {
   it('shows the tickets that are done', async () => {
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
-      delivery: { graphs: { ticket: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+      delivery: {
+        graphs: {
+          ticket: {
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
+      },
     })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(TWO_TICKETS).runner, records })
@@ -1189,7 +1252,7 @@ describe('a feature started from a tracker issue', () => {
     expect(records.lines('feature')[0]).toEqual({
       kind: 'start',
       name: 'default',
-      pipeline,
+      pipeline: recordedPipeline(pipeline),
       trackerKey: 'DATA-12',
       input: '# Export invoices\n\nAs CSV.',
     })

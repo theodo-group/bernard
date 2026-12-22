@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isPrompt } from '@bernard/contracts/prompt/prompt'
 import { describe, expect, it } from 'vitest'
 import { ConfigError, loadConfig } from './config.ts'
 
@@ -146,7 +147,7 @@ export default defineLocalConfig({ adapters: { runner: { type: 'coder', local: t
   })
 
   describe('whose harness is a local copilot', () => {
-    const tiered = `export default { pipelines: { main: { delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { skill: 'report', model: 'deep', effort: 'high', onPass: 'DONE' } } } } } } } }`
+    const tiered = `export default { pipelines: { main: { delivery: { graphs: { ticket: { start: 'report', steps: { report: { prompt: 'Report.', model: 'deep', effort: 'high', onPass: 'DONE' } } } } } } } }`
     const team = TEAM.replace("fast: 'haiku'", "effort: { deep: 'high' }")
 
     it('refuses a step whose tier has no Copilot model', async () => {
@@ -216,7 +217,7 @@ describe('loadConfig with a command step that names a script', () => {
   const withScript = `export default {
   pipelines: {
     default: {
-      delivery: { graphs: { ticket: { start: 'lint', steps: { lint: { script: 'lint.sh', onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+      delivery: { graphs: { ticket: { start: 'lint', steps: { lint: { script: 'lint.sh', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } },
     },
   },
 }
@@ -280,13 +281,13 @@ describe('loadConfig with a command step that names a script', () => {
 
 describe('loadConfig with the pipelines in their own file', () => {
   const Pipelines = `import { definePipelines } from '@theodo/bernard/config'
-export default definePipelines({ pipelines: { feature: { upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } } } } })
+export default definePipelines({ pipelines: { feature: { upstream: { start: 'plan', steps: { plan: { prompt: 'Plan.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } } } } })
 `
 
   it('resolves the pipelines of .factory/pipelines.ts as the config would hold them', async () => {
     const config = await loadConfig(factory({ pipelines: Pipelines }))
     expect(Object.keys(config.pipelines)).toEqual(['feature', 'optimise', 'maintenance'])
-    expect(config.pipelines.feature?.upstream.steps.plan).toMatchObject({ interactive: true, onPass: 'tickets' })
+    expect(config.pipelines.feature?.upstream.steps.plan).toMatchObject({ onPass: 'tickets' })
     expect(config.defaultPipeline).toBeUndefined()
     const { pipelines: _split, defaultPipeline: _chosen, ...setup } = config
     const { pipelines: _core, defaultPipeline: _default, ...alone } = await loadConfig(factory())
@@ -318,8 +319,8 @@ export default definePipelines({ pipelines: { feature: { upstream: { start: 'pla
   it('takes the segments and the handoffs of the pipelines file', async () => {
     const pipelines = `import { definePipelines, z } from '@theodo/bernard/config'
 export default definePipelines({
-  pipelines: { feature: { delivery: { graphs: { ticket: { start: 'check', steps: { check: { segment: 'check', exits: { ok: 'report' } }, report: { onPass: 'DONE' } } } } } } },
-  segments: { check: { start: 'lint', exits: ['ok'], steps: { lint: { onPass: 'ok', handoff: 'lint' } } } },
+  pipelines: { feature: { delivery: { graphs: { ticket: { start: 'check', steps: { check: { segment: 'check', exits: { ok: 'report' } }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } },
+  segments: { check: { start: 'lint', exits: ['ok'], steps: { lint: { prompt: 'Lint.', onPass: 'ok', handoff: 'lint' } } } },
   handoffs: { lint: { warnings: z.int() } },
 })
 `
@@ -364,6 +365,57 @@ export default definePipelines({
     const pipelines = `export default { pipelines: { feature: {} }, segments: { check: { start: 'lint', exits: [], steps: {} } } }`
     await expect(loadConfig(factory({ pipelines }))).rejects.toThrow(
       /^\S*pipelines\.ts: invalid pipelines\n[\s\S]*segments\.check/,
+    )
+  })
+})
+
+describe('loadConfig with prompts', () => {
+  const withSkills = (skills: string) =>
+    TEAM.replace(
+      'export default {',
+      `import { definePrompt, z } from '@theodo/bernard/config'
+import { coreReviewers, report } from '@theodo/bernard/prompts'
+const triage = definePrompt(z.strictObject({ label: z.string() }), ({ label }) => \`Triage \${label}.\`)
+export default {
+  skills: ${skills},`,
+    )
+
+  it('loads the core prompts a config imports, as prompts the CLI recognises', async () => {
+    const config = await loadConfig(
+      factory({
+        team: withSkills(
+          "{ report: { description: 'Reports.', prompt: report(), subagents: coreReviewers }, triage: { description: 'Triages.', prompt: triage({ label: 'bug' }) } }",
+        ),
+      }),
+    )
+    expect(isPrompt(config.skills.report?.prompt)).toBe(true)
+    expect(config.skills.triage?.prompt).toHaveProperty('params', { label: 'bug' })
+    expect(config.skills.report?.subagents?.map(({ name }) => name)).toEqual([
+      'review-quality',
+      'review-security-bugs',
+      'review-tests',
+    ])
+  })
+
+  it('names the config file when a prompt refuses its params', async () => {
+    const error = await loadConfig(
+      factory({ team: withSkills("{ triage: { description: 'Triages.', prompt: triage({ label: 7 }) } }") }),
+    ).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ConfigError)
+    expect(error).toHaveProperty('message', expect.stringMatching(/factory\.config\.ts: cannot load\n/))
+    expect(error).toHaveProperty('message', expect.stringContaining('expected string, received number'))
+    expect(error).toHaveProperty('message', expect.stringContaining('→ at label'))
+  })
+
+  it('names the config file and the slot when a required slot is left unfilled', async () => {
+    const team = TEAM.replace(
+      'export default {',
+      `import { defineSlots, required } from '@theodo/bernard/config'
+export default {
+  ownSlots: defineSlots({ release: { notes: required() } }),`,
+    )
+    await expect(loadConfig(factory({ team }))).rejects.toThrow(
+      /factory\.config\.ts: invalid config\n.*release\.notes: required, and not filled/,
     )
   })
 })

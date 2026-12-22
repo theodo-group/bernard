@@ -12,18 +12,18 @@ const config = (upstream: string) => ({
   pipelines: `export default { pipelines: {
   main: {
     upstream: ${upstream},
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,
 })
 
 const INTERACTIVE = config(
-  `{ start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }`,
+  `{ start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
 )
 
 const REVIEWED_INTERACTIVE = config(
-  `{ start: 'plan', steps: { plan: { interactive: true, onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { onPass: 'DELIVER' } } }`,
+  `{ start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
 )
 
 describe.concurrent('--upstream-done', { timeout: 120_000 }, () => {

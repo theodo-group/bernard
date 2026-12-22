@@ -2,28 +2,11 @@
   "factoryVersion": "0.2.0",
   "harness": "copilot",
   "files": {
-    ".github/agents/review-quality.agent.md": "aa0827b3e82221f32b9fa6eaab16a167269542ec61185df1cc9d901b78afa31d",
-    ".github/agents/review-security-bugs.agent.md": "5622dd682428d8359bb8d407a9bf8342187322323385553ae3d11cf1e183c330",
-    ".github/agents/review-tests.agent.md": "28a4d5131a129b20cc029fb634bcc0c2c2cbb489370ff56c9164bfbbdf6cb7ca",
-    ".github/skills/address-comments/SKILL.md": "9ad33ac746b441b525080114124df5c864efea693cd2c7682480ee240c02574d",
-    ".github/skills/app-hygiene/SKILL.md": "6601927e101303f642d314e587c986e37d6186f38e8e3c2155024f924441b09d",
-    ".github/skills/apply-review/SKILL.md": "bf60b2583021f7f76afd0aacd0e703c1260d79d88ac6641f6b91cbec6702c786",
-    ".github/skills/ci-fix/SKILL.md": "894df3157e3c849c21f49e704dea7669a0d652098e4807bf25a17189902fff52",
-    ".github/skills/code-review/scripts/build-bundle.mjs": "ba08719eb59b2bd854a16679c33b4829f5d84a253a4e84c6532f9bd2d85b2e86",
-    ".github/skills/code-review/SKILL.md": "b72bf424da601bccafe05e17963021ace16a42085db8e32cc6c0b039e595c352",
-    ".github/skills/implement/SKILL.md": "3dcbffbf3676e6b52f2bd3c100ff840cc0c5b63c327f66f4c741377c61f0504b",
-    ".github/skills/improve-app/SKILL.md": "3a4f7e399c267b84bd17fd49e871cd89b61b00f0a9546bdaa53cca535b318586",
-    ".github/skills/improve-tests/SKILL.md": "0d57666cb2172367c6ff8c9c3f121a2332c50dd637145ff136ee12bd29a3cc10",
-    ".github/skills/maintenance-tickets/SKILL.md": "25a9c9cc2b79c59b86486ede7e0118a5143cdf7069a1544841ebaec54b33aece",
-    ".github/skills/optimise/SKILL.md": "77f7aa3d1e034db76930033da96c739275049bdea2f9373c380385310fb320b9",
-    ".github/skills/prepare/feature-section.template.md": "829f31e431f737733fd60c4a077a6dbe471e7163c89c04b689ae608b0fe59650",
-    ".github/skills/prepare/SKILL.md": "d287e35d0f8da01832c130648e2374a5bbf0637034790e76458a85c628f2fb3f",
-    ".github/skills/report/SKILL.md": "9648263805f7fff8f2321f6560c27119dd5e349db5f3a2e18c00d86e816f52f7",
-    ".github/skills/test-hygiene/SKILL.md": "1ac387ba94038511eef9614d491fee1c3c70b743d1b5e8c392cbf2583afb4e79",
-    ".github/skills/tickets/SKILL.md": "c3bc7a8edfac6c310ad99a11fc34948a4ec1bf82c7bd53d52bb370b99181571a",
-    ".github/skills/upgrade-dependencies/SKILL.md": "2eaf0722a6d6fc3b71d62a7f1a3b046a3d6ee71bc3501d32e4f81b42d393fc79",
-    ".github/skills/validate/SKILL.md": "e14a4e64c2ea656b9857bcf5f6ccf6b13e47d39ea35571a1c1fb8ebed7ce3ebc"
+    ".github/agents/review-quality.agent.md": "448adba65a544fb4ae3a5d1fb6a0f0c49dc4b3306292ef4282b4f8b782757bcf",
+    ".github/agents/review-security-bugs.agent.md": "7b6e369c07847ab7ae1d7a584323bbf729bf5b9fdf5f714deccfab8fc65312d1",
+    ".github/agents/review-tests.agent.md": "7f1bbc6eeff94302a5c07c215b0aa1a1322c2d55d75ad7305c8df2ab14f314c7",
+    ".github/skills/code-review/SKILL.md": "d21b49d73412e87c770766356afcce662f4403b6df4ea2747ce817861b324bdd",
+    ".github/skills/plan/SKILL.md": "d926e5c79696e155e849ee78b2b3ed1f48ea1dd8ee45176e2e1847bf916ca355"
   },
-  "overrides": {},
-  "defaultDelivery": "e138bc3671121f3780afaa4f244fdc8bfcec99b5559bb8fa686156f8988b3e2f"
+  "defaultDelivery": "864ec79812b59e4afc514684476abe1c59e0c72ab4fa2c9acb90b4d1f9360928"
 }

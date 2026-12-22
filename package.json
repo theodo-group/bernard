@@ -31,6 +31,10 @@
     "./config": {
       "types": "./dist/config.d.mts",
       "default": "./dist/config.mjs"
+    },
+    "./prompts": {
+      "types": "./dist/prompts.d.mts",
+      "default": "./dist/prompts.mjs"
     }
   },
   "files": [
@@ -77,6 +81,7 @@
     "demo:optimise": "demo/scripts/optimise.sh",
     "demo:records": "demo/scripts/records.sh",
     "demo:preparing": "demo/scripts/preparing.sh",
+    "demo:prompts": "demo/scripts/prompts.sh",
     "demo:per-ticket": "demo/scripts/per-ticket.sh",
     "demo:run-archive": "demo/scripts/run-archive.sh",
     "demo:retry-from": "demo/scripts/retry-from.sh",
@@ -117,7 +122,6 @@
     "@opentelemetry/sdk-trace": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
     "@clack/prompts": "catalog:",
-    "handlebars": "catalog:",
     "jiti": "catalog:",
     "mongodb": "catalog:",
     "verkit": "catalog:",

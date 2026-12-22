@@ -25,7 +25,13 @@ describe('the ticket machine', () => {
     const pipeline = aPipeline({
       delivery: {
         graphs: {
-          ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } },
+          ticket: {
+            start: 'implement',
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
         },
       },
     })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OutcomeSchema } from './handoff.ts'
+import { PipelineSchema } from './pipeline.ts'
 import { AllowedPaths, parseRecordLines } from './record.ts'
 
 const outcome = { result: 'passed', openQuestions: [] }
@@ -222,5 +223,19 @@ describe('the start line of a record', () => {
 
   it('refuses a factory without its version', () => {
     expect(() => parsed({ ...start, factory: { overlay: 'abc' } })).toThrow(/at factory\.version/)
+  })
+
+  it('reads back the pipeline it was written with: the params of each prompt and the names of the subagents', () => {
+    const [line] = parsed({ ...start, pipeline: PipelineSchema.parse({}) })
+    const steps = line?.kind === 'start' ? line.pipeline.delivery.graphs.ticket?.steps : undefined
+    expect(steps?.['code-review']).toMatchObject({
+      prompt: { params: {} },
+      subagents: ['review-quality', 'review-security-bugs', 'review-tests'],
+    })
+  })
+
+  it('refuses a pipeline whose agent step names a skill, as a past run wrote it', () => {
+    const steps = { implement: { skill: 'implement', onPass: 'DONE' } }
+    expect(() => parsed({ ...start, pipeline: { delivery: { graphs: { ticket: { steps } } } } })).toThrow()
   })
 })

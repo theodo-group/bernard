@@ -4,6 +4,7 @@ import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { aLaunch } from '@bernard/testing/step'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { coderEnv, remoteOf } from './fake-coder.ts'
@@ -27,6 +28,7 @@ export const coderRunnerOf = (dir: string) =>
       context: {
         naming: DEFAULT_BRANCH_NAMING,
         driver,
+        launchOf: () => aLaunch(),
         telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
         features: 'docs/features',
         root: dir,

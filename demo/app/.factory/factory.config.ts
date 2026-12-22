@@ -1,4 +1,5 @@
 import { defineConfig } from '@theodo/bernard/config'
+import { slots } from './slots.ts'
 
 export default defineConfig({
   harness: 'claude-code',
@@ -12,5 +13,6 @@ export default defineConfig({
     // The app runs from demo/.state/app: its runs land in demo/runs, where `pnpm demo:viewer` follows them.
     telemetry: { type: 'jsonl', dir: '../../runs' },
   },
+  slots,
   defaultPipeline: 'feature',
 })

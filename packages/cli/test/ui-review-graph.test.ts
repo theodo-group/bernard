@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { answerSchema } from '@bernard/contracts/answer'
 import { resolvePipeline } from '@bernard/contracts/config'
-import { HandoffName } from '@bernard/contracts/ids'
+import { HandoffName, StepId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import { graphsOfRequest } from '@bernard/orchestrator/request-graphs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTeamConfig } from '#cli/config.ts'
 import { pipelinePage } from '#cli/pipeline.ts'
+import { promptAt, promptContext } from '#cli/prompts.ts'
 
 type Config = Awaited<ReturnType<typeof loadTeamConfig>>
 
@@ -216,30 +217,30 @@ describe("this repo's viewer graph", () => {
   })
 })
 
-describe("this repo's rendered skills for the viewer graph", () => {
-  const rendered = (skill: string) => readFileSync(`${ROOT}.claude/skills/${skill}/SKILL.md`, 'utf8')
+describe("this repo's ui-review prompt", () => {
+  let text: string
+
+  beforeAll(async () => {
+    const team = await loadTeamConfig(`${ROOT}.factory`)
+    const { prompt } = promptAt(team, { pipeline: 'feature', graph: 'viewer', step: StepId.parse('ui-review') })
+    text = prompt.text(promptContext(team))
+  })
 
   it("judges the shots against the three rules of the viewer's README", () => {
-    const skill = rendered('ui-review')
-
-    expect(skill).toContain('**A state is never told by a color alone**')
-    expect(skill).toContain('**Only `transform` and `opacity` animate**')
-    expect(skill).toContain('**`prefers-reduced-motion` is honored**')
+    expect(text).toContain('**A state is never told by a color alone**')
+    expect(text).toContain('**Only `transform` and `opacity` animate**')
+    expect(text).toContain('**`prefers-reduced-motion` is honored**')
   })
 
   it('reads the shots of the latest apply-review handoff before those of implement', () => {
-    expect(rendered('ui-review')).toContain('the `shots` of the latest `apply-review` handoff that carries any')
+    expect(text).toContain('the `shots` of the latest `apply-review` handoff that carries any')
   })
 
   it('makes a changed page with no shot a finding', () => {
-    expect(rendered('ui-review')).toContain(
-      "A changed page with no shot is a finding, its `shot` being the page's route.",
-    )
+    expect(text).toContain("A changed page with no shot is a finding, its `shot` being the page's route.")
   })
 
   it('makes a state the fixture lacks a finding that adds it to the fixture', () => {
-    expect(rendered('ui-review')).toContain(
-      'it is a finding asking the ticket to add that state to `fixtures/viewer-run/`',
-    )
+    expect(text).toContain('it is a finding asking the ticket to add that state to `fixtures/viewer-run/`')
   })
 })

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BranchName, FeatureName, HandoffName, SkillName } from '@bernard/contracts/ids'
+import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
@@ -165,7 +165,8 @@ describe('the Coder runner, whose working copies are on workspaces', () => {
     feature: FEATURE,
     ticket: id.FIRST_TICKET,
     step: id.defaultStep('implement'),
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,

@@ -15,10 +15,10 @@ const CONFIG = `export default {
 
 const PIPELINES = `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
     scopes: { build: { write: ['src/**'] } },
-    delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'Build it.', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'Report on the ticket.', onPass: 'DONE' } } } } },
   },
 } }
 `

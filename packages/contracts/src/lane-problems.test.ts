@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { agentStep } from '#contracts-test/agent.ts'
 import { PipelineSchema } from './pipeline.ts'
 
 describe('the lanes of a parallel step in a pipeline', () => {
   const graph = {
     start: 'implement',
     steps: {
-      implement: { onPass: 'checks' },
-      checks: { parallel: ['validate', 'code-review'], onPass: 'pull-request', onFail: 'implement' },
-      validate: {},
-      'code-review': {},
-      'pull-request': { skill: 'report', onPass: 'DONE' },
+      implement: agentStep({ onPass: 'checks' }),
+      checks: { parallel: ['validate', 'code-review'], onPass: 'report', onFail: 'implement' },
+      validate: agentStep({}),
+      'code-review': agentStep({}),
+      report: agentStep({ onPass: 'DONE' }),
     },
   }
   const problems = (pipeline: Record<string, unknown>) =>
@@ -31,7 +32,11 @@ describe('the lanes of a parallel step in a pipeline', () => {
 
   it('refuses lanes whose scopes overlap through the leaves of a segment call', () => {
     const segments = {
-      review: { start: 'code-review', exits: ['reviewed'], steps: { 'code-review': { onPass: 'reviewed' } } },
+      review: {
+        start: 'code-review',
+        exits: ['reviewed'],
+        steps: { 'code-review': agentStep({ onPass: 'reviewed' }) },
+      },
     }
     const withCall = {
       segments,

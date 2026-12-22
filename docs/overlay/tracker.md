@@ -280,7 +280,7 @@ Each issue takes the ticket's title and the content of its file. It is a child o
 
 ## Link the issues your team created
 
-Without `create`, Bernard creates no issue. Create the tickets' issues yourself, and have your `tickets` skill return each one's key as the ticket's `trackerKey`: `DATA-13` in Jira, `331` or `#331` in GitHub, a gid in Asana.
+Without `create`, Bernard creates no issue. Create the tickets' issues yourself, and have your `tickets` step return each one's key as the ticket's `trackerKey`: `DATA-13` in Jira, `331` or `#331` in GitHub, a gid in Asana.
 
 Once the step passes, `bernard run` checks each key. It fails the step, with the class `unknown-tracker-key`, on:
 
@@ -291,4 +291,4 @@ Once the step passes, `bernard run` checks each key. It fails the step, with the
 ## What the steps get from the issue
 
 - The issue's summary and description, converted to Markdown, are the feature input: kept in the `start` line of the feature's record, and given to the feature's own steps.
-- The `prepare` skill, in a `describe` step, puts the ticket's key in the pull request's title, as its Conventional Commits scope: `feat(DATA-12): …`.
+- The `prepare` prompt, in a `describe` step, puts the ticket's key in the pull request's title, as its Conventional Commits scope: `feat(DATA-12): …`.

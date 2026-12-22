@@ -21,10 +21,10 @@ node packages/cli/src/bin.ts pipeline --cwd demo/app | grep -E '^## `|^#### `'
 echo "==> each pipeline declares its upstream: an interactive plan step, then the tickets step, which reaches DELIVER"
 sed -n '/^      upstream: {/,/^      },/p' demo/app/.factory/pipelines.ts | sed 's/^/    /'
 
-echo "==> each pipeline's description names the skill its tickets step runs: tickets for feature, bugfix-tickets for bugfix"
-node packages/cli/src/bin.ts pipeline --cwd demo/app | grep -E '→ `tickets`'
+echo "==> each pipeline's tickets step names its prompt: the core's tickets for feature, the app's bugfixTickets for bugfix"
+grep -n "tickets: agent(" demo/app/.factory/pipelines.ts
 
-echo "==> a declared tickets step runs its own skill under the id and the handoff tickets"
+echo "==> a declared tickets step runs its own prompt under the id and the handoff tickets"
 pnpm vitest run packages/orchestrator/test/feature-run.test.ts -t 'a pipeline that declares the tickets step'
 
 echo "==> bernard run --pipeline names the pipeline, defaults to defaultPipeline, and lists the declared ones when none is chosen"

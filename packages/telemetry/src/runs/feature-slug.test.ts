@@ -1,4 +1,4 @@
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import { parseTraceLine } from '@bernard/contracts/trace'
 import { describe, expect, it } from 'vitest'
@@ -18,7 +18,8 @@ const planStartedOn = (branch: string): TraceEvent => ({
   request: {
     feature,
     step,
-    skill: SkillName.parse('plan'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('plan'),
     attempt: 1,
     branch: BranchName.parse(branch),

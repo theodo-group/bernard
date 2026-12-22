@@ -33,6 +33,13 @@ export const COMMANDS = {
       "Draw the project's pipelines as Mermaid diagrams, from the orchestrator's state machines: each one under its name, or the one --pipeline names.",
     options: ['cwd', 'pipeline', 'default', 'out', 'check'],
   },
+  slots: {
+    synopsis: ['bernard slots [<slot>] [-C <project>]'],
+    summary: "list the prompts' slots, what fills them and which prompts read them",
+    description:
+      "List each slot of the core and of the project: what to put there, whether the project fills it, the steps, subagents and skills of the project's config whose prompts read it, and the start of its text. Given a slot, such as checks.command, show that one, with its whole text and its default.",
+    options: ['cwd'],
+  },
   run: {
     synopsis: [
       'bernard run [<slug|tracker key>] [-p <name>] [--fresh [-t <id>]] [-m <model>] [--upstream-done] [--handoffs] [-y] [--foreground | --forward <NAME>...] [-C <project>]',
@@ -166,6 +173,13 @@ export const COMMANDS = {
     description:
       'The command step of the core segment ready-for-review, which reads its request from $BERNARD_REQUEST and the title and description from the latest handoff of describe: merge the target branch into the branch, push it, open the pull request or update the open one, then wait until its checks are green and it has no conflict. It writes result.json in $BERNARD_HANDOFF_DIR and exits 0 when ready, 1 with the failure class conflict, uncommitted or ci-red (with the failed checks as handoff), 75 when blocked, 2 on a usage error. With --failed-log, print the log of the failed check at that link, or the link when the forge cannot serve it.',
     options: ['failed-log', 'cwd'],
+  },
+  'review-bundle': {
+    synopsis: ['bernard review-bundle [--scope <scope>] [--repo <dir>] [--list-only <prefix,...>] [--out <file>]'],
+    summary: 'build the bundle of a code review (run by the code-review prompt)',
+    description:
+      "Build the scope of a code review as one file, from the package's core/scripts/build-bundle.mjs: every touched file in full, numbered on the new file, each changed line marked, and the files under a --list-only prefix listed without their content. --scope is working-tree (the default), a ref, or a range; --repo the repository to read, the current folder by default. With --out, write the bundle there and print a summary line on stderr; without it, print the bundle. It exits with the script's code.",
+    options: [],
   },
   'coder up': {
     synopsis: ['bernard coder up'],

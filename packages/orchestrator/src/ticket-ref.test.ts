@@ -9,12 +9,16 @@ describe('the tickets a tickets step returns', () => {
       graphs: {
         backend: {
           description: 'backend tickets',
-          steps: { implement: { onPass: 'validate' }, validate: { onPass: 'report' }, report: { onPass: 'DONE' } },
+          steps: {
+            implement: { prompt: 'implement', onPass: 'validate' },
+            validate: { prompt: 'validate', onPass: 'report' },
+            report: { prompt: 'report', onPass: 'DONE' },
+          },
         },
         frontend: {
           description: 'frontend tickets',
           start: 'design',
-          steps: { design: { skill: 'implement', onPass: 'report' }, report: { onPass: 'DONE' } },
+          steps: { design: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
         },
       },
     },
@@ -37,7 +41,9 @@ describe('the tickets a tickets step returns', () => {
   })
 
   describe('when the downstream ends on report', () => {
-    const reporting = aPipeline({ downstream: { start: 'report', steps: { report: { onPass: 'DONE' } } } })
+    const reporting = aPipeline({
+      downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    })
 
     it('accepts an empty list', () => {
       expect(validTickets(reporting, [])).toEqual([])

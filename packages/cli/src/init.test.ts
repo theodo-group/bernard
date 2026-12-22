@@ -1,9 +1,12 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { ciFix } from '@bernard/contracts/core/prompts/ci-fix'
+import type { Prompt } from '@bernard/contracts/prompt/prompt'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { ConfigError, loadConfig } from '#cli/config.ts'
+import { promptContext } from '#cli/prompts.ts'
 import { sync } from '#cli/sync/sync.ts'
 import { init } from './init.ts'
 
@@ -43,17 +46,16 @@ describe('init', () => {
   })
 
   it.each(['github', 'gitlab', 'azure-devops'] as const)(
-    'writes the %s starter with its forge in the config, and the core skills, which drive it with bernard',
+    'writes the %s starter with its forge in the config, whose core prompts drive it with bernard',
     async (forge) => {
       const cwd = project()
       await init({ cwd, harness: 'copilot', forge, name: 'Acme' })
-      expect((await loadConfig(join(cwd, '.factory'))).adapters.forge.type).toBe(forge)
-      expect(existsSync(join(cwd, '.factory/skills'))).toBe(false)
-      await sync({ cwd })
-      const skill = readFileSync(join(cwd, '.github/skills/ci-fix/SKILL.md'), 'utf8')
-      expect(skill).toContain("bernard merge --failed-log '<link>'")
-      expect(skill).not.toMatch(/`(gh|glab|az) /)
-      expect(existsSync(join(cwd, '.github/skills/fix-ci'))).toBe(false)
+      const config = await loadConfig(join(cwd, '.factory'))
+      expect(config.adapters.forge.type).toBe(forge)
+      const fix: Prompt = ciFix()
+      const prompt = fix.text(promptContext(config))
+      expect(prompt).toContain("bernard merge --failed-log '<link>'")
+      expect(prompt).not.toMatch(/`(gh|glab|az) /)
     },
   )
 
@@ -62,9 +64,24 @@ describe('init', () => {
     await init({ cwd, harness: 'claude-code', forge: 'github', name: 'Acme' })
     expect(readFileSync(join(cwd, '.factory/pipelines.ts'), 'utf8')).toContain('export default definePipelines(')
     expect(readFileSync(join(cwd, '.factory/factory.config.ts'), 'utf8')).not.toContain('pipelines')
+    expect(readdirSync(join(cwd, '.factory')).toSorted()).toEqual([
+      'factory.config.ts',
+      'package.json',
+      'pipelines.ts',
+      'prompts',
+      'skills.ts',
+      'slots.ts',
+    ])
     expect((await loadConfig(join(cwd, '.factory'))).pipelines.default?.upstream).toMatchObject({
       start: 'plan',
-      steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+      steps: {
+        plan: {
+          interactive: true,
+          description: 'Plan a feature with the developer, in its `plan.md`.',
+          onPass: 'tickets',
+        },
+        tickets: { onPass: 'DELIVER' },
+      },
     })
   })
 

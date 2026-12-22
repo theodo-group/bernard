@@ -12,7 +12,13 @@ import { at, start, TWO_TICKETS, ticketAt } from './helpers.ts'
 describe('stacking', () => {
   const noMerge = {
     upstream: aLinearUpstream('plan'),
-    delivery: { graphs: { ticket: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    delivery: {
+      graphs: {
+        ticket: {
+          steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
+        },
+      },
+    },
   }
   const tickets = (...list: [string, string[]][]) => ({
     tickets: [
@@ -200,14 +206,17 @@ describe('tickets that end on merge', () => {
       graphs: {
         storage: {
           description: 'storage tickets',
-          steps: { implement: { onPass: 'merge' }, merge: { segment: 'merge', exits: { merged: 'DONE' } } },
+          steps: {
+            implement: { prompt: 'implement', onPass: 'merge' },
+            merge: { segment: 'merge', exits: { merged: 'DONE' } },
+          },
         },
         api: {
           description: 'api tickets',
           steps: {
-            implement: { onPass: 'human-review' },
+            implement: { prompt: 'implement', onPass: 'human-review' },
             'human-review': { gate: true, onPass: 'report' },
-            report: { onPass: 'DONE' },
+            report: { prompt: 'report', onPass: 'DONE' },
           },
         },
       },

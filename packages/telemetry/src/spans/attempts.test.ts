@@ -43,7 +43,7 @@ describe('a command attempt', () => {
     { at: '2026-11-01T10:00:10.000Z', type: 'run.end', reason: 'done' },
   ].map((event) => JSON.stringify(event))
 
-  it('is a command, with its exit code and no skill or harness', () => {
+  it('is a command, with its exit code and no harness', () => {
     const attempt = named(build(lines).ended(), { name: 'attempt 1' })
     expect(attempt.attributes).toMatchObject({
       'bernard.step': 'lint',
@@ -52,9 +52,7 @@ describe('a command attempt', () => {
       'bernard.attempt.id': 'local/feature-lint-1',
       'bernard.outcome': 'failed',
     })
-    expect(attempt.attributes).not.toHaveProperty('bernard.skill')
     expect(attempt.attributes).not.toHaveProperty('bernard.harness')
-    expect(named(build(lines).ended(), { name: 'step lint' }).attributes).not.toHaveProperty('bernard.skill')
   })
 })
 

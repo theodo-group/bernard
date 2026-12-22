@@ -5,7 +5,7 @@ import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
-import { aStepRequest } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/process.ts'
@@ -48,6 +48,7 @@ describe('the Coder runner’s working copy', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver,
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(dir, 'runs')).start(aRunIdentity()),
           features: 'docs/features',
           root: dir,

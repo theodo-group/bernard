@@ -3,14 +3,14 @@ import { handoffProblems } from './answer.ts'
 import { branchesIssues } from './branch-checks.ts'
 import { BranchTemplatesSchema } from './branch-naming.ts'
 import { handoffIssues, type Issue, recordsIssues, runsIssues, structureIssues } from './config-checks.ts'
-import { defineConfig, type FactoryConfigInput } from './config-input.ts'
+import { defineConfig, defineSkills, type FactoryConfigInput } from './config-input.ts'
+import { fillSlots } from './core/fill-slots.ts'
 import { corePipelines, declaredPipelines, withCoreSegments } from './core-pipelines.ts'
 import { MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT, SYNC_SEGMENT } from './default-segments.ts'
 import { HarnessName } from './harness.ts'
 import { KebabCase } from './ids.ts'
 import { defineLocalConfig, LOCAL_CONFIG_KEYS, type LocalConfigInput } from './local-config.ts'
 import { MaintenanceSchema } from './maintenance.ts'
-import { OverridesSchema } from './override.ts'
 import {
   DEFAULT_PIPELINE_NAME,
   type Pipeline,
@@ -20,10 +20,16 @@ import {
 } from './pipeline.ts'
 import { definePipelines, type PipelinesInput } from './pipeline-input.ts'
 import { listed } from './problem.ts'
+import type { PromptContext } from './prompt/context.ts'
+import { OwnSlotsSchema, promptFieldIssues, SkillsSchema, SlotsSchema, stepPromptIssues } from './prompt/fields.ts'
+import { definePrompt, type Prompt } from './prompt/prompt.ts'
+import { defineSlots, required } from './prompt/slots.ts'
+import { defineAgent, type Subagent } from './prompt/subagent.ts'
 import { SegmentsSchema } from './segment.ts'
 import { Effort, ModelTier } from './step.ts'
+import { type AgentOptions, agent, type InteractiveOptions, interactive } from './step-input.ts'
 import { tierIssues } from './tier-checks.ts'
-import { TRACKER_EVENTS } from './tracker.ts'
+import { TrackerSchema } from './tracker.ts'
 
 /** The Zod a project declares its handoffs with: the core's own (ADR-0011). */
 export { z }
@@ -32,16 +38,33 @@ const DEFAULT_RECORDS_BRANCH = 'bernard/records'
 export const DEFAULT_RUNS_BRANCH = 'bernard/runs'
 
 // Warning: re-exported for `@theodo/bernard/config`, the module projects import (tsdown.config.ts).
-export type { FactoryConfigInput, LocalConfigInput, PipelinesInput }
+export type {
+  AgentOptions,
+  FactoryConfigInput,
+  InteractiveOptions,
+  LocalConfigInput,
+  PipelinesInput,
+  Prompt,
+  PromptContext,
+  Subagent,
+}
 export {
+  agent,
+  defineAgent,
   defineConfig,
   defineLocalConfig,
   definePipelines,
+  definePrompt,
+  defineSkills,
+  defineSlots,
+  fillSlots,
   HarnessName,
+  interactive,
   LOCAL_CONFIG_KEYS,
   MERGE_SEGMENT,
   ModelTier,
   READY_FOR_REVIEW_SEGMENT,
+  required,
   SYNC_SEGMENT,
 }
 
@@ -139,55 +162,7 @@ const ConfigObjectSchema = z.strictObject({
         }),
       ])
       .prefault({ type: 'jsonl' }),
-    tracker: z
-      .discriminatedUnion('type', [
-        z.strictObject({
-          type: z.literal('jira'),
-          statuses: z.partialRecord(z.enum(TRACKER_EVENTS), z.string().min(1)),
-          create: z
-            .strictObject({ issueType: z.string().min(1), linkType: z.string().min(1).default('Blocks') })
-            .optional(),
-        }),
-        z.strictObject({
-          type: z.literal('github'),
-          statuses: z.partialRecord(
-            z.enum(TRACKER_EVENTS),
-            z.record(z.string().min(1), z.string().min(1)).refine((fields) => Object.keys(fields).length > 0, {
-              error: 'at least one field: leave the event out to move nothing',
-            }),
-          ),
-          create: z.strictObject({ issueType: z.string().min(1) }).optional(),
-        }),
-        z.strictObject({
-          type: z.literal('asana'),
-          statuses: z.partialRecord(
-            z.enum(TRACKER_EVENTS),
-            z
-              .strictObject({
-                section: z.string().min(1).optional(),
-                fields: z
-                  .record(z.string().min(1), z.string().min(1))
-                  .refine((fields) => Object.keys(fields).length > 0, {
-                    error: 'at least one field: leave `fields` out to set none',
-                  })
-                  .optional(),
-                completed: z.boolean().optional(),
-              })
-              .refine(
-                ({ section, fields, completed }) =>
-                  section !== undefined || fields !== undefined || completed !== undefined,
-                { error: 'a section, fields or completed: leave the event out to move nothing' },
-              ),
-          ),
-          create: z
-            .strictObject({
-              tags: z.array(z.string().min(1)).min(1).optional(),
-              assignee: z.string().min(1).optional(),
-            })
-            .optional(),
-        }),
-      ])
-      .optional(),
+    tracker: TrackerSchema.optional(),
   }),
   handoffs: z
     .record(
@@ -205,7 +180,9 @@ const ConfigObjectSchema = z.strictObject({
         ctx.addIssue({ code: 'custom', ...problem })
       }
     }),
-  overrides: OverridesSchema,
+  slots: SlotsSchema,
+  ownSlots: OwnSlotsSchema,
+  skills: SkillsSchema,
 })
 
 type ConfigToCheck = z.output<typeof ConfigObjectSchema> & { teamHarness: HarnessName }
@@ -218,6 +195,8 @@ function checkConfig(config: ConfigToCheck, ctx: z.RefinementCtx): void {
   branchesIssues(config, issue)
   recordsIssues(config, issue)
   runsIssues(config, issue)
+  promptFieldIssues(config, issue)
+  stepPromptIssues(config, issue)
   const declared = Object.keys(declaredPipelines(config.pipelines))
   if (config.defaultPipeline !== undefined && !declared.includes(config.defaultPipeline)) {
     issue(`"${config.defaultPipeline}" is not a declared pipeline: ${listed('declared pipelines', declared)}`, [

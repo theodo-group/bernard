@@ -21,7 +21,7 @@ describe('markStepKinds', () => {
       '  t_implement --> t_checks : passed',
     ].join('\n')
     const steps = [
-      row('implement', { kind: 'skill', stepKind: 'ai' }),
+      row('implement', { kind: 'agent', stepKind: 'ai' }),
       row('checks', { kind: 'command', stepKind: 'command' }),
       row('human-review', { kind: 'gate', stepKind: 'human' }),
     ]

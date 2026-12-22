@@ -39,5 +39,5 @@ export async function runInit({ values, cwd }: Cli) {
   } else if (report.maintenance.state === 'kept') {
     console.log(`${report.maintenance.path} exists already: left as it is`)
   }
-  console.log('Fill its slots, then run `bernard sync`.')
+  console.log('Fill the slots of .factory/slots.ts, then run `bernard sync`.')
 }

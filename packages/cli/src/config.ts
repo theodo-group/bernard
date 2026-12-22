@@ -4,9 +4,11 @@ import { type FactoryConfig, factoryConfigSchema } from '@bernard/contracts/conf
 import { HARNESSES_READING, HarnessName } from '@bernard/contracts/harness'
 import { LOCAL_CONFIG_KEYS } from '@bernard/contracts/local-config'
 import { isCommand } from '@bernard/contracts/step'
-import { createJiti } from 'jiti'
+import { RenderError, renderSkills } from '@bernard/render/render'
+import { createJiti, type Jiti } from 'jiti'
 import { z } from 'zod'
-import { CONFIG_MODULE_FILE } from './package.ts'
+import { CONFIG_MODULE_FILE, PROMPTS_MODULE_FILE } from './package.ts'
+import { promptContext } from './prompts.ts'
 import { RENDERED_FOLDERS } from './targets.ts'
 
 export class ConfigError extends Error {
@@ -15,6 +17,7 @@ export class ConfigError extends Error {
 
 const EXTENSIONS = ['ts', 'mts', 'js', 'mjs']
 const CONFIG_MODULE = '@theodo/bernard/config'
+const PROMPTS_MODULE = '@theodo/bernard/prompts'
 
 type Plain = Record<string, unknown>
 
@@ -142,9 +145,10 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
   }
 
   // bernard hands the config its own `defineConfig`, so a config also loads where the package is not installed.
-  const alias = { [CONFIG_MODULE]: CONFIG_MODULE_FILE }
+  const alias = { [CONFIG_MODULE]: CONFIG_MODULE_FILE, [PROMPTS_MODULE]: PROMPTS_MODULE_FILE }
   const jiti = createJiti(import.meta.url, { alias })
-  let exported: unknown = await jiti.import(file, { default: true })
+  const importFile = (path: string) => importConfigFile(jiti, path)
+  let exported: unknown = await importFile(file)
   const pipelinesPath = join(factoryDir, `pipelines.${EXTENSIONS[0]}`)
   const config = exported
   const inConfig = isPlain(config) ? PIPELINES_KEYS.filter((key) => Object.hasOwn(config, key)) : []
@@ -156,7 +160,7 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
 
   let teamHarness: HarnessName | undefined
   if (localFile) {
-    const local: unknown = await jiti.import(localFile, { default: true })
+    const local: unknown = await importFile(localFile)
     const parsedLocal = z.looseObject({}).safeParse(local)
     if (!parsedLocal.success) {
       throw new ConfigError(`${localFile}: invalid config\n${z.prettifyError(parsedLocal.error)}`)
@@ -168,7 +172,7 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
 
   const pipelinesFile = findFile(factoryDir, 'pipelines')
   if (pipelinesFile && isPlain(exported)) {
-    const pipelines: unknown = await jiti.import(pipelinesFile, { default: true })
+    const pipelines: unknown = await importFile(pipelinesFile)
     exported = { ...exported, ...pipelinesOf(pipelinesFile, pipelines) }
   }
 
@@ -178,7 +182,23 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
     throw new ConfigError(invalidFiles(parsed.error, { configFiles, pipelinesFile }))
   }
   checkScripts(factoryDir, parsed.data)
+  checkSkills(factoryDir, parsed.data)
   return parsed.data
+}
+
+async function importConfigFile(jiti: Jiti, file: string): Promise<unknown> {
+  try {
+    return await jiti.import(file, { default: true })
+  } catch (error) {
+    throw new ConfigError(`${file}: cannot load\n${thrownMessage(error)}`, { cause: error })
+  }
+}
+
+function thrownMessage(error: unknown): string {
+  if (error instanceof z.ZodError) {
+    return z.prettifyError(error)
+  }
+  return error instanceof Error ? error.message : String(error)
 }
 
 /** The issues of the config and those of the pipelines file, each under the file at fault. */
@@ -196,6 +216,17 @@ function invalidFiles(
       ? [`${pipelinesFile}: invalid pipelines\n${z.prettifyError(new z.ZodError(ofPipelines))}`]
       : []),
   ].join('\n')
+}
+
+function checkSkills(factoryDir: string, config: FactoryConfig): void {
+  try {
+    renderSkills(config, promptContext(config))
+  } catch (error) {
+    if (!(error instanceof RenderError)) {
+      throw error
+    }
+    throw new ConfigError(`${factoryDir}: ${error.message}`, { cause: error })
+  }
 }
 
 function checkScripts(factoryDir: string, config: FactoryConfig): void {

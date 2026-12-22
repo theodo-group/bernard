@@ -17,11 +17,11 @@ const pipelineOf = (lanes: string[]) =>
         default: {
           start: 'implement',
           steps: {
-            implement: { onPass: 'checks' },
+            implement: { prompt: 'implement', onPass: 'checks' },
             checks: { parallel: lanes, onPass: 'ship' },
-            ...Object.fromEntries(lanes.map((lane) => [lane, {}])),
-            ship: { onPass: 'report' },
-            report: { onPass: 'DONE' },
+            ...Object.fromEntries(lanes.map((lane) => [lane, { prompt: lane }])),
+            ship: { prompt: 'ship', onPass: 'report' },
+            report: { prompt: 'report', onPass: 'DONE' },
           },
         },
       },
@@ -185,7 +185,10 @@ describe('replaying the record of a parallel step', () => {
           'review-loop': {
             start: 'look',
             exits: ['ok'],
-            steps: { look: { onPass: 'ok', onFail: 'fix', maxFailures: 1 }, fix: { onPass: 'look' } },
+            steps: {
+              look: { prompt: 'look', onPass: 'ok', onFail: 'fix', maxFailures: 1 },
+              fix: { prompt: 'fix', onPass: 'look' },
+            },
           },
         },
         graphs: {
@@ -193,9 +196,9 @@ describe('replaying the record of a parallel step', () => {
             start: 'checks',
             steps: {
               checks: { parallel: ['validate', 'review'], onPass: 'report' },
-              validate: {},
+              validate: { prompt: 'validate' },
               review: { segment: 'review-loop', exits: { ok: 'checks' } },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },

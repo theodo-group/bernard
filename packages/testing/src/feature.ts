@@ -8,23 +8,36 @@ import type { FeatureView } from '@bernard/orchestrator/status'
  * after it, so the ticket is done once the gate passes and has landed no code.
  */
 export const GATED_STEPS = {
-  implement: { onPass: 'validate' },
-  validate: { onPass: 'code-review', onFail: 'implement' },
-  'code-review': { onPass: 'pull-request', onFail: 'apply-review', onExhausted: 'pull-request' },
-  'apply-review': { onPass: 'code-review' },
-  'pull-request': { onPass: 'human-review' },
+  implement: { prompt: 'implement', onPass: 'validate' },
+  validate: { prompt: 'validate', onPass: 'code-review', onFail: 'implement' },
+  'code-review': { prompt: 'code-review', onPass: 'pull-request', onFail: 'apply-review', onExhausted: 'pull-request' },
+  'apply-review': { prompt: 'apply-review', onPass: 'code-review' },
+  'pull-request': { prompt: 'pull-request', onPass: 'human-review' },
   'human-review': { gate: true, onPass: 'report' },
-  report: { onPass: DONE },
+  report: { prompt: 'report', onPass: DONE },
+} as const
+
+/** A delivery with no step named `report`, for a pipeline whose upstream ends on one: step ids are one namespace. */
+export const MERGED_DELIVERY = {
+  graphs: {
+    ticket: {
+      steps: {
+        implement: { prompt: 'implement', onPass: 'human-review' },
+        'human-review': { gate: true, onPass: 'merge' },
+        merge: { segment: 'merge', exits: { merged: DONE } },
+      },
+    },
+  },
 } as const
 
 export const REVIEWED_UPSTREAM = {
   start: 'research',
   steps: {
-    research: { onPass: 'spec' },
-    spec: { onPass: 'spec-review' },
+    research: { prompt: 'research', onPass: 'spec' },
+    spec: { prompt: 'spec', onPass: 'spec-review' },
     'spec-review': { gate: true, onPass: 'plan', onChanges: 'spec' },
-    plan: { interactive: true, onPass: 'tickets' },
-    tickets: { onPass: DELIVER },
+    plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' },
+    tickets: { prompt: 'tickets', onPass: DELIVER },
   },
 } as const
 
@@ -36,12 +49,19 @@ export function aPipeline(override: { delivery?: Record<string, unknown> } & Rec
   })
 }
 
+export const recordedPipeline = (pipeline: Pipeline): Pipeline => JSON.parse(JSON.stringify(pipeline))
+
 /** A linear upstream graph: the given steps in order, then `tickets`, which goes to `DELIVER`. */
-export function aLinearUpstream(...ids: string[]): { start: string; steps: Record<string, { onPass: string }> } {
+export function aLinearUpstream(...ids: string[]): {
+  start: string
+  steps: Record<string, { prompt: string; onPass: string }>
+} {
   const order = [...ids, TICKETS_STEP]
   return {
     start: order[0] ?? TICKETS_STEP,
-    steps: Object.fromEntries(order.map((step, index) => [step, { onPass: order[index + 1] ?? DELIVER }])),
+    steps: Object.fromEntries(
+      order.map((step, index) => [step, { prompt: step, onPass: order[index + 1] ?? DELIVER }]),
+    ),
   }
 }
 

@@ -48,9 +48,9 @@ function pipelineOf(
       graphs: {
         ticket: {
           steps: {
-            implement: { onPass: 'lint' },
+            implement: { prompt: 'implement', onPass: 'lint' },
             lint: { command: 'pnpm lint', onPass: 'report', onFail: 'implement', ...lint },
-            report: { onPass: 'DONE' },
+            report: { prompt: 'report', onPass: 'DONE' },
           },
         },
       },
@@ -107,7 +107,7 @@ describe('a command step in a ticket graph', () => {
 
     const lint = calls.find((call) => call.step === 'lint')
     expect(lint).toMatchObject({ step: 'lint', command: 'pnpm lint', timeout: 120_000, attempt: 1 })
-    expect(lint).not.toHaveProperty('skill')
+    expect(lint).not.toHaveProperty('prompt')
     expect(lintResults(ticketLines())).toEqual([{ attempt: 1, result: 'passed', failureClass: undefined }])
   })
 
@@ -254,7 +254,16 @@ describe('a command step in the upstream steps', () => {
         start: 'setup',
         steps: { setup: { ...step, onPass: 'plan' }, ...aLinearUpstream('plan').steps },
       },
-      delivery: { graphs: { ticket: { steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+      delivery: {
+        graphs: {
+          ticket: {
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
+      },
     })
 
   it('runs a command with no ticket and the pipeline’s commandTimeout, then the next step on passed', async () => {

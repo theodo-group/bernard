@@ -1,4 +1,6 @@
 import { defineConfig } from '@theodo/bernard/config'
+import { skills } from './skills.js'
+import { slots } from './slots.js'
 
 // Every field is described in docs/overlay.md. The ones left out take the core's defaults.
 export default defineConfig({
@@ -6,4 +8,6 @@ export default defineConfig({
   project: { name: 'Starter', language: 'English' },
   paths: { features: 'docs/features', scratch: 'tmp/factory' },
   adapters: { forge: { type: 'gitlab' } },
+  slots,
+  skills,
 })

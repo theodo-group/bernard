@@ -21,9 +21,15 @@ const V0_1_3 = {
         start: 'implement',
         maxFailures: 2,
         steps: {
-          implement: { onPass: 'review' },
-          review: { onPass: 'pull-request', onFail: 'implement', onExhausted: 'pull-request', handoff: 'code-review' },
-          'pull-request': { onPass: 'DONE', onExhausted: 'BLOCK' },
+          implement: { prompt: 'implement', onPass: 'review' },
+          review: {
+            prompt: 'review',
+            onPass: 'pull-request',
+            onFail: 'implement',
+            onExhausted: 'pull-request',
+            handoff: 'code-review',
+          },
+          'pull-request': { prompt: 'pull-request', onPass: 'DONE', onExhausted: 'BLOCK' },
         },
       },
     },
@@ -97,9 +103,9 @@ describe('the history of a feature on a pipeline today’s schema refuses', () =
       maxFailures: 0,
       steps: {
         checks: { parallel: ['validate', 'review'], onPass: 'DONE' },
-        validate: {},
-        review: { onPass: 'checks', onFail: 'fix' },
-        fix: { onPass: 'review' },
+        validate: { prompt: 'validate' },
+        review: { prompt: 'review', onPass: 'checks', onFail: 'fix' },
+        fix: { prompt: 'fix', onPass: 'review' },
       },
     }
     const history = await historyOf({

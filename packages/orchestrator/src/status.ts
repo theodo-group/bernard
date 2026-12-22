@@ -9,7 +9,6 @@ import { retrySteps } from './retry-steps.ts'
 import type { ActorView, GateEvent, WaitingView } from './standing.ts'
 import { stepStateOf } from './step/state.ts'
 import type { StepContext } from './step/step.ts'
-import type { TicketContext } from './ticket.ts'
 
 /**
  * The active states of a pipeline snapshot as dotted paths, e.g. `spec-review`. State values are
@@ -59,7 +58,7 @@ export interface FeatureView {
 export interface ActorSnapshot {
   status: string
   value: unknown
-  context: StepContext & Partial<Pick<TicketContext, 'graph'>>
+  context: StepContext
   getMeta: () => Record<string, { kind?: unknown } | undefined>
   /** Whether the snapshot takes the event. */
   can: (event: HumanEvent) => boolean

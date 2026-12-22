@@ -1,5 +1,6 @@
 import { type Duration, durationMs } from '@bernard/contracts/duration'
-import type { HandoffName, SkillName, StepId } from '@bernard/contracts/ids'
+import type { HandoffName, StepId } from '@bernard/contracts/ids'
+import { isLivePrompt, type Prompt, type PromptRecord } from '@bernard/contracts/prompt/prompt'
 import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/step'
 import { ticketBaseBranch } from '#orchestrator/branch.ts'
 import { graphsOfRequest } from '#orchestrator/request-graphs.ts'
@@ -14,9 +15,18 @@ export const commandOf = (
 ): CommandSource =>
   'command' in step ? { command: step.command, timeout: step.timeout } : { script: step.script, timeout: step.timeout }
 
-type Work =
-  | CommandSource
-  | { skill: SkillName; handoff: HandoffName; model: ModelTier | undefined; effort: Effort | undefined }
+export const promptRecordOf = (prompt: Prompt | PromptRecord): PromptRecord =>
+  isLivePrompt(prompt) ? prompt.toJSON() : prompt
+
+export interface AgentWork {
+  prompt: PromptRecord
+  subagents: string[]
+  handoff: HandoffName
+  model: ModelTier | undefined
+  effort: Effort | undefined
+}
+
+type Work = CommandSource | AgentWork
 
 /**
  * A request for a ticket outside a step run, to reach its working copy: the allowed files are put back before the step runs.
@@ -82,9 +92,11 @@ function scopeFields(context: StepContext, { step, siblingSteps }: { step: StepI
 }
 
 function workFields(context: StepContext, work: Work) {
-  if ('skill' in work) {
+  if ('prompt' in work) {
     return {
-      skill: work.skill,
+      ...(context.graph !== undefined && { graph: context.graph }),
+      prompt: work.prompt,
+      subagents: work.subagents,
       handoff: work.handoff,
       ...(work.model !== undefined && { tier: work.model }),
       ...(work.effort !== undefined && { effort: work.effort }),

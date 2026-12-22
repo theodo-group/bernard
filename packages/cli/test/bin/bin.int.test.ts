@@ -20,6 +20,7 @@ describe('bernard', () => {
       'init',
       'sync',
       'pipeline',
+      'slots',
       'run',
       'resume',
       'optimise digest',
@@ -34,6 +35,7 @@ describe('bernard', () => {
       'merge',
       'pull',
       'ready-for-review',
+      'review-bundle',
       'coder up',
     ])
     expect(stdout).toMatch(/^ {2}sync +render the core and the overlay into the harness files$/m)

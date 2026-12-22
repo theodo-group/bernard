@@ -14,16 +14,16 @@ const CONFIG = {
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
     delivery: {
       graphs: {
         ticket: {
           description: 'Checked by two lanes at once.',
           start: 'checks',
-          steps: { checks: { parallel: ['audit', 'inspect'], onPass: 'report' }, audit: {}, inspect: {}, report: { onPass: 'DONE' } },
+          steps: { checks: { parallel: ['audit', 'inspect'], onPass: 'report' }, audit: { prompt: 'audit' }, inspect: { prompt: 'inspect' }, report: { prompt: 'report', onPass: 'DONE' } },
         },
-        plain: { description: 'Built in one step.', start: 'build', steps: { build: { onPass: 'report' }, report: { onPass: 'DONE' } } },
+        plain: { description: 'Built in one step.', start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } },
       },
     },
     scopes: { audit: { write: ['reports/**'] }, inspect: { write: ['notes/**'] } },

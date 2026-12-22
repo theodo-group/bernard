@@ -52,7 +52,7 @@ const SECTIONS: { text: string; files: (string | Group)[] }[] = [
           'docs/overlay/pipeline.md',
           'docs/overlay/steps.md',
           'docs/overlay/segments.md',
-          'docs/overlay/skills.md',
+          'docs/overlay/prompts.md',
           'docs/overlay/runner.md',
           'docs/overlay/coder.md',
           'docs/overlay/records.md',
@@ -64,7 +64,7 @@ const SECTIONS: { text: string; files: (string | Group)[] }[] = [
       {
         file: 'docs/recipes.md',
         pages: [
-          'docs/recipes/review-and-skills.md',
+          'docs/recipes/review-and-prompts.md',
           'docs/recipes/graphs.md',
           'docs/recipes/operate.md',
           'docs/recipes/maintenance.md',
@@ -106,9 +106,6 @@ const worktrees = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd
 // inside the repo, such as one created by hand at its root. The dot folders are never globbed.
 const NOT_PAGES = [
   '**/node_modules/**',
-  'core/agents/**',
-  'core/fragments/**',
-  'core/skills/**',
   'demo/app/**',
   'demo/runs/**',
   'docs/features/**',

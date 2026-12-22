@@ -120,6 +120,7 @@ async function startRun(
       })
       // A feature branch named by an earlier run keeps its name: its pull requests target it (ADR-0029).
       const slug = await runner.featureSlug(feature)
+      session.runsPipeline(chosen.name)
       const started = await startFeature({
         feature,
         naming: project.naming,

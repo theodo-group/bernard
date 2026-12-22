@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BranchName, type FeatureName, HandoffName, SkillName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { BranchName, type FeatureName, HandoffName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
@@ -11,6 +11,7 @@ import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { aLaunch } from '@bernard/testing/step'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { Runner } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
@@ -93,7 +94,8 @@ export const began = (coder: Runner, { feature, ticket }: { feature: FeatureName
     feature,
     ticket,
     step: id.defaultStep('implement'),
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,
@@ -123,6 +125,7 @@ export function fake() {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver,
+          launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(root, 'runs')).start(RUN_IDENTITY),
           features: 'docs/features',
           root,

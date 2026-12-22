@@ -171,7 +171,13 @@ describe('the tracker mirror', () => {
 
   it('moves the feature issue to done when its upstream ends it with no ticket', async () => {
     const pipeline = PipelineSchema.parse({
-      upstream: { start: 'audit', steps: { audit: { onPass: 'report' }, report: { onPass: 'DONE' } } },
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: { prompt: 'Do the step.', onPass: 'report' },
+          report: { prompt: 'Do the step.', onPass: 'DONE' },
+        },
+      },
     })
     const run = await startFeature({
       name: 'audit',
@@ -200,7 +206,10 @@ describe('the tracker mirror', () => {
     const pipeline = PipelineSchema.parse({
       upstream: {
         start: 'plan',
-        steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+        steps: {
+          plan: { prompt: 'Do the step.', onPass: 'tickets' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
       },
       delivery: {
         graphs: {

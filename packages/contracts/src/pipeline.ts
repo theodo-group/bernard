@@ -1,4 +1,10 @@
 import { z } from 'zod'
+import { coreReviewers } from './core/agents/review.ts'
+import { applyReview } from './core/prompts/apply-review.ts'
+import { codeReview } from './core/prompts/code-review.ts'
+import { implement } from './core/prompts/implement.ts'
+import { tickets } from './core/prompts/tickets.ts'
+import { validate } from './core/prompts/validate.ts'
 import { SYNC, withDefaultSegments } from './default-segments.ts'
 import { Duration } from './duration.ts'
 import { landsCode, READY_FOR_REVIEW } from './ending.ts'
@@ -19,6 +25,7 @@ import {
   type UpstreamStep,
   UpstreamStepSchema,
 } from './step.ts'
+import { agent } from './step-input.ts'
 import {
   downstreamGraphProblems,
   stepNamespaceProblems,
@@ -30,16 +37,21 @@ const StepScope = z.strictObject({ write: z.array(z.string().min(1)).min(1) })
 
 export const DEFAULT_UPSTREAM = {
   start: 'tickets',
-  steps: { tickets: { onPass: DELIVER } },
+  steps: { tickets: agent(tickets(), { onPass: DELIVER }) },
 } as const
 
 export const DEFAULT_GRAPH = {
   start: 'implement',
   steps: {
-    implement: { onPass: 'validate' },
-    validate: { onPass: 'code-review', onFail: 'implement' },
-    'code-review': { onPass: READY_FOR_REVIEW, onFail: 'apply-review', onExhausted: READY_FOR_REVIEW },
-    'apply-review': { onPass: 'code-review' },
+    implement: agent(implement(), { onPass: 'validate' }),
+    validate: agent(validate(), { onPass: 'code-review', onFail: 'implement' }),
+    'code-review': agent(codeReview(), {
+      subagents: coreReviewers,
+      onPass: READY_FOR_REVIEW,
+      onFail: 'apply-review',
+      onExhausted: READY_FOR_REVIEW,
+    }),
+    'apply-review': agent(applyReview(), { onPass: 'code-review' }),
     [READY_FOR_REVIEW]: { segment: READY_FOR_REVIEW, exits: { ready: DONE } },
   },
 } as const
@@ -57,7 +69,7 @@ const DEFAULT_GRAPH_NAME = 'ticket'
 const GraphSchema = z.strictObject({
   description: z.string().min(1).optional(),
   start: DeclaredStepId.prefault(DEFAULT_GRAPH.start),
-  steps: z.record(KebabCase, GraphStepSchema).prefault(() => structuredClone(DEFAULT_GRAPH.steps)),
+  steps: z.record(KebabCase, GraphStepSchema).prefault(() => DEFAULT_GRAPH.steps),
   maxFailures: z.int().min(0).default(2),
 })
 export type DeclaredGraph = z.output<typeof GraphSchema>
@@ -109,8 +121,8 @@ const DeliveryDefinitionSchema = z.strictObject({
 
 const PipelineFields = {
   baseBranch: BranchName.prefault('main'),
-  upstream: UpstreamSchema.prefault(() => structuredClone(DEFAULT_UPSTREAM)),
-  downstream: DownstreamSchema.prefault(() => structuredClone(DEFAULT_DOWNSTREAM)),
+  upstream: UpstreamSchema.prefault(() => DEFAULT_UPSTREAM),
+  downstream: DownstreamSchema.prefault(() => DEFAULT_DOWNSTREAM),
   openQuestions: GatePolicy.default('block'),
   scopes: z
     .record(

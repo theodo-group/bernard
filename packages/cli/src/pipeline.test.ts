@@ -30,14 +30,14 @@ describe('pipeline', () => {
     function project() {
       const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
       mkdirSync(join(cwd, '.factory'))
-      const shaped = `delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } }`
+      const shaped = `delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } }`
       writeFileSync(
         join(cwd, '.factory/factory.config.ts'),
         `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }\n`,
       )
       writeFileSync(
         join(cwd, '.factory/pipelines.ts'),
-        `export default { pipelines: { feature: { ${shaped} }, bugfix: { upstream: { start: 'triage', steps: { triage: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, ${shaped} } } }\n`,
+        `export default { pipelines: { feature: { ${shaped} }, bugfix: { upstream: { start: 'triage', steps: { triage: { prompt: 'Triage.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } }, ${shaped} } } }\n`,
       )
       return cwd
     }

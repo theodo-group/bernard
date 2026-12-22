@@ -14,15 +14,15 @@ const project = scratchProject({
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: {
       build: {
         command: 'case "$PWD" in *-02) touch ../../build-02; while [ ! -e ../../release-02 ]; do sleep 0.2; done ;; esac',
         onPass: 'review',
       },
       review: { gate: true, onPass: 'report' },
-      report: { onPass: 'DONE' },
+      report: { prompt: 'Report on the ticket.', onPass: 'DONE' },
     } } } },
   },
 } }

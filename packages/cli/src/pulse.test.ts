@@ -9,7 +9,10 @@ const pipeline = PipelineSchema.parse({
     graphs: {
       ticket: {
         start: 'build',
-        steps: { build: { onPass: 'merge' }, merge: { segment: 'merge', exits: { merged: 'DONE' } } },
+        steps: {
+          build: { prompt: 'Do the step.', onPass: 'merge' },
+          merge: { segment: 'merge', exits: { merged: 'DONE' } },
+        },
       },
     },
   },

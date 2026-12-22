@@ -107,7 +107,8 @@ const stepEvent = (type: 'step.start' | 'step.end', { ticket, at }: { ticket: st
     ticket,
     step: 'implement',
     attempt: 1,
-    skill: 'implement',
+    prompt: { params: {} },
+    subagents: [],
     handoff: 'implement',
   },
 })

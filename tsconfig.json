@@ -20,7 +20,8 @@
     "skipLibCheck": true,
     "types": ["node"],
     "paths": {
-      "@theodo/bernard/config": ["./packages/contracts/src/config.ts"]
+      "@theodo/bernard/config": ["./packages/contracts/src/config.ts"],
+      "@theodo/bernard/prompts": ["./packages/contracts/src/core/core.ts"]
     }
   },
   "exclude": ["packages/viewer/src"],
@@ -29,9 +30,11 @@
     "packages/*/test",
     "packages/*/diagrams",
     ".factory/*.ts",
+    ".factory/prompts/*.ts",
     "fixtures/*/.factory/*.ts",
     "fixtures/starters/*/.factory/*.ts",
     "demo/app/.factory/*.ts",
+    "demo/app/.factory/prompts/*.ts",
     "scripts"
   ]
 }

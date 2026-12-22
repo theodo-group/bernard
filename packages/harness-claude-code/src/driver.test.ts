@@ -1,7 +1,7 @@
 import { z } from '@bernard/contracts/config'
 import { HandoffName } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
-import { aStepRequest } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { claudeCodeDriver } from './driver.ts'
 import { claudeCodeModels } from './models.ts'
@@ -13,6 +13,10 @@ const handoffs = {
 const driver = claudeCodeDriver({ models: { deep: 'opus-x' }, env: { apiKey: 'key' }, handoffs })
 
 const request = aStepRequest()
+
+const launch = aLaunch()
+
+const folder = 'tmp/factory/steps/review--validate-1'
 
 const outcome = { result: 'passed', openQuestions: [] }
 const handoff = {
@@ -40,19 +44,21 @@ describe('claude code driver', () => {
 
     it('leaves the session default without a tier and without an override', () => {
       const plain = withModels({ models: claudeCodeModels({ models: {} }) })
-      expect(plain.command(request)).not.toContain('--model')
+      expect(plain.command(request, { launch, folder })).not.toContain('--model')
       expect(plain.model(request)).toBeUndefined()
     })
 
     it("maps the tier through Claude Code's models, a configured one winning", () => {
-      expect(modelOf(withModels({ models: claudeCodeModels({ models: {} }) }).command(deep))).toBe('opus')
+      expect(modelOf(withModels({ models: claudeCodeModels({ models: {} }) }).command(deep, { launch, folder }))).toBe(
+        'opus',
+      )
       const configured = claudeCodeModels({ models: { claudeCode: { deep: 'opus-4' } } })
-      expect(modelOf(withModels({ models: configured }).command(deep))).toBe('opus-4')
+      expect(modelOf(withModels({ models: configured }).command(deep, { launch, folder }))).toBe('opus-4')
     })
 
     it("lets the run's override win over the tier", () => {
       const overridden = withModels({ model: 'sonnet', models: claudeCodeModels({ models: {} }) })
-      expect(modelOf(overridden.command(deep))).toBe('sonnet')
+      expect(modelOf(overridden.command(deep, { launch, folder }))).toBe('sonnet')
       expect(overridden.model(deep)).toBe('sonnet')
     })
   })
@@ -64,25 +70,25 @@ describe('claude code driver', () => {
 
     it('passes none without an effort on the step or on its tier', () => {
       const plain = withEfforts({ fast: 'low' })
-      expect(plain.command(deep)).not.toContain('--effort')
+      expect(plain.command(deep, { launch, folder })).not.toContain('--effort')
       expect(plain.effort(deep)).toBeUndefined()
-      expect(withEfforts().command(request)).not.toContain('--effort')
+      expect(withEfforts().command(request, { launch, folder })).not.toContain('--effort')
     })
 
     it("passes the tier's effort when the step has none", () => {
       const tiered = withEfforts({ deep: 'xhigh' })
-      expect(effortOf(tiered.command(deep))).toBe('xhigh')
+      expect(effortOf(tiered.command(deep, { launch, folder }))).toBe('xhigh')
       expect(tiered.effort(deep)).toBe('xhigh')
     })
 
     it("lets the step's effort win over its tier's", () => {
       const tiered = withEfforts({ deep: 'xhigh' })
-      expect(effortOf(tiered.command({ ...deep, effort: 'low' }))).toBe('low')
+      expect(effortOf(tiered.command({ ...deep, effort: 'low' }, { launch, folder }))).toBe('low')
       expect(tiered.effort({ ...deep, effort: 'low' })).toBe('low')
     })
 
     it('passes the step effort of a step without a tier', () => {
-      expect(effortOf(withEfforts().command({ ...request, effort: 'max' }))).toBe('max')
+      expect(effortOf(withEfforts().command({ ...request, effort: 'max' }, { launch, folder }))).toBe('max')
     })
   })
 
@@ -95,7 +101,7 @@ describe('claude code driver', () => {
     const [, result = ''] = session({ outcome, handoff }).split('\n')
 
     it('runs a supported model in auto mode, where nothing waits for a prompt', () => {
-      const command = withModel({ model: 'opus' }).command(request)
+      const command = withModel({ model: 'opus' }).command(request, { launch, folder })
       expect(flagOf(command, '--permission-mode')).toBe('auto')
       expect(flagOf(command, '--permission-prompts')).toBe('none')
       expect(command).not.toContain('--dangerously-skip-permissions')
@@ -105,7 +111,10 @@ describe('claude code driver', () => {
     it('runs every model in auto mode, none skips permissions', () => {
       const trusted = ['Source control: github.com/acme']
       for (const model of [undefined, 'sonnet', 'opus', 'claude-sonnet-4-5']) {
-        const command = withModel({ ...(model === undefined ? {} : { model }), trusted }).command(request)
+        const command = withModel({ ...(model === undefined ? {} : { model }), trusted }).command(request, {
+          launch,
+          folder,
+        })
         expect(flagOf(command, '--permission-mode')).toBe('auto')
         expect(flagOf(command, '--permission-prompts')).toBe('none')
         expect(command).not.toContain('--dangerously-skip-permissions')
@@ -113,7 +122,7 @@ describe('claude code driver', () => {
     })
 
     it("adds the project's trusted infrastructure to the classifier's defaults", () => {
-      const command = withModel({ trusted: ['Source control: github.com/acme'] }).command(request)
+      const command = withModel({ trusted: ['Source control: github.com/acme'] }).command(request, { launch, folder })
       expect(JSON.parse(flagOf(command, '--settings') ?? '')).toEqual({
         autoMode: { environment: ['$defaults', 'Source control: github.com/acme'] },
       })
@@ -164,8 +173,79 @@ describe('claude code driver', () => {
     )
   })
 
+  describe('launch', () => {
+    const reviewer = {
+      name: 'review-tests',
+      description: 'Reviews the tests.',
+      tools: ['read' as const, 'find' as const, 'ls' as const],
+      model: 'fast' as const,
+      prompt: 'Judge the tests.',
+    }
+    const agentsOf = (command: string[]) => command[command.indexOf('--agents') + 1]
+
+    it('passes the prompt last, after the end of the flags, so that a leading dash is no flag', () => {
+      const command = driver.command(request, { launch: aLaunch({ prompt: '--help me check the ticket' }), folder })
+      expect(command.slice(-2)).toEqual(['--', '--help me check the ticket'])
+      expect(command.indexOf('--json-schema')).toBeLessThan(command.indexOf('--'))
+      expect(command.indexOf('--append-system-prompt')).toBeLessThan(command.indexOf('--'))
+    })
+
+    it('passes no agents to a step without subagents', () => {
+      expect(driver.command(request, { launch, folder })).not.toContain('--agents')
+      expect(driver.files?.(launch)).toEqual({})
+    })
+
+    it("passes the subagents as the session's agents, their tools and tier mapped to Claude Code's", () => {
+      const command = driver.command(request, { launch: aLaunch({ subagents: [reviewer] }), folder })
+      expect(JSON.parse(agentsOf(command) ?? '')).toEqual({
+        'review-tests': { description: 'Reviews the tests.', prompt: 'Judge the tests.', tools: ['Read', 'Glob'] },
+      })
+      const deep = driver.command(request, { launch: aLaunch({ subagents: [{ ...reviewer, model: 'deep' }] }), folder })
+      expect(JSON.parse(agentsOf(deep) ?? '')['review-tests'].model).toBe('opus-x')
+      const { tools: _, model: __, ...bare } = reviewer
+      expect(
+        JSON.parse(agentsOf(driver.command(request, { launch: aLaunch({ subagents: [bare] }), folder })) ?? ''),
+      ).toEqual({
+        'review-tests': { description: 'Reviews the tests.', prompt: 'Judge the tests.' },
+      })
+    })
+
+    it("passes each subagent its tier's effort when the config maps one", () => {
+      const effortful = claudeCodeDriver({
+        env: { apiKey: 'key' },
+        handoffs: {},
+        models: { deep: 'opus-x' },
+        efforts: { deep: 'high' },
+      })
+      const agents = JSON.parse(
+        agentsOf(
+          effortful.command(request, {
+            launch: aLaunch({
+              subagents: [
+                { ...reviewer, model: 'deep' },
+                { ...reviewer, name: 'review-quality' },
+              ],
+            }),
+            folder,
+          }),
+        ) ?? '',
+      )
+      expect(agents['review-tests']).toMatchObject({ model: 'opus-x', effort: 'high' })
+      expect(agents['review-quality']).not.toHaveProperty('effort')
+    })
+
+    it("writes large agents to a file in the attempt's folder, past what one argument holds", () => {
+      const large = aLaunch({ subagents: [{ ...reviewer, prompt: 'x'.repeat(70 * 1024) }] })
+      const command = driver.command(request, { launch: large, folder })
+      expect(agentsOf(command)).toBe('tmp/factory/steps/review--validate-1/agents.json')
+      const files = driver.files?.(large) ?? {}
+      expect(Object.keys(files)).toEqual(['agents.json'])
+      expect(JSON.parse(files['agents.json'] ?? '')['review-tests'].prompt).toHaveLength(70 * 1024)
+    })
+  })
+
   it("constrains the session with its step's schema, the overlay's fields included", () => {
-    const command = driver.command(request)
+    const command = driver.command(request, { launch, folder })
     const schema = JSON.parse(command[command.indexOf('--json-schema') + 1] ?? '')
     expect(schema.required).toEqual(['outcome', 'handoff'])
     expect(schema.properties.handoff.required).toEqual(['checks', 'criteria', 'findings', 'performance'])
@@ -173,7 +253,7 @@ describe('claude code driver', () => {
 
   it('answers with the default handoff when no handoff has the name the request carries', () => {
     const unnamed = { ...request, handoff: HandoffName.parse('checks') }
-    const bare = driver.command(unnamed)
+    const bare = driver.command(unnamed, { launch, folder })
     const schema = JSON.parse(bare[bare.indexOf('--json-schema') + 1] ?? '')
     expect(schema.properties.handoff.required).toEqual(['summary'])
   })

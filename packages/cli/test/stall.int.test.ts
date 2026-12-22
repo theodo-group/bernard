@@ -12,23 +12,23 @@ const config = (graph: string, pipeline = '') => ({
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: ${graph} } },${pipeline}
+    upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: ${graph} } },${pipeline}
   },
 } }
 `,
 })
 
 const GATED = config(
-  `{ start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } }`,
+  `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
 )
 
 const SELF_MERGING = config(
-  `{ start: 'build', steps: { build: { onPass: 'pull-request' }, 'pull-request': { onPass: 'report' }, report: { onPass: 'DONE' } } }`,
+  `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'pull-request' }, 'pull-request': { prompt: 'pull-request', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
 )
 
 const QUICK_TO_STOP = config(
-  `{ start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } }`,
+  `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
   "\n      maxSilence: '2s',",
 )
 

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { HandoffName, SkillName } from '@bernard/contracts/ids'
+import { HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { cliProject } from './helpers/cli-project.ts'
@@ -18,7 +18,8 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     await runner.run(
       step({
         step: id.defaultStep('validate'),
-        skill: SkillName.parse('validate'),
+        prompt: { params: {} },
+        subagents: [],
         handoff: HandoffName.parse('validate'),
       }),
     )
@@ -43,7 +44,8 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     await (await ready).run(
       step({
         step: id.defaultStep('validate'),
-        skill: SkillName.parse('validate'),
+        prompt: { params: {} },
+        subagents: [],
         handoff: HandoffName.parse('validate'),
       }),
     )
@@ -129,7 +131,8 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     await resumed.run(
       step({
         step: id.defaultStep('validate'),
-        skill: SkillName.parse('validate'),
+        prompt: { params: {} },
+        subagents: [],
         handoff: HandoffName.parse('validate'),
       }),
     )
@@ -189,8 +192,8 @@ describe.concurrent('the setup of a worktree before a step with a write scope', 
         pipelines: `export default { pipelines: {
   main: {
     scopes: { build: { write: ['src/**'] } },
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,

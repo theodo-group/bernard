@@ -1,4 +1,4 @@
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { ActorView } from '@bernard/orchestrator/standing'
 import { actorsOf } from '@bernard/telemetry/runs/actors'
 import { featureSummaries } from '@bernard/telemetry/runs/features'
@@ -22,7 +22,8 @@ describe('a ticket whose run stopped in its second attempt, after a crash in its
     feature: FeatureName.parse('invoices'),
     ticket,
     step: implement,
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     attempt: 2,
     branch: BranchName.parse('feat/invoices'),

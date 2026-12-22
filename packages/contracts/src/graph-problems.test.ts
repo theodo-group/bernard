@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { agentStep } from '#contracts-test/agent.ts'
 import { factoryConfigSchema } from './config.ts'
-import { SkillName } from './ids.ts'
 import { PipelineSchema } from './pipeline.ts'
 
 const ConfigSchema = factoryConfigSchema({
@@ -21,20 +21,20 @@ describe('the delivery graphs of a pipeline', () => {
     const problems = (ticket: Record<string, unknown>) =>
       graph(ticket).error?.issues.map((issue) => `${issue.path.slice(5).join('.')}: ${issue.message}`) ?? []
     const steps = {
-      implement: { onPass: 'validate' },
-      validate: { skill: 'report', onPass: 'DONE', onFail: 'implement' },
+      implement: agentStep({ onPass: 'report' }),
+      report: agentStep({ onPass: 'DONE', onFail: 'implement' }),
     }
 
-    it('accepts a graph whose steps share a skill', () => {
-      expect(
-        problems({ steps: { ...steps, fix: { skill: SkillName.parse('implement'), onPass: 'validate' } } }),
-      ).toEqual(['steps.fix: "fix" is unreachable from start'])
+    it('accepts a graph whose steps share a prompt', () => {
+      expect(problems({ steps: { ...steps, fix: agentStep({ onPass: 'report' }) } })).toEqual([
+        'steps.fix: "fix" is unreachable from start',
+      ])
       expect(
         problems({
           steps: {
             ...steps,
-            validate: { skill: 'report', onPass: 'DONE', onFail: 'fix' },
-            fix: { skill: SkillName.parse('implement'), onPass: 'validate' },
+            report: agentStep({ onPass: 'DONE', onFail: 'fix' }),
+            fix: agentStep({ onPass: 'report' }),
           },
         }),
       ).toEqual([])
@@ -43,21 +43,19 @@ describe('the delivery graphs of a pipeline', () => {
     it('rejects an edge to a step that does not exist', () => {
       expect(
         problems({
-          steps: { ...steps, validate: { skill: 'report', onPass: 'DONE', onFail: { 'row-count': 'fix' } } },
+          steps: { ...steps, report: agentStep({ onPass: 'DONE', onFail: { 'row-count': 'fix' } }) },
         }),
-      ).toEqual(['steps.validate.onFail.row-count: "fix" is not a step'])
+      ).toEqual(['steps.report.onFail.row-count: "fix" is not a step'])
     })
 
     it('allows BLOCK only in onExhausted, and DONE anywhere but onFail', () => {
-      expect(problems({ steps: { ...steps, validate: { onPass: 'BLOCK' } } })).toContain(
-        'steps.validate.onPass: "BLOCK" is not a step',
+      expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'BLOCK' }) } })).toContain(
+        'steps.report.onPass: "BLOCK" is not a step',
       )
-      expect(
-        problems({ steps: { ...steps, validate: { skill: 'report', onPass: 'DONE', onFail: 'DONE' } } }),
-      ).toContain('steps.validate.onFail: "DONE" is not a step')
-      expect(
-        problems({ steps: { ...steps, validate: { skill: 'report', onPass: 'DONE', onExhausted: 'DONE' } } }),
-      ).toEqual([])
+      expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'DONE', onFail: 'DONE' }) } })).toContain(
+        'steps.report.onFail: "DONE" is not a step',
+      )
+      expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'DONE', onExhausted: 'DONE' }) } })).toEqual([])
     })
 
     it('rejects a start that is missing or a gate', () => {
@@ -71,22 +69,22 @@ describe('the delivery graphs of a pipeline', () => {
     })
 
     it('rejects a cycle made only of onPass edges', () => {
-      expect(problems({ steps: { ...steps, validate: { onPass: 'implement' } } })).toEqual([
+      expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'implement' }) } })).toEqual([
         'steps.implement: "implement" never reaches DONE: its onPass edges loop',
-        'steps.validate: "validate" never reaches DONE: its onPass edges loop',
+        'steps.report: "report" never reaches DONE: its onPass edges loop',
       ])
     })
 
     it('rejects a step unreachable from start', () => {
-      expect(problems({ steps: { ...steps, orphan: { onPass: 'validate' } } })).toEqual([
+      expect(problems({ steps: { ...steps, orphan: agentStep({ onPass: 'report' }) } })).toEqual([
         'steps.orphan: "orphan" is unreachable from start',
       ])
     })
 
     it('rejects failure settings on a gate, and reserved words as step names', () => {
       const gate = { gate: true, onPass: 'DONE', onChanges: 'implement', maxFailures: 1 }
-      expect(graph({ steps: { ...steps, validate: { onPass: 'review' }, review: gate } }).success).toBe(false)
-      expect(graph({ steps: { ...steps, DONE: { onPass: 'implement' } } }).success).toBe(false)
+      expect(graph({ steps: { ...steps, report: agentStep({ onPass: 'review' }), review: gate } }).success).toBe(false)
+      expect(graph({ steps: { ...steps, DONE: agentStep({ onPass: 'implement' }) } }).success).toBe(false)
     })
   })
 })
@@ -96,16 +94,16 @@ describe('segments shared between ticket graphs', () => {
     start: 'code-review',
     exits: ['reviewed'],
     steps: {
-      'code-review': { onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' },
-      'apply-review': { onPass: 'code-review' },
+      'code-review': agentStep({ onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' }),
+      'apply-review': agentStep({ onPass: 'code-review' }),
     },
   }
   const api = {
     steps: {
-      implement: { onPass: 'validate' },
-      validate: { onPass: 'review', onFail: 'implement' },
-      review: { segment: 'review', exits: { reviewed: 'pull-request' } },
-      'pull-request': { skill: 'report', onPass: 'DONE' },
+      implement: agentStep({ onPass: 'validate' }),
+      validate: agentStep({ onPass: 'review', onFail: 'implement' }),
+      review: { segment: 'review', exits: { reviewed: 'report' } },
+      report: agentStep({ onPass: 'DONE' }),
     },
   }
   const parse = (delivery: Record<string, unknown>) => PipelineSchema.safeParse({ delivery })
@@ -116,9 +114,9 @@ describe('segments shared between ticket graphs', () => {
     const segment = {
       ...review,
       exits: ['reviewed', 'retry'],
-      steps: { 'code-review': { onPass: 'reviewed', onFail: 'retry', onExhausted: 'reviewed' } },
+      steps: { 'code-review': agentStep({ onPass: 'reviewed', onFail: 'retry', onExhausted: 'reviewed' }) },
     }
-    const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'pull-request', retry: 'DONE' } } }
+    const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'report', retry: 'DONE' } } }
     expect(problems({ segments: { review: segment }, graphs: { api: { ...api, steps } } })).toEqual([
       'delivery.graphs.api.steps.review.exits.retry: "DONE" cannot be the target of onFail of "code-review": it leaves by exit "retry"',
     ])
@@ -135,11 +133,11 @@ describe('segments shared between ticket graphs', () => {
       ...review,
       exits: ['reviewed', 'changes'],
       steps: {
-        'code-review': { onPass: 'approve' },
+        'code-review': agentStep({ onPass: 'approve' }),
         approve: { gate: true, onPass: 'reviewed', onChanges: 'changes' },
       },
     }
-    const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'pull-request', changes: 'DONE' } } }
+    const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'report', changes: 'DONE' } } }
     expect(problems({ segments: { review: segment }, graphs: { api: { ...api, steps } } })).toEqual([
       'delivery.graphs.api.steps.review.exits.changes: "DONE" cannot be the target of onChanges of "approve": it leaves by exit "changes"',
     ])
@@ -152,7 +150,7 @@ describe('segments shared between ticket graphs', () => {
     expect(problems({ segments: { review }, ...call({}) })).toEqual([
       'delivery.graphs.api.steps.review.exits: exit "reviewed" of segment "review" is not wired',
     ])
-    expect(problems({ segments: { review }, ...call({ reviewed: 'pull-request', other: 'DONE' }) })).toEqual([
+    expect(problems({ segments: { review }, ...call({ reviewed: 'report', other: 'DONE' }) })).toEqual([
       'delivery.graphs.api.steps.review.exits: "other" is not an exit of segment "review"',
     ])
   })
@@ -172,9 +170,13 @@ describe('segments shared between ticket graphs', () => {
   })
 
   it('reports DONE inside a segment', () => {
-    const segment = { ...review, steps: { ...review.steps, 'apply-review': { skill: 'report', onPass: 'DONE' } } }
-    expect(problems({ segments: { review: segment }, graphs: { api } })).toEqual([
-      'delivery.segments.review.steps.apply-review.onPass: a segment leaves by an exit, not by DONE',
+    const steps = {
+      ...review.steps,
+      'apply-review': agentStep({ onPass: 'report' }),
+      report: agentStep({ onPass: 'DONE' }),
+    }
+    expect(problems({ segments: { review: { ...review, steps } }, graphs: { api } })).toEqual([
+      'delivery.segments.review.steps.report.onPass: a segment leaves by an exit, not by DONE',
     ])
   })
 
@@ -185,7 +187,7 @@ describe('segments shared between ticket graphs', () => {
   })
 
   it('reports a segment step unreachable from its start', () => {
-    const segment = { ...review, steps: { ...review.steps, lonely: { onPass: 'reviewed' } } }
+    const segment = { ...review, steps: { ...review.steps, lonely: agentStep({ onPass: 'reviewed' }) } }
     expect(problems({ segments: { review: segment } })).toEqual([
       'delivery.segments.review.steps.lonely: "lonely" is unreachable from start',
     ])
@@ -207,7 +209,10 @@ describe('segments shared between ticket graphs', () => {
   it('reports an onPass loop inside a segment', () => {
     const segment = {
       ...review,
-      steps: { 'code-review': { onPass: 'apply-review' }, 'apply-review': { onPass: 'code-review' } },
+      steps: {
+        'code-review': agentStep({ onPass: 'apply-review' }),
+        'apply-review': agentStep({ onPass: 'code-review' }),
+      },
     }
     expect(problems({ segments: { review: segment }, graphs: { api } })).toContain(
       'delivery.segments.review.steps.code-review: "code-review" never reaches DONE: its onPass edges loop',
@@ -216,7 +221,7 @@ describe('segments shared between ticket graphs', () => {
 
   it('reports an onPass loop that runs through a segment', () => {
     const steps = {
-      implement: { onPass: 'review' },
+      implement: agentStep({ onPass: 'review' }),
       review: { segment: 'review', exits: { reviewed: 'implement' } },
     }
     const found = problems({ segments: { review }, graphs: { api: { steps } } })
@@ -226,7 +231,7 @@ describe('segments shared between ticket graphs', () => {
   })
 
   it('reports a call no edge reaches, at the call', () => {
-    const steps = { ...api.steps, validate: { onPass: 'pull-request', onFail: 'implement' } }
+    const steps = { ...api.steps, validate: agentStep({ onPass: 'report', onFail: 'implement' }) }
     expect(problems({ segments: { review }, graphs: { api: { ...api, steps } } })).toEqual([
       'delivery.graphs.api.steps.review: "review--code-review" is unreachable from start',
       'delivery.graphs.api.steps.review: "review--apply-review" is unreachable from start',
@@ -237,11 +242,11 @@ describe('segments shared between ticket graphs', () => {
 describe('a parallel step in a ticket graph', () => {
   const lanes = ['validate', 'code-review']
   const steps = {
-    implement: { onPass: 'checks' },
-    checks: { parallel: lanes, onPass: 'wrap', onFail: 'implement' },
-    wrap: { skill: 'report', onPass: 'DONE' },
-    validate: {},
-    'code-review': {},
+    implement: agentStep({ onPass: 'checks' }),
+    checks: { parallel: lanes, onPass: 'report', onFail: 'implement' },
+    report: agentStep({ onPass: 'DONE' }),
+    validate: agentStep({}),
+    'code-review': agentStep({}),
   }
   const problems = (override: Record<string, unknown>, graph: Record<string, unknown> = {}) =>
     PipelineSchema.safeParse({
@@ -254,7 +259,7 @@ describe('a parallel step in a ticket graph', () => {
 
   it('accepts a command lane, a gate lane and a lane that is a call of a segment', () => {
     const segments = {
-      review: { start: 'review', exits: ['reviewed'], steps: { review: { onPass: 'reviewed' } } },
+      review: { start: 'review', exits: ['reviewed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
     }
     const parsed = PipelineSchema.safeParse({
       delivery: {
@@ -263,9 +268,9 @@ describe('a parallel step in a ticket graph', () => {
           ticket: {
             start: 'implement',
             steps: {
-              implement: { onPass: 'checks' },
-              checks: { parallel: ['lint', 'sign-off', 'audit'], onPass: 'wrap' },
-              wrap: { skill: 'report', onPass: 'DONE' },
+              implement: agentStep({ onPass: 'checks' }),
+              checks: { parallel: ['lint', 'sign-off', 'audit'], onPass: 'report' },
+              report: agentStep({ onPass: 'DONE' }),
               lint: { command: 'pnpm lint' },
               'sign-off': { gate: true, onPass: 'checks' },
               audit: { segment: 'review', exits: { reviewed: 'checks' } },
@@ -278,16 +283,16 @@ describe('a parallel step in a ticket graph', () => {
   })
 
   it('refuses a lane that is not a step', () => {
-    expect(problems({ checks: { parallel: ['validate', 'lint'], onPass: 'wrap' } })).toEqual([
+    expect(problems({ checks: { parallel: ['validate', 'lint'], onPass: 'report' } })).toEqual([
       'steps.checks.parallel.1: "lint" is not a step',
     ])
   })
 
   it.each([
-    ['onPass', { onPass: 'DONE' }],
-    ['onFail', { onFail: 'implement' }],
-    ['onExhausted', { onExhausted: 'DONE' }],
-    ['maxFailures', { maxFailures: 1 }],
+    ['onPass', agentStep({ onPass: 'DONE' })],
+    ['onFail', agentStep({ onFail: 'implement' })],
+    ['onExhausted', agentStep({ onExhausted: 'DONE' })],
+    ['maxFailures', agentStep({ maxFailures: 1 })],
   ])('refuses a lane with an %s', (field, route) => {
     expect(problems({ validate: route })).toEqual([
       `steps.validate.${field}: "validate" is a lane: it takes no ${field}, its parallel step routes`,
@@ -313,22 +318,22 @@ describe('a parallel step in a ticket graph', () => {
   it('refuses a lane with two owners', () => {
     expect(
       problems({
-        implement: { onPass: 'checks' },
+        implement: agentStep({ onPass: 'checks' }),
         checks: { parallel: lanes, onPass: 'more' },
         more: { parallel: ['code-review', 'extra'], onPass: 'DONE' },
-        extra: {},
+        extra: agentStep({}),
       }),
     ).toEqual(['steps.more.parallel.0: "code-review" is a lane of "checks" and "more": a lane has one parallel step'])
   })
 
   it('refuses a step whose onFail routes to a lane', () => {
-    expect(problems({ implement: { onPass: 'checks', onFail: 'validate' } })).toEqual([
+    expect(problems({ implement: agentStep({ onPass: 'checks', onFail: 'validate' }) })).toEqual([
       'steps.implement.onFail: "validate" is a lane: nothing routes to it, onFail of "implement" does',
     ])
   })
 
   it('refuses a step whose onPass routes to a lane', () => {
-    expect(problems({ implement: { onPass: 'validate' } })).toEqual([
+    expect(problems({ implement: agentStep({ onPass: 'validate' }) })).toEqual([
       'steps.implement.onPass: "validate" is a lane: nothing routes to it, onPass of "implement" does',
     ])
   })
@@ -341,7 +346,7 @@ describe('a parallel step in a ticket graph', () => {
 
   it('refuses a segment call whose exit routes to a lane', () => {
     const segments = {
-      review: { start: 'review', exits: ['reviewed'], steps: { review: { onPass: 'reviewed' } } },
+      review: { start: 'review', exits: ['reviewed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
     }
     expect(
       PipelineSchema.safeParse({
@@ -352,9 +357,9 @@ describe('a parallel step in a ticket graph', () => {
               start: 'implement',
               steps: {
                 ...steps,
-                implement: { onPass: 'audit' },
+                implement: agentStep({ onPass: 'audit' }),
                 audit: { segment: 'review', exits: { reviewed: 'validate' } },
-                checks: { parallel: lanes, onPass: 'wrap' },
+                checks: { parallel: lanes, onPass: 'report' },
               },
             },
           },
@@ -366,7 +371,7 @@ describe('a parallel step in a ticket graph', () => {
   })
 
   it('refuses a parallel step that routes to its own lane', () => {
-    expect(problems({ checks: { parallel: lanes, onPass: 'wrap', onFail: 'validate' } })).toEqual([
+    expect(problems({ checks: { parallel: lanes, onPass: 'report', onFail: 'validate' } })).toEqual([
       'steps.checks.onFail: "validate" is a lane: nothing routes to it, onFail of "checks" does',
     ])
   })
@@ -376,7 +381,7 @@ describe('a parallel step in a ticket graph', () => {
   })
 
   it('refuses an onFail key that is not a lane', () => {
-    expect(problems({ checks: { parallel: lanes, onPass: 'wrap', onFail: { lint: 'implement' } } })).toEqual([
+    expect(problems({ checks: { parallel: lanes, onPass: 'report', onFail: { lint: 'implement' } } })).toEqual([
       'steps.checks.onFail.lint: "lint" is not a lane of "checks"',
     ])
   })
@@ -384,13 +389,13 @@ describe('a parallel step in a ticket graph', () => {
   it('accepts an onFail map keyed by lane, with a default', () => {
     expect(
       problems({
-        checks: { parallel: lanes, onPass: 'wrap', onFail: { validate: 'implement', default: 'implement' } },
+        checks: { parallel: lanes, onPass: 'report', onFail: { validate: 'implement', default: 'implement' } },
       }),
     ).toEqual([])
   })
 
   it('refuses a lane that is its own parallel step', () => {
-    expect(problems({ checks: { parallel: ['checks', 'validate'], onPass: 'wrap' } })).toEqual([
+    expect(problems({ checks: { parallel: ['checks', 'validate'], onPass: 'report' } })).toEqual([
       'steps.checks.parallel.0: "checks" cannot be a lane of itself',
       'steps.implement.onPass: "checks" is a lane: nothing routes to it, onPass of "implement" does',
     ])
@@ -399,22 +404,22 @@ describe('a parallel step in a ticket graph', () => {
   it('refuses a nested parallel step', () => {
     expect(
       problems({
-        checks: { parallel: ['validate', 'inner'], onPass: 'wrap' },
+        checks: { parallel: ['validate', 'inner'], onPass: 'report' },
         inner: { parallel: ['code-review', 'extra'], onPass: 'DONE' },
-        extra: {},
+        extra: agentStep({}),
       }),
     ).toEqual(['steps.checks.parallel.1: "inner" is a parallel step: a lane cannot be one'])
   })
 
   it('refuses a step that is not a lane and has no onPass', () => {
-    expect(problems({ implement: {} })).toEqual([
+    expect(problems({ implement: agentStep({}) })).toEqual([
       'steps.implement.onPass: "implement" needs an onPass: only a lane takes none',
     ])
   })
 
   it('accepts a segment call lane with an exit to BLOCK', () => {
     const segments = {
-      review: { start: 'review', exits: ['reviewed', 'failed'], steps: { review: { onPass: 'reviewed' } } },
+      review: { start: 'review', exits: ['reviewed', 'failed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
     }
     const parsed = PipelineSchema.safeParse({
       delivery: {
@@ -423,11 +428,11 @@ describe('a parallel step in a ticket graph', () => {
           ticket: {
             start: 'implement',
             steps: {
-              implement: { onPass: 'checks' },
-              checks: { parallel: ['audit', 'validate'], onPass: 'wrap' },
+              implement: agentStep({ onPass: 'checks' }),
+              checks: { parallel: ['audit', 'validate'], onPass: 'report' },
               audit: { segment: 'review', exits: { reviewed: 'checks', failed: 'BLOCK' } },
-              wrap: { skill: 'report', onPass: 'DONE' },
-              validate: {},
+              report: agentStep({ onPass: 'DONE' }),
+              validate: agentStep({}),
             },
           },
         },
@@ -438,7 +443,11 @@ describe('a parallel step in a ticket graph', () => {
 
   it('refuses a segment step without onPass', () => {
     const segments = {
-      review: { start: 'review', exits: ['reviewed'], steps: { review: { onPass: 'reviewed' }, extra: {} } },
+      review: {
+        start: 'review',
+        exits: ['reviewed'],
+        steps: { review: agentStep({ onPass: 'reviewed' }), extra: agentStep({}) },
+      },
     }
     expect(
       PipelineSchema.safeParse({
@@ -452,7 +461,7 @@ describe('a parallel step in a ticket graph', () => {
 
   it('refuses a segment call lane that leaves outside its parallel step', () => {
     const segments = {
-      review: { start: 'review', exits: ['reviewed'], steps: { review: { onPass: 'reviewed' } } },
+      review: { start: 'review', exits: ['reviewed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
     }
     expect(
       PipelineSchema.safeParse({
@@ -462,9 +471,9 @@ describe('a parallel step in a ticket graph', () => {
             ticket: {
               start: 'implement',
               steps: {
-                implement: { onPass: 'checks' },
-                checks: { parallel: ['validate', 'audit'], onPass: 'wrap' },
-                validate: {},
+                implement: agentStep({ onPass: 'checks' }),
+                checks: { parallel: ['validate', 'audit'], onPass: 'report' },
+                validate: agentStep({}),
                 audit: { segment: 'review', exits: { reviewed: 'implement' } },
               },
             },
@@ -477,7 +486,7 @@ describe('a parallel step in a ticket graph', () => {
   })
 
   it('counts a lane as reached from its parallel step', () => {
-    expect(problems({ orphan: { skill: 'report', onPass: 'DONE' } })).toEqual([
+    expect(problems({ orphan: agentStep({ onPass: 'DONE' }) })).toEqual([
       'steps.orphan: "orphan" is unreachable from start',
     ])
   })

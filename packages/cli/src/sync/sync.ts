@@ -1,14 +1,14 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { DEFAULT_GRAPH } from '@bernard/contracts/pipeline'
-import { render } from '@bernard/render/render'
-import { loadTree } from '@bernard/render/sources'
+import { renderSkills } from '@bernard/render/render'
 import { isLessThan } from 'verkit'
 import { loadTeamConfig } from '#cli/config.ts'
 import { findConflicts, LOCK_FILE, type Lock, readLock, sha256, sortKeys } from '#cli/factory-lock.ts'
 import { collectFiles, json, read, removeWithEmptyParents } from '#cli/generated-files.ts'
-import { CORE_DIR, FACTORY_VERSION } from '#cli/package.ts'
-import { assertModelsMapped, assertUpstreamSkills, checkDeliverySteps } from '#cli/rendered-output.ts'
+import { FACTORY_VERSION } from '#cli/package.ts'
+import { promptContext } from '#cli/prompts.ts'
+import { undeclaredHandoffs } from '#cli/rendered-output.ts'
 import { TARGETS } from '#cli/targets.ts'
 import { syncLockPath, withSyncLock } from './lock.ts'
 import { syncWarnings } from './warnings.ts'
@@ -28,7 +28,6 @@ export interface SyncOptions {
   cwd: string
   /** Compare instead of writing. */
   check?: boolean
-  coreDir?: string
 }
 
 export interface SyncReport {
@@ -39,14 +38,14 @@ export interface SyncReport {
   warnings: string[]
 }
 
-/** Renders core + overlay into the project's harness files (ADR-0003). */
+/** Renders the skills the config declares into the project's harness files (ADR-0003). */
 export async function sync(options: SyncOptions): Promise<SyncReport> {
   return options.check
     ? syncOnce(options)
     : withSyncLock(syncLockPath(resolve(options.cwd)), { run: () => syncOnce(options) })
 }
 
-async function syncOnce({ cwd, check = false, coreDir = CORE_DIR }: SyncOptions): Promise<SyncReport> {
+async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport> {
   const root = resolve(cwd)
   const factoryDir = join(root, '.factory')
   // Before the config, which a newer bernard may have written with fields this one does not know.
@@ -59,17 +58,8 @@ async function syncOnce({ cwd, check = false, coreDir = CORE_DIR }: SyncOptions)
   const config = await loadTeamConfig(factoryDir)
   const target = TARGETS[config.harness]
 
-  const output = render({
-    core: loadTree(coreDir, 'core'),
-    overlay: loadTree(factoryDir, '.factory'),
-    context: { project: config.project, paths: config.paths, harness: target.context },
-    overrides: config.overrides,
-  })
-
-  assertModelsMapped(output, config)
-  const skills = new Map(output.skills.map((skill) => [skill.name, skill]))
-  assertUpstreamSkills(config, skills)
-  const undeclared = checkDeliverySteps(config, skills)
+  const output = renderSkills(config, promptContext(config))
+  const undeclared = undeclaredHandoffs(config)
 
   const { files, merged } = collectFiles(target.emit(output, config), root)
 
@@ -82,7 +72,6 @@ async function syncOnce({ cwd, check = false, coreDir = CORE_DIR }: SyncOptions)
     factoryVersion: FACTORY_VERSION,
     harness: config.harness,
     files: sortKeys(Object.fromEntries([...files].map(([path, content]) => [path, sha256(content)]))),
-    overrides: sortKeys(Object.fromEntries(output.overrides.map((o) => [`${o.kind}:${o.name}`, o.coreHash]))),
     defaultDelivery: sha256(JSON.stringify(DEFAULT_GRAPH)),
   }
   const lockText = json(lock)
@@ -98,7 +87,7 @@ async function syncOnce({ cwd, check = false, coreDir = CORE_DIR }: SyncOptions)
       [
         'bernard sync would overwrite or delete files it does not own:',
         ...[...conflicts.values()].map((conflict) => `  ${conflict}`),
-        "Delete a file to take the core's version, or move it into .factory/ and declare an override (ADR-0010) to keep yours.",
+        'Delete a file to let bernard sync write it, or give your own skill or agent another name to keep it.',
       ].join('\n'),
     )
   }

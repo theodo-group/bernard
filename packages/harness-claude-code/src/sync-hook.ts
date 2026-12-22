@@ -1,4 +1,4 @@
-import { RenderError } from '@bernard/render/templates'
+import { RenderError } from '@bernard/render/render'
 import { z } from 'zod'
 
 export const SYNC_HOOK_SCRIPT = '.claude/hooks/sync-factory.sh'

@@ -13,7 +13,7 @@ export interface InitOptions {
   harness: HarnessName
   /** The forge whose starter overlay is written: where the pull requests open and the checks run. */
   forge: Forge
-  /** The project's name, as the core skills write it. */
+  /** The project's name, as the core prompts write it. */
   name: string
 }
 
@@ -31,7 +31,7 @@ export interface InitReport {
  * `.factory/package.json` an ES module, as the config is written, and adds the scratch folder and the factory's install
  * to its `.gitignore`. On GitHub, it also writes the workflow that runs the `maintenance` pipeline every day, unless the
  * project has a file of that name or its harness has no driver. `.factory/` may already hold the factory's install,
- * which `.factory/package.json` pins (ADR-0011). It does not sync: the project fills its slots first.
+ * which `.factory/package.json` pins (ADR-0011). It does not sync: the project fills the slots of its config first.
  */
 export async function init({ cwd, harness, forge, name }: InitOptions): Promise<InitReport> {
   const root = resolve(cwd)

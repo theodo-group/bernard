@@ -7,7 +7,6 @@ import { type SyncReport, sync } from './sync.ts'
 export interface SyncOnEditOptions {
   cwd: string
   payload: string
-  coreDir?: string
 }
 
 export async function syncOnEdit({ cwd, payload, ...options }: SyncOnEditOptions): Promise<SyncReport | undefined> {

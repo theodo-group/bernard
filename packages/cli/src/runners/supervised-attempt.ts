@@ -26,7 +26,12 @@ export type Followed =
 export interface SupervisedAttempt {
   folder: string
   supervisor: Supervisor
-  start: (spec: { exports: Record<string, string>; command: string; merged: boolean }) => Promise<void>
+  start: (spec: {
+    exports: Record<string, string>
+    command: string
+    files?: Record<string, string>
+    merged: boolean
+  }) => Promise<void>
   follow: (options: {
     pollMs?: number | undefined
     maxSilence: number
@@ -215,7 +220,7 @@ export function supervisedAttempt(
     supervisor,
     stop,
 
-    async start({ exports, command, merged }) {
+    async start({ exports, command, files = {}, merged }) {
       const env = Object.entries(exports).map(([variable, value]) => `export ${variable}=${quote(value)}`)
       const meter = `bash ${file('meter.sh')} "$$" "$attempt" ${quote(folder)}`
       const launch = [
@@ -243,6 +248,7 @@ export function supervisedAttempt(
         ...excludeFromGit(RECORDS_EXCLUDE),
         `find ${quote(folder)} -mindepth 1 -maxdepth 1 ! -name checkpoint -exec rm -rf {} +`,
         `(umask 077; printf '%s\\n' ${quote(env.join('\n'))} > ${file('env')})`,
+        ...Object.entries(files).map(([name, content]) => `printf '%s' ${quote(content)} > ${file(name)}`),
         `printf '%s\\n' ${quote(launch.join('\n'))} > ${file('launch.sh')}`,
         `printf '%s\\n' ${quote(samplerScript(meters))} > ${file('meter.sh')}`,
         `: > ${file('stream.jsonl')}`,

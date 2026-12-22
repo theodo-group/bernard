@@ -10,7 +10,7 @@ const PAST_START = JSON.stringify({
   factory: { version: '0.1.4' },
   pipeline: {
     upstream: [{ id: 'plan', mode: 'auto' }],
-    delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'DONE' } } } } },
+    delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { command: 'make', onPass: 'DONE' } } } } },
   },
 })
 const TICKETS = JSON.stringify({
@@ -141,6 +141,28 @@ describe('a resume of a feature on a pipeline this version refuses', () => {
     await expect(refusal).rejects.toThrow(PastRecordError)
     await expect(refusal).rejects.toThrow(
       'feature invoices was started by Bernard 0.1.4, on a pipeline this version cannot resume: finish it on that version, or start it again from scratch with `bernard run invoices --fresh`',
+    )
+  })
+
+  it('names the skills its agent steps ran, which this version replaced by prompts', async () => {
+    const skillStart = JSON.stringify({
+      kind: 'start',
+      name: 'feature',
+      factory: { version: '0.1.9' },
+      pipeline: {
+        upstream: { start: 'tickets', steps: { tickets: { onPass: 'DELIVER' } } },
+        delivery: {
+          graphs: { ticket: { start: 'implement', steps: { implement: { skill: 'build', onPass: 'DONE' } } } },
+        },
+      },
+    })
+    const refusal = readFeatureRecords(
+      { read: async (owner) => (owner.ticket === undefined ? `${skillStart}\n${TICKETS}\n` : '') },
+      id.FEATURE,
+    )
+
+    await expect(refusal).rejects.toThrow(
+      'feature invoices was started by Bernard 0.1.9, whose agent steps ran skills: this version starts each agent step from the prompt the config gives it, and cannot resume them: finish it on that version, or start it again from scratch with `bernard run invoices --fresh`',
     )
   })
 

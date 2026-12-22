@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BranchName, HandoffName, SkillName, type TicketId } from '@bernard/contracts/ids'
+import { BranchName, HandoffName, type TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { clearRecords } from '#cli/records.ts'
@@ -25,7 +25,8 @@ describe.concurrent('a fresh run on Coder', () => {
       feature: id.FEATURE,
       ticket: id.FIRST_TICKET,
       step: id.defaultStep('implement'),
-      skill: SkillName.parse('implement'),
+      prompt: { params: {} },
+      subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
       attempt: 1,

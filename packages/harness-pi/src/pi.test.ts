@@ -14,7 +14,6 @@ const output: RenderOutput = {
         'argument-hint': '[ref]',
       },
       body: 'Body.\n',
-      files: [{ path: 'scripts/run.mjs', content: 'run()\n' }],
     },
   ],
   agents: [
@@ -24,7 +23,6 @@ const output: RenderOutput = {
       body: 'Prompt.\n',
     },
   ],
-  overrides: [],
 }
 
 const config = (models?: Record<string, string>) =>
@@ -45,7 +43,6 @@ describe('pi', () => {
     const skill = contentOf('.pi/skills/review/SKILL.md')
     expect(skill).toContain('disable-model-invocation: true')
     expect(skill).not.toContain('argument-hint')
-    expect(contentOf('.pi/skills/review/scripts/run.mjs')).toBe('run()\n')
   })
 
   it('writes pi-subagents agents that inherit the project context', () => {

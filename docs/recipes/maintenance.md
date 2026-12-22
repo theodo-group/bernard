@@ -6,14 +6,14 @@ The core's `maintenance` pipeline looks for the upkeep no feature does, and open
 bernard run maintenance-2026-11-17 --pipeline maintenance
 ```
 
-| Kind | Ticket graph | Its skill | What its pull request does |
+| Kind | Ticket graph | Its prompt | What its pull request does |
 |---|---|---|---|
-| Vulnerabilities | `vulnerabilities` | `upgrade-dependencies` | Upgrades the dependencies your audit reports, by the smallest step. |
-| Stale review comments | `review-comments` | `address-comments` | Applies the comments left unresolved on merged pull requests. |
-| App hygiene | `app-hygiene` | `improve-app` | Fixes small security, performance and stability issues in the code changed lately. |
-| Test hygiene | `test-hygiene` | `improve-tests` | Makes the tests changed lately shorter and clearer. |
+| Vulnerabilities | `vulnerabilities` | `upgradeDependencies` | Upgrades the dependencies your audit reports, by the smallest step. |
+| Stale review comments | `review-comments` | `addressComments` | Applies the comments left unresolved on merged pull requests. |
+| App hygiene | `app-hygiene` | `improveApp` | Fixes small security, performance and stability issues in the code changed lately. |
+| Test hygiene | `test-hygiene` | `improveTests` | Makes the tests changed lately shorter and clearer. |
 
-The `maintenance-tickets` skill says what is worth fixing, and the skill of each kind how to fix it. To change one, [replace it](../overlay/skills.md#overrides). Keep the _What qualifies_ section of `maintenance-tickets`: the two hygiene steps read it too.
+The `maintenanceTickets` prompt says what is worth fixing, and the prompt of each kind how to fix it. To change them, fill [their slots](../overlay/prompts.md#slots): `hygiene.rules.app` and `hygiene.rules.tests` say what qualifies, for the hygiene steps and the tickets alike, and `maintenance.ticket` how a ticket is fixed.
 
 Each ticket is fixed and reviewed, then its pull request waits for your team: nothing merges on its own. A day with nothing to do ends with no ticket.
 

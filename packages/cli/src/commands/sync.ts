@@ -1,5 +1,5 @@
 import { text } from 'node:stream/consumers'
-import { RenderError } from '@bernard/render/templates'
+import { RenderError } from '@bernard/render/render'
 import { ConfigError } from '#cli/config.ts'
 import { syncOnEdit } from '#cli/sync/hook.ts'
 import { SyncBusyError } from '#cli/sync/lock.ts'

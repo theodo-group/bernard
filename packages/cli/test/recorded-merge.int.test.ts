@@ -14,20 +14,20 @@ const config = ({ upstream, graph }: { upstream: string; graph: string }) => ({
   pipelines: `export default { pipelines: {
   main: {
     upstream: ${upstream},
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: ${graph} } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: ${graph} } },
   },
 } }
 `,
 })
 
 const DOCUMENT_GATE = config({
-  upstream: `{ start: 'plan', steps: { plan: { onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { onPass: 'DELIVER' } } }`,
-  graph: `{ start: 'build', steps: { build: { onPass: 'report' }, report: { onPass: 'DONE' } } }`,
+  upstream: `{ start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
+  graph: `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
 })
 
 const TICKET_GATE = config({
-  upstream: `{ start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }`,
-  graph: `{ start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } }`,
+  upstream: `{ start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
+  graph: `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
 })
 
 const FEATURE_RECORD = 'docs/features/invoices/.pipeline/feature/log.jsonl'

@@ -7,7 +7,6 @@ import { copilotModels } from '@bernard/harness-copilot/models'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { claudeCodeCredentials, copilotCredentials } from './credentials.ts'
 import type { SessionOptions } from './session.ts'
-import { TARGETS } from './targets.ts'
 
 // Warning: a run session in a Coder workspace loads the config of the workspace's checkout, which has no local file.
 export function runSessionHarness(config: FactoryConfig): HarnessName {
@@ -27,7 +26,6 @@ export async function harnessOf(
       driver: copilotDriver({
         env,
         models: copilotModels(config),
-        skillsDir: TARGETS[config.teamHarness].context.skillsDir,
         ...driverOptions,
       }),
       secrets: secretsOf(COPILOT_ENV, env),

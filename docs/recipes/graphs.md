@@ -1,13 +1,13 @@
 # Graphs and pipelines
 
-Each recipe changes the steps a ticket or a feature goes through, in `.factory/pipelines.ts`.
+Each recipe changes the steps a ticket or a feature goes through, in `.factory/pipelines.ts`. An agent step is a call, `agent(prompt, options)`: `agent` comes from `@theodo/bernard/config`, the core's prompts from `@theodo/bernard/prompts`.
 
 **I want to…**
 
 - change a step: [add one](#add-a-step-to-the-delivery-graph), [remove one](#remove-a-step-or-a-gate), [change its model](#run-a-step-on-another-model), [limit what it writes](#restrict-what-a-step-may-write)
 - choose what follows: [a failure](#route-a-failure-by-its-class), [the last step](#end-a-graph)
-- have several: [graphs](#deliver-tickets-through-different-graphs), [a review for docs tickets](review-and-skills.md#review-docs-and-demo-tickets-apart), [a review that looks at the page](review-and-skills.md#review-the-pages-a-viewer-ticket-changes), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [steps they share](#share-a-chain-of-steps-between-graphs)
-- [change how the core merges](#override-a-core-segment)
+- have several: [graphs](#deliver-tickets-through-different-graphs), [a review for docs tickets](review-and-prompts.md#review-docs-and-demo-tickets-apart), [a review that looks at the page](review-and-prompts.md#review-the-pages-a-viewer-ticket-changes), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [steps they share](#share-a-chain-of-steps-between-graphs)
+- [change how the core merges](#replace-a-core-segment)
 
 **Check it worked**, after any of them: `bernard pipeline` draws the result.
 
@@ -15,8 +15,8 @@ Each recipe changes the steps a ticket or a feature goes through, in `.factory/p
 
 Say every ticket goes through a security audit after the code review.
 
-1. Write the skill in `.factory/skills/security-audit/SKILL.md`, with `disable-model-invocation: true`.
-2. Insert it in the graph. `delivery.graphs` replaces the core's, so write it whole:
+1. Write its prompt with `definePrompt`, in `.factory/prompts/security-audit.ts` ([Write a prompt](../overlay/prompts.md#write-a-prompt)).
+2. Insert a step that runs it in the graph. `delivery.graphs` replaces the core's, so write it whole:
 
 ```ts
 feature: {
@@ -24,11 +24,16 @@ feature: {
     graphs: {
       ticket: {
         steps: {
-          implement: { onPass: 'validate' },
-          validate: { onPass: 'code-review', onFail: 'implement' },
-          'code-review': { onPass: 'security-audit', onFail: 'apply-review', onExhausted: 'security-audit' },
-          'apply-review': { onPass: 'code-review' },
-          'security-audit': { onPass: 'ready-for-review', onFail: 'implement' },
+          implement: agent(implement(), { onPass: 'validate' }),
+          validate: agent(validate(), { onPass: 'code-review', onFail: 'implement' }),
+          'code-review': agent(codeReview(), {
+            onPass: 'security-audit',
+            onFail: 'apply-review',
+            onExhausted: 'security-audit',
+            subagents: coreReviewers,
+          }),
+          'apply-review': agent(applyReview(), { onPass: 'code-review' }),
+          'security-audit': agent(securityAudit(), { onPass: 'ready-for-review', onFail: 'implement' }),
           'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
         },
       },
@@ -44,7 +49,7 @@ The new step may write anywhere: to restrict it, give it a scope ([below](#restr
 Reconnect the edges around it. Say the team reviews no ticket's pull request before it lands: take the gate out and end the graph on `merge`.
 
 ```ts
-validate: { onPass: 'merge', onFail: 'implement' },
+validate: agent(validate(), { onPass: 'merge', onFail: 'implement' }),
 merge: { segment: 'merge', exits: { merged: 'DONE' } },
 ```
 
@@ -71,15 +76,15 @@ A class the map does not name retries the step, or takes the `default` route whe
 A step names a tier, `fast`, `balanced` or `deep`, and its session runs on the model the harness maps to it. Say the validation is cheap work and the implementation is not:
 
 ```ts
-validate: { onPass: 'ready-for-review', onFail: 'implement', model: 'fast' },
-implement: { onPass: 'validate', model: 'deep' },
+validate: agent(validate(), { onPass: 'ready-for-review', onFail: 'implement', model: 'fast' }),
+implement: agent(implement(), { onPass: 'validate', model: 'deep' }),
 ```
 
 - A step without `model` runs on the session's default model.
 - `bernard run -m <model>` overrides every tier.
 - The end line of the step and the viewer show the model it ran on.
 - On Pi and GitHub Copilot, a tier that `models` leaves out fails the load of the config ([Switch harness](../overlay.md#switch-harness)).
-- An `interactive` upstream step (`interactive: true`) takes no `model`: it runs in your own harness.
+- An upstream step written with `interactive` takes no `model`: it runs in your own harness.
 
 ## Restrict what a step may write
 
@@ -94,7 +99,7 @@ feature: {
 },
 ```
 
-A scope is keyed by the step's id (`<call>--<step>` for a step of a segment call), so two steps that run one skill each have their own. A step without a scope may write anywhere. A step that changes a file outside its scope fails, and the file is restored.
+A scope is keyed by the step's id (`<call>--<step>` for a step of a segment call), so two steps that run one prompt each have their own. A step without a scope may write anywhere. A step that changes a file outside its scope fails, and the file is restored.
 
 ## Deliver tickets through different graphs
 
@@ -107,8 +112,8 @@ feature: {
       backend: {
         description: 'The API and the database.',
         steps: {
-          implement: { onPass: 'validate' },
-          validate: { onPass: 'merge', onFail: 'implement' },
+          implement: agent(implement(), { onPass: 'validate' }),
+          validate: agent(validate(), { onPass: 'merge', onFail: 'implement' }),
           merge: { segment: 'merge', exits: { merged: 'DONE' } },
         },
       },
@@ -116,8 +121,8 @@ feature: {
         description: 'The screens, the components and their tests.',
         start: 'design',
         steps: {
-          design: { onPass: 'implement' },
-          implement: { onPass: 'merge' },
+          design: agent(design(), { onPass: 'implement' }),
+          implement: agent(implement(), { onPass: 'merge' }),
           merge: { segment: 'merge', exits: { merged: 'DONE' } },
         },
       },
@@ -126,7 +131,7 @@ feature: {
 },
 ```
 
-- **The `description`** sends a ticket to its graph: the core's `tickets` skill reads it to write each ticket's `graph` ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md), [ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
+- **The `description`** sends a ticket to its graph: the core's `tickets` prompt reads it to write each ticket's `graph` ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md), [ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
 - With several graphs, one without a description is refused, and a ticket that names none fails the `tickets` step.
 
 ## Share a chain of steps between graphs
@@ -139,8 +144,13 @@ segments: {
     start: 'code-review',
     exits: ['reviewed'],
     steps: {
-      'code-review': { onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' },
-      'apply-review': { onPass: 'code-review' },
+      'code-review': agent(codeReview(), {
+        onPass: 'reviewed',
+        onFail: 'apply-review',
+        onExhausted: 'reviewed',
+        subagents: coreReviewers,
+      }),
+      'apply-review': agent(applyReview(), { onPass: 'code-review' }),
     },
   },
 },
@@ -154,14 +164,14 @@ feature: {
     graphs: {
       backend: {
         steps: {
-          implement: { onPass: 'review' },
+          implement: agent(implement(), { onPass: 'review' }),
           review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
           'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
         },
       },
       frontend: {
         steps: {
-          implement: { onPass: 'review' },
+          implement: agent(implement(), { onPass: 'review' }),
           review: { segment: 'review', exits: { reviewed: 'merge' } },
           merge: { segment: 'merge', exits: { merged: 'DONE' } },
         },
@@ -178,7 +188,9 @@ Each call has its own steps (`review--code-review`) and failure budgets.
 Say the repo ships features and bugfixes, which share neither their upstream steps nor their ticket graphs. Declare a pipeline for each ([ADR-0045](../adr/0045-named-pipelines.md)):
 
 ```ts
-import { definePipelines } from '@theodo/bernard/config'
+import { agent, definePipelines } from '@theodo/bernard/config'
+import { tickets } from '@theodo/bernard/prompts'
+import { plan, spec, triage } from './prompts.js'
 
 export default definePipelines({
   pipelines: {
@@ -186,10 +198,10 @@ export default definePipelines({
       upstream: {
         start: 'spec',
         steps: {
-          spec: { onPass: 'spec-review' },
+          spec: agent(spec(), { onPass: 'spec-review' }),
           'spec-review': { gate: true, onPass: 'plan', onChanges: 'spec' },
-          plan: { onPass: 'tickets' },
-          tickets: { onPass: 'DELIVER' },
+          plan: agent(plan(), { onPass: 'tickets' }),
+          tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
       delivery: { graphs: { ticket: { /* … */ } } },
@@ -198,8 +210,8 @@ export default definePipelines({
       upstream: {
         start: 'triage',
         steps: {
-          triage: { onPass: 'tickets' },
-          tickets: { onPass: 'DELIVER' },
+          triage: agent(triage(), { onPass: 'tickets' }),
+          tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
       delivery: { graphs: { fix: { /* calls the review segment */ } } },
@@ -231,11 +243,11 @@ merge: { segment: 'merge', exits: { merged: 'DONE' } },
 // The team merges the ticket's pull request
 'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
 
-// A graph that lands no code, such as a spike: the `report` skill says what it found
-report: { onPass: 'DONE' },
+// A graph that lands no code, such as a spike: an agent step named `report` says what it found
+report: agent(report(), { onPass: 'DONE' }),
 ```
 
-- `merge` and `ready-for-review` are core segments: [override one](#override-a-core-segment) by declaring a segment of the same name.
+- `merge` and `ready-for-review` are core segments: [replace one](#replace-a-core-segment) by declaring a segment of the same name.
 - The config load refuses a graph where `DONE` follows anything else, a gate included.
 - A ticket that ends on `ready-for-review` is not known to be merged, so its dependents stack on its branch.
 
@@ -259,7 +271,7 @@ downstream: {
 },
 ```
 
-## Override a core segment
+## Replace a core segment
 
 A project with no forge, or with its own way to land, changes a step of a segment. Declare a segment of the same name in the `segments` of `.factory/pipelines.ts`, and spread the core's, `MERGE_SEGMENT` or `READY_FOR_REVIEW_SEGMENT`, down to the step you change:
 

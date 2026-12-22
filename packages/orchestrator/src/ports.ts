@@ -1,12 +1,13 @@
+import type { NeutralTool } from '@bernard/contracts/frontmatter'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { Effort, ModelTier } from '@bernard/contracts/step'
 import type { RecordLine, RecordOwner } from './record/layout.ts'
 import type {
+  AgentRequest,
   HarnessUsage,
   ScopeVerdict,
   Session,
   SessionOutcome,
-  SkillRequest,
   StepAnswer,
   StepRequest,
   StepRun,
@@ -14,14 +15,27 @@ import type {
 import type { TicketRef } from './ticket-ref.ts'
 
 export function stepModel(
-  request: SkillRequest,
+  request: AgentRequest,
   { override, models }: { override: string | undefined; models: Partial<Record<ModelTier, string>> },
 ): string | undefined {
   return override ?? (request.tier === undefined ? undefined : models[request.tier])
 }
 
-export function stepEffort(request: SkillRequest, efforts: Partial<Record<ModelTier, Effort>>): Effort | undefined {
+export function stepEffort(request: AgentRequest, efforts: Partial<Record<ModelTier, Effort>>): Effort | undefined {
   return request.effort ?? (request.tier === undefined ? undefined : efforts[request.tier])
+}
+
+export interface LaunchSubagent {
+  name: string
+  description: string
+  tools?: readonly NeutralTool[]
+  model?: ModelTier
+  prompt: string
+}
+
+export interface Launch {
+  prompt: string
+  subagents: readonly LaunchSubagent[]
 }
 
 /**
@@ -29,13 +43,14 @@ export function stepEffort(request: SkillRequest, efforts: Partial<Record<ModelT
  * that session's output. One per harness; a runner executes the command where the step's working copy is.
  */
 export interface HarnessDriver {
-  command: (request: SkillRequest) => string[]
-  model: (request: SkillRequest) => string | undefined
-  effort: (request: SkillRequest) => Effort | undefined
+  command: (request: AgentRequest, start: { launch: Launch; folder: string }) => string[]
+  files?: (launch: Launch) => Record<string, string>
+  model: (request: AgentRequest) => string | undefined
+  effort: (request: AgentRequest) => Effort | undefined
   /** The variables the session needs, such as the harness's credentials. Read on the orchestrator's machine. */
   environment: () => Record<string, string>
-  /** Throws when the session gave no answer that matches its skill's schema: the run crashed. */
-  answer: (request: SkillRequest, output: string) => StepAnswer
+  /** Throws when the session gave no answer that matches its handoff's schema: the run crashed. */
+  answer: (request: AgentRequest, output: string) => StepAnswer
   /**
    * One line of the session's output, as a human follows it, the session's usage once it is known, and the model
    * the session reports it runs on.

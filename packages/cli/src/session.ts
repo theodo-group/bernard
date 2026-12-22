@@ -10,6 +10,7 @@ import { startedByOf } from './author.ts'
 import { factorySecrets, harnessOf, sessionless } from './harness.ts'
 import { progressLine } from './progress.ts'
 import type { Project } from './project.ts'
+import { launcher } from './prompts.ts'
 import type { RecordsPort } from './records/port.ts'
 import { archiver, endingTrace } from './run/end.ts'
 import { pipelineInspector } from './run/inspector.ts'
@@ -61,6 +62,7 @@ export interface Session {
   telemetry: RunWriter
   /** The error that stopped the run, once one did. */
   fatal: () => Error | undefined
+  runsPipeline: (name: string) => void
   /**
    * Archives the run's trace where it outlives its host, once, after the run's end: it does nothing before the run
    * wrote one. Resolves true once archived. A failure is said and traced as a warning, and never thrown.
@@ -179,6 +181,7 @@ async function assemble(
   },
 ): Promise<Session> {
   const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
+  const { launchOf, runsPipeline } = launcher(config)
   const warn = (line: string) => {
     trace({ type: 'warning', message: line })
     say(line)
@@ -214,6 +217,7 @@ async function assemble(
             context: {
               naming,
               driver: harness.driver,
+              launchOf,
               telemetry,
               features,
               root,
@@ -281,5 +285,6 @@ async function assemble(
       say(progressLine(event, false))
     },
     fatal: () => fatal,
+    runsPipeline,
   }
 }

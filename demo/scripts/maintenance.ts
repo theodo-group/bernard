@@ -70,7 +70,7 @@ function seedApp() {
 
 function scriptSessions(feature: string, manifest: { dependencies: Record<string, string> }) {
   const ticket = (file: string, content: string) =>
-    claude.write('maintenance-tickets', { path: `docs/features/${feature}/tickets/${file}`, content })
+    claude.write('tickets', { path: `docs/features/${feature}/tickets/${file}`, content })
   ticket(
     '01-vulnerabilities.md',
     `# Upgrade the vulnerable dependencies
