@@ -1,0 +1,55 @@
+{
+  "checks": {
+    "command": "pnpm lint, typecheck, test, check:consumers, check:sync, check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Upstream audit → gate → report → DONE ends in done: no ticket, no tracking, no downstream, unmerged",
+      "tests": [
+        "test/feature-run.test.ts: ends on report after its gate"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Same with an upstream ending on ready-for-review and on merge",
+      "tests": [
+        "feature-run.test.ts: ends on ready-for-review",
+        "feature-run.test.ts: ends on merge"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Scope check onPass/onExhausted DONE in a graph with tickets ends with no tickets",
+      "tests": [
+        "feature-run.test.ts: scope check passes to DONE",
+        "feature-run.test.ts: runs out of failures"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "featureView has tickets [] and reads done; trackerEvents gives done",
+      "tests": [
+        "test/feature-view.test.ts",
+        "src/status.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "describe / pipeline output for a graph without tickets mentions no DELIVER or Downstream; diagram is the machine's",
+      "tests": [
+        "src/describe.test.ts",
+        "src/mermaid.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Pipelines with tickets keep their behaviour; existing tests unchanged",
+      "tests": [
+        "feature-run.test.ts: still delivers the tickets..."
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
