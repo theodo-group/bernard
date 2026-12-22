@@ -246,6 +246,52 @@ function shoot(args: string[]) {
   })
 }
 
+describe('the shoot script, given a bad option', () => {
+  const aShotsFile = (shots: unknown) => {
+    const file = join(dir, 'shots.json')
+    writeFileSync(file, typeof shots === 'string' ? shots : JSON.stringify(shots))
+    return file
+  }
+
+  it.each([
+    {
+      given: 'a shots file that is not JSON',
+      args: () => ['--shots', aShotsFile('[{ name: ')],
+      message: 'is not JSON',
+    },
+    {
+      given: 'a shots file with an unknown action',
+      args: () => [
+        '--shots',
+        aShotsFile([{ name: 'home', route: '/', ready: ['expense-reports'], before: [{ hover: {} }] }]),
+      ],
+      message: 'an action is',
+    },
+    {
+      given: 'a shots file with a name outside [a-z0-9-]+',
+      args: () => ['--shots', aShotsFile([{ name: 'Home', route: '/', ready: ['expense-reports'] }])],
+      message: 'a shot is named with',
+    },
+    {
+      given: 'a shots file with no ready text',
+      args: () => ['--shots', aShotsFile([{ name: 'home', route: '/', ready: [] }])],
+      message: 'a shot waits for at least one text',
+    },
+    { given: '--shots without a file', args: () => ['--shots'], message: '--shots needs a value' },
+    {
+      given: '--shots followed by another flag',
+      args: () => ['--shots', '--out', join(dir, 'out')],
+      message: '--shots needs a value',
+    },
+  ])('exits non-zero with a message, given $given', ({ args, message }) => {
+    const result = shoot(['--dry-run', ...args()])
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('✗ ')
+    expect(result.stderr).toContain(message)
+    expect(result.stdout).toBe('')
+  })
+})
+
 // biome-ignore lint/style/noProcessEnv: the screenshots workflow sets it so a missing Chromium fails instead of skipping
 describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('the shoot script', () => {
   it('writes the same PNGs on two runs, and exits zero', () => {
@@ -305,7 +351,7 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('the shoot script', 
     const shots = () => [
       {
         name: 'project',
-        path: '/project',
+        route: '/project',
         ready: ['payroll-export'],
         before: async (page: Page) => {
           await page.getByRole('radio', { name: 'All' }).click()
@@ -323,7 +369,7 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('the shoot script', 
 
   it('fails when a page answers a status that is not OK, and writes no PNG', async () => {
     const out = join(dir, 'out')
-    const shots = () => [{ name: 'missing', path: '/docs/nowhere', ready: ['the page'] }]
+    const shots = () => [{ name: 'missing', route: '/docs/nowhere', ready: ['the page'] }]
     await expect(shootPages({ fixture: FIXTURE, dist, out, shots })).rejects.toThrow(
       '/docs/nowhere: the page answered 404',
     )
@@ -333,7 +379,7 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('the shoot script', 
   it('fails when the page throws in the browser, and writes no PNG', async () => {
     writeFileSync(join(dist, 'index.html'), '<p>the page</p><script>throw new Error("boom in the page")</script>')
     const out = join(dir, 'out')
-    const shots = () => [{ name: 'broken', path: '/', ready: ['the page'] }]
+    const shots = () => [{ name: 'broken', route: '/', ready: ['the page'] }]
     await expect(shootPages({ fixture: FIXTURE, dist, out, shots })).rejects.toThrow('boom in the page')
     expect(existsSync(join(out, 'broken.png'))).toBe(false)
   }, 120_000)
