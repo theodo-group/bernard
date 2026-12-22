@@ -1,10 +1,11 @@
 import type { FeatureName } from '@bernard/contracts/ids'
+import { readHistory } from '@bernard/orchestrator/history/history'
 import type { FeatureView } from '@bernard/orchestrator/status'
 import { aFeature } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aRunningTicket } from '@bernard/testing/ticket'
 import { describe, expect, it } from 'vitest'
-import { type FeatureStatus, featureDetail, featureLines, withRunSessions } from './status.ts'
+import { type FeatureStatus, featureDetail, featureLines, pastFeature, pastLines, withRunSessions } from './status.ts'
 
 const at = new Date('2026-11-30T10:00:00.000Z')
 const remote = { pid: 4242, since: '2026-11-30T09:00:00.000Z' }
@@ -57,5 +58,34 @@ describe('a feature driven from its run session on another host', () => {
 
     expect(asked).toEqual([retried.feature])
     expect(shown.map(({ driver }) => driver)).toEqual([undefined, local, remote])
+  })
+})
+
+describe('a feature whose upstream ended it with no ticket', () => {
+  it('reads DONE', () => {
+    const ended = aFeature({ upstream: { state: 'done' }, tickets: [] })
+
+    expect(featureLines([status(ended)])[0]).toMatch(/^\S+ {2}DONE /)
+  })
+
+  it('reads DONE when recorded on a pipeline this version cannot resume', async () => {
+    const upstream = { start: 'audit', steps: { audit: { onPass: 'report' }, report: { onPass: 'DONE' } } }
+    const lines = [
+      { kind: 'start', name: 'audit', pipeline: { upstream } },
+      ...['audit', 'report'].map((step) => ({
+        kind: 'result',
+        step,
+        attempt: 1,
+        outcome: { result: 'passed', openQuestions: [] },
+      })),
+    ]
+    const history = await readHistory(id.FEATURE, async (owner) =>
+      owner.ticket === undefined ? lines.map((line) => JSON.stringify(line)).join('\n') : undefined,
+    )
+    if (history === undefined) {
+      throw new Error('the feature has a record')
+    }
+
+    expect(pastLines([pastFeature(id.FEATURE, history)])[0]).toMatch(/^\S+ {2}DONE {2}/)
   })
 })
