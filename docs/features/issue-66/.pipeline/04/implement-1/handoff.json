@@ -1,0 +1,68 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `pnpm check:sync` loads the config: lane scopes do not overlap, handoffs and the `screenshots` script are accepted.",
+      "tests": [
+        "pnpm check:sync (green)",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > keeps the review lanes from writing in the same folder"
+      ]
+    },
+    {
+      "criterion": "2. `bernard pipeline --cwd .` draws `code-review` and `ui-review` as lanes of one `review` state, followed by `screenshots`.",
+      "tests": [
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > draws code-review and ui-review as lanes of one review state, followed by screenshots",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > runs the code-review and ui-review lanes in parallel, then the screenshots step"
+      ]
+    },
+    {
+      "criterion": "3. A test loads this repo's `.factory/pipelines.ts`: the `viewer` graph exists; a sample shot from ticket 01 parses with the `implement` handoff's `shots` schema.",
+      "tests": [
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > offers the tickets step the viewer graph for a change to what the viewer shows",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > accepts the sample shot of the viewer's screenshots in the implement handoff",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > accepts an implement handoff with no shot, for a ticket that changed no page",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > refuses a shot with $refused in the implement handoff (4 cases)"
+      ]
+    },
+    {
+      "criterion": "4. The `ui-review` handoff and the `apply-review` extra fields are accepted by the handoff check; a failed `ui-review` routes to `apply-review`.",
+      "tests": [
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > accepts a ui-review handoff with its shots, screenshots and findings",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > refuses a ui-review finding of an unknown severity",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > accepts an apply-review handoff that answers the findings of the UI review",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > accepts an apply-review handoff with no UI review to answer, as in the ticket graph",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > refuses a contested answer to a UI finding with no proof",
+        "packages/cli/test/viewer-graph.test.ts > this repo's viewer graph > draws code-review and ui-review as lanes of one review state, followed by screenshots"
+      ]
+    },
+    {
+      "criterion": "5. The skill names the three README rules, a changed page with no shot being a finding, and a state the fixture lacks being a finding that adds it to `fixtures/viewer-run/`.",
+      "tests": [
+        "packages/cli/test/viewer-graph.test.ts > this repo's rendered skills for the viewer graph > judges the shots against the three rules of the viewer's README",
+        "packages/cli/test/viewer-graph.test.ts > this repo's rendered skills for the viewer graph > makes a changed page with no shot a finding",
+        "packages/cli/test/viewer-graph.test.ts > this repo's rendered skills for the viewer graph > makes a state the fixture lacks a finding that adds it to the fixture"
+      ]
+    },
+    {
+      "criterion": "6. `.claude/skills/prepare/SKILL.md` renders the `feature.screenshots` slot.",
+      "tests": [
+        "packages/cli/test/viewer-graph.test.ts > this repo's rendered skills for the viewer graph > shows the screenshots of assets/<feature> in the feature's pull request description",
+        "pnpm check:sync (green)"
+      ]
+    },
+    {
+      "criterion": "7. The `ticket`, `config-evolution` and `docs-demo` graphs are unchanged except the `ticket` description and `code-review` scope; existing config tests pass.",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts > this repo's docs-demo graph > describes the ticket graph as a change to source or tests that the viewer does not show",
+        "packages/cli/test/docs-demo-graph.test.ts > this repo's docs-demo graph > offers the tickets step the docs-demo graph after the other graphs",
+        "packages/cli/test/docs-demo-graph.test.ts > this repo's docs-demo graph > limits the write step of the docs-demo graph to docs and demo scripts",
+        "pnpm test (207 files green)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
