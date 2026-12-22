@@ -10,7 +10,7 @@ Split the feature into tickets for the `implement` step, from the documents in i
 
 Read the feature's documents in `docs/features/<feature>/`.
 
-A feature is one ticket by default. Split only when an element needs a specific ticket graph, or too many architectural layers need to be modified. Documentation such as ADR, docs/ and demo belong to a dedicated ticket.
+A feature is one ticket by default. Split only when an element needs a specific ticket graph, or too many architectural layers need to be modified. Documentation such as docs/, IDRs and demo belong to a dedicated ticket.
 The request's `graphs` lists the ticket graphs: each one's name, description, steps in order with the paths each may write, and its ending (`merge`, `ready-for-review` or `report`). Route each ticket to the graph whose description fits it, and name it in `graph`; with one graph, omit `graph`. A ticket's scope stays within the paths the steps of its graph may write: a file no step of its graph may write is an open question.
 
 A ticket that renames, removes or changes what other files name lists in its scope every file `git grep` finds naming it: the README, the docs, the demo scripts and the demo app's overlay included.

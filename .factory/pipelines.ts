@@ -2,13 +2,23 @@ import { definePipelines, z } from '@theodo/bernard/config'
 
 const Need = z.enum(['docker', 'coder', 'claude-token', 'copilot-token', 'chromium'])
 
+const docs = [
+  'docs/assets/**',
+  'docs/features/**',
+  'docs/glossary/**',
+  'docs/idr/**',
+  'docs/overlay/**',
+  'docs/recipes/**',
+  'docs/*.md',
+]
+
 const sources = [
   'packages/**',
   'package.json',
   'pnpm-lock.yaml',
   'core/**',
   'demo/**',
-  'docs/**',
+  ...docs,
   'fixtures/**',
   'scripts/**',
   '.factory/**',
@@ -21,7 +31,22 @@ const sources = [
 export default definePipelines({
   pipelines: {
     feature: {
-      upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
+      upstream: {
+        start: 'plan',
+        steps: {
+          plan: { onPass: 'proposed-adrs' },
+          'proposed-adrs': {
+            script: 'proposed-adrs.sh',
+            onPass: 'tickets',
+            onFail: { 'adr-proposed': 'adr-review' },
+            maxFailures: 10,
+          },
+          'adr-review': { gate: true, onPass: 'adr-sync', onChanges: 'plan' },
+          'adr-sync': { segment: 'sync', exits: { synced: 'accept-adrs' } },
+          'accept-adrs': { script: 'accept-adrs.sh', onPass: 'tickets' },
+          tickets: { onPass: 'DELIVER' },
+        },
+      },
       openQuestions: 'decide-and-log',
       downstream: {
         start: 'sync',
@@ -44,7 +69,7 @@ export default definePipelines({
         'code-review': { write: ['tmp/**', 'packages/docs/.vitepress/.temp/**'] },
         write: {
           write: [
-            'docs/**',
+            ...docs,
             'demo/README.md',
             'demo/scripts/**',
             'README.md',
@@ -70,7 +95,7 @@ export default definePipelines({
             'packages/*/tsconfig*.json',
             '.github/workflows/**',
             'CLAUDE.md',
-            'docs/**',
+            ...docs,
           ],
         },
       },
@@ -93,7 +118,7 @@ export default definePipelines({
           },
           'config-evolution': {
             description:
-              'A change only to the tooling config, the files its `config` step may write: no source and no test, and no dependency its own diff leaves unused. Anything else goes through `ticket`.',
+              'A change only to the tooling config, the files its `config` step may write, `CLAUDE.md` and `docs/` but for `docs/adr/` included: no source and no test, and no dependency its own diff leaves unused. Anything else goes through `ticket`.',
             start: 'config',
             steps: {
               config: { onPass: 'validate' },
@@ -104,7 +129,7 @@ export default definePipelines({
           },
           'docs-demo': {
             description:
-              'A change only to documentation or the demo: the files its `write` step may write (`docs/**`, `demo/README.md`, `demo/scripts/**`, the root Markdown files, package READMEs, `packages/docs/**`), with no other source and no test. A ticket that also changes other source goes through `ticket`.',
+              'A change only to documentation or the demo: the files its `write` step may write (`docs/` but for `docs/adr/`, `demo/README.md`, `demo/scripts/**`, the root Markdown files, package READMEs, `packages/docs/**`), with no other source and no test. A ticket that also changes other source goes through `ticket`.',
             start: 'write',
             steps: {
               write: { onPass: 'review', model: 'deep' },

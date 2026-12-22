@@ -1,1 +1,1 @@
-A feature is one ticket by default. Split only when an element needs a specific ticket graph, or too many architectural layers need to be modified. Documentation such as ADR, docs/ and demo belong to a dedicated ticket.
+A feature is one ticket by default. Split only when an element needs a specific ticket graph, or too many architectural layers need to be modified. Documentation such as docs/, IDRs and demo belong to a dedicated ticket.
