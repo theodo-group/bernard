@@ -30,7 +30,7 @@ The last step of a ticket graph, of a **Downstream**, or of an upstream graph th
 _Avoid_: closing step, finish step, terminal step
 
 **Downstream**:
-The graph that ends a feature, `downstream` in a pipeline, written like a **Ticket graph**. It runs on the feature branch once every ticket is `DONE`, targets the pipeline's base branch, and ends on an **Ending**. A pipeline whose upstream graph has no `tickets` step never runs it. Its default is `ready-for-review`, which opens the **Feature pull request**.
+The graph that ends a feature, `downstream` in a pipeline, written like a **Ticket graph**. It runs on the feature branch once every ticket is `DONE`, targets the pipeline's base branch, and ends on an **Ending**. A pipeline whose upstream graph has no `tickets` step never runs it. Its default is `sync`, then `ready-for-review`, which opens the **Feature pull request**.
 _Avoid_: closing graph, feature ending, post-delivery
 
 **Pull request mode**:
