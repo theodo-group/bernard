@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-90 into 5 tickets in docs/features/issue-90/tickets/, committed and pushed. 01 contract+orchestrator+CLI+minimal viewer renames (ticket graph); 02 core prompts + decisionThreshold slot (ticket); 03 viewer card and confirm-all (viewer graph); 04 telemetry measure (ticket); 05 docs, glossary, IDRs, demo and its check test (ticket graph, since it ships a test). 02-04 depend on 01; 05 depends on all."
+}
