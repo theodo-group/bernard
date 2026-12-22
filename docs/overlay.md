@@ -77,9 +77,9 @@ Your editor shows what each field sets, and its default:
 | `adapters.records` | `branch`, on `bernard/records` | [Records](overlay/records.md) |
 | `adapters.telemetry` | JSON lines in `runs/` of `paths.scratch` | [Telemetry](overlay/telemetry.md) |
 | `adapters.tracker` | none | [Tracker](overlay/tracker.md) |
-| `slots` | the core's defaults | The text the prompts share: [Slots](overlay/prompts.md#slots). A `required()` slot must be filled. |
+| `slots` | the core's defaults | The text the prompts share, in `.factory/slots.ts`: [Slots](overlay/prompts.md#slots). A `required()` slot must be filled. |
 | `ownSlots` | none | Your own slots, declared with `defineSlots`, for your prompts: [Write a prompt](overlay/prompts.md#write-a-prompt). |
-| `skills` | none | The skills `bernard sync` renders for your developers and interactive steps: [Skills](overlay/prompts.md#skills). |
+| `skills` | none | The skills your developers call by hand, in `.factory/skills.ts`: [Skills](overlay/prompts.md#skills). |
 
 The config file may also be `.mts`, `.js` or `.mjs`.
 

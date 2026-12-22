@@ -43,7 +43,8 @@ A prompt built in code, injected at launch: the only option that meets the first
 - **A prompt is a value with typed parameters**, or plain text. Its parameters are checked when the config loads.
 - **The harness resolves a prompt at launch**, from what the harness and the project give it, and hands it to the session.
 - **A step names the subagents it may start**, and the driver gives them to that session only.
-- **Skills are rendered only for humans and for interactive steps**, from prompts built the same way. The render keeps that job and loses the steps'.
+- **An interactive step carries its prompt too**, with the description of the skill a human runs. Where a prompt is written decides where it goes: an agent step's to its session, an interactive step's to a rendered skill of the step's name, which only a human calls.
+- **Skills are rendered only for humans**, from the interactive steps and from the skills a project declares for its developers. The render keeps that job and loses the agent steps'.
 - **A run records the parameters a step's prompt was given**, not its text, which the code holds.
 - **The graph stays declared.** A pipeline written as an imperative program, whose calls the orchestrator would replay on a resume, is a later decision.
 
@@ -52,6 +53,8 @@ A prompt built in code, injected at launch: the only option that meets the first
 - The config states what each agent step runs and with what values, and a typo in a value fails before a run.
 - A change to a step's prompt needs no sync. Sync shrinks to the skills a human or an interactive step runs, their subagents and the harness's settings.
 - A core upgrade no longer shows its prompts as a diff in the project: a reviewer reads the core's source or its changelog.
+- No step names an entry of `skills`: that list holds only what developers call by hand, and a headless prompt has no reason to be in it.
+- Two interactive steps of the same name share one skill, so two that differ fail the config's load.
 - A harness that cannot give a session its own subagents gets them inlined in the prompt, or refuses the step.
 - The run-time data of a step, its ticket and failures, can later reach the prompt as it reaches the session today.
 - Supersedes ADR-0003, whose rendered, committed output now covers only the skills.

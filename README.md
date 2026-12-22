@@ -34,7 +34,7 @@ Teams that deliver with coding agents each write their own factory: the prompts 
 - The **core**, this package, holds the generic know-how: cutting a feature into tickets, implementing a ticket, reviewing it, landing it or opening its pull request. It is shared and versioned.
 - A project's **overlay**, in its own `.factory/` folder, holds its context: the stack, the domain vocabulary, the tracker, the forge.
 - Each step's session starts on the project's **harness**, [Claude Code](https://docs.claude.com/en/docs/claude-code), [Pi](https://github.com/badlogic/pi-mono) or [GitHub Copilot](https://docs.github.com/copilot/how-tos/copilot-cli), with its **prompt**: a core one, adapted by the overlay's slots, or the project's own.
-- `bernard sync` renders the skills the project's developers call into the harness's files.
+- `bernard sync` renders the skills the project's developers call, and the ones its interactive steps carry, into the harness's files.
 
 ## How a feature runs
 
@@ -51,7 +51,7 @@ An analysis that delivers no ticket, such as an audit, has no `tickets` step: it
 upstream: {
   start: 'plan',
   steps: {
-    plan: { interactive: true, onPass: 'tickets' },
+    plan: interactive(plan(), { description: 'Plan a feature with the developer.', onPass: 'tickets' }),
     tickets: agent(tickets(), { onPass: 'DELIVER' }),
   },
 },
@@ -79,7 +79,8 @@ Commit `.factory/` and the harness's folder, `.claude/` here. [Getting started](
 
 | Command | What it does |
 | --- | --- |
-| `bernard sync` | Renders the skills the config declares into the harness's files. `--check` fails in CI when they differ. |
+| `bernard sync` | Renders the skills the config and its interactive steps declare into the harness's files. `--check` fails in CI when they differ. |
+| `bernard slots` | Lists the slots of the prompts: what to put in each, whether you fill it, and which steps read it. |
 | `bernard run <feature>` | Starts a feature through the pipeline in its run session, and returns. A tracker key, such as `DATA-12`, starts it from that issue. |
 | `bernard status` | Shows where each feature and its tickets stand. |
 | `bernard resume <feature>` | Answers what a stalled run waits on, and the run goes on in its run session. |

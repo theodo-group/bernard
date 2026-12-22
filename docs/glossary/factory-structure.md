@@ -29,15 +29,15 @@ The runner adapter that runs every step on the developer's machine, the feature 
 _Avoid_: worktree runner, machine runner
 
 **Prompt**:
-The instructions of an agent step's session, a skill or a subagent: a value `definePrompt` builds from its typed params and its context (the slots, the harness, the project and its paths), or plain text. A run records its params, never its text (ADR-0078). The core's are exported from `@theodo/bernard/prompts`, and a project writes its own in `.factory/`.
+The instructions of an agent step's session, an interactive step, a skill or a subagent: plain text, or a value `definePrompt` builds from its typed params and its context (the slots, the harness, the project and its paths). A run records its params, never its text (ADR-0078). The core's are exported from `@theodo/bernard/prompts`, and a project writes its own in `.factory/`.
 _Avoid_: skill (for what an agent step runs), template, override
 
 **Slot**:
-A named text the prompts share, such as `checks.command` or `tests.writing`, which a prompt reads from its context. The core declares its own in `coreSlots`, each with a default or `required()`; a project fills them once, in `slots` of its config, and declares its own in `ownSlots` (ADR-0079). A value is text, or a function of the prompt's context.
+A named text the prompts share, such as `checks.command` or `tests.writing`, which a prompt reads from its context. The core declares its own in `coreSlots`, each with a default or `required()`; a project fills them once, with `fillSlots` in `.factory/slots.ts`, and declares its own in `ownSlots` (ADR-0079). A value is text, or a function of the prompt's context.
 _Avoid_: fragment, partial, hook, placeholder
 
 **Skill**:
-Instructions a developer calls in their harness by name, which `bernard sync` renders into the harness's files from an entry of `skills` in the config: a description and a prompt, with the subagents it lists. Only humans and interactive steps run skills: an agent step carries its prompt.
+Instructions a developer calls in their harness by name, which `bernard sync` renders into the harness's files: a description and a prompt, with the subagents it lists. It comes from an entry of `skills`, or from an interactive step, which carries its prompt and gives the skill its name. Only humans run skills: an agent step's prompt goes to its session.
 _Avoid_: command, skill variant, skill group
 
 **Subagent**:

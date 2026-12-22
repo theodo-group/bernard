@@ -62,29 +62,32 @@ bernard init --harness claude-code --forge github --name "My project"
 .factory/
 ├── package.json                # the factory's pinned version
 ├── pnpm-lock.yaml
-├── factory.config.ts           # harness, project, paths, forge, slots, skills
-└── pipelines.ts                # the pipeline, its steps, gates and routes
+├── factory.config.ts           # harness, project, paths, forge
+├── slots.ts                    # your text in the core's prompts
+├── skills.ts                   # the skills your developers call
+├── pipelines.ts                # the pipeline, its steps, gates and routes
+└── prompts/plan.ts             # the prompt of the plan step, yours to change
 ```
 
 In `factory.config.ts`:
 
 - `adapters.forge` is your forge.
 - `project.language` is the language of the feature's documents, the review findings and the PR text: English until you change it.
-- `slots` fills the text the core's prompts share: the next section.
-- `skills` declares the skills `bernard sync` renders: `plan`, which the interactive `plan` step runs, and `code-review`, which reviews a change on demand with the core's three reviewers.
+- `slots`, from `slots.ts`, fills the text the core's prompts share: the next section.
+- `skills`, from `skills.ts`, declares the skills your developers call: `code-review` reviews a change on demand with the core's three reviewers.
 - Every other field but the harness and the project's name is optional and described in [overlay.md](overlay.md).
 - The config imports `defineConfig` from `@theodo/bernard/config`, which your editor types from the installed package.
 
 In `pipelines.ts`:
 
 - `definePipelines` declares the pipelines a feature goes through, and the segments and handoffs their steps share.
-- The starter's `upstream` is an interactive `plan` step, where you write the feature's `plan.md` in your own harness, then `tickets`, an agent step on the core's `tickets` prompt: `agent(tickets(), { onPass: 'DELIVER' })`. The core's graph delivers the tickets.
+- The starter's `upstream` is an interactive `plan` step, whose prompt `bernard sync` renders as the `/plan` skill: with it, you write the feature's `plan.md` in your own harness. Then comes `tickets`, an agent step on the core's `tickets` prompt: `agent(tickets(), { onPass: 'DELIVER' })`. The core's graph delivers the tickets.
 - The runner works in a worktree or a workspace cut from the base branch: commit `plan.md` there, and push it for Coder, then `bernard run <feature> --upstream-done` ends the `plan` step and goes on.
 - Delete the file and the core's pipeline applies: its upstream runs `tickets` alone, from the documents in the feature's folder, committed on the base branch, or from its tracker issue. [Pipeline](overlay/pipeline.md) says how to shape your own.
 
 ## 3. Fill the slots
 
-A slot is a text the core's prompts share, where your project's content goes. `slots` of `factory.config.ts` replaces the default of each slot it names. Rewrite the starter's three for your project:
+A slot is a text the core's prompts share, where your project's content goes. `slots.ts` replaces the default of each slot it names. Rewrite the starter's three for your project:
 
 | Slot | Write | Example |
 |---|---|---|
@@ -94,6 +97,7 @@ A slot is a text the core's prompts share, where your project's content goes. `s
 
 - A slot is text, or a function of the prompt's context: ``({ harness }) => `${harness.contextFile}` `` names `CLAUDE.md` or `AGENTS.md`.
 - Leave a slot out and the core's default applies. A key no slot has fails the load of the config.
+- `bernard slots` lists every slot, what to put there, and the steps that read it. `bernard slots checks.command` shows one whole, with its default.
 - The other slots, such as `ticket.format` or the reviewers' criteria, are listed in [Prompts, slots and skills](overlay/prompts.md#slots).
 
 ## 4. Sign in to your forge
@@ -120,7 +124,7 @@ bernard sync
 ✓ 7 file(s) in sync
 ```
 
-- `bernard sync` rendered the skills of your config, with the subagents they list, into `.claude/` (`.pi/` on Pi, `.github/skills/` and `.github/agents/` on GitHub Copilot).
+- `bernard sync` rendered the skills of your config and of its interactive steps, with the subagents they list, into `.claude/` (`.pi/` on Pi, `.github/skills/` and `.github/agents/` on GitHub Copilot).
 - It wrote `.factory/factory.lock.json`, the list of what it generated.
 - Open `.claude/skills/code-review/SKILL.md`: your checks command is in it, and its three reviewers are in `.claude/agents/`.
 - The steps' prompts are not rendered: a session gets its own when it starts.

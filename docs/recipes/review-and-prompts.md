@@ -16,7 +16,7 @@ Each recipe changes `.factory/`, which you commit. A change to a slot or a step'
 
 Say your project runs `knip` to catch dead code.
 
-1. Add it to the command the steps run, in `slots` of `.factory/factory.config.ts`:
+1. Add it to the command the steps run, in `.factory/slots.ts`:
 
    ```ts
    checks: { command: '`pnpm check`, which runs the linter, the type-checker, `knip` and the unit tests.' },
@@ -86,7 +86,7 @@ The fast checks stay in `checks.command`: the steps that write code need them to
 
 ## Give a reviewer your own criteria
 
-1. Copy the default criteria of a reviewer, such as `coreSlots.review['security-bugs'].criteria` of `@theodo/bernard/prompts`, defined in [packages/contracts/src/core/slots/review.ts](../../packages/contracts/src/core/slots/review.ts), into `slots.review['security-bugs'].criteria` of `.factory/factory.config.ts`.
+1. Copy the default criteria of a reviewer, such as `coreSlots.review['security-bugs'].criteria` of `@theodo/bernard/prompts`, defined in [packages/contracts/src/core/slots/review.ts](../../packages/contracts/src/core/slots/review.ts), into `review['security-bugs'].criteria` of `.factory/slots.ts`.
 2. Edit it: add your rules, drop the ones that do not apply.
 
 The slot replaces the whole list, all three of its subsections: _Security_, _Bugs_ and _Performance_.

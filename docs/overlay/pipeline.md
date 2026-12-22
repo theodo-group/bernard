@@ -18,8 +18,9 @@ Each kind of step, and its fields, are on the [Steps](steps.md) page. The [recip
 In `.factory/pipelines.ts`:
 
 ```ts
-import { agent, definePipelines } from '@theodo/bernard/config'
+import { agent, definePipelines, interactive } from '@theodo/bernard/config'
 import { tickets } from '@theodo/bernard/prompts'
+import { plan } from './prompts/plan.ts'
 
 export default definePipelines({
   pipelines: {
@@ -27,7 +28,7 @@ export default definePipelines({
       upstream: {
         start: 'plan',
         steps: {
-          plan: { interactive: true, onPass: 'tickets' },
+          plan: interactive(plan(), { description: 'Plan a feature with the developer.', onPass: 'tickets' }),
           tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },

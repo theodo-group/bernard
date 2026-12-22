@@ -13,6 +13,8 @@ packages/contracts/src/core/
 ├── core.ts                    # the module `@theodo/bernard/prompts`
 ├── prompts/<name>.ts          # one core prompt per file, from `definePrompt`
 ├── slots.ts, slots/<area>.ts  # `coreSlots`: the slots and their defaults
+├── slots/descriptions.ts      # what to put in each slot
+├── fill-slots.ts              # `fillSlots`, which a project's `.factory/slots.ts` calls
 └── agents/review/<name>.ts    # the three reviewers, from `defineAgent`, gathered in `coreReviewers`
 ```
 
@@ -34,19 +36,9 @@ A prompt writes its text from its params and its context, typed `CoreContext` fo
 
 A slot is a lowercase, dotted key, `<area>.<what>`, such as `review.detectors`. Several prompts may read one, and the project fills it once for all of them. Its default is text, or a function of the context; `required()` declares one with none.
 
-| Slot | Read by |
-|---|---|
-| `checks.command` | `implement`, `validate`, `codeReview`, `applyReview`, `prepare`, `ciFix`, `optimise`, the maintenance's fixes |
-| `context.sources` | `implement`, `validate`, `applyReview`, the reviewers |
-| `feature.documents`, `ticket.format` | `implement`, `validate`, `applyReview` |
-| `feature.closes` | `prepare` |
-| `tests.writing` | `implement`, `applyReview` |
-| `tickets.documents`, `ticket.sizing` | `tickets` |
-| `review.detectors`, `review.contract` | the reviewers |
-| `review.<dimension>.criteria` | the reviewer of that dimension: `quality`, `security-bugs`, `tests` |
-| `review.generated` | `codeReview` |
-| `maintenance.ticket` | `upgradeDependencies`, `addressComments`, `improveApp`, `improveTests` |
-| `hygiene.reading`, `hygiene.rules.*` | `appHygiene`, `testHygiene`, `maintenanceTickets` |
+Each core slot has a one-line description, written three times: in `slots/descriptions.ts`, which `bernard slots` prints, as the comment of the slot in the `CoreSlots` type beside it, which an editor shows, and in [the guide's table](../docs/overlay/prompts.md#slots). A test fails when they differ.
+
+`bernard slots` lists each slot with the steps, subagents and skills of a project that read it: it writes each prompt's text and notes what it reads, so no table of readers is kept by hand.
 
 ## Subagent tools
 

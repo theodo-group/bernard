@@ -84,7 +84,7 @@ implement: agent(implement(), { onPass: 'validate', model: 'deep' }),
 - `bernard run -m <model>` overrides every tier.
 - The end line of the step and the viewer show the model it ran on.
 - On Pi and GitHub Copilot, a tier that `models` leaves out fails the load of the config ([Switch harness](../overlay.md#switch-harness)).
-- An `interactive` upstream step (`interactive: true`) takes no `model`: it runs in your own harness.
+- An upstream step written with `interactive` takes no `model`: it runs in your own harness.
 
 ## Restrict what a step may write
 

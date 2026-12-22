@@ -114,7 +114,7 @@ bernard/
 │   ├── telemetry/            # the telemetry port, its default adapter (JSON lines on disk), and the run list the viewer and the menu bar read
 │   ├── viewer/               # the run viewer's page, and its server on the telemetry port
 │   ├── docs/                 # the documentation site: VitePress, on the markdown of this repo
-│   └── cli/                  # bernard init | sync | pipeline | run | resume | status | view, and the adapters
+│   └── cli/                  # bernard init | sync | pipeline | slots | run | resume | status | view, and the adapters
 ├── fixtures/                 # reference projects for the render tests, and a starter overlay per forge
 ├── demo/                     # a feature delivered end to end, on a local Coder or locally
 ├── scripts/                  # the repo's checks and dev scripts

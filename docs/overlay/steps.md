@@ -192,10 +192,12 @@ steps: {
 In `upstream` only, an interactive step runs in the human's own harness, such as a feature's plan written together:
 
 ```ts
-plan: { interactive: true, onPass: 'tickets' },
+plan: interactive(plan(), { description: 'Plan a feature with the developer.', onPass: 'tickets' }),
 ```
 
-- The human runs the [skill](prompts.md#skills) of the step's name, or the one its `skill` names, one of `skills` of the config.
+- The step carries its prompt, as an agent step does. `bernard sync` renders it as a skill of the step's name, `/plan` on Claude Code, which only a human calls.
+- It takes the skill's `description`, required, and its `subagents` and `argumentHint`.
+- Two pipelines may have the same step: share it in a `const`. Two that differ under one name fail the config's load.
 - It passes to its `onPass` when the human ends it with `--upstream-done`.
 - It takes no `model`, `effort` or `handoff`, and cannot be a lane.
 
