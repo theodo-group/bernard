@@ -1,4 +1,5 @@
 import type { Secret } from '@bernard/contracts/env'
+import { shownPath } from '@bernard/orchestrator/write-scope'
 
 /** The shapes of secrets found whatever variable holds them: GitHub, AWS and Anthropic keys, private keys, JWTs. */
 const SHAPES: readonly { name: string; pattern: RegExp }[] = [
@@ -73,7 +74,7 @@ export class SecretLeakError extends Error {
   readonly rule: string
 
   constructor(file: string, rule: string) {
-    super(`${file} matches the rule ${rule}`)
+    super(`${shownPath(file)} matches the rule ${rule}`)
     this.file = file
     this.rule = rule
   }

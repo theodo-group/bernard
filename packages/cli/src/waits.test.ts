@@ -134,6 +134,24 @@ describe('the waits the resume picker offers', () => {
     ])
   })
 
+  it('spells out the line break of a file name it offers to allow', () => {
+    const choices = waitChoices({
+      feature: id.FEATURE,
+      upstream: { state: 'done' },
+      tickets: [
+        {
+          ticket: id.THIRD_TICKET,
+          state: 'waiting',
+          step: id.defaultStep('implement'),
+          on: 'retry',
+          restored: ['a\nb.md'],
+        },
+      ],
+    })
+
+    expect(choices.at(-1)?.label).toBe('ticket 03: allow a\\u000ab.md and retry implement')
+  })
+
   it('leaves --upstream-done to the command line: it completes every interactive step of the run', () => {
     expect(
       waitChoices({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSecrets } from './secrets.ts'
+import { createSecrets, SecretLeakError } from './secrets.ts'
 
 const { redact, scan } = createSecrets([
   { name: 'GH_TOKEN', value: 'a-very-long-token-value' },
@@ -100,5 +100,11 @@ describe('scan', () => {
 
   it('finds nothing in ordinary text', () => {
     expect(scan('nothing to see, abc')).toEqual([])
+  })
+})
+
+describe('the refusal of a file that holds a secret', () => {
+  it('spells out the line break of the file’s name', () => {
+    expect(new SecretLeakError('a\nb.md', 'github-key').message).toBe('a\\u000ab.md matches the rule github-key')
   })
 })
