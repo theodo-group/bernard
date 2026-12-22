@@ -4,6 +4,7 @@ type HandoffLeaf =
   | { kind: 'text'; text: string }
   | { kind: 'flag'; value: boolean }
   | { kind: 'value'; text: string }
+  | { kind: 'link'; url: string }
   | { kind: 'empty' }
 
 export type HandoffContainer = { size: number; folded: boolean } & (
@@ -17,6 +18,19 @@ export type HandoffNode = HandoffLeaf | HandoffContainer
 interface HandoffField {
   key: string
   node: HandoffNode
+}
+
+const HTTP_SCHEME = /^https?:\/\//
+
+const isWebUrl = (value: string) => {
+  if (!HTTP_SCHEME.test(value) || /\s/.test(value)) {
+    return false
+  }
+  try {
+    return new URL(value).host !== ''
+  } catch {
+    return false
+  }
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -41,6 +55,9 @@ function nodeOf(value: unknown, depth: number): HandoffNode {
   }
   if (value === '') {
     return { kind: 'empty' }
+  }
+  if (typeof value === 'string' && isWebUrl(value)) {
+    return { kind: 'link', url: value }
   }
   if (typeof value === 'string') {
     return value.includes('\n') || value.length > LONG_TEXT

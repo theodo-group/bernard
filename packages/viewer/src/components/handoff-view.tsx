@@ -164,6 +164,12 @@ function Content({ node, label }: { node: HandoffNode; label: string }) {
       )
     case 'value':
       return <span className="break-words">{node.text}</span>
+    case 'link':
+      return (
+        <a className="break-all underline underline-offset-4" href={node.url} rel="noopener" target="_blank">
+          {node.url}
+        </a>
+      )
     case 'empty':
       return <span className="text-muted italic">aucun</span>
   }
