@@ -1,0 +1,45 @@
+{
+  "criteria": [
+    {
+      "criterion": "`docs/overlay/steps.md` contains `z.url({ protocol: /^https?$/ })`",
+      "tests": [
+        "pnpm check:docs (docs site builds with the new Handoffs paragraph and example in docs/overlay/steps.md)"
+      ]
+    },
+    {
+      "criterion": "`docs/observability.md` and `packages/viewer/README.md` mention the link in the Handoff tab, new tab, and that other text stays text",
+      "tests": [
+        "pnpm check:docs (docs/observability.md Handoff tab list and packages/viewer/README.md ?attempt= bullet updated)"
+      ]
+    },
+    {
+      "criterion": "The demo's overlay handoff has a URL field that validates `https://…` and rejects `javascript:…`",
+      "tests": [
+        "packages/cli/test/demo-overlay-handoffs.test.ts › takes an https URL as the source of the measure",
+        "packages/cli/test/demo-overlay-handoffs.test.ts › refuses a javascript URL as the source of the measure",
+        "packages/cli/test/demo-overlay-handoffs.test.ts › refuses an ftp URL as the source of the measure"
+      ]
+    },
+    {
+      "criterion": "`demo/README.md` lists the URL field in What it shows",
+      "tests": [
+        "pnpm check:docs (demo/README.md 'Handoffs the overlay extends' names sourceUrl, its link in the Handoff tab, and that JSON brut keeps it as text)"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: the demo config loads, the demo:replay handoffs still validate, the docs' other sections are untouched",
+      "tests": [
+        "packages/cli/test/demo-overlay-handoffs.test.ts › takes an https URL as the source of the measure (loads demo/app/.factory with loadTeamConfig, which also runs the config's handoff checks, JSON Schema export included)",
+        "pnpm test (whole unit suite green)",
+        "pnpm check:sync"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
