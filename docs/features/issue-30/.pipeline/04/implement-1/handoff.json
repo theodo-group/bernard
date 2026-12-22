@@ -1,0 +1,49 @@
+{
+  "criteria": [
+    {
+      "criterion": "`pnpm demo:analysis-only` exits 0 and its output shows the audit pipeline without `tickets` or Downstream.",
+      "tests": [
+        "pnpm demo:analysis-only (exit 0; the script exits 1 if the audit feature graph drawn by `bernard pipeline --cwd demo/app --pipeline audit` has a `tickets` row, DELIVER or a `### Downstream` heading; the same guard matches all three on the `feature` pipeline)"
+      ]
+    },
+    {
+      "criterion": "The demo config with the `audit` pipeline loads (`bernard check` / config tests).",
+      "tests": [
+        "node packages/cli/src/bin.ts pipeline --cwd demo/app --pipeline audit (loads and draws it)",
+        "node packages/cli/src/bin.ts sync --cwd demo/app (renders the new `audit` skill into demo/app/.claude and the lock)",
+        "packages/contracts/src/config-checks.test.ts › refuses a pipeline whose upstream has no tickets step and no step reaching DONE, under its own name",
+        "packages/contracts/src/upstream-problems.test.ts › the tickets step of an upstream graph › is required when no step reaches DONE"
+      ]
+    },
+    {
+      "criterion": "`docs/pipeline.md` equals the output of `bernard pipeline` (the generated-docs check passes).",
+      "tests": [
+        "pnpm check:docs (pipeline-page.ts --check, draw.ts --check for the regenerated feature-run diagram, guides check, site build)"
+      ]
+    },
+    {
+      "criterion": "The demo script is listed in `demo/README.md`; existing demo scripts and pipelines are unchanged.",
+      "tests": [
+        "demo/README.md § What it shows: new bullet 'An analysis that delivers no ticket'; the `feature` and `bugfix` pipelines and every existing script are untouched (git diff)"
+      ]
+    },
+    {
+      "criterion": "`pnpm check` passes.",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test (204 files, 2665 tests passed)",
+        "pnpm check:consumers",
+        "pnpm check:sync",
+        "pnpm check:docs",
+        "pnpm check:file-prefixes"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
