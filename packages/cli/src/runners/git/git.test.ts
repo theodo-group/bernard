@@ -128,6 +128,17 @@ describe('the git runner’s working copy', () => {
     ])
   })
 
+  it('ends each script with a line no file name can foresee', async () => {
+    const { workingCopy, scripts } = runnerOn(() => done())
+
+    await workingCopy.changedSince(request, { checkpoint: 'abc' })
+    await workingCopy.changedSince(request, { checkpoint: 'abc' })
+
+    const [first, second] = scripts.map((script) => /<<'([\w-]+)'/.exec(script)?.[1])
+    expect(first).toBeDefined()
+    expect(first).not.toBe(second)
+  })
+
   it('treats the exit of the script’s own timeout as a timeout', async () => {
     const { workingCopy } = runnerOn(() => done({ code: 124 }))
 
