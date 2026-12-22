@@ -1,0 +1,70 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-91-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 4,
+      "reviewed": 4
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/handoff-tree.test.ts",
+      "line": 269,
+      "rule": null,
+      "finding": "The title promises 'a scheme with no host' is left as text, but its input 'https:' has no '//', so the WEB regex rejects it at handoff-tree.ts:26 and it never reaches the URL.parse / host check at lines 29-30. No scenario reaches that branch: replace line 30 with `return true` and every test stays green, while a handoff value 'https://' (WEB matches, no whitespace, URL.parse returns null) would then render as a link with an invalid href.",
+      "fix": "Change the 'scheme' input to one that passes the regex and fails the parse, such as `scheme: 'https://'`, so the test asserts `{ kind: 'value', text: 'https://' }` and actually covers the URL.parse branch. Or rename the case if it is only meant to cover the regex.",
+      "automatable": "vitest coverage with branch thresholds on packages/viewer/src/components/handoff-tree.ts",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/viewer/src/components/handoff-tree.ts",
+      "line": 29,
+      "rule": null,
+      "finding": "The viewer is built by Vite 8 with its default target (baseline-widely-available, down to Safari 16 / Chrome 107 / Firefox 104), which does not polyfill `URL.parse` (Safari 18, Chrome 126, Firefox 126). In Safari 17.x, opening the Handoff tab of an attempt whose handoff holds any string starting with `http://` or `https://` throws `TypeError: URL.parse is not a function` during render, and the handoff view crashes instead of showing the handoff.",
+      "fix": "Parse with the constructor, which every target supports: `try { return new URL(value).host !== '' } catch { return false }`, or raise the viewer's `build.target` explicitly to browsers that ship `URL.parse`.",
+      "automatable": "eslint-plugin-compat (compat/compat) with the viewer's browserslist, on packages/viewer/src/**",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/components/handoff-tree.ts",
+      "line": 25,
+      "rule": null,
+      "finding": "`isUrl` is narrower than its name: `isUrl('ftp://example.com/a')` and `isUrl('data:text/plain,hello')` return false although both are URLs, because the predicate accepts only an http or https URL with a host (the `WEB` prefix). A caller who reuses it as a general URL check gets false negatives.",
+      "fix": "Rename `isUrl` to `isWebUrl` (and `WEB` to `HTTP_SCHEME`), so the name states the http/https restriction the tests at handoff-tree.test.ts:269 pin.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 843,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One browser test covers acceptance criteria 5, 6 and 8 together: links in four positions, target/rel, word-break, a javascript: value rendered as a span, and the raw JSON with no link. When it fails, the report does not say which behaviour broke. The title already names most of them, so this is a nit.",
+      "fix": "Optionally split it into two tests that share the fixture: one for the rendered links (positions, target/rel, wrapping, javascript: left as text) and one for the JSON brut toggle showing the exact JSON with no link.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 1,
+    "nit": 2
+  }
+}
