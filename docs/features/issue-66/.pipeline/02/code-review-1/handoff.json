@@ -1,0 +1,128 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 2,
+      "reviewed": 2
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": ".factory/scripts/screenshots",
+      "line": 151,
+      "rule": null,
+      "finding": "An empty `screenshots` list skips `publish` entirely, so the ticket's folder is never replaced. A rerun of ticket 02 whose first run pushed `02/home.png` but whose latest ui-review lists `[]` (the visible change was dropped) reports `files: []` while `assets/<feature>` still holds `02/home.png`. The feature's pull request slot, which lists `git ls-tree` of the branch per ticket, then shows a screenshot of a page the ticket no longer changes. This breaks the ticket's rule that a rerun replaces its folder whole.",
+      "fix": "When `listed` is empty, still remove `<ticket>/` from the branch if the branch exists: run the clone and commit path, where `replaceFolder` with an empty list deletes the folder and `commitFolder` returns false when nothing changed. Skip it only when `ls-remote` reports the branch absent, so no empty orphan branch is created.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": ".factory/scripts/screenshots",
+      "line": 94,
+      "rule": null,
+      "finding": "Files are copied flat under `basename(path)`, and nothing refuses two listed paths with the same basename. A handoff listing `tmp/ui-review/desktop/home.png` and `tmp/ui-review/mobile/home.png` pushes only the second image. `result.json` still reports `files: ['02/home.png', '02/home.png']` and the step passes, so one screenshot is silently lost.",
+      "fix": "In `readScreenshots`, fail with `screenshots-missing` when two listed paths share a basename, naming the duplicates.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": ".factory/scripts/screenshots",
+      "line": 32,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The error path for a request with no `handoffDir` (`screenshots-missing`, 'the request names no handoffDir') has no test. The `screenshots()` helper in the test always writes a string `handoffDir`. The sibling verify-script.int.test.ts does cover the same branch ('fails on a request that names no handoff directory').",
+      "fix": "Let the test's `screenshots()` helper accept `handoffDir: null`. Add `it('fails with screenshots-missing on a request that names no handoff directory')`, asserting status 1 and `result` toEqual `{ failureClass: 'screenshots-missing', error: 'the request names no handoffDir' }`. Also assert that `assetsExists(p)` is false.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": ".factory/scripts/screenshots",
+      "line": 65,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "No scenario reaches the `git-failed` failure class. For example, a working copy with no `origin` remote makes `git remote get-url origin` fail, so the script should write `{ failureClass: 'git-failed', error: 'git remote get-url origin failed: …' }` and exit 1. This error path is the script's third failure class, and nothing proves it is reported rather than thrown.",
+      "fix": "Add `it('fails with git-failed when the working copy has no origin remote')`. It runs `p.git('-C', p.cwd, 'remote', 'remove', 'origin')` on a project that holds a valid review, then asserts status 1, `result.failureClass` 'git-failed', and an error starting with 'git remote get-url origin failed: '.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": ".factory/scripts/screenshots",
+      "line": 117,
+      "rule": "docs/glossary/pipeline.md § Attempt",
+      "finding": "`attempt` (the loop counter here, the `attempt` option of `commitFolder` at line 98 and the local branch `attempt-${attempt}` at line 100) names one try of the push, while the glossary's Attempt is one run of a step, written to its step folder and recorded with its number. A reader of this command step's script takes `attempt` for the step's attempt.",
+      "fix": "Rename the push retry counter to `pushTry` (or `round`) in `push` and `commitFolder`, and the local branch to `push-${pushTry}`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": ".factory/scripts/screenshots",
+      "line": 49,
+      "rule": null,
+      "finding": "Listed paths are always resolved with `join(cwd, path)`, which treats an absolute path as relative. If the ui-review session hands off `/home/node/work/tmp/ui-review/home.png`, the script checks `/home/node/work/home/node/work/tmp/ui-review/home.png` and fails `screenshots-missing`, which blocks the ticket even though the PNG exists. The handoff schema planned for `screenshots` is a bare `string[]`, so nothing forces a relative path.",
+      "fix": "Resolve with `resolve(cwd, path)` in both `readScreenshots` and `replaceFolder`. Otherwise, refuse an absolute path with an explicit `screenshots-missing` message that says paths are relative to the working copy.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": ".factory/scripts/screenshots",
+      "line": 73,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "`identity()` copies the working copy's user.name and user.email into the assets commit. No test asserts the commit's author. No scenario reaches the fallback where the working copy has no identity configured.",
+      "fix": "In the first-push test, assert `p.git('--git-dir', p.origin, 'log', '-1', '--format=%an <%ae>', BRANCH)` toBe 'Bernard the taktician <bernard@example.com>'. If the no-identity case is meant to work, cover it with a scenario of its own.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/scripts/screenshots",
+      "line": 106,
+      "rule": null,
+      "finding": "`cwd` and `run` are threaded through `publish` -> `push` -> `commitFolder` only so that `commitFolder` can rebuild the working copy's git and re-read its identity on every push try: pass-through parameters (Ousterhout, ch. 7) and a recomputation. Likewise `clone` is a function given a `dir` property by `Object.assign` (line 134) only so `commitFolder` can hand it to `replaceFolder`.",
+      "fix": "Compute `author = identity(gitIn(cwd, { run }))` once in `publish` and pass `{ author, cwd, request, listed }` down; pass the clone's `dir` explicitly instead of attaching it to the git function.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/screenshots-script.int.test.ts",
+      "line": 293,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title says the script 'writes the branch through a temp clone', but the test checks only that the working copy is untouched. Nothing in it checks that `assets/invoices` was written on origin. With status 0 and a script that pushed nothing, this test stays green.",
+      "fix": "Add `expect(filesOnAssets(p)).toEqual(['02/home.png'])` next to the working-copy assertions.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/screenshots-script.int.test.ts",
+      "line": 70,
+      "rule": null,
+      "finding": "Every helper and test names the scratch project `p` (lines 70, 78, 85, 110-113, 117 onward), an abbreviation the glossary does not use; the reference `verify-script.int.test.ts` destructures named fields (`{ cwd, bin }`) instead.",
+      "fix": "Rename the builder to `aProject()` and the variable and parameters to `project`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 4,
+    "minor": 4,
+    "nit": 2
+  }
+}
