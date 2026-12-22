@@ -1,0 +1,23 @@
+.claude/agents/review-security-bugs.md
+  s_bf7119733a602e::t_0067d5acf22ae5 112
+.claude/agents/review-tests.md
+  s_bf7119733a602e::t_0067d5acf22ae5 87
+.claude/agents/review-quality.md
+  s_bf7119733a602e::t_0067d5acf22ae5 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c7a31fd100ef967cd1616a50bf74e734425b7264",
+  "prompts": {},
+  "sessions": {
+    "s_bf7119733a602e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bababc9e-16fb-40dc-a7b5-4152342f2391",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

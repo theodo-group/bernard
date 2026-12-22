@@ -1,0 +1,99 @@
+.claude/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_fe64c9a7197a7f 112
+.claude/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_f5ffda55a43d97 114
+.claude/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_47b54ae42aa7ab 89
+.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_51382e25ad689c 39,44
+.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_9ed64f61f561f2 52
+.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_0bd56f143f0a1a 5-7,11
+core/README.md
+  s_7ef7fb98a05dbb::t_ccca8ebc4e7fb1 9,65
+demo/README.md
+  s_7ef7fb98a05dbb::t_83f4f65795603a 82
+docs/overlay.md
+  s_7ef7fb98a05dbb::t_be8e6aacbad651 98
+docs/overlay/pipeline.md
+  s_7ef7fb98a05dbb::t_04d137956af468 113,223
+fixtures/claude-code/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_6c2764636738c7 38,43
+fixtures/claude-code/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_349c5f84ed22a0 10
+fixtures/copilot/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_988988b19a6498 8
+fixtures/copilot/.github/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_2bf0b53b93468e 37,42
+fixtures/pi/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_15fdc674171454 9
+fixtures/pi/.pi/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_1754152a97c47d 37,42
+fixtures/starters/azure-devops/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_48dfaffdc79329 38,43
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_ccd3dfd18eb30f 10
+fixtures/starters/github/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_5c22987acc2ca9 38,43
+fixtures/starters/github/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_3e0b7c144446b3 10
+fixtures/starters/gitlab/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_1413252f72e543 38,43
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_512b364dea7e74 10
+fixtures/viewer-run/project/project.json
+  s_7ef7fb98a05dbb::t_164b510ad30d4d 38
+packages/cli/src/bin.ts
+  s_7ef7fb98a05dbb::t_5108d34e0ebea3 49,199,278-279
+packages/cli/src/commands/command-catalogue.ts
+  s_7ef7fb98a05dbb::t_7ba96b6dc1b6fe 170-176
+packages/cli/src/commands/review-bundle.test.ts
+  s_7ef7fb98a05dbb::t_4f31c729c53ea4 1-39
+packages/cli/src/commands/review-bundle.ts
+  s_7ef7fb98a05dbb::t_a13ef3a8a535c1 1-18
+packages/cli/src/package.ts
+  s_7ef7fb98a05dbb::t_9c6f8b78582bb5 16-17
+packages/cli/src/project-config.test.ts
+  s_7ef7fb98a05dbb::t_34823dbed664ff 16,61,160,190
+packages/cli/src/project-config.ts
+  s_7ef7fb98a05dbb::t_d29717dc256f54 36-42
+packages/cli/src/prompts.test.ts
+  s_7ef7fb98a05dbb::t_be4c78689769b4 1,88-99,167-189
+packages/cli/src/prompts.ts
+  s_7ef7fb98a05dbb::t_e0e1aac9d15cdd 74-79,82,85-97,116-119,139-141
+packages/cli/src/resume.ts
+  s_7ef7fb98a05dbb::t_69a5d6b9d3f010 127
+packages/cli/test/agent-step-prompts.int.test.ts
+  s_7ef7fb98a05dbb::t_b51d02751c12eb 115
+packages/cli/test/bin/bin.int.test.ts
+  s_7ef7fb98a05dbb::t_a1aeead91f844c 37
+packages/cli/test/bin/review-bundle.int.test.ts
+  s_7ef7fb98a05dbb::t_9bc6a8829c8eda 1-35
+packages/contracts/src/core/prompts/code-review.ts
+  s_7ef7fb98a05dbb::t_479ce547da4281 40,45
+packages/contracts/src/step-input.ts
+  s_7ef7fb98a05dbb::t_fbae11ec148cdb 61-62
+packages/harness-claude-code/src/driver.test.ts
+  s_7ef7fb98a05dbb::t_4a47df6ce895fa 213-236
+packages/harness-claude-code/src/driver.ts
+  s_7ef7fb98a05dbb::t_c5b5ca1a96140e 46,123-126,134,142
+scripts/check-package.sh
+  s_7ef7fb98a05dbb::t_b51d08737a02d1 19-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a142dc28a2c4eddbd5bd479e31b56b202d04f392",
+  "prompts": {},
+  "sessions": {
+    "s_7ef7fb98a05dbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b4aa8d0-b983-4658-837d-e58c2ddd8b24",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
