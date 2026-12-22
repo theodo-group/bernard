@@ -115,10 +115,11 @@ describe('the patch of the changes a step wrote outside its write scope', { time
     expect(await workingCopy.saveOutside(request, { checkpoint, paths })).toEqual(['b.png'])
   })
 
-  it('saves a patch git can apply when the project shows its diffs with another tool', async () => {
+  it('saves a patch git can apply whatever the project’s git config does to its diffs', async () => {
     const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
     git(work, 'config', 'diff.external', 'echo')
     git(work, 'config', 'color.ui', 'always')
+    git(work, 'config', 'diff.noprefix', 'true')
     writeFileSync(join(work, 'README.md'), 'changed\n')
 
     await workingCopy.saveOutside(request, { checkpoint, paths: ['README.md'] })

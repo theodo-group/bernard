@@ -9,7 +9,8 @@ import { stepFolder } from './supervised-attempt.ts'
 // changed itself, not on the uncommitted work of the steps before it.
 const DIFF_MARKER = '@@@@ path'
 
-const DIFF = 'git --literal-pathspecs diff --no-renames --no-color --no-ext-diff --no-textconv'
+const DIFF =
+  'git --literal-pathspecs diff --no-renames --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/'
 
 const WORKING_TREE = 'export GIT_INDEX_FILE="$(mktemp -u)"; git add -A; git write-tree; rm -f "$GIT_INDEX_FILE"'
 
