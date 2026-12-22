@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-67-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 14,
+      "reviewed": 14
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/home.tsx",
+      "line": 61,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "Picking Tous again after Mes runs (the `whose === 'mine' ? true : undefined` branch that clears `mine` from the search) is reached by no scenario. The tests only switch Mes runs on, or open the page with Tous by default.",
+      "fix": "In home-page.int.test.ts, after clicking Mes runs, click the Tous radio, wait for the URL to drop `mine=`, and assert that the live payroll-export card is back.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/viewer/src/feature-filter.ts",
+      "line": 36,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "feature-filter.ts holds the home's filter and also two display labels, `startedByLabel` and `runStarterLabel` (with `UNKNOWN`). Their noun is a label, not a filter. The feature page (routes/features.$feature.tsx:15) filters nothing, yet it imports `runStarterLabel` from the filter module. The viewer already keeps its labels in src/feature-label.ts and shared/labels.ts.",
+      "fix": "Move `startedByLabel`, `runStarterLabel` and `UNKNOWN` to a file named after their concept, such as src/started-by.ts, or next to the other labels in src/feature-label.ts. Keep `FeatureFilter`, `homeFeatures` and `startersOf` in feature-filter.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/feature-filter.ts",
+      "line": 33,
+      "rule": null,
+      "finding": "The change uses two names for one concept. It says `startedBy` in `FeatureSummary.startedBy` and `startedByLabel`, and `starter` in `startersOf`, `runStarterLabel` and the `starters` prop of `HomeFilter` (home.tsx:49, index.tsx:54). Someone who greps `startedBy` to find every place the name travels misses `startersOf`, `runStarterLabel` and `starters`. `starter` also already names the starter overlays in this repo.",
+      "fix": "Keep `startedBy` throughout: e.g. `startedByNames(features)`, a `names` or `startedBy` prop on `HomeFilter`, and `runStartedByLabel(run)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/routes/index.tsx",
+      "line": 15,
+      "rule": null,
+      "finding": "The home's filter choice is spelled two ways: `HomeSearch = Pick<FeatureFilter, 'mine' | 'by'>` here, and `Omit<FeatureFilter, 'user'>` twice in `HomeFilter` (home.tsx:51, 54). Add a criterion to `FeatureFilter` and it reaches `HomeFilter`'s `onChange` through the Omit, but not `HomeSearch` through the Pick. `navigate({ search: next })` then sends a field that `validateSearch` silently drops.",
+      "fix": "Export one type from feature-filter.ts, e.g. `type FeatureFilterChoice = Omit<FeatureFilter, 'user'>`, and use it for `HomeSearch` and in `HomeFilter`'s props.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/home-page.int.test.ts",
+      "line": 97,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises that Mes runs keeps the live features the user ran, but the fixture has no live feature Bob started: the only live card (payroll-export) names no one and the test asserts that it disappears. If Mes runs dropped every live feature, this test would still pass, so the title promises more than the test asserts.",
+      "fix": "Either retitle it to what it asserts ('keeps under Mes runs the features the viewer’s user ran, and drops a live run that names no one'), or give the live run a startedBy of 'Bob' in a second scenario and assert that its card stays under Mes runs.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/home-page.int.test.ts",
+      "line": 82,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "One test checks two behaviours: the names on a recent row, and inconnu on a live card. The title names both, so it does not mislead, but if the test fails you cannot tell which behaviour broke.",
+      "fix": "Split it into 'names everyone who ran a feature on its row, first first' and 'says inconnu on a live run that names no one'.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 4
+  }
+}
