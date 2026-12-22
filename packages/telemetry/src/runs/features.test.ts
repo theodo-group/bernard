@@ -140,6 +140,52 @@ it('counts the steps a run replayed before its tickets as passed', () => {
   expect(summary?.steps.map((step) => step.status)).toEqual(['passed', 'passed'])
 })
 
+describe('the detours of a feature’s upstream', () => {
+  const adr = StepId.parse('adr')
+  const waitingOn = (step: string): ActorView => ({
+    state: 'waiting',
+    step: StepId.parse(step),
+    on: 'human',
+    accepts: ['gate.approved'],
+  })
+
+  it('keeps one an earlier run took in its place, though the resume did not take it again', () => {
+    const [summary] = featureSummaries([
+      run('run-2', { resumes: 'run-1', steps: [{ step: plan }, { step: tickets, status: 'passed' }] }),
+      run('run-1', { resumedBy: 'run-2', steps: [{ step: plan }, { step: adr, status: 'passed' }, { step: tickets }] }),
+    ])
+    expect(summary?.steps.map(({ step }) => step)).toEqual(['plan', 'adr', 'tickets'])
+  })
+
+  it('shows a segment call waiting on a human while the feature stands at its gate', () => {
+    const [summary] = featureSummaries([
+      run('run-1', {
+        steps: [{ step: plan, status: 'passed' }, { step: adr }, { step: tickets }],
+        actors: [actor('feature', { view: waitingOn('adr--review'), paths: ['adr--review'] })],
+      }),
+    ])
+    expect(summary?.steps).toEqual([
+      { step: 'plan', status: 'passed', current: false },
+      { step: 'adr', status: 'waiting', current: true },
+      { step: 'tickets', current: false },
+    ])
+  })
+
+  it('makes a segment call current while one of its steps runs', () => {
+    const [summary] = featureSummaries([
+      run('run-1', {
+        status: 'running',
+        steps: [
+          { step: plan, status: 'passed' },
+          { step: adr, status: 'running' },
+        ],
+        actors: [actor('feature', { view: runningOn('adr--pull'), paths: ['adr--pull.running'] })],
+      }),
+    ])
+    expect(summary?.steps.map(({ current }) => current)).toEqual([false, true])
+  })
+})
+
 it('tells a ticket left in a step by a run that stopped from one that runs it now', () => {
   const ticket = { id: TicketId.parse('01') }
   const [stopped] = featureSummaries([

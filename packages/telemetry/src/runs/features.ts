@@ -1,7 +1,9 @@
 import type { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import { CALL_SEPARATOR } from '@bernard/contracts/segment-call'
 import { standing } from '@bernard/orchestrator/standing'
 import { isIn, type LaneTone, laneOf } from './lanes.ts'
 import { earlierRuns } from './resumes.ts'
+import { gateWaitedAt, withDetours } from './steps.ts'
 import { type AttemptRef, isFeatureRun, isLive, type RunSummary, type StepStatus } from './summary.ts'
 
 export type TicketState = LaneTone | 'done' | 'idle'
@@ -12,7 +14,12 @@ export interface FeatureSummary {
   latest: RunSummary
   runs: number
   startedBy: string[]
-  steps: { step: StepId; status?: StepStatus | undefined; current: boolean; lastAttempt?: AttemptRef | undefined }[]
+  steps: {
+    step: StepId
+    status?: StepStatus | 'waiting' | undefined
+    current: boolean
+    lastAttempt?: AttemptRef | undefined
+  }[]
   tickets: {
     id: TicketId
     title?: string | undefined
@@ -66,8 +73,17 @@ function summarize(
     }
     return undefined
   }
-  const featurePaths = actor('feature')?.actor.paths ?? []
-  const steps = runs.find((run) => run.steps.length > 0)?.steps ?? []
+  const featureActor = actor('feature')?.actor
+  const featurePaths = (featureActor?.paths ?? []).map((path) => path.split(CALL_SEPARATOR)[0] ?? path)
+  const gate = gateWaitedAt(featureActor?.view)
+  const steps = runs.toReversed().reduce<StepId[]>(
+    (shown, run) =>
+      withDetours(
+        shown,
+        run.steps.map(({ step }) => step),
+      ),
+    [],
+  )
   const tickets = runs.find((run) => run.tickets.length > 0)?.tickets ?? []
   const lastTicketAttempt = (id: TicketId) =>
     runs.flatMap((run) => run.tickets).find((t) => t.id === id && t.lastAttempt !== undefined)?.lastAttempt
@@ -76,13 +92,14 @@ function summarize(
     slug: runs.find((run) => run.slug !== undefined)?.slug,
     latest,
     runs: runs.length,
-    steps: steps.map(({ step }) => {
-      const last = runs.flatMap((run) => run.steps).find((s) => s.step === step && s.status !== undefined)
+    steps: steps.map((step) => {
+      const ofStep = runs.flatMap((run) => run.steps).filter((s) => s.step === step)
+      const status = ofStep.find((s) => s.status !== undefined)?.status
       return {
         step,
-        status: last?.status ?? (tickets.length > 0 ? 'passed' : undefined),
+        status: gate === step ? 'waiting' : (status ?? (tickets.length > 0 ? 'passed' : undefined)),
         current: isIn(featurePaths, step),
-        lastAttempt: last?.lastAttempt,
+        lastAttempt: ofStep.find((s) => s.lastAttempt !== undefined)?.lastAttempt,
       }
     }),
     tickets: tickets.map(({ id, title }) => {

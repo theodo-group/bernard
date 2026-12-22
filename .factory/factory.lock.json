@@ -7,7 +7,7 @@
     ".claude/agents/review-tests.md": "8cb961abb15c9f1e952b80d94bc2940b58b366f47537aecef2cbf4c5a20bcc0f",
     ".claude/hooks/sync-factory.sh": "18059525329181d9d5f56913a8e044d62f737c95df514edc2c3bb8a2b17122d6",
     ".claude/settings.json": "5e21efabf20331faff98e6058d2a20e5d84d285e29e2f4a34fde5e8b28ba7258",
-    ".claude/skills/adr/SKILL.md": "687db5864eb2e56e0a5ffaa1a98ff2f272ae65248f32772163f558e6b4ea79c8",
+    ".claude/skills/adr/SKILL.md": "a4243da381b1be81db1da403294eea62608c674c42a288f46a530e8b30dfdb8f",
     ".claude/skills/code-review/SKILL.md": "3741889cafe533352feb6a8a47b261a95038ec7b919f79be9930de1f281ad837",
     ".claude/skills/idr/SKILL.md": "771effea02d98d56a93f1c3148d25dfc544cd6320c3a23502733ad187782a1be",
     ".claude/skills/refine/SKILL.md": "fc1dd97873e689a07ae2c60c8589444a2e5620536b8ea416b27ec6ce3f9ff567"
