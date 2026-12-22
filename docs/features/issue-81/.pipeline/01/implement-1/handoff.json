@@ -1,0 +1,92 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The config loads and the output of `bernard pipeline` draws the detour: proposed-adrs, adr-review, adr-sync, accept-adrs, and their edges.",
+      "tests": [
+        "packages/cli/test/feature-pipeline-config.test.ts > this repo's feature pipeline > draws the ADR review detour between plan and tickets"
+      ]
+    },
+    {
+      "criterion": "2. A plan that writes no ADR goes from plan to tickets with no gate wait.",
+      "tests": [
+        "packages/cli/test/adr-detour.int.test.ts > goes from plan to tickets with no wait when the plan writes no ADR"
+      ]
+    },
+    {
+      "criterion": "3. A plan that writes a Proposed ADR waits at adr-review, the ADR is on the feature branch on origin, and tickets has not run.",
+      "tests": [
+        "packages/cli/test/adr-detour.int.test.ts > waits at adr-review with the Proposed ADR on origin, before tickets runs"
+      ]
+    },
+    {
+      "criterion": "4. After bernard resume approves, the ADR reads Accepted on the feature branch on origin before tickets runs.",
+      "tests": [
+        "packages/cli/test/adr-detour.int.test.ts > accepts the ADR on origin once the gate is approved, before tickets runs"
+      ]
+    },
+    {
+      "criterion": "5. Four change requests in a row each run plan again with the feedback, and the gate asks again each time with the new ADR on origin.",
+      "tests": [
+        "packages/cli/test/adr-detour.int.test.ts > runs plan again with the feedback of each of four change requests, and asks again with its new ADR"
+      ]
+    },
+    {
+      "criterion": "6. After a change request, a plan that no longer holds a Proposed ADR goes on to tickets and origin has no Proposed one, both when the status was switched and when the ADR file was removed.",
+      "tests": [
+        "packages/cli/test/adr-detour.int.test.ts > goes on to tickets when the plan a change request reruns switches its ADR out of Proposed",
+        "packages/cli/test/adr-detour.int.test.ts > goes on to tickets when the plan a change request reruns removes its ADR, removed on origin too"
+      ]
+    },
+    {
+      "criterion": "7. An ADR and a plan pushed by hand while the gate waits are the ones tickets reads once approved.",
+      "tests": [
+        "packages/cli/test/adr-detour.int.test.ts > gives tickets the ADR and the plan a human pushed while the gate waited, the ADR accepted"
+      ]
+    },
+    {
+      "criterion": "8. The scopes of implement, apply-review, write and config do not match docs/adr/x.md and match a file in each other folder of docs/ and a docs/*.md file.",
+      "tests": [
+        "packages/cli/test/feature-pipeline-config.test.ts > the write scope of %s > leaves out the ADRs, which only plan writes",
+        "packages/cli/test/feature-pipeline-config.test.ts > the write scope of %s > covers %s"
+      ]
+    },
+    {
+      "criterion": "9. proposed-adrs.sh and accept-adrs.sh each pass when there is nothing to do.",
+      "tests": [
+        "packages/cli/test/adr-detour.int.test.ts > goes from plan to tickets with no wait when the plan writes no ADR",
+        "packages/cli/test/adr-detour.int.test.ts > accepts nothing and commits nothing once approved when a human already accepted the ADR"
+      ]
+    },
+    {
+      "criterion": "10. pnpm demo:adr-review exits 0 on the repo, and non-zero when the drawing lacks one of the four steps; every other demo script still passes.",
+      "tests": [
+        "demo/scripts/adr-review.sh (run: exit 0 on the repo; exit 1 on a copy with the pre-change pipelines.ts: 'the feature upstream has no step proposed-adrs')",
+        "demo/scripts/docs-demo.sh (run: exit 0)"
+      ]
+    },
+    {
+      "criterion": "11. The rendered tickets skill no longer lists ADR among the documentation of the docs ticket, and check:sync, lint, typecheck, test, check:consumers and check:docs pass.",
+      "tests": [
+        "pnpm check:sync",
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:consumers",
+        "pnpm check:docs"
+      ]
+    },
+    {
+      "criterion": "12. Existing behaviour kept: the docs-demo graph test, the int-tests.sh pipeline steps and the feature downstream are unchanged; the steps still write docs/features/**, docs/recipes/** and docs/idr/**.",
+      "tests": [
+        "packages/cli/test/docs-demo-graph.test.ts > this repo's docs-demo graph > limits the write step of the docs-demo graph to docs and demo scripts",
+        "packages/cli/test/feature-pipeline-config.test.ts > the write scope of %s > covers %s"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/adr-detour.int.test.ts",
+    "green": true
+  }
+}
