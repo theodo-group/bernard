@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-81-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 24,
+      "reviewed": 24
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/scripts/accept-adrs.sh",
+      "line": 5,
+      "rule": null,
+      "finding": "`accept-adrs.sh` and `proposed-adrs.sh` (lines 13-17) each hold the rule that recognises a Proposed ADR, `grep -q '^Proposed · '` over `docs/adr/*.md`. If the status line format changes and only one script is updated, `proposed-adrs` sends the feature to the gate for an ADR that `accept-adrs` then never accepts, or the other way round.",
+      "fix": "Keep the pattern in one place, for example a shared `PROPOSED='^Proposed · '` sourced by both scripts, or accept that the two scripts are short enough to stay in step by hand.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "standards",
+      "file": "packages/cli/test/adr-detour.int.test.ts",
+      "line": 16,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new comment, which the rule does not allow in a test, and which says something false: `DETOUR` gives a delivery of two steps (`build`, then `report`), not one. A reader who trusts it misreads the fixture.",
+      "fix": "Delete the comment. If one is kept, it must say what the fixture holds: the repo's own upstream, a one-step downstream and a two-step ticket graph.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/adr-detour.int.test.ts",
+      "line": 164,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises that the change request reruns plan, but the test asserts only that origin's ADR reads `Accepted` and that the feature is delivered. If `adr-review`'s `onChanges` were routed to `adr-sync`, `accept-adrs` would switch the `Proposed` ADR to the same `adr('Accepted')` content and `tickets` would run, so the test would stay green even though plan never reran. Its sibling at line 187 asserts `started('plan')` for this reason.",
+      "fix": "Add `expect(project.claude.started('plan')).toBe(2)` and assert that origin's newest commit is the plan's (`docs(adr): write the ADRs of the plan`), not `docs(adr): accept …`, so the test fails when `accept-adrs` is what produced the `Accepted` status.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/adr-detour.int.test.ts",
+      "line": 54,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The JSDoc comments on `onOrigin`, `commitsOnOrigin`, `pushByHand`, `waitingForReview` and `resumedUntilTickets` (lines 54, 60, 66, 80, 88) are new comments that are neither a warning, an unusual pattern, a TODO nor JSDoc of `@theodo/bernard/config`. They are accurate, and other int tests carry similar ones.",
+      "fix": "Drop them and let the helper names carry the meaning, or keep only the one that warns about something unusual (`resumedUntilTickets` returning while `tickets` hangs).",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 2
+  }
+}
