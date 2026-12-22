@@ -1,0 +1,61 @@
+.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 27-28
+fixtures/starters/github/.claude/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+core/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+demo/app/.claude/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+demo/README.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 104
+.claude/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+demo/app/.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 23-24
+fixtures/starters/azure-devops/.claude/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+fixtures/starters/github/.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 21-22
+docs/glossary/work-units.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 26
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 21-22
+fixtures/copilot/.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 19-20
+docs/overlay/pipeline.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 281
+fixtures/copilot/.github/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+fixtures/pi/.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 20-21
+fixtures/claude-code/.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 21-22
+fixtures/claude-code/.claude/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+docs/recipes/review-and-skills.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 134
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 21-22
+fixtures/pi/.pi/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+demo/scripts/viewer-graph.sh
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 39-43
+fixtures/starters/gitlab/.claude/skills/prepare/feature-section.template.md
+  s_44ca8dcf8c86d9::t_183325e4fb48c1 10-11,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a43fba6ee9e13076cd3a02934156672e5e64d2e7",
+  "prompts": {},
+  "sessions": {
+    "s_44ca8dcf8c86d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1c93ab-b97d-4435-9879-b2fbd1b7450a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
