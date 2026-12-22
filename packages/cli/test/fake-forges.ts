@@ -10,6 +10,8 @@ import { join } from 'node:path'
 export interface Scenario {
   /** The open pull requests from the branch: `fork` for one from another repository, `mine: false` for a colleague's. */
   prs?: { id: number; fork?: boolean; mine?: boolean }[]
+  /** GitHub: the login `gh` is signed in as, `<app>[bot]` for a GitHub App. Default: `dev`. */
+  signedInAs?: string
   /** The commit a push's checks are registered for: a read of the checks of any other commit finds none. */
   commit?: string
   /** Each read of the checks, in the forge's own states. */
@@ -30,6 +32,7 @@ export interface Scenario {
     conflicts?: boolean
     conflictsUnparseable?: boolean
     threads?: boolean
+    signedInAs?: boolean
   }
   /** The exit code of a read of the checks that answers, as `gh` exits 8 on pending checks. */
   checksStatus?: number
@@ -99,9 +102,15 @@ const mergedPr = (id) => scenario.merged.find((pr) => pr.id === id)
 /** \`gh\`: \`pr list\`, \`pr create\`, \`pr edit\`, \`pr view\`, \`pr checks\`, \`api\` check runs, \`run view --log-failed\`. */
 const GH = `${COMMON}
 const cmd = args.slice(0, 2).join(' ')
+const login = scenario.signedInAs ?? 'dev'
 if (cmd === 'pr list' && flag('--state') === 'merged') {
   const since = new Date(/^merged:>=(.*)$/.exec(flag('--search'))[1])
   print(mergedInto(flag('--base')).filter((pr) => new Date(pr.mergedAt) >= since).map((pr) => ({ number: pr.id, url: 'https://github.test/o/r/pull/' + pr.id })).slice(0, Number(flag('--limit') ?? 30)))
+} else if (cmd === 'repo view') {
+  print({ url: 'https://github.test/o/r' })
+} else if (cmd === 'api graphql' && args.some((a) => a.includes('viewer'))) {
+  if (fail.signedInAs) die('HTTP 401: Bad credentials')
+  print({ data: { viewer: { login } } })
 } else if (cmd === 'api graphql') {
   if (fail.threads) die('GraphQL: something went wrong')
   const number = Number(args.find((a) => a.startsWith('number=')).slice('number='.length))
@@ -114,6 +123,7 @@ if (cmd === 'pr list' && flag('--state') === 'merged') {
   print(prs.filter((pr) => pr.mine !== false).map((pr) => ({ number: pr.id, url: 'https://github.test/o/r/pull/' + pr.id, isCrossRepository: !!pr.fork })))
 } else if (cmd === 'pr create') {
   if (fail.create) die('No commits between')
+  if (login.endsWith('[bot]') && args.includes('--assignee')) die('could not assign user: ' + login + ' not found')
   if (!fail.createEmpty) print('https://github.test/o/r/pull/7\\n')
 } else if (cmd === 'pr edit') {
   if (fail.edit) die('edit refused')
