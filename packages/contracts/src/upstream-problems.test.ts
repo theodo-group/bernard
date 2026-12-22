@@ -13,6 +13,9 @@ const parse = (upstream: unknown, extra: Record<string, unknown> = {}) =>
 const messages = (result: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
   result.error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`)
 
+const FOLLOWS =
+  'DONE follows a call to the segment "merge" or "ready-for-review", or a step that runs the skill "report"'
+
 const review = { start: 'review', exits: ['done'], steps: { review: { onPass: 'done' } } }
 
 describe('the upstream graph of a pipeline', () => {
@@ -81,18 +84,68 @@ describe('an interactive step', () => {
 })
 
 describe('the terminals of an upstream graph', () => {
-  it('refuses DONE, saying an upstream that ends the feature without delivering is not allowed', () => {
-    const result = parse(upstreamOf({ plan: { skill: 'report', onPass: 'DONE' }, tickets }), { delivery: {} })
-    expect(messages(result)).toEqual([
-      'upstream.steps.plan.onPass: an upstream graph leaves by DELIVER, not by DONE: an upstream that ends the feature without delivering is not allowed',
+  const merge = { segment: 'merge', exits: { merged: 'DONE' } }
+  const ready = { segment: 'ready-for-review', exits: { ready: 'DONE' } }
+  const report = { skill: 'report', onPass: 'DONE' }
+
+  it('loads an upstream with no tickets step that audits, waits for a human, then reports', () => {
+    const steps = {
+      audit: { skill: 'audit', onPass: 'audit-review' },
+      'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+      report,
+    }
+    const result = parse(upstreamOf(steps))
+    expect(messages(result)).toBeUndefined()
+    expect(result.data?.upstream.steps.report).toEqual({ skill: 'report', onPass: 'DONE', onExhausted: 'BLOCK' })
+  })
+
+  it.each([
+    ['merge', merge],
+    ['ready-for-review', ready],
+  ])('loads an upstream with no tickets step that ends on a call to %s, its exit wired to DONE', (_, call) => {
+    expect(messages(parse(upstreamOf({ audit: { onPass: 'end' }, end: call })))).toBeUndefined()
+  })
+
+  it('loads an upstream with no tickets step whose report step leaves for DONE on exhaustion', () => {
+    const steps = { audit: { onPass: 'wrap' }, wrap: { skill: 'report', onPass: 'DONE', onExhausted: 'DONE' } }
+    expect(messages(parse(upstreamOf(steps)))).toBeUndefined()
+  })
+
+  it('loads an upstream with a tickets step whose scope check ends the feature on pass', () => {
+    const steps = { scope: { skill: 'report', onPass: 'DONE', onFail: 'tickets' }, tickets }
+    expect(messages(parse(upstreamOf(steps)))).toBeUndefined()
+  })
+
+  it('loads an upstream with a tickets step whose scope check ends the feature on exhaustion', () => {
+    const steps = { scope: { skill: 'report', onPass: 'tickets', onExhausted: 'DONE' }, tickets }
+    expect(messages(parse(upstreamOf(steps)))).toBeUndefined()
+  })
+
+  it('refuses a step that leads to DONE and is no ending, at its path', () => {
+    expect(messages(parse(upstreamOf({ audit: { skill: 'audit', onPass: 'DONE' } })))).toEqual([
+      `upstream.steps.audit.onPass: "audit" leads to DONE but is not an ending: ${FOLLOWS}`,
     ])
   })
 
-  it('refuses DONE as onExhausted', () => {
+  it('refuses an onExhausted that leaves for DONE from a step that is no ending, beside a tickets step', () => {
     const result = parse(upstreamOf({ plan: { onPass: 'tickets', onExhausted: 'DONE' }, tickets }))
-    expect(messages(result)).toContain(
-      'upstream.steps.plan.onExhausted: an upstream graph leaves by DELIVER, not by DONE: an upstream that ends the feature without delivering is not allowed',
-    )
+    expect(messages(result)).toEqual([
+      `upstream.steps.plan.onExhausted: "plan" leads to DONE but is not an ending: ${FOLLOWS}`,
+    ])
+  })
+
+  it('refuses a gate before DONE, at its path', () => {
+    const steps = { audit: { onPass: 'audit-review' }, 'audit-review': { gate: true, onPass: 'DONE' } }
+    expect(messages(parse(upstreamOf(steps)))).toEqual([
+      `upstream.steps.audit-review.onPass: "audit-review" is a gate before DONE: ${FOLLOWS}`,
+    ])
+  })
+
+  it('refuses an upstream that ends on two endings', () => {
+    const steps = { audit: { onPass: 'wrap', onFail: 'land' }, wrap: report, land: merge }
+    expect(messages(parse(upstreamOf(steps)))).toEqual([
+      'upstream.steps.land.exits: "land" ends on "merge" but "wrap" ends on "report": a graph has one ending',
+    ])
   })
 
   it('takes BLOCK as onExhausted', () => {
@@ -112,11 +165,23 @@ describe('the terminals of an upstream graph', () => {
 describe('the tickets step of an upstream graph', () => {
   const MustDeliver = 'the "tickets" step must go to DELIVER on pass: the delivery starts from its output'
 
-  it('is required', () => {
+  it('is required when no step reaches DONE', () => {
     expect(messages(parse(upstreamOf({ plan: { onPass: 'DELIVER' } })))).toEqual([
-      'upstream.steps: upstream needs a "tickets" step: the delivery starts from its output',
+      'upstream.steps: an upstream with no "tickets" step must end the feature: a step reaches DONE',
       'upstream.steps.plan.onPass: only the "tickets" step reaches DELIVER, by its onPass',
     ])
+  })
+
+  it('is required when no step reaches DONE, though a step leaves on exhaustion', () => {
+    const steps = { audit: { onPass: 'review', onExhausted: 'BLOCK' }, review: { gate: true, onPass: 'audit' } }
+    expect(messages(PipelineDefinitionSchema.safeParse({ upstream: upstreamOf(steps) }))).toEqual([
+      'upstream.steps: an upstream with no "tickets" step must end the feature: a step reaches DONE',
+    ])
+  })
+
+  it('is optional when a call exit reaches DONE', () => {
+    const steps = { audit: { onPass: 'end' }, end: { segment: 'ready-for-review', exits: { ready: 'DONE' } } }
+    expect(messages(PipelineDefinitionSchema.safeParse({ upstream: upstreamOf(steps) }))).toBeUndefined()
   })
 
   it('must reach DELIVER', () => {
@@ -281,8 +346,8 @@ describe('the graph checks of an upstream graph', () => {
 
   it('names a step whose onPass edges loop', () => {
     expect(problems({ first: { onPass: 'second' }, second: { onPass: 'first' }, tickets })).toEqual([
-      'upstream.steps.first: "first" never reaches DELIVER: its onPass edges loop',
-      'upstream.steps.second: "second" never reaches DELIVER: its onPass edges loop',
+      'upstream.steps.first: "first" never reaches DELIVER or DONE: its onPass edges loop',
+      'upstream.steps.second: "second" never reaches DELIVER or DONE: its onPass edges loop',
     ])
   })
 

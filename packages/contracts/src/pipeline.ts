@@ -15,6 +15,7 @@ import {
   GatePolicy,
   type GraphStep,
   GraphStepSchema,
+  TICKETS_STEP,
   type UpstreamStep,
   UpstreamStepSchema,
 } from './step.ts'
@@ -122,8 +123,11 @@ const PipelineFields = {
   commandTimeout: Duration.prefault('10m'),
 }
 
+export const deliversTickets = (pipeline: { upstream: Pick<DeclaredSteps, 'steps'> }): boolean =>
+  Object.hasOwn(pipeline.upstream.steps, TICKETS_STEP)
+
 const upstreamRefinement = (pipeline: { upstream: DeclaredUpstream }, ctx: z.RefinementCtx) => {
-  for (const problem of ticketsProblems(pipeline.upstream)) {
+  for (const problem of ticketsProblems(pipeline.upstream, deliversTickets(pipeline))) {
     ctx.addIssue({ code: 'custom', ...problem })
   }
 }

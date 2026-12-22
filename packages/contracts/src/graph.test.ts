@@ -16,6 +16,15 @@ describe('the pass path of a graph', () => {
     expect(pathOf('plan', steps)).toEqual({ path: ['plan', 'tickets'], rest: [] })
   })
 
+  it('follows onPass from start to DONE in an upstream that ends the feature', () => {
+    const steps = {
+      audit: { skill: 'audit', onPass: 'audit-review' },
+      'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+      report: { skill: 'report', onPass: 'DONE' },
+    }
+    expect(pathOf('audit', steps)).toEqual({ path: ['audit', 'audit-review', 'report'], rest: [] })
+  })
+
   it('lists the steps off the pass path after it, in declaration order', () => {
     const steps = {
       rework: { onPass: 'review' },
