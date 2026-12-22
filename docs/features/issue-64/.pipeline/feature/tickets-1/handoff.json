@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-64 into 2 tickets, committed and pushed: 01 (ticket graph) changes digest.ts, follow-up.ts, remote-records.ts (addedAt→changedAt, --diff-filter=AM) and digest.int.test.ts; 02 (docs-demo graph, depends on 01) updates docs/recipes/operate.md, demo/scripts/old-records.ts/.sh and demo/README.md. Files in docs/features/issue-64/tickets/."
+}
