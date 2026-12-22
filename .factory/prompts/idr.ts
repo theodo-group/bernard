@@ -1,8 +1,4 @@
-import { definePrompt, z } from '@theodo/bernard/config'
-
-export const idr = definePrompt(
-  z.strictObject({}),
-  () => `An IDR is \`docs/idr/<subject>.md\`, written from the template under _Template_: the rules one subject of the factory follows today. It is the only statement of those rules: code is reviewed against it, and an ADR is read for the reasons.
+export const idr = `An IDR is \`docs/idr/<subject>.md\`, written from the template under _Template_: the rules one subject of the factory follows today. It is the only statement of those rules: code is reviewed against it, and an ADR is read for the reasons.
 
 ## What it holds
 
@@ -47,5 +43,4 @@ export const idr = definePrompt(
 ## Decisions
 
 - [ADR-NNNN](../adr/NNNN-{its-title}.md): {the decision, in a few words}.
-\`\`\``,
-)
+\`\`\``

@@ -1,8 +1,4 @@
-import { definePrompt, z } from '@theodo/bernard/config'
-
-export const adr = definePrompt(
-  z.strictObject({}),
-  () => `An ADR is \`docs/adr/NNNN-<its-title>.md\`, written from the template under _Template_. \`NNNN\` is the number after the highest one: \`pnpm check:adrs\` refuses a number used twice and a gap.
+export const adr = `An ADR is \`docs/adr/NNNN-<its-title>.md\`, written from the template under _Template_. \`NNNN\` is the number after the highest one: \`pnpm check:adrs\` refuses a number used twice and a gap.
 
 An ADR is a dated entry of a log: one decision, and why it was taken. Once accepted it is never edited again, but for its status line. Today's rules live in the IDRs of \`docs/idr/\`, which the \`idr\` skill writes.
 
@@ -77,5 +73,4 @@ TODO: until each subject has its IDR, an older ADR still holds detail, "Amended 
 
 - {What follows from it.}
 - {The ADR it supersedes, if it reverses one.}
-\`\`\``,
-)
+\`\`\``

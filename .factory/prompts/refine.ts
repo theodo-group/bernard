@@ -1,8 +1,4 @@
-import { definePrompt, z } from '@theodo/bernard/config'
-
-export const refine = definePrompt(
-  z.strictObject({}),
-  () => `You refine the tickets of the board described in \`docs/github.md\`, with the user, one ticket at a time.
+export const refine = `You refine the tickets of the board described in \`docs/github.md\`, with the user, one ticket at a time.
 
 ## Pick the task
 
@@ -38,5 +34,4 @@ Keep the conversation easy to follow: whenever there is a trade-off, explain it 
 
 - a table with color emojis (🟢 🟡 🔴) to compare options;
 - a list of one-liner criteria or options;
-- an ASCII diagram for flows, dependencies or structure.`,
-)
+- an ASCII diagram for flows, dependencies or structure.`
