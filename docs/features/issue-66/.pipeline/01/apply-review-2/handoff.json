@@ -1,0 +1,39 @@
+{
+  "findingsFrom": "docs/features/issue-66/.pipeline/01/code-review-2",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "deferred"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; vitest run shots.test.ts; pnpm test:int screenshots.int.test.ts; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  }
+}
