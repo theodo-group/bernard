@@ -1,0 +1,95 @@
+fixtures/copilot/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1
+demo/app/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 13
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1,5,14-17,24,40,112
+.factory/slots.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-5,7-10,12-42
+  s_bf7119733a602e::t_0067d5acf22ae5 6,11
+fixtures/claude-code/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1
+.claude/skills/code-review/SKILL.md
+  s_bf7119733a602e::t_0067d5acf22ae5 32
+fixtures/starters/azure-devops/.factory/slots.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-20
+.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 2-3,38-39
+fixtures/starters/github/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1,3,13-15
+  s_2dac4689ebd20a::t_b43769c4c383f3 12
+fixtures/starters/github/.factory/skills.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-13
+fixtures/starters/azure-devops/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-3,12-13
+fixtures/starters/gitlab/.factory/prompts/plan.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-7
+fixtures/starters/azure-devops/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1,3,13-15
+  s_2dac4689ebd20a::t_b43769c4c383f3 12
+fixtures/starters/github/.factory/slots.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-20
+.factory/factory.lock.json
+  s_bf7119733a602e::t_0067d5acf22ae5 5-7,11
+fixtures/starters/gitlab/.factory/skills.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-13
+demo/app/.factory/prompts/plan.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-7
+demo/app/.factory/slots.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-28
+fixtures/starters/gitlab/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-3,11-12
+.factory/skills.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-31
+fixtures/copilot/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 17
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1,4-9,18-20
+fixtures/starters/azure-devops/.factory/skills.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-13
+fixtures/claude-code/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1,4-9,18-20
+  s_2dac4689ebd20a::t_b43769c4c383f3 17
+demo/app/.factory/factory.lock.json
+  s_2dac4689ebd20a::t_c5e887b407a986 2
+fixtures/starters/gitlab/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1,3,13-15
+  s_2dac4689ebd20a::t_b43769c4c383f3 12
+fixtures/pi/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1
+fixtures/pi/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1,4-9,18-20
+  s_2dac4689ebd20a::t_b43769c4c383f3 17
+fixtures/starters/gitlab/.factory/slots.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-20
+fixtures/starters/github/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-3,12-13
+fixtures/starters/github/.factory/prompts/plan.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-7
+fixtures/starters/azure-devops/.factory/prompts/plan.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-7
+demo/app/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 1-2,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7de72e80bc8446833af8c19aeca6de203dde6b1b",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_bf7119733a602e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bababc9e-16fb-40dc-a7b5-4152342f2391",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
