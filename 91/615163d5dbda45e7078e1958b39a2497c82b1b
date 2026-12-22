@@ -1,0 +1,20 @@
+docs/adr/0080-what-a-ticket-shares-when-it-ends.md
+  s_2041e0fbc73857::t_d65915dea3f70b 1-55,57-61
+  s_2041e0fbc73857::t_2adb8150d70432 56,62-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "91615163d5dbda45e7078e1958b39a2497c82b1b",
+  "prompts": {},
+  "sessions": {
+    "s_2041e0fbc73857": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83f3fbe5-a746-4a63-b24c-e7a258f1564f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
