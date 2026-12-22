@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check was `pnpm test:int`, with 64 failures in four viewer test files: feature-page, home-page, new-run-card and screenshots. The cause was that `dist/viewer` had not been built, so every test that serves the built viewer failed with 'no viewer built'. It was not a code defect. I built the viewer with `pnpm --filter @bernard/viewer build` and reran those four files. All 86 tests pass. `dist/` is untracked, so there is nothing to commit. The next `pnpm test:int` run needs the viewer built first, because `test:int` does not build it. If it stays red, check that the harness builds the viewer before the int tests."
+}
