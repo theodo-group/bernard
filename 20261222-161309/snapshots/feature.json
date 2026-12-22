@@ -1,0 +1,225 @@
+{
+  "status": "active",
+  "value": {
+    "ci-fix": "blocked"
+  },
+  "context": {
+    "feature": "issue-91",
+    "naming": {},
+    "trackerKey": "#91",
+    "input": "# Show a URL in a handoff as a clickable link\n\n### Why\n\nA handoff can hold a URL, such as the merge request a project's step opened. The viewer's *Handoff* tab shows it as plain text: to open it, you select it, copy it and paste it in a new tab.\n\n### What\n\n**Viewer**\n\n- A string that is, as a whole, an `http://` or `https://` URL shows as a link, whatever its length and wherever it sits: a card, a nested object, a table cell, a list item.\n- The link opens in a new tab, with `target=\"_blank\"` and `rel=\"noopener\"`, so the drawer stays open.\n- It shows the full URL, and wraps when it is long.\n- Anything else stays text, other schemes such as `javascript:` included: an agent writes the handoff.\n- The viewer looks at the value only, never at the field's name or the handoff's schema. Past runs get their links too.\n- *JSON brut* does not change.\n\n**Overlay**\n\n- The docs show how a project makes sure a handoff field is a URL: `z.url({ protocol: /^https?$/ })`.\n\n**Also**\n\n- Tests: a short URL, one over 80 characters, a URL inside a sentence, a `javascript:` URL.\n- `docs/observability.md` and the viewer's README.\n- A demo case: a handoff of the demo's overlay with a URL field.\n\n### Out of scope\n\n- Links inside a longer text, and Markdown links.\n- A `mergeRequest` field in the core's handoffs: it belongs to the project's overlay.\n\n\n### Expected output\n\n1. In the *Handoff* tab, a value that is entirely an `http://` or `https://` URL is a link, whether it sits in a card, a nested object, a table cell or a list.\n2. It opens in a new tab, shows the full URL and wraps when long.\n3. Any other text stays text, `javascript:` and a URL inside a sentence included.\n4. The docs show how to declare a URL field, and the demo has one.\n\n### Macro-strategy\n\n1. **The value**, `packages/viewer/src/components/handoff-tree.ts`: `nodeOf` gives a new kind, `link`, to a string that is a URL. It checks this before the rule that makes a string over 80 characters a `text`. Every value goes through `nodeOf`, so cards, objects, tables and lists get it at once.\n2. **The link**, `packages/viewer/src/components/handoff-view.tsx`: `Content` draws the `link` kind.\n3. **The tests**: the four cases of _Also_ in `handoff-tree.test.ts`.\n4. **The docs and the demo**: `docs/overlay/steps.md` (_Handoffs_) for the field, `docs/observability.md` and the viewer's README for the tab, and a URL field in a handoff of `demo/app/.factory/pipelines.ts`, listed in `demo/README.md`.",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "proposed-adrs",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 2,
+        "result": "blocked",
+        "failureClass": "ci-env-load"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 4,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 4,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 5,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 5,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 6,
+        "result": "failed",
+        "failureClass": "flaky-under-load"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 7,
+        "result": "blocked"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Show a URL in a handoff as a clickable link",
+        "dependsOn": [],
+        "graph": "viewer"
+      },
+      {
+        "id": "02",
+        "title": "Document the URL link and show it in the demo",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02"
+    ],
+    "done": [
+      "01",
+      "02"
+    ],
+    "merged": [
+      "01",
+      "02"
+    ],
+    "landed": [
+      "01",
+      "02"
+    ],
+    "failureCounts": {
+      "int-tests": 2,
+      "ci-fix": 1
+    },
+    "exhausted": [
+      "int-tests"
+    ],
+    "slug": "handoff-url-links",
+    "failures": [
+      {
+        "step": {
+          "id": "ci-fix",
+          "attempt": 6
+        },
+        "class": "flaky-under-load",
+        "error": "no code fault found: the two int failures pass alone on this branch; nothing to commit"
+      }
+    ],
+    "resume": "ci-fix",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "handoff-url-links"
+        }
+      },
+      "proposed-adrs": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Show a URL in a handoff as a clickable link",
+              "dependsOn": [],
+              "graph": "viewer"
+            },
+            {
+              "id": "02",
+              "title": "Document the URL link and show it in the demo",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "ci-red",
+          "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log",
+          "openQuestions": []
+        },
+        "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "blocked",
+          "error": "CI int-tests time out or crash under full-suite load on different files each run; nothing in the branch's diff causes it.",
+          "openQuestions": []
+        },
+        "error": "CI int-tests time out or crash under full-suite load on different files each run; nothing in the branch's diff causes it."
+      }
+    }
+  },
+  "waiting": {
+    "step": "ci-fix",
+    "on": "retry",
+    "error": "CI int-tests time out or crash under full-suite load on different files each run; nothing in the branch's diff causes it."
+  }
+}
