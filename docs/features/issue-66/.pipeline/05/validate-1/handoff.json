@@ -1,0 +1,45 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm demo:viewer-graph (pnpm test not run: docs/demo-only change)",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "demo prints descriptions, draws graph, fails unless code-review/ui-review are lanes of review and screenshots follows",
+      "tests": [
+        "demo/scripts/viewer-graph.sh"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo runs screenshots script int test on bare origin without Chromium/Coder/token",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo fails if slot/prepare lack feature.screenshots text or docs/github.md mentions assets/pr-",
+      "tests": [
+        "demo/scripts/viewer-graph.sh"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists the script; existing demos keep passing",
+      "tests": [
+        "demo/README.md"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "check:sync and docs build pass",
+      "tests": [
+        "pnpm check:sync",
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
