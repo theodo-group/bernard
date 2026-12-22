@@ -1,0 +1,154 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-42",
+    "ticket": "04",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "list-tracker-issues-viewer",
+    "featureTrackerKey": "#42",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "code-review",
+        "kind": "open-questions",
+        "detail": "How should the replay and the viewer share a tracker stub? Findings 1 (review-security-bugs, demo/scripts/tracker-env.sh:53) and 2 (review-tests, packages/cli/test/demo/tracker-env.int.test.ts:142) can call for fixes that contradict each other.",
+        "ticket": "04"
+      },
+      {
+        "step": "code-review",
+        "kind": "open-questions",
+        "detail": "review-security-bugs flagged a collision with review-tests on packages/cli/test/demo/tracker-env.int.test.ts (findings at lines 195 and 213). Both fixes change the same stub-lifecycle tests: should both be applied together?",
+        "ticket": "04"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "validate",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "code-review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/cli/test/demo/tracker-env.int.test.ts:195: tests use the demo's fixed port 7092; a demo stub left running breaks or empties them\npackages/cli/test/demo/tracker-env.int.test.ts:213: PID-reuse test cannot fail: the killed bystander stays an unreaped zombie\ndemo/scripts/tracker-env.sh:59: no test covers a stub failing to start in start_tracker_stub",
+          "openQuestions": [
+            {
+              "id": "tracker-env-test-collision",
+              "question": "review-security-bugs flagged a collision with review-tests on packages/cli/test/demo/tracker-env.int.test.ts (findings at lines 195 and 213). Both fixes change the same stub-lifecycle tests: should both be applied together?",
+              "context": "The findings cover different defects (port 7092 shared with the demo's stub vs zombie reaping after spawnSync). Their fixes look complementary but touch the same tests.",
+              "options": [
+                "Make the stub ports configurable in tracker-env.sh and give each test a free port (review-security-bugs fix)",
+                "Await the event loop, then assert [exitCode, signalCode] equals [null, null] or that ps stat is not Z (review-tests fix)",
+                "Apply both"
+              ]
+            }
+          ]
+        },
+        "error": "packages/cli/test/demo/tracker-env.int.test.ts:195: tests use the demo's fixed port 7092; a demo stub left running breaks or empties them\npackages/cli/test/demo/tracker-env.int.test.ts:213: PID-reuse test cannot fail: the killed bystander stays an unreaped zombie\ndemo/scripts/tracker-env.sh:59: no test covers a stub failing to start in start_tracker_stub"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
