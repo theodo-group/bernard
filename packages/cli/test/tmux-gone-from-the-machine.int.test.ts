@@ -64,6 +64,7 @@ describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', { t
       log: () => {},
       warn: () => {},
       bernard: [process.execPath, bernard],
+      user: 'Alice',
       isRefusal: (error): error is Error => error instanceof Error,
     })
     return { actions, argv: () => readFileSync(argvFile, 'utf8').split('\n'), argvFile }

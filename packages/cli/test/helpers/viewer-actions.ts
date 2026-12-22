@@ -34,6 +34,7 @@ export async function actionsOn(
     log: () => {},
     warn: () => {},
     bernard: ['unused'],
+    user: 'Alice',
     isRefusal: (error): error is Error => error instanceof Error,
   })
 }

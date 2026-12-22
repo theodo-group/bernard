@@ -6,6 +6,7 @@ export const RunIdentitySchema = z.object({
   command: z.enum(['run', 'resume', 'block']),
   pid: z.number().int(),
   startedAt: z.iso.datetime(),
+  startedBy: z.string().min(1).optional(),
 })
 export type RunIdentity = z.infer<typeof RunIdentitySchema>
 
