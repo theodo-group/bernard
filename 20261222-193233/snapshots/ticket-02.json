@@ -1,0 +1,33 @@
+{
+  "status": "active",
+  "value": {
+    "ticket": {
+      "implement": "running"
+    }
+  },
+  "context": {
+    "feature": "issue-90",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "log-agent-decisions",
+    "featureTrackerKey": "#90",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "crashed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 1
+      }
+    }
+  }
+}

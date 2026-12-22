@@ -1,0 +1,147 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-90",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "log-agent-decisions",
+    "featureTrackerKey": "#90",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "code-review",
+        "kind": "open-questions",
+        "detail": "Should a plain `bernard resume` (no --answer) keep every pending decision, as AC 7 reads literally, or must the human pass the new --keep flag?",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 4,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "code-review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/cli/test/resuming-a-run-of-skills.int.test.ts:181: AC7 test resumes without --keep/--answer yet expects tickets to run",
+          "openQuestions": [
+            {
+              "id": "ac7-resume-keep",
+              "question": "Should a plain `bernard resume` (no --answer) keep every pending decision, as AC 7 reads literally, or must the human pass the new --keep flag?",
+              "context": "review-tests' major finding at packages/cli/test/resuming-a-run-of-skills.int.test.ts:181 names a collision with review-security-bugs, which noted outside its dimension that the change adds --keep while AC 7 says no --answer keeps every choice. The unit tests (resume-command.test.ts, waits.test.ts) pin --keep; the int test expects the implicit keep.",
+              "options": [
+                "Keep the --keep design: pass `--keep` in the int test and retitle it",
+                "Restore the implicit keep: a resume with no event flag sends decisions.confirmed"
+              ]
+            }
+          ]
+        },
+        "error": "packages/cli/test/resuming-a-run-of-skills.int.test.ts:181: AC7 test resumes without --keep/--answer yet expects tickets to run"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
