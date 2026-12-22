@@ -1,0 +1,17 @@
+{
+  "demos": [
+    {
+      "command": "demo/scripts/adr-review.sh",
+      "proves": "This repo's feature upstream draws the ADR detour (proposed-adrs, adr-review, adr-sync, accept-adrs). On fakes, a Proposed ADR waits at adr-review on origin before tickets runs, and approving switches it to Accepted on origin. A change request runs plan again with the feedback, and a plan with no Proposed ADR goes straight to tickets.",
+      "needs": []
+    }
+  ],
+  "verdicts": [
+    {
+      "from": "docs/features/issue-81/.pipeline/02/verify-1",
+      "finding": 2,
+      "verdict": "contested",
+      "proof": "The failure is environmental and does not come from this ticket. tmp/factory/steps/verify-1/stream.jsonl shows the only failures are 3 cases of packages/cli/test/malformed-command-line.test.ts:74 ('asks merge/pull/ready-for-review for the request of its command step'). They expect '$BERNARD_REQUEST is not set', but verify ran inside a pipeline step where BERNARD_REQUEST is set. Reproduced with `BERNARD_REQUEST=/tmp/x.json vitest run` on that file: 3 failed. Unset, the file passes 22/22 and `pnpm test` passes in full (204 files, 2659 tests) with this ticket's docs changes in the tree. The ticket's diff does not touch that test, and fixing it is out of write scope (open question raised)."
+    }
+  ]
+}
