@@ -18,5 +18,5 @@ done
 if [ -z "$proposed" ]; then
   exit 0
 fi
-printf '%s\n' "{\"failureClass\":\"adr-proposed\",\"error\":\"a human accepts the Proposed ADRs at adr-review: $proposed\"}" >"$BERNARD_HANDOFF_DIR/result.json"
+printf '%s\n' "{\"failureClass\":\"adr-proposed\",\"error\":\"a human accepts the Proposed ADRs: $proposed\"}" >"$BERNARD_HANDOFF_DIR/result.json"
 exit 1
