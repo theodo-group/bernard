@@ -90,7 +90,7 @@ Each `state` event of the trace carries the actor's `ActorView`. The viewer show
 
 ### A feature's marks on the home page
 
-The upstream of a feature is a row of marks, one per step as its pipeline declares it, a segment call counting as one, whichever of its steps runs. The steps on the way from the graph's `start` to its end by `onPass` always have one. Any other step, a detour or a step of the downstream, has one only once a run of the feature took it, after the step that ran before it. A step at whose gate the feature waits reads *attend un humain*.
+The *Features* column, and the card of a live feature, show the feature's own steps, its upstream then its downstream, as a row of marks: one per step as its pipeline declares it, a segment call counting as one, whichever of its steps runs. The steps on the way from the graph's `start` to its end by `onPass` always have one. Any other step, a detour or a step of the downstream, has one only once a run of the feature took it, after the step that ran before it. A step at whose gate the feature waits reads *attend un humain*.
 
 ### Line times, last activity and slowness
 

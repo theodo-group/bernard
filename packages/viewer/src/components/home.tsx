@@ -138,7 +138,7 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
           <table aria-label="Features" className={TABLE.content({ className: 'min-w-[52rem]' })}>
             <thead className={TABLE.header()}>
               <tr>
-                {['Feature', 'Lancé par', 'Amont', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
+                {['Feature', 'Lancé par', 'Features', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
                   <th className={TABLE.column()} key={column} scope="col">
                     {column}
                   </th>
