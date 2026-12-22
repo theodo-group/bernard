@@ -42,6 +42,8 @@ Teams that deliver with coding agents each write their own factory: the skills a
 3. **Delivery**: each ticket goes along a graph of steps: implementation, validation, code review, then an ending. `merge` lands the ticket, `ready-for-review` opens its pull request and makes it ready, `report` lands no code.
 4. **Downstream**: once the tickets are done, the feature's own graph opens one pull request for your team to review, or lands the feature.
 
+An analysis that delivers no ticket, such as an audit, has no `tickets` step: its upstream ends the feature on an ending, with no delivery and no downstream ([how](docs/overlay/pipeline.md#end-the-feature-without-tickets)).
+
 `bernard init` declares the smallest upstream with a plan, which you write in conversation with your harness:
 
 ```ts

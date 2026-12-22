@@ -32,7 +32,7 @@ validate: { onPass: 'code-review', onFail: 'implement', model: 'fast' },
 | Field | Default | Meaning |
 |---|---|---|
 | `skill` | the step's name | The skill it runs. |
-| `onPass` | required | The next step, or `DONE` (`DELIVER` in `upstream`). |
+| `onPass` | required | The next step, or `DONE` (`DELIVER` too in `upstream`). |
 | `onFail` | itself | Where a failure goes: a step, or a map from failure class to step. |
 | `onExhausted` | `BLOCK` | Where it goes once its failure budget is spent: a step, `DONE`, or `BLOCK`. |
 | `maxFailures` | the graph's `maxFailures` | Its own failure budget. |
