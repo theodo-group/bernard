@@ -1,0 +1,54 @@
+{
+  "criteria": [
+    {
+      "criterion": "`bernard status` prints DONE for a view in `done` with `tickets: []`.",
+      "tests": [
+        "packages/cli/src/status.test.ts › a feature whose upstream ended it with no ticket › reads DONE",
+        "packages/cli/src/status.test.ts › a feature whose upstream ended it with no ticket › reads DONE when recorded on a pipeline this version cannot resume"
+      ]
+    },
+    {
+      "criterion": "The tracker mirror moves the feature's issue to its mapped done status for such a view.",
+      "tests": [
+        "packages/cli/src/trackers/mirror.test.ts › the tracker mirror › moves the feature issue to done when its upstream ends it with no ticket"
+      ]
+    },
+    {
+      "criterion": "The digest counts a record of a run with no ticket as ended, not stuck.",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts › optimise digest › analyses a feature whose upstream ended it with no ticket, as a run that ended",
+        "packages/cli/test/digest.int.test.ts › optimise digest › lists the features it analysed",
+        "packages/orchestrator/src/history/history.test.ts › ended when its upstream reached DONE without a tickets step",
+        "packages/orchestrator/src/history/history.test.ts › did not end while its upstream is short of DONE without a tickets step"
+      ]
+    },
+    {
+      "criterion": "`derive` of a pipeline without `tickets` yields no `tickets` step and no `DELIVER`; with `tickets` it is unchanged.",
+      "tests": [
+        "packages/viewer/src/run/derive.test.ts › the graphs of the feature lane › draw an upstream with no tickets step to its ending, with no tickets step, no DELIVER and no downstream",
+        "packages/viewer/src/run/derive.test.ts › the graphs of the feature lane › draw an upstream with a tickets step to DELIVER, then the downstream"
+      ]
+    },
+    {
+      "criterion": "The toast of a done run with no ticket reads as an ending with no tickets; with tickets it still reads \"Feature livrée\".",
+      "tests": [
+        "packages/viewer/src/run/done-toast.test.ts › the toast of a done run › reads as an ending with no tickets when the run had no ticket",
+        "packages/viewer/src/run/done-toast.test.ts › the toast of a done run › reads as a delivery when the run had tickets"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: status, mirror, digest and viewer tests for features with tickets pass unchanged.",
+      "tests": [
+        "pnpm test (2665 passed)",
+        "packages/cli/test/digest.int.test.ts (55 passed)",
+        "packages/orchestrator/src/history/history.test.ts › ended once each of its tickets passed the step that leads to DONE"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/digest.int.test.ts",
+    "green": true
+  }
+}
