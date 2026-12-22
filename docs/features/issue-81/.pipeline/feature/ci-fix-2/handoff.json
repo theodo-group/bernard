@@ -1,0 +1,3 @@
+{
+  "summary": "The int-tests run failed in 53 tests across 3 viewer files: feature-page, new-run-card and screenshots. The cause was not in the code. The git-ignored build output dist/viewer/index.html did not exist, so those tests could not serve the viewer. I ran `pnpm --filter @bernard/viewer build`, then ran the three files with `pnpm test:int`. All 75 tests passed. I made no code change and no commit, because the branch's diff did not cause the failure. If the rerun happens in a fresh checkout with no dist/viewer, it will fail the same way. In that case the harness must run `pnpm --filter @bernard/viewer build` (or `pnpm build`) before `pnpm test:int`. I did not run lint, typecheck or the other checks, since nothing changed."
+}
