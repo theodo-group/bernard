@@ -36,10 +36,11 @@ export function withFeatureDocuments(
   return [
     `if git cat-file -e ${quote(`HEAD:${folder}`)} 2>/dev/null; then exit 0; fi`,
     fetch,
-    `files=$(git ls-tree -r --name-only "$ref" -- ${quote(folder)} 2>/dev/null | grep -v '/\\.pipeline/' || true)`,
-    'if [ -z "$files" ]; then exit 0; fi',
+    'files=()',
+    `while IFS= read -r -d '' file; do case "$file" in */.pipeline/*) ;; *) files+=("$file") ;; esac; done < <(git ls-tree -r -z --name-only "$ref" -- ${quote(folder)} 2>/dev/null)`,
+    `if [ "\${#files[@]}" -eq 0 ]; then exit 0; fi`,
     ...excludeFilesFromGit,
-    `git archive "$ref" -- $files | tar -x`,
+    `git --literal-pathspecs archive "$ref" -- "\${files[@]}" | tar -x`,
   ].join('\n')
 }
 
