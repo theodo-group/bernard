@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-26 into two tickets on the `ticket` graph, committed and pushed under docs/features/issue-26/tickets/. 01 changes mirror.ts (createCoderRunMirror factory, dated find -newerct script), bin.ts and run-mirror.int.test.ts. 02 adds demo/scripts/run-mirror.sh, the demo:run-mirror script in package.json and the demo/README.md entries, and depends on 01. Both are in the ticket graph's write scope."
+}
