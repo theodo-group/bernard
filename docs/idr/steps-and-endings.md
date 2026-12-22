@@ -43,7 +43,8 @@ How a command step and a parallel step run, how a ticket and a feature end, and 
 - A forge's adapter maps its states to `passed`, `failed`, `pending` and `approval`. GitHub's skipped and neutral checks pass. Azure DevOps has no state for a build that waits on a person: it stays `pending`.
 - A red CI reaches `ci-fix` as `handoff.failedChecks`, one `{ name, state, link }` per check, the state in the forge's own word.
 - `bernard merge` passes with no push when the target holds the branch's commits already, or the same files, as after a squash.
-- `bernard ready-for-review` only updates a pull request of the signed-in user, and leaves a draft as it is.
+- `bernard ready-for-review` only updates a pull request of the signed-in user.
+- It takes an open draft out of draft last, once the checks are green and nothing conflicts: a run that fails or is blocked leaves it a draft.
 - Its step is named `publish`, as a step cannot share the name of its segment's exit.
 
 ## Where it lives
