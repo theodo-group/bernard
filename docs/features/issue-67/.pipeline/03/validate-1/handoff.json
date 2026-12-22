@@ -1,0 +1,41 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "The demo script exits 0 and exits non-zero when one name is missing (checked against a broken copy).",
+      "tests": [
+        "pnpm demo:started-by exits 0 (throwaway folder)",
+        "demo/scripts/started-by.sh on a run.json without startedBy exits 1 with FAIL"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists it under What it shows, and every demo script is still listed.",
+      "tests": [
+        "pnpm check:docs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The three docs name startedBy, its fallback, and that a past run without it is shown as unknown under Tous only.",
+      "tests": [
+        "docs/glossary/pipeline.md, docs/observability.md, packages/viewer/README.md read"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "pnpm check:docs, lint, typecheck, test pass.",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
