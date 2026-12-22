@@ -109,7 +109,7 @@ export default definePipelines({
               'A change only to the tooling config, the files its `config` step may write: no source and no test, and no dependency its own diff leaves unused. Anything else goes through `ticket`.',
             start: 'config',
             steps: {
-              config: agent(config(), { onPass: 'validate' }),
+              config: agent(config, { onPass: 'validate' }),
               validate: agent(validate(), { onPass: 'code-review', onFail: 'config' }),
               'code-review': agent(codeReview(), {
                 onPass: 'merge',

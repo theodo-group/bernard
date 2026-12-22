@@ -1,5 +1,5 @@
 {
-  "factoryVersion": "0.1.4",
+  "factoryVersion": "0.2.0",
   "harness": "claude-code",
   "files": {
     ".claude/hooks/sync-factory.sh": "18059525329181d9d5f56913a8e044d62f737c95df514edc2c3bb8a2b17122d6",

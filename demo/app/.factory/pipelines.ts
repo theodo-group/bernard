@@ -1,7 +1,8 @@
-import { agent, definePipelines, MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT, z } from '@theodo/bernard/config'
+import { agent, definePipelines, interactive, MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT, z } from '@theodo/bernard/config'
 import { applyReview, codeReview, coreReviewers, implement, report, tickets, validate } from '@theodo/bernard/prompts'
 import { bugfixTickets } from './prompts/bugfix-tickets.ts'
 import { measure } from './prompts/measure.ts'
+import { plan } from './prompts/plan.ts'
 
 const CHECKS_HANDOFF = {
   baseBranch: z.string().min(1).describe('The branch the change merged with to run the checks.'),
@@ -9,13 +10,18 @@ const CHECKS_HANDOFF = {
   fixRounds: z.int().min(0).describe('How many rounds of fixes it took to get `pnpm check` green.'),
 }
 
+const planStep = interactive(plan(), {
+  description: 'Plan a feature with the developer, in its `plan.md`.',
+  onPass: 'tickets',
+})
+
 // A graph that lands no code: it ends on the `report` step, so what it measured stays in its report (ADR-0056).
 const spike = {
   description:
     'A question to answer by measuring, not a change to land: it depends on a `storage` ticket when it measures its code, and it ends on a report.',
   start: 'measure',
   steps: {
-    measure: agent(measure(), { onPass: 'report' }),
+    measure: agent(measure, { onPass: 'report' }),
     report: agent(report(), { onPass: 'DONE' }),
   },
 } as const
@@ -31,7 +37,7 @@ export default definePipelines({
       upstream: {
         start: 'plan',
         steps: {
-          plan: { interactive: true, onPass: 'tickets' },
+          plan: planStep,
           tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
@@ -103,7 +109,7 @@ export default definePipelines({
       upstream: {
         start: 'plan',
         steps: {
-          plan: { interactive: true, onPass: 'tickets' },
+          plan: planStep,
           tickets: agent(bugfixTickets({ maxTickets: 4 }), { onPass: 'DELIVER' }),
         },
       },
