@@ -1,0 +1,34 @@
+{
+  "findingsFrom": "docs/features/issue-66/.pipeline/04/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 2,
+      "severity": "blocking",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "minor",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
