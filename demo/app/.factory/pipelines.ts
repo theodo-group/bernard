@@ -153,6 +153,19 @@ export default definePipelines({
         },
       },
     },
+    // An analysis that delivers no ticket: its upstream ends the feature on the `report` skill, with no `tickets` step
+    // and no downstream (ADR-0078). The gate approves and logs the audit before the report.
+    audit: {
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: { onPass: 'audit-review' },
+          'audit-review': { gate: true, onPass: 'report', onChanges: 'audit', policy: 'decide-and-log' },
+          report: { onPass: 'DONE' },
+        },
+      },
+      openQuestions: 'decide-and-log',
+    },
   },
   segments: {
     // The demo has no forge: the core's `merge` and `ready-for-review` segments are spread as they are, down to their command

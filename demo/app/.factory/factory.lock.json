@@ -10,6 +10,7 @@
     ".claude/skills/address-comments/SKILL.md": "618b158e801ce497405b5ae0d9aad5e5c8b1f64926a0eea2738b6a48401e1e34",
     ".claude/skills/app-hygiene/SKILL.md": "ebcf51f8d4779edc281a7c84c8231126597851309e04e427910ebe407eac85e1",
     ".claude/skills/apply-review/SKILL.md": "716690aba010d82046fb31e55ca5a2a034d060bc19024c9c3d037337cc532060",
+    ".claude/skills/audit/SKILL.md": "28d94d562c4e560f22a8af839bc9c9cd6119157d478291f37681bc3bb11dcbd9",
     ".claude/skills/bugfix-tickets/SKILL.md": "e53a8ad0082d95b670466e7344bbd783570e5bb2b25ddd29b2c96e0e745dff97",
     ".claude/skills/ci-fix/SKILL.md": "47bc3b272f1ccec4a59e5f3cd7ed0c44f2ff022f20966a07ea2827afcd0df35a",
     ".claude/skills/code-review/scripts/build-bundle.mjs": "ba08719eb59b2bd854a16679c33b4829f5d84a253a4e84c6532f9bd2d85b2e86",
