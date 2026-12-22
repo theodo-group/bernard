@@ -1,0 +1,40 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The demo script exits 0 and exits non-zero when one name is missing (checked against a broken copy).",
+      "tests": [
+        "demo/scripts/started-by.sh (pnpm demo:started-by): exit 0 with no replayed run (throwaway folder, Alice + Camille) and exit 0 on a runs folder holding one run by Camille (copy started by Dominique)",
+        "broken copy demo/scripts/started-by-broken.ts (second run written without its own startedBy): exits 1 on 'FAIL the home page shows expense-reports run by Alice'; the copy was deleted afterwards"
+      ]
+    },
+    {
+      "criterion": "2. demo/README.md lists it under What it shows, and every demo script is still listed.",
+      "tests": [
+        "demo/README.md § What it shows: new entry 'Who started a run' naming pnpm demo:started-by and demo/scripts/started-by.sh, plus a line in § Run it; no existing entry removed",
+        "packages/cli/test/docs-demo-graph.test.ts (pnpm test green)"
+      ]
+    },
+    {
+      "criterion": "3. The three docs name startedBy, its fallback, and that a past run without it is shown as unknown under Tous only.",
+      "tests": [
+        "docs/glossary/pipeline.md § Run identity: startedBy, git user.name then USER then unknown, BERNARD_STARTED_BY hand-over, a past run shown as inconnu under Tous only",
+        "docs/observability.md § Follow a run: the same, plus the Mes runs and Lancé par filters",
+        "packages/viewer/README.md § What it reads / § Pages / § In development: startedBy, the fallback, GET /api/factory user, the filters, inconnu under Tous only, no-match message, dev:viewer with no user",
+        "docs/overlay/runner.md: BERNARD_STARTED_BY forwarded by bernard itself, --forward of it refused"
+      ]
+    },
+    {
+      "criterion": "4. pnpm check:docs, pnpm lint, pnpm typecheck, pnpm test pass; the other demo scripts still pass.",
+      "tests": [
+        "pnpm lint, pnpm typecheck, pnpm test (204 files, 2654 passed), pnpm check:docs, pnpm check:sync, pnpm check:consumers: all green",
+        "demo/scripts/started-by.ts type-checked against the root tsconfig (demo/scripts is outside the root include); no other demo script was changed, and they were not run one by one"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && demo/scripts/started-by.sh",
+    "green": true
+  }
+}
