@@ -1,0 +1,108 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 153,
+      "reviewed": 63
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 153,
+      "reviewed": 58
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 153,
+      "reviewed": 109
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/cli/src/commands/feature-picks.ts",
+      "line": 77,
+      "rule": null,
+      "finding": "The interactive `answer the decisions` pick shows the agent's choice only as a placeholder, and `enter` refuses an empty answer, so a human who wants to change one decision out of two must retype the other choice verbatim. Typing `eur` for the choice `EUR` fails `keepsAllDecisions` (exact string comparison), records the decision as `changed` with answer `eur`, and runs the agent step again for nothing.",
+      "fix": "Pass the choice as the default, as the viewer's dialog does: `await enter(`${id}: ${question}`, { defaultValue: choice, ...(options !== undefined && { placeholder: [choice, ...options].join(', ') }) })`, so pressing Enter keeps it.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/run/inspector.ts",
+      "line": 98,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`decisionLine` is new and has four wordings: 'decided without a human', 'decision kept by a human', 'decision changed by a human', and the auto-approval fallback. No test asserts any of them: a grep of packages/ for these strings finds only inspector.ts. If `confirmed` and `changed` were swapped in `AGENT_DECISION`, the run's progress line would tell a human their kept choice was changed, and every test would stay green.",
+      "fix": "Add a unit test of `pipelineInspector` with a `say` spy. Feed it one snapshot whose context holds a `taken-alone`, a `confirmed`, a `changed` and an `auto-approval` decision, and assert the four lines, e.g. `feature: plan decision kept by a human: Which currency? EUR`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/resuming-a-run-of-skills.int.test.ts",
+      "line": 181,
+      "rule": null,
+      "finding": "The AC 7 test runs `bernard resume invoices --foreground` with no event flag and expects exit 0, `plan` started once and `tickets` run. Nothing in the change turns a plain resume into `decisions.confirmed`: `parseEvent` returns undefined without `--keep` or `--answer`, and `resumeIn`/`checkedEvent` (packages/cli/src/resume.ts, unchanged) then send nothing. Scenario: `plan` waits on `currency`, the human runs `bernard resume invoices --foreground`, the replayed `plan` stays in `awaitingAnswers`, and the run exits 1 with `tickets` never started. As written, this test is red against the shipped code, or it proves a behaviour the CLI no longer has.",
+      "fix": "Align the test with the `--keep` design that the unit tests pin (resume-command.test.ts 90, waits.test.ts 51): send `['resume', 'invoices', '--foreground', '--keep']` and retitle it 'keeps every choice on a resume with --keep, and goes on without running the step again'. If AC 7's 'no --answer keeps every choice' is meant literally, the behaviour has to come back instead, and that is for the caller to arbitrate.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/orchestrator/src/answer.ts",
+      "line": 9,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "One recorded decision now goes by three type names across the change: `RecordedDecision` (contracts/record.ts:75), the alias `Decision = RecordedDecision` here, and `TracedDecision` in `packages/cli/src/run/inspector.ts:90`, which re-derives the same type from `ActorSnapshot`. The alias adds a name and no behaviour.",
+      "fix": "Pick one name, for example `Decision` exported from contracts/record.ts. Import it in the orchestrator and in `inspector.ts` in place of the alias and the local `TracedDecision`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/src/record/layout.ts",
+      "line": 45,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`recordedEvent` now stamps a `decisions.confirmed` event with the step it landed on, which the interventions list reads (packages/cli/src/interventions.ts). intervention-steps.test.ts covers only `decisions.answered`, for a ticket (34) and for the upstream (72). Dropping the `case 'decisions.confirmed':` line would record the kept decisions with no step, and no test would fail.",
+      "fix": "Add a case to packages/orchestrator/test/intervention-steps.test.ts, 'records the step whose decisions a human kept': send `{ type: 'decisions.confirmed' }` to a step waiting on its decisions, and assert the recorded event `{ type: 'decisions.confirmed', step: 'plan' }`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/src/records.ts",
+      "line": 15,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The new `ReadRecords` (and `ReadLine` in `record/layout.ts:24`, `RecordLine | PastProgressLine`) is the records shape that tolerates past runs. Its name clashes with two things: `Records`, whose doc says \"A feature's records as read back\", and `readRecords()`, which returns `Records`, not `ReadRecords`. A reader cannot tell from the names which type accepts a past record's `openQuestions` lines.",
+      "fix": "Name what sets them apart: for example `PastRecords` / `PastLine` (matching `PastProgressLine`, `PastStart` and `parsePast`), and give each a one-line doc that says it also holds a past run's lines.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/orchestrator/src/step/request.ts",
+      "line": 87,
+      "rule": null,
+      "finding": "A step's request lists every recorded agent decision, of every attempt, with no attempt and nothing marking which one stands. With implement attempt 1 logging `storage` = `One table` (kept), validate sending the ticket back, and implement attempt 2 logging `storage` = `Three tables` (kept), the validate request holds two `storage` entries of `implement` that contradict each other, and the agent cannot tell which is current; the same happens when an earlier attempt's entry carries an `answer` a later attempt superseded.",
+      "fix": "Keep only the latest decision per (step, ticket, id) in `decisionsFields`, e.g. reduce `[...featureDecisions, ...decisions]` into a Map keyed by `${step}/${ticket ?? ''}/${id}` before mapping, or carry `attempt` in `TakenDecision` and say in the instruction that the latest attempt stands.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "standards",
+      "file": "packages/orchestrator/src/step/routes.ts",
+      "line": 4,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The new file adds two JSDoc blocks (lines 4-7 and 12), and neither is a warning, an unusual pattern, a TODO or config JSDoc. The first one is also attached to the wrong symbol: it describes the `result`/`recorded` flavours but sits on `type Guard`, so hovering `Guard` shows text about route flavours.",
+      "fix": "Drop both blocks, or keep only the one that explains why the two flavours share one table, reworded as a `// Warning:` line placed above `stepRoutes`. Never put it above `Guard`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 6,
+    "nit": 1
+  }
+}
