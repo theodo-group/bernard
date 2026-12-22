@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with the feature's commits already in place (no conflict failure, so no merge or checks). Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(#67): show who started a run and filter runs by it in the viewer",
+    "featureSection": "Each run now records who started it (`startedBy`, the `git config user.name` of the person who typed `bernard run`, `resume` or `block`, or clicked in the viewer, falling back to `USER` then `unknown`), even when the run is hosted on a workspace with another git identity. The viewer's home page shows everyone who ran each feature and filters live and recent features with a `Mes runs | Tous` toggle and a `Lancé par` select, applying the limit of 10 recent features after the filter. A feature's page shows the name in its run selector, and past runs without `startedBy` stay listed as unknown. Tickets: `docs/features/issue-67/tickets/01-started-by-in-run-identity.md` Record who started a run; `docs/features/issue-67/tickets/02-viewer-filter-by-started-by.md` Filter runs by who started them in the viewer; `docs/features/issue-67/tickets/03-docs-and-demo-started-by.md` Docs and demo for who started a run.\n\n**Tested:** unit and integration tests cover a run hosted on the fake Coder keeping the launcher's name, a past `run.json` without the field still listed, a feature run by two people appearing under both, and the limit of 10 applying after the filter.",
+    "featureCloses": "Closes #67"
+  }
+}
