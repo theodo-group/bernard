@@ -36,3 +36,4 @@ An `exhausted` failure that names the code review means its findings stand unfix
   - `featureTitle`: as `title`, from the feature's documents or the feature input, with `featureTrackerKey` as the scope, such as `feat(DATA-12): export invoices as CSV`: the tracker links the pull request by it.
   - `featureSection`: the template, filled.
   - `featureCloses`: the one line that closes the feature's issue when the pull request merges. Write `Closes #<number>`, the number of the feature's issue of `theodo-group/bernard`, such as `Closes #331` for the feature `issue-331`: GitHub closes it when the feature's pull request merges. The description must hold it.
+  - The feature's screenshots, in `featureSection`, after every other paragraph of the template and before the drafted issues. Add no paragraph.
