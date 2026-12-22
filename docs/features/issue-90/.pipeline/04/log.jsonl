@@ -1,2 +1,3 @@
 {"at":"2026-12-22T20:28:16.590Z","kind":"crash","step":"implement","attempt":1,"error":"workspace issue-90-04 was not created within 10 minutes: its build output is in the attempt issue-90-04/create"}
 {"at":"2026-12-22T20:30:15.530Z","kind":"crash","step":"implement","attempt":2,"error":"coder start failed: Encountered an error running \"coder start\", see \"coder start --help\" for more information\nerror: Trace=[begin streaming logs: ]\nResource not found or you do not have access to this resource"}
+{"at":"2026-12-22T23:56:07.879Z","kind":"crash","step":"implement","attempt":3,"error":"the run stopped while the step ran"}
