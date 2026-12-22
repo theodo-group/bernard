@@ -1,0 +1,66 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/digest.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Unmatched optimise.json: feature in features with causes and profile, not skipped",
+      "tests": [
+        "analyses again a feature whose optimise.json does not match the schema, with its causes and its profile"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Old format file: analysed again, not skipped, entries not followed",
+      "tests": [
+        "analyses again a feature whose optimise.json has the old format, follows none of its entries, and counts its attempts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Damaged file in today's format treated the same",
+      "tests": [
+        "analyses again a feature whose optimise.json in the format of today is damaged, with its causes",
+        "analyses again a feature whose optimise.json is empty"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Schema-matching optimise.json still left out",
+      "tests": [
+        "leaves out a feature whose optimise.json on the base branch matches the schema, and its causes"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Follow-up dated by the latest modifying commit",
+      "tests": [
+        "follows a changed entry from the latest commit that modifies its optimise.json on the base branch, a failure before it not recurring"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Change on an unmerged branch changes nothing",
+      "tests": [
+        "existing test"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. Unreadable records still skipped",
+      "tests": [
+        "lists a feature whose records cannot be parsed as skipped, and digests the others"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. Int tests, lint, types pass",
+      "tests": [
+        "digest.int.test.ts 58 passed"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
