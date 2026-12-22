@@ -1,0 +1,59 @@
+{
+  "findingsFrom": "docs/features/issue-66/.pipeline/02/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 8,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "nit",
+      "verdict": "deferred"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/screenshots-script.int.test.ts",
+    "green": true
+  }
+}
