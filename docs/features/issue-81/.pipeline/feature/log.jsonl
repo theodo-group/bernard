@@ -3,3 +3,4 @@
 {"at":"2026-12-22T00:15:55.130Z","kind":"result","step":"tickets","attempt":1,"outcome":{"result":"passed","openQuestions":[],"tickets":[{"id":"01","title":"The ADR review detour in the feature pipeline","dependsOn":[],"graph":"ticket"},{"id":"02","title":"Document and list the ADR review detour","dependsOn":["01"],"graph":"docs-demo"}]},"usage":{"inputTokens":154829,"outputTokens":4855,"costUsd":0.158545,"durationMs":37569,"cpuMs":5283,"peakMemoryBytes":330377216,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
 {"at":"2026-12-22T00:45:34.603Z","kind":"landed","ticket":"01"}
 {"at":"2026-12-22T11:53:51.637Z","kind":"landed","ticket":"02"}
+{"at":"2026-12-22T11:53:55.224Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","openQuestions":[]},"usage":{"durationMs":2630,"cpuMs":922,"peakMemoryBytes":14952448,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
