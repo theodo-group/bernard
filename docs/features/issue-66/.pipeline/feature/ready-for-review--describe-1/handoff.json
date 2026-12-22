@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with all commits in place; no merge or checks needed. Wrote the feature description. assets/issue-66 does not exist on origin, so no screenshots paragraph.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(factory): add a viewer graph with a UI review on screenshots",
+    "featureSection": "Adds a `viewer` graph to the `feature` pipeline for tickets that change what the viewer shows. Its `ui-review` lane runs in parallel with `code-review`, judges screenshots of the changed pages, and sends its findings back to the step that writes the code. The `screenshots` script pushes the last passing review's images to `assets/<feature>`, and the `prepare` slot shows them in the feature's pull request. Tickets:\n- `01-shoot-declared-shots` `shoot.ts` takes declared shots\n- `02-screenshots-script` The `screenshots` script\n- `03-core-screenshots-slot-and-apply-review` Core: the `feature.screenshots` slot and the `apply-review` sentence\n- `04-viewer-graph` The `viewer` graph and the `ui-review` skill\n- `05-viewer-graph-docs-demo` Docs and demo of the `viewer` graph\n\n**Tested:** each ticket was validated by its own pipeline run (unit tests, `pnpm check:sync`, and the integration tests of the touched packages).\n\n**Not run:** the `ui-review` on a real viewer change: CI has no Chromium, so it is tried by hand in a Coder workspace.",
+    "featureCloses": "Closes #66"
+  }
+}
