@@ -1,0 +1,3 @@
+{
+  "summary": "The log of the failed `check` job could not be read, because its run was still in progress. I ran the CI steps locally instead. Lint, typecheck, unit tests, check:consumers, check:sync, check:docs, check:records, check:file-size, check:file-prefixes, check:knip-baseline and check:playwright all pass. The one red step is `pnpm check:adrs`, which refuses docs/adr/0078-an-upstream-graph-may-end-the-feature.md because it is still Proposed. The script's message says a human reads the ADR and switches it to Accepted before it merges. I did not change the status and committed nothing. No code fix can clear this, so the human has to accept the ADR."
+}
