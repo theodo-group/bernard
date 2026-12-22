@@ -571,6 +571,23 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
   }, 60_000)
 
+  it('keeps Arrêter in line with the run select when its stop is refused', async () => {
+    const page = await openWith({
+      source: FIXTURE,
+      path: '/features/payroll-export',
+      actions: {
+        stop: () => Promise.resolve({ refused: 'no process drives feature payroll-export', why: 'idle' }),
+      },
+    })
+    await stopButton(page).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('alert').waitFor({ timeout: TIMEOUT_MS })
+    const distance = async () => {
+      const [stop, select] = [await stopButton(page).boundingBox(), await selectTrigger(page).boundingBox()]
+      return stop && select && Math.abs(stop.y + stop.height / 2 - (select.y + select.height / 2))
+    }
+    await expect.poll(distance, { timeout: TIMEOUT_MS }).toBeLessThan(1)
+  }, 60_000)
+
   it('shows a refusal, and lets Arrêter be pressed again, when the stop request fails', async () => {
     const page = await open(FIXTURE, '/features/payroll-export')
     await page.route('**/api/stop', (route) => route.abort())
