@@ -19,6 +19,24 @@ describe('the diagram of a pipeline', () => {
     expect(diagram).toMatch(/class .*feature_spec_review.* human/)
   })
 
+  it('draws an upstream that ends the feature straight to done, with no tracking, delivery or downstream', () => {
+    const audit = aPipeline({
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: { onPass: 'audit-review' },
+          'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
+          'wrap-up': { skill: 'report', onPass: 'DONE' },
+        },
+      },
+    })
+    const diagram = toMermaid(createFeatureMachine(audit))
+    expect(diagram).toContain('feature_wrap_up --> feature_done : passed')
+    expect(diagram).not.toContain('feature_tracking')
+    expect(diagram).not.toContain('feature_delivering')
+    expect(diagram).not.toContain('ready_for_review')
+  })
+
   it('draws the tickets node as a command when a command runs it', () => {
     const withCommand = aPipeline({
       upstream: { start: 'tickets', steps: { tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' } } },

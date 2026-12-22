@@ -1,6 +1,13 @@
 import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
-import { deliveryGraphs, downstreamGraph, type Pipeline, ticketLands, upstreamGraph } from '@bernard/contracts/pipeline'
+import {
+  deliversTickets,
+  deliveryGraphs,
+  downstreamGraph,
+  type Pipeline,
+  ticketLands,
+  upstreamGraph,
+} from '@bernard/contracts/pipeline'
 import { BLOCK, DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step'
 import {
   assertEvent,
@@ -77,12 +84,19 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
     resume: (target) => target,
     blocked: PARKED,
   }
+  const upstreamTarget = (target: string) => {
+    if (target === DELIVER) {
+      return TRACKING
+    }
+    return target === DONE ? 'done' : target
+  }
   const route: Route = {
-    pass: (target) => (target === DELIVER ? TRACKING : target),
-    fail: (target) => (target === DELIVER ? TRACKING : target),
+    pass: upstreamTarget,
+    fail: upstreamTarget,
     resume: (target) => target,
     blocked: PARKED,
   }
+  const delivers = deliversTickets(pipeline)
 
   const types: MachineTypes<FeatureContext, FeatureInput, FeatureEvent> = {}
   const machine = setup({
@@ -232,37 +246,41 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         at: `#${FEATURE_ACTOR_ID}`,
         parkedAt: PARKED,
         route,
-        recording: { step: TICKETS_STEP, rerunClass: INVALID_TICKETS, onPass: 'recordTickets' },
+        ...(delivers && {
+          recording: { step: TICKETS_STEP, rerunClass: INVALID_TICKETS, onPass: 'recordTickets' },
+        }),
       }),
-      ...graphStates({
-        graph: downstream,
-        at: `#${FEATURE_ACTOR_ID}`,
-        parkedAt: PARKED,
-        route: downstreamRoute,
+      ...(delivers && {
+        ...graphStates({
+          graph: downstream,
+          at: `#${FEATURE_ACTOR_ID}`,
+          parkedAt: PARKED,
+          route: downstreamRoute,
+        }),
+        [TRACKING]: {
+          invoke: {
+            id: TRACK_ACTOR_ID,
+            src: 'track',
+            input: ({ context }: { context: FeatureContext }) => context.tickets,
+            onDone: { target: 'delivering', actions: 'recordKeys' },
+            onError: { target: PARKED, actions: 'parkTracking' },
+          },
+        },
+        delivering: {
+          entry: 'startReadyTickets',
+          on: {
+            block: { guard: 'notHeld', actions: 'hold' },
+            retry: { guard: 'held', actions: ['release', 'startReadyTickets'] },
+            ticket: { actions: 'forwardToTicket' },
+            'xstate.done.actor.*': { actions: ['markDone', 'startReadyTickets'] },
+            'ticket.landed': { actions: ['markLanded', 'startReadyTickets'] },
+          },
+          always: { guard: 'allTicketsDone', target: downstream.start },
+        },
       }),
-      [TRACKING]: {
-        invoke: {
-          id: TRACK_ACTOR_ID,
-          src: 'track',
-          input: ({ context }: { context: FeatureContext }) => context.tickets,
-          onDone: { target: 'delivering', actions: 'recordKeys' },
-          onError: { target: PARKED, actions: 'parkTracking' },
-        },
-      },
-      delivering: {
-        entry: 'startReadyTickets',
-        on: {
-          block: { guard: 'notHeld', actions: 'hold' },
-          retry: { guard: 'held', actions: ['release', 'startReadyTickets'] },
-          ticket: { actions: 'forwardToTicket' },
-          'xstate.done.actor.*': { actions: ['markDone', 'startReadyTickets'] },
-          'ticket.landed': { actions: ['markLanded', 'startReadyTickets'] },
-        },
-        always: { guard: 'allTicketsDone', target: downstream.start },
-      },
-      [BLOCK]: parkedNode([...topSteps(graph), ...topSteps(downstream), TRACKING], {
+      [BLOCK]: parkedNode([...topSteps(graph), ...(delivers ? [...topSteps(downstream), TRACKING] : [])], {
         before: [{ type: 'refillFailures', params: {} }],
-        parallels: { ...parallelLeaves(graph), ...parallelLeaves(downstream) },
+        parallels: { ...parallelLeaves(graph), ...(delivers && parallelLeaves(downstream)) },
       }),
       done: { type: 'final' },
     },

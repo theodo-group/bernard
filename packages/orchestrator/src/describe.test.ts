@@ -35,6 +35,34 @@ describe('the page that describes pipelines', () => {
     expect(page).toContain('| `wrap-up`, runs `report` | 2 failures | `DONE` | `wrap-up` | `BLOCK` |')
   })
 
+  it('describes an upstream that ends the feature: its ending, and no DELIVER, delivery or downstream', () => {
+    const upstream = {
+      start: 'audit',
+      steps: {
+        audit: { onPass: 'audit-review' },
+        'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
+        'wrap-up': { skill: 'report', onPass: 'DONE' },
+      },
+    }
+    const page = describePipelines({ audit: aPipeline({ upstream }) })
+    expect(page).toContain(
+      'A feature goes through `audit` → `audit-review` (gate) → `wrap-up` (runs `report`), then ends on `report`: with no `tickets` step, it delivers no ticket and runs no downstream.',
+    )
+    expect(page).toContain('It starts at `audit`; `DONE` ends the feature on its ending, `report`.')
+    expect(page).not.toContain('DELIVER')
+    expect(page).not.toContain('### Downstream')
+    expect(page).toContain('feature_wrap_up --> feature_done : passed')
+  })
+
+  it('names the ending of an upstream that ends the feature on a call to ready-for-review', () => {
+    const upstream = {
+      start: 'audit',
+      steps: { audit: { onPass: 'end' }, end: { segment: 'ready-for-review', exits: { ready: 'DONE' } } },
+    }
+    const page = describePipelines({ audit: aPipeline({ upstream }) })
+    expect(page).toContain('`DONE` ends the feature on its ending, `ready-for-review`.')
+  })
+
   it('says the lanes a parallel step runs at once, and no pass target for a lane', () => {
     const { delivery } = PipelineSchema.parse({
       delivery: {
