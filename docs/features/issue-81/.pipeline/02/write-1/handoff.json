@@ -1,0 +1,10 @@
+{
+  "demos": [
+    {
+      "command": "demo/scripts/adr-review.sh",
+      "proves": "This repo's feature upstream draws the ADR detour (proposed-adrs, adr-review, adr-sync, accept-adrs). On fakes, a Proposed ADR waits at adr-review on origin before tickets runs, and approving switches it to Accepted on origin. A change request runs plan again with the feedback, and a plan with no Proposed ADR goes straight to tickets.",
+      "needs": []
+    }
+  ],
+  "verdicts": []
+}
