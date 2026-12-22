@@ -42,6 +42,7 @@ The slots the core declares:
 | `ticket.format` | Where a ticket's file lives, and where it states its goal, scope and acceptance criteria. | `implement`, `validate`, `apply-review` |
 | `feature.documents` | Which documents a feature has, where they are, and which parts of them to read. | `tickets`, `implement`, `validate`, `apply-review` |
 | `feature.closes` | The line of the feature's pull request that closes the feature's issue. | `prepare` |
+| `feature.screenshots` | The paragraph of the feature's pull request that shows the screenshots its tickets took, and where they come from. | `prepare` |
 | `review.detectors` | The defect families a detector guarantees. | the reviewers |
 | `review.generated` | The trees the project generates from a source it also commits, comma-separated, so the review bundle lists them without content. | `code-review` |
 | `review.<dimension>.criteria` | The criteria of one reviewer: `quality`, `security-bugs`, `tests`. | `review-<dimension>` |
