@@ -1,0 +1,58 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Shot.path renamed route; doc shots keep before; dry-run lists same doc shots",
+      "tests": [
+        "packages/viewer/test/shots.test.ts: lists the seven doc shots by name and route"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "--shots reads JSON array; before mapped to getByRole; waits for animations",
+      "tests": [
+        "shots.test.ts: clicks and waits for each element of before ...",
+        "shots.test.ts: waits for the animations of a shot with no before"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "route {run}/{feature} replaced",
+      "tests": [
+        "shots.test.ts: replaces every {run} and {feature}"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "invalid file, unknown action, bad name fail with message and non-zero exit",
+      "tests": [
+        "shots.test.ts: rejects ... tests",
+        "shots.test.ts: exits non-zero with a message when the shots file $file"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Without --shots the doc shots run as today",
+      "tests": [
+        "shots.test.ts: shoots the doc shots when no shots file is given"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Schema exported and sample parses",
+      "tests": [
+        "shots.test.ts: parses the sample shot with the exported schema"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "README documents flag and JSON shape",
+      "tests": [],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
