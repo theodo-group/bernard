@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote 5 tickets in docs/features/issue-66/tickets/, committed and pushed. 01 shoot.ts declared shots, 02 screenshots script, 03 core slot+apply-review sentence (all independent), 04 viewer graph/skill/slot (depends 01-03), 05 docs+demo (depends 02,04). All go through `ticket` (05 needs package.json for demo:viewer-graph, which docs-demo cannot write)."
+}
