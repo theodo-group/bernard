@@ -1,0 +1,55 @@
+.claude/agents/review-quality.md
+  s_d1dbaf6862ab66::t_905e85f65996ce 110
+.claude/agents/review-security-bugs.md
+  s_d1dbaf6862ab66::t_cee83e3b1b3494 112
+.claude/agents/review-tests.md
+  s_d1dbaf6862ab66::t_1e02b1465a98bc 87
+.claude/skills/address-comments/SKILL.md
+  s_d1dbaf6862ab66::t_2ab39e4903c21b 26
+.claude/skills/apply-review/SKILL.md
+  s_d1dbaf6862ab66::t_7aa4ac402da7ac 17,51
+.claude/skills/ci-fix/SKILL.md
+  s_d1dbaf6862ab66::t_675004f86d9484 26
+.claude/skills/code-review/SKILL.md
+  s_d1dbaf6862ab66::t_90de68d86356c1 32
+.claude/skills/implement/SKILL.md
+  s_d1dbaf6862ab66::t_71d956f8d6ab03 29,100
+.claude/skills/improve-app/SKILL.md
+  s_d1dbaf6862ab66::t_0a60fe807c8d93 25
+.claude/skills/improve-tests/SKILL.md
+  s_d1dbaf6862ab66::t_3bdb7cf3d72ee2 26
+.claude/skills/optimise/SKILL.md
+  s_d1dbaf6862ab66::t_6eeabfe1ffd46f 25
+.claude/skills/prepare/SKILL.md
+  s_d1dbaf6862ab66::t_19c2d21c3fde0f 18
+.claude/skills/upgrade-dependencies/SKILL.md
+  s_d1dbaf6862ab66::t_963ca32332c84c 28
+.claude/skills/validate/SKILL.md
+  s_d1dbaf6862ab66::t_60a37c2af7329c 19,36
+.factory/factory.lock.json
+  s_d1dbaf6862ab66::t_62c4e130d7f89d 5-7,10,14-15,17,21-23,25,28,35-36
+.factory/slots/checks.command.md
+  s_d1dbaf6862ab66::t_5c06331791b4af 2
+.factory/slots/context.sources.md
+  s_d1dbaf6862ab66::t_37f795c6535c80 3
+CLAUDE.md
+  s_d1dbaf6862ab66::t_d8cc6c170b5a31 20-23,30
+CONTRIBUTING.md
+  s_d1dbaf6862ab66::t_109b57cde2461b 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bf388f5f646297762d095af11ea7bd2c5bb92398",
+  "prompts": {},
+  "sessions": {
+    "s_d1dbaf6862ab66": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7253ea7e-f97b-4b21-8d1c-72273718796a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
