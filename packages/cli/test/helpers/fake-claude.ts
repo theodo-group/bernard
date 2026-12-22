@@ -1,10 +1,11 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 // A fake `claude`: each session logs its skill and ticket, and answers from the files of FAKE_DIR. A session whose
 // `hang/<skill>-<ticket>` file exists starts, then waits until `release` removes it, as a long session. A session
 // answers `blocked` while its `blocked/<skill>` file exists, and copies `writes/<skill>/` then `writes/<skill>-<ticket>/`
-// into its working copy first, which it commits when its `commits/<skill>` file exists.
+// into its working copy first, then removes the paths `removes/<skill>` lists, and commits when its `commits/<skill>` file
+// exists. A session whose request carries a reviewer's feedback appends it to `feedback/<skill>-<ticket>`.
 // A session whose `silent/<skill>-<ticket>` file exists takes it, then writes nothing and never ends. Each session
 // writes its process id to `pids/<skill>-<ticket>`. A session answers the handoff `handoffs/<skill>.json` when it exists,
 // and copies the `handoff.json` of its request's `ticketsHandoffDir` to `read/<skill>-<ticket>.json`.
@@ -19,6 +20,9 @@ tickets_dir=$(printf '%s' "$*" | grep -o '"ticketsHandoffDir": "[^"]*"' | head -
 if [ -n "$tickets_dir" ]; then mkdir -p "$FAKE_DIR/read" && cp "$tickets_dir/handoff.json" "$FAKE_DIR/read/$skill-$ticket.json"; fi
 if [ -d "$FAKE_DIR/writes/$skill" ]; then cp -R "$FAKE_DIR/writes/$skill/." .; fi
 if [ -d "$FAKE_DIR/writes/$skill-\${ticket:--}" ]; then cp -R "$FAKE_DIR/writes/$skill-\${ticket:--}/." .; fi
+if [ -e "$FAKE_DIR/removes/$skill" ]; then while read -r path; do rm -f "$path"; done < "$FAKE_DIR/removes/$skill"; fi
+feedback=$(printf '%s' "$*" | grep -o '"feedback": "[^"]*"' | head -1 | cut -d'"' -f4)
+if [ -n "$feedback" ]; then mkdir -p "$FAKE_DIR/feedback" && echo "$feedback" >> "$FAKE_DIR/feedback/$skill-\${ticket:--}"; fi
 if [ -e "$FAKE_DIR/commits/$skill" ]; then git add -A && git commit -q -m "chore: $skill \${ticket:-feature}"; fi
 idle() { sleep 300 & child=$!; trap 'kill $child 2>/dev/null; exit 143' TERM; wait $child; exit 0; }
 trap 'exit 143' TERM
@@ -56,10 +60,12 @@ export interface FakeClaude {
   block: (skill: string) => void
   unblock: (skill: string) => void
   write: (skill: string, file: { path: string; content: string; ticket?: string }) => void
+  remove: (skill: string, path: string) => void
   commit: (skill: string) => void
   handOff: (skill: string, handoff: Record<string, unknown>) => void
   ticketsHandoffRead: (skill: string, ticket: string) => string | undefined
   sessions: () => string[]
+  feedback: (skill: string, ticket?: string) => string[]
   started: (skill: string, ticket?: string) => number
   pids: (skill: string, ticket?: string) => number[]
 }
@@ -103,6 +109,11 @@ export function fakeClaude(dir: string): FakeClaude {
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, content)
     },
+    remove: (skill, path) => {
+      rmSync(control('writes', skill, path), { force: true })
+      mkdirSync(control('removes'), { recursive: true })
+      appendFileSync(control('removes', skill), `${path}\n`)
+    },
     commit: (skill) => touch(control('commits', skill)),
     handOff: (skill, handoff) => {
       mkdirSync(control('handoffs'), { recursive: true })
@@ -113,6 +124,10 @@ export function fakeClaude(dir: string): FakeClaude {
       return existsSync(file) ? readFileSync(file, 'utf8') : undefined
     },
     sessions,
+    feedback: (skill, ticket = '-') => {
+      const file = control('feedback', `${skill}-${ticket}`)
+      return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []
+    },
     started: (skill, ticket) => sessions().filter((line) => line === session(skill, ticket)).length,
     pids: (skill, ticket = '-') => {
       const file = control('pids', `${skill}-${ticket}`)

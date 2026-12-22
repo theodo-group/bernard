@@ -136,7 +136,13 @@ describe("this repo's docs-demo graph", () => {
       {
         id: 'write',
         scope: [
-          'docs/**',
+          'docs/assets/**',
+          'docs/features/**',
+          'docs/glossary/**',
+          'docs/idr/**',
+          'docs/overlay/**',
+          'docs/recipes/**',
+          'docs/*.md',
           'demo/README.md',
           'demo/scripts/**',
           'README.md',
