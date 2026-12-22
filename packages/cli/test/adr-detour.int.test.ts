@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { type CliProject, cliProject } from './helpers/cli-project.ts'
 import { fakeSteps } from './helpers/faked-steps.ts'
+import { recordFile } from './helpers/records-on-remote.ts'
 
 const FACTORY = join(import.meta.dirname, '../../../.factory')
 const BRANCH = 'feat/invoices'
@@ -120,6 +121,19 @@ describe.concurrent('the ADR review detour of the feature upstream', { timeout: 
 
     expect(onOrigin(project, ADR)).toBe(adr('Proposed'))
     expect(project.claude.started('tickets')).toBe(0)
+  })
+
+  it('hands off the text of each Proposed ADR, and of no other', async ({ onTestFinished }) => {
+    const project = detourProject(onTestFinished)
+    const refunds = 'docs/adr/0002-refund-by-card.md'
+    const quoted = adr('Proposed', 'Refund "by card", never `cash` or C:\\cash.')
+    project.claude.write('plan', { path: refunds, content: quoted })
+    project.claude.write('plan', { path: 'docs/adr/0003-keep-invoices.md', content: adr('Accepted') })
+
+    await waitingForReview(project)
+
+    const handoff = recordFile(project.cwd, 'docs/features/invoices/.pipeline/feature/adr--proposed-1/handoff.json')
+    expect(JSON.parse(handoff ?? '{}')).toEqual({ [ADR]: adr('Proposed'), [refunds]: quoted })
   })
 
   it('accepts the ADR on origin once the gate is approved, before tickets runs', async ({ onTestFinished }) => {

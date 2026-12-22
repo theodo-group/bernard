@@ -227,7 +227,7 @@ export default definePipelines({
 })
 ```
 
-- **`proposed`** runs a script of `.factory/scripts/`, which commits and pushes what `plan` changed under `docs/adr/`, a removal included. It fails with the class `adr-proposed` when an ADR holds a `Proposed · ` line. Otherwise it passes, and the segment is left at once.
+- **`proposed`** runs a script of `.factory/scripts/`, which commits and pushes what `plan` changed under `docs/adr/`, a removal included. It fails with the class `adr-proposed` when an ADR holds a `Proposed · ` line, and its handoff then holds the text of each `Proposed` ADR under its path, which the viewer shows in the *Handoff* tab of the step's attempt. Otherwise it passes, and the segment is left at once.
 - **`review`**, `adr--review` in the run, waits for the human. Approve it, request changes with feedback, or rework the ADR and the plan by hand on the feature branch, push, then approve.
 - **`pull`** and **`prepare`** are the steps of the core's `sync` segment, which take in what the human pushed. They are spread because no segment calls a segment.
 - **`accept`** switches each `Proposed · ` line to `Accepted · `, commits and pushes: the tickets start from the accepted ADR.
