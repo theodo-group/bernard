@@ -38,7 +38,8 @@ export const HUMAN_EVENTS: readonly { type: HumanEvent['type']; sentWhen: string
     type: 'gate.approved',
     sentWhen: 'the team passes any gate without merging: a document or a ticket',
   },
-  { type: 'questions.answered', sentWhen: "a human answers a step's open questions" },
+  { type: 'decisions.answered', sentWhen: "a human answers a step's decisions, changing at least one" },
+  { type: 'decisions.confirmed', sentWhen: "a human keeps every choice of a step's decisions" },
   {
     type: 'retry',
     sentWhen: 'a human relaunches a parked step, or a ticket out of failures',
@@ -144,7 +145,7 @@ Every box above is a step that runs in a fresh harness session, or a command in 
 
 - A session that writes nothing for ${pipeline.maxSilence} is stopped, as a crash.
 - A crashed run is run again up to ${pipeline.maxCrashes} times before the step parks.
-- Open questions ${pipeline.openQuestions === 'block' ? 'park the step until a human answers' : 'are logged as decisions and the step goes on'}.
+- An agent step that logs decisions ${pipeline.decisions === 'block' ? 'parks until a human keeps them all, and it leaves by its own result without running again, or changes one, and it runs again with the answers' : 'goes on, and they are logged as taken alone'}.
 - A blocked result parks the step until a human retries it, once the cause is fixed.
 - On the Coder and the local runner, a meter samples the step's processes beside it: their CPU time and peak memory go to its usage, and never change its outcome (ADR-0076).
 

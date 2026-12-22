@@ -43,7 +43,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
       kind: 'result',
       step: StepId.parse('plan'),
       attempt: 1,
-      outcome: { result: 'passed', openQuestions: [], slug: 'expense-reports' },
+      outcome: { result: 'passed', decisions: [], slug: 'expense-reports' },
     })
 
     expect(git(worktree(root), 'branch', '--show-current')).toBe('feat/invoices-expense-reports')
@@ -56,7 +56,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
   it('publishes the documents of a step with a write scope, and names the branch, with the line of its scope check', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    const outcome = { result: 'passed' as const, openQuestions: [], slug: 'expense-reports' }
+    const outcome = { result: 'passed' as const, decisions: [], slug: 'expense-reports' }
     await runner.run(featureStep())
     mkdirSync(join(worktree(root), 'docs/features/invoices'), { recursive: true })
     writeFileSync(join(worktree(root), 'docs/features/invoices/plan.md'), 'the plan\n')
@@ -79,7 +79,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
       kind: 'result',
       step: StepId.parse('plan'),
       attempt: 1,
-      outcome: { result: 'passed', openQuestions: [] },
+      outcome: { result: 'passed', decisions: [] },
     })
 
     expect(git(worktree(root), 'ls-tree', '-r', '--name-only', 'HEAD', '--', 'docs/features/invoices')).toBe(
@@ -91,7 +91,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
   it('adds no commit when a second line publishes documents already published', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    const outcome = { result: 'passed' as const, openQuestions: [], slug: 'expense-reports' }
+    const outcome = { result: 'passed' as const, decisions: [], slug: 'expense-reports' }
     await runner.run(featureStep())
     mkdirSync(join(worktree(root), 'docs/features/invoices'), { recursive: true })
     writeFileSync(join(worktree(root), 'docs/features/invoices/plan.md'), 'the plan\n')
@@ -112,7 +112,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
       kind: 'result',
       step: StepId.parse('plan'),
       attempt: 1,
-      outcome: { result: 'passed', openQuestions: [], slug: 'expense-reports' },
+      outcome: { result: 'passed', decisions: [], slug: 'expense-reports' },
     })
     git(root, 'worktree', 'remove', '--force', worktree(root))
 
@@ -132,7 +132,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
       kind: 'result',
       step: StepId.parse('plan'),
       attempt: 1,
-      outcome: { result: 'passed', openQuestions: [], slug: 'add-vat' },
+      outcome: { result: 'passed', decisions: [], slug: 'add-vat' },
     })
 
     const runner = await localRunner(other).ready
@@ -152,7 +152,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
       kind: 'result',
       step: StepId.parse('plan'),
       attempt: 1,
-      outcome: { result: 'passed', openQuestions: [], slug: 'add-vat' },
+      outcome: { result: 'passed', decisions: [], slug: 'add-vat' },
     })
 
     const runner = await localRunner(other, { naming }).ready
@@ -171,7 +171,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
       kind: 'result',
       step: StepId.parse('plan'),
       attempt: 1,
-      outcome: { result: 'passed', openQuestions: [], slug: 'add-vat' },
+      outcome: { result: 'passed', decisions: [], slug: 'add-vat' },
     })
 
     git(root, 'worktree', 'remove', '--force', worktree(root))

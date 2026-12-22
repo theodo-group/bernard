@@ -126,7 +126,7 @@ function writePassedImplements(writer: RunWriter) {
       { kind: 'trace' },
       JSON.stringify({
         ...stepEvent('step.end', { ticket, at: new Date(at + PAST_DURATION_MS).toISOString() }),
-        outcome: { result: 'passed', openQuestions: [] },
+        outcome: { result: 'passed', decisions: [] },
         usage: { durationMs: PAST_DURATION_MS },
       }),
     )

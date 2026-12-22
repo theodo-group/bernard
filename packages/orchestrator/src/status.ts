@@ -41,7 +41,7 @@ const GATE_EVENTS: Extract<HumanEvent, { type: GateEvent }>[] = [
   { type: 'gate.approved' },
   { type: 'gate.changesRequested', feedback: '' },
   { type: 'pr.merged' },
-  { type: 'step.completed', outcome: { result: 'passed', openQuestions: [] } },
+  { type: 'step.completed', outcome: { result: 'passed', decisions: [] } },
 ]
 
 /** A feature as its records leave it: its own steps, then each of its tickets. */
@@ -116,7 +116,7 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
   const restored = last?.restored !== undefined && { restored: last.restored }
   const leaf = path.split('.').at(-1)
   if (leaf === 'awaitingAnswers') {
-    return { state: 'waiting', step, on: 'answers', questions: last?.openQuestions ?? [] }
+    return { state: 'waiting', step, on: 'answers', decisions: last?.decisions ?? [] }
   }
   if (leaf === 'failed' || leaf === 'blocked') {
     return { state: 'waiting', step, on: 'retry', ...failed, ...restored, ...retryStepsOf(snapshot) }

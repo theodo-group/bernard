@@ -190,6 +190,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
               ...(context.slug !== undefined && { slug: context.slug }),
               ...(t.trackerKey !== undefined && { trackerKey: t.trackerKey }),
               ...(context.trackerKey !== undefined && { featureTrackerKey: context.trackerKey }),
+              featureDecisions: context.decisions,
             },
           })
         }

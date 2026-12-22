@@ -108,9 +108,9 @@ export const failed = (failureClass: string, error?: string): StepOutcome => ({
   result: 'failed',
   failureClass,
   ...(error !== undefined && { error }),
-  openQuestions: [],
+  decisions: [],
 })
-export const unclassified: StepOutcome = { result: 'failed', openQuestions: [] }
+export const unclassified: StepOutcome = { result: 'failed', decisions: [] }
 
 export interface Fixture {
   script: Script
@@ -240,7 +240,7 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
         returnedBlocked += Number(isBlocked(outcome))
         return Promise.resolve({
           ...(session !== undefined && { session }),
-          outcome: outcome ?? { result: 'passed', openQuestions: [], ...(request.step === 'tickets' && { tickets }) },
+          outcome: outcome ?? { result: 'passed', decisions: [], ...(request.step === 'tickets' && { tickets }) },
         })
       },
     },

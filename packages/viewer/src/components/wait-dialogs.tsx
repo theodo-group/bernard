@@ -11,8 +11,10 @@ function Answers(props: {
   onClose: () => void
   onSend: (answers: Record<string, string>) => void
 }) {
-  const [answers, setAnswers] = useState<Record<string, string>>({})
-  const complete = props.waiting.questions.every(({ id }) => (answers[id] ?? '').trim() !== '')
+  const [answers, setAnswers] = useState<Record<string, string>>(() =>
+    Object.fromEntries(props.waiting.decisions.map(({ id, choice }) => [id, choice])),
+  )
+  const complete = props.waiting.decisions.every(({ id }) => (answers[id] ?? '').trim() !== '')
   return (
     <Dialog
       footer={
@@ -25,11 +27,11 @@ function Answers(props: {
           </Button>
         </>
       }
-      heading={`Questions ouvertes de ${props.waiting.step}`}
+      heading={`Décisions de ${props.waiting.step}`}
       onClose={props.onClose}
       open={props.open}
     >
-      {props.waiting.questions.map(({ id, question, context, options }) => (
+      {props.waiting.decisions.map(({ id, question, why, options }) => (
         <TextField
           isRequired
           key={id}
@@ -37,7 +39,7 @@ function Answers(props: {
           value={answers[id] ?? ''}
         >
           <Label>{question}</Label>
-          {context && <Description>{context}</Description>}
+          <Description>{why}</Description>
           <TextArea placeholder={options?.join(', ')} />
         </TextField>
       ))}
@@ -106,7 +108,7 @@ export function WaitDialogs(props: {
       {waiting.on === 'answers' && (
         <Answers
           onClose={onClose}
-          onSend={(answers) => onSend({ type: 'questions.answered', answers })}
+          onSend={(answers) => onSend({ type: 'decisions.answered', answers })}
           open={open === 'answer'}
           waiting={waiting}
         />

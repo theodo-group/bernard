@@ -7,9 +7,9 @@ import type { FeatureName } from '@bernard/contracts/ids'
 import { namingOf } from '@bernard/orchestrator/branch'
 import { readHistory } from '@bernard/orchestrator/history/history'
 import { observeFeature } from '@bernard/orchestrator/observe'
-import { featureFile, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { featureFile, type ReadLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
 import { RecordDivergence } from '@bernard/orchestrator/record/record'
-import type { Records } from '@bernard/orchestrator/records'
+import type { ReadRecords, Records } from '@bernard/orchestrator/records'
 import type { FeatureView } from '@bernard/orchestrator/status'
 import { loadConfig } from './config.ts'
 import { messageOf } from './errors.ts'
@@ -163,8 +163,8 @@ export async function openRecords({
 }
 
 /** When the records' last line was written: each line carries its `at`. The epoch when none does. */
-export function lastActivityOf({ feature, tickets }: Pick<Records, 'feature' | 'tickets'>): Date {
-  const last = (lines: RecordLine[]) => lines.at(-1)?.at
+export function lastActivityOf({ feature, tickets }: ReadRecords): Date {
+  const last = (lines: ReadLine[]) => lines.at(-1)?.at
   const dates = [last(feature), ...Object.values(tickets).map(last)].flatMap((at) => at ?? [])
   return new Date(Math.max(0, ...dates.map((at) => Date.parse(at))))
 }

@@ -1,10 +1,10 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { OpenQuestionId, TicketId } from '@bernard/contracts/ids'
+import { TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { anOutcome } from '@bernard/testing/step'
+import { aDecision, anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
 import { observeFeature } from '#orchestrator/observe.ts'
@@ -42,7 +42,7 @@ describe('blocking a ticket', () => {
     },
     {
       name: 'awaitingAnswers',
-      script: { '01:validate': [{ openQuestions: [{ id: OpenQuestionId.parse('q'), question: 'Which API?' }] }] },
+      script: { '01:validate': [{ decisions: [aDecision()] }] },
       extra: {},
       path: 'validate.awaitingAnswers',
       step: 'validate',
@@ -164,7 +164,7 @@ describe('blocking a ticket', () => {
         return Promise.resolve({
           outcome: {
             result: 'passed',
-            openQuestions: [],
+            decisions: [],
             ...(request.step === 'tickets' && { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }),
           },
         })
@@ -175,7 +175,7 @@ describe('blocking a ticket', () => {
     await run.send(ticketBlock(id.FIRST_TICKET))
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(signals[0]?.aborted).toBe(true)
-    late.resolve?.({ outcome: { result: 'passed', openQuestions: [] } })
+    late.resolve?.({ outcome: { result: 'passed', decisions: [] } })
     await settle()
     await run.settled()
     expect(records.lines(id.FIRST_TICKET).filter((line) => line.kind === 'result' || line.kind === 'crash')).toEqual([
@@ -196,7 +196,7 @@ describe('blocking a ticket', () => {
         return Promise.resolve({
           outcome: {
             result: 'passed',
-            openQuestions: [],
+            decisions: [],
             ...(request.step === 'tickets' && { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }),
           },
         })
@@ -239,7 +239,7 @@ describe('blocking a feature', () => {
       extra: { upstream: auto },
       path: 'plan.awaitingAnswers',
       step: 'plan',
-      script: { plan: [{ openQuestions: [{ id: OpenQuestionId.parse('q'), question: 'Which API?' }] }] },
+      script: { plan: [{ decisions: [aDecision()] }] },
     },
     {
       name: 'an upstream step that failed',

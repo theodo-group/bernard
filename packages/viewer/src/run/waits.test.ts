@@ -1,9 +1,9 @@
-import { OpenQuestionId } from '@bernard/contracts/ids'
+import { DecisionId } from '@bernard/contracts/ids'
 import type { Snapshot, Waiting } from '@bernard/contracts/snapshot'
 import { describe, expect, it } from 'vitest'
 import { canResume, enabledActions, retryEvent, retrySteps, type WaitAction, waitActions } from './waits.ts'
 
-const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?' }
+const decision = { id: DecisionId.parse('currency'), question: 'Which currency?', choice: 'EUR', why: 'Euros.' }
 
 describe('the buttons of a wait', () => {
   it.each<{ name: string; waiting: Waiting | undefined; buttons: WaitAction[] }>([
@@ -44,8 +44,8 @@ describe('the buttons of a wait', () => {
       buttons: ['retry'],
     },
     {
-      name: 'open questions',
-      waiting: { on: 'answers', step: 'implement', questions: [question] },
+      name: 'decisions',
+      waiting: { on: 'answers', step: 'implement', decisions: [decision] },
       buttons: ['answer'],
     },
   ])('$name', ({ waiting, buttons }) => {

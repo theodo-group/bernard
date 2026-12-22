@@ -17,7 +17,7 @@ const BRANCH = 'bernard/records'
 const FEATURE = FeatureName.parse('invoices')
 const TICKET = { feature: FEATURE, ticket: id.FIRST_TICKET }
 const ATTEMPT = 'docs/features/invoices/.pipeline/01/implement-1'
-const outcome = { result: 'passed' as const, openQuestions: [] }
+const outcome = { result: 'passed' as const, decisions: [] }
 
 /** A session that writes nothing but the handoff the runner keeps for it. */
 const quiet: HarnessDriver = {

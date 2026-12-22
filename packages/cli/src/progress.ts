@@ -58,6 +58,6 @@ function endLine(event: StepEnd): string {
   const outcome = event.outcome
   const detail = outcome?.failureClass ? ` (${outcome.failureClass}: ${outcome.error ?? ''})` : ''
   const tickets = outcome?.tickets ? `, tickets ${outcome.tickets.map((t) => t.id).join(' ')}` : ''
-  const questions = outcome?.openQuestions.length ? `, ${outcome.openQuestions.length} open question(s)` : ''
-  return `${whoOf(event)}: ${step} ${outcome?.result}${detail}${tickets}${questions}${exitText}${modelText}${usageText}`
+  const decisions = outcome?.decisions.length ? `, ${outcome.decisions.length} decision(s)` : ''
+  return `${whoOf(event)}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`
 }

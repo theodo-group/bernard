@@ -21,7 +21,7 @@ const ticketsEnd = (
   type: 'step.end',
   step: 'tickets',
   attempt,
-  outcome: { result, openQuestions: [], tickets: tickets.map((id) => ({ id, title: `Ticket ${id}`, dependsOn: [] })) },
+  outcome: { result, decisions: [], tickets: tickets.map((id) => ({ id, title: `Ticket ${id}`, dependsOn: [] })) },
   handoff,
 })
 
@@ -39,7 +39,7 @@ const firstStepEnd = (ticket: string, { result, sharedRisk }: { result: string; 
   ticket,
   attempt: 1,
   request: { ticket, ticketsHandoffDir: FOLDER },
-  outcome: { result, openQuestions: [] },
+  outcome: { result, decisions: [] },
   ...(sharedRisk !== undefined && { handoff: { sharedRisk } }),
 })
 

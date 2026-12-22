@@ -6,7 +6,7 @@ import { HandoffName } from './ids.ts'
 describe('the handoff of describe', () => {
   const answer = (handoff: Record<string, unknown>) =>
     answerSchema(HandoffName.parse('describe'), {}).safeParse({
-      outcome: { result: 'passed', openQuestions: [] },
+      outcome: { result: 'passed', decisions: [] },
       handoff,
     })
   const described = (description: Record<string, unknown>) => answer({ summary: 'Described.', description })

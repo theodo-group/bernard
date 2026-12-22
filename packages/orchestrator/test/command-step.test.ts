@@ -8,7 +8,7 @@ const outcomeOf = (code: number, text = '') =>
 
 describe('the outcome of a command step', () => {
   it('passes on exit 0, with an empty handoff', () => {
-    expect(outcomeOf(0)).toEqual({ outcome: { result: 'passed', openQuestions: [] }, handoff: {} })
+    expect(outcomeOf(0)).toEqual({ outcome: { result: 'passed', decisions: [] }, handoff: {} })
   })
 
   it('blocks on exit 75', () => {
@@ -37,14 +37,14 @@ describe('the outcome of a command step', () => {
 
   it('takes the failure class, the error and the handoff from result.json', () => {
     expect(outcomeOf(1, '{"failureClass":"lint","error":"2 errors","handoff":{"errors":2}}')).toEqual({
-      outcome: { result: 'failed', failureClass: 'lint', error: '2 errors', openQuestions: [] },
+      outcome: { result: 'failed', failureClass: 'lint', error: '2 errors', decisions: [] },
       handoff: { errors: 2 },
     })
   })
 
   it('warns of a failure class on exit 0, and leaves it out of the outcome', () => {
     expect(outcomeOf(0, '{"failureClass":"lint"}')).toEqual({
-      outcome: { result: 'passed', openQuestions: [] },
+      outcome: { result: 'passed', decisions: [] },
       handoff: {},
       warning: 'lint: failureClass "lint" ignored, the command passed',
     })

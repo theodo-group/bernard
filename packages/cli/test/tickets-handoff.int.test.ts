@@ -212,7 +212,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
     expect(lastTicketLine(project)).toMatchObject({
       kind: 'result',
       step: 'build',
-      outcome: { result: 'blocked', openQuestions: [], error },
+      outcome: { result: 'blocked', decisions: [], error },
     })
     expect(output).not.toMatch(/ticket 01: build (rejoined|#2 started)/)
     expect(project.claude.started('build', '01')).toBe(1)
@@ -246,7 +246,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
     expect(lastTicketLine(project)).toMatchObject({
       kind: 'result',
       step: 'check',
-      outcome: { result: 'blocked', openQuestions: [], error },
+      outcome: { result: 'blocked', decisions: [], error },
     })
     expect(run.output()).not.toContain('ticket 01: check #1 started')
     expect(project.claude.started('check', '01')).toBe(0)

@@ -26,8 +26,8 @@ describe('where a ticket stands, from its view', () => {
     })
   })
 
-  it('is waiting on answers for an open question', () => {
-    expect(laneOf({ state: 'waiting', step, on: 'answers', questions: [] })).toStrictEqual({
+  it('is waiting on answers for its decisions', () => {
+    expect(laneOf({ state: 'waiting', step, on: 'answers', decisions: [] })).toStrictEqual({
       tone: 'waiting',
       step,
       waitingOn: 'answers',

@@ -56,7 +56,7 @@ const ended = (
 ): PastTraceEvent =>
   stepEvent(step, {
     type: 'step.end',
-    outcome: error === undefined ? { result, openQuestions: [] } : undefined,
+    outcome: error === undefined ? { result, decisions: [] } : undefined,
     error,
     usage: usage ?? undefined,
   })

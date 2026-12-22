@@ -63,7 +63,7 @@ export const COMMANDS = {
   resume: {
     synopsis: [
       'bernard resume [<slug|tracker key>] [-m <model>] [--upstream-done] [--handoffs] [--restart-attached] [-y] [--foreground | --forward <NAME>...] [-C <project>]',
-      '               [-t <id>] [--approve | --request-changes <feedback> | --merged | --retry [--from <step>] | --allow <path>... | --answer <questionId>=<text>...]',
+      '               [-t <id>] [--approve | --request-changes <feedback> | --merged | --retry [--from <step>] | --allow <path>... | --answer <decisionId>=<text>... | --keep]',
     ],
     summary: 'resume a feature, answering what it waits on',
     description: `Resume a feature from its records, on the pipeline it started with (the record names it). With one human event, answer what the feature, or the ticket --ticket names, waits on: refused when it waits on something else. While a process of this checkout drives the feature, a gate's answer, --approve, --request-changes or --merged, goes to the feature's inbox, and that process takes it within a tick; any other answer is refused until it stalls. A stalled run prints the command that answers each wait. Like run, it goes on in the feature's run session and returns. ${TERMINAL}`,
@@ -84,6 +84,7 @@ export const COMMANDS = {
       'from',
       'allow',
       'answer',
+      'keep',
       'cwd',
     ],
   },

@@ -105,7 +105,7 @@ describe('the status display', () => {
             state: 'waiting',
             step: id.defaultStep('implement'),
             on: 'answers',
-            questions: [],
+            decisions: [],
           },
           {
             ticket: TicketId.parse('07'),
@@ -127,7 +127,7 @@ describe('the status display', () => {
       '  ticket 03  implement #2 left by a stopped run, no result recorded (1 crash)',
       '  ticket 04  implement #1 left by a stopped run, no result recorded (2 crashes)',
       '  ticket 05  waiting on a human at human-review',
-      '  ticket 06  waiting for answers to the open questions of implement',
+      '  ticket 06  waiting on the decisions of implement',
       '  ticket 07  validate waiting for a retry: the runner stopped',
       '  ticket 08  validate waiting for a retry',
     ])

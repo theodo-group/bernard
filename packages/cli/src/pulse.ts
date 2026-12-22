@@ -172,7 +172,7 @@ function completeHumanSteps(pulse: Pulse, snapshot: FeatureState): boolean {
       session.say(`${step}: done by a human beforehand, its documents are committed`)
       session.trace({ type: 'human', step, event: 'step.completed' })
       featureRun
-        .send({ type: 'step.completed', outcome: { result: 'passed', openQuestions: [] } })
+        .send({ type: 'step.completed', outcome: { result: 'passed', decisions: [] } })
         .catch((error: unknown) => session.say(`${step}: ${String(error)}`))
     }
   }

@@ -60,7 +60,7 @@ export const corePipelines = (
         tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },
       },
     },
-    openQuestions: 'decide-and-log',
+    decisions: 'decide-and-log',
     scopes: {
       [`${OPTIMISE_CALL}${CALL_SEPARATOR}${OPTIMISE_STEP}`]: {
         write: ['.factory/**', ...renderedFolders, `${featuresFolder}/*/optimise.json`],
@@ -123,7 +123,7 @@ function maintenancePipeline(
         tickets: agent(maintenanceTickets(), { onPass: 'DELIVER' }),
       },
     },
-    openQuestions: 'decide-and-log',
+    decisions: 'decide-and-log',
     scopes: {
       'app-hygiene': ticketFiles,
       'test-hygiene': ticketFiles,

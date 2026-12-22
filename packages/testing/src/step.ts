@@ -1,11 +1,22 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { HandoffName, StepId } from '@bernard/contracts/ids'
+import type { AgentDecision } from '@bernard/contracts/handoff'
+import { DecisionId, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { Launch } from '@bernard/orchestrator/ports'
 import type { AgentRequest, StepOutcome } from '@bernard/orchestrator/step/step'
 import { id } from '#testing/ids.ts'
 
+export function aDecision(override: Partial<AgentDecision> = {}): AgentDecision {
+  return {
+    id: DecisionId.parse('currency'),
+    question: 'Which currency do the totals use?',
+    choice: 'EUR',
+    why: 'The client invoices in euros.',
+    ...override,
+  }
+}
+
 export function anOutcome(override: Partial<StepOutcome> = {}): StepOutcome {
-  return { result: 'passed', openQuestions: [], ...override }
+  return { result: 'passed', decisions: [], ...override }
 }
 
 /** A first attempt at the `review--validate` step of the first ticket, whose prompt has no params. */

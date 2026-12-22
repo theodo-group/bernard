@@ -1,7 +1,7 @@
-import type { RecordLine } from '@bernard/orchestrator/record/layout'
+import type { ReadLine } from '@bernard/orchestrator/record/layout'
 import type { MachineProfile, Spread } from '@bernard/viewer/shared/project'
 
-type Usage = Extract<RecordLine, { kind: 'result' | 'crash' }>['usage']
+type Usage = Extract<ReadLine, { kind: 'result' | 'crash' }>['usage']
 
 type Measured = NonNullable<NonNullable<Usage>['machine']>
 

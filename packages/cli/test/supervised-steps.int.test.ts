@@ -16,7 +16,7 @@ import { alive } from './helpers/processes.ts'
 import { SUPERVISORS } from './helpers/supervisors.ts'
 import { stopLeftAttemptsIn } from './helpers/tmux.ts'
 
-const ANSWER = '{"outcome":{"result":"passed","openQuestions":[]},"handoff":{"summary":"done"}}'
+const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'
 
 function sessionsProject(onTestFinished: TestContext['onTestFinished']): string {
   const root = project()
@@ -405,7 +405,7 @@ describe.concurrent('the attempts a killed run left in a working copy', { timeou
   it('are stopped before the next step starts there, whatever supervisor ran them', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
     const runner = await localRunner(root, {
-      session: session('true', () => ({ outcome: { result: 'passed', openQuestions: [] }, handoff: {} })),
+      session: session('true', () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} })),
     }).ready
     await runner.readyWorkingCopy(step())
     const where = worktree(root, id.FIRST_TICKET)

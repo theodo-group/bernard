@@ -36,7 +36,7 @@ describe('the secrets of the records on a branch', () => {
     const records = adapterOn(root, () => {})
     const line: RecordLine = {
       ...resultLine,
-      outcome: { result: 'failed', openQuestions: [], error: `${SECRET} ${GITHUB_SECRET}` },
+      outcome: { result: 'failed', decisions: [], error: `${SECRET} ${GITHUB_SECRET}` },
     }
 
     await records.append(owner, { line })

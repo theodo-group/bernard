@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { OpenQuestionId, StepId, type TicketId } from '@bernard/contracts/ids'
+import { DecisionId, StepId, type TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import type { HumanAnswer } from '@bernard/viewer/shared/actions'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +12,7 @@ import {
 } from './command-line-event.ts'
 
 const answersOf = (answers: Record<string, string>) =>
-  new Map(Object.entries(answers).map(([id, text]) => [OpenQuestionId.parse(id), text]))
+  new Map(Object.entries(answers).map(([id, text]) => [DecisionId.parse(id), text]))
 
 describe('reading the human event of a command line', () => {
   const none = { approve: false, merged: false, retry: false }
@@ -94,9 +94,16 @@ describe('reading the human event of a command line', () => {
     )
   })
 
+  it('sends --keep as keeping every decision', () => {
+    expect(parseEvent('resume', { ...none, keep: true, ticket: id.SECOND_TICKET })).toEqual({
+      ticket: id.SECOND_TICKET,
+      event: { type: 'decisions.confirmed' },
+    })
+  })
+
   it('splits each answer at its first =', () => {
     expect(parseEvent('resume', { ...none, answer: ['currency=EUR', 'formula=a=b'] })).toEqual({
-      event: { type: 'questions.answered', answers: answersOf({ currency: 'EUR', formula: 'a=b' }) },
+      event: { type: 'decisions.answered', answers: answersOf({ currency: 'EUR', formula: 'a=b' }) },
     })
   })
 })
@@ -117,8 +124,9 @@ describe('the command-line words of a human event', () => {
     { ticket: id.SECOND_TICKET, event: { type: 'gate.changesRequested', feedback: '- split it = in two' } },
     {
       ticket: id.THIRD_TICKET,
-      event: { type: 'questions.answered', answers: answersOf({ currency: '-EUR=€', vat: 'yes' }) },
+      event: { type: 'decisions.answered', answers: answersOf({ currency: '-EUR=€', vat: 'yes' }) },
     },
+    { ticket: id.SECOND_TICKET, event: { type: 'decisions.confirmed' } },
   ] satisfies CommandLineEvent[])(
     'reads back as the event it sends, a value starting with a dash included: $event.type',
     (sent) => {
@@ -131,6 +139,7 @@ describe('the command-line words of a human event', () => {
           from: { type: 'string' },
           'request-changes': { type: 'string' },
           answer: { type: 'string', multiple: true },
+          keep: { type: 'boolean', default: false },
           allow: { type: 'string', multiple: true },
           ticket: { type: 'string', short: 't' },
         },
@@ -163,9 +172,14 @@ describe('the event of a viewer’s action', () => {
       flags: { approve: false, merged: false, retry: false, answer: ['currency=EUR', 'vat=yes'], ticket: '03' },
       ticket: id.THIRD_TICKET,
       answer: {
-        type: 'questions.answered',
-        answers: { [OpenQuestionId.parse('currency')]: 'EUR', [OpenQuestionId.parse('vat')]: 'yes' },
+        type: 'decisions.answered',
+        answers: { [DecisionId.parse('currency')]: 'EUR', [DecisionId.parse('vat')]: 'yes' },
       },
+    },
+    {
+      flags: { approve: false, merged: false, retry: false, keep: true, ticket: '03' },
+      ticket: id.THIRD_TICKET,
+      answer: { type: 'decisions.confirmed' },
     },
   ]
   it.each(cases)('is the event bernard resume reads from its flags: $answer.type', ({ flags, ticket, answer }) => {

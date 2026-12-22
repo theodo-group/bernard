@@ -339,14 +339,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     const downstream = [
       state('ready-for-review--describe', 50),
-      ...attempt('ready-for-review--describe', { n: 1, minute: 50, outcome: { result: 'passed', openQuestions: [] } }),
+      ...attempt('ready-for-review--describe', { n: 1, minute: 50, outcome: { result: 'passed', decisions: [] } }),
       ...attempt('ready-for-review--publish', {
         n: 1,
         minute: 51,
-        outcome: { result: 'failed', failureClass: 'ci-red', error: 'pnpm check is red', openQuestions: [] },
+        outcome: { result: 'failed', failureClass: 'ci-red', error: 'pnpm check is red', decisions: [] },
       }),
-      ...attempt('ready-for-review--ci-fix', { n: 1, minute: 52, outcome: { result: 'passed', openQuestions: [] } }),
-      ...attempt('ready-for-review--publish', { n: 2, minute: 53, outcome: { result: 'passed', openQuestions: [] } }),
+      ...attempt('ready-for-review--ci-fix', { n: 1, minute: 52, outcome: { result: 'passed', decisions: [] } }),
+      ...attempt('ready-for-review--publish', { n: 2, minute: 53, outcome: { result: 'passed', decisions: [] } }),
       state('done', 54),
     ].map((event) => JSON.stringify(event))
     writeFileSync(events, [...lines.slice(0, -1), ...downstream, lines.at(-1), ''].join('\n'))

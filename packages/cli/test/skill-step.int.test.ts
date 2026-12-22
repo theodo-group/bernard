@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { ReportedCrash } from '#cli/runners/runner.ts'
 import { driver, localRunner, project, step } from './helpers/local-project.ts'
 
-const ANSWER = '{"outcome":{"result":"passed","openQuestions":[]},"handoff":{"summary":"done"}}'
+const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'
 
 describe('a skill step on the local runner', () => {
   it('stamps each readable line of the session in the attempt’s log', async () => {

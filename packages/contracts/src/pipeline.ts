@@ -123,7 +123,7 @@ const PipelineFields = {
   baseBranch: BranchName.prefault('main'),
   upstream: UpstreamSchema.prefault(() => DEFAULT_UPSTREAM),
   downstream: DownstreamSchema.prefault(() => DEFAULT_DOWNSTREAM),
-  openQuestions: GatePolicy.default('block'),
+  decisions: GatePolicy.default('block'),
   scopes: z
     .record(
       z.string().refine((key) => StepId.safeParse(key).success, 'kebab-case'),

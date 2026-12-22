@@ -3,6 +3,7 @@ import { and } from 'xstate'
 import type { FailureRouter } from '#orchestrator/failure/routers.ts'
 import type { NodeConfig } from '#orchestrator/node.ts'
 import { type AgentWork, type CommandSource, stepRequest } from './request.ts'
+import { stepRoutes } from './routes.ts'
 import { stepStateOf } from './state.ts'
 import type { StepContext } from './step.ts'
 
@@ -113,7 +114,7 @@ export function blockable(step: StepId, { node, parkedAt }: { node: NodeConfig; 
 const STEP_META = { kind: 'step' } as const
 
 /**
- * One step: run it, retry a crashed run, park it on open questions, on failure or on a blocker until a
+ * One step: run it, retry a crashed run, park it on its decisions, on failure or on a blocker until a
  * human answers or retries. Leaves through `onPass`, or through `onFail` on a `failed` result.
  */
 export function stepNode(options: {
@@ -139,8 +140,6 @@ export function stepNode(options: {
   const { step, work, failureClasses, rerunClass, parkedAt, lane, laneOf, siblingSteps, onPass, onFail, retry } =
     options
   const act = (...types: string[]) => types.map((type) => ({ type, params: { step } }))
-  const forwardFailure =
-    lane === undefined ? act('forwardFailure') : [{ type: 'forwardLaneFailure', params: { step, lane } }]
   const requestOf = (context: StepContext) =>
     stepRequest(context, {
       step,
@@ -150,39 +149,9 @@ export function stepNode(options: {
       laneOf,
       siblingSteps,
     })
-  const routes = [
-    { guard: 'blockedOnQuestions', target: 'awaitingAnswers', actions: act('recordOutcome') },
-    { guard: 'resultBlocked', target: 'blocked', actions: act('recordOutcome'), description: 'blocked' },
-    ...(rerunClass === undefined
-      ? []
-      : [
-          {
-            guard: and([
-              { type: 'outcomeFailedAs', params: { failureClass: rerunClass } },
-              { type: 'crashesLeft', params: { step } },
-            ]),
-            target: 'running',
-            reenter: true,
-            actions: [...act('recordOutcome', 'recordFailure'), ...forwardFailure, ...act('countRerun')],
-          },
-        ]),
-    ...(onFail
-      ? []
-      : [
-          {
-            guard: 'resultFailed',
-            target: 'failed',
-            actions: [...act('recordOutcome', 'recordFailure'), ...forwardFailure],
-          },
-        ]),
-    {
-      target: 'completed',
-      actions: [
-        ...act('recordOutcome', 'logOpenQuestions', 'clearHumanInput'),
-        ...(lane === undefined ? ['clearFailuresOnPass'] : [{ type: 'clearLaneFailure', params: { lane } }]),
-      ],
-    },
-  ]
+  const routing = { step, rerunClass, hasOnFail: onFail !== undefined, lane }
+  const routes = stepRoutes('result', routing)
+  const settled = stepRoutes('recorded', routing)
   return {
     meta: { ...STEP_META, step, ...(!('prompt' in work) && { command: true }) },
     initial: 'entering',
@@ -233,13 +202,26 @@ export function stepNode(options: {
       },
       awaitingAnswers: {
         on: {
-          'questions.answered': {
-            guard: { type: 'answersEveryQuestion', params: { step } },
-            target: 'running',
-            actions: act('recordAnswers'),
-          },
+          'decisions.answered': [
+            {
+              guard: and([
+                { type: 'answersEveryDecision', params: { step } },
+                { type: 'keepsAllDecisions', params: { step } },
+              ]),
+              target: 'settling',
+              actions: act('confirmDecisions'),
+              description: 'decisions.answered [each choice kept]',
+            },
+            {
+              guard: { type: 'answersEveryDecision', params: { step } },
+              target: 'running',
+              actions: act('recordAnswers'),
+            },
+          ],
+          'decisions.confirmed': { target: 'settling', actions: act('confirmDecisions') },
         },
       },
+      settling: { always: settled },
       failed: {
         on: {
           retry: [

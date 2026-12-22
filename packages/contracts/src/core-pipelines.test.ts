@@ -66,7 +66,7 @@ describe('the config', () => {
           maxFailures: 2,
         })
         expect(resolved.pipeline).not.toHaveProperty('tickets')
-        expect(resolved.pipeline.openQuestions).toBe('decide-and-log')
+        expect(resolved.pipeline.decisions).toBe('decide-and-log')
         expect(resolved.pipeline.delivery.pullRequests).toBe('per-feature')
         expect(resolved.pipeline.scopes).toEqual({
           'optimise--optimise': { write: ['.factory/**', '.pi/**', 'docs/features/*/optimise.json'] },
@@ -93,7 +93,7 @@ describe('the config', () => {
           'test-hygiene': coreStep({ handoff: 'hygiene', onPass: 'tickets' }),
           tickets: coreStep({ onPass: 'DELIVER' }),
         })
-        expect(pipeline.openQuestions).toBe('decide-and-log')
+        expect(pipeline.decisions).toBe('decide-and-log')
         expect(pipeline.delivery.pullRequests).toBe('per-ticket')
         const graphs = Object.entries(deliveryGraphs(pipeline.delivery))
         expect(graphs.map(([name, graph]) => [name, graph.start, endingOf(graph)])).toEqual([

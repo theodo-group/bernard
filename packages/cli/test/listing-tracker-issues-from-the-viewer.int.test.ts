@@ -40,7 +40,7 @@ const DATA_7 = {
       attempt: 1,
       outcome: {
         result: 'passed',
-        openQuestions: [],
+        decisions: [],
         tickets: [{ id: id.FIRST_TICKET, title: 'Export', dependsOn: [], trackerKey: 'DATA-15' }],
       },
     },

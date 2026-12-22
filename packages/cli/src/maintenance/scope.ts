@@ -2,7 +2,7 @@ import type { FactoryConfig } from '@bernard/contracts/config'
 import { MAINTENANCE_PIPELINE } from '@bernard/contracts/core-pipelines'
 import type { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
-import { parsePast, type RecordLine } from '@bernard/orchestrator/record/layout'
+import { parsePast, type ReadLine } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/records'
 import { messageOf } from '#cli/errors.ts'
 import type { Forge, ReviewThread } from '#cli/forges/forge.ts'
@@ -91,7 +91,7 @@ export async function maintenanceScope({
   }
 }
 
-type Scan = { feature: FeatureName; start: Date; lines: RecordLine[] }
+type Scan = { feature: FeatureName; start: Date; lines: ReadLine[] }
 
 async function lastScan(
   records: Pick<RecordReads, 'all' | 'readAttempt'>,

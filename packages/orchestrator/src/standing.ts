@@ -1,4 +1,4 @@
-import type { OpenQuestion } from '@bernard/contracts/handoff'
+import type { AgentDecision } from '@bernard/contracts/handoff'
 import type { StepId, TicketId } from '@bernard/contracts/ids'
 import type { StateName } from '@bernard/contracts/step'
 import type { HumanEvent } from './answer.ts'
@@ -12,10 +12,10 @@ export type ActorView =
   | { state: 'left'; step: StepId; attempt: number; crashes: number; startedOn?: HumanEvent['type'] | undefined }
   | WaitingView
 
-/** An actor that waits on a human: at a gate, for answers to its open questions, or for a retry. */
+/** An actor that waits on a human: at a gate, on its decisions, or for a retry. */
 export type WaitingView = { state: 'waiting'; step: StateName } & (
   | { on: 'human'; accepts: GateEvent[] }
-  | { on: 'answers'; questions: OpenQuestion[] }
+  | { on: 'answers'; decisions: AgentDecision[] }
   | {
       on: 'retry'
       error?: string | undefined

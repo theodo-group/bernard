@@ -11,7 +11,7 @@ import { coderEnv, remoteOf } from './fake-coder.ts'
 import { SUPERVISORS } from './supervisors.ts'
 
 export const IDENTITY = aRunIdentity()
-export const outcome: StepOutcome = { result: 'passed', openQuestions: [] }
+export const outcome: StepOutcome = { result: 'passed', decisions: [] }
 export const driver: HarnessDriver = {
   command: () => [],
   model: () => undefined,

@@ -1,6 +1,6 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import { outcomeOf, stepsHandingOff } from '@bernard/orchestrator/history/history'
-import { attemptDir, type RecordLine, settledOutcome } from '@bernard/orchestrator/record/layout'
+import { attemptDir, type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { StepProfile } from '@bernard/viewer/shared/project'
 import { type Cause, causesOf, type Occurrence, reviewOccurrences } from './causes.ts'
 import { messageOf } from './errors.ts'
@@ -35,7 +35,7 @@ export type Digest = {
   profiled: FeatureName[]
 }
 
-type Reading = Run & { records: RecordLine[][] }
+type Reading = Run & { records: ReadLine[][] }
 
 type Repo = Awaited<ReturnType<typeof openRecords>>
 

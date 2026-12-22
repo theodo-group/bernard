@@ -417,7 +417,7 @@ describe('the config', () => {
               tickets: coreStep({ onPass: 'DELIVER', onExhausted: 'BLOCK' }),
             },
           },
-          openQuestions: 'block',
+          decisions: 'block',
           scopes: {},
           maxCrashes: 2,
           maxSilence: '15m',
@@ -463,7 +463,7 @@ describe('the config', () => {
               tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER', onExhausted: 'BLOCK' },
             },
           },
-          openQuestions: 'decide-and-log',
+          decisions: 'decide-and-log',
           scopes: {
             'optimise--optimise': {
               write: ['.factory/**', '.pi/**', 'docs/features/*/optimise.json'],
@@ -506,7 +506,7 @@ describe('the config', () => {
               tickets: coreStep({ onPass: 'DELIVER', onExhausted: 'BLOCK' }),
             },
           },
-          openQuestions: 'decide-and-log',
+          decisions: 'decide-and-log',
           scopes: {
             'app-hygiene': { write: ['docs/features/*/tickets/**'] },
             'test-hygiene': { write: ['docs/features/*/tickets/**'] },

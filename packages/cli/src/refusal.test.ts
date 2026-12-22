@@ -1,4 +1,4 @@
-import { OpenQuestionId, StepId, TicketId } from '@bernard/contracts/ids'
+import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import type { WaitingView } from '@bernard/orchestrator/standing'
 import type { FeatureView } from '@bernard/orchestrator/status'
 import { id } from '@bernard/testing/ids'
@@ -9,9 +9,15 @@ import { rerunQuestion, waitLines } from './waits.ts'
 const FLAGS = ['-C', 'apps/one', '-m', 'sonnet', '-y']
 const RESUME = 'bernard resume invoices -C apps/one -m sonnet -y'
 const answersOf = (answers: Record<string, string>) =>
-  new Map(Object.entries(answers).map(([id, text]) => [OpenQuestionId.parse(id), text]))
+  new Map(Object.entries(answers).map(([id, text]) => [DecisionId.parse(id), text]))
 
-const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?', options: ['EUR', 'USD'] }
+const decision = {
+  id: DecisionId.parse('currency'),
+  question: 'Which currency?',
+  choice: 'EUR',
+  why: 'The client invoices in euros.',
+  options: ['USD'],
+}
 
 const view: FeatureView = {
   feature: id.FEATURE,
@@ -29,7 +35,7 @@ const view: FeatureView = {
       state: 'waiting',
       step: id.defaultStep('implement'),
       on: 'answers',
-      questions: [question],
+      decisions: [decision],
     },
     { ticket: id.THIRD_TICKET, state: 'waiting', step: id.defaultStep('validate'), on: 'retry', error: 'tests red' },
     { ticket: TicketId.parse('04'), state: 'running', step: id.defaultStep('implement'), attempt: 2, crashes: 0 },
@@ -53,7 +59,7 @@ describe('checking a human event against the records', () => {
       refusal(view, {
         sent: {
           ticket: id.SECOND_TICKET,
-          event: { type: 'questions.answered', answers: answersOf({ currency: 'EUR' }) },
+          event: { type: 'decisions.answered', answers: answersOf({ currency: 'EUR' }) },
         },
         flags: FLAGS,
       }),
@@ -138,8 +144,9 @@ describe('checking a human event against the records', () => {
     '  ticket 01  waiting on a human at human-review',
     `             ${RESUME} -t 01 --approve`,
     `             ${RESUME} -t 01 --merged`,
-    '  ticket 02  waiting for answers to the open questions of implement',
-    '             currency: Which currency? (EUR, USD)',
+    '  ticket 02  waiting on the decisions of implement',
+    '             currency: Which currency? Chosen: EUR (or USD)',
+    `             ${RESUME} -t 02 --keep`,
     `             ${RESUME} -t 02 --answer currency="<text>"`,
     '  ticket 03  validate waiting for a retry: tests red',
     `             ${RESUME} -t 03 --retry`,
@@ -237,27 +244,47 @@ describe('checking a human event against the records', () => {
     )
   })
 
-  it('refuses an answer to an unknown question, and answers that leave a question open', () => {
+  it('refuses an answer to an unknown decision, and answers that leave a decision unanswered', () => {
     const answer = (answers: Record<string, string>) =>
       refusal(view, {
-        sent: { ticket: id.SECOND_TICKET, event: { type: 'questions.answered', answers: answersOf(answers) } },
+        sent: { ticket: id.SECOND_TICKET, event: { type: 'decisions.answered', answers: answersOf(answers) } },
         flags: FLAGS,
       })
     const fits = [
       '. Answer it with:',
-      '  currency: Which currency? (EUR, USD)',
+      '  currency: Which currency? Chosen: EUR (or USD)',
+      `  ${RESUME} -t 02 --keep`,
       `  ${RESUME} -t 02 --answer currency="<text>"`,
     ].join('\n')
-    expect(answer({ currency: 'EUR', vat: 'yes' })).toBe(`ticket 02 has no open question vat${fits}`)
-    expect(answer({})).toBe(`ticket 02 leaves open questions unanswered: currency${fits}`)
+    expect(answer({ currency: 'EUR', vat: 'yes' })).toBe(`ticket 02 has no decision vat${fits}`)
+    expect(answer({})).toBe(`ticket 02 leaves decisions unanswered: currency${fits}`)
   })
 
-  it('names the unknown question first when the answers also leave one open', () => {
+  it('names the unknown decision first when the answers also leave one unanswered', () => {
     const driven = refusal(view, {
-      sent: { ticket: id.SECOND_TICKET, event: { type: 'questions.answered', answers: answersOf({ vat: 'yes' }) } },
+      sent: { ticket: id.SECOND_TICKET, event: { type: 'decisions.answered', answers: answersOf({ vat: 'yes' }) } },
       flags: FLAGS,
     })
-    expect(driven).toContain('ticket 02 has no open question vat')
+    expect(driven).toContain('ticket 02 has no decision vat')
+  })
+})
+
+describe('checking a kept decision against the records', () => {
+  it('takes keeping every choice of an actor waiting on its decisions', () => {
+    expect(
+      refusal(view, { sent: { ticket: id.SECOND_TICKET, event: { type: 'decisions.confirmed' } }, flags: FLAGS }),
+    ).toBeUndefined()
+  })
+
+  it('refuses keeping the choices of an actor that waits on something else', () => {
+    expect(
+      refusal(view, { sent: { ticket: id.THIRD_TICKET, event: { type: 'decisions.confirmed' } }, flags: FLAGS }),
+    ).toBe(
+      [
+        'ticket 03 waits for no kept decisions: validate waiting for a retry: tests red. Answer it with:',
+        `  ${RESUME} -t 03 --retry`,
+      ].join('\n'),
+    )
   })
 })
 
@@ -289,7 +316,7 @@ describe('checking a block against the records', () => {
         state: 'waiting',
         step: id.defaultStep('implement'),
         on: 'answers',
-        questions: [question],
+        decisions: [decision],
       },
       {
         ticket: TicketId.parse('12'),

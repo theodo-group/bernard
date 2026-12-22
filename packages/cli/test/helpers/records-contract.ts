@@ -18,7 +18,7 @@ export const result = (attempt: number, error = 'none'): RecordLine => ({
   kind: 'result',
   step,
   attempt,
-  outcome: { result: 'failed', openQuestions: [], error },
+  outcome: { result: 'failed', decisions: [], error },
 })
 
 const handoff = (text: string) => filesOf({ [`${ATTEMPT_DIR}/handoff.json`]: text })

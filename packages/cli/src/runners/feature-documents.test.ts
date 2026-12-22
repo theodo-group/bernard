@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { publishes } from './feature-documents.ts'
 
 const step = id.defaultStep('plan')
-const passed = { result: 'passed' as const, openQuestions: [] }
+const passed = { result: 'passed' as const, decisions: [] }
 
 describe('the lines that publish the documents of an upstream step', () => {
   it.each<{ title: string; line: RecordLine; publishing: boolean }>([

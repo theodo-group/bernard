@@ -21,7 +21,7 @@ const end: RunnerEvent = {
   type: 'step.end',
   where: 'invoices-01',
   request,
-  outcome: { result: 'passed', openQuestions: [] },
+  outcome: { result: 'passed', decisions: [] },
   handoff: { summary: 'All criteria met.', bundleSize: 42 },
   usage: { durationMs: 1000, costUsd: 0.5 },
 }

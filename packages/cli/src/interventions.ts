@@ -1,12 +1,12 @@
 import { TicketId } from '@bernard/contracts/ids'
-import type { RecordLine } from '@bernard/orchestrator/record/layout'
-import type { Records } from '@bernard/orchestrator/records'
+import type { ReadLine } from '@bernard/orchestrator/record/layout'
+import type { ReadRecords } from '@bernard/orchestrator/records'
 import { INTERVENTIONS, type Intervention, type InterventionRow } from '@bernard/viewer/shared/project'
 
 const isIntervention = (type: string): type is Intervention =>
   INTERVENTIONS.some((intervention) => intervention === type)
 
-type RecordedEvent = Extract<RecordLine, { kind: 'event' }>['event']
+type RecordedEvent = Extract<ReadLine, { kind: 'event' }>['event']
 
 const stepOf = (event: RecordedEvent) => ('step' in event && event.step !== undefined ? { step: event.step } : {})
 
@@ -14,7 +14,7 @@ type Undated = Omit<InterventionRow, 'at'> & { at?: string }
 
 // A feature's block is copied into the record of each ticket it parks, and a feature's retry into the
 // record of each ticket it revives: those copies are the feature's one intervention, not one per ticket.
-function ofLines(lines: RecordLine[], ticket?: TicketId): Undated[] {
+function ofLines(lines: ReadLine[], ticket?: TicketId): Undated[] {
   let parkedByFeature = false
   return lines.flatMap((line) => {
     if (line.kind !== 'event') {
@@ -47,10 +47,9 @@ function ofLines(lines: RecordLine[], ticket?: TicketId): Undated[] {
   })
 }
 
-export const interventionStepsIn = (lines: RecordLine[]): (string | undefined)[] =>
-  ofLines(lines).map(({ step }) => step)
+export const interventionStepsIn = (lines: ReadLine[]): (string | undefined)[] => ofLines(lines).map(({ step }) => step)
 
-export function interventionsOf(records: Records, startedAt: string): InterventionRow[] {
+export function interventionsOf(records: ReadRecords, startedAt: string): InterventionRow[] {
   return [
     ...ofLines(records.feature),
     ...Object.entries(records.tickets).flatMap(([ticket, lines]) => ofLines(lines, TicketId.parse(ticket))),

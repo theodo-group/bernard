@@ -186,7 +186,7 @@ describe('the tracker mirror', () => {
       pipeline,
       trackerKey: 'DATA-12',
       input: '# Audit the invoices',
-      runner: { run: async () => ({ outcome: { result: 'passed', openQuestions: [] } }) },
+      runner: { run: async () => ({ outcome: { result: 'passed', decisions: [] } }) },
       append: async () => {},
     })
     const { tracker, moves } = fakeTracker()
@@ -236,7 +236,7 @@ describe('the tracker mirror', () => {
       input: '# Export invoices',
       runner: {
         run: async (request: StepRequest) => ({
-          outcome: { result: 'passed', openQuestions: [], ...outcomes[request.step] },
+          outcome: { result: 'passed', decisions: [], ...outcomes[request.step] },
         }),
       },
       append: async (owner, line) => {

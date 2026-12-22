@@ -1,10 +1,10 @@
-import { FeatureName, OpenQuestionId, type StepId, TicketId } from '@bernard/contracts/ids'
+import { DecisionId, FeatureName, type StepId, TicketId } from '@bernard/contracts/ids'
 import { insideBase } from '@bernard/contracts/path'
 import {
+  type PastProgressLine,
   type PastStart,
-  type ProgressLine,
   parsePastLog,
-  parseProgressLines,
+  parsePastProgressLines,
   parseRecordLines,
   type RecordedEvent as RecordedEventSchema,
   type RecordLine as RecordLineSchemaOutput,
@@ -21,11 +21,13 @@ import type { StepOutcome } from '#orchestrator/step/step.ts'
  */
 export type RecordLine = RecordLineSchemaOutput
 
+export type ReadLine = RecordLine | PastProgressLine
+
 /**
  * The step's outcome once final: a `result` line's, unless its scope check is pending, then the `scope` line's that
  * settled it; a `scope` line that holds an error or a restart settles nothing.
  */
-export function settledOutcome(line: RecordLine): { step: StepId; attempt: number; outcome: StepOutcome } | undefined {
+export function settledOutcome(line: ReadLine): { step: StepId; attempt: number; outcome: StepOutcome } | undefined {
   if (line.kind === 'result' && line.scopeCheck === undefined) {
     return line
   }
@@ -38,8 +40,9 @@ export type RecordedEvent = RecordedEventSchema
 export function recordedEvent(event: HumanEvent, step: StepId | undefined): RecordedEvent {
   const at = step === undefined ? {} : { step }
   switch (event.type) {
-    case 'questions.answered':
+    case 'decisions.answered':
       return { type: event.type, answers: Object.fromEntries(event.answers), ...at }
+    case 'decisions.confirmed':
     case 'retry':
     case 'allow':
     case 'block':
@@ -51,10 +54,10 @@ export function recordedEvent(event: HumanEvent, step: StepId | undefined): Reco
 }
 
 export function humanEvent(event: RecordedEvent): HumanEvent {
-  if (event.type === 'questions.answered') {
+  if (event.type === 'decisions.answered') {
     return {
       type: event.type,
-      answers: new Map(Object.entries(event.answers).map(([id, text]) => [OpenQuestionId.parse(id), text])),
+      answers: new Map(Object.entries(event.answers).map(([id, text]) => [DecisionId.parse(id), text])),
     }
   }
   if ('step' in event) {
@@ -176,12 +179,12 @@ export function parseRecord(text: string, owner: RecordOwner): RecordLine[] {
 const logNameOf = (owner: RecordOwner) =>
   logOf('<features>', { feature: owner.feature, record: owner.ticket ?? 'feature' })
 
-export function parsePast(text: string, owner: RecordOwner): { start: PastStart; lines: ProgressLine[] } {
+export function parsePast(text: string, owner: RecordOwner): { start: PastStart; lines: PastProgressLine[] } {
   return parsePastLog(text, logNameOf(owner))
 }
 
-export function parseProgress(text: string, owner: RecordOwner): ProgressLine[] {
-  return parseProgressLines(text, logNameOf(owner))
+export function parseProgress(text: string, owner: RecordOwner): PastProgressLine[] {
+  return parsePastProgressLines(text, logNameOf(owner))
 }
 
 /**

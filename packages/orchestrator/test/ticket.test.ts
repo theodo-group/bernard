@@ -24,13 +24,13 @@ function fakeRunner(commandResults: Result[], workingCopy?: WorkingCopy) {
     run: async (request) => {
       calls.push(request)
       if (request.step === 'tickets') {
-        return { outcome: { result: 'passed', openQuestions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } }
+        return { outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } }
       }
       const next = isCommandRequest(request) ? results.shift() : undefined
       if (next instanceof Error) {
         throw next
       }
-      return { outcome: { result: 'passed', openQuestions: [], ...next } }
+      return { outcome: { result: 'passed', decisions: [], ...next } }
     },
   }
   return { runner, calls }

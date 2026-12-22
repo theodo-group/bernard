@@ -20,7 +20,7 @@ import { alive } from './helpers/processes.ts'
 import { SUPERVISORS } from './helpers/supervisors.ts'
 
 const MB = 1024 * 1024
-const ANSWER = '{"outcome":{"result":"passed","openQuestions":[]},"handoff":{"summary":"done"}}'
+const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'
 const PSS_SMAPS = { runner: 'local', platform: 'linux', method: 'pss-smaps' }
 
 const HOLD = (mb: number) =>

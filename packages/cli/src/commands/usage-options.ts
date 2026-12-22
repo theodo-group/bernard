@@ -5,6 +5,7 @@ export const OPTIONS_CONFIG = {
   checked: { type: 'boolean', default: false },
   allow: { type: 'string', multiple: true },
   answer: { type: 'string', multiple: true },
+  keep: { type: 'boolean', default: false },
   approve: { type: 'boolean', default: false },
   cwd: { type: 'string', short: 'C' },
   default: { type: 'boolean', default: false },
@@ -120,8 +121,11 @@ export const OPTIONS = {
     text: "Allow the ticket's steps to write that path (a glob), then run the parked step again, as --retry does: needs --ticket, repeat it for each path. The files an out-of-scope-write restored are put back first, from the patch kept in the step's record folder; refused, with nothing recorded, when they cannot be put back.",
   },
   answer: {
-    value: '<questionId>=<text>',
-    text: 'Answer one open question of the step waiting for answers; repeat it until each one is answered.',
+    value: '<decisionId>=<text>',
+    text: 'Answer one decision of the step waiting on its decisions, where you choose otherwise; repeat it until each one is answered. The step runs again with the answers.',
+  },
+  keep: {
+    text: 'Keep every choice of the step waiting on its decisions: the step goes on by its own result, without running again.',
   },
   reason: { value: '<why>', text: 'Why the block parks the ticket or the feature; required, not blank.' },
   port: { value: '<port>', text: 'The port the viewer listens on, on localhost.' },

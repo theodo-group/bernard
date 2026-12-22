@@ -45,7 +45,7 @@ describe('reading a record', () => {
     attempt: 1,
     outcome: {
       result: 'passed',
-      openQuestions: [],
+      decisions: [],
       tickets: [
         { id: id.FIRST_TICKET, dependsOn: [] },
         { id: id.SECOND_TICKET, dependsOn: [] },
@@ -69,7 +69,7 @@ describe('reading a record', () => {
       attempt: 1,
       outcome: {
         result: 'passed',
-        openQuestions: [],
+        decisions: [],
         tickets: [
           { id: id.FIRST_TICKET, dependsOn: [] },
           { id: id.SECOND_TICKET, dependsOn: [] },

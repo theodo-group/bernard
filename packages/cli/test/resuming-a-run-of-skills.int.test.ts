@@ -141,3 +141,77 @@ describe('a feature the previous version left unfinished, its agent steps runnin
     expect(project.claude.sessions()).toEqual([])
   })
 })
+
+const CURRENCY = {
+  id: 'currency',
+  question: 'Which currency do the totals use?',
+  choice: 'EUR',
+  why: 'The client invoices in euros.',
+  options: ['USD'],
+}
+
+const DECIDING = {
+  ...CONFIG,
+  pipelines: `export default { pipelines: {
+  main: {
+    upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+  },
+} }
+`,
+}
+
+async function waitingOnPlan({ onTestFinished }: Pick<TestContext, 'onTestFinished'>): Promise<CliProject> {
+  const project = cliProject(DECIDING, onTestFinished)
+  project.claude.decide('plan', [CURRENCY])
+  const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
+  expect(status, output).toBe(1)
+  expect(output).toContain('upstream  waiting on the decisions of plan')
+  expect(output).toContain('currency: Which currency do the totals use? Chosen: EUR (or USD)')
+  return project
+}
+
+describe('a feature whose step waits on its decisions', { timeout: 120_000 }, () => {
+  it('keeps every choice on a resume with no answer, and goes on without running the step again', async ({
+    onTestFinished,
+  }) => {
+    const project = await waitingOnPlan({ onTestFinished })
+
+    const { status, output } = await project.bernard(['resume', 'invoices', '--foreground'])
+
+    expect(status, output).toBe(0)
+    expect(project.claude.started('plan')).toBe(1)
+    expect(project.claude.started('tickets')).toBe(1)
+    expect(project.claude.request('build', '01')).toContain('"choice": "EUR"')
+  })
+
+  it('changes the decision an answer names, and runs the step again with the answers', async ({ onTestFinished }) => {
+    const project = await waitingOnPlan({ onTestFinished })
+
+    const { status, output } = await project.bernard(['resume', 'invoices', '--foreground', '--answer', 'currency=USD'])
+
+    expect(status, output).toBe(0)
+    expect(project.claude.started('plan')).toBe(2)
+    expect(project.claude.request('plan')).toMatch(/"answers": \{\s*"currency": "USD"\s*\}/)
+    expect(project.claude.request('build', '01')).toContain('"answer": "USD"')
+  })
+
+  it('refuses an answer to a decision the step did not take, and runs nothing', async ({ onTestFinished }) => {
+    const project = await waitingOnPlan({ onTestFinished })
+
+    const { status, output } = await project.bernard([
+      'resume',
+      'invoices',
+      '--foreground',
+      '--answer',
+      'currency=USD',
+      '--answer',
+      'vat=yes',
+    ])
+
+    expect(status).toBe(1)
+    expect(output).toContain('upstream has no decision vat')
+    expect(project.claude.started('plan')).toBe(1)
+  })
+})

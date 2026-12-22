@@ -18,7 +18,7 @@ const ticketsLine = (attempt: number, result: 'passed' | 'failed') =>
     attempt,
     outcome: {
       result,
-      openQuestions: [],
+      decisions: [],
       ...(result === 'passed' && { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }),
     },
   })
@@ -45,11 +45,11 @@ function recordingRunner() {
   const runner: Runner = {
     run: async (request) => {
       ran.push(request)
-      return { outcome: { result: 'passed', openQuestions: [] } }
+      return { outcome: { result: 'passed', decisions: [] } }
     },
     rejoin: async (request) => {
       ran.push(request)
-      return { outcome: { result: 'passed', openQuestions: [] } }
+      return { outcome: { result: 'passed', decisions: [] } }
     },
     placeFile: async (owner, file) => {
       placed.push({ owner, ...file })
@@ -126,7 +126,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
     expect(outcome).toEqual({
       result: 'blocked',
-      openQuestions: [],
+      decisions: [],
       error: `ticket 01 of invoices cannot start: the handoff of its tickets attempt #2 is not in the records (looked for ${DIR}/handoff.json)`,
     })
     expect(ran).toEqual([])
@@ -143,7 +143,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
     expect(outcome).toEqual({
       result: 'blocked',
-      openQuestions: [],
+      decisions: [],
       error: 'ticket 01 of invoices cannot start: the record of invoices holds no passed tickets step',
     })
     expect(ran).toEqual([])
@@ -159,7 +159,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
     expect(outcome).toEqual({
       result: 'blocked',
-      openQuestions: [],
+      decisions: [],
       error: 'ticket 01 of invoices cannot start: the record of invoices holds no passed tickets step',
     })
     expect(ran).toEqual([])
@@ -181,7 +181,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
     const { outcome } = await handed.run(aStepRequest())
 
-    expect(outcome).toEqual({ result: 'passed', openQuestions: [] })
+    expect(outcome).toEqual({ result: 'passed', decisions: [] })
     expect(ran).toEqual([
       { ...aStepRequest(), ticketsHandoffDir: DIR },
       { ...aStepRequest(), ticketsHandoffDir: DIR },

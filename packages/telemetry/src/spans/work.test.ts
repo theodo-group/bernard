@@ -33,7 +33,7 @@ const session = (attempt: number, { start, end }: { start: string; end: string }
     ticket: '01',
     attempt,
     request: request(attempt),
-    outcome: { result: attempt === 1 ? 'failed' : 'passed', openQuestions: [] },
+    outcome: { result: attempt === 1 ? 'failed' : 'passed', decisions: [] },
   },
 ]
 

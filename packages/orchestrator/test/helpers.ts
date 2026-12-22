@@ -1,5 +1,5 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { OpenQuestionId, type TicketId } from '@bernard/contracts/ids'
+import { DecisionId, type TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
@@ -58,7 +58,7 @@ export const historyOf = (snapshot: { context: StepContext }, step: string) =>
   snapshot.context.history.filter((attempt) => attempt.step === step)
 
 export const answersOf = (answers: Record<string, string>) =>
-  new Map(Object.entries(answers).map(([id, text]) => [OpenQuestionId.parse(id), text]))
+  new Map(Object.entries(answers).map(([id, text]) => [DecisionId.parse(id), text]))
 
 /** Waits until the condition holds, polling: a record is not an actor. */
 export async function until(condition: () => boolean) {

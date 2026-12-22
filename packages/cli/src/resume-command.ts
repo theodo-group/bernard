@@ -5,8 +5,8 @@ import { EVENT_OPTIONS, flag } from './command-line-event.ts'
 import { quote } from './runners/shell.ts'
 
 /**
- * How a waiting actor is answered: its open questions, then the `bernard resume` command for each event it waits
- * on. The command repeats `flags`, the ones the run to resume was given, after its feature.
+ * How a waiting actor is answered: its decisions, each with its choice, then the `bernard resume` command for each
+ * event it waits on. The command repeats `flags`, the ones the run to resume was given, after its feature.
  */
 export function resumeLines(
   feature: FeatureName,
@@ -21,10 +21,12 @@ export function resumeLines(
   }
   if (actor.on === 'answers') {
     return [
-      ...actor.questions.map(
-        ({ id, question, options }) => `${id}: ${question}${options === undefined ? '' : ` (${options.join(', ')})`}`,
+      ...actor.decisions.map(
+        ({ id, question, choice, options }) =>
+          `${id}: ${question} Chosen: ${choice}${options === undefined ? '' : ` (or ${options.join(', ')})`}`,
       ),
-      resume(...actor.questions.map(({ id }) => `--answer ${quoteForReading(id)}="<text>"`)),
+      resume(flag('decisions.confirmed')),
+      resume(...actor.decisions.map(({ id }) => `--answer ${quoteForReading(id)}="<text>"`)),
     ]
   }
   // A run given --upstream-done completes the interactive steps itself: no command adds it.

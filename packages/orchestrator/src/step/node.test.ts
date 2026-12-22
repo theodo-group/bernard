@@ -1,13 +1,16 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { StepId } from '@bernard/contracts/ids'
+import { DecisionId, StepId } from '@bernard/contracts/ids'
+import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { createActor, setup } from 'xstate'
+import { createActor, setup, waitFor } from 'xstate'
 import type { HumanEvent } from '#orchestrator/answer.ts'
 import type { MachineTypes } from '#orchestrator/machine-types.ts'
+import { isAt } from '#orchestrator/status.ts'
 import { stepGuards } from '#orchestrator/step/guards.ts'
-import { blockable, parkedNode, type RetryFrom, stepNode } from '#orchestrator/step/node.ts'
+import { stepImplementations } from '#orchestrator/step/implementations.ts'
+import { blockable, parkedNode, type RetryFrom, stepNode, type Transition } from '#orchestrator/step/node.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
 
 const implement = id.defaultStep('implement')
@@ -99,7 +102,7 @@ describe('the retries a parked step takes', () => {
   })
 
   it('takes no retry from a step while another step holds a session whose scope check has not run', () => {
-    const session = { outcome: { result: 'passed' as const, openQuestions: [] }, checkpoint: 'abc' }
+    const session = { outcome: { result: 'passed' as const, decisions: [] }, checkpoint: 'abc' }
     const snapshot = parkedWith(
       aContext({ resume: validate, steps: { [StepId.parse('review')]: { crashes: 0, session } } }),
     )
@@ -205,5 +208,304 @@ describe('a step in the pipeline', () => {
         },
       },
     })
+  })
+})
+
+describe('the decisions of a step', () => {
+  const currency = {
+    id: DecisionId.parse('currency'),
+    question: 'Which currency do the totals use?',
+    choice: 'EUR',
+    why: 'The client invoices in euros.',
+    options: ['USD'],
+  }
+  const rounding = {
+    id: DecisionId.parse('rounding'),
+    question: 'Round each line or the total?',
+    choice: 'The total',
+    why: 'The spec sums before rounding.',
+  }
+  const work = { prompt: { params: {} }, subagents: [], handoff: undefined, model: undefined, effort: undefined }
+  const types: MachineTypes<StepContext, StepContext, HumanEvent> = {}
+
+  function run(
+    script: Parameters<typeof fakeRunner>[0],
+    {
+      decisions = 'block',
+      onFail,
+      rerunClass,
+      outside,
+    }: {
+      decisions?: 'block' | 'decide-and-log'
+      onFail?: Transition[]
+      rerunClass?: string
+      outside?: string[]
+    } = {},
+  ) {
+    const pipeline = aPipeline({
+      decisions,
+      ...(outside !== undefined && { scopes: { implement: { write: ['src/**'] } } }),
+    })
+    const fake = fakeRunner(script)
+    const { calls } = fake
+    const runner =
+      outside === undefined
+        ? fake.runner
+        : { ...fake.runner, workingCopy: fakeWorkingCopy({ implement: [outside] }).workingCopy }
+    const { actors, guards, actions } = stepImplementations(pipeline, { runner })
+    const machine = setup({ types, actors, guards, actions }).createMachine({
+      id: 'one-step',
+      context: aContext({ pipeline }),
+      initial: implement,
+      states: {
+        [implement]: stepNode({
+          step: implement,
+          work,
+          parkedAt: '#one-step.BLOCK',
+          onPass: { target: 'passed' },
+          ...(onFail !== undefined && { onFail }),
+          ...(rerunClass !== undefined && { rerunClass }),
+        }),
+        passed: { type: 'final' },
+        sentBack: { type: 'final' },
+        BLOCK: {},
+      },
+    })
+    const actor = createActor(machine).start()
+    const reach = (path: string) => waitFor(actor, (snapshot) => isAt(snapshot, path), { timeout: 2000 })
+    return { actor, calls, reach }
+  }
+
+  const kept = (decision: typeof currency | typeof rounding) => ({
+    step: implement,
+    kind: 'agent',
+    attempt: 1,
+    ...decision,
+    status: 'confirmed',
+    detail: decision === currency ? 'Which currency do the totals use? EUR' : 'Round each line or the total? The total',
+  })
+
+  it('waits for a human on the decisions a step returns under block, and records none yet', async () => {
+    const { actor, calls, reach } = run({ implement: [{ decisions: [currency, rounding] }] })
+
+    const waiting = await reach(`${implement}.awaitingAnswers`)
+
+    expect(calls).toHaveLength(1)
+    expect(waiting.context.decisions).toEqual([])
+    actor.stop()
+  })
+
+  it('records the decisions a step returns as taken alone and goes on, under decide-and-log', async () => {
+    const { actor, calls, reach } = run({ implement: [{ decisions: [currency] }] }, { decisions: 'decide-and-log' })
+
+    const passed = await reach('passed')
+
+    expect(calls).toHaveLength(1)
+    expect(passed.context.decisions).toEqual([
+      {
+        step: implement,
+        kind: 'agent',
+        attempt: 1,
+        ...currency,
+        status: 'taken-alone',
+        detail: 'Which currency do the totals use? EUR',
+      },
+    ])
+    actor.stop()
+  })
+
+  it('records the decisions of a failed step as taken alone, under decide-and-log', async () => {
+    const { actor, reach } = run(
+      { implement: [{ result: 'failed', decisions: [rounding] }] },
+      { decisions: 'decide-and-log', onFail: [{ target: 'sentBack' }] },
+    )
+
+    const sentBack = await reach('sentBack')
+
+    expect(sentBack.context.decisions).toEqual([expect.objectContaining({ id: 'rounding', status: 'taken-alone' })])
+    actor.stop()
+  })
+
+  it('goes on by onPass, without running the step again, once a human keeps every choice', async () => {
+    const { actor, calls, reach } = run({ implement: [{ decisions: [currency, rounding] }] })
+    await reach(`${implement}.awaitingAnswers`)
+
+    actor.send({ type: 'decisions.confirmed' })
+    const passed = await reach('passed')
+
+    expect(calls).toHaveLength(1)
+    expect(passed.context.decisions).toEqual([kept(currency), kept(rounding)])
+    actor.stop()
+  })
+
+  it('counts answers that each repeat the choice as keeping every choice', async () => {
+    const { actor, calls, reach } = run({ implement: [{ decisions: [currency] }] })
+    await reach(`${implement}.awaitingAnswers`)
+
+    actor.send({ type: 'decisions.answered', answers: new Map([[currency.id, 'EUR']]) })
+    const passed = await reach('passed')
+
+    expect(calls).toHaveLength(1)
+    expect(passed.context.decisions).toEqual([kept(currency)])
+    actor.stop()
+  })
+
+  it('takes the failure route of a failed step whose choices a human kept', async () => {
+    const { actor, calls, reach } = run(
+      { implement: [{ result: 'failed', failureClass: 'checks-red', decisions: [currency] }] },
+      { onFail: [{ target: 'sentBack' }] },
+    )
+    await reach(`${implement}.awaitingAnswers`)
+
+    actor.send({ type: 'decisions.confirmed' })
+    const sentBack = await reach('sentBack')
+
+    expect(calls).toHaveLength(1)
+    expect(sentBack.context.steps[implement]?.last).toMatchObject({ result: 'failed', failureClass: 'checks-red' })
+    actor.stop()
+  })
+
+  it('parks a failed step with no failure route in its failed state, once a human kept its choices', async () => {
+    const { actor, calls, reach } = run({ implement: [{ result: 'failed', error: 'red', decisions: [currency] }] })
+    await reach(`${implement}.awaitingAnswers`)
+
+    actor.send({ type: 'decisions.confirmed' })
+    const failed = await reach(`${implement}.failed`)
+
+    expect(calls).toHaveLength(1)
+    expect(failed.context.steps[implement]?.error).toBe('red')
+    actor.stop()
+  })
+
+  it('runs a failed step of its rerun class again, once a human kept its choices', async () => {
+    const { actor, calls, reach } = run(
+      { implement: [{ result: 'failed', failureClass: 'flaky', decisions: [currency] }, {}] },
+      { rerunClass: 'flaky' },
+    )
+    await reach(`${implement}.awaitingAnswers`)
+
+    actor.send({ type: 'decisions.confirmed' })
+    await reach('passed')
+
+    expect(calls.map(({ attempt, answers }) => ({ attempt, answers }))).toEqual([
+      { attempt: 1, answers: undefined },
+      { attempt: 2, answers: undefined },
+    ])
+    actor.stop()
+  })
+
+  it('parks a blocked step whose choices a human kept in its blocked state', async () => {
+    const { actor, calls, reach } = run({
+      implement: [{ result: 'blocked', error: 'no access', decisions: [currency] }],
+    })
+    await reach(`${implement}.awaitingAnswers`)
+
+    actor.send({ type: 'decisions.confirmed' })
+    await reach(`${implement}.blocked`)
+
+    expect(calls).toHaveLength(1)
+    actor.stop()
+  })
+
+  it("runs the step again with the answers once a human changes a choice, keeping the answer beside the agent's choice", async () => {
+    const { actor, calls, reach } = run({ implement: [{ decisions: [currency, rounding] }, {}] })
+    await reach(`${implement}.awaitingAnswers`)
+
+    const answers = new Map([
+      [currency.id, 'USD'],
+      [rounding.id, 'The total'],
+    ])
+    actor.send({ type: 'decisions.answered', answers })
+    const passed = await reach('passed')
+
+    expect(calls[1]).toMatchObject({ attempt: 2, answers })
+    expect(passed.context.decisions).toEqual([
+      {
+        step: implement,
+        kind: 'agent',
+        attempt: 1,
+        ...currency,
+        answer: 'USD',
+        status: 'changed',
+        detail: 'Which currency do the totals use? USD',
+      },
+      kept(rounding),
+    ])
+    actor.stop()
+  })
+
+  it('takes only answers that name each decision, and no other', async () => {
+    const { actor, reach } = run({ implement: [{ decisions: [currency, rounding] }] })
+    const waiting = await reach(`${implement}.awaitingAnswers`)
+
+    const answered = (given: Record<string, string>) =>
+      waiting.can({
+        type: 'decisions.answered',
+        answers: new Map(Object.entries(given).map(([decision, text]) => [DecisionId.parse(decision), text])),
+      })
+    expect(answered({ currency: 'USD' })).toBe(false)
+    expect(answered({ currency: 'USD', rounding: 'Each line', vat: 'yes' })).toBe(false)
+    expect(answered({ currency: 'USD', rounding: 'Each line' })).toBe(true)
+    actor.stop()
+  })
+
+  it('goes on after a single run when the step returns no decision', async () => {
+    const { actor, calls, reach } = run({ implement: [{}] })
+
+    const passed = await reach('passed')
+
+    expect(calls).toHaveLength(1)
+    expect(passed.context.decisions).toEqual([])
+    actor.stop()
+  })
+
+  it('judges a scope failure before the decisions, then takes the failure route once a human keeps them', async () => {
+    const { actor, calls, reach } = run(
+      { implement: [{ decisions: [currency] }] },
+      { outside: ['README.md'], onFail: [{ target: 'sentBack' }] },
+    )
+
+    const waiting = await reach(`${implement}.awaitingAnswers`)
+    expect(waiting.context.steps[implement]?.last).toMatchObject({
+      result: 'failed',
+      failureClass: 'out-of-scope-write',
+    })
+
+    actor.send({ type: 'decisions.confirmed' })
+    const sentBack = await reach('sentBack')
+
+    expect(calls).toHaveLength(1)
+    expect(sentBack.context.decisions).toEqual([kept(currency)])
+    actor.stop()
+  })
+
+  it('records the decisions of a blocked step as taken alone, under decide-and-log', async () => {
+    const { actor, reach } = run(
+      { implement: [{ result: 'blocked', decisions: [currency] }] },
+      { decisions: 'decide-and-log' },
+    )
+
+    const blocked = await reach(`${implement}.blocked`)
+
+    expect(blocked.context.decisions).toEqual([expect.objectContaining({ id: 'currency', status: 'taken-alone' })])
+    actor.stop()
+  })
+
+  it('records the decisions of a step run again for its rerun class as taken alone, under decide-and-log', async () => {
+    const { actor, calls, reach } = run(
+      {
+        implement: [{ result: 'failed', failureClass: 'flaky', decisions: [currency] }, { decisions: [rounding] }],
+      },
+      { decisions: 'decide-and-log', rerunClass: 'flaky' },
+    )
+
+    const passed = await reach('passed')
+
+    expect(calls).toHaveLength(2)
+    expect(passed.context.decisions).toEqual([
+      expect.objectContaining({ id: 'currency', attempt: 1, status: 'taken-alone' }),
+      expect.objectContaining({ id: 'rounding', attempt: 2, status: 'taken-alone' }),
+    ])
+    actor.stop()
   })
 })

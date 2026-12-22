@@ -1,5 +1,5 @@
 import type { Effort, ModelTier } from '@bernard/contracts/step'
-import type { RecordLine } from '@bernard/orchestrator/record/layout'
+import type { ReadLine } from '@bernard/orchestrator/record/layout'
 import { settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { StepProfile } from '@bernard/viewer/shared/project'
 import { roundMicro, sum } from './amounts.ts'
@@ -26,7 +26,7 @@ interface Tally {
   withoutMachine: number
 }
 
-function passedAttempts(lines: RecordLine[]): Set<string> {
+function passedAttempts(lines: ReadLine[]): Set<string> {
   const passed = new Set<string>()
   for (const line of lines) {
     const settled = settledOutcome(line)
@@ -55,7 +55,7 @@ const emptyTally = (): Tally => ({
   withoutMachine: 0,
 })
 
-type SessionLine = Extract<RecordLine, { kind: 'result' | 'crash' }>
+type SessionLine = Extract<ReadLine, { kind: 'result' | 'crash' }>
 
 function tallySession(tally: Tally, line: SessionLine): void {
   if (line.usage !== undefined) {
@@ -89,7 +89,7 @@ function tallySession(tally: Tally, line: SessionLine): void {
   }
 }
 
-function tallyRecord(tallies: Map<string, Tally>, lines: RecordLine[]): void {
+function tallyRecord(tallies: Map<string, Tally>, lines: ReadLine[]): void {
   const passed = passedAttempts(lines)
   const passedSteps = new Set([...passed].map((key) => key.split('\0')[0]))
   const seen = new Set<string>()
@@ -110,7 +110,7 @@ function tallyRecord(tallies: Map<string, Tally>, lines: RecordLine[]): void {
   }
 }
 
-function interventionsByStep(records: RecordLine[][]): Map<string, number> {
+function interventionsByStep(records: ReadLine[][]): Map<string, number> {
   const counts = new Map<string, number>()
   for (const step of records.flatMap(interventionStepsIn)) {
     if (step !== undefined) {
@@ -120,7 +120,7 @@ function interventionsByStep(records: RecordLine[][]): Map<string, number> {
   return counts
 }
 
-export function profileSteps(records: RecordLine[][]): StepProfile[] {
+export function profileSteps(records: ReadLine[][]): StepProfile[] {
   const tallies = new Map<string, Tally>()
   for (const lines of records) {
     tallyRecord(tallies, lines)

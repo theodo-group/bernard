@@ -25,7 +25,7 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
     const { outcome } = await runner.run(step())
 
     const where = worktree(root, id.FIRST_TICKET)
-    expect(outcome).toEqual({ result: 'passed', openQuestions: [] })
+    expect(outcome).toEqual({ result: 'passed', decisions: [] })
     expect(git(where, 'branch', '--show-current')).toBe('ticket/invoices-01')
     expect(git(where, 'rev-parse', 'HEAD')).toBe(git(root, 'rev-parse', 'main'))
     expect(readFileSync(join(where, 'implement.where'), 'utf8').trim()).toBe(git(where, 'rev-parse', '--show-toplevel'))
@@ -44,7 +44,7 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
       command: () => [
         'sh',
         '-c',
-        `bernard > bernard.out && echo '{"outcome":{"result":"passed","openQuestions":[]},"handoff":{"summary":"done"}}'`,
+        `bernard > bernard.out && echo '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'`,
       ],
     }
     const runner = await localRunner(root, { session }).ready
@@ -91,7 +91,7 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
       command: () => [
         'sh',
         '-c',
-        `printf '%s' "\${GH_TOKEN:-}" > forge.token && echo '{"outcome":{"result":"passed","openQuestions":[]},"handoff":{"summary":"done"}}'`,
+        `printf '%s' "\${GH_TOKEN:-}" > forge.token && echo '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'`,
       ],
     }
     const runner = await localRunner(root, { session, env: { ...machine, GH_TOKEN: 'the developer’s token' } }).ready

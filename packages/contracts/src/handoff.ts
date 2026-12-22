@@ -1,13 +1,14 @@
 import { z } from 'zod'
-import { OpenQuestionId, TicketId } from './ids.ts'
+import { DecisionId, TicketId } from './ids.ts'
 
-export const OpenQuestionSchema = z.strictObject({
-  id: OpenQuestionId,
+export const AgentDecisionSchema = z.strictObject({
+  id: DecisionId,
   question: z.string().min(1),
-  context: z.string().optional(),
-  options: z.array(z.string().min(1)).optional(),
+  choice: z.string().min(1).describe('What you chose: always one, the best you see.'),
+  why: z.string().min(1),
+  options: z.array(z.string().min(1)).optional().describe('The other choices you considered.'),
 })
-export type OpenQuestion = z.infer<typeof OpenQuestionSchema>
+export type AgentDecision = z.infer<typeof AgentDecisionSchema>
 
 export const OutcomeSchema = z.strictObject({
   result: z.enum(['passed', 'failed', 'blocked']),
@@ -19,7 +20,11 @@ export const OutcomeSchema = z.strictObject({
     .describe(
       'One line per problem, at most 120 characters each, for a human to skim: `<file>:<line>: <what breaks>`. No paragraph: the reasoning goes in the handoff.',
     ),
-  openQuestions: z.array(OpenQuestionSchema),
+  decisions: z
+    .array(AgentDecisionSchema)
+    .describe(
+      'Every decision you took that the request and the documents did not settle, with your choice and why, or an empty list.',
+    ),
   tickets: z
     .array(
       z.strictObject({
@@ -75,7 +80,7 @@ export const ProofSchema = z
     'A `path § section` citation in the ticket, the plan, an ADR or a standard, or a concrete scenario with its inputs and the right result.',
   )
 
-export const OpenQuestionRefSchema = OpenQuestionId.describe('The `id` of the open question the step raised.')
+export const DecisionRefSchema = DecisionId.describe('The `id` of the decision the step logged in `decisions`.')
 
 // Draft 7: Claude Code's `--json-schema` rejects the 2020-12 meta-schema Zod targets by default.
 export function toJsonSchema(schema: z.ZodType): Record<string, unknown> {

@@ -76,7 +76,7 @@ describe('a feature whose upstream ended it with no ticket', () => {
         kind: 'result',
         step,
         attempt: 1,
-        outcome: { result: 'passed', openQuestions: [] },
+        outcome: { result: 'passed', decisions: [] },
       })),
     ]
     const history = await readHistory(id.FEATURE, async (owner) =>

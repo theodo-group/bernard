@@ -158,7 +158,7 @@ describe.concurrent('optimise digest', () => {
           pipeline: reviewed,
           changes: 'Again.',
           steps: {
-            '01:implement': [failed('checks-red'), { result: 'passed', openQuestions: [] }, failed('checks-red')],
+            '01:implement': [failed('checks-red'), { result: 'passed', decisions: [] }, failed('checks-red')],
           },
         },
       },
@@ -172,7 +172,7 @@ describe.concurrent('optimise digest', () => {
       parked: {
         script: {
           pipeline: plain,
-          steps: { '01:implement': [{ result: 'blocked', error: 'no access', openQuestions: [] }] },
+          steps: { '01:implement': [{ result: 'blocked', error: 'no access', decisions: [] }] },
         },
       },
       untyped: { script: { pipeline: plain, steps: { '01:implement': [unclassified] } } },
@@ -921,6 +921,30 @@ describe('optimise digest of write scope checks', () => {
         { attempt: 2, excerpt: expect.stringContaining('docs/out.md'), record: expect.stringMatching(/log\.jsonl:6$/) },
       ],
     })
+  }, 60_000)
+})
+
+describe('optimise digest of a ticket whose outcomes hold open questions', () => {
+  it('digests the failures of a ticket whose outcomes hold open questions instead of decisions', async () => {
+    const asked = '"openQuestions":[{"id":"currency","question":"Which currency?"}]'
+    const scratch = await project({
+      asked: {
+        script: { pipeline: plain, steps: { '01:implement': [failed('checks-red'), failed('checks-red')] } },
+        tamper: (text) => text.replaceAll('"decisions":[]', asked),
+      },
+    })
+
+    const { features, skipped, causes } = await digest({
+      cwd: scratch.cwd,
+      createRecordReads: branchRecordReads,
+      env: {},
+    })
+
+    expect(recordFile(scratch.cwd, 'docs/features/asked/.pipeline/01/log.jsonl')).toContain(asked)
+    expect([features, skipped]).toEqual([['asked'], []])
+    expect(causes.map(({ key, count }) => ({ key, count }))).toEqual([
+      { key: 'failure:implement:checks-red', count: 2 },
+    ])
   }, 60_000)
 })
 

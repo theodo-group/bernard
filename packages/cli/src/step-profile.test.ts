@@ -4,8 +4,8 @@ import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { describe, expect, it } from 'vitest'
 import { profileSteps } from './step-profile.ts'
 
-const passed: StepOutcome = { result: 'passed', openQuestions: [] }
-const failed: StepOutcome = { result: 'failed', openQuestions: [] }
+const passed: StepOutcome = { result: 'passed', decisions: [] }
+const failed: StepOutcome = { result: 'failed', decisions: [] }
 
 function result(
   { step, attempt, outcome }: { step: string; attempt: number; outcome: StepOutcome },
@@ -173,7 +173,7 @@ describe('profileSteps', () => {
     const clean = [result({ step: 'implement', attempt: 1, outcome: passed })]
     const stuck: RecordLine[] = [
       { kind: 'crash', step: StepId.parse('implement'), attempt: 1, error: 'died' },
-      result({ step: 'implement', attempt: 2, outcome: { result: 'blocked', openQuestions: [] } }),
+      result({ step: 'implement', attempt: 2, outcome: { result: 'blocked', decisions: [] } }),
     ]
     const failing = [result({ step: 'implement', attempt: 1, outcome: failed })]
     expect(profileSteps([retried, clean, stuck, failing])[0]).toMatchObject({

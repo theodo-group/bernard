@@ -28,7 +28,7 @@ const atGate: ActorView = {
   on: 'human',
   accepts: ['gate.approved'],
 }
-const onAnswers: ActorView = { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', questions: [] }
+const onAnswers: ActorView = { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', decisions: [] }
 const onRetry: ActorView = { state: 'waiting', step: id.defaultStep('validate'), on: 'retry' }
 
 const view = (upstream: ActorView, ...tickets: FeatureView['tickets']) => aFeature({ upstream, tickets })
@@ -132,7 +132,7 @@ describe('the waiting view of a failed step', () => {
       result: 'failed',
       failureClass: 'out-of-scope-write',
       restored: ['.github/x.yml'],
-      openQuestions: [],
+      decisions: [],
     })
 
     expect(view).toMatchObject({ on: 'retry', restored: ['.github/x.yml'] })
@@ -153,7 +153,7 @@ describe('the waiting view of a failed step', () => {
               result: 'failed',
               failureClass: 'out-of-scope-write',
               restored: ['.github/x.yml'],
-              openQuestions: [],
+              decisions: [],
             },
           },
         },
@@ -170,7 +170,7 @@ describe('the waiting view of a failed step', () => {
   })
 
   it('lists no restored path when the orchestrator restored none', () => {
-    const view = failedWith({ result: 'failed', failureClass: 'checks-red', openQuestions: [] })
+    const view = failedWith({ result: 'failed', failureClass: 'checks-red', decisions: [] })
 
     expect(view).not.toHaveProperty('restored')
   })

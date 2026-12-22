@@ -1,4 +1,4 @@
-import { FeatureName, OpenQuestionId, StepId, TicketId } from '@bernard/contracts/ids'
+import { DecisionId, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record'
 import type { OpenIssues } from '@bernard/contracts/tracker'
 import type { DrivenFeature, RunSummary } from '@bernard/telemetry/runs/summary'
@@ -12,7 +12,8 @@ const HumanAnswerSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('pr.merged') }),
   z.strictObject({ type: z.literal('retry'), from: StepId.optional() }),
   z.strictObject({ type: z.literal('allow'), paths: AllowedPaths.min(1) }),
-  z.strictObject({ type: z.literal('questions.answered'), answers: z.record(OpenQuestionId, Filled) }),
+  z.strictObject({ type: z.literal('decisions.answered'), answers: z.record(DecisionId, Filled) }),
+  z.strictObject({ type: z.literal('decisions.confirmed') }),
 ])
 export type HumanAnswer = z.output<typeof HumanAnswerSchema>
 

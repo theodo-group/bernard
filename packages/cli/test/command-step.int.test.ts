@@ -60,7 +60,7 @@ describe('a command step on the local runner', () => {
       }),
     )
 
-    expect(outcome).toEqual({ result: 'passed', openQuestions: [] })
+    expect(outcome).toEqual({ result: 'passed', decisions: [] })
     expect(readFileSync(join(worktree, 'handoff-dir.txt'), 'utf8')).toBe(join(worktree, HANDOFF_DIR))
     expect(JSON.parse(readFileSync(join(worktree, 'request-copy.json'), 'utf8'))).toMatchObject({
       step: 'lint',
@@ -199,7 +199,7 @@ describe('a command step on the local runner', () => {
       command({ command: `echo '{"failureClass":"lint"}' > "$BERNARD_HANDOFF_DIR/result.json"` }),
     )
 
-    expect(outcome).toEqual({ result: 'passed', openQuestions: [] })
+    expect(outcome).toEqual({ result: 'passed', decisions: [] })
     expect(events.filter((event) => event.type === 'warning')).toEqual([
       { type: 'warning', message: 'lint: failureClass "lint" ignored, the command passed' },
     ])

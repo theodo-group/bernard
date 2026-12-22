@@ -2,7 +2,13 @@ import { z } from 'zod'
 import { SupervisorKind } from './config.ts'
 import { AttemptId, StepId, TicketId, WorkId } from './ids.ts'
 import { PipelineSchema } from './pipeline.ts'
-import { DecisionSchema, StepOutcomeSchema, TicketRefSchema } from './record.ts'
+import {
+  DecisionSchema,
+  PastDecisionSchema,
+  PastStepOutcomeSchema,
+  StepOutcomeSchema,
+  TicketRefSchema,
+} from './record.ts'
 import { RecordedPipelineSchema } from './recorded-pipeline.ts'
 import { GATE_EVENTS, WaitingSchema } from './snapshot.ts'
 import { Effort, ModelTier, StateName } from './step.ts'
@@ -34,7 +40,15 @@ const RunEndEventSchema = z.object({
   error: z.string().optional(),
 })
 
-const STARTING_EVENTS = z.enum([...GATE_EVENTS, 'questions.answered', 'retry', 'allow', 'block', 'fresh'])
+const STARTING_EVENTS = z.enum([
+  ...GATE_EVENTS,
+  'decisions.answered',
+  'decisions.confirmed',
+  'retry',
+  'allow',
+  'block',
+  'fresh',
+])
 
 const AttemptViewSchema = {
   step: StepId,
@@ -200,7 +214,6 @@ const SHARED_EVENTS = [
   TrackerEventEntrySchema,
   TrackerCreateEntrySchema,
   RunEndEventSchema,
-  DecisionEventSchema,
   HumanEventSchema,
   TicketsEventSchema,
   TicketDoneEventSchema,
@@ -212,6 +225,7 @@ const SHARED_EVENTS = [
 
 const TraceEventSchema = z.discriminatedUnion('type', [
   ...SHARED_EVENTS,
+  DecisionEventSchema,
   RunPipelineEventSchema,
   StateEventSchema,
   StepStartEventSchema,
@@ -224,9 +238,18 @@ export type TraceEvent = z.output<typeof TraceEventSchema>
 const readPipeline = <Line extends { pipeline: unknown }>({ pipeline, ...line }: Line) => ({
   ...line,
   type: 'run.pipeline' as const,
-  pipeline: PipelineSchema.safeParse(pipeline).data,
+  pipeline: PipelineSchema.safeParse(withDecisions(pipeline)).data,
   recorded: RecordedPipelineSchema.parse(pipeline),
 })
+
+// Warning: a run before decisions named their policy `openQuestions` (ADR-0080): a read takes it as `decisions`.
+function withDecisions(pipeline: unknown): unknown {
+  if (typeof pipeline !== 'object' || pipeline === null || !('openQuestions' in pipeline)) {
+    return pipeline
+  }
+  const { openQuestions, ...rest } = pipeline
+  return { ...rest, decisions: openQuestions }
+}
 
 const PastRunPipelineEventSchema = RunPipelineEventSchema.extend({ pipeline: z.unknown() }).transform(readPipeline)
 
@@ -240,12 +263,16 @@ const PastTraceEventSchema = z.discriminatedUnion('type', [
   ...SHARED_EVENTS,
   PastRunPipelineEventSchema,
   PastRunStartEventSchema,
+  DecisionEventSchema.extend({ decision: PastDecisionSchema }),
   StateEventSchema.extend({ view: ActorViewSchema.optional().catch(undefined) }),
   StepStartEventSchema.extend({
     request: StepRequestJsonSchema.optional().catch(undefined),
     supervisor: SupervisorKind.optional().catch(undefined),
   }),
-  StepEndEventSchema.extend({ request: StepRequestJsonSchema.optional().catch(undefined) }),
+  StepEndEventSchema.extend({
+    request: StepRequestJsonSchema.optional().catch(undefined),
+    outcome: PastStepOutcomeSchema.optional(),
+  }),
 ])
 export type PastTraceEvent = z.output<typeof PastTraceEventSchema>
 

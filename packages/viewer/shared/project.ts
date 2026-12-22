@@ -8,7 +8,14 @@ export const FEATURE_STATES = ['in progress', 'blocked', 'done', 'unfinished'] a
 
 export type FeatureState = (typeof FEATURE_STATES)[number]
 
-export const INTERVENTIONS = ['retry', 'allow', 'block', 'questions.answered', 'gate.changesRequested'] as const
+export const INTERVENTIONS = [
+  'retry',
+  'allow',
+  'block',
+  'decisions.answered',
+  'questions.answered',
+  'gate.changesRequested',
+] as const
 
 export type Intervention = (typeof INTERVENTIONS)[number]
 

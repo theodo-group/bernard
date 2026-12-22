@@ -24,7 +24,7 @@ const driver: HarnessDriver = {
   model: () => undefined,
   effort: () => undefined,
   environment: () => ({}),
-  answer: () => ({ outcome: { result: 'passed', openQuestions: [] }, handoff: {} }),
+  answer: () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} }),
   readable: () => ({}),
 }
 

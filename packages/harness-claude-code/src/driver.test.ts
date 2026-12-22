@@ -18,7 +18,7 @@ const launch = aLaunch()
 
 const folder = 'tmp/factory/steps/review--validate-1'
 
-const outcome = { result: 'passed', openQuestions: [] }
+const outcome = { result: 'passed', decisions: [] }
 const handoff = {
   checks: { command: 'pnpm check', green: true },
   criteria: [

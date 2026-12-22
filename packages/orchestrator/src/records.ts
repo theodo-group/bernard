@@ -2,7 +2,7 @@ import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record'
 import type { TrackedKeys } from './ports.ts'
-import { parseRecord, type RecordLine, type RecordOwner, settledOutcome } from './record/layout.ts'
+import { parseRecord, type ReadLine, type RecordLine, type RecordOwner, settledOutcome } from './record/layout.ts'
 import type { StepOutcome } from './step/step.ts'
 import type { TicketRef } from './ticket-ref.ts'
 
@@ -10,6 +10,11 @@ import type { TicketRef } from './ticket-ref.ts'
 export interface Records {
   feature: RecordLine[]
   tickets: Record<TicketId, RecordLine[]>
+}
+
+export interface ReadRecords {
+  feature: ReadLine[]
+  tickets: Record<TicketId, ReadLine[]>
 }
 
 /** What a feature starts from: what its record's first line holds. */
@@ -60,7 +65,7 @@ export async function readRecords(
 }
 
 /** The tickets the feature's `tickets` step returned, as its record holds them. */
-export function ticketsOf(feature: RecordLine[]): TicketId[] {
+export function ticketsOf(feature: ReadLine[]): TicketId[] {
   return (lastPassedTickets(feature) ?? []).map((ticket) => ticket.id)
 }
 
@@ -70,7 +75,7 @@ export function trackerKeysOf({
   lines: feature,
 }: {
   start: { trackerKey?: string | undefined }
-  lines: RecordLine[]
+  lines: ReadLine[]
 }): string[] {
   return [
     ...(start.trackerKey !== undefined ? [start.trackerKey] : []),
@@ -79,7 +84,7 @@ export function trackerKeysOf({
   ]
 }
 
-export function trackedKeys(feature: RecordLine[]): TrackedKeys {
+export function trackedKeys(feature: ReadLine[]): TrackedKeys {
   const keys: TrackedKeys = {}
   for (const line of feature) {
     if (line.kind === 'tracked') {
@@ -90,7 +95,7 @@ export function trackedKeys(feature: RecordLine[]): TrackedKeys {
 }
 
 /** The tickets of the feature's last passed `tickets` step, or undefined when none passed. */
-function lastPassedTickets(feature: RecordLine[]): TicketRef[] | undefined {
+function lastPassedTickets(feature: ReadLine[]): TicketRef[] | undefined {
   return lastPassedTicketsAttempt(feature)?.tickets
 }
 
@@ -98,7 +103,7 @@ function lastPassedTickets(feature: RecordLine[]): TicketRef[] | undefined {
  * The attempt of the feature's last passed `tickets` step, the one that created its tickets, with those tickets.
  * Undefined when none passed.
  */
-export function lastPassedTicketsAttempt(feature: RecordLine[]): { attempt: number; tickets: TicketRef[] } | undefined {
+export function lastPassedTicketsAttempt(feature: ReadLine[]): { attempt: number; tickets: TicketRef[] } | undefined {
   const settled = lastPassedAttempt(feature, 'tickets')
   if (settled === undefined) {
     return undefined
@@ -111,7 +116,7 @@ export function lastPassedTicketsAttempt(feature: RecordLine[]): { attempt: numb
 
 /** The last passed attempt of a step of the feature, with its outcome. Undefined when none passed. */
 export function lastPassedAttempt(
-  feature: RecordLine[],
+  feature: ReadLine[],
   step: string,
 ): { attempt: number; outcome: StepOutcome } | undefined {
   const last = feature.findLast((line) => {

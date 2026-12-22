@@ -1,4 +1,4 @@
-import { type FeatureName, OpenQuestionId, type TicketId } from '@bernard/contracts/ids'
+import { DecisionId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import type { WaitingView } from '@bernard/orchestrator/standing'
 import type { FeatureView } from '@bernard/orchestrator/status'
 import { id } from '@bernard/testing/ids'
@@ -9,7 +9,13 @@ import { waitLines } from './waits.ts'
 const FLAGS = ['-C', 'apps/one', '-m', 'sonnet', '-y']
 const RESUME = 'bernard resume invoices -C apps/one -m sonnet -y'
 
-const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?', options: ['EUR', 'USD'] }
+const decision = {
+  id: DecisionId.parse('currency'),
+  question: 'Which currency?',
+  choice: 'EUR',
+  why: 'The client invoices in euros.',
+  options: ['USD'],
+}
 
 /** The lines that answer one waiting actor, as a stalled run prints them under it. */
 function resumeLines(
@@ -70,17 +76,18 @@ describe('the commands that resume a waiting actor', () => {
     ).toEqual(['bernard resume invoices --cwd apps/one --upstream-done'])
   })
 
-  it('lists the open questions, then answers every one of them', () => {
-    const vat = { id: OpenQuestionId.parse('vat'), question: 'Is VAT included?' }
+  it('lists each decision with its choice, then keeps them all, or answers every one of them', () => {
+    const vat = { id: DecisionId.parse('vat'), question: 'Is VAT included?', choice: 'Yes', why: 'The spec says so.' }
     expect(
       resumeLines(id.FEATURE, {
         ticket: id.SECOND_TICKET,
-        actor: { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', questions: [question, vat] },
+        actor: { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', decisions: [decision, vat] },
         flags: FLAGS,
       }),
     ).toEqual([
-      'currency: Which currency? (EUR, USD)',
-      'vat: Is VAT included?',
+      'currency: Which currency? Chosen: EUR (or USD)',
+      'vat: Is VAT included? Chosen: Yes',
+      `${RESUME} -t 02 --keep`,
       `${RESUME} -t 02 --answer currency="<text>" --answer vat="<text>"`,
     ])
   })
@@ -140,16 +147,17 @@ describe('the commands that resume a waiting actor', () => {
     )
   })
 
-  it('quotes the question ids, which come from a session', () => {
-    const shell = { id: OpenQuestionId.parse("it's $(rm -rf ~)"), question: 'Which shell?' }
+  it('quotes the decision ids, which come from a session', () => {
+    const shell = { id: DecisionId.parse("it's $(rm -rf ~)"), question: 'Which shell?', choice: 'bash', why: 'POSIX.' }
     expect(
       resumeLines(id.FEATURE, {
         ticket: id.FIRST_TICKET,
-        actor: { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', questions: [shell] },
+        actor: { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', decisions: [shell] },
         flags: [],
       }),
     ).toEqual([
-      "it's $(rm -rf ~): Which shell?",
+      "it's $(rm -rf ~): Which shell? Chosen: bash",
+      'bernard resume invoices -t 01 --keep',
       `bernard resume invoices -t 01 --answer 'it'\\''s $(rm -rf ~)'="<text>"`,
     ])
   })
