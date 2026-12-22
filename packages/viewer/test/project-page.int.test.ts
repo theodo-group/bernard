@@ -1,18 +1,14 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '../screenshots/fixture-server.ts'
+import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const TIMEOUT_MS = 15_000
-
-const canShoot = await chromium
-  .launch()
-  .then((browser) => browser.close().then(() => existsSync(join(DIST, 'index.html'))))
-  .catch(() => false)
 
 let browser: Browser | undefined
 let close: (() => void) | undefined
@@ -89,7 +85,7 @@ const region = (page: Page, name: string) => page.getByRole('region', { name, ex
 
 const textOf = async (page: Page, name: string) => (await region(page, name).innerText()).replace(/\s+/g, ' ')
 
-describe.skipIf(!canShoot)('the project page', () => {
+describe.skipIf(skipsBrowserTests)('the project page', () => {
   it('lists the runs on / and navigates to the project page and back through the nav', async () => {
     const { page } = await open('/')
     const nav = page.getByRole('navigation', { name: 'Main' })
@@ -284,9 +280,9 @@ describe.skipIf(!canShoot)('the project page', () => {
     const { page } = await openAll('/project')
     const trend = region(page, 'Interventions over time')
     await trend.waitFor({ timeout: TIMEOUT_MS })
-    expect(await textOf(page, 'Interventions over time')).toContain(
-      '1 2026-W37 2 2026-W38 1 2026-W39 2 2026-W41 1 2026-W43 1 2026-W44 2 2026-W45',
-    )
+    await expect
+      .poll(() => textOf(page, 'Interventions over time'))
+      .toContain('1 2026-W37 2 2026-W38 1 2026-W39 2 2026-W41 1 2026-W43 1 2026-W44 2 2026-W45')
     await trend.getByRole('radio', { name: 'Month' }).click()
     await expect.poll(() => textOf(page, 'Interventions over time')).toContain('4 2026-09 4 2026-10 2 2026-11')
   })
@@ -401,7 +397,7 @@ describe.skipIf(!canShoot)('the project page', () => {
     expect(graphFirst).toBe(true)
     expect(await page.locator('.diagram svg').count()).toBe(1)
     expect(await rowsOf(page, 'Steps')).toEqual([
-      'implement | ticket | agent | claude-code | deep | high | 3 | {} | packages/**',
+      'implement | ticket | agent | claude-code | deep | high | 3 | no params | packages/**',
       'validate | ticket | agent | claude-code | balanced | – | 2 | free text | –',
       'checks | ticket | command | – | – | – | 3 | pnpm test | –',
       'spec-review | upstream | gate | – | – | – | – | – | –',

@@ -13,11 +13,12 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { chromium, type Page } from 'playwright'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Page } from 'playwright'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
 import { serveFixture } from '../screenshots/fixture-server.ts'
 import { shoot as shootPages } from '../screenshots/shoot.ts'
+import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
@@ -37,6 +38,14 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('serveFixture', () => {
+  // WARNING: the other test files copy the fixture into the machine's temp folder meanwhile: these tests count the copies in their own.
+  beforeEach(() => {
+    vi.stubEnv('TMPDIR', dir)
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('serves the two fixture runs, the later resuming the earlier, and a run that prepares its environment', async () => {
     const { url, run, close } = await serveFixture({ source: FIXTURE, dist })
     try {
@@ -234,10 +243,6 @@ describe('the screenshots workflow', () => {
 const REAL_DIST = join(repo, 'dist', 'viewer')
 const SHOOT = join(repo, 'packages', 'viewer', 'screenshots', 'shoot.ts')
 const SHOTS = ['home.png', 'run.png', 'session.png', 'handoff.png', 'select.png', 'earlier.png', 'project.png']
-const canShoot = await chromium
-  .launch()
-  .then((browser) => browser.close().then(() => existsSync(join(REAL_DIST, 'index.html'))))
-  .catch(() => false)
 
 function shoot(args: string[]) {
   return spawnSync(process.execPath, [SHOOT, ...args], {
@@ -292,8 +297,7 @@ describe('the shoot script, given a bad option', () => {
   })
 })
 
-// biome-ignore lint/style/noProcessEnv: the screenshots workflow sets it so a missing Chromium fails instead of skipping
-describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('the shoot script', () => {
+describe.skipIf(skipsBrowserTests)('the shoot script', () => {
   it('writes the same PNGs on two runs, and exits zero', () => {
     const [first, second] = [join(dir, 'first'), join(dir, 'second')]
     expect(shoot(['--out', first]).status).toBe(0)

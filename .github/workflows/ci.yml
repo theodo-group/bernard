@@ -69,13 +69,21 @@ jobs:
       - if: steps.changes.outputs.code == 'true'
         run: pnpm check:package
 
-  # Each shard is a suite of its own on the metrics branch: int-1 and int-2.
+  # Each shard is a suite of its own on the metrics branch: int-1, int-2 and int-viewer.
   integration:
+    name: integration (${{ matrix.shard }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        # Warning: --exclude reads its globs from packages/, the `dir` of vitest.config.ts, and a path is a substring of the files' names.
+        include:
+          - shard: '1'
+            tests: --shard=1/2 --exclude 'viewer/**'
+          - shard: '2'
+            tests: --shard=2/2 --exclude 'viewer/**'
+          - shard: viewer
+            tests: packages/viewer/
     # Writes the test durations of main to the metrics branch.
     permissions:
       contents: write
@@ -102,6 +110,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.changes.outputs.code == 'true'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
+      - if: steps.changes.outputs.code == 'true' && matrix.shard == 'viewer'
+        run: pnpm --filter @bernard/viewer exec playwright install --with-deps --only-shell chromium
       # Vitest's fsModuleCache keys each module by its content, so the latest cache of any branch is safe to restore.
       - if: steps.changes.outputs.code == 'true'
         uses: actions/cache@v4
@@ -110,7 +120,9 @@ jobs:
           key: vitest-${{ runner.os }}-int-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: vitest-${{ runner.os }}-int-${{ matrix.shard }}-
       - if: steps.changes.outputs.code == 'true'
-        run: pnpm test:int --shard=${{ matrix.shard }}/2 --reporter=default --reporter=json --outputFile.json=tmp/vitest-int-${{ matrix.shard }}.json
+        run: pnpm test:int ${{ matrix.tests }} --reporter=default --reporter=json --outputFile.json=tmp/vitest-int-${{ matrix.shard }}.json
+        env:
+          REQUIRE_CHROMIUM: '1'
       # The durations of main's runs live on the metrics branch, out of main's history.
       - if: steps.changes.outputs.code == 'true'
         run: git fetch --depth=1 origin metrics && git worktree add tmp/metrics FETCH_HEAD || mkdir -p tmp/metrics

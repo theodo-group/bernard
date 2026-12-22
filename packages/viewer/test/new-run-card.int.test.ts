@@ -1,19 +1,14 @@
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '../screenshots/fixture-server.ts'
 import type { ActionResult, Actions, OpenIssues } from '../shared/actions.ts'
+import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const TIMEOUT_MS = 15_000
-
-const canShoot = await chromium
-  .launch()
-  .then((browser) => browser.close().then(() => existsSync(join(DIST, 'index.html'))))
-  .catch(() => false)
 
 let browser: Browser | undefined
 let close: (() => void) | undefined
@@ -86,8 +81,7 @@ async function launch(page: Page, feature: string) {
   await launchButton(page).click({ timeout: TIMEOUT_MS })
 }
 
-// biome-ignore lint/style/noProcessEnv: the screenshots workflow sets it so a missing Chromium fails instead of skipping
-describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)('the Nouveau run card', () => {
+describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
   it('empties its fields once a run is asked, and launches another feature while the first is still checked', async () => {
     const { runs, run } = checkingRuns()
     const page = await home({ run })

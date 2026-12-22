@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '../screenshots/fixture-server.ts'
 import { serveViewer } from '../server/serve.ts'
 import type { Actions } from '../shared/actions.ts'
+import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
@@ -17,11 +18,6 @@ const DIST = join(repo, 'dist', 'viewer')
 const EARLIER = '20261103-141000'
 const LATER = '20261104-091500'
 const TIMEOUT_MS = 15_000
-
-const canShoot = await chromium
-  .launch()
-  .then((browser) => browser.close().then(() => existsSync(join(DIST, 'index.html'))))
-  .catch(() => false)
 
 let dir: string
 let browser: Browser | undefined
@@ -99,8 +95,7 @@ function withInterruptedHead() {
   return copy
 }
 
-// biome-ignore lint/style/noProcessEnv: the screenshots workflow sets it so a missing Chromium fails instead of skipping
-describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page", () => {
+describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('lists the runs of its feature in the select, a second chain included, and no run of another feature', async () => {
     const page = await open(withSecondChain(), '/features/expense-reports')
     await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
