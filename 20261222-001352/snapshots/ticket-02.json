@@ -1,0 +1,155 @@
+{
+  "status": "active",
+  "value": {
+    "docs-demo": {
+      "write": "blocked"
+    }
+  },
+  "context": {
+    "feature": "issue-81",
+    "ticket": "02",
+    "graph": "docs-demo",
+    "naming": {},
+    "slug": "adr-review-gate",
+    "featureTrackerKey": "#81",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "write",
+        "kind": "open-questions",
+        "detail": "Should a ticket-graph change make packages/cli/test/malformed-command-line.test.ts clear $BERNARD_REQUEST (e.g. vi.stubEnv('BERNARD_REQUEST', undefined)) for its 'asks <command> for the request of its command step' cases? Today `pnpm test` fails whenever it runs inside a pipeline step.",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "write",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "proofread",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "verify-red"
+      },
+      {
+        "step": "write",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "proofread",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "verify-red"
+      },
+      {
+        "step": "write",
+        "ticket": "02",
+        "attempt": 3,
+        "result": "blocked",
+        "failureClass": "verify-env-leak"
+      }
+    ],
+    "failureCounts": {
+      "review": 2
+    },
+    "exhausted": [],
+    "failures": [
+      {
+        "step": {
+          "id": "verify",
+          "attempt": 2
+        },
+        "class": "verify-red",
+        "error": "verify is red: check `pnpm test` failed"
+      }
+    ],
+    "steps": {
+      "write": {
+        "crashes": 0,
+        "last": {
+          "result": "blocked",
+          "failureClass": "verify-env-leak",
+          "error": "packages/cli/test/malformed-command-line.test.ts:74: fails when $BERNARD_REQUEST is set, as in verify; not this ticket's change",
+          "openQuestions": [
+            {
+              "id": "bernard-request-leak",
+              "question": "Who fixes packages/cli/test/malformed-command-line.test.ts so that it clears $BERNARD_REQUEST (e.g. vi.stubEnv('BERNARD_REQUEST', undefined) in the merge/pull/ready-for-review cases), or makes verify run `pnpm test` without the step's BERNARD_* env? Both are out of this docs ticket's writeScope.",
+              "context": "The test has been unchanged since main's 4df0052. Verify runs inside a pipeline step that exports BERNARD_REQUEST, so delivery.ts:30 never throws the expected usage error, and 3 cases fail. With `BERNARD_REQUEST=/tmp/req.json vitest run` on that file, 3 of 22 fail. With it unset, `pnpm test` passes 204/204 files (2659 tests) with this ticket's docs changes in the tree. verify-1 and verify-2 failed on the same 3 cases.",
+              "options": [
+                "Fix the test in a ticket graph (packages/cli/test/malformed-command-line.test.ts)",
+                "Make the verify step strip BERNARD_* env before running checks (packages/cli/src)",
+                "A human accepts this ticket's docs as they are"
+              ]
+            }
+          ]
+        },
+        "error": "packages/cli/test/malformed-command-line.test.ts:74: fails when $BERNARD_REQUEST is set, as in verify; not this ticket's change"
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "verify": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "verify-red",
+          "error": "verify is red: check `pnpm test` failed",
+          "openQuestions": []
+        },
+        "error": "verify is red: check `pnpm test` failed",
+        "failures": [
+          {
+            "step": {
+              "id": "verify",
+              "attempt": 2
+            },
+            "class": "verify-red",
+            "error": "verify is red: check `pnpm test` failed"
+          }
+        ],
+        "laneEnd": "failed"
+      },
+      "proofread": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        },
+        "laneEnd": "passed"
+      }
+    }
+  },
+  "waiting": {
+    "step": "write",
+    "on": "retry",
+    "error": "packages/cli/test/malformed-command-line.test.ts:74: fails when $BERNARD_REQUEST is set, as in verify; not this ticket's change",
+    "graph": "docs-demo",
+    "retrySteps": [
+      "write",
+      "review",
+      "merge--prepare",
+      "merge--land",
+      "merge--ci-fix"
+    ]
+  }
+}
