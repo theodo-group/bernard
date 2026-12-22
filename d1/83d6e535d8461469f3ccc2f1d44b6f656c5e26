@@ -1,0 +1,44 @@
+docs/recipes/graphs.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 87
+docs/overlay.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 80,82
+docs/recipes/review-and-prompts.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 19,89
+docs/overlay/prompts.md
+  s_2dac4689ebd20a::t_1a6d7e077edcdf 44,46,48,50-53
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 15,18-20,25,28-30,61-71,92,94,110,113-116,118,121-130,139
+docs/overlay/steps.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 195,198-200
+core/README.md
+  s_2dac4689ebd20a::t_8c777bbe2d19c9 16-17,39-41
+docs/adr/0078-where-an-agent-steps-prompt-comes-from.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 46-47,57
+  s_2dac4689ebd20a::t_8c777bbe2d19c9 56
+README.md
+  s_2dac4689ebd20a::t_738a897fdeae81 82-83
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 37,54
+CONTRIBUTING.md
+  s_2dac4689ebd20a::t_738a897fdeae81 117
+docs/overlay/pipeline.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 21,23,31
+docs/getting-started.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 65-69,76-77,84,90,100,127
+docs/glossary/factory-structure.md
+  s_2dac4689ebd20a::t_758ccd4b10b4c1 32,36,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d183d6e535d8461469f3ccc2f1d44b6f656c5e26",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
