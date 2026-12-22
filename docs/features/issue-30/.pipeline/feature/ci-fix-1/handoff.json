@@ -1,0 +1,3 @@
+{
+  "summary": "All 53 int-test failures were in 3 viewer test files (feature-page, new-run-card, screenshots), all because dist/viewer was not built (the tests need the built viewer). No code defect. I ran `pnpm --filter @bernard/viewer build`, then `pnpm test:int packages/viewer/test`: 15 files, 191 tests pass. dist is git-ignored, so there is nothing to commit. The int-tests step must build the viewer first (`pnpm build` or the viewer build) before `pnpm test:int`."
+}
