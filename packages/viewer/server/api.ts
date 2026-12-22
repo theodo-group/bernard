@@ -69,7 +69,7 @@ function answered(response: ServerResponse, result: ActionResult | StopResult) {
  * The viewer's API on the project's runs, read through its telemetry (ADR-0031): each run's trace, machines,
  * snapshots and attempts. With `actions`, it also drives a feature's run (ADR-0050). With `readProject`, it answers
  * the project page's payload, and with `exportInterventions` its export of the human interventions.
- * `version` is the factory's, which every page shows. Requests outside `/api/` go to `next`.
+ * `version` is the factory's, which every page shows, and `user` the name of the person who serves it, which `/api/factory` answers. Requests outside `/api/` go to `next`.
  */
 export function createApi(
   telemetry: Telemetry,
@@ -78,12 +78,14 @@ export function createApi(
     readProject,
     exportInterventions,
     version,
+    user,
     warn = () => {},
   }: {
     actions?: Actions | undefined
     readProject?: ReadProject | undefined
     exportInterventions?: ExportInterventions | undefined
     version?: string | undefined
+    user?: string | undefined
     warn?: (line: string) => void
   } = {},
 ): Middleware {
@@ -108,7 +110,7 @@ export function createApi(
       : act(actions)
 
   const routes: Route[] = [
-    ['GET', 'factory', ({ response }) => json(response, { status: 200, body: { version } satisfies Factory })],
+    ['GET', 'factory', ({ response }) => json(response, { status: 200, body: { version, user } satisfies Factory })],
     ['GET', 'runs', async ({ response }) => json(response, { status: 200, body: await runList.runs() })],
     [
       'GET',

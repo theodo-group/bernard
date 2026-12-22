@@ -80,12 +80,8 @@ export async function view(
   if (archive !== undefined) {
     followArchive(archive.restore, { warn: options.warn, say: options.log })
   }
-  const actions = viewerActions(config, {
-    ...options,
-    cwd: root,
-    env: { ...options.env, ...credentials },
-    user: await authorOf(root, options.env),
-  })
+  const user = await authorOf(root, options.env)
+  const actions = viewerActions(config, { ...options, cwd: root, env: { ...options.env, ...credentials }, user })
   const readProject = projectPage({ ...config, harness }, options)
   const served = serveViewer({
     telemetry,
@@ -95,6 +91,7 @@ export async function view(
     dist: options.dist,
     docs: options.docs,
     version: FACTORY_VERSION,
+    user,
     port: options.port,
     warn: options.warn,
   })

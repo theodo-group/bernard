@@ -73,7 +73,7 @@ function serveDocs(docs: string): Middleware {
 
 /**
  * Serves the built viewer in `dist`, the documentation site in `docs` under /docs/, and the viewer's API on
- * `telemetry`, driving runs with `actions` and answering the project page with `readProject` and its export with `exportInterventions`, on localhost only. Resolves with the viewer's URL once it listens.
+ * `telemetry`, driving runs with `actions` and answering the project page with `readProject` and its export with `exportInterventions`, on localhost only. `user` is the person who serves it. Resolves with the viewer's URL once it listens.
  */
 export function serveViewer(options: {
   telemetry: Telemetry
@@ -83,6 +83,7 @@ export function serveViewer(options: {
   dist: string
   docs: string
   version?: string | undefined
+  user?: string | undefined
   port: number
   warn: (line: string) => void
 }): Promise<{ url: string; close: () => void }> {
@@ -92,6 +93,7 @@ export function serveViewer(options: {
     readProject: options.readProject,
     exportInterventions: options.exportInterventions,
     version: options.version,
+    user: options.user,
     warn: options.warn,
   })
   const docs = serveDocs(options.docs)
