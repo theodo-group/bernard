@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { authorOf, STARTED_BY } from '#cli/author.ts'
 import { type CommandLineEvent, eventArgs, parseEvent } from '#cli/command-line-event.ts'
 import { loadConfig } from '#cli/config.ts'
 import { answerDriven } from '#cli/inbox.ts'
@@ -76,6 +77,9 @@ function forwardedOf({ values }: Cli): Record<string, string> {
       const value = process.env[name]
       if (!VARIABLE.test(name)) {
         usage(`--forward takes a variable's name: ${name}`)
+      }
+      if (name === STARTED_BY) {
+        usage(`--forward ${name}: bernard forwards it itself, the name of who starts the run`)
       }
       if (value === undefined) {
         usage(`--forward ${name}: ${name} is not set in this environment`)
@@ -244,9 +248,10 @@ async function runInSession(
     createRecordReads: wiring.createRecordReads,
     bernard: [process.execPath, ...process.execArgv, process.argv[1] ?? ''],
   })
+  const startedBy = await authorOf(options.cwd, options.env)
   const started = await startRunSession(checked.session, {
     args: [...args, ...(checked.restartAttached ? ['--restart-attached'] : [])],
-    forwarded: { ...checked.credentials, ...forwarded },
+    forwarded: { ...checked.credentials, [STARTED_BY]: startedBy, ...forwarded },
   })
   if (started.state === 'exited') {
     process.stdout.write(started.log)

@@ -33,6 +33,7 @@ export async function actionsOn(
     ...(now !== undefined && { now }),
     log: () => {},
     bernard: ['unused'],
+    user: 'Alice',
     isRefusal: (error): error is Error => error instanceof Error,
   })
 }

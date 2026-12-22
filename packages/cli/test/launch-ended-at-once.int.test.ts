@@ -15,11 +15,14 @@ const invoices = FeatureName.parse('invoices')
 const USAGE = Array.from({ length: 12 }, (_, line) => `  bernard command ${line}`).join('\n')
 
 describe.concurrent('a launch from the viewer whose run session ends at once', { timeout: 60_000 }, () => {
-  async function launched({ onTestFinished }: Pick<TestContext, 'onTestFinished'>, output: string) {
+  const launched = (context: Pick<TestContext, 'onTestFinished'>, output: string) =>
+    launchedWith(context, `#!/bin/sh\ncat <<'OUTPUT'\n${output}\nOUTPUT\nexit 2\n`)
+
+  async function launchedWith({ onTestFinished }: Pick<TestContext, 'onTestFinished'>, script: string) {
     const project = cliProject(gated('none'), onTestFinished)
     onTestFinished(() => killRunServer(project.cwd))
     const bernard = join(project.root, 'bernard.sh')
-    writeFileSync(bernard, `#!/bin/sh\ncat <<'OUTPUT'\n${output}\nOUTPUT\nexit 2\n`)
+    writeFileSync(bernard, script)
     chmodSync(bernard, 0o755)
     const env = { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: project.root, CLAUDE_CODE_OAUTH_TOKEN: 'token' }
     const actions = viewerActions(await loadConfig(join(project.cwd, '.factory')), {
@@ -38,6 +41,7 @@ describe.concurrent('a launch from the viewer whose run session ends at once', {
       createRunHost: async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
       log: () => {},
       bernard: [bernard],
+      user: 'Alice',
       isRefusal: (error): error is Error => error instanceof Error,
     })
     const result = await actions.run({ launch: 'ended', feature: invoices, fresh: false })
@@ -90,5 +94,11 @@ describe.concurrent('a launch from the viewer whose run session ends at once', {
     const { result } = await launched(context, '')
 
     expect(result).toEqual({ refused: 'the run session ended at once with code 2, with no output', why: 'refused' })
+  })
+
+  it("hands its run session the name of the viewer's user, as who started the run", async (context) => {
+    const { result } = await launchedWith(context, `#!/bin/sh\necho "✗ started by $BERNARD_STARTED_BY"\nexit 2\n`)
+
+    expect(result).toEqual({ refused: '✗ started by Alice', why: 'refused' })
   })
 })

@@ -6,6 +6,7 @@ import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { InspectionEvent } from 'xstate'
 import { appendThroughRecords } from './append-record.ts'
+import { startedByOf } from './author.ts'
 import { factorySecrets, harnessOf, sessionless } from './harness.ts'
 import { progressLine } from './progress.ts'
 import type { Project } from './project.ts'
@@ -92,7 +93,13 @@ export async function open<T>(
 ): Promise<T> {
   const { root, config } = project
   const say = (line: string) => options.log(`[${new Date().toLocaleTimeString('fr-FR')}] ${line}`)
-  const identity: RunIdentity = { feature, command, pid: process.pid, startedAt: new Date().toISOString() }
+  const identity: RunIdentity = {
+    feature,
+    command,
+    pid: process.pid,
+    startedAt: new Date().toISOString(),
+    startedBy: await startedByOf(root, options.env),
+  }
   const { writer: telemetry, builder } = spans
     ? await startRunWriter(config, { root, env: options.env, say, identity, createTelemetry: options.createTelemetry })
     : { writer: options.createTelemetry(config, root).start(identity), builder: undefined }

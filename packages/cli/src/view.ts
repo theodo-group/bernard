@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { changedSinceBuild } from '@bernard/viewer/build-inputs'
 import { serveViewer } from '@bernard/viewer/server/serve'
+import { authorOf } from './author.ts'
 import { loadConfig } from './config.ts'
 import { type CredentialsSetup, harnessCredentials } from './credentials.ts'
 import { runSessionHarness } from './harness.ts'
@@ -33,7 +34,7 @@ export async function view(
     prompt: CredentialsSetup['prompt']
     mirrorRuns: FindRunMirror
     findRunArchive: FindRunArchive
-  } & ViewerActionsOptions,
+  } & Omit<ViewerActionsOptions, 'user'>,
 ): Promise<{ url: string; location: string; close: () => void }> {
   const root = resolve(options.cwd)
   const config = await loadConfig(join(root, '.factory'))
@@ -79,7 +80,12 @@ export async function view(
   if (archive !== undefined) {
     followArchive(archive.restore, { warn: options.warn, say: options.log })
   }
-  const actions = viewerActions(config, { ...options, cwd: root, env: { ...options.env, ...credentials } })
+  const actions = viewerActions(config, {
+    ...options,
+    cwd: root,
+    env: { ...options.env, ...credentials },
+    user: await authorOf(root, options.env),
+  })
   const readProject = projectPage({ ...config, harness }, options)
   const served = serveViewer({
     telemetry,

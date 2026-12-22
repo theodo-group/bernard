@@ -63,6 +63,7 @@ describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', { t
       createRunHost: async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
       log: () => {},
       bernard: [process.execPath, bernard],
+      user: 'Alice',
       isRefusal: (error): error is Error => error instanceof Error,
     })
     return { actions, argv: () => readFileSync(argvFile, 'utf8').split('\n'), argvFile }
