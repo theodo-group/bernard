@@ -97,7 +97,7 @@ Your handoff, in your final answer, lists every AC with the tests that prove it,
 Run the checks until they are green:
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-If relelvant, also run `pnpm test:int <file-path>`. Avoid running the whole suite because the harness already takes care of it.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 - Read the plan's decisions and gotchas carefully before starting.
 - All code must follow the documented standards of Phase 1.

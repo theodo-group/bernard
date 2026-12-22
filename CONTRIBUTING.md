@@ -22,7 +22,7 @@ CI runs them on every pull request ([ci.yml](.github/workflows/ci.yml)):
 pnpm lint                  # Biome, and shellcheck over .factory/scripts/ and demo/**/.factory/scripts/ when they hold a shell script; pnpm format fixes Biome's findings
 pnpm typecheck
 pnpm test                  # the unit tests, in a few seconds: no test spawns a process, and the files share their modules, so no test leaves a module changed
-pnpm test:int              # the integration tests, *.int.test.ts: real git, fake CLIs and dist/bin.mjs, which each run builds first, in minutes
+pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs and dist/bin.mjs, which each run builds first, in minutes
 pnpm test:int <path> -t <name>  # a subset. No `--`: vitest ignores the files after it
 pnpm check:consumers       # knip: code lands only when production source uses it (ADR-0013), and every export of packages/testing is used by a test
 pnpm check:knip-baseline   # the exceptions in knip.json only shrink

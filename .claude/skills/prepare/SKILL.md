@@ -15,7 +15,7 @@ You run headless: nobody answers a question. Decide, or return an open question.
 3. **Check**, only after the merge of step 2: run the project's checks, fix what is red, and commit: the fix, and the merge. Without that merge, run no check: the `validate` step checked this change already, and CI checks it again.
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-If relelvant, also run `pnpm test:int <file-path>`. Avoid running the whole suite because the harness already takes care of it.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 4. **Describe**, when your handoff has a `description`: write it as [the description](#the-description) tells.
 

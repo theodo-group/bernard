@@ -33,7 +33,7 @@ Then judge two things, and compile one list of findings. Report every problem at
 **Checks.** Run the command below. Red is a `checks-red` finding, quoting what fails.
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-If relelvant, also run `pnpm test:int <file-path>`. Avoid running the whole suite because the harness already takes care of it.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 **Acceptance criteria.** For each criterion, read the code that meets it and the test that proves it. Code that breaks it, edge cases included (rounding, boundaries, empty and missing values, ordering, errors), no test, or a test that would pass on wrong code or misses the criterion's boundaries, is an `acceptance-gap` finding.
 
