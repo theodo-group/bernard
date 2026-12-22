@@ -63,7 +63,7 @@ jobs:
       # docs/pipeline.md is drawn from the state machines and must follow them, and the documentation site builds with no dead link.
       - run: pnpm check:docs
       - run: pnpm check:records
-      - run: pnpm check:adrs
+      - run: pnpm check:adrs HEAD^1
       - run: pnpm check:playwright
       # The package a release attaches installs and runs in a project outside this repo (ADR-0023).
       - if: steps.changes.outputs.code == 'true'
