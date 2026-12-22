@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-64-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 4,
+      "reviewed": 4
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/digest.ts",
+      "line": 101,
+      "rule": null,
+      "finding": "Now that only a parsed file marks a feature as analysed, `analysesOf` returns `analysed`, a set derived entirely from its other field `analyses`: the interface carries two views of one fact, which its single caller could compute in one line. The code is exact; the return is wider than it needs to be.",
+      "fix": "Return `Analysis[]` from `analysesOf`, and build `const analysed = new Set(analyses.map(({ feature }) => feature))` in `digestOver`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 1
+  }
+}
