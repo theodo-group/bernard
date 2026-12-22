@@ -1,0 +1,209 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-67",
+    "naming": {},
+    "trackerKey": "#67",
+    "input": "# Add owner of a run in the viewer\n\n### Why\n\nNow in the viewer we can see everyone's run, however we can't filter by who did which run, or see only ours.\n\n### What\n\nAdd a filtering feature, and viewing who did which run. Two parts: our past runs and everyone's past runs.\n\n### Expected output\n\n- **A run knows who started it.** Its run identity (`run.json`) holds `startedBy`, the `git config user.name` of the person who typed `bernard run`, `resume` or `block`, or clicked in the viewer. It falls back as `authorOf` does today: `USER`, then `unknown`.\n- **The name is the person's, never the workspace's.** On Coder, a run started by Alice says `Alice`, not the git identity of the workspace. A resume says who resumed.\n- **The home page shows it.** Each feature, live or recent, shows everyone who ran it: every distinct `startedBy` of its runs, the first to run it first.\n- **The home page filters by it.**\n  - A `Mes runs | Tous` toggle, `Tous` by default, and a `Lancé par` select that lists the names found in the runs.\n  - Both act on the live and the recent features. The limit of 10 recent features applies after the filter.\n  - A feature is mine when I ran it at least once, even if a colleague ran it first or last.\n  - A filter that matches nothing says so, and does not show the \"Aucun run\" page.\n- **A feature's page** shows the name of each run in its run selector.\n- **Past runs stay readable** (ADR-0075): a run without `startedBy` is still listed, with its author shown as unknown. It appears under `Tous` only.\n- **Without a known viewer user** (`pnpm dev:viewer`, a fixture), the `Mes runs` toggle is hidden and the select stays.\n\n### Macro-strategy\n\n1. **Contract**: `startedBy`, optional for past runs, in `RunIdentitySchema` (`packages/contracts/src/run-identity.ts`). New runs always write it.\n2. **CLI**: resolve the name with `authorOf` (`packages/cli/src/author.ts`) on the machine where the command is typed, before the run session starts, and hand it to that session with the variables it already forwards (`RunStart.forwarded`, `packages/cli/src/runners/run-host.ts`). `open` (`packages/cli/src/session.ts`) writes it in the identity.\n3. **Telemetry**: carry it through `RunSummary` (`runs/run-list.ts`) and gather the names per feature in `featureSummaries` (`runs/features.ts`), over all the feature's runs, not only its newest chain.\n4. **Viewer**: `bernard view` hands the server the name of its own user, as it hands the actions, since the viewer never imports the CLI (ADR-0031). The home page (`routes/index.tsx`, `components/home.tsx`) filters on it.\n5. **Tests**: a run hosted on the fake Coder whose workspace has another git identity keeps the launcher's name; a past `run.json` without the field is listed; a feature run by two people is under both; the limit of 10 applies after the filter.\n6. **Demo and docs**: runs of two people in what the demo's viewer shows, listed under _What it shows_ in `demo/README.md`. Update _Run identity_ in `docs/glossary/pipeline.md`, `docs/observability.md` and `packages/viewer/README.md`.\n\nDo not call it `owner` in the code: there, an owner is the feature or the ticket that a step belongs to.\n\n### Out of scope\n\n- The project page, which reads the records: they would need the name too.\n- Emails and forge logins. Two machines with different `user.name` show as two people.\n\n<!-- moved-from: 479 -->",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "conflict"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 3,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "A run knows who started it",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "The viewer shows and filters runs by who started them",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "Docs and demo of startedBy",
+        "dependsOn": [
+          "01",
+          "02"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03"
+    ],
+    "merged": [
+      "01",
+      "02",
+      "03"
+    ],
+    "landed": [
+      "01",
+      "02",
+      "03"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "run-started-by-filter",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "run-started-by-filter"
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "A run knows who started it",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "The viewer shows and filters runs by who started them",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "Docs and demo of startedBy",
+              "dependsOn": [
+                "01",
+                "02"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
