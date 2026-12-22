@@ -22,7 +22,8 @@ tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/LICENSE$' >/dev/null ||
   { echo "✗ the package lacks LICENSE, which Apache 2.0 asks to ship (ADR-0070)" >&2; exit 1; }
 tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/NOTICE$' >/dev/null ||
   { echo "✗ the package lacks NOTICE, which Apache 2.0 asks to ship (ADR-0070)" >&2; exit 1; }
-tar -xzOf "$packed"/theodo-bernard-*.tgz 'package/dist/*.d.mts' | grep '/\*\* The command that runs your checks' >/dev/null ||
+tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/dist/.*\.d\.mts$' |
+  xargs tar -xzOf "$packed"/theodo-bernard-*.tgz | grep '/\*\* The command that runs your checks' >/dev/null ||
   { echo "✗ the package's types lack the descriptions of the slots, which an editor shows" >&2; exit 1; }
 mkdir .factory
 pnpm --dir .factory --ignore-workspace add -E "$packed"/theodo-bernard-*.tgz >/dev/null
