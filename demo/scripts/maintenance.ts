@@ -8,6 +8,7 @@ import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.
 
 const DAY = 24 * 60 * 60 * 1000
 const COMMENTED = 'src/main.ts'
+const APP = 'expense-maintenance[bot]'
 const THREAD = {
   path: COMMENTED,
   line: 1,
@@ -40,7 +41,7 @@ const project = scratchProject({
 const claude = fakeClaude(join(project.root, 'claude'))
 const gh = fakeSteps(
   { root: project.root, claude },
-  { merged: [{ id: 41, mergedAt: new Date(Date.now() - DAY).toISOString(), threads: [THREAD] }] },
+  { signedInAs: APP, merged: [{ id: 41, mergedAt: new Date(Date.now() - DAY).toISOString(), threads: [THREAD] }] },
 )
 const cli = bernardCli(project.cwd, {
   PATH: `${claude.bin}:${resolve(process.execPath, '..')}:/usr/local/bin:/usr/bin:/bin`,
@@ -174,6 +175,11 @@ try {
     console.log(project.git('diff', '--stat', 'origin/main', `origin/${head}`).replace(/^/gm, '      '))
   }
   expect('two pull requests', pullRequests().length === 2)
+  expect(
+    'no assignee from a GitHub App',
+    pullRequests().every((call) => !call.includes('--assignee')),
+  )
+  console.log(`==> gh is signed in as ${APP}: they are assigned to nobody, since GitHub refuses an App as an assignee`)
 
   fakeAudit({ advisories: {} })
   claude.answerTickets()

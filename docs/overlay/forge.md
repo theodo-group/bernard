@@ -31,6 +31,15 @@ Then sign in with the forge's tool, where the steps run:
 To change forge later, do the same two steps. There is nothing to sync: the commands read the config on each run. Your tracker does not change the forge: with Jira and Azure DevOps, take `azure-devops`.
 
 <details>
+<summary>Signed in as a GitHub App</summary>
+
+`gh` can also be signed in with a GitHub App's token, such as in a scheduled job. Bernard then opens the pull requests as the App's bot and assigns them to nobody, since GitHub refuses an App as an assignee.
+
+An App's token expires after an hour. For a longer run, sign `gh` in rather than setting `GH_TOKEN`, and renew that login while the run goes on: `gh` reads it at each call.
+
+</details>
+
+<details>
 <summary>Which checks count on each forge</summary>
 
 - **GitHub:** the checks of the pull request's last commit. A failed check's log comes from `gh run view --log-failed`.

@@ -9,7 +9,7 @@ import {
   forgeError,
   type ReviewThread,
 } from '#cli/forges/forge.ts'
-import { exec } from '#cli/process.ts'
+import { createGh } from './gh.ts'
 
 const FAILED = ['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'STARTUP_FAILURE', 'STALE']
 // GitHub counts a skipped or neutral check as passing.
@@ -52,16 +52,9 @@ const TRUSTED_AUTHORS = ['OWNER', 'MEMBER', 'COLLABORATOR']
 
 const SEARCH_LIMIT = '1000'
 
-/** GitHub, with `gh` signed in as the developer, on the repository of the working copy's remote. */
+/** GitHub, with `gh` signed in as the developer or as a GitHub App, on the repository of the working copy's remote. */
 export function createGithubForge({ cwd, env }: ForgeContext): Forge {
-  const gh = (...args: string[]) => exec('gh', { args, cwd, env })
-  const read = async <Schema extends z.ZodType>(schema: Schema, ...args: string[]): Promise<z.output<Schema>> => {
-    const answer = await gh(...args)
-    if (answer.code !== 0) {
-      throw new Error(answer.stderr)
-    }
-    return parseJson(schema, { text: answer.stdout, file: `the answer of gh ${args.slice(0, 2).join(' ')}` })
-  }
+  const { gh, read, signedInApp } = createGh({ cwd, env })
   const threadsOf = async ({ number, url }: { number: number; url: string }): Promise<ReviewThread[]> => {
     const pages = await read(
       ThreadPages,
@@ -94,6 +87,7 @@ export function createGithubForge({ cwd, env }: ForgeContext): Forge {
 
   return {
     async findPullRequest(branch) {
+      const app = await signedInApp().catch(forgeError('unknown'))
       // Only this user's pull requests of this repository are the ticket's: a fork's or a colleague's is never edited.
       const listed = await gh(
         'pr',
@@ -102,8 +96,7 @@ export function createGithubForge({ cwd, env }: ForgeContext): Forge {
         branch,
         '--state',
         'open',
-        '--author',
-        '@me',
+        ...(app === undefined ? ['--author', '@me'] : ['--app', app]),
         '--json',
         'number,url,isCrossRepository',
       ).catch(forgeError('unknown'))
@@ -119,6 +112,7 @@ export function createGithubForge({ cwd, env }: ForgeContext): Forge {
     },
 
     async createPullRequest({ branch, base, title, body }) {
+      const app = await signedInApp().catch(forgeError('refused'))
       const created = await gh(
         'pr',
         'create',
@@ -130,8 +124,8 @@ export function createGithubForge({ cwd, env }: ForgeContext): Forge {
         title,
         '--body',
         body,
-        '--assignee',
-        '@me',
+        // Warning: GitHub refuses an App as an assignee.
+        ...(app === undefined ? ['--assignee', '@me'] : []),
       ).catch(forgeError('refused'))
       const url = created.stdout.trim().split('\n').pop() ?? ''
       if (created.code !== 0 || !url) {
