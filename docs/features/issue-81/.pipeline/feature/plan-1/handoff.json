@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-81/plan.md. It follows option B of the ticket: a detour in the feature pipeline's upstream (plan → proposed-adrs → adr-review gate → adr-sync → accept-adrs → tickets, maxFailures 10), with two new scripts, narrowed write scopes (docs/ folders listed one by one, docs/idr/** included), skill, slot and ticket-sizing fragment edits, an integration test and a config test for criteria 1–8, a demo script, and CONTRIBUTING and graphs recipe docs. The plan also suggests how to slice the tickets: one `ticket` graph for config, scripts, skills and tests; then one `docs-demo` ticket for the docs. No ADR is written. No orchestrator change is needed. Nothing was run or tested: this step only wrote the plan."
+}
