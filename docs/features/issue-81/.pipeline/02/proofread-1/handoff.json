@@ -1,0 +1,18 @@
+{
+  "findings": [
+    {
+      "file": "docs/recipes/graphs.md",
+      "line": 221,
+      "severity": "minor",
+      "summary": "'park the feature' borrows the glossary's word for a human's Block (docs/glossary/pipeline.md:100); a step that spends its failures with no onExhausted 'blocks', as the same file says at line 145.",
+      "evidence": "With the default budget of 2, the third would park the feature instead of asking."
+    },
+    {
+      "file": "docs/glossary/pipeline.md",
+      "line": 85,
+      "severity": "minor",
+      "summary": "The Gate entry already covers onChanges to a step, which is why the ticket adds no line, but it says the gate 'sends the ticket' even in the upstream graph, where adr-review sends the feature back to plan.",
+      "evidence": "In a ticket graph or the upstream graph, a step marked `gate` that runs no skill: approved or merged, it goes on; changes requested, it sends the ticket to a step with the feedback when it names one"
+    }
+  ]
+}
