@@ -1,0 +1,58 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int who-started-a-run + launch-ended-at-once",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Schema accepts run.json with and without startedBy and rejects an empty string",
+      "tests": [
+        "packages/contracts/src/run-identity.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. open writes git user.name, else USER, else unknown; a set BERNARD_STARTED_BY wins",
+      "tests": [
+        "packages/cli/test/who-started-a-run.int.test.ts (startedByOf cases, foreground run.json cases)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. On the fake Coder host, a run by Alice has startedBy Alice despite workspace-bot; a resume by Bob writes Bob",
+      "tests": [
+        "packages/cli/test/who-started-a-run.int.test.ts (a run in its run session on Coder)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. --forward BERNARD_STARTED_BY=x is refused as a usage error",
+      "tests": [
+        "packages/cli/test/malformed-command-line.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. A past run.json without startedBy is still listed with startedBy undefined",
+      "tests": [
+        "packages/telemetry/test/past-traces.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. featureSummaries gives ['A','B'] for A then B, including across chains; a run without the name contributes nothing",
+      "tests": [
+        "packages/telemetry/src/runs/features.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. Existing behaviour kept",
+      "tests": [
+        "pnpm test (203 files, all green)"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
