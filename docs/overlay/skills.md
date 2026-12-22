@@ -25,7 +25,6 @@ That is `checks.command.md`. A file whose name matches no slot fails the sync.
 | `feature.documents` | Which documents a feature has, where, and which parts to read. | The documents in the feature's folder that the ticket refers to. |
 | `ticket.format` | Where a ticket's file lives, and where it states its goal, scope and acceptance criteria. | `<features>/<feature>/tickets/<ticket>-*.md` |
 | `feature.closes` | The line of the feature's pull request that closes the feature's issue when it merges, such as `Closes #<feature>`. | None: the description closes no issue. |
-| `feature.screenshots` | The paragraph of the feature's pull request that shows the screenshots its tickets took, after the template's other paragraphs and before the drafted issues. | None: the description shows no screenshot. |
 | `review.generated` | The trees your project generates from a source it also commits, comma-separated, so the review bundle lists them without content. | None: the bundle carries every touched file. |
 | `review.detectors` | A table of the defect families a tool guarantees, so the reviewers leave them to it. | No detector: the reviewers judge every family. |
 | `review.quality.criteria` | What the quality reviewer checks: shape, letter and names. | Documented architecture, ADRs, canonical patterns, module depth, the code style, the glossary's canonical terms, vague words. |

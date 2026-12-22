@@ -242,13 +242,4 @@ describe("this repo's rendered skills for the viewer graph", () => {
       'it is a finding asking the ticket to add that state to `fixtures/viewer-run/`',
     )
   })
-
-  it("shows the screenshots of assets/<feature> in the feature's pull request description", () => {
-    expect(rendered('prepare')).toContain(
-      "  - The feature's screenshots, in `featureSection`, after every other paragraph of the template and before the drafted issues. Run `git fetch origin assets/<feature>`: when the branch does not exist, add no paragraph.",
-    )
-    expect(rendered('prepare')).toContain(
-      '`![<shot>](https://github.com/theodo-group/bernard/blob/assets/<feature>/<ticket>/<shot>.png?raw=true)`',
-    )
-  })
 })

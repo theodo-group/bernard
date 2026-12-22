@@ -36,14 +36,11 @@ if ! grep -qE '^  ticket_viewer_review --> ticket_viewer_screenshots : passed$' 
 fi
 echo "    screenshots follows review"
 
-echo "==> the feature's pull request shows the screenshots of assets/<feature>: the slot, and the prepare skill it renders into"
-for file in "$project/.factory/slots/feature.screenshots.md" "$project/.claude/skills/prepare/SKILL.md"; do
-  if ! grep -qF 'blob/assets/<feature>/<ticket>/<shot>.png?raw=true' "$file"; then
-    echo "${file#"$project/"} lacks the feature.screenshots paragraph" >&2
-    exit 1
-  fi
-  echo "    ${file#"$project/"}: holds the feature.screenshots paragraph"
-done
+echo "==> the feature's pull request shows the screenshots: the paragraph of the prepare skill's template"
+if ! grep -F '**Screenshots:**' "$project/.claude/skills/prepare/feature-section.template.md"; then
+  echo "the pull request template of the prepare skill has no screenshots paragraph" >&2
+  exit 1
+fi
 
 echo "==> docs/github.md names assets/<feature>, and no assets/pr-<n> branch"
 if grep -n 'assets/pr-' "$project/docs/github.md"; then
