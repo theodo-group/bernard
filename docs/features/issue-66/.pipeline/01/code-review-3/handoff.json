@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 151,
+      "rule": null,
+      "finding": "With `--shots` and no `--out`, declared shots fall back to the committed `docs/assets/screenshots/`. For example, `node packages/viewer/screenshots/shoot.ts --shots packages/viewer/screenshots/sample-shots.json` silently overwrites the committed `handoff.png` with local pixels, and a ticket's shot such as `approval-gate` adds a stray PNG there. README line 71 says only the runner's pixels may be committed in that folder, and the integration test at screenshots.int.test.ts:314 expects it to hold exactly the seven doc shots.",
+      "fix": "Only the doc shots may default to the docs folder: when `--shots` is given, require `--out` (or `--dry-run`) and throw `--shots needs --out` otherwise, e.g. `const out = temp ?? resolve(asked ?? (declared === undefined ? join(repo, 'docs', 'assets', 'screenshots') : fail('--shots needs --out')))`. Add a case for it to the bad-option table.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 72,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The change creates `shots.ts` as the file of the shot concept (`Shot`, its schema, `readShots`, `toShots`), but exports the doc shots list `docShots` (line 22) and the shot selector `shotsOf` from `shoot.ts`, the script that drives Chromium. Their noun is `shots`, not `shoot`, so the concept is now split across two files.",
+      "fix": "Move `docShots` (with `WHOLE_RUN` and `EARLIER_RUN`) and `shotsOf` into `screenshots/shots.ts`, keep `shoot.ts` to `shoot` and its CLI entry, and import them from `./shots.ts` in `shoot.ts` and `test/shots.test.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 93,
+      "rule": null,
+      "finding": "The schema of a `{ role, name }` pair is named `Locator`, in a file that imports from Playwright, where `Locator` is the object `getByRole` returns. It also breaks with `DeclaredShotsSchema` in the same file, whose name ends in `Schema`.",
+      "fix": "Rename it `ElementSchema` (and `Action` to `ActionSchema`) so the file uses one schema-naming form and stops reusing Playwright's word.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 101,
+      "rule": null,
+      "finding": "`toShots` returns `(Omit<Shot, 'before'> & { before: (page: ShotPage) => Promise<void> })[]`, a second shape of a shot whose `before` takes a hand-written `ShotPage` instead of Playwright's `Page`, only so a test can pass a fake page. Callers now meet two shot types, and `shotsOf` returns a function whose type differs from the `shots` option of `shoot` and is only accepted through parameter variance. The code is correct, but the interface is wider than the concept.",
+      "fix": "Declare `toShots` as returning `Shot[]`, and let the test's fake page satisfy a `Pick<Page, 'getByRole' | 'waitForFunction'>` (or type `Shot.before` on that `Pick`) so there is only one shot type.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 133,
+      "rule": null,
+      "finding": "The inline type `{ run: string; feature: string }` for the fixture's served run is repeated four times across the change (`shots.ts:133`, `shoot.ts:22`, `shoot.ts:77`, `shoot.ts:84`). The repetition is accurate but duplicated.",
+      "fix": "Name it once, for example `type ServedRun = { run: string; feature: string }` in `shots.ts`, and use that name everywhere.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/shots.test.ts",
+      "line": 142,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "No scenario reaches three of the refusals in `DeclaredShotsSchema` (shots.ts 93, 108, 111): an empty `ready` text (`ready: ['']`, which `getByText('')` would treat as already loaded), an empty locator `name`, and an unknown key on a shot, such as a file still written with the old `path` field. Removing `.min(1)` or swapping `strictObject` for `object` keeps every test green. These are input-validation rules, not documented failure modes or acceptance criteria, so this is graded below the major that criterion 5 gives an error path.",
+      "fix": "Add three rejection cases beside line 142: `ready: ['']` → throws `→ at [0].ready[0]`; `before: [{ click: { role: 'tab', name: '' } }]` → throws; `{ name: 'home', path: '/', route: '/', ready: ['x'] }` → throws on the unrecognized key `path`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/shots.test.ts",
+      "line": 37,
+      "rule": null,
+      "finding": "`aShotsFile` is a word-for-word copy of the one in screenshots.int.test.ts (lines 250-254). Both copies are correct. The second one only adds duplication.",
+      "fix": "Keep the duplication, or move the helper to a shared test module once a third test needs it.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 1,
+    "nit": 5
+  }
+}
