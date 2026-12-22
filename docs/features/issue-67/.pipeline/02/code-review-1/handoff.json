@@ -1,0 +1,118 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-67-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 14,
+      "reviewed": 14
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "packages/viewer/server/api.ts",
+      "line": 72,
+      "rule": null,
+      "finding": "The JSDoc says `user` is the viewer's own user, \"whose runs it filters\", but createApi filters nothing. With `user: 'Bob'`, `GET /api/runs` still returns Alice's runs, and only `/api/factory` echoes the name. The filtering happens in the page (`homeFeatures` in src/feature-filter.ts), so a reader who trusts this comment will look for server-side filtering that does not exist.",
+      "fix": "Say what the API does with it: \"`user` the name of the person who serves it, which `/api/factory` answers\".",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/src/components/home.tsx",
+      "line": 72,
+      "rule": null,
+      "finding": "With `?by=Carol` (for example a shared link) and no run started by Carol, `startersOf` lists no Carol option, so the controlled select falls back to showing 'Tout le monde' while the page shows 'Aucun run pour ce filtre.'. Picking 'Tout le monde' fires no change event because it already shows as selected, so the filter cannot be cleared from the control the user sees.",
+      "fix": "When `by` is not among `starters`, add it as an option (for example `[...new Set([...starters, ...(by ? [by] : [])])]`) so the select shows the active filter and 'Tout le monde' can clear it.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/feature-filter.test.ts",
+      "line": 53,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The title promises that `by` keeps a feature whether the person ran it first or last, but the test only asserts Alice (first of ['Alice', 'Bob']) and Carol (sole starter). A `by` filter that only checks `startedBy[0]` passes this test, so the 'last' half of the title is not proven here. The 'applies Mes runs and a name together' test catches that regression only by accident.",
+      "fix": "Add `expect(names(kept([aliceThenBob, carol, unknown], { by: 'Bob' }))).toEqual(['invoices'])` so the test covers the last starter it names.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/feature-filter.ts",
+      "line": 36,
+      "rule": "docs/adr/0038-where-adapters-live.md § Decision",
+      "finding": "feature-filter.ts holds the filter and also two display labels, `startedByLabel` and `runStarterLabel`. Their noun is a label, not a filter. The feature page (routes/features.$feature.tsx:15) filters nothing, yet it imports `runStarterLabel` from the filter module. The viewer already has a file for its feature labels, src/feature-label.ts.",
+      "fix": "Move `startedByLabel`, `runStarterLabel` and `UNKNOWN` to src/feature-label.ts (or a `started-by.ts`), and keep only `FeatureFilter`, `filterFeatures`, `homeFeatures` and `startersOf` in feature-filter.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/feature-filter.ts",
+      "line": 33,
+      "rule": null,
+      "finding": "The change uses two names for one concept: `startedBy` (`FeatureSummary.startedBy`, `startedByLabel`) and `starter` (`startersOf`, `runStarterLabel`, and the `starters` prop of `HomeFilter` at home.tsx:49 and index.tsx:53). Someone who greps `startedBy` to find every place the name travels misses `startersOf` and `runStarterLabel`. `starter` also already means the starter overlays in this repo.",
+      "fix": "Keep `startedBy` throughout, for example `startedByNames(features)`, a `startedBy: string[]` prop or `names`, and `runStartedByLabel(run)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/viewer/src/routes/index.tsx",
+      "line": 56,
+      "rule": null,
+      "finding": "When a filter keeps no feature, NoMatch replaces RunningSection, and RunningSection is the only place that renders the launch cards (`booting`, including a refused or failed launch). Scenario: Bob has no run yet, opens `/?mine=true` and starts a run from NewRunCard. The launch card never shows, so a refused launch or a failed boot is invisible, and the page keeps saying 'Aucun run pour ce filtre.'.",
+      "fix": "Show NoMatch only in place of the feature lists, and keep rendering the launches. For example, render `<RunningSection features={live} launches={launches} />` whenever `launches.length > 0 || live.length > 0`, and use NoMatch only for the recent table. Or include `launches.length === 0` in the NoMatch condition.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/src/routes/index.tsx",
+      "line": 35,
+      "rule": null,
+      "finding": "The route loader only ensures `runsQuery`, so `factoryQuery` is still pending on the first render and `user` is undefined. Opened at `/?mine=true`, `filterFeatures` drops every feature because `user !== undefined` is false. The home first shows 'Aucun run pour ce filtre.' without the Mes runs picker, then shows the user's features once `/api/factory` answers.",
+      "fix": "Have the loader ensure both queries: `loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(runsQuery), context.queryClient.ensureQueryData(factoryQuery)])`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/routes/index.tsx",
+      "line": 15,
+      "rule": null,
+      "finding": "The home's filter state is spelled two ways: `HomeSearch = Pick<FeatureFilter, 'mine' | 'by'>` here, and `Omit<FeatureFilter, 'user'>` twice in `HomeFilter` (home.tsx:51, 54). If a criterion is added to `FeatureFilter`, it reaches `HomeFilter`'s `onChange` through the Omit but not `HomeSearch` through the Pick, so `navigate({ search: next })` would send a field that `validateSearch` drops.",
+      "fix": "Export one type, e.g. `type FeatureFilterChoice = Omit<FeatureFilter, 'user'>`, from feature-filter.ts, and use it for `HomeSearch` and in `HomeFilter`'s props.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/server/serving.int.test.ts",
+      "line": 67,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "'answers no user when the server was handed none' repeats the setup of 'answers the version of the factory that serves it' (line 53), whose `toEqual({ version: '1.2.3' })` already proves that `user` is left out. The new test adds no case.",
+      "fix": "Remove the duplicate and rename the line 53 test to 'answers the factory's version, and no user when the server was handed none'.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 4,
+    "nit": 4
+  }
+}
