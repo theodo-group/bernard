@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shows the prompts of the agent steps (ADR-0078, ADR-0079): the `agent()` calls of the app's pipelines, each naming
-# its prompt, a core one of `@theodo/bernard/prompts` or one of its own with params; a param its schema refuses,
-# which fails the config's load; a run in a throwaway project whose start line records each agent step's params, or
+# its prompt, a core one of `@theodo/bernard/prompts` or one of its own with params; the slots those prompts read, as
+# `bernard slots` lists them; a prompt nobody called and a param its schema refuses, which fail the config's load; a run in a throwaway project whose start line records each agent step's params, or
 # `{ freeText: true }` for a text, never the text the session gets; and the drivers' tests of how a session gets its
 # prompt and its subagents. Needs neither Coder nor a token, nor a build.
 set -euo pipefail
@@ -9,17 +9,31 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$REPO_DIR"
 bernard=(node packages/cli/src/bin.ts)
 
-echo "==> the app's agent steps: each names its prompt, the core's or its own, and the code-review step its subagents"
-grep -n -E "^import|agent\(" demo/app/.factory/pipelines.ts
+echo "==> the app's steps: each names its prompt, the core's or its own, the code-review step its subagents, the plan step its skill"
+grep -n -E "^import|agent\(|interactive\(" demo/app/.factory/pipelines.ts
 
 echo "==> the app's own prompt: a Zod schema of its params, and a text that reads them and the slots"
 grep -n -E "definePrompt|strictObject|maxTickets|slots\." demo/app/.factory/prompts/bugfix-tickets.ts
 
-echo "==> the core's slots the app fills in its factory.config.ts, and the skill it declares for humans"
-awk '/^  (slots|skills): \{/ { block = 1 } block && /^  [a-z]+: |^    [a-z]+: |definePrompt/ { printf "%d:%s\n", NR, $0 } /^  },/ { block = 0 }' demo/app/.factory/factory.config.ts
+echo "==> bernard slots: each slot, what to put there, whether the app fills it, and the prompts that read it"
+"${bernard[@]}" slots --cwd demo/app
+
+echo "==> bernard slots checks.command: one slot whole, with the default the app replaced"
+"${bernard[@]}" slots checks.command --cwd demo/app
 
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
+
+mkdir -p "$scratch/app" && cp -R demo/app/.factory "$scratch/app/"
+sed -i.sed -e "s/agent(implement(), /agent(implement, /" "$scratch/app/.factory/pipelines.ts"
+rm "$scratch/app/.factory/pipelines.ts.sed"
+echo "==> agent(implement, …), its () forgotten: the config fails to load, naming each step"
+status=0
+"${bernard[@]}" sync --check --cwd "$scratch/app" >"$scratch/out" 2>&1 || status=$?
+sed "s|$scratch|<tmp>|; s/^/    /" "$scratch/out"
+echo "    exit $status"
+[ "$status" -ne 0 ]
+
 for params in '{ maxTickets: 40 }' '{ maxTicket: 4 }' ''; do
   rm -rf "$scratch/app" && mkdir -p "$scratch/app" && cp -R demo/app/.factory "$scratch/app/"
   sed -i.sed -e "s/bugfixTickets({ maxTickets: 4 })/bugfixTickets($params)/" "$scratch/app/.factory/pipelines.ts"
