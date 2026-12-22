@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-91-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo-overlay-handoffs.test.ts",
+      "line": 26,
+      "rule": null,
+      "finding": "The schema accepts two protocols (`/^https?$/`), and docs/overlay/steps.md:240 and demo/README.md:59 promise both `http://` and `https://`, but no scenario answers with an `http://` URL. If the demo's field were narrowed to `/^https$/`, an `http://` source the docs declare valid would be refused at the end of the `measure` step, and all three tests would stay green.",
+      "fix": "Add `it('takes an http URL as the source of the measure', ...)` answering with `http://example.com/measure` and asserting `answer.handoff.sourceUrl` equals it.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 0
+  }
+}
