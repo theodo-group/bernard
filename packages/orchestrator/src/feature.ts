@@ -84,12 +84,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
     resume: (target) => target,
     blocked: PARKED,
   }
-  const upstreamTarget = (target: string) => {
-    if (target === DELIVER) {
-      return TRACKING
-    }
-    return target === DONE ? 'done' : target
-  }
+  const upstreamTarget = (target: string) => (target === DELIVER ? TRACKING : target === DONE ? 'done' : target)
   const route: Route = {
     pass: upstreamTarget,
     fail: upstreamTarget,
