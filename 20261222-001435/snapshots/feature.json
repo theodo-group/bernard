@@ -1,0 +1,234 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-66",
+    "naming": {},
+    "trackerKey": "#66",
+    "input": "# Add a ticket graph for improvements on the viewer.\n\n## Why\n\nA change to the viewer goes through the same `ticket` graph as any code. Its review reads the diff and never looks at the page, while reviewing a UI needs different skills. The person who reviews the pull request has no screenshot to judge it by.\n\n## What\n\nAdd a graph for viewer changes to the `feature` pipeline of this repo, in `.factory/pipelines.ts`:\n\n- Its `description` sends the tickets that change what the viewer shows to it, and the others to `ticket`.\n- A UI review step opens the pages the ticket changed, and judges them on screenshots. Its findings go back to the step that writes the code.\n- The pull request's description shows the screenshots of the changed pages.\n\n#45 does the same for docs and demo tickets.\n\n## Out of scope\n\n- Shipping the graph in the core: each project starts its app its own way.\n\n\n## Expected output\n\n- `.factory/pipelines.ts`: a `viewer` graph in the `feature` pipeline, its `description`, and the `ticket` graph's `description` narrowed to what is left.\n- `.factory/skills/ui-review/`: the skill of the UI review. Its criteria are in the skill, starting from the rules of `packages/viewer/README.md`: a state is never told by color alone, only `transform` and `opacity` animate, `prefers-reduced-motion` is honored.\n- Handoffs:\n  - the step that writes the code: `shots: [{ name, route, ready, before? }]`, the pages the ticket changed, in the shape `packages/viewer/screenshots/shoot.ts` takes.\n  - `ui-review`: its findings, each naming its shot, and the paths of the screenshots it judged.\n- `.factory/scripts/`: a script that pushes the screenshots of the last passing review to the branch `assets/<feature>`.\n- This repo's slot of `prepare`, the one #45 adds, shows these screenshots in the description of the feature's pull request.\n- `docs/github.md`: `assets/<feature>` replaces `assets/pr-<n>`, and says what pushes it.\n\n## Macro-strategy\n\nBlocked by #45: it brings the slot of `prepare`, and the pattern of a parallel review whose failures go back together.\n\n```\nimplement ──▶ validate ──▶ review ─┬─ code-review  scope: tmp/code-review/**\n    ▲             ▲                └─ ui-review    scope: tmp/ui-review/**\n    └── onFail ───┘                     │ onFail          │ onPass\n                    apply-review ◀──────┘                 ▼\n                         └──▶ review          screenshots ──▶ merge ──▶ DONE\n                                              (script: push to assets/<feature>)\n```\n\n1. Declare the graph: `review: { parallel: ['code-review', 'ui-review'], onPass: 'screenshots', onFail: 'apply-review' }`. The two lanes get separate scopes, since lanes may not share one. `apply-review` receives the failures of both.\n2. Give the step that writes the code its `shots`. To settle first: whether the core `implement` skill can answer an overlay handoff through the step's `handoff:` field, or whether the graph needs its own skill for that step.\n3. Write `ui-review`: it builds the viewer, runs `shoot.ts` with the declared shots and `--out tmp/ui-review/`, on the fixture `fixtures/viewer-run/`, reads each PNG and judges it. A changed page with no shot is a finding. A state the fixture lacks is added to the fixture by the ticket.\n4. Write the `screenshots` script and fill the slot of `prepare`.\n5. Check: `pnpm check:sync` loads the config, and `bernard pipeline` draws the lanes. The CI `integration` job has no Chromium, so the review is tried by hand on a real viewer change, in a Coder workspace, which has Chromium.\n\n<!-- moved-from: 478 -->",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 2,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "shoot.ts takes declared shots",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "The screenshots script",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "Core: the feature.screenshots slot and the apply-review sentence",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "04",
+        "title": "The viewer graph and the ui-review skill",
+        "dependsOn": [
+          "01",
+          "02",
+          "03"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "05",
+        "title": "Docs and demo of the viewer graph",
+        "dependsOn": [
+          "02",
+          "04"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05"
+    ],
+    "done": [
+      "03",
+      "02",
+      "01",
+      "04",
+      "05"
+    ],
+    "merged": [
+      "03",
+      "02",
+      "01",
+      "04",
+      "05"
+    ],
+    "landed": [
+      "03",
+      "02",
+      "01",
+      "04",
+      "05"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "viewer-ui-review-graph",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "viewer-ui-review-graph"
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "shoot.ts takes declared shots",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "The screenshots script",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "Core: the feature.screenshots slot and the apply-review sentence",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "04",
+              "title": "The viewer graph and the ui-review skill",
+              "dependsOn": [
+                "01",
+                "02",
+                "03"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "05",
+              "title": "Docs and demo of the viewer graph",
+              "dependsOn": [
+                "02",
+                "04"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
