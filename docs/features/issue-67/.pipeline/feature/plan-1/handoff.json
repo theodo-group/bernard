@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-67/plan.md. startedBy is optional in RunIdentitySchema. The typed command resolves authorOf and forwards it as BERNARD_STARTED_BY. open() reads that variable and falls back to authorOf, so block works too. RunSummary carries the name and featureSummaries gathers distinct names across all runs, first runner first. bernard view passes its user to serveViewer, which exposes it in /api/factory. The home filter lives in the route's search params. A pure feature-filter module applies the filter before the limit of 10. Docs, demo and tests are listed per acceptance criterion. Decisions: --forward of BERNARD_STARTED_BY is refused, and no 'unknown' option in the select. Nothing was run or checked yet."
+}
