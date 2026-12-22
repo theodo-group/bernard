@@ -1,0 +1,46 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "docs/overlay/steps.md contains z.url({ protocol: /^https?$/ })",
+      "tests": [
+        "docs/overlay/steps.md (diff)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "observability.md and viewer README mention link, new tab, other text stays text",
+      "tests": [
+        "docs/observability.md (diff)",
+        "packages/viewer/README.md (diff)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Demo overlay handoff has a URL field accepting https and rejecting javascript",
+      "tests": [
+        "packages/cli/test/demo-overlay-handoffs.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists the URL field",
+      "tests": [
+        "demo/README.md (diff)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept: demo config loads, handoffs validate",
+      "tests": [
+        "packages/cli/test/demo-overlay-handoffs.test.ts",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
