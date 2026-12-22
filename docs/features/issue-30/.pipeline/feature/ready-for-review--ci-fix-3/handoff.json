@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check was `check`. Its `check:adrs` step refused ADR-0078, which was still Proposed. The branch's HEAD already contains commit f3e817c, which drops that ADR, so CI ran on an older commit. On HEAD, `node scripts/check-adrs.ts`, `pnpm check:sync` and `pnpm check:docs` all pass. The working tree is clean. I made no new commit because none was needed. The next publish run should push HEAD and get green checks."
+}
