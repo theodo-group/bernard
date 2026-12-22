@@ -1,0 +1,70 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The first push creates `assets/<feature>` with `<ticket>/<shot>.png`.",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > creates assets/<feature> on its first push, with the PNGs of the ticket in its folder"
+      ]
+    },
+    {
+      "criterion": "2. A second ticket's push keeps the first ticket's folder.",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > keeps the folder of another ticket when a second ticket pushes"
+      ]
+    },
+    {
+      "criterion": "3. A rerun of the same ticket replaces its folder whole and drops a stale file.",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > replaces the folder of a rerun ticket whole, dropping a stale screenshot",
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > passes without a new commit when a rerun ticket’s screenshots are unchanged"
+      ]
+    },
+    {
+      "criterion": "4. An empty `screenshots` list pushes nothing and passes.",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > pushes nothing and passes when the review lists no screenshot"
+      ]
+    },
+    {
+      "criterion": "5. A listed PNG that is missing is `failed`.",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > fails with screenshots-missing on a listed PNG that does not exist, and pushes nothing",
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > fails with screenshots-missing when no ui-review ran",
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > fails with screenshots-missing on a ui-review directory that holds no handoff",
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > fails with screenshots-missing on a ui-review handoff that is not JSON",
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > fails with screenshots-missing on a ui-review handoff whose screenshots are not PNG paths"
+      ]
+    },
+    {
+      "criterion": "6. The latest passing `ui-review-<n>` handoff is read; a stale lower `<n>` is ignored.",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > pushes the screenshots of the latest ui-review, never those of a stale lower attempt"
+      ]
+    },
+    {
+      "criterion": "7. A rejected push is retried once.",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > retries a rejected push once on top of what the other push landed",
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > fails with push-rejected when the retried push is rejected too"
+      ]
+    },
+    {
+      "criterion": "8. The branch is written through a temp clone, never a checkout of the working copy (the working copy's branch and files are untouched).",
+      "tests": [
+        "packages/cli/test/screenshots-script.int.test.ts > the screenshots script > writes the branch through a temp clone, leaving the working copy’s branch and files untouched"
+      ]
+    },
+    {
+      "criterion": "9. `verify` and its test keep passing.",
+      "tests": [
+        "packages/cli/test/verify-script.int.test.ts (all 20 tests pass, `.factory/scripts/verify` unchanged)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/screenshots-script.int.test.ts packages/cli/test/verify-script.int.test.ts",
+    "green": true
+  }
+}
