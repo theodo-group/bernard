@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the validated change as one commit (5c39b00, feat(orchestrator): run and describe an upstream graph that ends without delivery), with the orchestrator code and its tests together. The tree is clean. There was no conflict failure, so I did no merge and ran no checks. The ticket ends on merge, so I wrote no description."
+}
