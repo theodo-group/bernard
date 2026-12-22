@@ -54,6 +54,7 @@ export interface RunSummary {
   pipelineName?: string | undefined
   status: RunStatus
   startedAt: string
+  startedBy?: string | undefined
   updatedAt: string
   /** The run's latest `environment` event: what the runner does to the environment, and has done since the run opened. */
   environment?: { where: string; action: string; waited?: number | undefined; error?: string | undefined } | undefined
