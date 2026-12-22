@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as two commits: feat(telemetry) for the contracts and telemetry changes, then feat(cli) for the CLI changes and tests. The tree is clean. There was no conflict, so I merged nothing and ran no checks. The handoff has no description."
+}
