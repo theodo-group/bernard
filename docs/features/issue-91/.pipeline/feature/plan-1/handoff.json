@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-91/plan.md. No ADR needed. nodeOf in handoff-tree.ts gets a `link` leaf kind, checked before the long-text rule. A string is a link when it has no whitespace and parses as an http(s) URL. handoff-view.tsx Content draws an anchor with target=_blank, rel=noopener and break-all. Tests cover a short URL, a URL over 80 characters, a URL in a sentence, javascript:/ftp:, and links in a nested object, table cell and list. Docs: the `z.url({ protocol: /^https?$/ })` example in docs/overlay/steps.md, docs/observability.md, the viewer README. Demo: a `sourceUrl` field on the `measure` handoff in demo/app/.factory/pipelines.ts, listed in demo/README.md."
+}
