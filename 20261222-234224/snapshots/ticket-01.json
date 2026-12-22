@@ -1,0 +1,33 @@
+{
+  "status": "active",
+  "value": {
+    "ticket": {
+      "implement": "running"
+    }
+  },
+  "context": {
+    "feature": "issue-26",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "incremental-run-mirror",
+    "featureTrackerKey": "#26",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "crashed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 1
+      }
+    }
+  }
+}
