@@ -21,6 +21,7 @@ describe('the viewer’s actions', () => {
     expect(await (await fetch(`${await api(recorded().actions)}/api/actions`)).json()).toEqual({
       names: ['feature', 'bugfix'],
       defaultPipeline: 'feature',
+      tracker: false,
     })
     server?.close()
     const without = await fetch(`${await api()}/api/actions`)

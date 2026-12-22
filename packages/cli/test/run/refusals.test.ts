@@ -33,6 +33,7 @@ const tracker: Tracker = {
   exists: async (key) => key === 'DATA-12',
   read: async (key) => ({ key, title: 'Export invoices', markdown: '' }),
   checkStatuses: async () => undefined,
+  open: async () => ({ issues: [], partial: false }),
   move: async () => undefined,
   create: async () => 'DATA-99',
   link: async () => undefined,

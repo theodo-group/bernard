@@ -24,6 +24,7 @@ function fakeTracker(failing: string[] = []) {
     read: () => Promise.reject(new Error('not used here')),
     exists: async () => true,
     checkStatuses: async () => {},
+    open: () => Promise.reject(new Error('not used here')),
     create: () => Promise.reject(new Error('not used here')),
     link: () => Promise.reject(new Error('not used here')),
     move: async (key, event) => {

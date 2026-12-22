@@ -23,6 +23,7 @@ function recordingTracker({ refuses = [] }: { refuses?: string[] | undefined } =
     read: unused,
     exists: unused,
     checkStatuses: unused,
+    open: unused,
     move: unused,
     create: async (issue) => {
       calls.push('create')

@@ -98,10 +98,18 @@ const fields = (override: Record<string, unknown> = {}) => ({
 })
 
 describe('the Jira stub of the demo', () => {
-  it('seeds EXP-1 to EXP-4 with no link', async () => {
+  it('seeds EXP-1 to EXP-7 in their statuses, with no link', async () => {
     const seeded = await state()
 
-    expect(seeded.issues.map((issue) => issue.key)).toEqual(['EXP-1', 'EXP-2', 'EXP-3', 'EXP-4'])
+    expect(seeded.issues.map((issue) => [issue.key, issue.status])).toEqual([
+      ['EXP-1', 'To Do'],
+      ['EXP-2', 'To Do'],
+      ['EXP-3', 'To Do'],
+      ['EXP-4', 'To Do'],
+      ['EXP-5', 'In Progress'],
+      ['EXP-6', 'In Review'],
+      ['EXP-7', 'Done'],
+    ])
     expect(seeded.links).toEqual([])
   })
 
@@ -110,7 +118,7 @@ describe('the Jira stub of the demo', () => {
 
     expect(response.status).toBe(400)
     expect(Object.keys((await response.json()).errors)).toEqual(['project'])
-    expect((await state()).issues).toHaveLength(4)
+    expect((await state()).issues).toHaveLength(7)
   })
 
   it('refuses a wrong issue type with an error on the issue type only', async () => {
@@ -118,7 +126,7 @@ describe('the Jira stub of the demo', () => {
 
     expect(response.status).toBe(400)
     expect(Object.keys((await response.json()).errors)).toEqual(['issuetype'])
-    expect((await state()).issues).toHaveLength(4)
+    expect((await state()).issues).toHaveLength(7)
   })
 
   it('refuses an unknown parent with an error on the parent only', async () => {
@@ -126,17 +134,17 @@ describe('the Jira stub of the demo', () => {
 
     expect(response.status).toBe(400)
     expect(Object.keys((await response.json()).errors)).toEqual(['parent'])
-    expect((await state()).issues).toHaveLength(4)
+    expect((await state()).issues).toHaveLength(7)
   })
 
   it('refuses a create with a wrong token', async () => {
     const response = await post('/issue', { body: fields(), auth: 'Basic nope' })
 
     expect(response.status).toBe(401)
-    expect((await state()).issues).toHaveLength(4)
+    expect((await state()).issues).toHaveLength(7)
   })
 
-  it('creates issues under their parent, EXP-5 first, then EXP-6', async () => {
+  it('creates issues under their parent, EXP-8 first, then EXP-9', async () => {
     const description = {
       type: 'doc',
       version: 1,
@@ -146,11 +154,11 @@ describe('the Jira stub of the demo', () => {
     const second = await post('/issue', { body: fields({ summary: 'Second' }) })
 
     expect(first.status).toBe(201)
-    expect(await first.json()).toMatchObject({ key: 'EXP-5' })
-    expect(await second.json()).toMatchObject({ key: 'EXP-6' })
-    expect((await state()).issues.slice(4)).toMatchObject([
-      { key: 'EXP-5', summary: 'First', description, parent: 'EXP-1', status: 'To Do' },
-      { key: 'EXP-6', summary: 'Second', parent: 'EXP-1', status: 'To Do' },
+    expect(await first.json()).toMatchObject({ key: 'EXP-8' })
+    expect(await second.json()).toMatchObject({ key: 'EXP-9' })
+    expect((await state()).issues.slice(7)).toMatchObject([
+      { key: 'EXP-8', summary: 'First', description, parent: 'EXP-1', status: 'To Do' },
+      { key: 'EXP-9', summary: 'Second', parent: 'EXP-1', status: 'To Do' },
     ])
   })
 

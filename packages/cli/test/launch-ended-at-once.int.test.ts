@@ -40,6 +40,7 @@ describe.concurrent('a launch from the viewer whose run session ends at once', {
       checkRunner: async () => {},
       createRunHost: async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
       log: () => {},
+      warn: () => {},
       bernard: [bernard],
       user: 'Alice',
       isRefusal: (error): error is Error => error instanceof Error,

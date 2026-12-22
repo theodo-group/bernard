@@ -2,6 +2,7 @@ import { missingOf } from '@bernard/contracts/env'
 import type { NewIssue, Tracker, TrackerEvent, TrackerIssue } from '@bernard/contracts/tracker'
 import { ConfigError } from '#cli/config.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
+import { openIssuesOf } from '#cli/trackers/open-issues.ts'
 import { checked, data, field, type Method } from './api.ts'
 import { ASANA_ENV, type AsanaEnv } from './env.ts'
 import { htmlToMarkdown } from './html-to-markdown.ts'
@@ -43,6 +44,7 @@ const KEYS = [
   /^(?:https:\/\/)?app\.asana\.com\/1\/[0-9]+\/project\/[0-9]+\/task\/([0-9]+)\/?(?:\?\S*)?$/,
 ]
 const DEFAULT_API_URL = 'https://app.asana.com/api/1.0'
+const OPEN_TASKS_FIELDS = 'opt_fields=name,memberships.project.gid,memberships.section.name'
 const FIELDS_QUERY =
   'opt_fields=custom_field.gid,custom_field.name,custom_field.resource_subtype,custom_field.enum_options.gid,custom_field.enum_options.name'
 
@@ -174,6 +176,30 @@ export function createAsanaTracker(
       if (problems.length > 0) {
         throw new ConfigError(`\`adapters.tracker.statuses\` does not match the Asana project: ${problems.join(', ')}`)
       }
+    },
+
+    open() {
+      return openIssuesOf(async ({ size, cursor }) => {
+        const path = `/projects/${project}/tasks?completed_since=now&${OPEN_TASKS_FIELDS}&limit=${size}${cursor === undefined ? '' : `&offset=${encodeURIComponent(cursor)}`}`
+        const answer = await (await checked(await call({ method: 'GET', path }), { method: 'GET', path })).json()
+        const listed = field(answer, 'data')
+        const next = field(field(answer, 'next_page'), 'offset')
+        return {
+          issues: (Array.isArray(listed) ? listed : []).map((task) => {
+            const memberships = field(task, 'memberships')
+            const membership = (Array.isArray(memberships) ? memberships : []).find(
+              (one) => field(field(one, 'project'), 'gid') === project,
+            )
+            const status = field(field(membership, 'section'), 'name')
+            return {
+              key: String(field(task, 'gid')),
+              title: String(field(task, 'name') ?? ''),
+              ...(typeof status === 'string' && { status }),
+            }
+          }),
+          cursor: typeof next === 'string' ? next : undefined,
+        }
+      })
     },
 
     async move(key, event) {
