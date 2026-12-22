@@ -1,0 +1,45 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "prepare renders the slot with its default when the overlay has no feature.screenshots.md",
+      "tests": [
+        "packages/render/test/feature-screenshots-slot.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A project's .factory/slots/feature.screenshots.md replaces the default",
+      "tests": [
+        "packages/render/test/feature-screenshots-slot.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "pnpm check:sync passes and fixtures and demo app overlay are regenerated",
+      "tests": [
+        "pnpm check:sync"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "apply-review renders the sentence; findingsFrom-only behaviour unchanged",
+      "tests": [
+        "packages/render/test/apply-review-lane-findings.test.ts",
+        "pnpm test"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The slot and the sentence are listed in the docs that list the slots",
+      "tests": [
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
