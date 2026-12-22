@@ -1,0 +1,60 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. Shot.path is renamed route; the doc shots keep their before functions; --dry-run and --out behave as before and the dry-run check of CI still passes",
+      "tests": [
+        "packages/viewer/test/shots.test.ts > the doc shots > lists the seven doc shots by name and route",
+        "packages/viewer/test/screenshots.int.test.ts > the shoot script > leaves docs/assets/screenshots untouched in --dry-run mode, and writes to a temp folder",
+        "packages/viewer/test/screenshots.int.test.ts > the shoot script > writes the same PNGs on two runs, and exits zero"
+      ]
+    },
+    {
+      "criterion": "2. --shots <file> reads a JSON array [{ name, route, ready, before? }]; before is a list of click/waitFor on { role, name } mapped to page.getByRole; then the shot waits for document.getAnimations().length === 0",
+      "tests": [
+        "packages/viewer/test/shots.test.ts > the declared shots > shoots the shots of the file when one is given",
+        "packages/viewer/test/shots.test.ts > the declared shots > clicks and waits for each element of before by its role and name, in order, then waits for the animations",
+        "packages/viewer/test/shots.test.ts > the declared shots > waits for the animations of a shot with no before"
+      ]
+    },
+    {
+      "criterion": "3. A route may hold {run} and {feature}, replaced by the ids of the fixture's run",
+      "tests": [
+        "packages/viewer/test/shots.test.ts > the declared shots > replaces every {run} and {feature} of a route with the ids of the fixture's run"
+      ]
+    },
+    {
+      "criterion": "4. An invalid file, an unknown action or a name outside [a-z0-9-]+ fails with a message and a non-zero exit",
+      "tests": [
+        "packages/viewer/test/shots.test.ts > the declared shots > rejects a file that is not JSON",
+        "packages/viewer/test/shots.test.ts > the declared shots > rejects an unknown action",
+        "packages/viewer/test/shots.test.ts > the declared shots > rejects an action on an unknown role",
+        "packages/viewer/test/shots.test.ts > the declared shots > rejects a shot named %j",
+        "packages/viewer/test/shots.test.ts > the declared shots > accepts a shot named with lowercase letters, digits and dashes",
+        "packages/viewer/test/shots.test.ts > the declared shots > exits non-zero with a message when the shots file $file"
+      ]
+    },
+    {
+      "criterion": "5. Without --shots, the doc shots run as today",
+      "tests": [
+        "packages/viewer/test/shots.test.ts > the doc shots > shoots the doc shots when no shots file is given",
+        "packages/viewer/test/screenshots.int.test.ts > the shoot script > writes the same PNGs on two runs, and exits zero"
+      ]
+    },
+    {
+      "criterion": "6. The schema is exported (DeclaredShotsSchema in packages/viewer/screenshots/shots.ts), and a sample shot (packages/viewer/screenshots/sample-shots.json, for ticket 4) parses with it",
+      "tests": [
+        "packages/viewer/test/shots.test.ts > the declared shots > parses the sample shot with the exported schema"
+      ]
+    },
+    {
+      "criterion": "7. packages/viewer/README.md documents the flag and the JSON shape",
+      "tests": []
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  }
+}
