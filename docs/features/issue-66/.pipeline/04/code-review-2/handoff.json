@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": ".factory/pipelines.ts",
+      "line": 141,
+      "rule": null,
+      "finding": "The `implement` handoff's `shots` description points the agent at `packages/viewer/screenshots/shoot.ts` for the shape of a shot, but the declared shape lives in `shots.ts` (`DeclaredShotsSchema`). `shoot.ts` holds `docShots`, whose `before` is a Playwright callback (`async (page) => …`). An implement agent that copies that shape hands off `before` as code instead of the declared `[{ click: { role, name } }]` actions, and the handoff check refuses it.",
+      "fix": "Point the description at `packages/viewer/screenshots/shots.ts` (`DeclaredShotsSchema`), or at `packages/viewer/screenshots/sample-shots.json` as an example.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/viewer-graph.test.ts",
+      "line": 80,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "One test checks two behaviours at once, the routing of a failed lane to apply-review and the block once the review step has spent its failures; its title names both, so it does not mislead, but a red on it does not say which one broke.",
+      "fix": "Split it into `sends a failed code-review or ui-review lane back to apply-review` (asserting `onFail: 'apply-review'`) and `blocks the ticket once the viewer review step has spent its failures` (asserting `onExhausted: 'BLOCK'`).",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 1
+  }
+}
