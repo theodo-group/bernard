@@ -1,6 +1,6 @@
 import { defineConfig } from '@theodo/bernard/config'
-import { skills } from './skills.ts'
-import { slots } from './slots.ts'
+import { skills } from './skills.js'
+import { slots } from './slots.js'
 
 // Every field is described in docs/overlay.md. The ones left out take the core's defaults.
 export default defineConfig({

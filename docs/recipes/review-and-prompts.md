@@ -108,7 +108,7 @@ When no slot covers the change, give the step your own prompt. Say your team wri
 
    ```ts
    import { MERGE_SEGMENT, definePipelines } from '@theodo/bernard/config'
-   import { prepare } from './prompts/prepare.ts'
+   import { prepare } from './prompts/prepare.js'
 
    export default definePipelines({
      pipelines: { default: {} },

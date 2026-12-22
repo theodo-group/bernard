@@ -1,6 +1,6 @@
 import { agent, definePipelines, interactive } from '@theodo/bernard/config'
 import { tickets } from '@theodo/bernard/prompts'
-import { plan } from './prompts/plan.ts'
+import { plan } from './prompts/plan.js'
 
 // The upstream skills are the project's to write: until it does, the feature starts from its `plan.md`.
 export default definePipelines({

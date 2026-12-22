@@ -77,6 +77,7 @@ In `factory.config.ts`:
 - `skills`, from `skills.ts`, declares the skills your developers call: `code-review` reviews a change on demand with the core's three reviewers.
 - Every other field but the harness and the project's name is optional and described in [overlay.md](overlay.md).
 - The config imports `defineConfig` from `@theodo/bernard/config`, which your editor types from the installed package.
+- It imports `slots.ts` as `./slots.js`: TypeScript finds the `.ts` file, with no option to set in your `tsconfig.json`.
 
 In `pipelines.ts`:
 

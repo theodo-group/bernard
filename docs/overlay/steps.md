@@ -208,7 +208,7 @@ A step ends with its handoff, the fields the next steps read. Add fields to a co
 ```ts
 import { agent, definePipelines, z } from '@theodo/bernard/config'
 import { implement, validate } from '@theodo/bernard/prompts'
-import { dbMigration } from './prompts/db-migration.ts'
+import { dbMigration } from './prompts/db-migration.js'
 
 export default definePipelines({
   pipelines: {

@@ -20,7 +20,7 @@ In `.factory/pipelines.ts`:
 ```ts
 import { agent, definePipelines, interactive } from '@theodo/bernard/config'
 import { tickets } from '@theodo/bernard/prompts'
-import { plan } from './prompts/plan.ts'
+import { plan } from './prompts/plan.js'
 
 export default definePipelines({
   pipelines: {

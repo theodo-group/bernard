@@ -190,7 +190,7 @@ Say the repo ships features and bugfixes, which share neither their upstream ste
 ```ts
 import { agent, definePipelines } from '@theodo/bernard/config'
 import { tickets } from '@theodo/bernard/prompts'
-import { plan, spec, triage } from './prompts.ts'
+import { plan, spec, triage } from './prompts.js'
 
 export default definePipelines({
   pipelines: {
