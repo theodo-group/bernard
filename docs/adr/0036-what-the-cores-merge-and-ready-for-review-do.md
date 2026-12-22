@@ -42,7 +42,6 @@ Two core segments, each a skill, a command and a fix. It is the only option with
 
 - **The sessions** group the change into atomic commits, resolve a conflict with the target, write what the pull request says, and fix a red CI. They push nothing and touch no target branch.
 - **The commands** merge the target into the branch, push, open the pull request, wait for the checks and land. They report to the graph, which routes on the kind of failure, so no model reads their output. They keep no state: a retry or a replay runs them twice safely.
-- **One skill prepares both endings.** Two would say the same commits, conflict and checks twice, and drift. Only the handoff differs: the one of `ready-for-review` also holds the description.
 - **The description is a typed handoff**, so that its schema, not the command, refuses one that lacks a field, and no free text goes on a command line. The command is its only writer, and never changes a title a human edited.
 - **The target is merged in, never rebased onto, and no push is forced.** When the target moves while the branch lands, the new merge is a commit no check ran on: its checks are waited for too, so what lands is always a commit whose checks were green.
 - **Green is fail-closed.** Checks that never register, never conclude or wait on a person block the step: they never count as green.

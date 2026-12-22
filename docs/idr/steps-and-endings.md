@@ -30,6 +30,11 @@ How a command step and a parallel step run, how a ticket and a feature end, and 
 - A ticket that ends on `merge` counts as merged at `DONE`, but its dependents and the downstream wait for its `landed` line in the feature's record.
 - A ticket that ends on `merge` never stacks: it would land commits no one reviewed. The run reports it and does not start it.
 
+## What prepares a branch
+
+- One prompt, `prepare`, serves the `prepare` step of `merge` and of `sync`, and the `describe` step of `ready-for-review`.
+- Only their handoffs differ: the one of `describe` also holds the `description` of the pull request.
+
 ## What `bernard merge` and `bernard ready-for-review` do
 
 - They refuse a detached `HEAD`, the target itself and `main`, as a wrong usage.
@@ -47,6 +52,7 @@ How a command step and a parallel step run, how a ticket and a feature end, and 
 - `packages/orchestrator/src/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
 - `packages/contracts/src/lane-problems.ts` and `ending.ts`: what the config load refuses.
 - `packages/orchestrator/src/feature.ts`: when a dependent and the downstream start.
+- `packages/contracts/src/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
 - `packages/cli/src/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
 
 ## Decisions
