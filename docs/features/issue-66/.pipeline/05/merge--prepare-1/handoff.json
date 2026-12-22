@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as one commit, docs(viewer): document the viewer graph and add its demo script. It covers the docs, package.json and demo/scripts/viewer-graph.sh. The tree is clean. There was no conflict failure, so I did not merge or run any checks. The handoff schema has no description field, so I wrote none. Ticket file: docs/features/issue-66/tickets/05-viewer-graph-docs-demo.md."
+}
