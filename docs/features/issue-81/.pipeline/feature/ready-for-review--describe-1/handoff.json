@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with the work already committed in atomic commits; no conflict failure, so no merge or checks. Wrote the feature description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(pipeline): let a human accept an ADR before the tickets are split",
+    "featureSection": "Adds a detour to the `upstream` of the `feature` pipeline, between `plan` and `tickets`: when the plan wrote a `Proposed` ADR, the run waits at the `adr-review` gate, where a human approves it, requests changes (sent back to `plan` with feedback), or reworks it by hand and pushes. Approving accepts the ADR on the feature branch before `tickets` runs, so the run no longer stops at the end on a red `pnpm check:adrs`. Tickets: `01-adr-review-detour` The ADR review detour in the `feature` pipeline; `02-adr-review-docs-and-demo` Document and list the ADR review detour.\n\n**Tested:** integration tests drive `bernard run` and `bernard resume` through no ADR, approval, repeated change requests, an ADR removed after feedback, and a human push before approval, with this repo's two scripts; a config test covers the loaded detour and the narrowed write scopes (`docs/adr/` excluded, the rest of `docs/` kept).\n\n**Not run:** a plan that deletes the ADR's file outside the tested paths, and a Coder workspace.",
+    "featureCloses": "Closes #81"
+  }
+}
