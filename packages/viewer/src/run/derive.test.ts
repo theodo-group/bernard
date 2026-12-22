@@ -2,7 +2,7 @@ import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } fro
 import { deliveryGraphs, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
 import { parseTraceLine } from '@bernard/contracts/trace'
 import { laneOf } from '@bernard/telemetry/runs/lanes'
-import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { PAST_TRACES } from '@bernard/testing/past-traces'
 import { describe, expect, it } from 'vitest'
 import { deriveRun, featureGraphs, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
@@ -296,17 +296,18 @@ describe('the downstream graph of a feature', () => {
 describe('the graphs of the feature lane', () => {
   it('draw an upstream with no tickets step to its ending, with no tickets step, no DELIVER and no downstream', () => {
     const pipeline = aPipeline({
+      delivery: MERGED_DELIVERY,
       upstream: {
         start: 'audit',
         steps: {
-          audit: { onPass: 'audit-review' },
-          'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
-          'wrap-up': { skill: 'report', onPass: 'DONE' },
+          audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+          'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+          report: { prompt: 'Do the step.', onPass: 'DONE' },
         },
       },
     })
     const { upstream, downstream } = featureGraphs(pipeline)
-    expect(graphLayout(upstream)).toEqual({ path: ['audit', 'audit-review', 'wrap-up'], lanes: {}, detours: [] })
+    expect(graphLayout(upstream)).toEqual({ path: ['audit', 'audit-review', 'report'], lanes: {}, detours: [] })
     expect(downstream).toBeUndefined()
   })
 

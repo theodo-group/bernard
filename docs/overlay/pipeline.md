@@ -160,8 +160,7 @@ tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },      // a c
 <details>
 <summary>When it fails</summary>
 
-- Like any upstream step, it reruns up to its `maxFailures`, then takes its `onExhausted`: `BLOCK` by default, which parks the feature for a retry.
-- A step that crashed with its crashes spent waits in `failed` for a `retry`.
+- Like any upstream step, it reruns up to its `maxFailures`, then takes its `onExhausted`: `BLOCK` by default, which parks the feature for a retry. One that crashed with its crashes spent waits in `failed` for a `retry`.
 - A command's `onFail` can route the `invalid-tickets` failure to an earlier step ([ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
 
 </details>
@@ -177,7 +176,7 @@ Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
 - a `tickets` step that is a gate, an `interactive` step, a segment call or a parallel step, or sits in a segment or a lane;
 - a `tickets` step whose `handoff` is not `tickets`;
 - an `interactive` step that sets a `model`, an `effort` or a `handoff`, or is a lane of a parallel step;
-- a step id used twice across `upstream`, the delivery's graphs and the downstream;
+- a step id used twice across `upstream`, the delivery's graphs and the downstream. When two of them end on `report`, one calls a [segment](segments.md#declare-a-segment) whose step is named `report`;
 - a `tickets` field on the pipeline itself.
 
 </details>

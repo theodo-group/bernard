@@ -19,9 +19,9 @@ describe('the pass path of a graph', () => {
 
   it('follows onPass from start to DONE in an upstream that ends the feature', () => {
     const steps = {
-      audit: { skill: 'audit', onPass: 'audit-review' },
+      audit: agentStep({ onPass: 'audit-review' }),
       'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
-      report: { skill: 'report', onPass: 'DONE' },
+      report: agentStep({ onPass: 'DONE' }),
     }
     expect(pathOf('audit', steps)).toEqual({ path: ['audit', 'audit-review', 'report'], rest: [] })
   })

@@ -17,6 +17,19 @@ export const GATED_STEPS = {
   report: { prompt: 'report', onPass: DONE },
 } as const
 
+/** A delivery with no step named `report`, for a pipeline whose upstream ends on one: step ids are one namespace. */
+export const MERGED_DELIVERY = {
+  graphs: {
+    ticket: {
+      steps: {
+        implement: { prompt: 'implement', onPass: 'human-review' },
+        'human-review': { gate: true, onPass: 'merge' },
+        merge: { segment: 'merge', exits: { merged: DONE } },
+      },
+    },
+  },
+} as const
+
 export const REVIEWED_UPSTREAM = {
   start: 'research',
   steps: {

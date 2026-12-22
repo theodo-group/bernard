@@ -4,7 +4,7 @@
 The scope one run of a pipeline delivers, from the documents in its folder to pull requests the team has reviewed.
 
 **Identifier**:
-A name that points at one thing of a run: a feature's name, a ticket's id, a step's id, a skill's name, a handoff's name, a branch, an open question's id, a session. Each is a branded type of `packages/contracts/src/ids.ts`, so one cannot stand for another. A string becomes one only by parsing, where it enters the factory: a command line, the config, a record, a handoff, a harness's or a forge's output.
+A name that points at one thing of a run: a feature's name, a ticket's id, a step's id, a handoff's name, a branch, an open question's id, a session. Each is a branded type of `packages/contracts/src/ids.ts`, so one cannot stand for another. A string becomes one only by parsing, where it enters the factory: a command line, the config, a record, a handoff, a harness's or a forge's output.
 
 **Ticket**:
 The smallest implementable unit of a feature, with its own acceptance criteria. A pull request delivers one or more tickets.

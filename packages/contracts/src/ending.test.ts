@@ -180,21 +180,21 @@ describe('the ending of a graph', () => {
 
   it('applies to an upstream that ends the feature as it does to downstream', () => {
     const upstream = (steps: Steps) => parse({ upstream: { start: Object.keys(steps)[0], steps } })
-    expect(messages(upstream({ audit: { onPass: 'publish' }, publish: ready }))).toEqual([])
+    expect(messages(upstream({ audit: agentStep({ onPass: 'publish' }), publish: ready }))).toEqual([])
     expect(
-      messages(upstream({ audit: { onPass: 'publish' }, publish: { skill: 'implement', onPass: 'DONE' } })),
+      messages(upstream({ audit: agentStep({ onPass: 'publish' }), publish: agentStep({ onPass: 'DONE' }) })),
     ).toEqual([`upstream.steps.publish.onPass: "publish" leads to DONE but is not an ending: ${FOLLOWS}`])
-    expect(messages(upstream({ audit: { onPass: 'review' }, review: { gate: true, onPass: 'DONE' } }))).toEqual([
-      `upstream.steps.review.onPass: "review" is a gate before DONE: ${FOLLOWS}`,
-    ])
-    expect(messages(upstream({ audit: { onPass: 'wrap', onFail: 'land' }, wrap: report, land: merge }))).toEqual([
-      'upstream.steps.land.exits: "land" ends on "merge" but "wrap" ends on "report": a graph has one ending',
-    ])
+    expect(
+      messages(upstream({ audit: agentStep({ onPass: 'review' }), review: { gate: true, onPass: 'DONE' } })),
+    ).toEqual([`upstream.steps.review.onPass: "review" is a gate before DONE: ${FOLLOWS}`])
+    expect(messages(upstream({ audit: agentStep({ onPass: 'report', onFail: 'land' }), report, land: merge }))).toEqual(
+      ['upstream.steps.land.exits: "land" ends on "merge" but "report" ends on "report": a graph has one ending'],
+    )
   })
 
   it('is reported by the definition’s problems for an upstream, so the config load refuses it', () => {
     const definition = PipelineDefinitionSchema.parse({
-      upstream: { start: 'audit', steps: { audit: { onPass: 'DONE' } } },
+      upstream: { start: 'audit', steps: { audit: agentStep({ onPass: 'DONE' }) } },
     })
     expect(pipelineProblems(definition, {})).toEqual([
       {

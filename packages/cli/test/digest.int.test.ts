@@ -91,7 +91,10 @@ const selfReviewed = PipelineSchema.parse({
 })
 
 const audit = PipelineSchema.parse({
-  upstream: { start: 'audit', steps: { audit: { onPass: 'report' }, report: { onPass: 'DONE' } } },
+  upstream: {
+    start: 'audit',
+    steps: { audit: { prompt: 'Do the step.', onPass: 'report' }, report: { prompt: 'Do the step.', onPass: 'DONE' } },
+  },
 })
 
 const reviewFinding = (overrides: object = {}) => ({

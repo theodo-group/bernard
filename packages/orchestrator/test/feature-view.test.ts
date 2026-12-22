@@ -1,6 +1,6 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
-import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
+import { aLinearUpstream, aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
@@ -36,9 +36,13 @@ describe('the view of a feature', () => {
 
   it('reads a feature whose upstream ended it as done, with no ticket, and puts its issue at done', async () => {
     const ending = aPipeline({
+      delivery: MERGED_DELIVERY,
       upstream: {
         start: 'audit',
-        steps: { audit: { onPass: 'wrap-up' }, 'wrap-up': { skill: 'report', onPass: 'DONE' } },
+        steps: {
+          audit: { prompt: 'Do the step.', onPass: 'report' },
+          report: { prompt: 'Do the step.', onPass: 'DONE' },
+        },
       },
     })
     const actor = createActor(createFeatureMachine(ending, { runner: fakeRunner().runner }), {

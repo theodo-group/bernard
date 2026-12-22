@@ -3,7 +3,7 @@ import { tickets } from '@bernard/contracts/core/prompts/tickets'
 import { OpenQuestionId, StepId } from '@bernard/contracts/ids'
 import { defineAgent } from '@bernard/contracts/prompt/subagent'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
-import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
@@ -552,15 +552,15 @@ const oneTicketOf = (graph: string) => ({ tickets: [{ tickets: [{ id: id.FIRST_T
 
 describe('an upstream that ends the feature', () => {
   const Audit = {
-    audit: { skill: 'audit', onPass: 'audit-review' },
-    'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
-    'wrap-up': { skill: 'report', onPass: 'DONE' },
+    audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+    'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+    report: { prompt: 'Do the step.', onPass: 'DONE' },
   }
 
   function startEnding(upstream: Record<string, unknown>, given: Parameters<typeof fakeRunner>[0] = {}) {
     const fake = fakeRunner(given)
     const tracked: unknown[] = []
-    const pipeline = aPipeline({ upstream })
+    const pipeline = aPipeline({ upstream, delivery: MERGED_DELIVERY })
     const actor = createActor(
       createFeatureMachine(pipeline, {
         runner: fake.runner,
@@ -590,10 +590,10 @@ describe('an upstream that ends the feature', () => {
     actor.send({ type: 'gate.approved' })
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    expect(steps()).toEqual(['audit', 'wrap-up'])
+    expect(steps()).toEqual(['audit', 'report'])
     expect(commands).toEqual([])
     expect(tracked).toEqual([])
-    expect([...visited]).toEqual(['audit', 'audit-review', 'wrap-up', 'done'])
+    expect([...visited]).toEqual(['audit', 'audit-review', 'report', 'done'])
     expect(actor.getSnapshot().children).toEqual({})
     expect(actor.getSnapshot().context).toMatchObject({ tickets: [], started: [], done: [], merged: [] })
   })
@@ -601,7 +601,10 @@ describe('an upstream that ends the feature', () => {
   it('ends on ready-for-review: it opens the pull request of the feature, then runs no downstream', async () => {
     const { actor, steps, commands, tracked, visited } = startEnding({
       start: 'audit',
-      steps: { audit: { onPass: 'end' }, end: { segment: 'ready-for-review', exits: { ready: 'DONE' } } },
+      steps: {
+        audit: { prompt: 'Do the step.', onPass: 'end' },
+        end: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+      },
     })
 
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
@@ -617,7 +620,7 @@ describe('an upstream that ends the feature', () => {
   it('ends on merge: it lands the feature, then runs no downstream', async () => {
     const { actor, steps, commands, tracked, visited } = startEnding({
       start: 'audit',
-      steps: { audit: { onPass: 'end' }, end: { segment: 'merge', exits: { merged: 'DONE' } } },
+      steps: { audit: { prompt: 'Do the step.', onPass: 'end' }, end: { segment: 'merge', exits: { merged: 'DONE' } } },
     })
 
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
@@ -632,27 +635,30 @@ describe('an upstream that ends the feature', () => {
   it('ends the feature with no tickets when the scope check of a graph with tickets passes to DONE', async () => {
     const { actor, steps, tracked, visited } = startEnding(
       {
-        start: 'scope',
-        steps: { scope: { skill: 'report', onPass: 'DONE', onFail: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+        start: 'report',
+        steps: {
+          report: { prompt: 'Do the step.', onPass: 'DONE', onFail: 'tickets' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
       },
       oneTicket,
     )
 
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    expect(steps()).toEqual(['scope'])
+    expect(steps()).toEqual(['report'])
     expect(tracked).toEqual([])
-    expect([...visited]).toEqual(['scope', 'done'])
+    expect([...visited]).toEqual(['report', 'done'])
     expect(actor.getSnapshot().context.tickets).toEqual([])
   })
 
   it('ends the feature with no tickets when the scope check of a graph with tickets runs out of failures', async () => {
     const { actor, steps, tracked, visited } = startEnding(
       {
-        start: 'scope',
+        start: 'report',
         steps: {
-          scope: { skill: 'report', onPass: 'tickets', maxFailures: 1, onExhausted: 'DONE' },
-          tickets: { onPass: 'DELIVER' },
+          report: { prompt: 'Do the step.', onPass: 'tickets', maxFailures: 1, onExhausted: 'DONE' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
         },
       },
       { ...oneTicket, report: [{ result: 'failed' }, { result: 'failed' }] },
@@ -660,22 +666,25 @@ describe('an upstream that ends the feature', () => {
 
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    expect(steps()).toEqual(['scope', 'scope'])
+    expect(steps()).toEqual(['report', 'report'])
     expect(tracked).toEqual([])
-    expect([...visited]).toEqual(['scope', 'done'])
+    expect([...visited]).toEqual(['report', 'done'])
   })
 
   it('still delivers the tickets when the scope check of a graph with tickets passes to them', async () => {
     const { actor, steps } = startEnding(
       {
-        start: 'scope',
-        steps: { scope: { skill: 'report', onPass: 'tickets', onExhausted: 'DONE' }, tickets: { onPass: 'DELIVER' } },
+        start: 'report',
+        steps: {
+          report: { prompt: 'Do the step.', onPass: 'tickets', onExhausted: 'DONE' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
       },
       oneTicket,
     )
 
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(steps()).toEqual(['scope', 'tickets'])
+    expect(steps()).toEqual(['report', 'tickets'])
   })
 })
 

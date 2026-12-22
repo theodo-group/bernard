@@ -1,6 +1,6 @@
 import { DEFAULT_GRAPH, deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline'
 import { fakeRunner } from '@bernard/testing/doubles'
-import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
 import { createFeatureMachine } from '#orchestrator/feature.ts'
 import { toMermaid } from '#orchestrator/mermaid.ts'
@@ -21,17 +21,18 @@ describe('the diagram of a pipeline', () => {
 
   it('draws an upstream that ends the feature straight to done, with no tracking, delivery or downstream', () => {
     const audit = aPipeline({
+      delivery: MERGED_DELIVERY,
       upstream: {
         start: 'audit',
         steps: {
-          audit: { onPass: 'audit-review' },
-          'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
-          'wrap-up': { skill: 'report', onPass: 'DONE' },
+          audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+          'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+          report: { prompt: 'Do the step.', onPass: 'DONE' },
         },
       },
     })
     const diagram = toMermaid(createFeatureMachine(audit))
-    expect(diagram).toContain('feature_wrap_up --> feature_done : passed')
+    expect(diagram).toContain('feature_report --> feature_done : passed')
     expect(diagram).not.toContain('feature_tracking')
     expect(diagram).not.toContain('feature_delivering')
     expect(diagram).not.toContain('ready_for_review')

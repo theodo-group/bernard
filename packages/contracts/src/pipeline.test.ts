@@ -157,21 +157,21 @@ describe('whether a pipeline delivers tickets', () => {
   const audit = {
     start: 'audit',
     steps: {
-      audit: { skill: 'audit', onPass: 'audit-review' },
+      audit: agentStep({ onPass: 'audit-review' }),
       'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
-      report: { skill: 'report', onPass: 'DONE' },
+      report: agentStep({ onPass: 'DONE' }),
     },
   }
 
   it('is true for the default upstream, the tickets step alone', () => {
-    expect(PipelineSchema.parse({}).upstream.steps).toEqual({ tickets: { onPass: 'DELIVER', onExhausted: 'BLOCK' } })
+    expect(Object.keys(PipelineSchema.parse({}).upstream.steps)).toEqual(['tickets'])
     expect(deliversTickets(PipelineSchema.parse({}))).toBe(true)
   })
 
   it('is true for an upstream with a tickets step that also ends the feature elsewhere', () => {
     const upstream = {
-      start: 'scope',
-      steps: { scope: { skill: 'report', onPass: 'tickets', onExhausted: 'DONE' }, ...DEFAULT_UPSTREAM.steps },
+      start: 'report',
+      steps: { report: agentStep({ onPass: 'tickets', onExhausted: 'DONE' }), ...DEFAULT_UPSTREAM.steps },
     }
     expect(deliversTickets(PipelineSchema.parse({ upstream }))).toBe(true)
   })
@@ -181,10 +181,10 @@ describe('whether a pipeline delivers tickets', () => {
   })
 
   it('leaves a declared downstream unrefused when the upstream has no tickets step', () => {
-    const downstream = { start: 'wrap', steps: { wrap: { skill: 'report', onPass: 'DONE' } } }
+    const downstream = { start: 'land', steps: { land: { segment: 'merge', exits: { merged: 'DONE' } } } }
     const parsed = PipelineSchema.safeParse({ upstream: audit, downstream })
     expect(parsed.error).toBeUndefined()
-    expect(parsed.data?.downstream.start).toBe('wrap')
+    expect(parsed.data?.downstream.start).toBe('land')
   })
 })
 

@@ -195,14 +195,20 @@ describe('the tickets step of an upstream graph', () => {
   })
 
   it('is required when no step reaches DONE, though a step leaves on exhaustion', () => {
-    const steps = { audit: { onPass: 'review', onExhausted: 'BLOCK' }, review: { gate: true, onPass: 'audit' } }
+    const steps = {
+      audit: agentStep({ onPass: 'review', onExhausted: 'BLOCK' }),
+      review: { gate: true, onPass: 'audit' },
+    }
     expect(messages(PipelineDefinitionSchema.safeParse({ upstream: upstreamOf(steps) }))).toEqual([
       'upstream.steps: an upstream with no "tickets" step must end the feature: a step reaches DONE',
     ])
   })
 
   it('is optional when a call exit reaches DONE', () => {
-    const steps = { audit: { onPass: 'end' }, end: { segment: 'ready-for-review', exits: { ready: 'DONE' } } }
+    const steps = {
+      audit: agentStep({ onPass: 'end' }),
+      end: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+    }
     expect(messages(PipelineDefinitionSchema.safeParse({ upstream: upstreamOf(steps) }))).toBeUndefined()
   })
 

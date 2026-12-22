@@ -1,5 +1,6 @@
 import { agent, definePipelines, interactive, MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT, z } from '@theodo/bernard/config'
 import { applyReview, codeReview, coreReviewers, implement, report, tickets, validate } from '@theodo/bernard/prompts'
+import { audit } from './prompts/audit.ts'
 import { bugfixTickets } from './prompts/bugfix-tickets.ts'
 import { measure } from './prompts/measure.ts'
 import { plan } from './prompts/plan.ts'
@@ -162,15 +163,15 @@ export default definePipelines({
         },
       },
     },
-    // An analysis that delivers no ticket: its upstream ends the feature on the `report` skill, with no `tickets` step
+    // An analysis that delivers no ticket: its upstream ends the feature on the core's `report` prompt, with no `tickets` step
     // and no downstream. The gate approves and logs the audit before the report.
     audit: {
       upstream: {
         start: 'audit',
         steps: {
-          audit: { onPass: 'audit-review' },
+          audit: agent(audit, { onPass: 'audit-review' }),
           'audit-review': { gate: true, onPass: 'report', onChanges: 'audit', policy: 'decide-and-log' },
-          report: { onPass: 'DONE' },
+          report: agent(report(), { onPass: 'DONE' }),
         },
       },
       openQuestions: 'decide-and-log',

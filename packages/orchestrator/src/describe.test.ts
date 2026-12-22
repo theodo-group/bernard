@@ -1,7 +1,7 @@
 import { implement } from '@bernard/contracts/core/prompts/implement'
 import { lanesOf } from '@bernard/contracts/graph'
 import { deliveryGraphs, PipelineSchema } from '@bernard/contracts/pipeline'
-import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
 import { describePipelines, stepTable } from '#orchestrator/describe.ts'
 
@@ -44,25 +44,28 @@ describe('the page that describes pipelines', () => {
     const upstream = {
       start: 'audit',
       steps: {
-        audit: { onPass: 'audit-review' },
-        'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
-        'wrap-up': { skill: 'report', onPass: 'DONE' },
+        audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+        'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+        report: { prompt: 'Do the step.', onPass: 'DONE' },
       },
     }
-    const page = describePipelines({ audit: aPipeline({ upstream }) })
+    const page = describePipelines({ audit: aPipeline({ upstream, delivery: MERGED_DELIVERY }) })
     expect(page).toContain(
-      'A feature goes through `audit` → `audit-review` (gate) → `wrap-up` (runs `report`), then ends on `report`: with no `tickets` step, it delivers no ticket and runs no downstream.',
+      'A feature goes through `audit` → `audit-review` (gate) → `report`, then ends on `report`: with no `tickets` step, it delivers no ticket and runs no downstream.',
     )
     expect(page).toContain('It starts at `audit`; `DONE` ends the feature on its ending, `report`.')
     expect(page).not.toContain('DELIVER')
     expect(page).not.toContain('### Downstream')
-    expect(page).toContain('feature_wrap_up --> feature_done : passed')
+    expect(page).toContain('feature_report --> feature_done : passed')
   })
 
   it('names the ending of an upstream that ends the feature on a call to ready-for-review', () => {
     const upstream = {
       start: 'audit',
-      steps: { audit: { onPass: 'end' }, end: { segment: 'ready-for-review', exits: { ready: 'DONE' } } },
+      steps: {
+        audit: { prompt: 'Do the step.', onPass: 'end' },
+        end: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+      },
     }
     const page = describePipelines({ audit: aPipeline({ upstream }) })
     expect(page).toContain('`DONE` ends the feature on its ending, `ready-for-review`.')
