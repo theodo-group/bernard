@@ -27,8 +27,8 @@ export async function copyIgnored(
     return
   }
   // check-ignore prints the paths git ignores, and exits 1 when it ignores none of them.
-  const ignored = await exec('git', { args: ['check-ignore', '--stdin'], stdin: matched.join('\n'), cwd: root })
-  for (const path of ignored.stdout.split('\n').filter(Boolean)) {
+  const ignored = await exec('git', { args: ['check-ignore', '-z', '--stdin'], stdin: matched.join('\0'), cwd: root })
+  for (const path of ignored.stdout.split('\0').filter(Boolean)) {
     cpSync(join(root, path), join(folder, path), { recursive: true })
   }
 }

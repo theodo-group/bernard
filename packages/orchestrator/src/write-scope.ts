@@ -147,8 +147,9 @@ export async function checkScope(
     )
   }
   const scope = (request.writeScope ?? []).join(', ')
+  const names = outside.map(shownPath).join(', ')
   if (outcome.result === 'blocked') {
-    const restored = `the orchestrator restored, outside the write scope (${scope}): ${outside.join(', ')}`
+    const restored = `the orchestrator restored, outside the write scope (${scope}): ${names}`
     return {
       ...outcome,
       restored: found,
@@ -157,8 +158,8 @@ export async function checkScope(
   }
   const wrote =
     request.siblingScopes === undefined
-      ? `wrote outside its write scope (${scope}), so the orchestrator restored: ${outside.join(', ')}.`
-      : `a lane of its parallel step wrote outside the write scope of every lane (its own: ${scope}), so the orchestrator restored: ${outside.join(', ')}. It cannot tell which lane wrote them, so it fails every lane whose session ran since the last check.`
+      ? `wrote outside its write scope (${scope}), so the orchestrator restored: ${names}.`
+      : `a lane of its parallel step wrote outside the write scope of every lane (its own: ${scope}), so the orchestrator restored: ${names}. It cannot tell which lane wrote them, so it fails every lane whose session ran since the last check.`
   return {
     ...outcome,
     result: 'failed',
@@ -179,7 +180,7 @@ async function keepPatch(
 ): Promise<string> {
   try {
     const notKept = await withTries(signal, () => workingCopy.saveOutside(request, { checkpoint, paths }))
-    return `The changes are kept as a patch in the step's record folder${notKept.length > 0 ? `, except ${notKept.join(', ')} (binary)` : ''}, and a human can allow them`
+    return `The changes are kept as a patch in the step's record folder${notKept.length > 0 ? `, except ${notKept.map(shownPath).join(', ')} (binary)` : ''}, and a human can allow them`
   } catch (error) {
     return `Saving the patch of the changes failed, so they are lost: ${messageOf(error)}`
   }
@@ -191,7 +192,7 @@ function keptByOthers(strays: Strays, found: string[]): string[] {
     (step) =>
       `${others
         .filter(([, by]) => by === step)
-        .map(([path]) => path)
+        .map(([path]) => shownPath(path))
         .join(', ')} are kept as a patch in the record folder of ${step}`,
   )
 }
@@ -206,14 +207,23 @@ const undotted = (path: string) =>
 /** @public Read by `bernard resume --allow`, to put back only the restored files an allowance covers. */
 export const inScope = (path: string, glob: string) => matchesGlob(undotted(path), undotted(glob))
 
+const CONTROL_OR_FORMAT = /[\p{Cc}\p{Cf}]/gu
+
+// Warning: a session chooses its file names: printed as it is, one may forge a line of the terminal a human decides from.
+export const shownPath = (path: string) =>
+  path.replace(CONTROL_OR_FORMAT, (char) => `\\u${(char.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}`)
+
 /**
  * The glob that matches `path` and nothing else: each character `matchesGlob` reads as a pattern goes in a bracket.
  * Except a backslash, which becomes `?` and so matches any one character but `/`: `matchesGlob` reads every
- * backslash of a glob as a `/`, so no glob holds a literal one.
+ * backslash of a glob as a `/`, so no glob holds a literal one. A control or
+ * format character becomes `?` too: a human reads the glob in a terminal.
  * @public Read by `bernard status`, to suggest an allowance of the exact restored files.
  */
 export const literalGlob = (path: string) =>
-  path.replace(/[*?[{}()+@]|\\/g, (char) => (char === '\\' ? '?' : `[${char}]`))
+  path
+    .replace(/[*?[{}()+@]|\\/g, (char) => (char === '\\' ? '?' : `[${char}]`))
+    .replace(CONTROL_OR_FORMAT, (char) => '?'.repeat(char.length))
 
 /** A ticket's record is written by every step and by the orchestrator: it is outside every write scope (ADR-0017). */
 const isRecord = (path: string) => path.split('/').includes('.pipeline')

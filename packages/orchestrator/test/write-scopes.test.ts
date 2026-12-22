@@ -417,6 +417,20 @@ describe('write scopes', () => {
     )
   })
 
+  it('spells out in the error it forwards the line break of a file name', async () => {
+    const { runner, calls } = fakeRunner({ ...oneTicket, implement: [{}, 'hang'] })
+    const { workingCopy } = fakeWorkingCopy({ implement: [['a\nb.png'], []] }, { notKept: ['a\nb.png'] })
+    const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
+
+    await until(() => calls.filter((call) => call.step === 'implement').length === 2)
+    const running = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
+    const last = running.context.steps[id.defaultStep('implement')]?.last
+    expect(last?.restored).toEqual(['a\nb.png'])
+    expect(last?.error).toContain('restored: a\\u000ab.png.')
+    expect(last?.error).toContain('except a\\u000ab.png (binary)')
+    expect(last?.error).not.toContain('\n')
+  })
+
   it('saves the patch of what a crashed run wrote outside its scope', async () => {
     const { runner } = fakeRunner({ ...oneTicket, implement: [new Error('harness crashed')] })
     const { workingCopy, saved } = fakeWorkingCopy({ implement: [['tests/non-regression/invoice.sql'], []] })
