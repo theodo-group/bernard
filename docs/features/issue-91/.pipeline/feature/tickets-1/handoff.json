@@ -1,0 +1,3 @@
+{
+  "summary": "Split into 2 tickets under docs/features/issue-91/tickets/, committed and pushed. 01 (viewer graph): nodeOf link kind, Content rendering, tests. 02 (ticket graph, depends on 01): docs/overlay/steps.md, docs/observability.md, packages/viewer/README.md, demo/app/.factory/pipelines.ts URL field, demo/README.md. Ticket 02 uses the ticket graph because demo/app is outside docs-demo's scope."
+}
