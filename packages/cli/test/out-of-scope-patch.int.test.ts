@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { describe, expect, it } from 'vitest'
-import { localRunner, project, step, worktree } from './helpers/local-project.ts'
+import { git, localRunner, project, step, worktree } from './helpers/local-project.ts'
 
 const HANDOFF_DIR = 'docs/features/invoices/.pipeline/01/implement-1'
 const request = step({ handoffDir: HANDOFF_DIR })
@@ -66,4 +66,72 @@ describe('the patch of the changes a step wrote outside its write scope', { time
       expect(readFileSync(join(work, added), 'utf8')).toBe('added\n')
     },
   )
+
+  it('runs nothing of a file name that holds the lines of a script', async () => {
+    const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
+    const name = 'a\nBERNARD_GIT_SCRIPT_EOF\ntouch injected #'
+    writeFileSync(join(work, name), 'added\n')
+
+    const paths = await workingCopy.changedSince(request, { checkpoint })
+    await workingCopy.saveOutside(request, { checkpoint, paths }).catch(() => undefined)
+    await workingCopy.restore(request, { checkpoint, paths }).catch(() => undefined)
+
+    expect(existsSync(join(work, 'injected'))).toBe(false)
+    expect(existsSync(join(work, name))).toBe(false)
+  })
+
+  it.each(['[a].txt', '*.txt', ':!b.txt'])(
+    'restores %s and no other file its name matches as a pattern',
+    async (name) => {
+      const { workingCopy, work } = await ticketWorkingCopy()
+      writeFileSync(join(work, name), 'before\n')
+      writeFileSync(join(work, 'a.txt'), 'before\n')
+      const checkpoint = await workingCopy.checkpoint(request)
+      writeFileSync(join(work, name), 'after\n')
+      writeFileSync(join(work, 'a.txt'), 'in scope\n')
+
+      await workingCopy.saveOutside(request, { checkpoint, paths: [name] })
+      await workingCopy.restore(request, { checkpoint, paths: [name] })
+
+      expect(readFileSync(join(work, name), 'utf8')).toBe('before\n')
+      expect(readFileSync(join(work, 'a.txt'), 'utf8')).toBe('in scope\n')
+      expect(readFileSync(join(work, HANDOFF_DIR, 'out-of-scope.patch'), 'utf8')).not.toContain('in scope')
+    },
+  )
+
+  it.each([
+    ['the line that separates two diffs', '\n@@@@ path\n@@@@ path\n'],
+    ['the line git prints for a binary file', 'x\rBinary files a and b differ\n'],
+  ])('tells a text file from a binary one when its content holds %s', async (_, content) => {
+    const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
+    writeFileSync(join(work, 'a.txt'), content)
+    writeFileSync(join(work, 'b.png'), Buffer.from([0, 1, 2, 0]))
+    writeFileSync(join(work, 'c.txt'), 'added\n')
+
+    const paths = ['a.txt', 'b.png', 'c.txt']
+    expect(await workingCopy.saveOutside(request, { checkpoint, paths })).toEqual(['b.png'])
+  })
+
+  it('saves a patch git can apply when the project shows its diffs with another tool', async () => {
+    const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
+    git(work, 'config', 'diff.external', 'echo')
+    git(work, 'config', 'color.ui', 'always')
+    writeFileSync(join(work, 'README.md'), 'changed\n')
+
+    await workingCopy.saveOutside(request, { checkpoint, paths: ['README.md'] })
+    await workingCopy.restore(request, { checkpoint, paths: ['README.md'] })
+    await workingCopy.applyPatch(request, { paths: ['README.md'], check: false })
+
+    expect(readFileSync(join(work, 'README.md'), 'utf8')).toBe('changed\n')
+  })
+
+  it('refuses a file whose name holds a secret, without naming it', async () => {
+    const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
+    const name = `ghp_${'a'.repeat(36)}.txt`
+    writeFileSync(join(work, name), 'added\n')
+
+    await expect(workingCopy.saveOutside(request, { checkpoint, paths: [name] })).rejects.toThrow(
+      /^\[file name\] matches the rule github-key$/,
+    )
+  })
 })
