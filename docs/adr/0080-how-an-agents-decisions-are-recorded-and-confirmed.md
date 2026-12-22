@@ -1,6 +1,6 @@
 # How an agent's decisions are recorded and confirmed
 
-Proposed · 2026-12-22
+Accepted · 2026-12-22
 
 ## Context
 
