@@ -1,0 +1,54 @@
+{
+  "findingsFrom": "docs/features/issue-67/.pipeline/02/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 8,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int home-page serving",
+    "green": true
+  }
+}
