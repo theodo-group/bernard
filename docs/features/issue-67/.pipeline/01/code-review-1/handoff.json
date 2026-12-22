@@ -1,0 +1,49 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-67-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 20,
+      "reviewed": 20
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 20,
+      "reviewed": 20
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 20,
+      "reviewed": 20
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/who-started-a-run.int.test.ts",
+      "line": 43,
+      "rule": "CONTRIBUTING.md § Style rules",
+      "finding": "`identitiesIn` returns the `any` of `JSON.parse` as `{ command: string; startedBy?: string }[]`, an implicit cast that no schema checks. A run.json that drifts from that shape still type-checks in the assertions.",
+      "fix": "Parse each run.json with `RunIdentitySchema.parse(JSON.parse(...))` from `@bernard/contracts/run-identity`, and let the return type follow from it.",
+      "automatable": "Biome `noExplicitAny` does not catch it; typescript-eslint `no-unsafe-return` on `**/*.ts` would",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/who-started-a-run.int.test.ts",
+      "line": 46,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The hand-rolled polling loop `until` (deadline, sleep, throw) re-implements `vi.waitFor`, which the CLI's other integration tests already use for the same wait (`tmux-gone-from-the-machine.int.test.ts:99`, `viewer-without-tmux.int.test.ts:53`). It also forces the inverted `existsSync(lock) ? undefined : true` predicate at line 218. That is test-local complexity the reader has to decode.",
+      "fix": "Drop `until` and write e.g. `const run = await vi.waitFor(() => { const found = identitiesIn(work).find(({ command }) => command === 'run'); expect(found).toBeDefined(); return found }, { timeout: 60_000, interval: 200 })`, and `await vi.waitFor(() => expect(existsSync(lock)).toBe(false), { timeout: 60_000 })` for the free lock.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 2
+  }
+}
