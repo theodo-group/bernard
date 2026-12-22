@@ -1,0 +1,70 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The schema accepts a run.json with and without startedBy and rejects an empty string.",
+      "tests": [
+        "packages/contracts/src/run-identity.test.ts › the identity of a run in its run.json › names who started the run",
+        "packages/contracts/src/run-identity.test.ts › the identity of a run in its run.json › names no one in a run.json written before runs kept who started them",
+        "packages/contracts/src/run-identity.test.ts › the identity of a run in its run.json › refuses an empty name of who started the run",
+        "packages/contracts/src/run-identity.test.ts › the identity of a run v0.1.0 or v0.1.1 traced › is its feature and its start, from its run.start line, with no pid (identityOfRunStart leaves startedBy out)"
+      ]
+    },
+    {
+      "criterion": "2. open writes the git user.name, else USER, else unknown when BERNARD_STARTED_BY is unset; a set variable wins.",
+      "tests": [
+        "packages/cli/test/who-started-a-run.int.test.ts › who started a run › is the name handed to its run session, over the git identity of where it runs",
+        "packages/cli/test/who-started-a-run.int.test.ts › who started a run › is the git identity of where it runs when no name is handed to it",
+        "packages/cli/test/who-started-a-run.int.test.ts › who started a run › is the git identity of where it runs when the name handed to it is empty",
+        "packages/cli/test/who-started-a-run.int.test.ts › who started a run › is $USER where it runs with no git identity",
+        "packages/cli/test/who-started-a-run.int.test.ts › who started a run › is unknown where it runs with neither",
+        "packages/cli/test/who-started-a-run.int.test.ts › the run.json of a run in the foreground › names the git identity of the project when no name is handed to it",
+        "packages/cli/test/who-started-a-run.int.test.ts › the run.json of a run in the foreground › names who the variable names"
+      ]
+    },
+    {
+      "criterion": "3. On the fake Coder host whose workspace has git identity workspace-bot, a run launched by Alice has startedBy: Alice in run.json; a resume by Bob writes Bob.",
+      "tests": [
+        "packages/cli/test/who-started-a-run.int.test.ts › a run in its run session on Coder › names who typed bernard run, not the git identity of the workspace, and who resumed it (drives the real runFeature through coderRunHost on the fake Coder, the workspace running dist/bin.mjs; verified to fail with 'workspace-bot' when the forwarding is removed)",
+        "packages/cli/test/launch-ended-at-once.int.test.ts › hands its run session the name of the viewer's user, as who started the run"
+      ]
+    },
+    {
+      "criterion": "4. --forward BERNARD_STARTED_BY=x is refused as a usage error.",
+      "tests": [
+        "packages/cli/test/malformed-command-line.test.ts › refuses to forward the name of who starts the run, which bernard forwards itself",
+        "packages/cli/test/malformed-command-line.test.ts › refuses to forward a name of who starts the run given with its value"
+      ]
+    },
+    {
+      "criterion": "5. A past run.json without startedBy is still listed, with RunSummary.startedBy undefined.",
+      "tests": [
+        "packages/telemetry/test/past-traces.test.ts › who started a run, in the run list › is unknown for a past run that kept no name, which is still listed",
+        "packages/telemetry/test/past-traces.test.ts › who started a run, in the run list › is the name the run kept"
+      ]
+    },
+    {
+      "criterion": "6. featureSummaries gives ['A','B'] for a feature run by A then B, including when A's run is in an older chain; a run without the name contributes nothing.",
+      "tests": [
+        "packages/telemetry/src/runs/features.test.ts › who started the runs of a feature › names each one who ran it, the first to run it first",
+        "packages/telemetry/src/runs/features.test.ts › who started the runs of a feature › names one who ran it only in an older chain",
+        "packages/telemetry/src/runs/features.test.ts › who started the runs of a feature › names one who ran it again once, where they first ran it",
+        "packages/telemetry/src/runs/features.test.ts › who started the runs of a feature › names no one for a run that kept no name of who started it",
+        "packages/telemetry/src/runs/features.test.ts › who started the runs of a feature › names no one who ran only another feature, or only blocked it"
+      ]
+    },
+    {
+      "criterion": "7. Existing behaviour kept: authorOf tests, allowance author, and the existing run list and feature summary tests pass unchanged.",
+      "tests": [
+        "packages/cli/test/allowance-author.int.test.ts (unchanged, green)",
+        "packages/telemetry/test/past-traces.test.ts › the run list of a project that ran v0.1.0 to v0.1.4 (unchanged, green)",
+        "packages/telemetry/src/runs/features.test.ts (green; the one whole-object toEqual, 'keeps a feature’s newest run alone when it resumed none of its earlier runs', gains `startedBy: []` because FeatureSummary.startedBy is a required string[] per the ticket's scope)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm check:file-size && pnpm check:file-prefixes && pnpm test:int packages/cli/test/who-started-a-run.int.test.ts packages/cli/test/launch-ended-at-once.int.test.ts packages/cli/test/allowance-author.int.test.ts",
+    "green": true
+  }
+}
