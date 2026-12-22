@@ -1,0 +1,98 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/adr-detour.int.test.ts; demo/scripts/adr-review.sh",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Config loads and bernard pipeline draws the detour",
+      "tests": [
+        "feature-pipeline-config.test.ts > draws the ADR review detour between plan and tickets"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. No ADR goes from plan to tickets with no gate wait",
+      "tests": [
+        "adr-detour.int.test.ts > goes from plan to tickets with no wait when the plan writes no ADR"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Proposed ADR waits at adr-review, on origin, tickets not run",
+      "tests": [
+        "adr-detour.int.test.ts > waits at adr-review with the Proposed ADR on origin, before tickets runs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Resume approve: ADR Accepted on origin before tickets",
+      "tests": [
+        "adr-detour.int.test.ts > accepts the ADR on origin once the gate is approved, before tickets runs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Four change requests rerun plan with feedback and ask again",
+      "tests": [
+        "adr-detour.int.test.ts > runs plan again with the feedback of each of four change requests, and asks again with its new ADR"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. After a change request, no Proposed ADR goes on to tickets (switched or removed)",
+      "tests": [
+        "adr-detour.int.test.ts > goes on to tickets when the plan a change request reruns switches its ADR out of Proposed",
+        "adr-detour.int.test.ts > goes on to tickets when the plan a change request reruns removes its ADR, removed on origin too"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. ADR and plan pushed by hand are the ones tickets reads",
+      "tests": [
+        "adr-detour.int.test.ts > gives tickets the ADR and the plan a human pushed while the gate waited, the ADR accepted"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. Scopes of implement, apply-review, write, config exclude docs/adr and cover other docs",
+      "tests": [
+        "feature-pipeline-config.test.ts > the write scope of %s"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. Both scripts pass with nothing to do",
+      "tests": [
+        "adr-detour.int.test.ts > goes from plan to tickets with no wait when the plan writes no ADR",
+        "adr-detour.int.test.ts > accepts nothing and commits nothing once approved when a human already accepted the ADR"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "10. pnpm demo:adr-review exits 0; other demo scripts pass",
+      "tests": [
+        "demo/scripts/adr-review.sh run (exit 0)",
+        "pipelines.sh, graphs.sh, docs-demo.sh run (exit 0)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "11. Rendered tickets skill no longer lists ADR; checks pass",
+      "tests": [
+        "pnpm check:sync",
+        "git grep 'Documentation such as'"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "12. Existing behaviour kept",
+      "tests": [
+        "docs-demo-graph.test.ts",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
