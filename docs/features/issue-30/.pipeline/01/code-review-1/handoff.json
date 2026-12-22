@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-30-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 9,
+      "reviewed": 9
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/contracts/src/config-checks.test.ts",
+      "line": 252,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The fixture wires the call's exit `done` to BLOCK, but the segment `review` reaches `done` by `onPass`, and BLOCK is only allowed as an `onExhausted` target. So this upstream also gets the refusal '\"BLOCK\" cannot be the target of onPass of \"review\"'. The test hides that with `toContain`: it reads as if the missing DONE were the only defect, and it would stay green if the refusal listed extra problems.",
+      "fix": "Give the upstream no second defect and assert the exact list. For example, use `audit: { segment: 'review', exits: { done: 'hold' } }` with `hold: { gate: true, onPass: 'audit' }`, or another fixture whose only problem is that no step reaches DONE. Then use `.toEqual(['pipelines.audit.upstream.steps: an upstream with no \"tickets\" step must end the feature: a step reaches DONE'])`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/contracts/src/ending.test.ts",
+      "line": 155,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "This test runs four behaviours in one: an accepted upstream, a non-ending step leading to DONE, a gate before DONE, and two endings. The last three repeat the refusals in upstream-problems.test.ts lines 124-148, with the same messages. When it fails, the title does not say which rule broke.",
+      "fix": "Keep the accepted case here as the proof that the shared ending check runs for upstream. Leave the three refusals to the scenarios in upstream-problems.test.ts, which already cover them one by one.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/upstream-problems.ts",
+      "line": 114,
+      "rule": null,
+      "finding": "`ticketsProblems(upstream, delivers)` takes a boolean flag that restates what `upstream.steps` already holds (whether a `tickets` step exists), so the caller must compute it correctly: a call `ticketsProblems(upstream, true)` on an upstream with no `tickets` step and no route to DONE returns no problem at all, since `ticketsStepProblems` returns [] for a missing step and `endProblems` is skipped. The flag only exists because `deliversTickets` sits in `pipeline.ts`, which imports this module (Ousterhout: information leakage through a flag argument).",
+      "fix": "Move the predicate next to `TICKETS_STEP` (e.g. in `upstream-problems.ts` or `step.ts`), have `ticketsProblems(upstream)` derive `delivers` itself, and let `pipeline.ts` re-use the predicate for its own export instead of passing a flag.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 2
+  }
+}
