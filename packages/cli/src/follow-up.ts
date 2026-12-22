@@ -4,7 +4,6 @@ import { parseJson } from '@bernard/contracts/json'
 import { featureFile } from '@bernard/orchestrator/record/layout'
 import type { z } from 'zod'
 import { causeKey, type Occurrence, stepOfKey, USAGE_KEY_PREFIX } from './causes.ts'
-import { messageOf } from './errors.ts'
 
 const ATTEMPTS_TO_RESOLVE = 3
 
@@ -49,7 +48,7 @@ const isFollowed = (action: string): action is FollowedAction => FOLLOWED_ACTION
 export async function analysisOf(
   repo: { featuresFolder: string; readOnBase(feature: FeatureName, file: string): Promise<string | undefined> },
   feature: FeatureName,
-): Promise<Analysis | { skipped: string }> {
+): Promise<Analysis | undefined> {
   const text = (await repo.readOnBase(feature, OPTIMISE_FILE)) ?? ''
   try {
     const file = parseJson(OptimiseFileSchema, {
@@ -57,8 +56,8 @@ export async function analysisOf(
       file: featureFile(repo.featuresFolder, { feature, file: OPTIMISE_FILE }),
     })
     return { feature, file }
-  } catch (error) {
-    return { skipped: `its ${OPTIMISE_FILE} does not match the schema: ${messageOf(error)}` }
+  } catch {
+    return undefined
   }
 }
 

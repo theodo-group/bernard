@@ -54,7 +54,7 @@ export async function digest(options: {
 
 async function digestOver(repo: Repo): Promise<Digest> {
   const features = (await repo.features()).toSorted((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-  const { analysed, analyses, skipped } = await analysesOf(repo, features)
+  const { analysed, analyses } = await analysesOf(repo, features)
   const followed = await Promise.all(
     followedEntries(analyses).map(async (entry) => ({ entry, date: await followedFrom(repo, entry) })),
   )
@@ -64,7 +64,6 @@ async function digestOver(repo: Repo): Promise<Digest> {
     dates: followed.map(({ date }) => date),
     followed: followed.length > 0,
   })
-  skipped.push(...readings.skipped)
   const live = readings.runs.filter(({ feature }) => !analysed.has(feature))
   const followUps = followed.map(({ entry, date }) => followUp(entry, { date, runs: readings.runs }))
   const analysedRuns = readings.runs.filter(({ feature }) => analysed.has(feature))
@@ -81,7 +80,7 @@ async function digestOver(repo: Repo): Promise<Digest> {
   )
   return {
     features: live.map(({ feature }) => feature),
-    skipped,
+    skipped: readings.skipped,
     causes,
     followUps,
     steps: profileSteps(profiled.flatMap((run) => run.records)),
@@ -92,22 +91,18 @@ async function digestOver(repo: Repo): Promise<Digest> {
 async function analysesOf(
   repo: Repo,
   features: FeatureName[],
-): Promise<{ analysed: Set<FeatureName>; analyses: Analysis[]; skipped: Digest['skipped'] }> {
-  const files = await Promise.all(
+): Promise<{ analysed: Set<FeatureName>; analyses: Analysis[] }> {
+  const held = await Promise.all(
     features.map(async (feature) =>
-      (await repo.holds(feature, OPTIMISE_FILE)) ? { feature, file: await analysisOf(repo, feature) } : undefined,
+      (await repo.holds(feature, OPTIMISE_FILE)) ? await analysisOf(repo, feature) : undefined,
     ),
   )
-  const held = files.filter((file) => file !== undefined)
-  return {
-    analysed: new Set(held.map(({ feature }) => feature)),
-    analyses: held.flatMap(({ file }) => ('skipped' in file ? [] : [file])),
-    skipped: held.flatMap(({ feature, file }) => ('skipped' in file ? [{ feature, reason: file.skipped }] : [])),
-  }
+  const analyses = held.filter((analysis) => analysis !== undefined)
+  return { analysed: new Set(analyses.map(({ feature }) => feature)), analyses }
 }
 
 async function followedFrom(repo: Repo, entry: Followed): Promise<string> {
-  return new Date(entry.since ?? (await repo.addedAt(entry.feature, OPTIMISE_FILE))).toISOString()
+  return new Date(entry.since ?? (await repo.changedAt(entry.feature, OPTIMISE_FILE))).toISOString()
 }
 
 async function readingsOf(
