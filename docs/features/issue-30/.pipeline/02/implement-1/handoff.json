@@ -1,0 +1,55 @@
+{
+  "criteria": [
+    {
+      "criterion": "Upstream audit → gate audit-review → report → DONE: the run ends in done, no ticket actor, no tracking, no downstream step run, branch left unmerged",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts > an upstream that ends the feature > ends on report after its gate: no tracking, no ticket, no downstream, nothing landed"
+      ]
+    },
+    {
+      "criterion": "Same with an upstream ending on ready-for-review (the feature's pull request is opened with fakes) and on merge",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts > an upstream that ends the feature > ends on ready-for-review: it opens the pull request of the feature, then runs no downstream",
+        "packages/orchestrator/test/feature-run.test.ts > an upstream that ends the feature > ends on merge: it lands the feature, then runs no downstream"
+      ]
+    },
+    {
+      "criterion": "A scope check with onPass: 'DONE' in a graph that has tickets ends the feature with no tickets; so does onExhausted: 'DONE'",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts > an upstream that ends the feature > ends the feature with no tickets when the scope check of a graph with tickets passes to DONE",
+        "packages/orchestrator/test/feature-run.test.ts > an upstream that ends the feature > ends the feature with no tickets when the scope check of a graph with tickets runs out of failures",
+        "packages/orchestrator/test/feature-run.test.ts > an upstream that ends the feature > still delivers the tickets when the scope check of a graph with tickets passes to them"
+      ]
+    },
+    {
+      "criterion": "featureView of such a run has tickets: [] and reads done; trackerEvents gives done for the feature's issue",
+      "tests": [
+        "packages/orchestrator/test/feature-view.test.ts > the view of a feature > reads a feature whose upstream ended it as done, with no ticket, and puts its issue at done",
+        "packages/orchestrator/src/status.test.ts > tracker events > puts the issue of a feature its upstream ended, with no ticket, at done"
+      ]
+    },
+    {
+      "criterion": "describe / bernard pipeline output for a graph without tickets mentions no DELIVER and no Downstream section; the diagram is the machine's",
+      "tests": [
+        "packages/orchestrator/src/describe.test.ts > the page that describes pipelines > describes an upstream that ends the feature: its ending, and no DELIVER, delivery or downstream",
+        "packages/orchestrator/src/describe.test.ts > the page that describes pipelines > names the ending of an upstream that ends the feature on a call to ready-for-review",
+        "packages/orchestrator/src/mermaid.test.ts > the diagram of a pipeline > draws an upstream that ends the feature straight to done, with no tracking, delivery or downstream"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: a pipeline with tickets still goes tracking → tickets → delivering → downstream → done; existing feature-run tests pass unchanged",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts > feature pipeline > runs a feature from research to its reviewed tickets",
+        "packages/orchestrator/test/feature-run.test.ts > feature pipeline > delivers a feature with no ticket through a downstream that ends on report",
+        "packages/orchestrator/test/upstream-graph.test.ts > an upstream graph in the feature machine > leaves the steps flat, each its own state of the feature, and tickets then tracking",
+        "packages/orchestrator/src/describe.test.ts > the page that describes pipelines > describes the downstream: its heading, the base it targets, its start step and its steps"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  }
+}
