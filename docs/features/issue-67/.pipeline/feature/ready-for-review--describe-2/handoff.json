@@ -1,0 +1,9 @@
+{
+  "summary": "Merged origin/main (one conflict in packages/viewer/README.md, resolved keeping both sides). Fixed a typecheck break from the merge: the tracker-listing int test now passes `user`. Lint, typecheck, check:docs, check:sync and check:consumers are green. The two touched int tests pass. Tree is clean.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(viewer): filter runs by who started them",
+    "featureSection": "Each run now records who started it (`startedBy`, the `git config user.name` of the person who typed `bernard run`, `resume` or `block`, or clicked in the viewer, falling back to `USER` then `unknown`), so the viewer's home page can show who ran each feature and filter on it. The name is resolved on the launcher's machine, so a run hosted on Coder keeps the person's name, not the workspace's. Past runs without the field stay listed, as unknown, under `Tous` only. Tickets: `startedBy` in the run identity contract, the CLI recording the name, telemetry gathering the names per feature, the viewer serving its user and filtering with `Mes runs | Tous` and `Lancé par`, the demo's two people, and the docs.\n\n**Tested:** unit and integration tests cover a run hosted on the fake Coder whose workspace has another git identity (the launcher's name is kept), a past `run.json` without the field (still listed), a feature run by two people (listed under both), and the limit of 10 recent features applied after the filter.\n\n**Not run:** the whole test suite, left to the harness.",
+    "featureCloses": "Closes #67"
+  }
+}
