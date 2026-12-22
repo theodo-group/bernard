@@ -1,0 +1,32 @@
+{
+  "findingsFrom": "docs/features/issue-64/.pipeline/01/code-review-1/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "contested",
+      "proof": "docs/features/issue-64/plan.md § header and § Changes 1-3: 'No ADR: the ticket applies the rule it states, ADR-0055 is not edited'. Issue #64 itself states the rule (an optimise.json that does not match the schema is analysed again, a replaced file is followed from its latest modification), so this ticket implements the stated rule. CLAUDE.md § Project stage: an accepted ADR is never edited, and only the plan step writes an ADR, which this step cannot do. The plan said no ADR; if one is wanted, the plan step must add it."
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs; pnpm test:int packages/cli/test/digest.int.test.ts",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
