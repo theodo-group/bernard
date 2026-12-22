@@ -1,0 +1,18 @@
+{
+  "findings": [
+    {
+      "file": "docs/recipes/operate.md",
+      "line": 228,
+      "severity": "minor",
+      "summary": "\"A cause the new file records `changed` with no `since`\" suggests a `changed` entry can carry a `since`, but the schema gives `since` only to `fixed` and `unproven` entries. `changed` alone would be more accurate.",
+      "evidence": "packages/contracts/src/handoffs/optimise.ts: AWAITED ({ commit, since }) is spread only into the `fixed` and `unproven` variants. The `changed` variant has `files` and WEIGHED and no `since`. digest.ts followedFrom: `entry.since ?? (await repo.changedAt(...))`"
+    },
+    {
+      "file": "docs/recipes/operate.md",
+      "line": 185,
+      "severity": "minor",
+      "summary": "\"the digest skips a feature\" uses the verb that names the digest's `skipped` list, which now holds only unreadable records. Here it means a feature that is not analysed again, which a reader can confuse with `skipped`.",
+      "evidence": "operate.md:185 \"the digest skips a feature only once an `optimise.json` that matches the schema is on a base branch\" vs digest.ts:127-129 where `skipped` lists only the records that do not replay."
+    }
+  ]
+}
