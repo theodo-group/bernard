@@ -1,0 +1,73 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int screenshots-script + verify-script",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "First push creates assets/<feature> with <ticket>/<shot>.png",
+      "tests": [
+        "creates assets/<feature> on its first push, with the PNGs of the ticket in its folder"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A second ticket's push keeps the first ticket's folder",
+      "tests": [
+        "keeps the folder of another ticket when a second ticket pushes"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A rerun of the same ticket replaces its folder whole and drops a stale file",
+      "tests": [
+        "replaces the folder of a rerun ticket whole, dropping a stale screenshot"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "An empty screenshots list pushes nothing and passes",
+      "tests": [
+        "pushes nothing and passes when the review lists no screenshot"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A listed PNG that is missing is failed",
+      "tests": [
+        "fails with screenshots-missing on a listed PNG that does not exist, and pushes nothing"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The latest passing ui-review-<n> handoff is read; a stale lower n is ignored",
+      "tests": [
+        "pushes the screenshots of the latest ui-review, never those of a stale lower attempt"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A rejected push is retried once",
+      "tests": [
+        "retries a rejected push once on top of what the other push landed",
+        "fails with push-rejected when the retried push is rejected too"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Branch written through a temp clone, working copy untouched",
+      "tests": [
+        "writes the branch through a temp clone, leaving the working copy’s branch and files untouched"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "verify and its test keep passing",
+      "tests": [
+        "verify-script.int.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
