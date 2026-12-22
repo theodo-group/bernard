@@ -1,0 +1,110 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 142,
+      "rule": null,
+      "finding": "`argument('--shots')` returns undefined when `--shots` is the last argument, so `node packages/viewer/screenshots/shoot.ts --shots` (the file forgotten) silently falls back to the doc shots and, with no `--out`, overwrites the committed PNGs in docs/assets/screenshots instead of exiting non-zero.",
+      "fix": "Distinguish a flag given without a value from an absent flag: when `process.argv.includes('--shots')` but the next argument is missing or starts with `--`, throw `--shots needs a file` before shooting.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 116,
+      "rule": "docs/adr/0040-how-json-from-outside-is-validated.md § Decision",
+      "finding": "readShots re-implements by hand what parseJson of @bernard/contracts/json already does (JSON.parse in a try, safeParse, prettifyError, the file named in the message), while ADR-0040 decides that every JSON read from outside goes through parseJson. The viewer already uses it (build-inputs.ts, server/api.ts), so this is a near-duplicate of the canonical pattern that later readers will copy.",
+      "fix": "import { parseJson } from '@bernard/contracts/json' and write readShots as `return parseJson(DeclaredShotsSchema, { text: readFileSync(file, 'utf8'), file })`; the tests' expected messages ('JSON', the schema's own messages) still hold.",
+      "automatable": "Biome noRestrictedGlobals/GritQL plugin banning `JSON.parse` outside packages/contracts/src/json.ts",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 105,
+      "rule": null,
+      "finding": "`DeclaredShotsSchema` accepts two shots with the same `name`; with `[{\"name\":\"handoff\",...},{\"name\":\"handoff\",...}]` both write `<out>/handoff.png`, the second overwriting the first, and the script exits zero having produced one PNG for two declared shots.",
+      "fix": "Refine the array to refuse duplicate names, e.g. `.superRefine((shots, ctx) => { const seen = new Set(); shots.forEach((shot, i) => { if (seen.has(shot.name)) ctx.addIssue({ code: 'custom', path: [i, 'name'], message: `a second shot named ${shot.name}` }); seen.add(shot.name) }) })`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 108,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The schema refuses a route that does not start with `/` (`z.string().startsWith('/')`), but no scenario in shots.test.ts reaches that refusal. A declared route such as `project` would otherwise reach `page.goto(`${url}project`)` and fail with a confusing navigation error. The rejection tests cover only a bad name, an unknown action and an unknown role.",
+      "fix": "Add `it('rejects a route that does not start with /', ...)`, which writes `[{ name: 'home', route: 'project', ready: [] }]` through `aShotsFile` and expects `readShots(file)` to throw with the path `[0].route`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 100,
+      "rule": null,
+      "finding": "`Driven` names the slice of a Playwright page a declared shot's actions use, but reads as an adjective and collides with the viewer's `driven` (a run a live process drives, `standing(view, { driven })`), so a reader of `before: (page: Driven)` cannot tell what it holds.",
+      "fix": "Rename it after what it is, e.g. `ShotPage` or `ActionPage`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 90,
+      "rule": null,
+      "finding": "ROLES copies Playwright's role union by hand; `satisfies` only checks it is a subset, so a role a Playwright upgrade adds stays refused by the schema with an 'its role an ARIA role' error, and the 83-line list must be kept in step manually.",
+      "fix": "Keep the list but note the coupling, or derive the enum from a single typed source shared with the check, so that an upgrade surfaces as a type error rather than a silent refusal.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/viewer/test/shots.test.ts",
+      "line": 164,
+      "rule": "CONTRIBUTING.md § Checks",
+      "finding": "This file runs in the unit suite (it is not *.int.test.ts), yet the it.each at lines 149-174 spawns `node shoot.ts` through spawnSync, with a 60 s timeout; the unit suite promises that no test spawns a process, and a unit test over 2 s fails CI's duration check.",
+      "fix": "Move the three spawning cases into packages/viewer/test/screenshots.int.test.ts (beside the other `shoot` process tests), and keep shots.test.ts to the in-process cases.",
+      "automatable": "Biome noRestrictedImports of `node:child_process` in `**/*.test.ts` files not matching `**/*.int.test.ts`",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/shots.test.ts",
+      "line": 126,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "'rejects a file that is not JSON' asserts only the `${file}: ` prefix. The schema-error branch (`${file}: invalid shots`) produces the same prefix, so this assertion does not show that the reason given is the JSON parse failure. The CLI `it.each` case at line 150 does check for 'JSON'.",
+      "fix": "Assert on the reason too, for example `.toThrow(new RegExp(`^${file}: .*JSON`))`, or check that the message does not contain 'invalid shots'.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 3,
+    "nit": 3
+  }
+}
