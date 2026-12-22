@@ -115,6 +115,7 @@ The runner picks where the orchestrator runs, never a field of the overlay ([ADR
 - On `local`, your environment, and the harness's login at the terminal.
 - On `coder`, the harness's login at the terminal, and the workspace's environment, which the template sets. Its owner's Coder session is among them: the run creates the tickets' workspaces with it.
 - A forwarded variable wins over the working copy's own. The orchestrator refuses to start without a variable it needs, naming it and `--forward`.
+- `bernard run` and `bernard resume` forward `BERNARD_STARTED_BY` themselves, your git `user.name`, then `USER`, then `unknown`: the run's `run.json` names you as `startedBy`, not the workspace's git identity. `--forward BERNARD_STARTED_BY` is refused.
 - Where the run session needs `tmux` and it is missing, the start is refused, naming where.
 - A second `bernard run` or `bernard resume` of the feature is refused while its run session drives it.
 - The feature's workspace is created first, and started again when stopped. The orchestrator exits on each human wait.
