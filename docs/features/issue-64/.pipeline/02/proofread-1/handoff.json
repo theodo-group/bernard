@@ -1,0 +1,25 @@
+{
+  "findings": [
+    {
+      "file": "docs/recipes/operate.md",
+      "line": 228,
+      "severity": "minor",
+      "summary": "\"its old findings are dropped\" uses the glossary term Finding (a defect a controller step reports) for the entries of an old optimise.json, which are causes.",
+      "evidence": "docs/recipes/operate.md:228 \"…is analysed as if it had none: the digest lists it among its features, its old findings are dropped…\"; docs/glossary/pipeline.md:181-182 defines **Finding** as \"A defect a controller step reports in its handoff\"."
+    },
+    {
+      "file": "docs/recipes/operate.md",
+      "line": 228,
+      "severity": "minor",
+      "summary": "\"A cause is then followed from the merge that replaced it\" is loose: only a `changed` entry is followed from the last commit that added or modified the file (`changedAt`). An `unproven` one is still followed from its own `since`.",
+      "evidence": "packages/cli/src/digest.ts followedFrom: `entry.since ?? (await repo.changedAt(entry.feature, OPTIMISE_FILE))`"
+    },
+    {
+      "file": "demo/scripts/old-records.ts",
+      "line": 177,
+      "severity": "minor",
+      "summary": "The demo's `proves` and demo/README.md say the digest lists 120 with its cause `failure:implement:tests-red`, but the script never checks that key. It only checks that the total is `causes.length !== 2`, which holds only because 118's cause is the different `checks-red`.",
+      "evidence": "if (old?.past === undefined || old.state !== 'done' || causes.length !== 2) { … }: no check that `causes` has a cause with key 'failure:implement:tests-red'"
+    }
+  ]
+}
