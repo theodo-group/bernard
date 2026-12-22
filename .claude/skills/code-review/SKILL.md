@@ -29,7 +29,7 @@ Done when you have stated the scope and the slug.
 The reviewers take every family their detector table lists as proven by the checks, so the checks must be green first. Run:
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-Only run the integration tests you touched or must fix: `pnpm test:int <path>`.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 Red stops the review: report the failing command. Reviewing red code pays three reviewers to rediscover what a tool already reports.
 
