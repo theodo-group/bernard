@@ -193,29 +193,31 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
   )
 }
 
+const STEP = { ...STATUS, waiting: { label: 'attend un humain', tone: 'warning' } } as const
+
 function UpstreamProgress({ feature, steps }: { feature: string; steps: FeatureSummary['steps'] }) {
   return (
     <ProgressDots
       of="steps"
       steps={steps.map(({ step, status, current }) => ({
         name: step,
-        tone: status && STATUS[status].tone,
+        tone: status && STEP[status].tone,
         current: current || status === 'running',
       }))}
     >
       {steps.map(({ step, status, lastAttempt }) => (
         <Tooltip delay={150} key={step}>
           <TooltipLink
-            aria-label={`${step} : ${status ? STATUS[status].label : 'pas commencé'}`}
+            aria-label={`${step} : ${status ? STEP[status].label : 'pas commencé'}`}
             className={`grid size-6 place-items-center ${OPENS_SESSION}`}
             onClick={stop}
             onPointerDown={stop}
             to={attemptLink(feature, lastAttempt)}
           >
-            <StepMark tone={status && STATUS[status].tone} />
+            <StepMark tone={status && STEP[status].tone} />
           </TooltipLink>
           <Tooltip.Content>
-            {step} : {status ? STATUS[status].label : 'pas commencé'}
+            {step} : {status ? STEP[status].label : 'pas commencé'}
           </Tooltip.Content>
         </Tooltip>
       ))}
