@@ -1,0 +1,10 @@
+{
+  "demos": [
+    {
+      "command": "bash demo/scripts/old-records.sh",
+      "proves": "Feature 120 has on main an optimise.json that v0.1.3 wrote, with `step` in place of `key` in each cause. The first digest lists 120 in `features`, not in `skipped`, and gives the cause `failure:implement:tests-red` with 120 among its features. The demo then commits an optimise.json in today's format `{ analysedAt, causes: [] }` on main. The second digest leaves 120 out of `features` and drops the tests-red cause, which leaves only 118's checks-red cause. The earlier assertions still pass: the 118 and 119 resume refusals, the 118 row in the viewer (done, with the 2 causes of the first digest) and the v0.1.3 run in /api/runs. Any wrong output throws, so the demo exits 1.",
+      "needs": []
+    }
+  ],
+  "verdicts": []
+}
