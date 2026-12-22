@@ -1,0 +1,3 @@
+{
+  "summary": "The int-tests run had one failure caused by this feature. The optimise scope test (optimise.int.test.ts) gave its 'analysed' feature an optimise.json of '{}', which no longer matches the schema, so the feature was listed again. I changed it to a valid record, {analysedAt, causes: []}. That test file now passes and lint is green; I did not run typecheck or the other checks. Committed as bad287a. The other failures are outside the code: the mongodb tests (bin and records) and tickets-handoff timed out in their setup, and the supervised-steps tmux test is an environment failure. I did not touch these."
+}
