@@ -1,0 +1,39 @@
+packages/cli/src/adapters/github/gh.ts
+  s_a01d4da19b0f4a::t_09ec7dafdfe0e2 1-26
+packages/cli/src/forges/forge.ts
+  s_a01d4da19b0f4a::t_b4533620182079 59-62
+packages/cli/src/adapters/github/forge.ts
+  s_a01d4da19b0f4a::t_09ec7dafdfe0e2 12,57
+  s_a01d4da19b0f4a::t_1c896bc713b296 55,90,99,115,128
+  s_a01d4da19b0f4a::t_b4533620182079 127
+demo/README.md
+  s_a01d4da19b0f4a::t_b4533620182079 30
+demo/scripts/maintenance.ts
+  s_a01d4da19b0f4a::t_b4533620182079 11,44,178-182
+packages/cli/test/forge-adapters.int.test.ts
+  s_a01d4da19b0f4a::t_93aedc9a334bc8 92,97-115,124-130
+  s_a01d4da19b0f4a::t_b4533620182079 116-123,131
+  s_a01d4da19b0f4a::t_24ebfa90574534 132
+packages/cli/test/fake-forges.ts
+  s_a01d4da19b0f4a::t_b4533620182079 109-110
+  s_a01d4da19b0f4a::t_93aedc9a334bc8 13-14,35,105,111-113,126
+docs/overlay/forge.md
+  s_a01d4da19b0f4a::t_b4533620182079 34-41
+  s_a01d4da19b0f4a::t_7a2e2ffd2ba214 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7df952537f4f8e342f3654d39be029889fe50143",
+  "prompts": {},
+  "sessions": {
+    "s_a01d4da19b0f4a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4dd467b-5a3f-4343-9882-49f2a2f861f9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
