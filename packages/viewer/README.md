@@ -180,7 +180,7 @@ Every page is a URL, the drawer included:
 - `/features/<feature>/attempts`: every attempt, newest first;
 - `/features/<feature>/machines?actor=ticket-02`: an actor's machine, its active states highlighted, and its snapshot;
 - every page: a footer with the version of the factory that serves it, from `GET /api/factory`, and, when a page breaks, what happened with a way back, instead of the raw error;
-- `?attempt=<run>/<where>/<name>` on any of them opens an attempt's log, with its handoff once the step has ended: its *Handoff* tab shows a card per field of the handoff, a nested object as keys and values, an array of objects as a table and anything nested below them folded, and its *JSON brut* switch the exact JSON. A command step's attempt shows its raw output as the log, its duration and `exit <code>`, and asks for no subagents. The run comes first: each run numbers its attempts anew. ← and → move between the step's attempts, Escape closes it.
+- `?attempt=<run>/<where>/<name>` on any of them opens an attempt's log, with its handoff once the step has ended: its *Handoff* tab shows a card per field of the handoff, a nested object as keys and values, an array of objects as a table, a value that is wholly an `http://` or `https://` URL as a link opening in a new tab wherever it sits, any other text as text, and anything nested below them folded, and its *JSON brut* switch the exact JSON. A command step's attempt shows its raw output as the log, its duration and `exit <code>`, and asks for no subagents. The run comes first: each run numbers its attempts anew. ← and → move between the step's attempts, Escape closes it.
 
 ## Layout
 
