@@ -56,7 +56,10 @@ export const forgeError =
 export interface Forge {
   /** This user's open pull request from the branch, in this repository, if any. Throws a `ForgeError` `unknown`. */
   findPullRequest: (branch: BranchName) => Promise<PullRequest | undefined>
-  /** Opens a pull request from the branch, assigned to this user. Throws a `ForgeError` `refused`. */
+  /**
+   * Opens a pull request from the branch, assigned to this user unless the forge cannot assign it to a bot. Throws a
+   * `ForgeError` `refused`.
+   */
   createPullRequest: (request: {
     branch: BranchName
     base: BranchName

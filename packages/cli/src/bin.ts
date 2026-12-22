@@ -166,9 +166,10 @@ const createTracker: CreateTracker = async (config, env) => {
   switch (config.type) {
     case 'jira':
       return createJiraTracker(readEnv(JIRA_ENV, env), config)
-    case 'github':
-      await signInToken(env)
-      return createGithubTracker(readEnv(GITHUB_TRACKER_ENV, env), config)
+    case 'github': {
+      const token = await signInToken(env)
+      return createGithubTracker({ ...readEnv(GITHUB_TRACKER_ENV, env), ...(token && { token }) }, config)
+    }
     case 'asana':
       return createAsanaTracker(readEnv(ASANA_ENV, env), config)
   }

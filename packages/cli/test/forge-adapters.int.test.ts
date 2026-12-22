@@ -89,9 +89,45 @@ describe('the GitHub forge', () => {
       id: '4',
       url: 'https://github.test/o/r/pull/4',
     })
-    expect(calls(state)[0]).toEqual(
+    expect(calls(state).at(-1)).toEqual(
       expect.arrayContaining(['--head', 'ticket/1', '--state', 'open', '--author', '@me']),
     )
+  })
+
+  it('asks gh for the open pull requests of the GitHub App it is signed in as', async () => {
+    fake('gh', { signedInAs: 'bernard-ci[bot]', prs: [{ id: 4 }] })
+    expect(await forge().findPullRequest(BranchName.parse('ticket/1'))).toMatchObject({ id: '4' })
+    const list = calls(state).at(-1)
+    expect(list).toEqual(expect.arrayContaining(['--head', 'ticket/1', '--state', 'open', '--app', 'bernard-ci']))
+    expect(list).not.toContain('--author')
+  })
+
+  it.each([
+    { signedInAs: 'dev', who: 'a person', assignee: ['--assignee', '@me'] },
+    { signedInAs: 'bernard-ci[bot]', who: 'a GitHub App, which GitHub assigns nothing to', assignee: [] },
+  ])('assigns the pull request it opens as $who: $assignee', async ({ signedInAs, assignee }) => {
+    fake('gh', { signedInAs })
+    const request = { branch: BranchName.parse('ticket/1'), base: id.MAIN_BRANCH, title: 'Title', body: 'Body' }
+    expect(await forge().createPullRequest(request)).toMatchObject({ url: 'https://github.test/o/r/pull/7' })
+    const create = calls(state).at(-1) ?? []
+    expect(create.slice(create.indexOf('Body') + 1)).toEqual(assignee)
+  })
+
+  it('asks who gh is signed in as on the host of the repository', async () => {
+    fake('gh', {})
+    await forge().findPullRequest(BranchName.parse('ticket/1'))
+    expect(calls(state).find((call) => call.slice(0, 3).join(' ') === 'gh api graphql')).toEqual(
+      expect.arrayContaining(['--hostname', 'github.test']),
+    )
+  })
+
+  it('fails with the forge error each call promises when gh cannot tell who it is signed in as', async () => {
+    fake('gh', { fail: { signedInAs: true } })
+    const branch = BranchName.parse('ticket/1')
+    await expect(forge().findPullRequest(branch)).rejects.toMatchObject({ name: 'ForgeError', kind: 'unknown' })
+    await expect(
+      forge().createPullRequest({ branch, base: id.MAIN_BRANCH, title: 'Title', body: 'Body' }),
+    ).rejects.toMatchObject({ name: 'ForgeError', kind: 'refused' })
   })
 
   it('updates the description alone, leaving the base, when no base is given', async () => {
