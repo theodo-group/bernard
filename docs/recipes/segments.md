@@ -81,6 +81,6 @@ export default definePipelines({
 - The spread is plain JavaScript: the load merges nothing, and the segment you declare replaces the core's whole. Writing every step yourself, without the constant, works the same way.
 - A step runs a `command` or a `script`, never both. To swap the command for a script of `.factory/scripts/`, leave `command` out of the spread, as the demo does: `const { command, ...land } = MERGE_SEGMENT.steps.land`, then `land: { ...land, script: 'land.sh' }`.
 - Keep the segment's exits: `merged` for `merge`, `ready` for `ready-for-review`. The graphs call it by its name.
-- The script reads `BERNARD_REQUEST`, and answers with the exit code and the `result.json` of the command it replaces: `0` passed, `1` with a `failureClass` (`conflict`, `uncommitted`, `ci-red`), `75` blocked ([ADR-0036](../adr/0036-what-the-cores-merge-and-ready-for-review-do.md), [ADR-0052](../adr/0052-what-a-command-step-is.md)).
+- The script reads `BERNARD_REQUEST`, and answers with the exit code and the `result.json` of the command it replaces: `0` passed, `1` with a `failureClass` (`conflict`, `uncommitted`, `ci-red`), `75` blocked ([steps and endings](../idr/steps-and-endings.md#what-bernard-merge-and-bernard-ready-for-review-do)).
 
 </details>

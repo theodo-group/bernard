@@ -2,7 +2,7 @@
 # Shows how the `tickets` step learns the ticket graphs (ADR-0065): the app's pipelines give each graph a
 # `description`, the core's `tickets` prompt routes on it, and the `feature` pipeline runs it as it is. It prints
 # the descriptions and runs the orchestrator tests of the request's `graphs` and of a wrong graph, which fails the
-# step instead of the run. It also prints how each graph ends (ADR-0056): `storage` on `merge`, `api` on
+# step instead of the run. It also prints how each graph ends (IDR steps-and-endings): `storage` on `merge`, `api` on
 # `ready-for-review`, `spike` on `report`, and the feature's downstream on `ready-for-review`. It needs neither Coder nor a token. `replay.sh` then routes the tickets for real.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"

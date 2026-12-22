@@ -6,7 +6,7 @@ import { type Segments, SegmentsSchema } from './segment.ts'
 import { agent } from './step-input.ts'
 
 /**
- * The core's `merge` segment, which lands a branch on its merge target (ADR-0036, ADR-0056): `prepare` commits the
+ * The core's `merge` segment, which lands a branch on its merge target (IDR steps-and-endings): `prepare` commits the
  * change, `land` runs `bernard merge`, and a red CI goes through `ci-fix`. Its exit is `merged`.
  *
  * To change one step, declare a segment named `merge` in `segments` and spread this one, down to the step:
@@ -36,7 +36,7 @@ export const MERGE_SEGMENT = {
 
 /**
  * The core's `ready-for-review` segment, which opens a branch's pull request and makes it ready for the team
- * (ADR-0036, ADR-0056): `describe` runs the `prepare` prompt, which commits the change and writes the description its handoff asks for, `publish` runs
+ * (IDR steps-and-endings): `describe` runs the `prepare` prompt, which commits the change and writes the description its handoff asks for, `publish` runs
  * `bernard ready-for-review`, and a red CI goes through `ci-fix`. Its exit is `ready`.
  *
  * To change one step, declare a segment named `ready-for-review` in `segments` and spread this one, down to the step,

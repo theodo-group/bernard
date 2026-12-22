@@ -56,7 +56,7 @@ merge: { segment: 'merge', exits: { merged: 'DONE' } },
 
 The tickets then land on the feature branch (the base branch under `per-ticket`), and the team reviews the feature's pull request only.
 
-To keep a gate but let it decide alone, set its `policy: 'decide-and-log'` instead. `DONE` cannot follow a gate: the gate sits before the ending ([ADR-0041](../adr/0041-who-opens-the-features-pull-request.md), [ADR-0056](../adr/0056-how-a-ticket-ends.md)).
+To keep a gate but let it decide alone, set its `policy: 'decide-and-log'` instead. `DONE` cannot follow a gate: the gate sits before the ending ([ADR-0056](../adr/0056-how-a-ticket-ends.md)).
 
 ## Route a failure by its class
 
