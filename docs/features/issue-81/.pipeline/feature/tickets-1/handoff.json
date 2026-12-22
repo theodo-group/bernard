@@ -1,0 +1,3 @@
+{
+  "summary": "Split #81 into two tickets in docs/features/issue-81/tickets/, committed and pushed. 01 (graph `ticket`): pipelines.ts detour and narrowed scopes, proposed-adrs.sh and accept-adrs.sh, skills/slot/core fragment changes with sync:all, integration and config tests, demo script adr-review.sh plus package.json entry. 02 (graph `docs-demo`, depends on 01): CONTRIBUTING.md, docs/recipes/graphs.md and the demo/README.md entry. No ADR is written. Note for implement: packages/cli/test/docs-demo-graph.test.ts mentions docs/** and may need updating."
+}
