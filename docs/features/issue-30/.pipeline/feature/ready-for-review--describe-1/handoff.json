@@ -1,0 +1,9 @@
+{
+  "summary": "Working tree was clean and all commits were already in place; nothing to commit, no conflict to merge. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(contracts): let an upstream graph end the feature without delivery",
+    "featureSection": "An upstream graph may now route to `DONE` after one of the three core endings (`merge`, `ready-for-review`, `report`), so an analysis-only pipeline (an audit, a study reviewed by a human) ends the feature with no tickets and no `downstream`. A graph has a `tickets` step if and only if it reaches `DELIVER`; the config check reuses the ticket graphs' ending check and names the step and path of each refusal. The feature machine goes straight to `done`, and the CLI status, tracker mirror, digest and viewer show it as done. Docs, ADR-0068 and a demo analysis-only pipeline are updated.\n\nTickets delivered:\n- `docs/features/issue-30/tickets/01-contract-upstream-done.md` Contract: an upstream graph may route to DONE\n- `docs/features/issue-30/tickets/02-orchestrator-feature-done.md` Orchestrator: DONE ends the feature without delivery\n- `docs/features/issue-30/tickets/03-cli-viewer-tracker-no-tickets.md` CLI, viewer, tracker and digest: a feature done with no tickets\n- `docs/features/issue-30/tickets/04-docs-adr-demo-analysis-only.md` Docs, ADR and demo of an analysis-only pipeline\n\n**Tested:** contract and config-check tests, orchestrator feature-run tests with upstream graphs ending on `report` and on `ready-for-review`, CLI status/mirror/digest tests and viewer `derive` tests, as run by the validate step.\n\n**Not run:** the checks were not re-run in this step: no merge happened, and the validate step already ran them.",
+    "featureCloses": "Closes #30"
+  }
+}
