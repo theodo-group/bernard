@@ -1,0 +1,19 @@
+packages/cli/test/malformed-command-line.test.ts
+  s_c5184a5e126fab::t_468eeb39851fa3 5,56-59,78-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "174c117dd15589171caff3fff2ca83599dfb3f10",
+  "prompts": {},
+  "sessions": {
+    "s_c5184a5e126fab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5047ac1-c60d-4752-b2d6-41e2659b50cd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

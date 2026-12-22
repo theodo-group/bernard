@@ -1,0 +1,29 @@
+packages/cli/src/runners/working-copy.ts
+  s_e059fe0a551281::t_cb7827f78c76f6 75,79
+  s_e059fe0a551281::t_039901c64c21a8 10,96,101-102,107
+  s_e059fe0a551281::t_5504bbdc385e45 100
+packages/cli/test/allow.int.test.ts
+  s_e059fe0a551281::t_4ac6cd632a1812 102-115
+packages/cli/test/scope-check.int.test.ts
+  s_e059fe0a551281::t_4ac6cd632a1812 95-104
+packages/cli/src/runners/git/git.test.ts
+  s_e059fe0a551281::t_4ac6cd632a1812 121-130
+packages/cli/test/out-of-scope-patch.int.test.ts
+  s_e059fe0a551281::t_4ac6cd632a1812 1,42-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61324e7fa2834a8dbff9efbb44834ea9d58f212c",
+  "prompts": {},
+  "sessions": {
+    "s_e059fe0a551281": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4a3d6bb-c029-4a2e-b8d6-84462888c17a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

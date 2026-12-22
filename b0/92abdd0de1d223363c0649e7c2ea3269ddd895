@@ -1,0 +1,23 @@
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_e059fe0a551281::t_0910f88230f6f5 1,166-173,176-189
+packages/cli/test/allow.int.test.ts
+  s_e059fe0a551281::t_0910f88230f6f5 30,77,80
+packages/cli/test/out-of-scope-patch.int.test.ts
+  s_e059fe0a551281::t_0910f88230f6f5 43-70,85-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b092abdd0de1d223363c0649e7c2ea3269ddd895",
+  "prompts": {},
+  "sessions": {
+    "s_e059fe0a551281": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4a3d6bb-c029-4a2e-b8d6-84462888c17a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

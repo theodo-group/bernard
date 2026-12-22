@@ -1,0 +1,63 @@
+demo/scripts/maintenance.ts
+  s_7ef7fb98a05dbb::t_c7c5166003ce5f 73
+demo/scripts/models.mjs
+  s_7ef7fb98a05dbb::t_333a5b6c3151a2 2-5,24,26-27,42,53,57,67,86
+docs/observability.md
+  s_7ef7fb98a05dbb::t_6ec906c460361b 160,162,164-165
+packages/cli/test/demo/checks/session-models.int.test.ts
+  s_7ef7fb98a05dbb::t_112c414a1f8674 25-27,80-81,96,103,109,112,128
+packages/cli/test/helpers/fake-claude.ts
+  s_7ef7fb98a05dbb::t_fdbaeeac52e951 4-12,15-34,37-38,40,43,47,51,65-73,75-76,86,108-114,118-119,121,123-124,128-130
+packages/cli/test/helpers/faked-steps.ts
+  s_7ef7fb98a05dbb::t_e73f2229d84326 39-40
+packages/cli/test/maintenance.int.test.ts
+  s_7ef7fb98a05dbb::t_22c20bae785aea 72,129,132
+packages/cli/test/otel.int.test.ts
+  s_7ef7fb98a05dbb::t_ef2f92609fc314 30-31
+packages/orchestrator/test/block-and-resume.test.ts
+  s_7ef7fb98a05dbb::t_a86492e536c5d0 350
+packages/orchestrator/test/feature-run.test.ts
+  s_7ef7fb98a05dbb::t_e3d7aea353c424 231,267,691
+packages/orchestrator/test/ticket-delivery.test.ts
+  s_7ef7fb98a05dbb::t_86258e43f4dd01 72,533
+packages/telemetry/src/span-attributes.ts
+  s_7ef7fb98a05dbb::t_3a8a7cd56be5fa 6
+packages/telemetry/src/spans/attempts.test.ts
+  s_7ef7fb98a05dbb::t_8579786db94d48 46
+packages/telemetry/src/spans/gates.test.ts
+  s_7ef7fb98a05dbb::t_72731f157de6a0 8,14
+packages/telemetry/src/spans/spans.test.ts
+  s_7ef7fb98a05dbb::t_09c30191fe92e8 53,58
+packages/telemetry/src/spans/spans.ts
+  s_7ef7fb98a05dbb::t_7ad3f2921dd46d 17,144-145,153,155
+packages/testing/src/doubles.test.ts
+  s_7ef7fb98a05dbb::t_819f213b7f7810 1,3,6-40
+packages/testing/src/doubles.ts
+  s_7ef7fb98a05dbb::t_e2dc9e31abdb57 2,21-22,25-26,49-55,86,93-94
+packages/viewer/src/components/attempt.tsx
+  s_7ef7fb98a05dbb::t_411a90dee94f76 44
+packages/viewer/src/components/drawers.tsx
+  s_7ef7fb98a05dbb::t_af7e28a2fadc35 205
+packages/viewer/src/run/derive.test.ts
+  s_7ef7fb98a05dbb::t_b1bfbd9d2f6fea 176-177,305-307
+packages/viewer/src/run/derive.ts
+  s_7ef7fb98a05dbb::t_066f6cbb477761 36,97
+packages/viewer/src/run/ran-steps.test.ts
+  s_7ef7fb98a05dbb::t_0c0ee8b6bd5eba 5,7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "563cfd1062e8fdaba8226059b6b0909cdf8a0d8c",
+  "prompts": {},
+  "sessions": {
+    "s_7ef7fb98a05dbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b4aa8d0-b983-4658-837d-e58c2ddd8b24",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

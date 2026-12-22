@@ -1,0 +1,19 @@
+docs/adr/0036-what-the-cores-merge-and-ready-for-review-do.md
+  s_27540d94c0a529::t_cb83fe0c3c7af6 3,41-50,54-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b6ee4b377c83f21eb21f7b15566c0d22dbbc0f76",
+  "prompts": {},
+  "sessions": {
+    "s_27540d94c0a529": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "528fe35c-6f7a-4ba4-84f7-75dc8a72fd69",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

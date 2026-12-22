@@ -1,0 +1,14 @@
+docs/github.md
+  h_18684401eb9aa1 53,55,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "27bf8f95238e0807112b559a3ce1ea21ebe9cd98",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

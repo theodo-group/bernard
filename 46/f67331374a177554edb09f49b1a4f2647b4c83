@@ -1,0 +1,75 @@
+docs/recipes/maintenance.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 9,11-14,16
+README.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 15-16,32,36-37,41,55,60,82
+docs/overlay.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 3,5-6,11,33-34,66,80-82,88,98,172
+docs/assets/sync-dark.svg
+  s_2dac4689ebd20a::t_86d34a61e04e94 3,14,16,18-21
+docs/overlay/segments.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 15-16,18,23,40-46,64,80,90-91
+docs/overlay/pipeline.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 21-22,31,67,113,131,133,141,144-145,153,155
+docs/recipes/graphs.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 3,9-10,18-19,27-36,52,79-80,102,115-116,124-125,134,147-153,167,174,191-193,201,203-204,213-214,246-247
+packages/docs/README.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 18,32
+docs/recipes/review-and-prompts.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 1,3,10,13,19,21-22,27,29-31,33-34,48,50-52,54-55,71,79,94-96,98,100-107,111
+packages/docs/.vitepress/config.ts
+  s_2dac4689ebd20a::t_86d34a61e04e94 55,67
+docs/assets/factory-structure-light.svg
+  s_2dac4689ebd20a::t_86d34a61e04e94 1-3,9-47
+docs/getting-started.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 5-6,11,18,65-66,73-74,81,87,95-97,103,120,123,125-126,139-140,176,178,184
+packages/docs/diagrams/sources/sync.ts
+  s_2dac4689ebd20a::t_86d34a61e04e94 6,16,19-25
+docs/recipes/operate.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 160-162,206,228
+docs/recipes.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 3,5,7-9
+docs/glossary/factory-structure.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 4,31-34,36-41,43-45
+docs/assets/sync-light.svg
+  s_2dac4689ebd20a::t_86d34a61e04e94 3,14,16,18-21
+docs/glossary/pipeline.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 8,16,19-22,24,32,36,48,52,56,60,69,84,93,159
+docs/glossary/work-units.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 7,29
+docs/assets/factory-structure-dark.svg
+  s_2dac4689ebd20a::t_86d34a61e04e94 1-3,9-47
+fixtures/README.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 9
+docs/overlay/tracker.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 283,294
+core/README.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 3,9-16,19,21,23,25-31,33,35,37-53,65,69,71
+docs/overlay/steps.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 7,16,26-28,31-34,37-39,47-48,76,146,148-150,160,198-200,207-209,218-221,236,241
+docs/overlay/prompts.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 1,3,7-11,15,17-23,26-28,35,37-40,42-43,45,47,49,51,53-65,67,69-71,73-76,78,80,82-83,86-88,90,92,94-103,105-111,113-114,116,118-122,124-125
+docs/observability.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 53,256
+CONTRIBUTING.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 106,108,110,130,178,188
+CONTEXT.md
+  s_2dac4689ebd20a::t_86d34a61e04e94 7
+packages/docs/diagrams/sources/factory-structure.ts
+  s_2dac4689ebd20a::t_86d34a61e04e94 5-6,8,10-18,23-24,29-30,35-36,41-42,47-48,53-72,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46f67331374a177554edb09f49b1a4f2647b4c83",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

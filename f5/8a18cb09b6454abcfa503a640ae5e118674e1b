@@ -1,0 +1,23 @@
+packages/viewer/src/components/home.tsx
+  s_f764b85fda9222::t_7a6fab12f32081 141
+packages/viewer/test/server/steps.int.test.ts
+  s_f764b85fda9222::t_7a6fab12f32081 143,164
+packages/viewer/README.md
+  s_f764b85fda9222::t_7a6fab12f32081 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f58a18cb09b6454abcfa503a640ae5e118674e1b",
+  "prompts": {},
+  "sessions": {
+    "s_f764b85fda9222": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d56823c-5dbb-4cc5-be94-764454e0d627",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

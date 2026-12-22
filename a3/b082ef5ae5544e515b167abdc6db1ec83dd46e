@@ -1,0 +1,23 @@
+packages/cli/src/adapters/github/token.ts
+  s_a01d4da19b0f4a::t_1c896bc713b296 19-23,25-28,32,34
+packages/cli/test/harness-credentials.int.test.ts
+  s_a01d4da19b0f4a::t_93aedc9a334bc8 90,94-106,110
+packages/cli/src/bin.ts
+  s_a01d4da19b0f4a::t_1c896bc713b296 169-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3b082ef5ae5544e515b167abdc6db1ec83dd46e",
+  "prompts": {},
+  "sessions": {
+    "s_a01d4da19b0f4a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4dd467b-5a3f-4343-9882-49f2a2f861f9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

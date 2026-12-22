@@ -1,0 +1,26 @@
+packages/contracts/src/prompt/context.ts
+  h_18684401eb9aa1 1-15
+packages/contracts/src/prompt/prompt.test.ts
+  h_18684401eb9aa1 1-69
+packages/contracts/src/prompt/prompt.ts
+  h_18684401eb9aa1 1-77
+packages/contracts/src/prompt/slots.test.ts
+  h_18684401eb9aa1 1-65
+packages/contracts/src/prompt/slots.ts
+  h_18684401eb9aa1 1-166
+packages/contracts/src/prompt/subagent.test.ts
+  h_18684401eb9aa1 1-22
+packages/contracts/src/prompt/subagent.ts
+  h_18684401eb9aa1 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "10a0c666a9e4346c62ecc76d8ca225316fc8d491",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

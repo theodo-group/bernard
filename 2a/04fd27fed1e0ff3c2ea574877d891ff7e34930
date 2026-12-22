@@ -1,0 +1,75 @@
+packages/cli/src/harness.ts
+  s_7ef7fb98a05dbb::t_df2924c2fa5c84 7-8,22,34,47,51-62
+packages/cli/src/runners/git/git.test.ts
+  s_7ef7fb98a05dbb::t_9f1f4d50d57f2d 11,66
+packages/cli/src/runners/runner.ts
+  s_7ef7fb98a05dbb::t_5c77ce17cce145 5,8,179
+packages/cli/src/runners/step-run.test.ts
+  s_7ef7fb98a05dbb::t_fc1eac074b3676 7,49
+packages/cli/src/runners/supervised-attempt.ts
+  s_7ef7fb98a05dbb::t_8bf3b0a9f62ad2 29-34,223,251
+packages/cli/src/session.ts
+  s_7ef7fb98a05dbb::t_d71a9946751c56 9,174-176,212
+packages/cli/test/coder/outdated-workspace.int.test.ts
+  s_7ef7fb98a05dbb::t_d4edc9a1c63f97 7,37
+packages/cli/test/coder/release-host.int.test.ts
+  s_7ef7fb98a05dbb::t_2f76dfafa6940e 7,36
+packages/cli/test/coder/sessions/sessions.int.test.ts
+  s_7ef7fb98a05dbb::t_f9f0f28a83d501 10,103,171
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  s_7ef7fb98a05dbb::t_f0843d4fd68ce9 8,52
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_7ef7fb98a05dbb::t_35e37afaaa006f 10,57,110
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_7ef7fb98a05dbb::t_e496bae66d7e92 9,49,115,193
+packages/cli/test/coder/sessions/usage.int.test.ts
+  s_7ef7fb98a05dbb::t_e3ba6910cb5db7 13,44
+packages/cli/test/coder/timeouts.int.test.ts
+  s_7ef7fb98a05dbb::t_c3277b70fa467c 8,51
+packages/cli/test/helpers/coder-checkout.ts
+  s_7ef7fb98a05dbb::t_09feef7ee655ce 14,127
+packages/cli/test/helpers/coder-runner.ts
+  s_7ef7fb98a05dbb::t_efdea7959e636b 7,31
+packages/cli/test/helpers/local-project.ts
+  s_7ef7fb98a05dbb::t_f30f387db884fc 14,112
+packages/cli/test/helpers/secrets-fixtures.ts
+  s_7ef7fb98a05dbb::t_82590f211492d1 12,64
+packages/cli/test/skill-step.int.test.ts
+  s_7ef7fb98a05dbb::t_a779c622ac7ed9 27-50
+packages/contracts/src/answer.test.ts
+  s_7ef7fb98a05dbb::t_f4ce6e0cfecb61 249
+packages/contracts/src/answer.ts
+  s_7ef7fb98a05dbb::t_e759985a3a0fff 87
+packages/harness-claude-code/src/claude-code.ts
+  s_7ef7fb98a05dbb::t_7ff9d4b8c2668c 6,31
+packages/harness-claude-code/src/driver.test.ts
+  s_7ef7fb98a05dbb::t_0152c979ea99bc 4,17-20,47,52-54,56,61,73,75,80,86,91,104,114-117,125,176-222,224,232
+packages/harness-claude-code/src/driver.ts
+  s_7ef7fb98a05dbb::t_cb22ceb65dea94 5,10,30-32,46,50,61,67-70,72-75,118-151
+packages/harness-claude-code/src/tools.ts
+  s_7ef7fb98a05dbb::t_b10ba349e2a77c 1-15
+packages/harness-copilot/src/driver.test.ts
+  s_7ef7fb98a05dbb::t_c288ac6377f997 4,19-22,39,53,57,63,68-71,76,80-81,85-86,92-105,110,117,122,126,130
+packages/harness-copilot/src/driver.ts
+  s_7ef7fb98a05dbb::t_ef9523ec5402f8 5,19-21,35,38,100,103,105,109-112,120-134
+packages/orchestrator/src/ports.ts
+  s_7ef7fb98a05dbb::t_327d728d199829 1,28-40,46-47
+packages/testing/src/step.ts
+  s_7ef7fb98a05dbb::t_0bcc14610d0601 3,26-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a04fd27fed1e0ff3c2ea574877d891ff7e34930",
+  "prompts": {},
+  "sessions": {
+    "s_7ef7fb98a05dbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b4aa8d0-b983-4658-837d-e58c2ddd8b24",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

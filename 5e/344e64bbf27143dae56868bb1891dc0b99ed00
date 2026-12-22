@@ -1,0 +1,39 @@
+.github/workflows/ci.yml
+  s_8cf7e4e5446156::t_4bdf1e8668eb5d 105-106,116-117
+CONTRIBUTING.md
+  s_8cf7e4e5446156::t_a0142f3dddae24 25,43
+fixtures/viewer-run/20261103-141000/events.jsonl
+  s_8cf7e4e5446156::t_ad6b59c0c09bdc 1
+fixtures/viewer-run/20261104-091500/events.jsonl
+  s_8cf7e4e5446156::t_85a6f617d669a6 1
+packages/cli/test/global-setup.ts
+  s_8cf7e4e5446156::t_6cf0103d74077f 1-2,5,7-14
+packages/viewer/test/browser.ts
+  s_8cf7e4e5446156::t_dff48f6e92fafd 1-9
+packages/viewer/test/feature-page.int.test.ts
+  s_8cf7e4e5446156::t_ec20f3b731dd95 1,13,98
+packages/viewer/test/home-page.int.test.ts
+  s_8cf7e4e5446156::t_15d9eca3e9d906 1,10,76
+packages/viewer/test/new-run-card.int.test.ts
+  s_8cf7e4e5446156::t_8a56661ed3bb9f 6,84
+packages/viewer/test/project-page.int.test.ts
+  s_8cf7e4e5446156::t_19ab84d745d7e4 1,6,88,283-285,400
+packages/viewer/test/screenshots.int.test.ts
+  s_8cf7e4e5446156::t_c5b0f2fdf349b4 16-17,21,41-48,300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5e344e64bbf27143dae56868bb1891dc0b99ed00",
+  "prompts": {},
+  "sessions": {
+    "s_8cf7e4e5446156": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e0914e1-d28b-4b0e-b8b2-83f3649ea5c4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+.claude/skills/address-comments/SKILL.md
+  s_2dac4689ebd20a::t_e36f14981d57ec 26
+.claude/skills/apply-review/SKILL.md
+  s_2dac4689ebd20a::t_e016e0ff92ab5a 51
+.claude/skills/ci-fix/SKILL.md
+  s_2dac4689ebd20a::t_cf86a7018e8ee8 26
+.claude/skills/code-review/SKILL.md
+  s_2dac4689ebd20a::t_d8c1d442d50201 32
+.claude/skills/implement/SKILL.md
+  s_2dac4689ebd20a::t_4dec500ea85f8c 100
+.claude/skills/improve-app/SKILL.md
+  s_2dac4689ebd20a::t_d7acfd71d07174 25
+.claude/skills/improve-tests/SKILL.md
+  s_2dac4689ebd20a::t_9a1bf81bb959f8 26
+.claude/skills/optimise/SKILL.md
+  s_2dac4689ebd20a::t_be3030ad5f534d 25
+.claude/skills/prepare/SKILL.md
+  s_2dac4689ebd20a::t_d840cc27814fce 18
+.claude/skills/upgrade-dependencies/SKILL.md
+  s_2dac4689ebd20a::t_7ea6acd51b5c4a 28
+.claude/skills/validate/SKILL.md
+  s_2dac4689ebd20a::t_2c53228c4c6a26 36
+.factory/factory.lock.json
+  s_2dac4689ebd20a::t_27327330f2f254 10,14-15,17,21-23,25,28,35-36
+.factory/slots/checks.command.md
+  s_2dac4689ebd20a::t_73d18e1cc734e8 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46e0d0e4822df13e0458339f38eb3d928885aec2",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

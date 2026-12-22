@@ -1,0 +1,2927 @@
+.claude/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_eb938e32800002 1-175
+.claude/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_112b6bc6fe0b6e 1-177
+.claude/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_d6d7422bf90f1a 1-152
+.claude/hooks/sync-factory.sh
+  s_7ef7fb98a05dbb::t_e3f2d90d0f2a84 1-13
+.claude/settings.json
+  s_7ef7fb98a05dbb::t_f30f4db32bdb7e 1-63
+.claude/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_f18bbd1fadf9e0 1-26
+.claude/skills/adr/SKILL.md
+  s_7ef7fb98a05dbb::t_cb7bd21fb9f3a5 1-46
+.claude/skills/adr/template.md
+  s_7ef7fb98a05dbb::t_329308d9a36550 1-32
+.claude/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_a3333923a34f94 1-39
+.claude/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_e5e4f8798eb12b 1-55
+.claude/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_e400462daa7876 1-30
+.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_f4e3b51aefee84 1-106
+.claude/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_88bbf6f53e97a4 1-238
+.claude/skills/config/SKILL.md
+  s_7ef7fb98a05dbb::t_0b450aa3ed3ea0 1-11
+.claude/skills/idr/SKILL.md
+  s_7ef7fb98a05dbb::t_ceaa8ac45b9da6 1-29
+.claude/skills/idr/template.md
+  s_7ef7fb98a05dbb::t_9920fea2206a55 1-19
+.claude/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_c094631daa57fd 1-105
+.claude/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_b1cc6074ed8b67 1-25
+.claude/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_a1dee87b451e1c 1-26
+.claude/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_905f0b73586ebb 1-55
+.claude/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_f20a9ed351ab8a 1-27
+.claude/skills/plan/SKILL.md
+  s_7ef7fb98a05dbb::t_0fce0aa76be5d6 1-17
+.claude/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_5ae700be7f9c5a 1-38
+.claude/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_131aeffd23b78a 1-43
+.claude/skills/refine/SKILL.md
+  s_7ef7fb98a05dbb::t_9fbd6c5c25f1bd 1-44
+.claude/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_384544d77ce266 1-15
+.claude/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_777dfdd9c77f39 1-37
+.claude/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_7fd98e96f62b23 1-22
+.claude/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_72c1b603998984 1-28
+.claude/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_b793401722589c 1-42
+.envrc
+  s_7ef7fb98a05dbb::t_4b03e6a6126768 1-5
+.factory/.gitignore
+  s_7ef7fb98a05dbb::t_db10d3b6baf261 1-2
+.factory/bin/bernard
+  s_7ef7fb98a05dbb::t_eacfe1957807d5 1-3
+.factory/coder/Dockerfile
+  s_7ef7fb98a05dbb::t_3f5ffa58dadeb0 1-17
+.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_9036c376ad2c0b 1-37
+.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_18c5e77690912a 1-38
+.factory/package.json
+  s_7ef7fb98a05dbb::t_01bc6db2bda542 1-9
+.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_23416aa636a1d3 1-112
+.factory/pnpm-lock.yaml
+  s_7ef7fb98a05dbb::t_ccad4cca6de6a8 1-13
+.factory/scripts/int-tests.sh
+  s_7ef7fb98a05dbb::t_b7c17f9984fc8b 1-10
+.factory/skills/adr/SKILL.md
+  s_7ef7fb98a05dbb::t_1152d1c0ea2ae5 1-44
+.factory/skills/adr/template.md
+  s_7ef7fb98a05dbb::t_d3d38bea4df62c 1-32
+.factory/skills/config/SKILL.md
+  s_7ef7fb98a05dbb::t_2ce132a4065210 1-9
+.factory/skills/idr/SKILL.md
+  s_7ef7fb98a05dbb::t_2f40e9a67e129f 1-27
+.factory/skills/idr/template.md
+  s_7ef7fb98a05dbb::t_a1bc98864c6220 1-19
+.factory/skills/plan/SKILL.md
+  s_7ef7fb98a05dbb::t_1417444be8506a 1-15
+.factory/skills/refine/SKILL.md
+  s_7ef7fb98a05dbb::t_83592d897b7300 1-42
+.factory/slots/checks.command.md
+  s_7ef7fb98a05dbb::t_8982db254439d8 1-2
+.factory/slots/context.sources.md
+  s_7ef7fb98a05dbb::t_ad24ffdab7cbe1 1-9
+.factory/slots/feature.closes.md
+  s_7ef7fb98a05dbb::t_38844ddb53cd56 1
+.factory/slots/review.detectors.md
+  s_7ef7fb98a05dbb::t_8384490275047a 1-11
+.factory/slots/review.generated.md
+  s_7ef7fb98a05dbb::t_8bd1f7f972638c 1
+.factory/slots/ticket.format.md
+  s_7ef7fb98a05dbb::t_ba974ff59b6a25 1
+.githooks/pre-push
+  s_7ef7fb98a05dbb::t_f874f24edc79fa 1-14
+.github/workflows/ci.yml
+  s_7ef7fb98a05dbb::t_d0136fba36be97 1-120
+.github/workflows/maintenance.yml
+  s_7ef7fb98a05dbb::t_034e9c07accec6 1-50
+.github/workflows/release.yml
+  s_7ef7fb98a05dbb::t_9244d7f3a15d99 1-82
+.github/workflows/screenshots.yml
+  s_7ef7fb98a05dbb::t_d8d543ae0e445d 1-75
+.gitignore
+  s_7ef7fb98a05dbb::t_ec11ebb6edb4bb 1-19
+.node-version
+  s_7ef7fb98a05dbb::t_ac5c813cd411d5 1
+.nvmrc
+  s_7ef7fb98a05dbb::t_bddbf7ad034b55 1
+.vscode/extensions.json
+  s_7ef7fb98a05dbb::t_5b4d812c4aca65 1-3
+.vscode/settings.json
+  s_7ef7fb98a05dbb::t_e39b9f7db9d421 1-9
+CLAUDE.md
+  s_7ef7fb98a05dbb::t_09872603b851dd 1-31
+CONTEXT.md
+  s_7ef7fb98a05dbb::t_2a89350b9d8a3a 1-9
+CONTRIBUTING.md
+  s_8e8a1b907670a7::t_8214c44797aefc 1-186
+LICENSE
+  s_7ef7fb98a05dbb::t_e31e828fb548d5 1-202
+NOTICE
+  s_7ef7fb98a05dbb::t_0c1fec0da33b03 1-2
+README.md
+  s_7ef7fb98a05dbb::t_714a52ff6bd6fc 1-113
+biome.json
+  s_7ef7fb98a05dbb::t_f01472a557c112 1-677
+core/README.md
+  s_7ef7fb98a05dbb::t_a750e35a8d95c5 1-94
+core/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_ed46ec5ce7a20a 1-56
+core/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_27e1190bc439df 1-58
+core/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_ea81adea51d6a0 1-33
+core/coder/template/Dockerfile
+  s_7ef7fb98a05dbb::t_6a77a6393a68f6 1-5
+core/coder/template/main.tf
+  s_7ef7fb98a05dbb::t_b32490defffdf0 1-243
+core/fragments/hygiene-reading.md
+  s_7ef7fb98a05dbb::t_6639939989940a 1-23
+core/fragments/maintenance-ticket.md
+  s_7ef7fb98a05dbb::t_9944ecebcb2ae2 1-13
+core/fragments/review-contract.md
+  s_7ef7fb98a05dbb::t_67343ee44d7daf 1-106
+core/fragments/ticket-sizing.md
+  s_7ef7fb98a05dbb::t_72fe5ef76c5327 1
+core/fragments/writing-tests.md
+  s_7ef7fb98a05dbb::t_b182339ac397ab 1-8
+core/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_5a65c90d315652 1-13
+core/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_1810e7072ec002 1-15
+core/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_f30796fc952802 1-46
+core/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_42d8307aab92ed 1-29
+core/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_d998161fd9461c 1-105
+core/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_a3f38260766cfa 1-238
+core/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_85717f9924e067 1-95
+core/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_492210c5b20c03 1-12
+core/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_4c5d8e698c5eeb 1-13
+core/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_44573be77b9da7 1-53
+core/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_004b90db6ebb2b 1-26
+core/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_3e1bd19bfe1336 1-37
+core/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_2b1e7cbd15a1ca 1-43
+core/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_a91f0ae07adf90 1-13
+core/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_0dd943d3e1ff8b 1-13
+core/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_f04ac2981775bf 1-23
+core/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_ada7afa16c7fb5 1-15
+core/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_4e226320a82c57 1-39
+demo/README.md
+  s_7ef7fb98a05dbb::t_f1dc5f419c9d3f 1-210
+demo/app/.claude/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_f1571492981e41 1-161
+demo/app/.claude/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_bd205fef041ca4 1-163
+demo/app/.claude/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_0ce5bf51172d20 1-138
+demo/app/.claude/hooks/sync-factory.sh
+  s_7ef7fb98a05dbb::t_bbac5bd8cbf637 1-13
+demo/app/.claude/settings.json
+  s_7ef7fb98a05dbb::t_b85b69cfae46bc 1-16
+demo/app/.claude/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_ae554934c74614 1-25
+demo/app/.claude/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_c4094f76fbee27 1-39
+demo/app/.claude/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_6680ffc44cbff6 1-48
+demo/app/.claude/skills/bugfix-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_67d134d89441d9 1-21
+demo/app/.claude/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_110efd6f1a7740 1-29
+demo/app/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_74162f9f9ac4b0 1-105
+demo/app/.claude/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_b80b5189c27523 1-238
+demo/app/.claude/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_b856e678e4b35d 1-98
+demo/app/.claude/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_0d5ad04d20b0ce 1-24
+demo/app/.claude/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_4d3c0d906ede15 1-25
+demo/app/.claude/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_e9988ada57a16b 1-55
+demo/app/.claude/skills/measure/SKILL.md
+  s_7ef7fb98a05dbb::t_d14c1c039108f9 1-13
+demo/app/.claude/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_d00e3e39b5ced3 1-26
+demo/app/.claude/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_7d7979b901675f 1-37
+demo/app/.claude/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_88f6b07ce0e96b 1-43
+demo/app/.claude/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_cd20b94155a69f 1-15
+demo/app/.claude/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_0ee439b7c3fbb4 1-37
+demo/app/.claude/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_d415e0ce040336 1-22
+demo/app/.claude/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_1c4f63079ded3d 1-27
+demo/app/.claude/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_f0fb6a0931b6b1 1-35
+demo/app/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_d968129411b41c 1-16
+demo/app/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_fffd5710939791 1-33
+demo/app/.factory/package.json
+  s_7ef7fb98a05dbb::t_b41defd6d18c30 1-3
+demo/app/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_7cf1bfe30059ea 1-207
+demo/app/.factory/scripts/delivery.sh
+  s_7ef7fb98a05dbb::t_e70f0e236f4fd8 1-80
+demo/app/.factory/scripts/land.sh
+  s_7ef7fb98a05dbb::t_8fbcd348082e72 1-29
+demo/app/.factory/scripts/publish.sh
+  s_7ef7fb98a05dbb::t_066ba0f474cbed 1-13
+demo/app/.factory/scripts/shared-risk.mjs
+  s_7ef7fb98a05dbb::t_c099d1f79a37f0 1-18
+demo/app/.factory/skills/delivery/measure/README.md
+  s_7ef7fb98a05dbb::t_6e6c6c9b94c179 1-3
+demo/app/.factory/skills/delivery/measure/SKILL.md
+  s_7ef7fb98a05dbb::t_19afdddc2a6730 1-11
+demo/app/.factory/skills/planning/bugfix-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_bcd1a7cd0359ee 1-19
+demo/app/.factory/slots/checks.command.md
+  s_7ef7fb98a05dbb::t_d9e1a2e2142a4c 1
+demo/app/.factory/slots/context.sources.md
+  s_7ef7fb98a05dbb::t_5210af19318130 1
+demo/app/.factory/slots/feature.documents.md
+  s_7ef7fb98a05dbb::t_9461d438f8b8e3 1-3
+demo/app/.factory/slots/review.detectors.md
+  s_7ef7fb98a05dbb::t_013c04484e4a6d 1-5
+demo/app/.factory/slots/ticket.format.md
+  s_7ef7fb98a05dbb::t_0e444d8536ea39 1
+demo/app/.gitignore
+  s_7ef7fb98a05dbb::t_a7a1bd466ec002 1-4
+demo/app/CLAUDE.md
+  s_7ef7fb98a05dbb::t_fead5d829c1197 1-27
+demo/app/db/migrations/001_employees.sql
+  s_7ef7fb98a05dbb::t_41823b67d2e284 1-5
+demo/app/docs/features/expense-reports/plan.md
+  s_7ef7fb98a05dbb::t_6b3679a2b1239b 1-58
+demo/app/package.json
+  s_7ef7fb98a05dbb::t_39ca9046154f46 1-20
+demo/app/pnpm-lock.yaml
+  s_7ef7fb98a05dbb::t_015afba603e5c1 1-162
+demo/app/src/db.ts
+  s_7ef7fb98a05dbb::t_f6d19491be5ba9 1-11
+demo/app/src/employees/repository.ts
+  s_7ef7fb98a05dbb::t_0c6cef5af52776 1-24
+demo/app/src/employees/routes.ts
+  s_7ef7fb98a05dbb::t_ff8531e29fbd24 1-28
+demo/app/src/http.ts
+  s_7ef7fb98a05dbb::t_4c401b94f1e3f2 1-86
+demo/app/src/main.ts
+  s_7ef7fb98a05dbb::t_ebb642422746e8 1-8
+demo/app/src/migrate.ts
+  s_7ef7fb98a05dbb::t_87192bcf17c6c1 1-19
+demo/app/src/server.ts
+  s_7ef7fb98a05dbb::t_2dcb45a2bae391 1-9
+demo/app/test/employees.test.ts
+  s_7ef7fb98a05dbb::t_da0e85dbe5dfd4 1-26
+demo/app/test/support.ts
+  s_7ef7fb98a05dbb::t_0583d06d1b8653 1-25
+demo/app/tsconfig.json
+  s_7ef7fb98a05dbb::t_51e9fa276f5981 1-17
+demo/coder/template/main.tf
+  s_7ef7fb98a05dbb::t_a5ef0f0c20fa91 1-197
+demo/coder/workspace.Dockerfile
+  s_7ef7fb98a05dbb::t_716fd8144728c0 1-23
+demo/scripts/allow-viewer.ts
+  s_7ef7fb98a05dbb::t_5898e584d8092d 1-52
+demo/scripts/allow.sh
+  s_7ef7fb98a05dbb::t_fa33774e275448 1-19
+demo/scripts/asana-stub.mjs
+  s_7ef7fb98a05dbb::t_549c0fa022c989 1-308
+demo/scripts/base-branch.sh
+  s_7ef7fb98a05dbb::t_a1040c73f31c7f 1-21
+demo/scripts/block.sh
+  s_7ef7fb98a05dbb::t_a717ce3a8be4ea 1-14
+demo/scripts/branch-names.sh
+  s_7ef7fb98a05dbb::t_81dd202f3dad91 1-52
+demo/scripts/check-records.sh
+  s_7ef7fb98a05dbb::t_5ff8516cb79b49 1-57
+demo/scripts/coder-timeouts.sh
+  s_7ef7fb98a05dbb::t_92760f154b882f 1-10
+demo/scripts/command-step.sh
+  s_7ef7fb98a05dbb::t_3ac9a37baf3951 1-11
+demo/scripts/conflict.sh
+  s_7ef7fb98a05dbb::t_38fcf3dafd6e22 1-15
+demo/scripts/detached-steps.sh
+  s_7ef7fb98a05dbb::t_7fb7a5d0b73857 1-13
+demo/scripts/down.sh
+  s_7ef7fb98a05dbb::t_60dca349bc57a2 1-35
+demo/scripts/endings.mjs
+  s_7ef7fb98a05dbb::t_e525e10b21eadf 1-44
+demo/scripts/env.sh
+  s_7ef7fb98a05dbb::t_e34865839b05df 1-39
+demo/scripts/exhausted-review.sh
+  s_7ef7fb98a05dbb::t_9557c01ab2170c 1-9
+demo/scripts/failure-classes.sh
+  s_7ef7fb98a05dbb::t_1237412568f203 1-9
+demo/scripts/fresh-ticket.sh
+  s_7ef7fb98a05dbb::t_3fd33db7855a25 1-12
+demo/scripts/github-stub.mjs
+  s_7ef7fb98a05dbb::t_af292493a3d631 1-316
+demo/scripts/graphs.sh
+  s_7ef7fb98a05dbb::t_974f32cb2d5cea 1-28
+demo/scripts/inbox.sh
+  s_7ef7fb98a05dbb::t_5e648d69731765 1-12
+demo/scripts/inbox.ts
+  s_7ef7fb98a05dbb::t_513582cc113a72 1-102
+demo/scripts/interventions-table.mjs
+  s_7ef7fb98a05dbb::t_79e5b0a2a2a734 1-24
+demo/scripts/interventions.sh
+  s_7ef7fb98a05dbb::t_f01378e4b0f460 1-41
+demo/scripts/jaeger.sh
+  s_7ef7fb98a05dbb::t_e81ab924006421 1-17
+demo/scripts/jira-stub.mjs
+  s_7ef7fb98a05dbb::t_e68214babf0819 1-191
+demo/scripts/lanes.mjs
+  s_7ef7fb98a05dbb::t_5bfa005491b58e 1-54
+demo/scripts/later-feature.mjs
+  s_7ef7fb98a05dbb::t_7ed54655bf5590 1-79
+demo/scripts/left.sh
+  s_7ef7fb98a05dbb::t_24ec4a65f1eedd 1-11
+demo/scripts/left.ts
+  s_7ef7fb98a05dbb::t_6c31fbddcf9433 1-128
+demo/scripts/live-attempt.sh
+  s_7ef7fb98a05dbb::t_ef0eeee240c3a9 1-13
+demo/scripts/live-attempt.ts
+  s_7ef7fb98a05dbb::t_8481fcb6606083 1-14
+demo/scripts/local-config.sh
+  s_7ef7fb98a05dbb::t_b17bc4c0877fc4 1-19
+demo/scripts/local-setup.sh
+  s_7ef7fb98a05dbb::t_cbc9296107d970 1-22
+demo/scripts/log-times.mjs
+  s_7ef7fb98a05dbb::t_2e18217b120f02 1-51
+demo/scripts/machine-usage.sh
+  s_7ef7fb98a05dbb::t_1b771d7748095f 1-12
+demo/scripts/machine-usage.ts
+  s_7ef7fb98a05dbb::t_3dd4aa751811bc 1-132
+demo/scripts/maintenance.sh
+  s_7ef7fb98a05dbb::t_c5339e17feafcf 1-12
+demo/scripts/maintenance.ts
+  s_7ef7fb98a05dbb::t_ff41bf00029f1c 1-190
+demo/scripts/merged.sh
+  s_7ef7fb98a05dbb::t_06962094ecca53 1-11
+demo/scripts/missing-variables.sh
+  s_7ef7fb98a05dbb::t_b3c96914e1c38c 1-11
+demo/scripts/missing-variables.ts
+  s_7ef7fb98a05dbb::t_b066c387921037 1-71
+demo/scripts/models.mjs
+  s_7ef7fb98a05dbb::t_69950c734ee504 1-86
+demo/scripts/old-records.sh
+  s_7ef7fb98a05dbb::t_a2054ee758e242 1-12
+demo/scripts/old-records.ts
+  s_7ef7fb98a05dbb::t_ca29034e9fe717 1-132
+demo/scripts/optimise.sh
+  s_7ef7fb98a05dbb::t_b23f693f01a903 1-163
+demo/scripts/otel.mjs
+  s_7ef7fb98a05dbb::t_1990db54014c1f 1-100
+demo/scripts/otel.sh
+  s_7ef7fb98a05dbb::t_fdc1850bf661e7 1-12
+demo/scripts/per-ticket.sh
+  s_7ef7fb98a05dbb::t_53960991ccb7c2 1-15
+demo/scripts/pipelines.sh
+  s_7ef7fb98a05dbb::t_d3c183f6dc3fb9 1-31
+demo/scripts/preparing.sh
+  s_7ef7fb98a05dbb::t_c503f52eb39c61 1-11
+demo/scripts/preparing.ts
+  s_7ef7fb98a05dbb::t_d2431e97a96e84 1-96
+demo/scripts/push-checks.sh
+  s_7ef7fb98a05dbb::t_db708e3e0fdea5 1-16
+demo/scripts/records.sh
+  s_7ef7fb98a05dbb::t_607c3f0fd26a99 1-10
+demo/scripts/replay.sh
+  s_7ef7fb98a05dbb::t_3b9667a73fec40 1-395
+demo/scripts/report.mjs
+  s_7ef7fb98a05dbb::t_0e3fb4acfaa91e 1-117
+demo/scripts/retry-from.sh
+  s_7ef7fb98a05dbb::t_0f29b5ea259fcc 1-19
+demo/scripts/review-attempts.mjs
+  s_7ef7fb98a05dbb::t_5900cd207188d1 1-42
+demo/scripts/run-archive.sh
+  s_7ef7fb98a05dbb::t_4e1967ecb5bffd 1-12
+demo/scripts/run-archive.ts
+  s_7ef7fb98a05dbb::t_40bdde8122eea6 1-154
+demo/scripts/scope-check.sh
+  s_7ef7fb98a05dbb::t_3c8a2532fe264a 1-10
+demo/scripts/screenshots.sh
+  s_7ef7fb98a05dbb::t_2c816c422496c2 1-16
+demo/scripts/secrets.sh
+  s_7ef7fb98a05dbb::t_f4f1cad5322ee4 1-12
+demo/scripts/silent-session.sh
+  s_7ef7fb98a05dbb::t_539fb869087d0f 1-11
+demo/scripts/stamp-usage.mjs
+  s_7ef7fb98a05dbb::t_1aee635cf4b8f7 1-64
+demo/scripts/starters.sh
+  s_7ef7fb98a05dbb::t_28fbc5a754e87f 1-40
+demo/scripts/stop.sh
+  s_7ef7fb98a05dbb::t_9a0cb25c1a74da 1-13
+demo/scripts/stop.ts
+  s_7ef7fb98a05dbb::t_b6ce983c0cd69e 1-201
+demo/scripts/sync-hook.sh
+  s_7ef7fb98a05dbb::t_7b2091a6b35a9f 1-54
+demo/scripts/tickets-handoff.mjs
+  s_7ef7fb98a05dbb::t_a14804e21fc80e 1-88
+demo/scripts/up.sh
+  s_7ef7fb98a05dbb::t_632c72da0e4b39 1-24
+demo/scripts/viewer.sh
+  s_7ef7fb98a05dbb::t_fe10fcabb39647 1-16
+demo/scripts/windows-lock.sh
+  s_7ef7fb98a05dbb::t_f9537504bde3c0 1-12
+demo/scripts/workspace-image.sh
+  s_7ef7fb98a05dbb::t_e0ffceb6d9c6b5 1-9
+docs/adr/0001-what-the-core-is-built-for.md
+  s_7ef7fb98a05dbb::t_926e1843b8c46d 1-36
+docs/adr/0002-which-harness-a-project-runs-on.md
+  s_7ef7fb98a05dbb::t_4f1d8ff4cd00af 1-38
+docs/adr/0003-how-core-content-reaches-each-harness.md
+  s_7ef7fb98a05dbb::t_e1f1a61d0947e5 1-41
+docs/adr/0004-how-the-core-uses-external-tools.md
+  s_7ef7fb98a05dbb::t_b7da29d339e8c8 1-37
+docs/adr/0005-what-drives-the-pipeline.md
+  s_7ef7fb98a05dbb::t_b255fb1c928116 1-34
+docs/adr/0006-what-steps-hand-off-to-each-other.md
+  s_7ef7fb98a05dbb::t_13c8aeae5a6f78 1-34
+docs/adr/0007-how-humans-take-part-in-the-pipeline.md
+  s_7ef7fb98a05dbb::t_851b031b727c32 1-40
+docs/adr/0008-where-a-steps-reviewers-run.md
+  s_7ef7fb98a05dbb::t_6e55abbb6097e3 1-51
+docs/adr/0009-where-pipeline-state-and-handoffs-live.md
+  s_7ef7fb98a05dbb::t_8eaee46f613650 1-37
+docs/adr/0010-how-a-project-adapts-the-core.md
+  s_7ef7fb98a05dbb::t_44133b7bfac5ca 1-57
+docs/adr/0011-how-the-factory-is-packaged-and-versioned.md
+  s_7ef7fb98a05dbb::t_b0db1eef7f4ba1 1-35
+docs/adr/0012-how-a-steps-failures-are-told-apart-and-routed.md
+  s_7ef7fb98a05dbb::t_9f4e7c3e53566a 1-45
+docs/adr/0013-when-code-lands.md
+  s_7ef7fb98a05dbb::t_f3445810991cf6 1-41
+docs/adr/0014-what-a-step-may-change.md
+  s_7ef7fb98a05dbb::t_b5c39b1d75b25f 1-47
+docs/adr/0015-how-a-project-shapes-its-ticket-flow.md
+  s_7ef7fb98a05dbb::t_7406b0f6376363 1-71
+docs/adr/0016-which-core-the-factory-repo-runs.md
+  s_7ef7fb98a05dbb::t_0039338a2f1f57 1-43
+docs/adr/0017-where-a-tickets-record-lives.md
+  s_7ef7fb98a05dbb::t_d6cb2225edf2f1 1-58
+docs/adr/0018-the-products-name.md
+  s_7ef7fb98a05dbb::t_c6f9865465b0ac 1-41
+docs/adr/0019-how-a-finding-is-answered-and-judged.md
+  s_7ef7fb98a05dbb::t_236ff78aa21475 1-59
+docs/adr/0020-how-an-interrupted-run-resumes.md
+  s_7ef7fb98a05dbb::t_a8531f1ac8e157 1-54
+docs/adr/0021-how-a-step-runs-in-its-workspace.md
+  s_7ef7fb98a05dbb::t_e2934190695e34 1-51
+docs/adr/0022-who-names-the-branches.md
+  s_7ef7fb98a05dbb::t_61e183c6c4e728 1-59
+docs/adr/0023-how-a-version-ships-before-npm.md
+  s_7ef7fb98a05dbb::t_ca871507552c20 1-57
+docs/adr/0024-what-a-delivered-workspace-leaves-behind.md
+  s_7ef7fb98a05dbb::t_48a03039338586 1-42
+docs/adr/0025-how-a-steps-handoff-is-written-and-checked.md
+  s_7ef7fb98a05dbb::t_f45ea0243f123b 1-60
+docs/adr/0026-support-for-github-copilot.md
+  s_7ef7fb98a05dbb::t_34fc357463286b 1-48
+docs/adr/0027-which-forge-a-project-is-on.md
+  s_7ef7fb98a05dbb::t_d1952b43b3ce3c 1-41
+docs/adr/0028-several-ticket-flows-in-one-pipeline.md
+  s_7ef7fb98a05dbb::t_ffb26b2a1d1315 1-55
+docs/adr/0029-the-branch-a-feature-works-on.md
+  s_7ef7fb98a05dbb::t_277a16f3b2a2c3 1-59
+docs/adr/0030-a-runner-without-coder.md
+  s_7ef7fb98a05dbb::t_8fbc4060c39d54 1-63
+docs/adr/0031-how-the-run-viewer-reads-its-runs.md
+  s_7ef7fb98a05dbb::t_a5b69f59672ccc 1-55
+docs/adr/0032-how-a-project-gets-the-viewer.md
+  s_7ef7fb98a05dbb::t_aca646a20aaaea 1-48
+docs/adr/0033-the-repos-license.md
+  s_7ef7fb98a05dbb::t_4263a3838058b3 1-50
+docs/adr/0034-how-code-review-launches-its-reviewers.md
+  s_7ef7fb98a05dbb::t_d631f32c7e06ab 1-46
+docs/adr/0035-how-the-package-is-published.md
+  s_7ef7fb98a05dbb::t_7eb2298c758e23 1-53
+docs/adr/0036-what-the-cores-merge-and-ready-for-review-do.md
+  s_7ef7fb98a05dbb::t_91588d09fc4a3a 1-85
+docs/adr/0037-how-a-team-reads-the-factorys-documentation.md
+  s_7ef7fb98a05dbb::t_b0994d689589b9 1-54
+docs/adr/0038-where-adapters-live.md
+  s_7ef7fb98a05dbb::t_82908fd5c87e1b 1-51
+docs/adr/0039-the-repos-license.md
+  s_7ef7fb98a05dbb::t_9da5ad07869359 1-54
+docs/adr/0040-how-json-from-outside-is-validated.md
+  s_7ef7fb98a05dbb::t_27295a228bd9a6 1-46
+docs/adr/0041-who-opens-the-features-pull-request.md
+  s_7ef7fb98a05dbb::t_9193690eef98ce 1-59
+docs/adr/0042-how-secrets-are-kept-out-of-committed-records.md
+  s_7ef7fb98a05dbb::t_e52643949180f5 1-49
+docs/adr/0043-how-ticket-graphs-share-segments.md
+  s_7ef7fb98a05dbb::t_5b87c53a9443b9 1-52
+docs/adr/0044-which-failure-classes-a-step-is-told.md
+  s_7ef7fb98a05dbb::t_af410ab2c778e5 1-45
+docs/adr/0045-named-pipelines.md
+  s_7ef7fb98a05dbb::t_6394e6d1ccad37 1-48
+docs/adr/0046-one-process-drives-a-feature.md
+  s_7ef7fb98a05dbb::t_756631651796ae 1-47
+docs/adr/0047-where-the-orchestrator-runs.md
+  s_7ef7fb98a05dbb::t_34844c38f392e1 1-54
+docs/adr/0048-how-a-run-reaches-an-opentelemetry-backend.md
+  s_7ef7fb98a05dbb::t_19fdc0fecf1f2d 1-58
+docs/adr/0049-how-a-human-blocks-a-ticket.md
+  s_7ef7fb98a05dbb::t_85fde2f5aeab07 1-55
+docs/adr/0050-how-the-viewer-drives-a-run.md
+  s_7ef7fb98a05dbb::t_4e24337e8da7cc 1-56
+docs/adr/0051-where-a-tickets-pull-request-goes.md
+  s_7ef7fb98a05dbb::t_2356c151184e42 1-53
+docs/adr/0052-what-a-command-step-is.md
+  s_7ef7fb98a05dbb::t_5358c80f6a3640 1-49
+docs/adr/0053-how-generated-files-follow-an-edit-of-the-overlay.md
+  s_7ef7fb98a05dbb::t_a771b22619c419 1-52
+docs/adr/0054-how-a-fix-to-the-factory-reaches-a-run-in-flight.md
+  s_7ef7fb98a05dbb::t_73385c560ac603 1-85
+docs/adr/0055-how-the-factory-suggests-its-own-improvements.md
+  s_7ef7fb98a05dbb::t_3cd4af2644cfdb 1-63
+docs/adr/0056-how-a-ticket-ends.md
+  s_7ef7fb98a05dbb::t_489d25f6bc11de 1-148
+docs/adr/0057-how-a-detached-step-is-found-again.md
+  s_7ef7fb98a05dbb::t_fe461d6522f46e 1-56
+docs/adr/0058-a-crash-is-an-attempt-of-its-own.md
+  s_7ef7fb98a05dbb::t_ab99e596e1f4c3 1-28
+docs/adr/0059-the-scope-check-is-a-step-of-its-own.md
+  s_7ef7fb98a05dbb::t_727f84eaba86b8 1-42
+docs/adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md
+  s_7ef7fb98a05dbb::t_af3896cbdc0034 1-51
+docs/adr/0061-a-run-is-visible-from-its-launch.md
+  s_7ef7fb98a05dbb::t_44e6a6cafff051 1-48
+docs/adr/0062-the-orchestrators-work-is-traced-in-its-working-copys-turn.md
+  s_7ef7fb98a05dbb::t_816655cce6315b 1-48
+docs/adr/0063-where-a-runs-records-are-stored.md
+  s_7ef7fb98a05dbb::t_2cdb2e77e5f1ad 1-60
+docs/adr/0064-where-a-workspaces-image-comes-from.md
+  s_7ef7fb98a05dbb::t_547afcbe30fe43 1-65
+docs/adr/0065-how-the-tickets-step-learns-the-graphs.md
+  s_7ef7fb98a05dbb::t_f30619e407f0e9 1-51
+docs/adr/0066-a-parallel-step-runs-its-lanes-at-once.md
+  s_7ef7fb98a05dbb::t_deb3df5e22cd89 1-56
+docs/adr/0067-how-a-parked-ticket-is-retried-from-another-step.md
+  s_7ef7fb98a05dbb::t_f8fca1fb2f2c5a 1-53
+docs/adr/0068-how-a-run-session-is-kept-alive.md
+  s_7ef7fb98a05dbb::t_4436807e418843 1-48
+docs/adr/0069-what-the-tracker-port-speaks-in.md
+  s_7ef7fb98a05dbb::t_5b87d0bb34c3d5 1-48
+docs/adr/0070-what-bernard-ships-as-open-source.md
+  s_7ef7fb98a05dbb::t_02f022b0f122d3 1-48
+docs/adr/0071-how-upstream-is-written.md
+  s_7ef7fb98a05dbb::t_df8f47a6c2f4ae 1-71
+docs/adr/0072-how-the-project-page-reads-the-records.md
+  s_7ef7fb98a05dbb::t_6f190f9446652b 1-43
+docs/adr/0073-where-a-runs-trace-outlives-its-host.md
+  s_7ef7fb98a05dbb::t_e1524f6af26540 1-57
+docs/adr/0074-how-a-decision-and-todays-rules-are-recorded.md
+  s_7ef7fb98a05dbb::t_e1ceb68cd0b6a8 1-57
+docs/adr/0075-how-a-past-runs-data-is-read.md
+  s_7ef7fb98a05dbb::t_4dadd11cf2a873 1-52
+docs/adr/0076-how-an-attempts-machine-usage-is-measured.md
+  s_7ef7fb98a05dbb::t_2396a5cd0e508d 1-56
+docs/adr/0077-who-names-the-branches-again.md
+  s_7ef7fb98a05dbb::t_b18804f90345a8 1-47
+docs/assets/bernard.svg
+  s_7ef7fb98a05dbb::t_ff0f0e4876161b 1-94
+docs/assets/factory-structure-dark.svg
+  s_7ef7fb98a05dbb::t_0cd2fc90e41927 1-37
+docs/assets/factory-structure-light.svg
+  s_7ef7fb98a05dbb::t_36c6d3f55a3743 1-37
+docs/assets/feature-run-dark.svg
+  s_7ef7fb98a05dbb::t_3392895de50560 1-40
+docs/assets/feature-run-light.svg
+  s_7ef7fb98a05dbb::t_c43d170a88000e 1-40
+docs/assets/harness-files-dark.svg
+  s_7ef7fb98a05dbb::t_4ce525ccfeb6d9 1-30
+docs/assets/harness-files-light.svg
+  s_7ef7fb98a05dbb::t_da349b21af9dcf 1-30
+docs/assets/sync-dark.svg
+  s_7ef7fb98a05dbb::t_3760f0794d8198 1-27
+docs/assets/sync-light.svg
+  s_7ef7fb98a05dbb::t_fe4f1c35d45acb 1-27
+docs/getting-started.md
+  s_7ef7fb98a05dbb::t_ab33dfa29e0b5c 1-192
+docs/github.md
+  s_7ef7fb98a05dbb::t_ec70dffa50483e 1-88
+docs/glossary/factory-structure.md
+  s_7ef7fb98a05dbb::t_602205fbcb8683 1-53
+docs/glossary/pipeline.md
+  s_7ef7fb98a05dbb::t_555b7e35f07a45 1-198
+docs/glossary/work-units.md
+  s_7ef7fb98a05dbb::t_4c5c520764adb3 1-57
+docs/observability.md
+  s_7ef7fb98a05dbb::t_74bbca748adaaf 1-295
+docs/overlay.md
+  s_7ef7fb98a05dbb::t_1ca14151b152ce 1-205
+docs/overlay/coder.md
+  s_7ef7fb98a05dbb::t_a5c86a3c3b0485 1-167
+docs/overlay/forge.md
+  s_7ef7fb98a05dbb::t_1c01239f33145e 1-108
+docs/overlay/pipeline.md
+  s_7ef7fb98a05dbb::t_a4cfaff479fa2c 1-278
+docs/overlay/records.md
+  s_7ef7fb98a05dbb::t_49177b7fe31a06 1-124
+docs/overlay/runner.md
+  s_7ef7fb98a05dbb::t_ea98d3418a5283 1-163
+docs/overlay/segments.md
+  s_7ef7fb98a05dbb::t_c7eff5596fc4da 1-87
+docs/overlay/skills.md
+  s_7ef7fb98a05dbb::t_4fec753bcd9bd4 1-100
+docs/overlay/steps.md
+  s_7ef7fb98a05dbb::t_9e2ecba8b18e4f 1-243
+docs/overlay/telemetry.md
+  s_7ef7fb98a05dbb::t_b4c81d47b0fb6a 1-70
+docs/overlay/tracker.md
+  s_7ef7fb98a05dbb::t_504f3fe56967ce 1-271
+docs/pipeline.md
+  s_7ef7fb98a05dbb::t_4084f54e15a108 1-269
+docs/recipes.md
+  s_7ef7fb98a05dbb::t_bd47cfd63ce9f4 1-31
+docs/recipes/graphs.md
+  s_7ef7fb98a05dbb::t_f8f2d8df71f7c2 1-287
+docs/recipes/maintenance.md
+  s_7ef7fb98a05dbb::t_629c281211c00e 1-123
+docs/recipes/operate.md
+  s_7ef7fb98a05dbb::t_c3e977ac3a3fac 1-227
+docs/recipes/review-and-skills.md
+  s_7ef7fb98a05dbb::t_518289c7fe508c 1-102
+fixtures/README.md
+  s_7ef7fb98a05dbb::t_cf4cff7e12421c 1-9
+fixtures/claude-code/.claude/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_7b615a09d9ea33 1-160
+fixtures/claude-code/.claude/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_e71f6943b7995a 1-162
+fixtures/claude-code/.claude/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_7f5132977cb63a 1-137
+fixtures/claude-code/.claude/hooks/sync-factory.sh
+  s_7ef7fb98a05dbb::t_a4f7c125f117e4 1-13
+fixtures/claude-code/.claude/settings.json
+  s_7ef7fb98a05dbb::t_0b1fbe508b3e94 1-16
+fixtures/claude-code/.claude/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_5ad36e06476fd6 1-25
+fixtures/claude-code/.claude/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_2ace37d39549ba 1-39
+fixtures/claude-code/.claude/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_db26861525b246 1-46
+fixtures/claude-code/.claude/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_2e4c4104832d42 1-29
+fixtures/claude-code/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_b8c6ffec2484d4 1-105
+fixtures/claude-code/.claude/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_b41cb3c2f45c4d 1-238
+fixtures/claude-code/.claude/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_9ed0a4ea430125 1-96
+fixtures/claude-code/.claude/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_d8c26c5202c839 1-24
+fixtures/claude-code/.claude/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_6b548cd57b37b1 1-25
+fixtures/claude-code/.claude/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_771bd305c6d3f1 1-55
+fixtures/claude-code/.claude/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_84dbf81b09886d 1-26
+fixtures/claude-code/.claude/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_9041e204845fe3 1-37
+fixtures/claude-code/.claude/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_30628f4ee4b05d 1-43
+fixtures/claude-code/.claude/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_0b2bcc2927a43f 1-15
+fixtures/claude-code/.claude/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_fc79047a3d0bad 1-37
+fixtures/claude-code/.claude/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_db49109d2f3252 1-22
+fixtures/claude-code/.claude/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_00fcf0b4b5845e 1-27
+fixtures/claude-code/.claude/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_5a20697dee047d 1-33
+fixtures/claude-code/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_193bba094334fc 1-7
+fixtures/claude-code/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_4532f3da9ea6f4 1-31
+fixtures/claude-code/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_c46134367ec611 1-16
+fixtures/claude-code/.factory/slots/checks.command.md
+  s_7ef7fb98a05dbb::t_64a8bb11df8682 1
+fixtures/claude-code/.factory/slots/review.detectors.md
+  s_7ef7fb98a05dbb::t_964fca5a6bfe12 1-4
+fixtures/copilot/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_379cfc53cc183d 1-8
+fixtures/copilot/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_8c3c1c275553b9 1-29
+fixtures/copilot/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_5a7713fb789980 1-16
+fixtures/copilot/.factory/slots/context.sources.md
+  s_7ef7fb98a05dbb::t_5139816d15865b 1
+fixtures/copilot/.github/agents/review-quality.agent.md
+  s_7ef7fb98a05dbb::t_27d7ade86caa26 1-161
+fixtures/copilot/.github/agents/review-security-bugs.agent.md
+  s_7ef7fb98a05dbb::t_30d2f576f336a8 1-163
+fixtures/copilot/.github/agents/review-tests.agent.md
+  s_7ef7fb98a05dbb::t_e4da666a36fd11 1-138
+fixtures/copilot/.github/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_0e8fe9a381a7ae 1-25
+fixtures/copilot/.github/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_8a976a109ad731 1-39
+fixtures/copilot/.github/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_855755e2a49fb1 1-46
+fixtures/copilot/.github/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_b474c997b68c8a 1-29
+fixtures/copilot/.github/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_92ccc70fcf7591 1-104
+fixtures/copilot/.github/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_547f2e8c070470 1-238
+fixtures/copilot/.github/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_8e659e1ba53cb1 1-96
+fixtures/copilot/.github/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_727d3346487253 1-24
+fixtures/copilot/.github/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_e2d0e608d74645 1-25
+fixtures/copilot/.github/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_4322f9e78ae321 1-55
+fixtures/copilot/.github/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_2a90c4741d04ea 1-26
+fixtures/copilot/.github/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_2f7d3a743835b6 1-37
+fixtures/copilot/.github/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_5683cae3eb520e 1-43
+fixtures/copilot/.github/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_4f7a7f1ebf79cd 1-15
+fixtures/copilot/.github/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_a32fdc21790cd2 1-37
+fixtures/copilot/.github/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_5f0dcaa488d8a2 1-22
+fixtures/copilot/.github/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_b3c4e667350436 1-27
+fixtures/copilot/.github/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_a4d804fe732a15 1-33
+fixtures/pi/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_2a9a3586d4ab93 1-8
+fixtures/pi/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_842ee7ee0bd0de 1-30
+fixtures/pi/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_b827bdb3ca28bf 1-16
+fixtures/pi/.factory/slots/context.sources.md
+  s_7ef7fb98a05dbb::t_29e8ac45d51bd4 1
+fixtures/pi/.pi/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_82bf57419f3402 1-158
+fixtures/pi/.pi/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_7be15334d0d84e 1-160
+fixtures/pi/.pi/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_efde480fcb71bd 1-135
+fixtures/pi/.pi/settings.json
+  s_7ef7fb98a05dbb::t_571af4ca7a056b 1-5
+fixtures/pi/.pi/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_1efb59d8fb0d29 1-25
+fixtures/pi/.pi/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_ff4d84b53d0757 1-39
+fixtures/pi/.pi/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_611850a475e0bf 1-46
+fixtures/pi/.pi/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_d684b5d93c41ee 1-29
+fixtures/pi/.pi/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_3dd387ab51f5cb 1-104
+fixtures/pi/.pi/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_7bf567ce86b351 1-238
+fixtures/pi/.pi/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_3bce79fcc25423 1-96
+fixtures/pi/.pi/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_f9e33e05f782e6 1-24
+fixtures/pi/.pi/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_314133a3b3620c 1-25
+fixtures/pi/.pi/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_0f0cb79bee1f04 1-55
+fixtures/pi/.pi/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_c88ef83bd04364 1-26
+fixtures/pi/.pi/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_2a1a78e0d09da3 1-37
+fixtures/pi/.pi/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_98c28610f7fb82 1-43
+fixtures/pi/.pi/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_7d8cdcc499bcaa 1-15
+fixtures/pi/.pi/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_f987068a0c2f49 1-37
+fixtures/pi/.pi/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_6fa9b81faa15c2 1-22
+fixtures/pi/.pi/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_7dff4bc5a83b28 1-27
+fixtures/pi/.pi/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_0428a528eec5bc 1-33
+fixtures/starters/azure-devops/.claude/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_c006d7c568bf53 1-163
+fixtures/starters/azure-devops/.claude/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_9b249f37a367c4 1-165
+fixtures/starters/azure-devops/.claude/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_6baaa0349cc699 1-140
+fixtures/starters/azure-devops/.claude/hooks/sync-factory.sh
+  s_7ef7fb98a05dbb::t_79d7e72a7dc2ef 1-13
+fixtures/starters/azure-devops/.claude/settings.json
+  s_7ef7fb98a05dbb::t_7b8fab5c9ab7ef 1-16
+fixtures/starters/azure-devops/.claude/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_baa17a5a3674f4 1-25
+fixtures/starters/azure-devops/.claude/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_222bd9dddac7db 1-39
+fixtures/starters/azure-devops/.claude/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_e0c55c1236c08f 1-48
+fixtures/starters/azure-devops/.claude/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_1c8825a1b93326 1-29
+fixtures/starters/azure-devops/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_d0ddbd266489af 1-105
+fixtures/starters/azure-devops/.claude/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_740ee95638cf22 1-238
+fixtures/starters/azure-devops/.claude/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_87fdfb1bc89573 1-98
+fixtures/starters/azure-devops/.claude/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_a7b5888a38dc09 1-24
+fixtures/starters/azure-devops/.claude/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_0a4fcf9ea44fed 1-25
+fixtures/starters/azure-devops/.claude/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_38a572b37e02fa 1-55
+fixtures/starters/azure-devops/.claude/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_b1eacac072a2a2 1-26
+fixtures/starters/azure-devops/.claude/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_81b45e013496a0 1-37
+fixtures/starters/azure-devops/.claude/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_22bf665ca92d20 1-43
+fixtures/starters/azure-devops/.claude/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_5da2fd07727e2e 1-15
+fixtures/starters/azure-devops/.claude/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_be2c6161f35cc8 1-37
+fixtures/starters/azure-devops/.claude/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_0ba4cacee88a19 1-22
+fixtures/starters/azure-devops/.claude/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_be9e19ae712667 1-27
+fixtures/starters/azure-devops/.claude/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_acbb6c058d8c9a 1-35
+fixtures/starters/azure-devops/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_429d1b320fbe6b 1-10
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_a24b41fe626cd0 1-31
+fixtures/starters/azure-devops/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_789d50e23489d2 1-16
+fixtures/starters/azure-devops/.factory/slots/checks.command.md
+  s_7ef7fb98a05dbb::t_3b6df93ab3ca45 1
+fixtures/starters/azure-devops/.factory/slots/context.sources.md
+  s_7ef7fb98a05dbb::t_9f72dd61ea879c 1-3
+fixtures/starters/azure-devops/.factory/slots/review.detectors.md
+  s_7ef7fb98a05dbb::t_824d63b9589ae7 1-5
+fixtures/starters/github/.claude/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_3128857c5f4c65 1-163
+fixtures/starters/github/.claude/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_66db1364ec8cef 1-165
+fixtures/starters/github/.claude/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_aeb79d36ae3a93 1-140
+fixtures/starters/github/.claude/hooks/sync-factory.sh
+  s_7ef7fb98a05dbb::t_c326457714e547 1-13
+fixtures/starters/github/.claude/settings.json
+  s_7ef7fb98a05dbb::t_c201a27235660a 1-16
+fixtures/starters/github/.claude/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_b2ebbdeb05420d 1-25
+fixtures/starters/github/.claude/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_495dc2e00d2f68 1-39
+fixtures/starters/github/.claude/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_086eda0cd063d1 1-48
+fixtures/starters/github/.claude/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_f6a4d33ff84c14 1-29
+fixtures/starters/github/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_47d32a0b710544 1-105
+fixtures/starters/github/.claude/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_ce47064424a59c 1-238
+fixtures/starters/github/.claude/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_9c0852b5ea5722 1-98
+fixtures/starters/github/.claude/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_abc1cc6d781f37 1-24
+fixtures/starters/github/.claude/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_09d7acf11f5bae 1-25
+fixtures/starters/github/.claude/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_90c2da05fb855c 1-55
+fixtures/starters/github/.claude/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_e1bcad83e7746f 1-26
+fixtures/starters/github/.claude/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_d522b85a7e5324 1-37
+fixtures/starters/github/.claude/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_b6409f8d21e284 1-43
+fixtures/starters/github/.claude/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_bfa71c1286404e 1-15
+fixtures/starters/github/.claude/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_0b82cc2c7e1527 1-37
+fixtures/starters/github/.claude/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_0e1804ecb3d69b 1-22
+fixtures/starters/github/.claude/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_f808df5298fe15 1-27
+fixtures/starters/github/.claude/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_dc81cf41a13dc5 1-35
+fixtures/starters/github/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_ec8175c6fb3214 1-10
+fixtures/starters/github/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_4211817a6633c9 1-31
+fixtures/starters/github/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_c628a8bc7f597a 1-16
+fixtures/starters/github/.factory/slots/checks.command.md
+  s_7ef7fb98a05dbb::t_403c0679c63ec4 1
+fixtures/starters/github/.factory/slots/context.sources.md
+  s_7ef7fb98a05dbb::t_d8f3546633bf93 1-3
+fixtures/starters/github/.factory/slots/review.detectors.md
+  s_7ef7fb98a05dbb::t_296c6b6da318c8 1-5
+fixtures/starters/github/.github/workflows/maintenance.yml
+  s_7ef7fb98a05dbb::t_68d193b4f67906 1-45
+fixtures/starters/gitlab/.claude/agents/review-quality.md
+  s_7ef7fb98a05dbb::t_b62a50a09f2609 1-163
+fixtures/starters/gitlab/.claude/agents/review-security-bugs.md
+  s_7ef7fb98a05dbb::t_091d37452ef11c 1-165
+fixtures/starters/gitlab/.claude/agents/review-tests.md
+  s_7ef7fb98a05dbb::t_52f6c798d8af80 1-140
+fixtures/starters/gitlab/.claude/hooks/sync-factory.sh
+  s_7ef7fb98a05dbb::t_ac92749eb17b67 1-13
+fixtures/starters/gitlab/.claude/settings.json
+  s_7ef7fb98a05dbb::t_e9a03f211d460e 1-16
+fixtures/starters/gitlab/.claude/skills/address-comments/SKILL.md
+  s_7ef7fb98a05dbb::t_6cb13dadd11740 1-25
+fixtures/starters/gitlab/.claude/skills/app-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_303952e2b7caf5 1-39
+fixtures/starters/gitlab/.claude/skills/apply-review/SKILL.md
+  s_7ef7fb98a05dbb::t_aaa341a61152f2 1-48
+fixtures/starters/gitlab/.claude/skills/ci-fix/SKILL.md
+  s_7ef7fb98a05dbb::t_c58dafc075c55d 1-29
+fixtures/starters/gitlab/.claude/skills/code-review/SKILL.md
+  s_7ef7fb98a05dbb::t_f81105d7c48657 1-105
+fixtures/starters/gitlab/.claude/skills/code-review/scripts/build-bundle.mjs
+  s_7ef7fb98a05dbb::t_5ccbdabd4a8cb3 1-238
+fixtures/starters/gitlab/.claude/skills/implement/SKILL.md
+  s_7ef7fb98a05dbb::t_576a73de6d8d81 1-98
+fixtures/starters/gitlab/.claude/skills/improve-app/SKILL.md
+  s_7ef7fb98a05dbb::t_b4778fd4f435b3 1-24
+fixtures/starters/gitlab/.claude/skills/improve-tests/SKILL.md
+  s_7ef7fb98a05dbb::t_51784e18a9a199 1-25
+fixtures/starters/gitlab/.claude/skills/maintenance-tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_a08732c6d52882 1-55
+fixtures/starters/gitlab/.claude/skills/optimise/SKILL.md
+  s_7ef7fb98a05dbb::t_1984138bf78564 1-26
+fixtures/starters/gitlab/.claude/skills/prepare/SKILL.md
+  s_7ef7fb98a05dbb::t_dd184c77e17590 1-37
+fixtures/starters/gitlab/.claude/skills/prepare/feature-section.template.md
+  s_7ef7fb98a05dbb::t_ad142e7417c28c 1-43
+fixtures/starters/gitlab/.claude/skills/report/SKILL.md
+  s_7ef7fb98a05dbb::t_af5b9bf517093b 1-15
+fixtures/starters/gitlab/.claude/skills/test-hygiene/SKILL.md
+  s_7ef7fb98a05dbb::t_835c81e8fe4285 1-37
+fixtures/starters/gitlab/.claude/skills/tickets/SKILL.md
+  s_7ef7fb98a05dbb::t_6ec0bc85ae89f6 1-22
+fixtures/starters/gitlab/.claude/skills/upgrade-dependencies/SKILL.md
+  s_7ef7fb98a05dbb::t_0d4ea940deaf2b 1-27
+fixtures/starters/gitlab/.claude/skills/validate/SKILL.md
+  s_7ef7fb98a05dbb::t_ca8943abd3eaee 1-35
+fixtures/starters/gitlab/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_0077be18964b74 1-9
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_7ef7fb98a05dbb::t_61f552b5bd290b 1-31
+fixtures/starters/gitlab/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_fa71ef7f95885a 1-16
+fixtures/starters/gitlab/.factory/slots/checks.command.md
+  s_7ef7fb98a05dbb::t_90f2df32961df4 1
+fixtures/starters/gitlab/.factory/slots/context.sources.md
+  s_7ef7fb98a05dbb::t_b43db299934b91 1-3
+fixtures/starters/gitlab/.factory/slots/review.detectors.md
+  s_7ef7fb98a05dbb::t_a9f6e5e002b0c1 1-5
+fixtures/viewer-run/20261103-141000/attempts/feature/research-1.log
+  s_7ef7fb98a05dbb::t_25efaeac6e1398 1-10
+fixtures/viewer-run/20261103-141000/events.jsonl
+  s_7ef7fb98a05dbb::t_5837ed5c32ef81 1-6
+fixtures/viewer-run/20261103-141000/machines.json
+  s_7ef7fb98a05dbb::t_5b182286508103 1-21857
+fixtures/viewer-run/20261103-141000/run.json
+  s_7ef7fb98a05dbb::t_cd3c5126853cdd 1
+fixtures/viewer-run/20261103-141000/snapshots/feature.json
+  s_7ef7fb98a05dbb::t_7c17bf0997bc77 1-5
+fixtures/viewer-run/20261104-091500/attempts/feature/spec-1.log
+  s_7ef7fb98a05dbb::t_b82719b1639274 1-8
+fixtures/viewer-run/20261104-091500/attempts/feature/tickets-1.log
+  s_7ef7fb98a05dbb::t_8c3562d319183f 1-8
+fixtures/viewer-run/20261104-091500/attempts/ticket-01/code-review-1.log
+  s_7ef7fb98a05dbb::t_58a015a9100bc5 1-8
+fixtures/viewer-run/20261104-091500/attempts/ticket-01/implement-1.log
+  s_7ef7fb98a05dbb::t_7623b5d2fc603a 1-10
+fixtures/viewer-run/20261104-091500/attempts/ticket-01/pull-request-1.log
+  s_7ef7fb98a05dbb::t_f690dea159093f 1-8
+fixtures/viewer-run/20261104-091500/attempts/ticket-01/validate-1.log
+  s_7ef7fb98a05dbb::t_a7ec706071db1f 1-8
+fixtures/viewer-run/20261104-091500/attempts/ticket-02/code-review-1.log
+  s_7ef7fb98a05dbb::t_07407b562938e1 1-8
+fixtures/viewer-run/20261104-091500/attempts/ticket-02/implement-1.log
+  s_7ef7fb98a05dbb::t_08172a076a0736 1-10
+fixtures/viewer-run/20261104-091500/attempts/ticket-02/pull-request-1.log
+  s_7ef7fb98a05dbb::t_ac8055345922ac 1-8
+fixtures/viewer-run/20261104-091500/attempts/ticket-02/validate-1.log
+  s_7ef7fb98a05dbb::t_94dba8ea655a5d 1-8
+fixtures/viewer-run/20261104-091500/events.jsonl
+  s_7ef7fb98a05dbb::t_9bc1d673a12116 1-58
+fixtures/viewer-run/20261104-091500/machines.json
+  s_7ef7fb98a05dbb::t_8a5c3d7e4892b3 1-18639
+fixtures/viewer-run/20261104-091500/run.json
+  s_7ef7fb98a05dbb::t_e9d6abe1a2d8e6 1
+fixtures/viewer-run/20261104-091500/snapshots/feature.json
+  s_7ef7fb98a05dbb::t_dec3f9d000a170 1-5
+fixtures/viewer-run/20261104-091500/snapshots/ticket-01.json
+  s_7ef7fb98a05dbb::t_a361107686e7b9 1-5
+fixtures/viewer-run/20261104-091500/snapshots/ticket-02.json
+  s_7ef7fb98a05dbb::t_8f73934fec353e 1-10
+fixtures/viewer-run/project/project.json
+  s_7ef7fb98a05dbb::t_f44a41d68be43f 1-754
+knip.json
+  s_7ef7fb98a05dbb::t_e6d396d42c07ce 1-50
+knip.testing.json
+  s_7ef7fb98a05dbb::t_3b4e842d8ea313 1-18
+package.json
+  s_7ef7fb98a05dbb::t_9beb82a389c37c 1-133
+packages/cli/package.json
+  s_7ef7fb98a05dbb::t_eaac080f5a7e18 1-37
+packages/cli/src/adapters/asana/api.ts
+  s_7ef7fb98a05dbb::t_8f747e21d44bd8 1-19
+packages/cli/src/adapters/asana/env.ts
+  s_7ef7fb98a05dbb::t_49a7ce78450163 1-9
+packages/cli/src/adapters/asana/html-to-markdown.test.ts
+  s_7ef7fb98a05dbb::t_63a155d78ec0fe 1-71
+packages/cli/src/adapters/asana/html-to-markdown.ts
+  s_7ef7fb98a05dbb::t_b1654f1db9f559 1-177
+packages/cli/src/adapters/asana/markdown-to-html.test.ts
+  s_7ef7fb98a05dbb::t_726e2e0702ecd0 1-86
+packages/cli/src/adapters/asana/markdown-to-html.ts
+  s_7ef7fb98a05dbb::t_5a785e5f4e5153 1-148
+packages/cli/src/adapters/asana/tracker.test.ts
+  s_7ef7fb98a05dbb::t_b0f98d61d9b43f 1-478
+packages/cli/src/adapters/asana/tracker.ts
+  s_7ef7fb98a05dbb::t_6f8fcf44d80623 1-272
+packages/cli/src/adapters/azure-devops/forge.ts
+  s_7ef7fb98a05dbb::t_92e8527946ed0e 1-286
+packages/cli/src/adapters/coder/agent.ts
+  s_7ef7fb98a05dbb::t_d1bd448ae5fbb2 1-96
+packages/cli/src/adapters/coder/cli.ts
+  s_7ef7fb98a05dbb::t_292dc050f5b6b0 1-23
+packages/cli/src/adapters/coder/env.ts
+  s_7ef7fb98a05dbb::t_883707a3da1ee7 1-13
+packages/cli/src/adapters/coder/host-release.ts
+  s_7ef7fb98a05dbb::t_5f6f244823e3b9 1-77
+packages/cli/src/adapters/coder/list.ts
+  s_7ef7fb98a05dbb::t_b1973afbc43a0b 1-40
+packages/cli/src/adapters/coder/local-server.ts
+  s_7ef7fb98a05dbb::t_3475f985dceeea 1-207
+packages/cli/src/adapters/coder/run/host.ts
+  s_7ef7fb98a05dbb::t_59cd3b1798a86c 1-49
+packages/cli/src/adapters/coder/run/mirror.ts
+  s_7ef7fb98a05dbb::t_9e89abfeca1a59 1-186
+packages/cli/src/adapters/coder/run/shell.ts
+  s_7ef7fb98a05dbb::t_b1689d32b9cafd 1-30
+packages/cli/src/adapters/coder/runner.test.ts
+  s_7ef7fb98a05dbb::t_408d3297b84cc6 1-28
+packages/cli/src/adapters/coder/runner.ts
+  s_7ef7fb98a05dbb::t_c9bff9cf0b85e2 1-292
+packages/cli/src/adapters/coder/setup.ts
+  s_7ef7fb98a05dbb::t_393c3c0ef6443c 1-202
+packages/cli/src/adapters/coder/template-folder.ts
+  s_7ef7fb98a05dbb::t_30f1c14e069db6 1-45
+packages/cli/src/adapters/coder/workspace-supervisor.ts
+  s_7ef7fb98a05dbb::t_44b5c5eeedd403 1-22
+packages/cli/src/adapters/coder/workspace.ts
+  s_7ef7fb98a05dbb::t_e2fd5b91ddeb8f 1-161
+packages/cli/src/adapters/git/clone.ts
+  s_7ef7fb98a05dbb::t_474025156307fd 1-157
+packages/cli/src/adapters/git/git-exec.ts
+  s_7ef7fb98a05dbb::t_cec2937d5c7ff7 1-33
+packages/cli/src/adapters/git/record-message.ts
+  s_7ef7fb98a05dbb::t_dd282256459fb6 1-27
+packages/cli/src/adapters/git/record-reads.ts
+  s_7ef7fb98a05dbb::t_5e3735233c6a27 1-127
+packages/cli/src/adapters/git/records.ts
+  s_7ef7fb98a05dbb::t_a12a3f3eb24bc1 1-146
+packages/cli/src/adapters/git/remote.ts
+  s_7ef7fb98a05dbb::t_6080a5a91b841a 1-39
+packages/cli/src/adapters/git/run-archive-reads.ts
+  s_7ef7fb98a05dbb::t_71167d636663d9 1-92
+packages/cli/src/adapters/git/run-archive.ts
+  s_7ef7fb98a05dbb::t_746c4a99165460 1-125
+packages/cli/src/adapters/github/api.ts
+  s_7ef7fb98a05dbb::t_56ecd7384f32e9 1-19
+packages/cli/src/adapters/github/board.ts
+  s_7ef7fb98a05dbb::t_7d5ef68cc872af 1-155
+packages/cli/src/adapters/github/env.ts
+  s_7ef7fb98a05dbb::t_19ff25c3c21e9d 1-11
+packages/cli/src/adapters/github/forge.ts
+  s_7ef7fb98a05dbb::t_43b36fd7531de2 1-290
+packages/cli/src/adapters/github/token.ts
+  s_7ef7fb98a05dbb::t_1e7e9085325df0 1-35
+packages/cli/src/adapters/github/tracker.test.ts
+  s_7ef7fb98a05dbb::t_ca56779b160384 1-181
+packages/cli/src/adapters/github/tracker.ts
+  s_7ef7fb98a05dbb::t_bf43bbc34af107 1-168
+packages/cli/src/adapters/gitlab/forge.ts
+  s_7ef7fb98a05dbb::t_d97e22d4a86fbe 1-234
+packages/cli/src/adapters/jira/adf.test.ts
+  s_7ef7fb98a05dbb::t_a55ff11764986a 1-153
+packages/cli/src/adapters/jira/adf.ts
+  s_7ef7fb98a05dbb::t_6b556964f6fbed 1-162
+packages/cli/src/adapters/jira/env.ts
+  s_7ef7fb98a05dbb::t_225fb5f61fc97c 1-11
+packages/cli/src/adapters/jira/markdown.test.ts
+  s_7ef7fb98a05dbb::t_ee0d152b829f45 1-136
+packages/cli/src/adapters/jira/markdown.ts
+  s_7ef7fb98a05dbb::t_48327210605a95 1-180
+packages/cli/src/adapters/jira/tracker.test.ts
+  s_7ef7fb98a05dbb::t_5dec6d50f57a07 1-178
+packages/cli/src/adapters/jira/tracker.ts
+  s_7ef7fb98a05dbb::t_154a8107db63c6 1-157
+packages/cli/src/adapters/local/branches.ts
+  s_7ef7fb98a05dbb::t_f3fb205b1be44b 1-137
+packages/cli/src/adapters/local/env.ts
+  s_7ef7fb98a05dbb::t_1eedddb49815e8 1-18
+packages/cli/src/adapters/local/missing-supervisor.ts
+  s_7ef7fb98a05dbb::t_d5c6b3dd1c122c 1-111
+packages/cli/src/adapters/local/process-run-host.ts
+  s_7ef7fb98a05dbb::t_fcf632603fdfcb 1-214
+packages/cli/src/adapters/local/run-host.ts
+  s_7ef7fb98a05dbb::t_38e31171bafe75 1-22
+packages/cli/src/adapters/local/runner.ts
+  s_7ef7fb98a05dbb::t_cb3846b2d08ab5 1-239
+packages/cli/src/adapters/local/session-env.test.ts
+  s_7ef7fb98a05dbb::t_ceefc868b20f0c 1-80
+packages/cli/src/adapters/local/session-env.ts
+  s_7ef7fb98a05dbb::t_c1ab7b258106a1 1-58
+packages/cli/src/adapters/local/supervisor-here.ts
+  s_7ef7fb98a05dbb::t_f33fc552a7b8b2 1-76
+packages/cli/src/adapters/local/worktrees.ts
+  s_7ef7fb98a05dbb::t_a48db715619905 1-34
+packages/cli/src/adapters/mongodb/connection.ts
+  s_7ef7fb98a05dbb::t_05f1eb3d7e2c09 1-73
+packages/cli/src/adapters/mongodb/documents.ts
+  s_7ef7fb98a05dbb::t_9ac1ff344c352b 1-16
+packages/cli/src/adapters/mongodb/env.ts
+  s_7ef7fb98a05dbb::t_d3cd353b47d8d3 1-6
+packages/cli/src/adapters/mongodb/record-reads.ts
+  s_7ef7fb98a05dbb::t_cd6ccd20f11227 1-65
+packages/cli/src/adapters/mongodb/records.ts
+  s_7ef7fb98a05dbb::t_be552a2abafcf4 1-135
+packages/cli/src/adapters/npm/audit.ts
+  s_7ef7fb98a05dbb::t_cac0803ea7f45b 1-79
+packages/cli/src/adapters/pnpm/audit.ts
+  s_7ef7fb98a05dbb::t_ddeec1c068be46 1-49
+packages/cli/src/adapters/tmux/supervisor.ts
+  s_7ef7fb98a05dbb::t_f9ca13da9368d6 1-49
+packages/cli/src/amounts.ts
+  s_7ef7fb98a05dbb::t_07edbd27a2fd50 1-5
+packages/cli/src/answer-refusal.test.ts
+  s_7ef7fb98a05dbb::t_24f4e139a96e1d 1-121
+packages/cli/src/answer-refusal.ts
+  s_7ef7fb98a05dbb::t_baba8200f21109 1-22
+packages/cli/src/append-record.test.ts
+  s_7ef7fb98a05dbb::t_f3a5a991f46768 1-110
+packages/cli/src/append-record.ts
+  s_7ef7fb98a05dbb::t_119d1d2381558f 1-40
+packages/cli/src/author.ts
+  s_7ef7fb98a05dbb::t_877c3a7d2596e0 1-6
+packages/cli/src/bin.ts
+  s_7ef7fb98a05dbb::t_e9636c3896e0d3 1-300
+packages/cli/src/block.ts
+  s_7ef7fb98a05dbb::t_cfe634cd00cd5f 1-117
+packages/cli/src/causes.test.ts
+  s_7ef7fb98a05dbb::t_f39f9883a2b269 1-181
+packages/cli/src/causes.ts
+  s_7ef7fb98a05dbb::t_60563b664b03f8 1-171
+packages/cli/src/command-line-event.test.ts
+  s_7ef7fb98a05dbb::t_145439c3d9635b 1-174
+packages/cli/src/command-line-event.ts
+  s_7ef7fb98a05dbb::t_0c88ad819830ba 1-198
+packages/cli/src/commands/block.ts
+  s_7ef7fb98a05dbb::t_5a8d7b960d13fd 1-35
+packages/cli/src/commands/cli.ts
+  s_7ef7fb98a05dbb::t_5a6043189b36b9 1-35
+packages/cli/src/commands/command-catalogue.ts
+  s_7ef7fb98a05dbb::t_157003922e56f0 1-183
+packages/cli/src/commands/command-line.ts
+  s_7ef7fb98a05dbb::t_50f35496948076 1-42
+packages/cli/src/commands/delivery.ts
+  s_7ef7fb98a05dbb::t_d086d90143e324 1-55
+packages/cli/src/commands/feature-picks.ts
+  s_7ef7fb98a05dbb::t_1d3e3663d28876 1-96
+packages/cli/src/commands/feature.ts
+  s_7ef7fb98a05dbb::t_ab6004098927ba 1-264
+packages/cli/src/commands/init.test.ts
+  s_7ef7fb98a05dbb::t_6115cf86220183 1-62
+packages/cli/src/commands/init.ts
+  s_7ef7fb98a05dbb::t_ffb71526096795 1-43
+packages/cli/src/commands/interventions.ts
+  s_7ef7fb98a05dbb::t_b3320059850df4 1-57
+packages/cli/src/commands/maintenance.ts
+  s_7ef7fb98a05dbb::t_72fe5d0c1ffa98 1-53
+packages/cli/src/commands/menu.ts
+  s_7ef7fb98a05dbb::t_27a971648d130f 1-8
+packages/cli/src/commands/optimise.ts
+  s_7ef7fb98a05dbb::t_098830bba900c3 1-30
+packages/cli/src/commands/pipeline.ts
+  s_7ef7fb98a05dbb::t_2c66deea7fec89 1-28
+packages/cli/src/commands/status.ts
+  s_7ef7fb98a05dbb::t_77d72ca97fa016 1-111
+packages/cli/src/commands/step-io.ts
+  s_7ef7fb98a05dbb::t_2c2109f4a35351 1-23
+packages/cli/src/commands/sync.ts
+  s_7ef7fb98a05dbb::t_7eb50bd68d3338 1-63
+packages/cli/src/commands/usage-options.ts
+  s_7ef7fb98a05dbb::t_393225a1ac6b04 1-145
+packages/cli/src/commands/usage.test.ts
+  s_7ef7fb98a05dbb::t_97512fca1fcd1d 1-53
+packages/cli/src/commands/usage.ts
+  s_7ef7fb98a05dbb::t_cef963d172d3b0 1-132
+packages/cli/src/commands/view.ts
+  s_7ef7fb98a05dbb::t_02032415968af4 1-38
+packages/cli/src/config.test.ts
+  s_7ef7fb98a05dbb::t_8fb44d420a8229 1-369
+packages/cli/src/config.ts
+  s_7ef7fb98a05dbb::t_36f42c97325298 1-236
+packages/cli/src/credentials.test.ts
+  s_7ef7fb98a05dbb::t_8d54fb6d2de33e 1-19
+packages/cli/src/credentials.ts
+  s_7ef7fb98a05dbb::t_0e892d570aa776 1-218
+packages/cli/src/delivery-git.ts
+  s_7ef7fb98a05dbb::t_6dd6b040912c24 1-138
+packages/cli/src/delivery.ts
+  s_7ef7fb98a05dbb::t_fe96aecc048a80 1-164
+packages/cli/src/digest.ts
+  s_7ef7fb98a05dbb::t_c64a63cfa46d79 1-213
+packages/cli/src/drive.test.ts
+  s_7ef7fb98a05dbb::t_e9cb37fe5179b9 1-77
+packages/cli/src/drive.ts
+  s_7ef7fb98a05dbb::t_642a5bd45a67f3 1-90
+packages/cli/src/errors.ts
+  s_7ef7fb98a05dbb::t_5ccd7996bf34d2 1
+packages/cli/src/factory-lock.ts
+  s_7ef7fb98a05dbb::t_44eac13cbc09c3 1-57
+packages/cli/src/factory-version.ts
+  s_7ef7fb98a05dbb::t_3535538cee1b40 1-9
+packages/cli/src/failed-attempt.ts
+  s_7ef7fb98a05dbb::t_379fc754c3e005 1-46
+packages/cli/src/follow-up.test.ts
+  s_7ef7fb98a05dbb::t_ed66c4537029b4 1-191
+packages/cli/src/follow-up.ts
+  s_7ef7fb98a05dbb::t_35f1aaf205ee48 1-145
+packages/cli/src/forge-calls.ts
+  s_7ef7fb98a05dbb::t_98b48811cbb74f 1-30
+packages/cli/src/forges/forge.ts
+  s_7ef7fb98a05dbb::t_154518e3c4ce43 1-94
+packages/cli/src/fresh-start.test.ts
+  s_7ef7fb98a05dbb::t_4112f41fc5f12e 1-120
+packages/cli/src/fresh-start.ts
+  s_7ef7fb98a05dbb::t_668765ed9980c4 1-83
+packages/cli/src/generated-files.ts
+  s_7ef7fb98a05dbb::t_068bcc29e7ac6c 1-50
+packages/cli/src/green-checks.ts
+  s_7ef7fb98a05dbb::t_d319b30693e15b 1-186
+packages/cli/src/harness.ts
+  s_7ef7fb98a05dbb::t_bc3f474513fdcb 1-68
+packages/cli/src/inbox-drain.test.ts
+  s_7ef7fb98a05dbb::t_1d1e6d614c30bf 1-214
+packages/cli/src/inbox-drain.ts
+  s_7ef7fb98a05dbb::t_be47b4c4e0f0b0 1-61
+packages/cli/src/inbox.test.ts
+  s_7ef7fb98a05dbb::t_e6f707687fe5e0 1-122
+packages/cli/src/inbox.ts
+  s_7ef7fb98a05dbb::t_a0bdf6bd3fd5e3 1-141
+packages/cli/src/init.test.ts
+  s_7ef7fb98a05dbb::t_44734511cd26c3 1-218
+packages/cli/src/init.ts
+  s_7ef7fb98a05dbb::t_b6efc0b556438a 1-162
+packages/cli/src/intervention-export.test.ts
+  s_7ef7fb98a05dbb::t_c66c1c88a9d1c0 1-258
+packages/cli/src/intervention-export.ts
+  s_7ef7fb98a05dbb::t_a48a0c8720bbf2 1-151
+packages/cli/src/intervention-report.test.ts
+  s_7ef7fb98a05dbb::t_c57dfd719cfdb5 1-286
+packages/cli/src/intervention-report.ts
+  s_7ef7fb98a05dbb::t_4c763aef5a34e2 1-135
+packages/cli/src/interventions.test.ts
+  s_7ef7fb98a05dbb::t_b1a889121061e7 1-108
+packages/cli/src/interventions.ts
+  s_7ef7fb98a05dbb::t_a083de55209680 1-58
+packages/cli/src/launches.test.ts
+  s_7ef7fb98a05dbb::t_fe1102572fed3a 1-226
+packages/cli/src/launches.ts
+  s_7ef7fb98a05dbb::t_f73facf00a9524 1-125
+packages/cli/src/left-attempts.ts
+  s_7ef7fb98a05dbb::t_edb9b87fb2fd4e 1-40
+packages/cli/src/lock.test.ts
+  s_7ef7fb98a05dbb::t_8e08563704d8d8 1-260
+packages/cli/src/lock.ts
+  s_7ef7fb98a05dbb::t_15b07ddacf20f4 1-191
+packages/cli/src/machine-profile.ts
+  s_7ef7fb98a05dbb::t_43f723972e93f3 1-55
+packages/cli/src/machines.ts
+  s_7ef7fb98a05dbb::t_3ea3cc9d5676c9 1-25
+packages/cli/src/maintenance/advisory.ts
+  s_7ef7fb98a05dbb::t_61b67b8f87967f 1-25
+packages/cli/src/maintenance/audit.ts
+  s_7ef7fb98a05dbb::t_9e5ba8b20eab77 1-73
+packages/cli/src/maintenance/changed-files.ts
+  s_7ef7fb98a05dbb::t_03b37e408b40f9 1-47
+packages/cli/src/maintenance/git.ts
+  s_7ef7fb98a05dbb::t_ec9adb8e6a4c15 1-9
+packages/cli/src/maintenance/hygiene.ts
+  s_7ef7fb98a05dbb::t_2c899c12c488aa 1-36
+packages/cli/src/maintenance/scope.ts
+  s_7ef7fb98a05dbb::t_7e29d8f2775422 1-138
+packages/cli/src/maintenance/vulnerabilities.test.ts
+  s_7ef7fb98a05dbb::t_86f47daad7c80c 1-39
+packages/cli/src/maintenance/vulnerabilities.ts
+  s_7ef7fb98a05dbb::t_9f60773bec7181 1-33
+packages/cli/src/merge.ts
+  s_7ef7fb98a05dbb::t_6f1962edca0693 1-62
+packages/cli/src/optimise.ts
+  s_7ef7fb98a05dbb::t_d5944bce704717 1-46
+packages/cli/src/package.ts
+  s_7ef7fb98a05dbb::t_a93f76d328cf78 1-53
+packages/cli/src/paste.test.ts
+  s_7ef7fb98a05dbb::t_dcb655ec1c27c9 1-63
+packages/cli/src/paste.ts
+  s_7ef7fb98a05dbb::t_2545af422af8a9 1-136
+packages/cli/src/pick.ts
+  s_7ef7fb98a05dbb::t_dbba53e7d12fb3 1-73
+packages/cli/src/pipeline.test.ts
+  s_7ef7fb98a05dbb::t_190c831c6bcd91 1-62
+packages/cli/src/pipeline.ts
+  s_7ef7fb98a05dbb::t_90fec839547b27 1-88
+packages/cli/src/preflight.ts
+  s_7ef7fb98a05dbb::t_dbd053aa89e8b9 1-77
+packages/cli/src/process.int.test.ts
+  s_7ef7fb98a05dbb::t_1925764c41e82f 1-130
+packages/cli/src/process.ts
+  s_7ef7fb98a05dbb::t_94bc9ef0a17ecc 1-172
+packages/cli/src/processes.test.ts
+  s_7ef7fb98a05dbb::t_642cf13f97e49d 1-178
+packages/cli/src/processes.ts
+  s_7ef7fb98a05dbb::t_561ced5e83756b 1-111
+packages/cli/src/progress.test.ts
+  s_7ef7fb98a05dbb::t_334df7bc04c859 1-155
+packages/cli/src/progress.ts
+  s_7ef7fb98a05dbb::t_1b06c7fe1b75e9 1-63
+packages/cli/src/project-config.test.ts
+  s_7ef7fb98a05dbb::t_27cda165c27c28 1-252
+packages/cli/src/project-config.ts
+  s_7ef7fb98a05dbb::t_3a3824a928f703 1-92
+packages/cli/src/project-page.ts
+  s_7ef7fb98a05dbb::t_3cb8bd52296a64 1-249
+packages/cli/src/project.ts
+  s_7ef7fb98a05dbb::t_4e9f9b3a71ce9a 1-50
+packages/cli/src/pull-request.ts
+  s_7ef7fb98a05dbb::t_216270660790b7 1-30
+packages/cli/src/pull.ts
+  s_7ef7fb98a05dbb::t_d0d0dd8f617a11 1-22
+packages/cli/src/pulse.test.ts
+  s_7ef7fb98a05dbb::t_82d46d9d615e40 1-68
+packages/cli/src/pulse.ts
+  s_7ef7fb98a05dbb::t_5635a893fb75c4 1-261
+packages/cli/src/ready-for-review.ts
+  s_7ef7fb98a05dbb::t_753d76233576ef 1-60
+packages/cli/src/record-occurrences.ts
+  s_7ef7fb98a05dbb::t_1242b9b6d1e50b 1-101
+packages/cli/src/records.test.ts
+  s_7ef7fb98a05dbb::t_db45a9926e19d7 1-152
+packages/cli/src/records.ts
+  s_7ef7fb98a05dbb::t_b33d4fff87e560 1-109
+packages/cli/src/records/port.ts
+  s_7ef7fb98a05dbb::t_ab7a2b7231d6fb 1-64
+packages/cli/src/records/queue.ts
+  s_7ef7fb98a05dbb::t_73a9564358435d 1-24
+packages/cli/src/records/tar.test.ts
+  s_7ef7fb98a05dbb::t_fe9b152ae0d1ca 1-88
+packages/cli/src/records/tar.ts
+  s_7ef7fb98a05dbb::t_d0996ea4b86d18 1-73
+packages/cli/src/refusal.test.ts
+  s_7ef7fb98a05dbb::t_422609c6af2cbf 1-377
+packages/cli/src/refusal.ts
+  s_7ef7fb98a05dbb::t_05f44cc8f459df 1-162
+packages/cli/src/remote-records.ts
+  s_7ef7fb98a05dbb::t_6aab24b0013148 1-170
+packages/cli/src/rendered-output.test.ts
+  s_7ef7fb98a05dbb::t_d228897c1f9035 1-333
+packages/cli/src/rendered-output.ts
+  s_7ef7fb98a05dbb::t_13ed30329c8475 1-82
+packages/cli/src/resume-command.test.ts
+  s_7ef7fb98a05dbb::t_27be3599072d74 1-156
+packages/cli/src/resume-command.ts
+  s_7ef7fb98a05dbb::t_61e9f00722a376 1-60
+packages/cli/src/resume.ts
+  s_7ef7fb98a05dbb::t_9a16dcfa0d040f 1-177
+packages/cli/src/review-handoff.ts
+  s_7ef7fb98a05dbb::t_b973f50f3f38be 1-17
+packages/cli/src/run/archive.ts
+  s_7ef7fb98a05dbb::t_ae8988d6e3d6f9 1-54
+packages/cli/src/run/end.ts
+  s_7ef7fb98a05dbb::t_5c316a3ab3b016 1-61
+packages/cli/src/run/inspector.test.ts
+  s_7ef7fb98a05dbb::t_0e01ba610f8ba9 1-99
+packages/cli/src/run/inspector.ts
+  s_7ef7fb98a05dbb::t_9e179bed34252e 1-88
+packages/cli/src/run/run.ts
+  s_7ef7fb98a05dbb::t_255f1459742685 1-146
+packages/cli/src/run/session.ts
+  s_7ef7fb98a05dbb::t_98d390f7c438d7 1-71
+packages/cli/src/run/trace.ts
+  s_7ef7fb98a05dbb::t_7da7c5145b21b4 1-37
+packages/cli/src/runners/awake-clock.test.ts
+  s_7ef7fb98a05dbb::t_12f29565660167 1-43
+packages/cli/src/runners/awake-clock.ts
+  s_7ef7fb98a05dbb::t_2e932446414c51 1-23
+packages/cli/src/runners/branch-scripts.ts
+  s_7ef7fb98a05dbb::t_cec4ac4901de1f 1-57
+packages/cli/src/runners/branches.ts
+  s_7ef7fb98a05dbb::t_c923cec326deab 1-80
+packages/cli/src/runners/command-step.ts
+  s_7ef7fb98a05dbb::t_ae5974d0d1bc09 1-162
+packages/cli/src/runners/feature-documents.test.ts
+  s_7ef7fb98a05dbb::t_021723af3ca8de 1-46
+packages/cli/src/runners/feature-documents.ts
+  s_7ef7fb98a05dbb::t_976edec9dfc5cf 1-62
+packages/cli/src/runners/git/exclude.ts
+  s_7ef7fb98a05dbb::t_70183225cffb7f 1-13
+packages/cli/src/runners/git/git.test.ts
+  s_7ef7fb98a05dbb::t_5b529b38ba639b 1-274
+packages/cli/src/runners/git/git.ts
+  s_7ef7fb98a05dbb::t_f2bb7a2c6c2e14 1-126
+packages/cli/src/runners/git/steps.ts
+  s_7ef7fb98a05dbb::t_71f795d54be184 1-124
+packages/cli/src/runners/git/turns.test.ts
+  s_7ef7fb98a05dbb::t_db87d5308edaca 1-125
+packages/cli/src/runners/git/turns.ts
+  s_7ef7fb98a05dbb::t_d52f296d130d8b 1-141
+packages/cli/src/runners/held-message.ts
+  s_7ef7fb98a05dbb::t_fd2c6d90011f6b 1-9
+packages/cli/src/runners/leaks.ts
+  s_7ef7fb98a05dbb::t_2f9ec86fd4e135 1-79
+packages/cli/src/runners/left-on-fatal.test.ts
+  s_7ef7fb98a05dbb::t_2154f6d59e2128 1-69
+packages/cli/src/runners/left-on-fatal.ts
+  s_7ef7fb98a05dbb::t_c9692fc4a8f29c 1-22
+packages/cli/src/runners/lines.test.ts
+  s_7ef7fb98a05dbb::t_817b13d29dfb0c 1-27
+packages/cli/src/runners/lines.ts
+  s_7ef7fb98a05dbb::t_44206282dbc696 1-26
+packages/cli/src/runners/live-attempts.ts
+  s_7ef7fb98a05dbb::t_4dd8dc28f266f9 1-37
+packages/cli/src/runners/meter/footprint.ts
+  s_7ef7fb98a05dbb::t_c53ee340caad7e 1-24
+packages/cli/src/runners/meter/machine-usage.test.ts
+  s_7ef7fb98a05dbb::t_a8d4a8c41df248 1-68
+packages/cli/src/runners/meter/machine-usage.ts
+  s_7ef7fb98a05dbb::t_80a33c4b74bdd6 1-51
+packages/cli/src/runners/meter/meter.ts
+  s_7ef7fb98a05dbb::t_91b0b189131ce4 1-17
+packages/cli/src/runners/meter/meters.ts
+  s_7ef7fb98a05dbb::t_dbc01749a029e2 1-6
+packages/cli/src/runners/meter/pss-smaps.ts
+  s_7ef7fb98a05dbb::t_7f518bb518147c 1-13
+packages/cli/src/runners/meter/sampler.ts
+  s_7ef7fb98a05dbb::t_6431501dd7b20c 1-38
+packages/cli/src/runners/meter/windows-private.ts
+  s_7ef7fb98a05dbb::t_29df8634624f5d 1-19
+packages/cli/src/runners/missing-supervisor.ts
+  s_7ef7fb98a05dbb::t_6e9dbc8ab50869 1-107
+packages/cli/src/runners/none.ts
+  s_7ef7fb98a05dbb::t_5f68cf4427f319 1-87
+packages/cli/src/runners/pack-files.ts
+  s_7ef7fb98a05dbb::t_733786624411a5 1-14
+packages/cli/src/runners/place-file.ts
+  s_7ef7fb98a05dbb::t_772c3c94d5dde9 1-17
+packages/cli/src/runners/poll-result.ts
+  s_7ef7fb98a05dbb::t_f1869769074fc3 1-43
+packages/cli/src/runners/push-scripts.test.ts
+  s_7ef7fb98a05dbb::t_c96ab03121f6d1 1-41
+packages/cli/src/runners/push-scripts.ts
+  s_7ef7fb98a05dbb::t_3256752ed7f904 1-35
+packages/cli/src/runners/run-host.ts
+  s_7ef7fb98a05dbb::t_dfc5c15c8b7542 1-49
+packages/cli/src/runners/run-mirror.ts
+  s_7ef7fb98a05dbb::t_3a52db787ed55f 1-92
+packages/cli/src/runners/runner.test.ts
+  s_7ef7fb98a05dbb::t_ee525b96979af1 1-331
+packages/cli/src/runners/runner.ts
+  s_7ef7fb98a05dbb::t_dedb197843486e 1-229
+packages/cli/src/runners/shell.ts
+  s_7ef7fb98a05dbb::t_922fbde04ff9b0 1-12
+packages/cli/src/runners/skill-step.ts
+  s_7ef7fb98a05dbb::t_1845c9aa8d216d 1-107
+packages/cli/src/runners/step-run.test.ts
+  s_7ef7fb98a05dbb::t_d7621048043ecf 1-93
+packages/cli/src/runners/step-run.ts
+  s_7ef7fb98a05dbb::t_aa78815c2216a7 1-147
+packages/cli/src/runners/supervised-attempt.ts
+  s_7ef7fb98a05dbb::t_5bdf4fe075427e 1-292
+packages/cli/src/runners/supervisor.ts
+  s_7ef7fb98a05dbb::t_cbd8f2e7b9ecfc 1-39
+packages/cli/src/runners/ticket-files.ts
+  s_7ef7fb98a05dbb::t_eba1dd2325a7b9 1-22
+packages/cli/src/runners/tickets-handoff.test.ts
+  s_7ef7fb98a05dbb::t_5bf6c83ac0645f 1-217
+packages/cli/src/runners/tickets-handoff.ts
+  s_7ef7fb98a05dbb::t_92a06457a01d7a 1-77
+packages/cli/src/runners/tmux-run-host.ts
+  s_7ef7fb98a05dbb::t_6a3e835f095b25 1-286
+packages/cli/src/runners/tracked.test.ts
+  s_7ef7fb98a05dbb::t_5e2fcf9a9f7a91 1-51
+packages/cli/src/runners/tracked.ts
+  s_7ef7fb98a05dbb::t_fc5043faada4dd 1-102
+packages/cli/src/runners/working-copy.ts
+  s_7ef7fb98a05dbb::t_b4137b386602da 1-134
+packages/cli/src/secrets.test.ts
+  s_7ef7fb98a05dbb::t_e4023fde648c33 1-104
+packages/cli/src/secrets.ts
+  s_7ef7fb98a05dbb::t_569f8717dda201 1-80
+packages/cli/src/session.ts
+  s_7ef7fb98a05dbb::t_999ca0d67a65e9 1-278
+packages/cli/src/status.test.ts
+  s_7ef7fb98a05dbb::t_27610212deb96f 1-61
+packages/cli/src/status.ts
+  s_7ef7fb98a05dbb::t_caf5b458a12d36 1-257
+packages/cli/src/step-profile.test.ts
+  s_7ef7fb98a05dbb::t_eb3c52d54a1899 1-318
+packages/cli/src/step-profile.ts
+  s_7ef7fb98a05dbb::t_f1adf876db0ad2 1-156
+packages/cli/src/sync/hook.test.ts
+  s_7ef7fb98a05dbb::t_a5ec1cf3776da4 1-137
+packages/cli/src/sync/hook.ts
+  s_7ef7fb98a05dbb::t_41a44b0b8958c4 1-51
+packages/cli/src/sync/lock.test.ts
+  s_7ef7fb98a05dbb::t_15aabdd5d4bd20 1-52
+packages/cli/src/sync/lock.ts
+  s_7ef7fb98a05dbb::t_27ed2714c9edf7 1-102
+packages/cli/src/sync/sync.test.ts
+  s_7ef7fb98a05dbb::t_76cbb749a37b8a 1-316
+packages/cli/src/sync/sync.ts
+  s_7ef7fb98a05dbb::t_5ad586f72afccc 1-144
+packages/cli/src/sync/warnings.test.ts
+  s_7ef7fb98a05dbb::t_85e3e0b943d90f 1-129
+packages/cli/src/sync/warnings.ts
+  s_7ef7fb98a05dbb::t_753105d6743ecd 1-29
+packages/cli/src/targets.test.ts
+  s_7ef7fb98a05dbb::t_b1edd5407cf7bf 1-39
+packages/cli/src/targets.ts
+  s_7ef7fb98a05dbb::t_b8d6b8cc2ecb90 1-13
+packages/cli/src/telemetry.ts
+  s_7ef7fb98a05dbb::t_8f1c00fe655d19 1-77
+packages/cli/src/time.ts
+  s_7ef7fb98a05dbb::t_93730c867931b0 1-7
+packages/cli/src/trackers/mirror.test.ts
+  s_7ef7fb98a05dbb::t_49bc0eb469a241 1-250
+packages/cli/src/trackers/mirror.ts
+  s_7ef7fb98a05dbb::t_cf7626e6e043a1 1-77
+packages/cli/src/trackers/missing-variables.test.ts
+  s_7ef7fb98a05dbb::t_10265cbda8b3f3 1-43
+packages/cli/src/trackers/missing-variables.ts
+  s_7ef7fb98a05dbb::t_a0e37d7cfa6647 1-16
+packages/cli/src/trackers/track.test.ts
+  s_7ef7fb98a05dbb::t_f5f701c39b9fb4 1-229
+packages/cli/src/trackers/track.ts
+  s_7ef7fb98a05dbb::t_4f4b96d09def27 1-106
+packages/cli/src/trackers/tracker.test.ts
+  s_7ef7fb98a05dbb::t_dae6c64bed6446 1-332
+packages/cli/src/trackers/tracker.ts
+  s_7ef7fb98a05dbb::t_7c7b5c7335162d 1-185
+packages/cli/src/trap-signals.ts
+  s_7ef7fb98a05dbb::t_bbb63429ff7ee7 1-49
+packages/cli/src/view.ts
+  s_7ef7fb98a05dbb::t_444f86817dd5f1 1-111
+packages/cli/src/viewer/actions.ts
+  s_7ef7fb98a05dbb::t_b37adea64017a2 1-248
+packages/cli/src/viewer/drivers.ts
+  s_7ef7fb98a05dbb::t_e85b41b864427b 1-75
+packages/cli/src/viewer/resume.ts
+  s_7ef7fb98a05dbb::t_52d94375b9ad71 1-88
+packages/cli/src/waits.test.ts
+  s_7ef7fb98a05dbb::t_a906cae850a5b2 1-170
+packages/cli/src/waits.ts
+  s_7ef7fb98a05dbb::t_8dd339d3436ece 1-176
+packages/cli/test/adr-check.int.test.ts
+  s_7ef7fb98a05dbb::t_8de8410386eff8 1-56
+packages/cli/test/agent-wait.int.test.ts
+  s_7ef7fb98a05dbb::t_90a2b8449ec308 1-82
+packages/cli/test/allow.int.test.ts
+  s_7ef7fb98a05dbb::t_8c03309ecfb33c 1-236
+packages/cli/test/allowance-author.int.test.ts
+  s_7ef7fb98a05dbb::t_a9303da5dc4980 1-34
+packages/cli/test/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_7ef7fb98a05dbb::t_9c4dcf8fcc8f75 1-147
+packages/cli/test/archiving-a-run-on-a-branch.int.test.ts
+  s_7ef7fb98a05dbb::t_88f10b555797e2 1-131
+packages/cli/test/auditors.int.test.ts
+  s_7ef7fb98a05dbb::t_302d9fb5da3edf 1-82
+packages/cli/test/base-branch.int.test.ts
+  s_7ef7fb98a05dbb::t_79a063536c912f 1-136
+packages/cli/test/bin/asana.int.test.ts
+  s_7ef7fb98a05dbb::t_a8fab2eb8d1c31 1-75
+packages/cli/test/bin/bin.int.test.ts
+  s_7ef7fb98a05dbb::t_5fd2f4236678b9 1-200
+packages/cli/test/bin/github.int.test.ts
+  s_7ef7fb98a05dbb::t_893a6729671249 1-127
+packages/cli/test/bin/jira.int.test.ts
+  s_7ef7fb98a05dbb::t_5bf017d87f9eb9 1-50
+packages/cli/test/bin/mongodb.int.test.ts
+  s_7ef7fb98a05dbb::t_43c252a6217c0a 1-134
+packages/cli/test/bin/pipelines.int.test.ts
+  s_7ef7fb98a05dbb::t_915af696661122 1-95
+packages/cli/test/bin/sync.int.test.ts
+  s_7ef7fb98a05dbb::t_c38e4987239818 1-44
+packages/cli/test/block.int.test.ts
+  s_7ef7fb98a05dbb::t_ebff0dc3d2de37 1-421
+packages/cli/test/branch-names.int.test.ts
+  s_7ef7fb98a05dbb::t_03e3fb4d5b0a80 1-52
+packages/cli/test/coder-run-host-timeouts.int.test.ts
+  s_7ef7fb98a05dbb::t_5351ef8ae65c46 1-226
+packages/cli/test/coder/outdated-workspace.int.test.ts
+  s_7ef7fb98a05dbb::t_ebc01a0fa9a05f 1-92
+packages/cli/test/coder/readiness.int.test.ts
+  s_7ef7fb98a05dbb::t_553f7e18155ed6 1-264
+packages/cli/test/coder/release-host.int.test.ts
+  s_7ef7fb98a05dbb::t_de8bc451f246ee 1-141
+packages/cli/test/coder/run-mirror.int.test.ts
+  s_7ef7fb98a05dbb::t_f581905d73bc5f 1-318
+packages/cli/test/coder/sessions/sessions.int.test.ts
+  s_7ef7fb98a05dbb::t_dd2dcb6b7a27d5 1-200
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  s_7ef7fb98a05dbb::t_8f2389376ad24e 1-128
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_7ef7fb98a05dbb::t_a67f09560b4ffb 1-158
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_7ef7fb98a05dbb::t_77c191ea5fd8c0 1-234
+packages/cli/test/coder/sessions/usage.int.test.ts
+  s_7ef7fb98a05dbb::t_7bd7227d8c41fe 1-161
+packages/cli/test/coder/timeouts.int.test.ts
+  s_7ef7fb98a05dbb::t_08658904321ca4 1-78
+packages/cli/test/command-step.int.test.ts
+  s_7ef7fb98a05dbb::t_9c20122b631795 1-310
+packages/cli/test/crash-visibility.int.test.ts
+  s_7ef7fb98a05dbb::t_e4e24a5c3b272f 1-144
+packages/cli/test/delivery/azure-devops.int.test.ts
+  s_7ef7fb98a05dbb::t_9026fcb4bb3163 1-12
+packages/cli/test/delivery/delivery.int.test.ts
+  s_7ef7fb98a05dbb::t_1f1d375645bf4a 1-399
+packages/cli/test/delivery/github.int.test.ts
+  s_7ef7fb98a05dbb::t_2ca990b2fa42b2 1-11
+packages/cli/test/delivery/gitlab.int.test.ts
+  s_7ef7fb98a05dbb::t_c32d8e389e2a88 1-11
+packages/cli/test/delivery/suite.ts
+  s_7ef7fb98a05dbb::t_4dc6ad226cb675 1-524
+packages/cli/test/demo/asana-creates-tasks.int.test.ts
+  s_7ef7fb98a05dbb::t_7335b2133b9174 1-459
+packages/cli/test/demo/checks/log-line-times.int.test.ts
+  s_7ef7fb98a05dbb::t_9582aefb9be96e 1-65
+packages/cli/test/demo/checks/session-models.int.test.ts
+  s_7ef7fb98a05dbb::t_1de65047cd3e35 1-140
+packages/cli/test/demo/checks/tickets-handoff.int.test.ts
+  s_7ef7fb98a05dbb::t_6270bb3c460722 1-239
+packages/cli/test/demo/github-creates-issues.int.test.ts
+  s_7ef7fb98a05dbb::t_516d54cce0ac32 1-464
+packages/cli/test/demo/jira-creates-issues.int.test.ts
+  s_7ef7fb98a05dbb::t_45fac78cb5fc8f 1-228
+packages/cli/test/demo/records.int.test.ts
+  s_7ef7fb98a05dbb::t_1fa140d39c05a5 1-282
+packages/cli/test/demo/report.int.test.ts
+  s_7ef7fb98a05dbb::t_4cfd6b353eb761 1-117
+packages/cli/test/digest.int.test.ts
+  s_7ef7fb98a05dbb::t_d68807952863ba 1-1156
+packages/cli/test/fake-forges.ts
+  s_7ef7fb98a05dbb::t_039af98e6e4556 1-278
+packages/cli/test/feature/status-refusals.int.test.ts
+  s_7ef7fb98a05dbb::t_a5aabf9c4628c5 1-53
+packages/cli/test/feature/status.int.test.ts
+  s_7ef7fb98a05dbb::t_f183e3b064c47d 1-312
+packages/cli/test/feature/worktree.int.test.ts
+  s_7ef7fb98a05dbb::t_b377f729c0e706 1-194
+packages/cli/test/forge-adapters.int.test.ts
+  s_7ef7fb98a05dbb::t_1c103d2410ae95 1-519
+packages/cli/test/fresh-ticket.int.test.ts
+  s_7ef7fb98a05dbb::t_2de68bc7017abd 1-292
+packages/cli/test/github-tracker.int.test.ts
+  s_7ef7fb98a05dbb::t_923b52ff92e449 1-241
+packages/cli/test/global-setup.ts
+  s_7ef7fb98a05dbb::t_b8d5ca90def8ce 1-6
+packages/cli/test/harness-credentials.int.test.ts
+  s_7ef7fb98a05dbb::t_73044d41fa38f2 1-290
+packages/cli/test/helpers/bernard-cli.ts
+  s_7ef7fb98a05dbb::t_c7bd4b2dec82dc 1-114
+packages/cli/test/helpers/bin-fixtures.ts
+  s_7ef7fb98a05dbb::t_599d17f49e6d18 1-400
+packages/cli/test/helpers/branch-records.ts
+  s_7ef7fb98a05dbb::t_f41db81a36e4d9 1-18
+packages/cli/test/helpers/cli-project.ts
+  s_7ef7fb98a05dbb::t_14659ff52880ab 1-39
+packages/cli/test/helpers/coder-checkout.ts
+  s_7ef7fb98a05dbb::t_396b14aa4c2fda 1-163
+packages/cli/test/helpers/coder-runner.ts
+  s_7ef7fb98a05dbb::t_6aa0feca235ba9 1-43
+packages/cli/test/helpers/fake-claude.ts
+  s_7ef7fb98a05dbb::t_bf1f6b3975bcbe 1-122
+packages/cli/test/helpers/fake-coder.ts
+  s_7ef7fb98a05dbb::t_78474b4f1d635f 1-101
+packages/cli/test/helpers/faked-steps.ts
+  s_7ef7fb98a05dbb::t_c2bdf3349c036d 1-47
+packages/cli/test/helpers/git.ts
+  s_7ef7fb98a05dbb::t_16449ef12f6f2d 1-4
+packages/cli/test/helpers/local-project.ts
+  s_7ef7fb98a05dbb::t_135d2d8a5828ce 1-190
+packages/cli/test/helpers/merged-records.ts
+  s_7ef7fb98a05dbb::t_7a3865d6c1d789 1-267
+packages/cli/test/helpers/otel-backend.ts
+  s_7ef7fb98a05dbb::t_3264e2dba807fd 1-70
+packages/cli/test/helpers/past-records.ts
+  s_7ef7fb98a05dbb::t_1c5cd5bd6bffc8 1-51
+packages/cli/test/helpers/processes.ts
+  s_7ef7fb98a05dbb::t_92f843610fc983 1-8
+packages/cli/test/helpers/record-files.ts
+  s_7ef7fb98a05dbb::t_fb66db5c651399 1-18
+packages/cli/test/helpers/records-contract.ts
+  s_7ef7fb98a05dbb::t_9686a2cccf7be8 1-234
+packages/cli/test/helpers/records-on-remote.ts
+  s_7ef7fb98a05dbb::t_0a3334c93c9db6 1-72
+packages/cli/test/helpers/run-sessions.ts
+  s_7ef7fb98a05dbb::t_1c3a38366d9107 1-39
+packages/cli/test/helpers/scratch-project.ts
+  s_7ef7fb98a05dbb::t_85d4826b21d5f5 1-45
+packages/cli/test/helpers/secrets-fixtures.ts
+  s_7ef7fb98a05dbb::t_604b0a42d07757 1-150
+packages/cli/test/helpers/status-project.ts
+  s_7ef7fb98a05dbb::t_49936fa4a445d0 1-112
+packages/cli/test/helpers/stopped-run.ts
+  s_7ef7fb98a05dbb::t_7de6f3a2064edf 1-48
+packages/cli/test/helpers/supervisors.ts
+  s_7ef7fb98a05dbb::t_4ad37ce6ea81ff 1-5
+packages/cli/test/helpers/telemetry.ts
+  s_7ef7fb98a05dbb::t_9b929c0a9d0d2f 1-5
+packages/cli/test/helpers/timeout.ts
+  s_7ef7fb98a05dbb::t_676200a1786e0a 1-5
+packages/cli/test/helpers/tmux.ts
+  s_7ef7fb98a05dbb::t_17a2f19cdb53f7 1-22
+packages/cli/test/helpers/trace.ts
+  s_7ef7fb98a05dbb::t_be869098f92bf9 1-18
+packages/cli/test/helpers/viewer-actions.ts
+  s_7ef7fb98a05dbb::t_27e2149ffe8e3b 1-67
+packages/cli/test/inbox.int.test.ts
+  s_7ef7fb98a05dbb::t_0d9f3b737a33b9 1-183
+packages/cli/test/interrupting-a-run.int.test.ts
+  s_7ef7fb98a05dbb::t_e091a2fe0663ad 1-138
+packages/cli/test/interventions-export.int.test.ts
+  s_7ef7fb98a05dbb::t_bc9b639e01fb5c 1-200
+packages/cli/test/jira.int.test.ts
+  s_7ef7fb98a05dbb::t_5123ecbc5bf8ee 1-264
+packages/cli/test/launch-ended-at-once.int.test.ts
+  s_7ef7fb98a05dbb::t_da7bc815214ca8 1-94
+packages/cli/test/local-coder-bootstrap.int.test.ts
+  s_7ef7fb98a05dbb::t_8c400af32d805e 1-167
+packages/cli/test/machine-usage-recorded.int.test.ts
+  s_7ef7fb98a05dbb::t_05db9f80272779 1-42
+packages/cli/test/machine-usage.int.test.ts
+  s_7ef7fb98a05dbb::t_e0e06d3361b4cc 1-373
+packages/cli/test/maintenance.int.test.ts
+  s_7ef7fb98a05dbb::t_2c6114617293ad 1-391
+packages/cli/test/malformed-command-line.test.ts
+  s_7ef7fb98a05dbb::t_b9d6636ea2d9f3 1-182
+packages/cli/test/optimise-skill-rules.test.ts
+  s_7ef7fb98a05dbb::t_8922697ea52875 1-227
+packages/cli/test/optimise.int.test.ts
+  s_7ef7fb98a05dbb::t_8cee2353a56175 1-116
+packages/cli/test/otel-writer.int.test.ts
+  s_7ef7fb98a05dbb::t_adf5d9144bf11e 1-88
+packages/cli/test/otel.int.test.ts
+  s_7ef7fb98a05dbb::t_1215c22cf33dc4 1-192
+packages/cli/test/out-of-scope-patch.int.test.ts
+  s_7ef7fb98a05dbb::t_1406b4e29c6299 1-42
+packages/cli/test/parallel-step.int.test.ts
+  s_7ef7fb98a05dbb::t_910a3d5204f5ca 1-58
+packages/cli/test/past-records.int.test.ts
+  s_7ef7fb98a05dbb::t_424b1dd8483e8f 1-63
+packages/cli/test/project-page.int.test.ts
+  s_7ef7fb98a05dbb::t_1d75f6adf21d85 1-457
+packages/cli/test/recorded-merge.int.test.ts
+  s_7ef7fb98a05dbb::t_f7ebda6f00a7ec 1-75
+packages/cli/test/records/branch.int.test.ts
+  s_7ef7fb98a05dbb::t_3c9165b502ef69 1-535
+packages/cli/test/records/carry-usage.int.test.ts
+  s_7ef7fb98a05dbb::t_1cc552687b0a2d 1-100
+packages/cli/test/records/mongodb.int.test.ts
+  s_7ef7fb98a05dbb::t_ec206ed6e8f2db 1-393
+packages/cli/test/records/secrets.int.test.ts
+  s_7ef7fb98a05dbb::t_bb59df887f4c4c 1-153
+packages/cli/test/records/signing.int.test.ts
+  s_7ef7fb98a05dbb::t_3271ec1e43349a 1-103
+packages/cli/test/records/writers.int.test.ts
+  s_7ef7fb98a05dbb::t_b4c605ef795511 1-196
+packages/cli/test/restart-feature-keeps-dependencies.int.test.ts
+  s_7ef7fb98a05dbb::t_16bd932581e9e6 1-50
+packages/cli/test/resuming-a-running-step.int.test.ts
+  s_7ef7fb98a05dbb::t_e73933540768ad 1-262
+packages/cli/test/retry-from.int.test.ts
+  s_7ef7fb98a05dbb::t_28ed1d3efecda0 1-93
+packages/cli/test/run/archives-its-trace.int.test.ts
+  s_7ef7fb98a05dbb::t_142ca9a09daf76 1-95
+packages/cli/test/run/local-harness.int.test.ts
+  s_7ef7fb98a05dbb::t_dd4ebc58c56177 1-88
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  s_7ef7fb98a05dbb::t_21d2e5f065411d 1-63
+packages/cli/test/run/on-coder/on-coder.int.test.ts
+  s_7ef7fb98a05dbb::t_51a21cbb01965a 1-81
+packages/cli/test/run/on-coder/workspaces.int.test.ts
+  s_7ef7fb98a05dbb::t_bfdc94ecd5fa25 1-54
+packages/cli/test/run/records-its-factory.int.test.ts
+  s_7ef7fb98a05dbb::t_f3312ddaba5b7f 1-93
+packages/cli/test/run/refusals.test.ts
+  s_7ef7fb98a05dbb::t_cf0c78951104ac 1-153
+packages/cli/test/run/session-credentials.test.ts
+  s_7ef7fb98a05dbb::t_d23040eb19a9d2 1-99
+packages/cli/test/run/sessions.int.test.ts
+  s_7ef7fb98a05dbb::t_e3607843157531 1-403
+packages/cli/test/run/visible-from-launch.int.test.ts
+  s_7ef7fb98a05dbb::t_9ecffdfe6ad414 1-238
+packages/cli/test/run/writes-how-it-ended.int.test.ts
+  s_7ef7fb98a05dbb::t_2ff066e22ba4f1 1-56
+packages/cli/test/runner-secrets.int.test.ts
+  s_7ef7fb98a05dbb::t_a863f475bfc97d 1-136
+packages/cli/test/scope-check.int.test.ts
+  s_7ef7fb98a05dbb::t_5ac3f103955756 1-95
+packages/cli/test/skill-step.int.test.ts
+  s_7ef7fb98a05dbb::t_c4e913941dc8bd 1-98
+packages/cli/test/stall.int.test.ts
+  s_7ef7fb98a05dbb::t_03361512e1337e 1-126
+packages/cli/test/standing-agreement.test.ts
+  s_7ef7fb98a05dbb::t_d141601693d2fd 1-72
+packages/cli/test/status-display.int.test.ts
+  s_7ef7fb98a05dbb::t_b110941c6e228f 1-143
+packages/cli/test/stopping-a-run-from-the-viewer.int.test.ts
+  s_7ef7fb98a05dbb::t_2756e3174618f8 1-363
+packages/cli/test/supervised-steps.int.test.ts
+  s_7ef7fb98a05dbb::t_231ffbc7b2e050 1-738
+packages/cli/test/supervisor-not-on-the-machine.int.test.ts
+  s_7ef7fb98a05dbb::t_7a80335693e357 1-352
+packages/cli/test/sync-hook.int.test.ts
+  s_7ef7fb98a05dbb::t_0311db064dac79 1-172
+packages/cli/test/ticket/file.int.test.ts
+  s_7ef7fb98a05dbb::t_f238ffee2134a5 1-51
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_7ef7fb98a05dbb::t_9a8ca0d3e08537 1-176
+packages/cli/test/tickets-handoff.int.test.ts
+  s_7ef7fb98a05dbb::t_22d7bc37035d58 1-279
+packages/cli/test/tmux-gone-from-the-machine.int.test.ts
+  s_7ef7fb98a05dbb::t_e03041ace824a0 1-101
+packages/cli/test/tracking-issues.int.test.ts
+  s_7ef7fb98a05dbb::t_303ab32570eb3b 1-285
+packages/cli/test/upstream-done.int.test.ts
+  s_7ef7fb98a05dbb::t_d93e68f7f3f8ab 1-58
+packages/cli/test/view-remote-runs.test.ts
+  s_7ef7fb98a05dbb::t_aa60d5dc310805 1-257
+packages/cli/test/view-serves-project-page.int.test.ts
+  s_7ef7fb98a05dbb::t_c7beea98aed66a 1-116
+packages/cli/test/viewer-answers-against-records.int.test.ts
+  s_7ef7fb98a05dbb::t_ecd38c9697bc0c 1-129
+packages/cli/test/viewer-without-tmux.int.test.ts
+  s_7ef7fb98a05dbb::t_2e5049acf7cd24 1-61
+packages/cli/test/viewing-archived-runs.int.test.ts
+  s_7ef7fb98a05dbb::t_16aeca71a5ef16 1-126
+packages/cli/test/worktree-release.int.test.ts
+  s_7ef7fb98a05dbb::t_365f7feb5dd51c 1-121
+packages/cli/test/worktree-setup.int.test.ts
+  s_7ef7fb98a05dbb::t_1fd9c1fb7cdbb0 1-213
+packages/contracts/package.json
+  s_7ef7fb98a05dbb::t_8dc8618a3747f7 1-16
+packages/contracts/src/answer.test.ts
+  s_7ef7fb98a05dbb::t_4ba0ce051851fe 1-256
+packages/contracts/src/answer.ts
+  s_7ef7fb98a05dbb::t_760d3760449162 1-111
+packages/contracts/src/branch-checks.ts
+  s_7ef7fb98a05dbb::t_b6aaa36b5816f7 1-104
+packages/contracts/src/branch-naming.test.ts
+  s_7ef7fb98a05dbb::t_32bb8d3d6e4927 1-67
+packages/contracts/src/branch-naming.ts
+  s_7ef7fb98a05dbb::t_d2713748f7b260 1-52
+packages/contracts/src/command-answer.ts
+  s_7ef7fb98a05dbb::t_964d03fa23c98e 1-10
+packages/contracts/src/config-checks.test.ts
+  s_7ef7fb98a05dbb::t_376b43a16eb115 1-300
+packages/contracts/src/config-checks.ts
+  s_7ef7fb98a05dbb::t_01e96f9ee91a62 1-177
+packages/contracts/src/config-input.ts
+  s_7ef7fb98a05dbb::t_c7833a140327d3 1-244
+packages/contracts/src/config.test.ts
+  s_7ef7fb98a05dbb::t_76ed1f4d1e49b4 1-752
+packages/contracts/src/config.ts
+  s_7ef7fb98a05dbb::t_5b158d753c399c 1-296
+packages/contracts/src/core-handoffs.test.ts
+  s_7ef7fb98a05dbb::t_53599dae0c7e24 1-48
+packages/contracts/src/core-pipelines.test.ts
+  s_7ef7fb98a05dbb::t_5f7078cbd7bdf4 1-186
+packages/contracts/src/core-pipelines.ts
+  s_7ef7fb98a05dbb::t_ac7cd7f8deb071 1-145
+packages/contracts/src/default-segments.ts
+  s_7ef7fb98a05dbb::t_6fd1d6294bf115 1-85
+packages/contracts/src/duration.test.ts
+  s_7ef7fb98a05dbb::t_27510798cc010d 1-23
+packages/contracts/src/duration.ts
+  s_7ef7fb98a05dbb::t_c446010db8e200 1-7
+packages/contracts/src/ending.test.ts
+  s_7ef7fb98a05dbb::t_523c6f5820c186 1-311
+packages/contracts/src/ending.ts
+  s_7ef7fb98a05dbb::t_aa64e0a3e63d2a 1-80
+packages/contracts/src/env.test.ts
+  s_7ef7fb98a05dbb::t_897323efdf9ad6 1-39
+packages/contracts/src/env.ts
+  s_7ef7fb98a05dbb::t_196b0173e451ce 1-47
+packages/contracts/src/frontmatter.ts
+  s_7ef7fb98a05dbb::t_e1ceb5066a671a 1-26
+packages/contracts/src/glob-overlap.test.ts
+  s_7ef7fb98a05dbb::t_b4f1db983ff719 1-25
+packages/contracts/src/glob-overlap.ts
+  s_7ef7fb98a05dbb::t_b4e36a94794f32 1-16
+packages/contracts/src/globs-outside.test.ts
+  s_7ef7fb98a05dbb::t_2624c44ea21481 1-31
+packages/contracts/src/globs-outside.ts
+  s_7ef7fb98a05dbb::t_f1fbc59f1226cc 1-17
+packages/contracts/src/graph-problems.test.ts
+  s_7ef7fb98a05dbb::t_fa873254b5c5f1 1-484
+packages/contracts/src/graph-problems.ts
+  s_7ef7fb98a05dbb::t_87de685ac203da 1-246
+packages/contracts/src/graph.test.ts
+  s_7ef7fb98a05dbb::t_79a223c928a2eb 1-34
+packages/contracts/src/graph.ts
+  s_7ef7fb98a05dbb::t_159a97bee875c6 1-47
+packages/contracts/src/handoff.ts
+  s_7ef7fb98a05dbb::t_7b4b933d3d30e9 1-83
+packages/contracts/src/handoffs/apply-review.ts
+  s_7ef7fb98a05dbb::t_b742538818c973 1-35
+packages/contracts/src/handoffs/ci-red.ts
+  s_7ef7fb98a05dbb::t_0206eccd6daeb7 1-13
+packages/contracts/src/handoffs/code-review.ts
+  s_7ef7fb98a05dbb::t_04bb2c4e7fec1f 1-37
+packages/contracts/src/handoffs/describe.ts
+  s_7ef7fb98a05dbb::t_149ff509af2724 1-39
+packages/contracts/src/handoffs/hygiene.ts
+  s_7ef7fb98a05dbb::t_c6a2265931affa 1-27
+packages/contracts/src/handoffs/implement.ts
+  s_7ef7fb98a05dbb::t_d8872e891ab2d2 1-23
+packages/contracts/src/handoffs/index.ts
+  s_7ef7fb98a05dbb::t_8e82cf14bdd187 1-24
+packages/contracts/src/handoffs/optimise.test.ts
+  s_7ef7fb98a05dbb::t_cd43dffd60b68a 1-113
+packages/contracts/src/handoffs/optimise.ts
+  s_7ef7fb98a05dbb::t_e9af4d2326c4cb 1-141
+packages/contracts/src/handoffs/validate.ts
+  s_7ef7fb98a05dbb::t_4e871c1848e9fc 1-21
+packages/contracts/src/harness.ts
+  s_7ef7fb98a05dbb::t_67dbf7a4749832 1-10
+packages/contracts/src/ids.test.ts
+  s_7ef7fb98a05dbb::t_7779f257ef9d15 1-12
+packages/contracts/src/ids.ts
+  s_7ef7fb98a05dbb::t_f35eed1d80c5a8 1-47
+packages/contracts/src/inbox.test.ts
+  s_7ef7fb98a05dbb::t_70fbae4eceaf81 1-65
+packages/contracts/src/inbox.ts
+  s_7ef7fb98a05dbb::t_de8792bf31f622 1-19
+packages/contracts/src/json.ts
+  s_7ef7fb98a05dbb::t_ebd54a52661c6d 1-21
+packages/contracts/src/lane-problems.test.ts
+  s_7ef7fb98a05dbb::t_4af7a0352d1df5 1-61
+packages/contracts/src/lane-problems.ts
+  s_7ef7fb98a05dbb::t_81187d24e605f0 1-209
+packages/contracts/src/local-config.test.ts
+  s_7ef7fb98a05dbb::t_b7533ffb883fd4 1-11
+packages/contracts/src/local-config.ts
+  s_7ef7fb98a05dbb::t_3c0530182f1e1a 1-41
+packages/contracts/src/machines.ts
+  s_7ef7fb98a05dbb::t_a9b0e1df14f1a0 1-12
+packages/contracts/src/maintenance-input.ts
+  s_7ef7fb98a05dbb::t_6b1ff5321e6d1e 1-16
+packages/contracts/src/maintenance.ts
+  s_7ef7fb98a05dbb::t_9df7ae117245cc 1-24
+packages/contracts/src/override.ts
+  s_7ef7fb98a05dbb::t_d9bd0c2127b26f 1-14
+packages/contracts/src/path.ts
+  s_7ef7fb98a05dbb::t_5668f16ad67a27 1-18
+packages/contracts/src/pipeline-input.ts
+  s_7ef7fb98a05dbb::t_16059d76774919 1-194
+packages/contracts/src/pipeline.test.ts
+  s_7ef7fb98a05dbb::t_b20481385e3d7c 1-213
+packages/contracts/src/pipeline.ts
+  s_7ef7fb98a05dbb::t_52dc0add9a730c 1-251
+packages/contracts/src/problem.ts
+  s_7ef7fb98a05dbb::t_5397f6476fd662 1-4
+packages/contracts/src/record.test.ts
+  s_7ef7fb98a05dbb::t_1db212dd74d77f 1-226
+packages/contracts/src/record.ts
+  s_7ef7fb98a05dbb::t_7ebcfdb0d502b0 1-158
+packages/contracts/src/recorded-pipeline.ts
+  s_7ef7fb98a05dbb::t_d69fc0828d27da 1-55
+packages/contracts/src/review.test.ts
+  s_7ef7fb98a05dbb::t_22f4c30e1bf0bc 1-28
+packages/contracts/src/review.ts
+  s_7ef7fb98a05dbb::t_1b1976bc1cc062 1-44
+packages/contracts/src/run-identity.test.ts
+  s_7ef7fb98a05dbb::t_9393d65db145d2 1-20
+packages/contracts/src/run-identity.ts
+  s_7ef7fb98a05dbb::t_a8bffd49884033 1-36
+packages/contracts/src/runner-input.ts
+  s_7ef7fb98a05dbb::t_c23e08592c4ed3 1-66
+packages/contracts/src/segment-call.test.ts
+  s_7ef7fb98a05dbb::t_1e80e37dd5ddf8 1-205
+packages/contracts/src/segment-call.ts
+  s_7ef7fb98a05dbb::t_f78185aaf07f74 1-106
+packages/contracts/src/segment.ts
+  s_7ef7fb98a05dbb::t_8bb3b411bd79b7 1-16
+packages/contracts/src/snapshot.ts
+  s_7ef7fb98a05dbb::t_4d1e8110d764e0 1-28
+packages/contracts/src/step-input.ts
+  s_7ef7fb98a05dbb::t_047bc8fbc1e1c2 1-147
+packages/contracts/src/step-request.ts
+  s_7ef7fb98a05dbb::t_22d6b3def0d930 1-60
+packages/contracts/src/step.test.ts
+  s_7ef7fb98a05dbb::t_810e1e8e75f2f4 1-290
+packages/contracts/src/step.ts
+  s_7ef7fb98a05dbb::t_a39a665cb734eb 1-184
+packages/contracts/src/tier-checks.test.ts
+  s_7ef7fb98a05dbb::t_8212e199d6e524 1-148
+packages/contracts/src/tier-checks.ts
+  s_7ef7fb98a05dbb::t_77633f82556e50 1-64
+packages/contracts/src/trace.test.ts
+  s_7ef7fb98a05dbb::t_e9adc033b54f23 1-112
+packages/contracts/src/trace.ts
+  s_7ef7fb98a05dbb::t_394f475fc43d36 1-261
+packages/contracts/src/tracker-input.ts
+  s_7ef7fb98a05dbb::t_05abc2aacd0c5d 1-152
+packages/contracts/src/tracker.ts
+  s_7ef7fb98a05dbb::t_0a717df83873a2 1-27
+packages/contracts/src/upstream-problems.test.ts
+  s_7ef7fb98a05dbb::t_984233503ae135 1-341
+packages/contracts/src/upstream-problems.ts
+  s_7ef7fb98a05dbb::t_c18333be77681a 1-162
+packages/contracts/src/usage.ts
+  s_7ef7fb98a05dbb::t_e22719c796efbf 1-29
+packages/contracts/test/trace.test.ts
+  s_7ef7fb98a05dbb::t_dbbb16e6e4f26d 1-178
+packages/docs/.vitepress/config.ts
+  s_7ef7fb98a05dbb::t_4e88dee0f33c87 1-266
+packages/docs/.vitepress/glossary.ts
+  s_7ef7fb98a05dbb::t_81f9fc1d62b59c 1-138
+packages/docs/.vitepress/theme/custom.css
+  s_7ef7fb98a05dbb::t_10332ddfb2f0af 1-129
+packages/docs/.vitepress/theme/glossary-tooltip.ts
+  s_7ef7fb98a05dbb::t_f16b4c788749e9 1-78
+packages/docs/.vitepress/theme/index.ts
+  s_7ef7fb98a05dbb::t_4e74e2989d6aa3 1-18
+packages/docs/.vitepress/theme/vue.d.ts
+  s_7ef7fb98a05dbb::t_ac65e1d66b09f7 1-6
+packages/docs/README.md
+  s_7ef7fb98a05dbb::t_595e105bba6b5d 1-72
+packages/docs/diagrams/check-guides.test.ts
+  s_7ef7fb98a05dbb::t_534c52d58a1d5c 1-283
+packages/docs/diagrams/check-guides.ts
+  s_7ef7fb98a05dbb::t_0e64b567f00a7d 1-259
+packages/docs/diagrams/check-site.test.ts
+  s_7ef7fb98a05dbb::t_20f2e5eb22e7b3 1-24
+packages/docs/diagrams/check-site.ts
+  s_7ef7fb98a05dbb::t_18cc2eaf541e60 1-28
+packages/docs/diagrams/draw.ts
+  s_7ef7fb98a05dbb::t_ee3efeeb5bffb0 1-176
+packages/docs/diagrams/pipeline-page.test.ts
+  s_7ef7fb98a05dbb::t_4a322d19498182 1-12
+packages/docs/diagrams/pipeline-page.ts
+  s_7ef7fb98a05dbb::t_026022b18e7a24 1-22
+packages/docs/diagrams/sources/factory-structure.ts
+  s_7ef7fb98a05dbb::t_0297f54c59c574 1-57
+packages/docs/diagrams/sources/feature-run.ts
+  s_7ef7fb98a05dbb::t_e145f49f9d30e7 1-66
+packages/docs/diagrams/sources/harness-files.ts
+  s_7ef7fb98a05dbb::t_422ef98ea7453c 1-45
+packages/docs/diagrams/sources/sync.ts
+  s_7ef7fb98a05dbb::t_bcb5bc7763d236 1-43
+packages/docs/npm-readme.ts
+  s_7ef7fb98a05dbb::t_5f503dfaf96162 1-68
+packages/docs/package.json
+  s_7ef7fb98a05dbb::t_d975633e6097de 1-24
+packages/docs/test/diagrams.int.test.ts
+  s_7ef7fb98a05dbb::t_7a55d08c752a3d 1-30
+packages/docs/test/diagrams.test.ts
+  s_7ef7fb98a05dbb::t_14c88b053471fe 1-39
+packages/docs/test/draw.test.ts
+  s_7ef7fb98a05dbb::t_08fa5d2ed8fe04 1-129
+packages/docs/test/glossary.test.ts
+  s_7ef7fb98a05dbb::t_2a3a5a3a1adcd1 1-59
+packages/docs/test/home.test.ts
+  s_7ef7fb98a05dbb::t_b4d9df252854b1 1-25
+packages/docs/test/npm-readme.test.ts
+  s_7ef7fb98a05dbb::t_03ff470d6aa102 1-59
+packages/docs/tsconfig.json
+  s_7ef7fb98a05dbb::t_e13e00dfbf5888 1-17
+packages/harness-claude-code/package.json
+  s_7ef7fb98a05dbb::t_43c988ce7f167b 1-25
+packages/harness-claude-code/src/claude-code.test.ts
+  s_7ef7fb98a05dbb::t_d7b8c6284c2bd0 1-84
+packages/harness-claude-code/src/claude-code.ts
+  s_7ef7fb98a05dbb::t_1baf88a0232e34 1-52
+packages/harness-claude-code/src/driver.test.ts
+  s_7ef7fb98a05dbb::t_8dd7a7c934f0cd 1-204
+packages/harness-claude-code/src/driver.ts
+  s_7ef7fb98a05dbb::t_932d9753e8bb06 1-111
+packages/harness-claude-code/src/models.test.ts
+  s_7ef7fb98a05dbb::t_4588fd128be03e 1-27
+packages/harness-claude-code/src/models.ts
+  s_7ef7fb98a05dbb::t_eab7c024ad051c 1-16
+packages/harness-claude-code/src/permissions.ts
+  s_7ef7fb98a05dbb::t_3b2c11e6395fbb 1-35
+packages/harness-claude-code/src/session-log.test.ts
+  s_7ef7fb98a05dbb::t_330d1f2171baa0 1-140
+packages/harness-claude-code/src/session-log.ts
+  s_7ef7fb98a05dbb::t_0b3d722c85adc7 1-168
+packages/harness-claude-code/src/sync-hook.test.ts
+  s_7ef7fb98a05dbb::t_13a77960849697 1-86
+packages/harness-claude-code/src/sync-hook.ts
+  s_7ef7fb98a05dbb::t_686b03dd99494f 1-83
+packages/harness-copilot/package.json
+  s_7ef7fb98a05dbb::t_da1deba617cd3f 1-24
+packages/harness-copilot/src/copilot.test.ts
+  s_7ef7fb98a05dbb::t_2e252c1c5c3e57 1-69
+packages/harness-copilot/src/copilot.ts
+  s_7ef7fb98a05dbb::t_cfb8745c188787 1-60
+packages/harness-copilot/src/driver.test.ts
+  s_7ef7fb98a05dbb::t_6882d30e7366f5 1-168
+packages/harness-copilot/src/driver.ts
+  s_7ef7fb98a05dbb::t_fac93199d8bdab 1-117
+packages/harness-copilot/src/models.ts
+  s_7ef7fb98a05dbb::t_2566cae22270ff 1-5
+packages/harness-copilot/src/session-log.test.ts
+  s_7ef7fb98a05dbb::t_15d2dcfbb5692a 1-135
+packages/harness-copilot/src/session-log.ts
+  s_7ef7fb98a05dbb::t_9250aa7add5b74 1-126
+packages/harness-pi/package.json
+  s_7ef7fb98a05dbb::t_5257d76e36f210 1-20
+packages/harness-pi/src/pi.test.ts
+  s_7ef7fb98a05dbb::t_73aeb2190ce38b 1-71
+packages/harness-pi/src/pi.ts
+  s_7ef7fb98a05dbb::t_e590e61ac7a583 1-76
+packages/orchestrator/package.json
+  s_7ef7fb98a05dbb::t_39d35a321bccfe 1-20
+packages/orchestrator/src/answer.test.ts
+  s_7ef7fb98a05dbb::t_b224efa5c02a92 1-12
+packages/orchestrator/src/answer.ts
+  s_7ef7fb98a05dbb::t_eeab8f6e840c34 1-42
+packages/orchestrator/src/block-implementations.ts
+  s_7ef7fb98a05dbb::t_28a91e127042ba 1-28
+packages/orchestrator/src/branch.test.ts
+  s_7ef7fb98a05dbb::t_653a8d1a270d16 1-15
+packages/orchestrator/src/branch.ts
+  s_7ef7fb98a05dbb::t_d916f652ab8aaa 1-25
+packages/orchestrator/src/command-step.ts
+  s_7ef7fb98a05dbb::t_76982c82ac5933 1-106
+packages/orchestrator/src/describe.test.ts
+  s_7ef7fb98a05dbb::t_99362ad28f062a 1-162
+packages/orchestrator/src/describe.ts
+  s_7ef7fb98a05dbb::t_bf61042cb8e9e4 1-209
+packages/orchestrator/src/error-message.ts
+  s_7ef7fb98a05dbb::t_b8fb74be8b2ac6 1
+packages/orchestrator/src/failure/budget.ts
+  s_7ef7fb98a05dbb::t_c410da5ca321ec 1-39
+packages/orchestrator/src/failure/edges.ts
+  s_7ef7fb98a05dbb::t_03eb7609bf25b8 1-79
+packages/orchestrator/src/failure/routers.ts
+  s_7ef7fb98a05dbb::t_a95542877f0262 1-25
+packages/orchestrator/src/feature-command.ts
+  s_7ef7fb98a05dbb::t_daa27f88b5e59c 1-110
+packages/orchestrator/src/feature.test.ts
+  s_7ef7fb98a05dbb::t_25fc1390004785 1-18
+packages/orchestrator/src/feature.ts
+  s_7ef7fb98a05dbb::t_0fcc46b165733d 1-286
+packages/orchestrator/src/fresh-start-implementations.ts
+  s_7ef7fb98a05dbb::t_a0beb054dd6c8a 1-23
+packages/orchestrator/src/fresh-start.ts
+  s_7ef7fb98a05dbb::t_c3f7fa0c266b3a 1-48
+packages/orchestrator/src/gates.test.ts
+  s_7ef7fb98a05dbb::t_dd25dbdf31c255 1-60
+packages/orchestrator/src/gates.ts
+  s_7ef7fb98a05dbb::t_c2e3c7a3ee18c1 1-46
+packages/orchestrator/src/graph-node.ts
+  s_7ef7fb98a05dbb::t_e3750b574b1647 1-37
+packages/orchestrator/src/graph-states.ts
+  s_7ef7fb98a05dbb::t_f85313a14770dd 1-171
+packages/orchestrator/src/history/graph.ts
+  s_7ef7fb98a05dbb::t_451271e7e4178d 1-42
+packages/orchestrator/src/history/history.test.ts
+  s_7ef7fb98a05dbb::t_abda510c0e021d 1-115
+packages/orchestrator/src/history/history.ts
+  s_7ef7fb98a05dbb::t_2328d8a441f119 1-92
+packages/orchestrator/src/history/walk.ts
+  s_7ef7fb98a05dbb::t_370fecfd9692c8 1-256
+packages/orchestrator/src/interactive-node.ts
+  s_7ef7fb98a05dbb::t_57ef3939d8d343 1-20
+packages/orchestrator/src/lane-implementations.ts
+  s_7ef7fb98a05dbb::t_64799286959de9 1-168
+packages/orchestrator/src/live-sessions.ts
+  s_7ef7fb98a05dbb::t_02f2149f25c52f 1-68
+packages/orchestrator/src/live-step.test.ts
+  s_7ef7fb98a05dbb::t_addba68d839170 1-38
+packages/orchestrator/src/live-step.ts
+  s_7ef7fb98a05dbb::t_a179d3d281381d 1-91
+packages/orchestrator/src/machine-types.ts
+  s_7ef7fb98a05dbb::t_d7639c1688752f 1-10
+packages/orchestrator/src/mermaid.test.ts
+  s_7ef7fb98a05dbb::t_005b5eb7ba481c 1-101
+packages/orchestrator/src/mermaid.ts
+  s_7ef7fb98a05dbb::t_58980608717949 1-142
+packages/orchestrator/src/node.ts
+  s_7ef7fb98a05dbb::t_f03ed837d2e1f3 1-7
+packages/orchestrator/src/observe.ts
+  s_7ef7fb98a05dbb::t_984b58c6ff46a9 1-60
+packages/orchestrator/src/parallel-node.ts
+  s_7ef7fb98a05dbb::t_988cc39edf28b7 1-152
+packages/orchestrator/src/ports.ts
+  s_7ef7fb98a05dbb::t_cb9f714d63b226 1-154
+packages/orchestrator/src/record/layout.test.ts
+  s_7ef7fb98a05dbb::t_6b0c0f94788f0a 1-144
+packages/orchestrator/src/record/layout.ts
+  s_7ef7fb98a05dbb::t_5eb704a4e66f68 1-207
+packages/orchestrator/src/record/lines.test.ts
+  s_7ef7fb98a05dbb::t_6f26e301c85a8f 1-114
+packages/orchestrator/src/record/lines.ts
+  s_7ef7fb98a05dbb::t_9fc32af7676877 1-51
+packages/orchestrator/src/record/record.ts
+  s_7ef7fb98a05dbb::t_0b59e11fb2411a 1-284
+packages/orchestrator/src/record/replay.ts
+  s_7ef7fb98a05dbb::t_943db623a97c6c 1-127
+packages/orchestrator/src/records.test.ts
+  s_7ef7fb98a05dbb::t_d34712880f0909 1-152
+packages/orchestrator/src/records.ts
+  s_7ef7fb98a05dbb::t_a6101ce007aac7 1-122
+packages/orchestrator/src/replayed-events.ts
+  s_7ef7fb98a05dbb::t_b5bc36f56ff845 1-98
+packages/orchestrator/src/request-graphs.ts
+  s_7ef7fb98a05dbb::t_5c33dcd8a7d073 1-36
+packages/orchestrator/src/retry-steps.ts
+  s_7ef7fb98a05dbb::t_0924d341d07941 1-9
+packages/orchestrator/src/standing.test.ts
+  s_7ef7fb98a05dbb::t_9a89445e6916e6 1-47
+packages/orchestrator/src/standing.ts
+  s_7ef7fb98a05dbb::t_ed9b342e9e9ca1 1-37
+packages/orchestrator/src/starting-events.ts
+  s_7ef7fb98a05dbb::t_a4dc91c0651bd3 1-17
+packages/orchestrator/src/status.test.ts
+  s_7ef7fb98a05dbb::t_2f661c23450509 1-206
+packages/orchestrator/src/status.ts
+  s_7ef7fb98a05dbb::t_daace583e5697f 1-258
+packages/orchestrator/src/step/guards.ts
+  s_7ef7fb98a05dbb::t_64d4f5bf5cefb2 1-51
+packages/orchestrator/src/step/history.test.ts
+  s_7ef7fb98a05dbb::t_9adf4d922310aa 1-72
+packages/orchestrator/src/step/history.ts
+  s_7ef7fb98a05dbb::t_c3d1ce91cfa930 1-93
+packages/orchestrator/src/step/implementations.test.ts
+  s_7ef7fb98a05dbb::t_08a3cbc1627e7d 1-139
+packages/orchestrator/src/step/implementations.ts
+  s_7ef7fb98a05dbb::t_15e02e793a136e 1-259
+packages/orchestrator/src/step/node.test.ts
+  s_7ef7fb98a05dbb::t_461575208114c4 1-190
+packages/orchestrator/src/step/node.ts
+  s_7ef7fb98a05dbb::t_d16b444abd35e2 1-299
+packages/orchestrator/src/step/request.ts
+  s_7ef7fb98a05dbb::t_3119749f0e4e0d 1-123
+packages/orchestrator/src/step/state.ts
+  s_7ef7fb98a05dbb::t_1c1e91269f2030 1-31
+packages/orchestrator/src/step/step.ts
+  s_7ef7fb98a05dbb::t_16ff908c72ae2e 1-223
+packages/orchestrator/src/stopped-feature.ts
+  s_7ef7fb98a05dbb::t_9ed50d925f283f 1-81
+packages/orchestrator/src/ticket-ref.test.ts
+  s_7ef7fb98a05dbb::t_52a7abf49d97ce 1-86
+packages/orchestrator/src/ticket-ref.ts
+  s_7ef7fb98a05dbb::t_c90fc8f659d692 1-103
+packages/orchestrator/src/ticket.test.ts
+  s_7ef7fb98a05dbb::t_244aa329852112 1-40
+packages/orchestrator/src/ticket.ts
+  s_7ef7fb98a05dbb::t_7fbbee9fb7683c 1-135
+packages/orchestrator/src/track-recorder.ts
+  s_7ef7fb98a05dbb::t_f8d6201396f6f7 1-61
+packages/orchestrator/src/write-scope.test.ts
+  s_7ef7fb98a05dbb::t_aad7873d5c9953 1-157
+packages/orchestrator/src/write-scope.ts
+  s_7ef7fb98a05dbb::t_2af5b42141e362 1-219
+packages/orchestrator/test/block-and-resume.test.ts
+  s_7ef7fb98a05dbb::t_a5bfe47ec1adff 1-802
+packages/orchestrator/test/command-step.test.ts
+  s_7ef7fb98a05dbb::t_581a1d14b16555 1-105
+packages/orchestrator/test/feature-run.test.ts
+  s_7ef7fb98a05dbb::t_410a4917629ec7 1-868
+packages/orchestrator/test/feature-view.test.ts
+  s_7ef7fb98a05dbb::t_3801f25bb3b74b 1-33
+packages/orchestrator/test/fresh-start.test.ts
+  s_7ef7fb98a05dbb::t_2893937c722549 1-369
+packages/orchestrator/test/helpers.ts
+  s_7ef7fb98a05dbb::t_044f8261fcf0d9 1-113
+packages/orchestrator/test/history-matches-replay.test.ts
+  s_7ef7fb98a05dbb::t_3ba1c25830a91c 1-217
+packages/orchestrator/test/intervention-steps.test.ts
+  s_7ef7fb98a05dbb::t_262698882ee2db 1-135
+packages/orchestrator/test/parallel-records.test.ts
+  s_7ef7fb98a05dbb::t_c7d8bb685b219d 1-256
+packages/orchestrator/test/parallel.test.ts
+  s_7ef7fb98a05dbb::t_96655ee0167038 1-867
+packages/orchestrator/test/replay-from-record.test.ts
+  s_7ef7fb98a05dbb::t_40bb47aa97c7dd 1-1442
+packages/orchestrator/test/retry-from.test.ts
+  s_7ef7fb98a05dbb::t_1ebbd77f53e615 1-465
+packages/orchestrator/test/stacking.test.ts
+  s_7ef7fb98a05dbb::t_09d470dd1d779d 1-331
+packages/orchestrator/test/ticket-delivery.test.ts
+  s_7ef7fb98a05dbb::t_d10454eb108154 1-599
+packages/orchestrator/test/ticket.test.ts
+  s_7ef7fb98a05dbb::t_4be1fccecb1f80 1-285
+packages/orchestrator/test/tracking.test.ts
+  s_7ef7fb98a05dbb::t_54fd2214186e07 1-424
+packages/orchestrator/test/upstream-graph.test.ts
+  s_7ef7fb98a05dbb::t_9e98313cbbd2c5 1-303
+packages/orchestrator/test/write-scopes.test.ts
+  s_7ef7fb98a05dbb::t_5df21ef44d1f38 1-504
+packages/render/package.json
+  s_7ef7fb98a05dbb::t_60dbe9dcaee22c 1-22
+packages/render/src/harness.test.ts
+  s_7ef7fb98a05dbb::t_9e6152e88209d6 1-14
+packages/render/src/harness.ts
+  s_7ef7fb98a05dbb::t_42b3bcc380b085 1-27
+packages/render/src/render.test.ts
+  s_7ef7fb98a05dbb::t_59d143704ff4ff 1-124
+packages/render/src/render.ts
+  s_7ef7fb98a05dbb::t_dcb961288899ac 1-150
+packages/render/src/sources.test.ts
+  s_7ef7fb98a05dbb::t_7cf00eea0bb3e6 1-143
+packages/render/src/sources.ts
+  s_7ef7fb98a05dbb::t_c4affd0d37f01d 1-126
+packages/render/src/templates.test.ts
+  s_7ef7fb98a05dbb::t_38cdd31963ab0c 1-67
+packages/render/src/templates.ts
+  s_7ef7fb98a05dbb::t_9b5ed9ed272bf1 1-104
+packages/render/test/render-core-tickets-skill.test.ts
+  s_7ef7fb98a05dbb::t_6f0851e0ece4e0 1-17
+packages/render/test/render-core-with-overlay.test.ts
+  s_7ef7fb98a05dbb::t_4efb6e3f190e3a 1-73
+packages/telemetry/package.json
+  s_7ef7fb98a05dbb::t_f33398eaddf5c4 1-25
+packages/telemetry/src/jsonl.test.ts
+  s_7ef7fb98a05dbb::t_a3ece8aca6d18b 1-266
+packages/telemetry/src/jsonl.ts
+  s_7ef7fb98a05dbb::t_88455d1c309d28 1-223
+packages/telemetry/src/log-line.test.ts
+  s_7ef7fb98a05dbb::t_a2b0a142f413a7 1-105
+packages/telemetry/src/log-line.ts
+  s_7ef7fb98a05dbb::t_fe0c364264f6a1 1-73
+packages/telemetry/src/log-stamp.test.ts
+  s_7ef7fb98a05dbb::t_0716da83f08ddc 1-20
+packages/telemetry/src/log-stamp.ts
+  s_7ef7fb98a05dbb::t_ed6f7bfb9a8782 1-9
+packages/telemetry/src/otlp.test.ts
+  s_7ef7fb98a05dbb::t_a785602cc3ae5f 1-104
+packages/telemetry/src/otlp.ts
+  s_7ef7fb98a05dbb::t_2a33401ff68ab2 1-72
+packages/telemetry/src/owner-spans.ts
+  s_7ef7fb98a05dbb::t_ad7ac60ac480f3 1-96
+packages/telemetry/src/runs/actors.test.ts
+  s_7ef7fb98a05dbb::t_b9162f0a416ac7 1-129
+packages/telemetry/src/runs/actors.ts
+  s_7ef7fb98a05dbb::t_1c80bf7debeae7 1-105
+packages/telemetry/src/runs/feature-slug.test.ts
+  s_7ef7fb98a05dbb::t_cd3fcb8d82aea3 1-59
+packages/telemetry/src/runs/feature-slug.ts
+  s_7ef7fb98a05dbb::t_5df4a43934380c 1-36
+packages/telemetry/src/runs/features.test.ts
+  s_7ef7fb98a05dbb::t_bd6a9586db0c05 1-315
+packages/telemetry/src/runs/features.ts
+  s_7ef7fb98a05dbb::t_e8f08ac65db05c 1-91
+packages/telemetry/src/runs/lanes.test.ts
+  s_7ef7fb98a05dbb::t_cc03db4ee138f3 1-57
+packages/telemetry/src/runs/lanes.ts
+  s_7ef7fb98a05dbb::t_5587cd296a7af7 1-33
+packages/telemetry/src/runs/link-resumes.ts
+  s_7ef7fb98a05dbb::t_00a0e3e87426c5 1-37
+packages/telemetry/src/runs/resumes.ts
+  s_7ef7fb98a05dbb::t_4e4e28954631fe 1-17
+packages/telemetry/src/runs/run-list.ts
+  s_7ef7fb98a05dbb::t_e91b5122078cad 1-196
+packages/telemetry/src/runs/slow.test.ts
+  s_7ef7fb98a05dbb::t_2278db6c6232bc 1-24
+packages/telemetry/src/runs/slow.ts
+  s_7ef7fb98a05dbb::t_d4e053b99a6a1f 1-19
+packages/telemetry/src/runs/step-baselines.test.ts
+  s_7ef7fb98a05dbb::t_191683832a3c87 1-127
+packages/telemetry/src/runs/step-baselines.ts
+  s_7ef7fb98a05dbb::t_da51cd2137e529 1-53
+packages/telemetry/src/runs/steps.ts
+  s_7ef7fb98a05dbb::t_039876e4418177 1-50
+packages/telemetry/src/runs/summary.ts
+  s_7ef7fb98a05dbb::t_8b9182ae2be306 1-74
+packages/telemetry/src/span-attributes.ts
+  s_7ef7fb98a05dbb::t_815f5d930ea30b 1-15
+packages/telemetry/src/span-export.ts
+  s_7ef7fb98a05dbb::t_80b9b015732039 1-43
+packages/telemetry/src/spans/attempts.test.ts
+  s_7ef7fb98a05dbb::t_0bb3a93d7df4e9 1-217
+packages/telemetry/src/spans/ends.test.ts
+  s_7ef7fb98a05dbb::t_6e7f15d19243f5 1-68
+packages/telemetry/src/spans/fixtures.ts
+  s_7ef7fb98a05dbb::t_2787e58cacc0a2 1-60
+packages/telemetry/src/spans/gates.test.ts
+  s_7ef7fb98a05dbb::t_4a4acf4eca46ec 1-91
+packages/telemetry/src/spans/spans.test.ts
+  s_7ef7fb98a05dbb::t_bf2f7cf03fdbb4 1-164
+packages/telemetry/src/spans/spans.ts
+  s_7ef7fb98a05dbb::t_fa5fe52a025c4d 1-298
+packages/telemetry/src/spans/work.test.ts
+  s_7ef7fb98a05dbb::t_e63961b7243eac 1-154
+packages/telemetry/src/telemetry.ts
+  s_7ef7fb98a05dbb::t_52b9646c31504e 1-67
+packages/telemetry/src/trace-line.ts
+  s_7ef7fb98a05dbb::t_16290e26d6cacb 1-26
+packages/telemetry/src/trace.ts
+  s_7ef7fb98a05dbb::t_0365a6ba4c3e0f 1-8
+packages/telemetry/src/tracker-events.ts
+  s_7ef7fb98a05dbb::t_69538fbbe88a16 1-41
+packages/telemetry/src/work-attribution.test.ts
+  s_7ef7fb98a05dbb::t_08904e5caaa5c3 1-127
+packages/telemetry/src/work-attribution.ts
+  s_7ef7fb98a05dbb::t_0d8a6e1bec6825 1-90
+packages/telemetry/src/work-spans.ts
+  s_7ef7fb98a05dbb::t_88b7764c20e1ff 1-121
+packages/telemetry/test/exporting-a-run.int.test.ts
+  s_7ef7fb98a05dbb::t_9898cb713c6b9e 1-134
+packages/telemetry/test/fixtures/gates.jsonl
+  s_7ef7fb98a05dbb::t_2e55f38f8c6e27 1-10
+packages/telemetry/test/fixtures/resumed.jsonl
+  s_7ef7fb98a05dbb::t_e461bab80cb2b9 1-6
+packages/telemetry/test/fixtures/retry.jsonl
+  s_7ef7fb98a05dbb::t_e7699b5e852203 1-10
+packages/telemetry/test/fixtures/straight.jsonl
+  s_7ef7fb98a05dbb::t_813989ed4418a5 1-14
+packages/telemetry/test/following-a-run.int.test.ts
+  s_7ef7fb98a05dbb::t_0148476a040420 1-80
+packages/telemetry/test/past-traces.test.ts
+  s_7ef7fb98a05dbb::t_fc378faa328e44 1-75
+packages/testing/package.json
+  s_7ef7fb98a05dbb::t_6a5485dd792ae1 1-17
+packages/testing/src/doubles.test.ts
+  s_7ef7fb98a05dbb::t_f1235381574491 1-22
+packages/testing/src/doubles.ts
+  s_7ef7fb98a05dbb::t_346cf621b3b010 1-184
+packages/testing/src/feature.ts
+  s_7ef7fb98a05dbb::t_614f102d002834 1-56
+packages/testing/src/ids.ts
+  s_7ef7fb98a05dbb::t_085f2a25159461 1-18
+packages/testing/src/past-pipelines.ts
+  s_7ef7fb98a05dbb::t_668252f302ad3c 1-48
+packages/testing/src/past-traces.ts
+  s_7ef7fb98a05dbb::t_4ea4184df19af3 1-81
+packages/testing/src/render.ts
+  s_7ef7fb98a05dbb::t_63b616628684da 1-22
+packages/testing/src/run-identity.ts
+  s_7ef7fb98a05dbb::t_f6559434b9b318 1-12
+packages/testing/src/step.ts
+  s_7ef7fb98a05dbb::t_d3e581fb4d313c 1-24
+packages/testing/src/ticket.ts
+  s_7ef7fb98a05dbb::t_b701676eb303b3 1-28
+packages/testing/src/trace.ts
+  s_7ef7fb98a05dbb::t_24faf3e74e146e 1-43
+packages/viewer/README.md
+  s_7ef7fb98a05dbb::t_c1ac6d6acea61c 1-165
+packages/viewer/build-inputs.ts
+  s_7ef7fb98a05dbb::t_265e00cdef39fe 1-54
+packages/viewer/dev/bar.tsx
+  s_7ef7fb98a05dbb::t_807f2fcfe816ce 1-72
+packages/viewer/dev/launch-endings.ts
+  s_7ef7fb98a05dbb::t_ee2df9fe4d8898 1-21
+packages/viewer/dev/mascot-sheet.tsx
+  s_7ef7fb98a05dbb::t_79b544363de635 1-97
+packages/viewer/dev/recent-dates.test.ts
+  s_7ef7fb98a05dbb::t_7e7fe64c5514b9 1-17
+packages/viewer/dev/recent-dates.ts
+  s_7ef7fb98a05dbb::t_e666be4de73e78 1-10
+packages/viewer/dev/simulated-actions.test.ts
+  s_7ef7fb98a05dbb::t_2932235820df9e 1-57
+packages/viewer/dev/simulated-actions.ts
+  s_7ef7fb98a05dbb::t_9e72b027df24cc 1-145
+packages/viewer/dev/variations.tsx
+  s_7ef7fb98a05dbb::t_6ada6e77cd81e7 1-90
+packages/viewer/index.html
+  s_7ef7fb98a05dbb::t_df98a4f87530c5 1-22
+packages/viewer/mermaid-diagram.ts
+  s_7ef7fb98a05dbb::t_974277bae506f3 1-47
+packages/viewer/package.json
+  s_7ef7fb98a05dbb::t_897852499c330b 1-55
+packages/viewer/public/bernard.svg
+  s_7ef7fb98a05dbb::t_bb6ff215b6bae0 1-94
+packages/viewer/screenshots/fixture-server.ts
+  s_7ef7fb98a05dbb::t_8b40013904c460 1-285
+packages/viewer/screenshots/oxipng.d.ts
+  s_7ef7fb98a05dbb::t_fc58942ff39c56 1-3
+packages/viewer/screenshots/shoot.ts
+  s_7ef7fb98a05dbb::t_37265ce0e69fd9 1-145
+packages/viewer/server/api.ts
+  s_7ef7fb98a05dbb::t_ae3a6ebc897ea5 1-297
+packages/viewer/server/project-query.ts
+  s_7ef7fb98a05dbb::t_40fe8c22e2f9c5 1-47
+packages/viewer/server/route.ts
+  s_7ef7fb98a05dbb::t_6a9ea6c44272c7 1-26
+packages/viewer/server/runs.test.ts
+  s_7ef7fb98a05dbb::t_f235c31c5b1491 1-63
+packages/viewer/server/serve.ts
+  s_7ef7fb98a05dbb::t_5ff41505ca55ca 1-127
+packages/viewer/server/stream.ts
+  s_7ef7fb98a05dbb::t_d23562c4b39e2b 1-21
+packages/viewer/server/subagents.ts
+  s_7ef7fb98a05dbb::t_98d5bf241670b0 1-118
+packages/viewer/shared/actions.ts
+  s_7ef7fb98a05dbb::t_072f088029ea4d 1-82
+packages/viewer/shared/api.ts
+  s_7ef7fb98a05dbb::t_6e06c39c4aeb2d 1-24
+packages/viewer/shared/day.ts
+  s_7ef7fb98a05dbb::t_ca9cb0b3463888 1-3
+packages/viewer/shared/labels.ts
+  s_7ef7fb98a05dbb::t_86cb932d50ddc9 1-14
+packages/viewer/shared/project.ts
+  s_7ef7fb98a05dbb::t_e24833155cc225 1-242
+packages/viewer/src/api.ts
+  s_7ef7fb98a05dbb::t_09cdf9cb9a27a6 1-192
+packages/viewer/src/components/allowance.tsx
+  s_7ef7fb98a05dbb::t_214bc9404f70ac 1-45
+packages/viewer/src/components/attempt-meta.tsx
+  s_7ef7fb98a05dbb::t_fafdf63ec08190 1-72
+packages/viewer/src/components/attempt.tsx
+  s_7ef7fb98a05dbb::t_7683c78b539b1c 1-86
+packages/viewer/src/components/bernard.tsx
+  s_7ef7fb98a05dbb::t_1ae8c73044d8b2 1-168
+packages/viewer/src/components/bernard/bernard.css
+  s_7ef7fb98a05dbb::t_786315854134b6 1-244
+packages/viewer/src/components/bernard/launch/claw.tsx
+  s_7ef7fb98a05dbb::t_28cf5e11a0fd70 1-41
+packages/viewer/src/components/bernard/launch/gear.tsx
+  s_7ef7fb98a05dbb::t_6620e774a65bd1 1-27
+packages/viewer/src/components/bernard/launch/launch.css
+  s_7ef7fb98a05dbb::t_6c47aa10d49279 1-167
+packages/viewer/src/components/bernard/launch/scene.tsx
+  s_7ef7fb98a05dbb::t_efd33e37994add 1-49
+packages/viewer/src/components/bernard/launch/shell.tsx
+  s_7ef7fb98a05dbb::t_d7519dea451603 1-58
+packages/viewer/src/components/bernard/launch/winding.tsx
+  s_7ef7fb98a05dbb::t_52eb67f53f8f0a 1-52
+packages/viewer/src/components/bernard/loading.tsx
+  s_7ef7fb98a05dbb::t_ca724e86bbd78e 1-14
+packages/viewer/src/components/bernard/looks.tsx
+  s_7ef7fb98a05dbb::t_486aa0f7ec2938 1-297
+packages/viewer/src/components/bernard/marks.tsx
+  s_7ef7fb98a05dbb::t_d41cfea16dc4f5 1-73
+packages/viewer/src/components/bernard/peek.tsx
+  s_7ef7fb98a05dbb::t_5366385d9cbd37 1-46
+packages/viewer/src/components/bernard/standing.test.ts
+  s_7ef7fb98a05dbb::t_fbacffd2efbafc 1-31
+packages/viewer/src/components/bernard/standing.ts
+  s_7ef7fb98a05dbb::t_256d04af7182dd 1-30
+packages/viewer/src/components/dialog.tsx
+  s_7ef7fb98a05dbb::t_b9e57743d0d8e7 1-25
+packages/viewer/src/components/drawers.tsx
+  s_7ef7fb98a05dbb::t_39acf35338643d 1-249
+packages/viewer/src/components/error-page.tsx
+  s_7ef7fb98a05dbb::t_3634cb4c01637a 1-27
+packages/viewer/src/components/feature-lane.tsx
+  s_7ef7fb98a05dbb::t_6881e0df267be2 1-104
+packages/viewer/src/components/handoff-tree.test.ts
+  s_7ef7fb98a05dbb::t_6d14daba754a48 1-230
+packages/viewer/src/components/handoff-tree.ts
+  s_7ef7fb98a05dbb::t_ef7ba7849b7812 1-75
+packages/viewer/src/components/handoff-view.tsx
+  s_7ef7fb98a05dbb::t_815d4dda0d041d 1-170
+packages/viewer/src/components/home.tsx
+  s_7ef7fb98a05dbb::t_d59649f4b75fdd 1-270
+packages/viewer/src/components/launch-steps.test.ts
+  s_7ef7fb98a05dbb::t_4422625c9df56d 1-41
+packages/viewer/src/components/launch-steps.ts
+  s_7ef7fb98a05dbb::t_1dbcb05730e40e 1-20
+packages/viewer/src/components/launch.tsx
+  s_7ef7fb98a05dbb::t_9f27057211b4a6 1-208
+packages/viewer/src/components/log-panel.tsx
+  s_7ef7fb98a05dbb::t_0222c44ed71789 1-114
+packages/viewer/src/components/log.tsx
+  s_7ef7fb98a05dbb::t_b976bda644d34b 1-123
+packages/viewer/src/components/mermaid.tsx
+  s_7ef7fb98a05dbb::t_a71ba251b28cda 1-49
+packages/viewer/src/components/new-run-card.tsx
+  s_7ef7fb98a05dbb::t_b8dd94905971fe 1-201
+packages/viewer/src/components/old-features.tsx
+  s_7ef7fb98a05dbb::t_7945cbc4bd7df6 1-73
+packages/viewer/src/components/pipeline-label.test.ts
+  s_7ef7fb98a05dbb::t_ec9dd008cc4f78 1-12
+packages/viewer/src/components/pipeline-label.ts
+  s_7ef7fb98a05dbb::t_ee4a8dced0181a 1-2
+packages/viewer/src/components/pipeline.tsx
+  s_7ef7fb98a05dbb::t_e873aa4d3f9214 1-231
+packages/viewer/src/components/progress-dots.tsx
+  s_7ef7fb98a05dbb::t_e5ae1c119faf3e 1-27
+packages/viewer/src/components/project/adapter-logo.tsx
+  s_7ef7fb98a05dbb::t_356b8c71cb4505 1-41
+packages/viewer/src/components/project/charts.tsx
+  s_7ef7fb98a05dbb::t_17d449a40b3f87 1-165
+packages/viewer/src/components/project/context.tsx
+  s_7ef7fb98a05dbb::t_732b5b2c4fdfa4 1-13
+packages/viewer/src/components/project/export-menu.tsx
+  s_7ef7fb98a05dbb::t_d22c79258295b6 1-34
+packages/viewer/src/components/project/features-table.tsx
+  s_7ef7fb98a05dbb::t_67c72c3de1d6ac 1-108
+packages/viewer/src/components/project/filters.tsx
+  s_7ef7fb98a05dbb::t_47eb49af69def6 1-133
+packages/viewer/src/components/project/interventions-table.tsx
+  s_7ef7fb98a05dbb::t_ea5d2be1877232 1-43
+packages/viewer/src/components/project/interventions-trend.tsx
+  s_7ef7fb98a05dbb::t_3626c84247549e 1-28
+packages/viewer/src/components/project/outcome-bar.tsx
+  s_7ef7fb98a05dbb::t_03e5e04d5767a0 1-44
+packages/viewer/src/components/project/pipeline-flow.tsx
+  s_7ef7fb98a05dbb::t_cabe1d662155f2 1-135
+packages/viewer/src/components/project/step-kinds.test.ts
+  s_7ef7fb98a05dbb::t_c2bcdc5056f69d 1-46
+packages/viewer/src/components/project/step-kinds.ts
+  s_7ef7fb98a05dbb::t_b765c124d18bc6 1-23
+packages/viewer/src/components/resume-action.tsx
+  s_7ef7fb98a05dbb::t_fb0f680a540143 1-41
+packages/viewer/src/components/review-rows.test.ts
+  s_7ef7fb98a05dbb::t_27a08c7bb1e242 1-87
+packages/viewer/src/components/review-rows.ts
+  s_7ef7fb98a05dbb::t_cf5b8ced747b9e 1-73
+packages/viewer/src/components/review.tsx
+  s_7ef7fb98a05dbb::t_6511c753efbd5f 1-118
+packages/viewer/src/components/slow-badge.tsx
+  s_7ef7fb98a05dbb::t_3a2e75c827f158 1-28
+packages/viewer/src/components/stat.tsx
+  s_7ef7fb98a05dbb::t_d0d4c4e1969623 1-15
+packages/viewer/src/components/status.tsx
+  s_7ef7fb98a05dbb::t_164c9641897034 1-32
+packages/viewer/src/components/step-mark.tsx
+  s_7ef7fb98a05dbb::t_00b5f92acad8d0 1-64
+packages/viewer/src/components/step-node.tsx
+  s_7ef7fb98a05dbb::t_5a2c387d938b21 1-159
+packages/viewer/src/components/stop-action.tsx
+  s_7ef7fb98a05dbb::t_9a3748c6bf4461 1-38
+packages/viewer/src/components/subagents-table.tsx
+  s_7ef7fb98a05dbb::t_eb93c72cf1f8dd 1-49
+packages/viewer/src/components/tone.ts
+  s_7ef7fb98a05dbb::t_da9797712f218f 1
+packages/viewer/src/components/tooltip-link.tsx
+  s_7ef7fb98a05dbb::t_7239e85c5f581a 1-17
+packages/viewer/src/components/wait-actions.tsx
+  s_7ef7fb98a05dbb::t_b0d5af7bb90ee3 1-143
+packages/viewer/src/components/wait-dialogs.tsx
+  s_7ef7fb98a05dbb::t_e96a6a929769d6 1-116
+packages/viewer/src/components/work-markers.tsx
+  s_7ef7fb98a05dbb::t_34253f1d100523 1-22
+packages/viewer/src/components/work-total.tsx
+  s_7ef7fb98a05dbb::t_50d0c9a1ac5649 1-55
+packages/viewer/src/feature-label.test.ts
+  s_7ef7fb98a05dbb::t_1301959bc14670 1-59
+packages/viewer/src/feature-label.ts
+  s_7ef7fb98a05dbb::t_3ce51d0a8b9053 1-24
+packages/viewer/src/format.test.ts
+  s_7ef7fb98a05dbb::t_db4a902aac9cc6 1-96
+packages/viewer/src/format.ts
+  s_7ef7fb98a05dbb::t_cdaf036c82c043 1-84
+packages/viewer/src/index.css
+  s_7ef7fb98a05dbb::t_2a6f993be17a2f 1-138
+packages/viewer/src/interventions.test.ts
+  s_7ef7fb98a05dbb::t_1482e46c66ce5b 1-74
+packages/viewer/src/interventions.ts
+  s_7ef7fb98a05dbb::t_fa89994c8866be 1-42
+packages/viewer/src/main.tsx
+  s_7ef7fb98a05dbb::t_fd19a89760825d 1-41
+packages/viewer/src/motion.ts
+  s_7ef7fb98a05dbb::t_6970be805128ab 1-13
+packages/viewer/src/routeTree.gen.ts
+  s_7ef7fb98a05dbb::t_b09d21e7af35ae 1-267
+packages/viewer/src/routes/__root.tsx
+  s_7ef7fb98a05dbb::t_e1239a1756fd2d 1-169
+packages/viewer/src/routes/features.$feature.attempts.tsx
+  s_7ef7fb98a05dbb::t_9c3d694cd39f15 1-172
+packages/viewer/src/routes/features.$feature.index.tsx
+  s_7ef7fb98a05dbb::t_70f4fabc894dbd 1-231
+packages/viewer/src/routes/features.$feature.machines.tsx
+  s_7ef7fb98a05dbb::t_cdebdd70b91cc6 1-128
+packages/viewer/src/routes/features.$feature.tsx
+  s_7ef7fb98a05dbb::t_b2d6ff58ce77a1 1-268
+packages/viewer/src/routes/index.tsx
+  s_7ef7fb98a05dbb::t_f26e2ccba019f7 1-65
+packages/viewer/src/routes/launches.$launchId.tsx
+  s_7ef7fb98a05dbb::t_bf4ad895219dff 1-152
+packages/viewer/src/routes/project.config.tsx
+  s_7ef7fb98a05dbb::t_21f7b83e8a9832 1-133
+packages/viewer/src/routes/project.index.tsx
+  s_7ef7fb98a05dbb::t_f27e20f6b71c91 1-197
+packages/viewer/src/routes/project.steps.tsx
+  s_7ef7fb98a05dbb::t_2dcb46e8e6943d 1-76
+packages/viewer/src/routes/project.tsx
+  s_7ef7fb98a05dbb::t_f1a1df7a9c87a4 1-107
+packages/viewer/src/run/context.tsx
+  s_7ef7fb98a05dbb::t_52366b9a8f2a59 1-84
+packages/viewer/src/run/current-run.ts
+  s_7ef7fb98a05dbb::t_b2f4f703291881 1-28
+packages/viewer/src/run/derive.test.ts
+  s_7ef7fb98a05dbb::t_4bfc51da0488f3 1-311
+packages/viewer/src/run/derive.ts
+  s_7ef7fb98a05dbb::t_5b89265eaeb341 1-277
+packages/viewer/src/run/environment-line.test.ts
+  s_7ef7fb98a05dbb::t_e3fdbef9a290e9 1-59
+packages/viewer/src/run/environment-line.ts
+  s_7ef7fb98a05dbb::t_b3025969e981f0 1-24
+packages/viewer/src/run/follow-tail.ts
+  s_7ef7fb98a05dbb::t_dbc1b2aa9ad665 1-89
+packages/viewer/src/run/guide.test.ts
+  s_7ef7fb98a05dbb::t_29059c96351ccd 1-11
+packages/viewer/src/run/guide.ts
+  s_7ef7fb98a05dbb::t_f8d7314b057126 1-2
+packages/viewer/src/run/lanes.test.ts
+  s_7ef7fb98a05dbb::t_13683fb0860f5b 1-89
+packages/viewer/src/run/lanes.ts
+  s_7ef7fb98a05dbb::t_00fcf578a3a42e 1-31
+packages/viewer/src/run/launch.tsx
+  s_7ef7fb98a05dbb::t_f1cc6e422ae853 1-248
+packages/viewer/src/run/log-filter.test.ts
+  s_7ef7fb98a05dbb::t_d88d32e8b0c7ef 1-49
+packages/viewer/src/run/log-filter.ts
+  s_7ef7fb98a05dbb::t_ef0b4e056902bc 1-62
+packages/viewer/src/run/notify.ts
+  s_7ef7fb98a05dbb::t_aa349d43bfe6e9 1-114
+packages/viewer/src/run/peak.test.ts
+  s_7ef7fb98a05dbb::t_9f481fe3f308e5 1-77
+packages/viewer/src/run/peak.ts
+  s_7ef7fb98a05dbb::t_2d599468183af1 1-35
+packages/viewer/src/run/ran-steps.test.ts
+  s_7ef7fb98a05dbb::t_f0e61f79f7797d 1-19
+packages/viewer/src/run/ran-steps.ts
+  s_7ef7fb98a05dbb::t_ebca0064a4cf4e 1-8
+packages/viewer/src/run/tail.ts
+  s_7ef7fb98a05dbb::t_91bb4ea23ecdb1 1-19
+packages/viewer/src/run/trace.ts
+  s_7ef7fb98a05dbb::t_8fea8c2e336555 1-23
+packages/viewer/src/run/usage.test.ts
+  s_7ef7fb98a05dbb::t_ff3da5f03af9d0 1-111
+packages/viewer/src/run/usage.ts
+  s_7ef7fb98a05dbb::t_26b01cb4745bfa 1-56
+packages/viewer/src/run/waits.test.ts
+  s_7ef7fb98a05dbb::t_f5e16a23bd6084 1-154
+packages/viewer/src/run/waits.ts
+  s_7ef7fb98a05dbb::t_70776a38f04b9a 1-64
+packages/viewer/src/run/work.test.ts
+  s_7ef7fb98a05dbb::t_f57418bb3ea75b 1-214
+packages/viewer/src/run/work.ts
+  s_7ef7fb98a05dbb::t_e0d30b25c8aec6 1-110
+packages/viewer/src/theme.css
+  s_7ef7fb98a05dbb::t_746a857b6b306f 1-101
+packages/viewer/src/theme.ts
+  s_7ef7fb98a05dbb::t_5f83e45c94a668 1-58
+packages/viewer/test/build-inputs.test.ts
+  s_7ef7fb98a05dbb::t_0aa95fb5556951 1-91
+packages/viewer/test/feature-page.int.test.ts
+  s_7ef7fb98a05dbb::t_28e26ff3fe165a 1-859
+packages/viewer/test/helpers.ts
+  s_7ef7fb98a05dbb::t_fea9a6b946dda3 1-257
+packages/viewer/test/mermaid-diagram.test.ts
+  s_7ef7fb98a05dbb::t_6de0564b206e2e 1-11
+packages/viewer/test/new-run-card.int.test.ts
+  s_7ef7fb98a05dbb::t_edd622de0148e7 1-118
+packages/viewer/test/project-page.int.test.ts
+  s_7ef7fb98a05dbb::t_ade74786a4522e 1-546
+packages/viewer/test/screenshots.int.test.ts
+  s_7ef7fb98a05dbb::t_bff784ed6a681a 1-340
+packages/viewer/test/server/actors.int.test.ts
+  s_7ef7fb98a05dbb::t_3d691fd80c1a10 1-297
+packages/viewer/test/server/allowance-actions.int.test.ts
+  s_7ef7fb98a05dbb::t_b87c6995fa4b83 1-137
+packages/viewer/test/server/launches.int.test.ts
+  s_7ef7fb98a05dbb::t_7333ed2b07a0b4 1-115
+packages/viewer/test/server/project.int.test.ts
+  s_7ef7fb98a05dbb::t_87c8a098722f42 1-223
+packages/viewer/test/server/resume-actions.int.test.ts
+  s_7ef7fb98a05dbb::t_d555379eca1ed7 1-109
+packages/viewer/test/server/resumes.int.test.ts
+  s_7ef7fb98a05dbb::t_48fa4ea927ae33 1-292
+packages/viewer/test/server/runs.int.test.ts
+  s_7ef7fb98a05dbb::t_ccae18e74b1adb 1-305
+packages/viewer/test/server/serving.int.test.ts
+  s_7ef7fb98a05dbb::t_de554bc8be499d 1-149
+packages/viewer/test/server/steps.int.test.ts
+  s_7ef7fb98a05dbb::t_3f72a9b123b338 1-303
+packages/viewer/test/server/stop-actions.int.test.ts
+  s_7ef7fb98a05dbb::t_33ec3178c26068 1-154
+packages/viewer/test/server/subagents.int.test.ts
+  s_7ef7fb98a05dbb::t_1cef4b511179c6 1-96
+packages/viewer/test/tail.test.ts
+  s_7ef7fb98a05dbb::t_250ee3066a52a3 1-127
+packages/viewer/tsconfig.app.json
+  s_7ef7fb98a05dbb::t_414ce4590c9ad1 1-19
+packages/viewer/tsconfig.json
+  s_7ef7fb98a05dbb::t_33bd878f0be011 1-4
+packages/viewer/tsconfig.node.json
+  s_7ef7fb98a05dbb::t_20ce2e4df73bce 1-26
+packages/viewer/vite.config.ts
+  s_7ef7fb98a05dbb::t_a031622ec4bf76 1-66
+pnpm-lock.yaml
+  s_7ef7fb98a05dbb::t_74f5790c5bce2c 1-7433
+pnpm-workspace.yaml
+  s_7ef7fb98a05dbb::t_3a89dead1a97e1 1-27
+scripts/allow-envrc.sh
+  s_7ef7fb98a05dbb::t_014436a6c5450f 1-10
+scripts/check-adrs.ts
+  s_7ef7fb98a05dbb::t_29754ecf2db9b5 1-72
+scripts/check-file-prefixes.ts
+  s_7ef7fb98a05dbb::t_1d79e78099d11b 1-47
+scripts/check-file-size.ts
+  s_7ef7fb98a05dbb::t_aa6473a7489040 1-42
+scripts/check-knip-baseline.ts
+  s_7ef7fb98a05dbb::t_a20a5f4a835b70 1-75
+scripts/check-package.sh
+  s_7ef7fb98a05dbb::t_4839ea39e81960 1-35
+scripts/check-playwright.ts
+  s_7ef7fb98a05dbb::t_c8d14aa73be3e3 1-32
+scripts/check-records.ts
+  s_7ef7fb98a05dbb::t_8128868a3bd9f9 1-27
+scripts/fix-test-filter.sh
+  s_7ef7fb98a05dbb::t_2e694db8006770 1-17
+scripts/format-edited.sh
+  s_7ef7fb98a05dbb::t_c82b39b35f1293 1-10
+scripts/guard-git-push.sh
+  s_7ef7fb98a05dbb::t_aeca7d29949244 1-7
+scripts/lint-shell.sh
+  s_7ef7fb98a05dbb::t_51230f036271ba 1-28
+scripts/prompts.ts
+  s_7ef7fb98a05dbb::t_15bfb88f3849d8 1-37
+scripts/record-test-durations.sh
+  s_7ef7fb98a05dbb::t_b57eaa077080f3 1-27
+scripts/release.ts
+  s_7ef7fb98a05dbb::t_69399407f29ccc 1-71
+scripts/test-durations.ts
+  s_7ef7fb98a05dbb::t_dd1d1af0ce162d 1-171
+scripts/worktree-setup.sh
+  s_7ef7fb98a05dbb::t_882063ecaa9548 1-20
+tsconfig.json
+  s_7ef7fb98a05dbb::t_5dab0b41b17d35 1-37
+tsconfig.tsbuildinfo
+  s_7ef7fb98a05dbb::t_6c92a025ea217e 1
+tsdown.config.ts
+  s_7ef7fb98a05dbb::t_e8caaa0890b8b7 1-29
+vitest.config.ts
+  s_7ef7fb98a05dbb::t_1fa76cdb9ca659 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4df00529bad307e947e8778de209a30bc67b5b75",
+  "prompts": {},
+  "sessions": {
+    "s_7ef7fb98a05dbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b4aa8d0-b983-4658-837d-e58c2ddd8b24",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_8e8a1b907670a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d36319f1-3469-48cd-93cd-f307957436cc",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

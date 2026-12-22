@@ -1,0 +1,23 @@
+packages/cli/src/runners/tmux-run-host.ts
+  s_d1dbaf6862ab66::t_5be99cc2a5c3d1 80,94-102,107-108,230,236,238-239
+packages/cli/test/run/sessions.int.test.ts
+  s_d1dbaf6862ab66::t_8423cbea2a68c7 354,358-361,363
+  s_d1dbaf6862ab66::t_5be99cc2a5c3d1 19,90-109,313-353,355-357,362,364-366
+  s_d1dbaf6862ab66::t_1f3ef036812a2c 367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1645bc94ca55d98c92d67cebb836f15d13939d31",
+  "prompts": {},
+  "sessions": {
+    "s_d1dbaf6862ab66": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7253ea7e-f97b-4b21-8d1c-72273718796a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+.claude/skills/code-review/SKILL.md
+  s_2dac4689ebd20a::t_89850261ad9d5d 32
+.claude/agents/review-quality.md
+  s_2dac4689ebd20a::t_89850261ad9d5d 110
+.factory/slots.ts
+  s_2dac4689ebd20a::t_89850261ad9d5d 6,11
+.claude/agents/review-tests.md
+  s_2dac4689ebd20a::t_89850261ad9d5d 87
+.claude/agents/review-security-bugs.md
+  s_2dac4689ebd20a::t_89850261ad9d5d 112
+.factory/factory.lock.json
+  s_2dac4689ebd20a::t_89850261ad9d5d 5-7,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "059b68fa9cec78406bf925c4a6f8da0ab6a6a86f",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

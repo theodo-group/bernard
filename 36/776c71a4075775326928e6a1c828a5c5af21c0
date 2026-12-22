@@ -1,0 +1,41 @@
+fixtures/starters/github/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_344c890c0870e3 2-3
+docs/recipes/review-and-prompts.md
+  s_2dac4689ebd20a::t_344c890c0870e3 111
+docs/overlay/steps.md
+  s_2dac4689ebd20a::t_344c890c0870e3 211
+fixtures/starters/azure-devops/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_344c890c0870e3 2-3
+fixtures/starters/github/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_344c890c0870e3 3
+fixtures/starters/gitlab/.factory/factory.config.ts
+  s_2dac4689ebd20a::t_344c890c0870e3 2-3
+fixtures/starters/azure-devops/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_344c890c0870e3 3
+docs/overlay/pipeline.md
+  s_2dac4689ebd20a::t_344c890c0870e3 23
+fixtures/starters/gitlab/.factory/pipelines.ts
+  s_2dac4689ebd20a::t_344c890c0870e3 3
+docs/recipes/graphs.md
+  s_2dac4689ebd20a::t_344c890c0870e3 193
+docs/getting-started.md
+  s_2dac4689ebd20a::t_c0cb6303a1a1e3 80
+packages/cli/src/commands/init.ts
+  s_2dac4689ebd20a::t_6874e90c7e2bcb 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "36776c71a4075775326928e6a1c828a5c5af21c0",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

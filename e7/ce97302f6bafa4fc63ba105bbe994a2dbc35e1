@@ -1,0 +1,141 @@
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 29
+packages/cli/test/coder/sessions/usage.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 3,65-66
+packages/cli/src/runners/runner.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 8,179
+packages/viewer/src/run/derive.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,50-51,144,199,201-204,244,246-247,258-259
+packages/cli/test/runner-secrets.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4,35-36
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4,119-120
+packages/cli/src/resume.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 5,18,70-72,105,120-131
+packages/cli/src/runners/agent-step.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,18,20
+packages/cli/src/sync/sync.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 11,70
+packages/cli/src/sync/warnings.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 30,36,118
+packages/telemetry/src/runs/actors.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 2,111-112
+packages/viewer/test/project-page.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 404-405
+packages/viewer/src/components/project/step-kinds.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 24
+packages/cli/src/project-config.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4-6,22,25-27,34-38,53
+packages/cli/src/sync/sync.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 33,39,41
+packages/telemetry/src/runs/feature-slug.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,21-22
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4,73-74,103-104
+packages/cli/test/run/refusals.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 14
+fixtures/starters/github/.factory/factory.lock.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 29
+packages/cli/src/trackers/tracker.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,78-79
+packages/cli/src/harness.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 7,20
+fixtures/viewer-run/project/project.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 32,38,45,50
+packages/cli/src/session.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 2,5-6,12,15,67,185-194,230,298-300
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 3,28-29
+packages/cli/src/runners/runner.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 23-25,115,117,161,168-171,208-211,247,249,258-261,270-273,282-285,294-297,307,309-310
+packages/cli/test/supervised-steps.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 5,85-86
+packages/cli/test/coder/outdated-workspace.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4,59-60
+packages/cli/test/coder/sessions/sessions.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4,125-126
+packages/cli/test/helpers/local-project.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 7,144-145,162-163,185-186
+packages/cli/test/worktree-setup.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 5,21-22,47-48,134-135
+packages/cli/src/run/run.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 123
+packages/cli/test/helpers/coder-checkout.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 6,97-98
+packages/cli/src/trackers/mirror.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 203-206
+packages/cli/src/prompts.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1-155
+packages/viewer/screenshots/fixture-server.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 110-111
+packages/cli/src/inbox-drain.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 53-57
+packages/viewer/src/routes/project.config.tsx
+  s_2dac4689ebd20a::t_88d9dab0f0853d 105,120-122
+fixtures/pi/.factory/factory.lock.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 28
+packages/cli/src/pipeline.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 33,40
+packages/cli/src/runners/git/steps.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4,32
+packages/cli/src/config.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 150,220,284,290,322-323
+packages/cli/src/project-config.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,15-16,31,38,40,51-57,60,66,75,85-86,88,96,131,134,139-140,150,159,165-166,188-189,197,202-203,216-222
+fixtures/copilot/.factory/factory.lock.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 27
+packages/cli/src/rendered-output.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,31,37,39,97,111-118,122,126,133,141,151
+.factory/factory.lock.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 39
+packages/cli/test/run/on-coder/on-coder.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 3,22-23
+packages/cli/src/sync/hook.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 12
+packages/viewer/shared/project.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 44,50
+packages/cli/src/rendered-output.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 3-4,6,19
+packages/cli/src/records.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 6,21,25-27,31,111-113,116-147
+fixtures/claude-code/.factory/factory.lock.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 29
+packages/cli/test/helpers/secrets-fixtures.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 5,106-107
+packages/cli/src/progress.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,12-13
+packages/cli/test/standing-agreement.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1,25-26
+packages/cli/src/prompts.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 1-138
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 6,39-40
+packages/cli/src/records.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 13,147-166
+packages/cli/src/pulse.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 12-15
+packages/cli/test/records/writers.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 3,168-169
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 4,40-41
+packages/cli/test/run/session-credentials.test.ts
+  s_2dac4689ebd20a::t_88d9dab0f0853d 18
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_2dac4689ebd20a::t_88d9dab0f0853d 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e7ce97302f6bafa4fc63ba105bbe994a2dbc35e1",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

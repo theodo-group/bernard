@@ -1,0 +1,83 @@
+docs/pipeline.md
+  s_7ef7fb98a05dbb::t_980fd70b9f20ab 96-97,99,107,111,125,127
+packages/harness-claude-code/src/driver.ts
+  s_7ef7fb98a05dbb::t_248ddf2996bfb4 6,44-45
+packages/harness-copilot/src/driver.ts
+  s_7ef7fb98a05dbb::t_d1b2c5d07dea8c 6,31,100
+packages/orchestrator/src/describe.test.ts
+  s_7ef7fb98a05dbb::t_8e6634ea3fd12b 1,13-17,22,24,31-32,36,39-40,50,52-54,66,82-85,90,93,96,109,111-112,118,125,129
+packages/orchestrator/src/describe.ts
+  s_7ef7fb98a05dbb::t_964bd3f80c66ce 18,83,111,115,140,153,170,177
+packages/orchestrator/src/graph-states.ts
+  s_7ef7fb98a05dbb::t_89952cd63b2092 2,19,89,128,130-137
+packages/orchestrator/src/history/history.test.ts
+  s_7ef7fb98a05dbb::t_818c064f764df0 24-32,89-91
+packages/orchestrator/src/mermaid.test.ts
+  s_7ef7fb98a05dbb::t_17dad03174bad8 34-38,43,45,58-62,85-87
+packages/orchestrator/src/ports.ts
+  s_7ef7fb98a05dbb::t_164e912c0c2b66 6,18,24,46,48-49,52-53
+packages/orchestrator/src/records.test.ts
+  s_7ef7fb98a05dbb::t_6f5573eef5587c 66,72
+packages/orchestrator/src/status.ts
+  s_7ef7fb98a05dbb::t_b20f9ed86f6ea7 61
+packages/orchestrator/src/step/implementations.test.ts
+  s_7ef7fb98a05dbb::t_42bbb55a341859 1,9,15,18-19
+packages/orchestrator/src/step/node.test.ts
+  s_7ef7fb98a05dbb::t_337f1f0e187d3c 133-139,141,180,184-196
+packages/orchestrator/src/step/node.ts
+  s_7ef7fb98a05dbb::t_b6f50cf6b8a85c 1,5,121-125,139-140,147,187
+packages/orchestrator/src/step/request.ts
+  s_7ef7fb98a05dbb::t_52a2abdae59c72 2-3,18-29,95,97-99
+packages/orchestrator/src/step/step.ts
+  s_7ef7fb98a05dbb::t_597eb34d44795d 4,6,120-124,140,197
+packages/orchestrator/src/ticket-ref.test.ts
+  s_7ef7fb98a05dbb::t_eef593804cafec 12-16,21,44-46
+packages/orchestrator/src/ticket.test.ts
+  s_7ef7fb98a05dbb::t_a64dcce135810d 28-34
+packages/orchestrator/test/block-and-resume.test.ts
+  s_7ef7fb98a05dbb::t_97c035b68f9afc 219,303-306,322,349,351,360-362,456-459,633-642
+packages/orchestrator/test/feature-run.test.ts
+  s_7ef7fb98a05dbb::t_30b9dff8db7526 2,4,90,131,141,151,165,170-173,176,178-182,186-188,194-198,200,208-210,214-221,242,250,258,265,271,314,320,358-359,361,385,387,560-564,569,602-603,611-612,621,623,629-636,638-639,696,713-716,805-808,815-817
+packages/orchestrator/test/fresh-start.test.ts
+  s_7ef7fb98a05dbb::t_13ec5b8b3cd570 171,174-176
+packages/orchestrator/test/history-matches-replay.test.ts
+  s_7ef7fb98a05dbb::t_3118ed21676c5b 18,23-32,39,41,48,50-51,59-62
+packages/orchestrator/test/parallel-records.test.ts
+  s_7ef7fb98a05dbb::t_9754f91a0434f1 20,22-24,188-191,199,201
+packages/orchestrator/test/parallel.test.ts
+  s_7ef7fb98a05dbb::t_c90c3fbe2b8809 36,38-39,98,300,455-456,465,467-468,529,584,625-628,643-646,670
+packages/orchestrator/test/replay-from-record.test.ts
+  s_7ef7fb98a05dbb::t_946850a0dda699 4,40,48,58,401-405,414,417,422,503-512,528-533,549-558,768-769,896-904,941-949,1013-1022,1055-1058,1063,1065,1131-1140,1252
+packages/orchestrator/test/retry-from.test.ts
+  s_7ef7fb98a05dbb::t_b04fcb101811fd 131-132,134,140-142,262-271,288-291,329-332,368,370-372
+packages/orchestrator/test/stacking.test.ts
+  s_7ef7fb98a05dbb::t_2a8ee9ace8f096 15-21,209-212,217,219
+packages/orchestrator/test/ticket-delivery.test.ts
+  s_7ef7fb98a05dbb::t_ef3eabe2299205 7,10-11,33-34,42-44,60-65,155,221-225,228,231,248,252-255,263-264,271-272,274,282-290,366-369,393-395,404-408,449-453,470,512-513,535-539,550,552,554-555,562-566,585,600,602-605,620
+packages/orchestrator/test/ticket.test.ts
+  s_7ef7fb98a05dbb::t_6d29a59337e718 51,53,110,257-266
+packages/orchestrator/test/upstream-graph.test.ts
+  s_7ef7fb98a05dbb::t_8c585ea1b46f2d 14,41,78,122-124,141-142,158-159,182-183,205-208,229-230,266,268-269
+packages/testing/src/doubles.ts
+  s_7ef7fb98a05dbb::t_a3cd9134d9762b 7,33,35,48,69,89,93
+packages/testing/src/feature.ts
+  s_7ef7fb98a05dbb::t_b96d2965515ffb 11-15,17,23-24,27,39-40,42-45,49-51
+packages/testing/src/step.ts
+  s_7ef7fb98a05dbb::t_db7e9b777b1450 2,4,11-12,17-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "523a85b115a47a73ae1081f3b055ddf96b89c116",
+  "prompts": {},
+  "sessions": {
+    "s_7ef7fb98a05dbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b4aa8d0-b983-4658-837d-e58c2ddd8b24",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

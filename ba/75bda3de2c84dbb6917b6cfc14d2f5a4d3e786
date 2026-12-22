@@ -1,0 +1,217 @@
+.factory/scripts/screenshots
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-181
+demo/README.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 100,106,151
+docs/features/issue-66/tickets/03-core-screenshots-slot-and-apply-review.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-22
+docs/features/issue-67/tickets/03-docs-and-demo-started-by.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-27
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 12,21
+demo/scripts/viewer-graph.sh
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-53
+packages/cli/test/malformed-command-line.test.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 173-184
+docs/features/issue-67/plan.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-47
+fixtures/claude-code/.claude/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+core/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+.factory/pipelines.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 2,45-46,82-83,108-121,139-180
+fixtures/starters/azure-devops/.claude/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 23
+docs/features/issue-67/tickets/01-started-by-in-run-identity.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-34
+.claude/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+fixtures/copilot/.github/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+fixtures/pi/.pi/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+packages/cli/src/author.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 3-4,9-11
+  s_7b78c330ed5de0::t_e696721147df14 12
+packages/cli/test/screenshots-script.int.test.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-415
+fixtures/starters/gitlab/.claude/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+demo/app/.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 12,24
+fixtures/starters/azure-devops/.claude/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+packages/cli/test/helpers/viewer-actions.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 37
+docs/observability.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 13
+docs/features/issue-67/tickets/02-viewer-filter-by-started-by.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-33
+.claude/skills/ui-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-31
+fixtures/copilot/.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10,19
+docs/recipes/review-and-skills.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 11,104-152
+core/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 25
+fixtures/copilot/.github/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 21
+docs/glossary/pipeline.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 40
+demo/scripts/started-by.sh
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-10
+docs/recipes.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10
+packages/cli/test/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 85
+packages/cli/test/docs-demo-graph.test.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 118,120,127-132
+docs/features/issue-66/tickets/05-viewer-graph-docs-demo.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-22
+docs/features/issue-66/tickets/02-screenshots-script.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-25
+fixtures/claude-code/.claude/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 21
+packages/cli/src/viewer/actions.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 5,39,70,73-76,191
+docs/features/issue-66/tickets/01-shoot-declared-shots.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-22
+fixtures/pi/.pi/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 21
+fixtures/starters/github/.claude/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 23
+docs/recipes/graphs.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 9
+.factory/skills/ui-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-29
+packages/cli/test/listing-tracker-issues-from-the-viewer.int.test.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 114
+docs/overlay/pipeline.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 231,295
+packages/cli/src/commands/feature.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 3,81-83,251,254
+docs/features/issue-66/plan.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-133
+fixtures/pi/.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 11,20
+docs/overlay/runner.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 118
+fixtures/claude-code/.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 12,21
+fixtures/starters/github/.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 12,21
+packages/cli/test/launch-ended-at-once.int.test.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 18-21,25,45,99-103
+  s_7b78c330ed5de0::t_ce9906cbf82266 104
+docs/glossary/work-units.md
+  s_7b78c330ed5de0::t_73e8b3d114a754 26
+packages/cli/src/view.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 5,36,82-83,93
+demo/app/.claude/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 14,27,34
+package.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 88,91
+fixtures/starters/gitlab/.claude/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 23
+demo/scripts/started-by.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-81
+docs/features/issue-66/tickets/04-viewer-graph.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 1-24
+fixtures/starters/github/.claude/skills/prepare/feature-section.template.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 10-11,41
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 12,21
+docs/github.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 80
+.claude/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 29
+demo/app/.claude/skills/apply-review/SKILL.md
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 23
+packages/cli/src/session.ts
+  s_7b78c330ed5de0::t_140c35dbfe3c3b 9,96-102
+packages/cli/test/tmux-gone-from-the-machine.int.test.ts
+  s_7b78c330ed5de0::t_7aed543e12ef33 67
+packages/cli/test/ui-review-graph.test.ts
+  s_7b78c330ed5de0::t_f48f6f68e692b1 1-245
+packages/cli/test/view-serves-project-page.int.test.ts
+  s_7b78c330ed5de0::t_1617d1f85aa903 1,99-106
+packages/cli/test/viewer-answers-against-records.int.test.ts
+  s_7b78c330ed5de0::t_0057de0137b7e1 85
+packages/cli/test/viewer-without-tmux.int.test.ts
+  s_7b78c330ed5de0::t_8ff85b2f5baacc 47
+packages/cli/test/who-started-a-run.int.test.ts
+  s_7b78c330ed5de0::t_e15d33aaed0037 1-226
+packages/contracts/src/run-identity.test.ts
+  s_7b78c330ed5de0::t_e89fbd492a8d2f 2,21-36
+packages/contracts/src/run-identity.ts
+  s_7b78c330ed5de0::t_304cf0f4284e79 9
+packages/render/test/apply-review-lane-findings.test.ts
+  s_7b78c330ed5de0::t_e060a61473976e 1-17
+packages/telemetry/src/runs/features.test.ts
+  s_7b78c330ed5de0::t_7fc8bbc275d2ba 131,317-366
+packages/telemetry/src/runs/features.ts
+  s_7b78c330ed5de0::t_a049b5f8c7db8c 14,43-46,52-59
+packages/telemetry/src/runs/run-list.ts
+  s_7b78c330ed5de0::t_ffcae068e64ecf 111,125
+packages/telemetry/src/runs/summary.ts
+  s_7b78c330ed5de0::t_2acebbc3ed2a8e 57
+packages/telemetry/test/past-traces.test.ts
+  s_7b78c330ed5de0::t_20ce5f50f93446 76-100
+packages/viewer/README.md
+  s_7b78c330ed5de0::t_e7837f31af3f1d 24,44,47,53-71,80,167,173-177
+packages/viewer/screenshots/fixture-server.ts
+  s_7b78c330ed5de0::t_31a2c7e90405e0 219,222,269
+packages/viewer/screenshots/sample-shots.json
+  s_7b78c330ed5de0::t_40ebc8f4c887e3 1-11
+packages/viewer/screenshots/shoot.ts
+  s_7b78c330ed5de0::t_4fc94ef182b2d5 6,8,22-24,27,32,41,55,60,72-79,107-108,110,133-140,143,145-152,157-158
+packages/viewer/screenshots/shots.ts
+  s_7b78c330ed5de0::t_5abd2a798b77ff 1-150
+packages/viewer/server/api.ts
+  s_7b78c330ed5de0::t_41d93f5e652295 38,47,54,79
+packages/viewer/server/serve.ts
+  s_7b78c330ed5de0::t_150840b6fe254e 76,86,96
+packages/viewer/shared/api.ts
+  s_7b78c330ed5de0::t_ad8ba0fe642991 6-9,12
+packages/viewer/src/components/home-filter.tsx
+  s_7b78c330ed5de0::t_e733d0b349e823 1-54
+packages/viewer/src/components/home.tsx
+  s_7b78c330ed5de0::t_4fb936cca105ee 8,77,138,141,151,169-171
+packages/viewer/src/feature-filter.test.ts
+  s_7b78c330ed5de0::t_a1e0e1f1bd1647 1-142
+packages/viewer/src/feature-filter.ts
+  s_7b78c330ed5de0::t_18fa81771a84e8 1-38
+packages/viewer/src/routes/features.$feature.tsx
+  s_7b78c330ed5de0::t_834b443c954501 15,212-213
+packages/viewer/src/routes/index.tsx
+  s_7b78c330ed5de0::t_dfffd1ea34deaf 3,7,10,13,16-17,20-25,35-40,51-65
+packages/viewer/test/feature-page.int.test.ts
+  s_7b78c330ed5de0::t_18b96d509821f6 118-131
+packages/viewer/test/home-page.int.test.ts
+  s_7b78c330ed5de0::t_e92a43ccb6ad1e 1-169
+packages/viewer/test/screenshots.int.test.ts
+  s_7b78c330ed5de0::t_9f65336923b8a7 249-294,354,372,382
+packages/viewer/test/server/serving.int.test.ts
+  s_7b78c330ed5de0::t_9a541bb62aaab5 53,59-65
+packages/viewer/test/shots.test.ts
+  s_7b78c330ed5de0::t_23d5f1c3563458 1-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba75bda3de2c84dbb6917b6cfc14d2f5a4d3e786",
+  "prompts": {},
+  "sessions": {
+    "s_7b78c330ed5de0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3cd9b3f-fd36-47a3-99ab-2417f1a68196",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

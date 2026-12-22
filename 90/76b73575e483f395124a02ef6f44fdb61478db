@@ -1,0 +1,51 @@
+.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_efc8dc4cfc41a9 36-75
+.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_e5ee0eed0c8be6 1-4,25-28,40,72-74,79-81,90-98
+demo/app/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_c72c07dd65339e 1-8,22-40,42-52
+demo/app/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_3ea4d586ec020c 1-4,12,18-19,35,53,65-67,84-85,102,107,129-130,150-151,174-181
+fixtures/claude-code/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_20a9615abed64c 1,7-17
+fixtures/claude-code/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_3a0cffc75cac57 1-2,12
+fixtures/copilot/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_787c1a0a56360c 1,8-18
+fixtures/copilot/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_0a5effbc7061ed 1-2,12
+fixtures/pi/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_8a85731ee3c02f 1,8-18
+fixtures/pi/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_a0a7a6f074a6d5 1-2,12
+fixtures/starters/azure-devops/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_82ebc68b87c69f 1,10-20
+fixtures/starters/azure-devops/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_7d83f3d10d22e7 1-2,12
+fixtures/starters/github/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_18f06e7c96ab1c 1,10-20
+fixtures/starters/github/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_3b707bd0cce25d 1-2,12
+fixtures/starters/gitlab/.factory/factory.config.ts
+  s_7ef7fb98a05dbb::t_667a3317b3bb41 1,9-19
+fixtures/starters/gitlab/.factory/pipelines.ts
+  s_7ef7fb98a05dbb::t_069460350c9bfa 1-2,12
+tsconfig.json
+  s_7ef7fb98a05dbb::t_62471ae1bee8e3 23-24,33,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9076b73575e483f395124a02ef6f44fdb61478db",
+  "prompts": {},
+  "sessions": {
+    "s_7ef7fb98a05dbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b4aa8d0-b983-4658-837d-e58c2ddd8b24",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

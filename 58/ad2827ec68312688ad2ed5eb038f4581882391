@@ -1,0 +1,28 @@
+.claude/agents/review-quality.md
+  h_18684401eb9aa1 110
+.claude/agents/review-security-bugs.md
+  h_18684401eb9aa1 112
+.claude/agents/review-tests.md
+  h_18684401eb9aa1 87
+.claude/skills/apply-review/SKILL.md
+  h_18684401eb9aa1 17
+.claude/skills/implement/SKILL.md
+  h_18684401eb9aa1 29
+.claude/skills/validate/SKILL.md
+  h_18684401eb9aa1 19
+.factory/factory.lock.json
+  h_18684401eb9aa1 5-7,14,21,36
+.factory/slots/context.sources.md
+  h_18684401eb9aa1 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58ad2827ec68312688ad2ed5eb038f4581882391",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

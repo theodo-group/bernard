@@ -1,0 +1,67 @@
+packages/cli/src/slots.test.ts
+  s_2dac4689ebd20a::t_1a6d7e077edcdf 33-39
+  s_2dac4689ebd20a::t_c5e887b407a986 1-32,40-88
+packages/cli/test/upstream-done.int.test.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 22,26
+packages/viewer/src/run/work.test.ts
+  s_2dac4689ebd20a::t_1d8461fe1b7efe 1,15
+packages/cli/src/config.ts
+  s_2dac4689ebd20a::t_685889c926b0a1 7,11,185,221-229
+  s_2dac4689ebd20a::t_6fce1f3979ee42 230-231
+packages/cli/src/commands/command-catalogue.ts
+  s_2dac4689ebd20a::t_685889c926b0a1 36-42
+packages/cli/src/project-config.test.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 89-94
+packages/testing/src/feature.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 26
+packages/cli/src/slots.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 59-63,93-95
+  s_2dac4689ebd20a::t_685889c926b0a1 1-58,64-70,75-92,96-106
+  s_2dac4689ebd20a::t_738a897fdeae81 71-74
+packages/orchestrator/test/block-and-resume.test.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 219-222,323-328
+packages/render/src/render.ts
+  s_2dac4689ebd20a::t_685889c926b0a1 4,6,30-43,45-46,48,50,52,55-63,66-82,90,97,112
+packages/orchestrator/test/upstream-graph.test.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 93-95,112-117
+packages/cli/src/commands/slots.ts
+  s_2dac4689ebd20a::t_1a6d7e077edcdf 1,8
+  s_2dac4689ebd20a::t_685889c926b0a1 2-7,9-18
+packages/cli/src/init.test.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 77,83-84
+  s_2dac4689ebd20a::t_738a897fdeae81 67-74,78-82
+packages/cli/test/helpers/bin-fixtures.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 53
+  s_2dac4689ebd20a::t_c0141b14c8c7cd 25,29,94
+packages/cli/src/project-config.ts
+  s_2dac4689ebd20a::t_685889c926b0a1 26
+packages/render/src/render.test.ts
+  s_2dac4689ebd20a::t_c5e887b407a986 73-82,107-108
+  s_2dac4689ebd20a::t_c0141b14c8c7cd 1,4,70-72,83-106,110-112
+  s_2dac4689ebd20a::t_b43769c4c383f3 27,38-41,48,55,63,67-69
+packages/cli/src/commands/menu.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 3,9-25
+  s_2dac4689ebd20a::t_685889c926b0a1 6
+packages/cli/src/prompts.ts
+  s_2dac4689ebd20a::t_685889c926b0a1 125-126,132-137
+packages/cli/src/bin.ts
+  s_2dac4689ebd20a::t_aa34d26bad2c7c 46,50,53,250-251,258-259
+packages/orchestrator/test/replay-from-record.test.ts
+  s_2dac4689ebd20a::t_b43769c4c383f3 40-43,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "207b3f247e4c796b38731019a42fe03d57be6130",
+  "prompts": {},
+  "sessions": {
+    "s_2dac4689ebd20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e70aca45-3eaf-439e-91a2-0d8e1831e754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

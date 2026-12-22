@@ -1,0 +1,20 @@
+docs/adr/0003-how-core-content-reaches-each-harness.md
+  h_18684401eb9aa1 3
+docs/adr/0010-how-a-project-adapts-the-core.md
+  h_18684401eb9aa1 3
+docs/adr/0078-where-an-agent-steps-prompt-comes-from.md
+  h_18684401eb9aa1 1-57
+docs/adr/0079-how-a-project-adapts-the-cores-prompts.md
+  h_18684401eb9aa1 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70463da27007a4549355f8543b387251d90207dd",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

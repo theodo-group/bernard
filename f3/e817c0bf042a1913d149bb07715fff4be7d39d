@@ -1,0 +1,31 @@
+docs/glossary/work-units.md
+  s_7b78c330ed5de0::t_59f144d658baba 26
+demo/app/.factory/pipelines.ts
+  s_7b78c330ed5de0::t_59f144d658baba 157
+docs/glossary/pipeline.md
+  s_7b78c330ed5de0::t_59f144d658baba 12
+docs/overlay/pipeline.md
+  s_7b78c330ed5de0::t_59f144d658baba 126
+demo/scripts/analysis-only.sh
+  s_7b78c330ed5de0::t_59f144d658baba 2
+demo/README.md
+  s_7b78c330ed5de0::t_59f144d658baba 35
+docs/recipes/graphs.md
+  s_7b78c330ed5de0::t_0ec52ff90150b8 234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f3e817c0bf042a1913d149bb07715fff4be7d39d",
+  "prompts": {},
+  "sessions": {
+    "s_7b78c330ed5de0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3cd9b3f-fd36-47a3-99ab-2417f1a68196",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
