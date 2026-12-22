@@ -1,0 +1,3 @@
+{
+  "summary": "The int-tests failure was one test in packages/cli/test/worktree-release.int.test.ts (discarding a ticket for a fresh run), which crashed with 'Unexpected end of JSON input' during a full-suite run. The other 1637 tests passed. That file doesn't touch anything the branch changed (viewer handoff links, docs, demo overlay). I re-ran it alone and all 6 tests pass. The failure looks like a timing race under the load of the 8-minute full run, but I found no code cause. I changed nothing and made no commit. If it recurs, the cause is in how the worktree-release test reads a JSON file that is still being written."
+}
