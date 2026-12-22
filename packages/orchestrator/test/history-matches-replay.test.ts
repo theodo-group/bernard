@@ -1,5 +1,4 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { type StepId, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import { fakeRecords } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
@@ -7,12 +6,11 @@ import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { HumanEvent } from '#orchestrator/answer.ts'
-import { TICKET_ACTOR_PREFIX } from '#orchestrator/feature.ts'
-import { outcomeOf, readHistory } from '#orchestrator/history/history.ts'
+import { type History, outcomeOf, readHistory } from '#orchestrator/history/history.ts'
 import { idleRunner, type StepRunner } from '#orchestrator/ports.ts'
 import { launch, replayed, startFeature } from '#orchestrator/record/record.ts'
 import { type Records, startOf } from '#orchestrator/records.ts'
-import { featureView, pipelineSnapshot, ticketSnapshot } from '#orchestrator/status.ts'
+import { type FeatureSnapshot, featureView, ticketSnapshot } from '#orchestrator/status.ts'
 import type { StepRun } from '#orchestrator/step/step.ts'
 
 const REPORT = { report: { prompt: 'report', onPass: 'DONE' } }
@@ -108,11 +106,26 @@ function randomRunner(random: () => number) {
   return { runner, endOne }
 }
 
+function standingOf(snapshot: FeatureSnapshot) {
+  const view = featureView(id.FEATURE, snapshot)
+  const context = ticketSnapshot(snapshot, id.FIRST_TICKET)?.context
+  const exhausted =
+    context !== undefined && 'exhausted' in context && Array.isArray(context.exhausted) ? context.exhausted : []
+  return {
+    ended: [view.upstream, ...view.tickets].every(({ state }) => state === 'done'),
+    done: view.tickets.filter(({ state }) => state === 'done').map(({ ticket }) => ticket),
+    exhausted: [...new Set(exhausted)].toSorted(),
+  }
+}
+
 // Warning: one step ends or one event is sent per round, and the round after starts once the machines settled: the seed
 // alone decides the order of the lines, whatever the load of the machine.
-async function randomRecords(pipeline: Pipeline, seed: number) {
+async function randomSteps(pipeline: Pipeline, seed: number) {
   const random = randomOf(seed)
-  const store = fakeRecords()
+  const written = { feature: 0, ticket: 0 }
+  const store = fakeRecords(async ({ ticket }) => {
+    written[ticket === undefined ? 'feature' : 'ticket'] += 1
+  })
   const { runner, endOne } = randomRunner(random)
   const run = await startFeature({
     feature: id.FEATURE,
@@ -122,9 +135,12 @@ async function randomRecords(pipeline: Pipeline, seed: number) {
     runner,
     append: store.append,
   })
+  const steps: { written: typeof written; standing: ReturnType<typeof standingOf> }[] = []
+  const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.actor.getSnapshot()) })
   run.actor.start()
   for (let round = 0; round < 120 && run.actor.getSnapshot().status === 'active'; round += 1) {
     await new Promise((resolve) => setImmediate(resolve))
+    keep()
     const drawn = random()
     const event = ANSWERS.find(([below]) => drawn < below)?.[1]
     const ticket = ticketSnapshot(run.actor.getSnapshot(), id.FIRST_TICKET)
@@ -134,55 +150,39 @@ async function randomRecords(pipeline: Pipeline, seed: number) {
       endOne()
     }
   }
-  run.actor.stop()
   await run.settled()
-  return store.records()
+  keep()
+  run.actor.stop()
+  return { records: store.records(), steps }
 }
 
 // Warning: the runner and the human draw from the same random numbers: on real timers, which draws first would change
 // from one run to the next, and a seed would not give the same records.
-async function randomRuns(pipeline: Pipeline, seeds: number) {
+async function randomRun(pipeline: Pipeline, seed: number) {
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
   })
-  const running = Promise.all(Array.from({ length: seeds }, (_, seed) => randomRecords(pipeline, seed)))
+  const running = randomSteps(pipeline, seed)
   await vi.runAllTimersAsync()
-  const records = await running
+  const run = await running
   vi.useRealTimers()
-  return records
+  return run
 }
 
 async function replayOf(records: Records) {
-  const exhausted: Record<TicketId, StepId[]> = {}
   const run = launch(
-    {
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      runner: idleRunner,
-      append: async () => {},
-      inspect: (event) => {
-        const actor = pipelineSnapshot(event)
-        if (actor?.actor.startsWith(TICKET_ACTOR_PREFIX) && 'exhausted' in actor.snapshot.context) {
-          const steps = actor.snapshot.context.exhausted
-          exhausted[TicketId.parse(actor.actor.slice(TICKET_ACTOR_PREFIX.length))] = Array.isArray(steps) ? steps : []
-        }
-      },
-    },
+    { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, runner: idleRunner, append: async () => {} },
     { start: startOf(id.FEATURE, records), records, observing: true },
   )
   run.actor.start()
   await replayed(run)
-  const view = featureView(id.FEATURE, run.actor.getSnapshot())
+  const standing = standingOf(run.actor.getSnapshot())
   run.actor.stop()
-  return {
-    ended: [view.upstream, ...view.tickets].every(({ state }) => state === 'done'),
-    done: view.tickets.filter(({ state }) => state === 'done').map(({ ticket }) => ticket),
-    exhausted: [...new Set(exhausted[id.FIRST_TICKET])].toSorted(),
-  }
+  return standing
 }
 
-async function linesOf(records: Records) {
+async function historyOf(records: Records): Promise<History> {
   const history = await readHistory(id.FEATURE, async ({ ticket }) =>
     (ticket === undefined ? records.feature : (records.tickets[ticket] ?? []))
       .map((line) => JSON.stringify(line))
@@ -191,36 +191,48 @@ async function linesOf(records: Records) {
   if (history === undefined) {
     throw new Error('the run wrote no record')
   }
-  const { ended, done, exhausted } = outcomeOf(history)
+  return history
+}
+
+// Warning: the first line written to the feature's record is its start, which a history holds apart from its lines.
+function readAfter(history: History, written: { feature: number; ticket: number }) {
+  const { ended, done, exhausted } = outcomeOf({
+    ...history,
+    feature: history.feature.slice(0, written.feature - 1),
+    tickets: { [id.FIRST_TICKET]: (history.tickets[id.FIRST_TICKET] ?? []).slice(0, written.ticket) },
+  })
   return { ended, done, exhausted: (exhausted[id.FIRST_TICKET] ?? []).toSorted() }
 }
 
+// Warning: these seeds are picked, not the first ones: of 600 per graph, their runs together catch the most bugs planted
+// in `walk.ts`, and more seeds only cost time.
 it.each([
-  ['a reviewed graph', reviewed],
-  ['a gated graph', gated],
-  ['a parallel graph', parallel],
-  ['a parallel graph with a lane of several steps', looped],
+  { of: 'a reviewed graph', graph: reviewed, seeds: [251] },
+  { of: 'a gated graph', graph: gated, seeds: [191] },
+  { of: 'a parallel graph', graph: parallel, seeds: [5] },
+  { of: 'a parallel graph with a lane of several steps', graph: looped, seeds: [273, 283, 497, 567] },
 ])(
-  'reads from the lines of %s what its replay tells: whether it ended, its done tickets, its exhausted steps',
-  async (_, graph) => {
+  'reads from the lines of $of, after each step, what its machines and its replay tell: whether it ended, its done tickets, its exhausted steps',
+  async ({ graph, seeds }) => {
     const pipeline = aPipeline({
       maxCrashes: 1,
       delivery: { segments: { 'review-loop': REVIEW_LOOP }, graphs: { ticket: graph } },
     })
-    const records = await randomRuns(pipeline, 25)
-    const replays = await Promise.all(records.map(replayOf))
-    expect(replays.some(({ ended }) => ended)).toBe(true)
-    expect(replays.some(({ exhausted }) => exhausted.length > 0)).toBe(true)
-    expect(await Promise.all(records.map(linesOf))).toEqual(replays)
+    const exhausted: string[] = []
+    for (const seed of seeds) {
+      const { records, steps } = await randomRun(pipeline, seed)
+      const history = await historyOf(records)
+      const standings = steps.map(({ standing }) => standing)
+      expect(steps.map(({ written }) => readAfter(history, written))).toEqual(standings)
+      expect(standings.at(-1)?.ended).toBe(true)
+      expect(await replayOf(records)).toEqual(standings.at(-1))
+      exhausted.push(...standings.flatMap((standing) => standing.exhausted))
+    }
+    expect(exhausted).not.toEqual([])
   },
 )
 
-it('writes the same records for the same seed', async () => {
-  const pipeline = aPipeline({
-    maxCrashes: 1,
-    delivery: { segments: { 'review-loop': REVIEW_LOOP }, graphs: { ticket: looped } },
-  })
-  const alone = await randomRecords(pipeline, 1)
-  const [among] = await Promise.all([1, 2, 3, 4].map((seed) => randomRecords(pipeline, seed)))
-  expect(among).toEqual(alone)
+it('makes the same run of the same seed', async () => {
+  const pipeline = aPipeline({ maxCrashes: 1, delivery: { graphs: { ticket: parallel } } })
+  expect(await randomRun(pipeline, 1)).toEqual(await randomRun(pipeline, 1))
 })
