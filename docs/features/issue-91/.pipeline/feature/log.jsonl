@@ -4,3 +4,4 @@
 {"at":"2026-12-22T14:34:31.078Z","kind":"result","step":"tickets","attempt":1,"outcome":{"result":"passed","openQuestions":[],"tickets":[{"id":"01","title":"Show a URL in a handoff as a clickable link","dependsOn":[],"graph":"viewer"},{"id":"02","title":"Document the URL link and show it in the demo","dependsOn":["01"],"graph":"ticket"}]},"usage":{"inputTokens":87426,"outputTokens":2575,"costUsd":0.11113899999999999,"durationMs":23336,"cpuMs":3160,"peakMemoryBytes":294862848,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
 {"at":"2026-12-22T15:06:52.071Z","kind":"landed","ticket":"01"}
 {"at":"2026-12-22T15:15:38.747Z","kind":"landed","ticket":"02"}
+{"at":"2026-12-22T15:15:43.033Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","openQuestions":[]},"usage":{"durationMs":2933,"cpuMs":1235,"peakMemoryBytes":164948992,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
