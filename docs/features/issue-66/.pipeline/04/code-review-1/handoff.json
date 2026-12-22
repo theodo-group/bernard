@@ -1,0 +1,80 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": ".factory/pipelines.ts",
+      "line": 5,
+      "rule": null,
+      "finding": "The implement handoff's `shots` schema is looser than `DeclaredShotsSchema` in packages/viewer/screenshots/shots.ts, which shoot.ts enforces. Here `role` takes any non-empty string where the shooter wants an ARIA role enum, and nothing refuses two shots with the same `name` where the shooter's superRefine does. Scenario: implement hands off `before: [{ click: { role: 'Tab', name: 'Handoff' } }]`, or two shots both named `run`. The handoff validates and implement passes, then `shoot.ts --shots` exits non-zero in ui-review, which fails `shoot-failed`. apply-review cannot change the shots, so the ticket loops until it is blocked.",
+      "fix": "Validate the handoff with the shooter's schema rather than a copy: export `DeclaredShotsSchema` (or its role enum and the uniqueness refinement) from @bernard/viewer and use it in `handoffs.implement.shots`. Add a test that refuses a duplicate name and a role that is not an ARIA role.",
+      "automatable": "none",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/pipelines.ts",
+      "line": 185,
+      "rule": null,
+      "finding": "The `uiVerdicts` discriminated union (`fixed` | `contested` with `proof`) is a word-for-word copy of the `config` handoff's `verdicts` union at lines 244-247. The file already pulls its shared pieces into named constants (`Need`, `Locator`).",
+      "fix": "Extract `const Verdict = z.discriminatedUnion('verdict', [...])` next to `Need` and use `z.array(Verdict)` in both handoffs.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": ".factory/skills/ui-review/SKILL.md",
+      "line": 13,
+      "rule": null,
+      "finding": "Only the `implement` handoff carries `shots`, and in the viewer graph `apply-review` loops straight back to `review` (.factory/pipelines.ts:118) without `implement` running again, so the shots ui-review reads never change after attempt 1. Scenario: implement edits the run page and the home page but hands off only a `run` shot. ui-review raises the `major` finding 'changed page with no shot' (step 2), apply-review has no field to add the shot and nothing to fix in code, ui-review raises the same finding again, and the review step runs out of failures and the ticket goes to BLOCK. The same thing happens when an apply-review fix changes a page that has no shot.",
+      "fix": "Give the apply-review handoff its own optional `shots` field, and have ui-review read the latest handoff that carries `shots` (apply-review-<n> before implement-<n>). Or route the viewer graph's failed review back to `implement` instead of `apply-review`.",
+      "automatable": "none",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer-graph.test.ts",
+      "line": 69,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The test titled 'runs the code-review and ui-review lanes in parallel, then the screenshots step' also carries acceptance criterion 4's 'a failed ui-review routes to apply-review' (`onFail: 'apply-review'`) and the exhaustion route (`onExhausted: 'BLOCK'`). Its title names neither. If the failure route breaks, the red test's title points at the parallel lanes or the screenshots step instead.",
+      "fix": "Split out `it('sends a failed code-review or ui-review lane back to apply-review, and blocks once the review step has spent its failures', ...)` asserting `onFail` and `onExhausted`, and keep this test to `parallel` and `onPass: 'screenshots'` plus the `screenshots` step.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer-graph.test.ts",
+      "line": 112,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The refusal cases cover the shot's `name`, `route`, `ready` and an unknown action. No scenario reaches the `Locator` refusal (`.factory/pipelines.ts:5`, `role`/`name` with `min(1)`) or a `click`/`waitFor` locator with an extra key. A shot such as `before: [{ click: { role: '', name: 'Handoff' } }]` could start being accepted and no test would go red.",
+      "fix": "Add a row like `{ refused: 'an action with an empty role', shot: { name: 'home', route: '/', ready: ['x'], before: [{ click: { role: '', name: 'Handoff' } }] }, at: [0, 'before', 0] }`. Assert the path the union reports.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 1,
+    "minor": 2,
+    "nit": 1
+  }
+}
