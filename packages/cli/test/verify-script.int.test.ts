@@ -15,12 +15,8 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 const VERIFY = join(import.meta.dirname, '../../../.factory/scripts/verify')
+const { checks }: { checks: string[] } = await import(join(import.meta.dirname, '../../../.factory/checks.ts'))
 const HANDOFF_DIR = 'docs/features/invoices/.pipeline/02/verify-1'
-const CHECKS_SLOT = [
-  '`pnpm lint`, `pnpm typecheck` and `pnpm test`.',
-  'If relevant, also run `pnpm test:int <file-path>`.',
-  '',
-].join('\n')
 
 interface Demo {
   command: string
@@ -28,15 +24,13 @@ interface Demo {
   needs: string[]
 }
 
-function workingCopy(slot = CHECKS_SLOT) {
+function workingCopy() {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'verify-')))
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
   const bin = join(cwd, 'bin')
   mkdirSync(bin)
   symlinkSync(execFileSync('bash', ['-c', 'command -v bash'], { encoding: 'utf8' }).trim(), join(bin, 'bash'))
   script(join(bin, 'pnpm'), 'echo "$*" >> "$PNPM_LOG"\n[ "$1" != "$RED_CHECK" ]')
-  mkdirSync(join(cwd, '.factory/slots'), { recursive: true })
-  writeFileSync(join(cwd, '.factory/slots/checks.command.md'), slot)
   mkdirSync(join(cwd, HANDOFF_DIR), { recursive: true })
   return { cwd, bin }
 }
@@ -78,7 +72,7 @@ function verify(
       ...(handoffDir === null ? {} : { handoffDir }),
     }),
   )
-  const { status, stderr } = spawnSync(process.execPath, [VERIFY], {
+  const { status } = spawnSync(process.execPath, [VERIFY], {
     cwd,
     encoding: 'utf8',
     env: {
@@ -91,14 +85,10 @@ function verify(
   })
   const resultFile = join(cwd, HANDOFF_DIR, 'result.json')
   const result = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, 'utf8')) : undefined
-  return { status, stderr, result }
+  return { status, result }
 }
 
-const passedChecks = [
-  { kind: 'check', name: 'pnpm lint', state: 'passed' },
-  { kind: 'check', name: 'pnpm typecheck', state: 'passed' },
-  { kind: 'check', name: 'pnpm test', state: 'passed' },
-]
+const passedChecks = checks.map((name) => ({ kind: 'check', name, state: 'passed' }))
 
 describe('the verify script', () => {
   it('runs every demo after a red check, and fails with the check failed and each demo’s result', () => {
@@ -116,9 +106,11 @@ describe('the verify script', () => {
       error: 'verify is red: check `pnpm typecheck` failed',
       handoff: {
         results: [
-          { kind: 'check', name: 'pnpm lint', state: 'passed' },
-          { kind: 'check', name: 'pnpm typecheck', state: 'failed', reason: '`pnpm typecheck` exited with 1' },
-          { kind: 'check', name: 'pnpm test', state: 'passed' },
+          ...passedChecks.map((check) =>
+            check.name === 'pnpm typecheck'
+              ? { ...check, state: 'failed', reason: '`pnpm typecheck` exited with 1' }
+              : check,
+          ),
           { kind: 'demo', name: 'demo/scripts/first.sh', state: 'passed' },
           { kind: 'demo', name: 'demo/scripts/second.sh', state: 'passed' },
         ],
@@ -174,7 +166,7 @@ describe('the verify script', () => {
     }
     writeHandoff(cwd, { write: 'write-1', content: handoffOf([demo(cwd, { name, code: 0, needs })]) })
     const { status, result } = verify(cwd, { bin, env: env ?? {} })
-    return { cwd, status, result, demoResult: result.handoff.results[3] }
+    return { cwd, status, result, demoResult: result.handoff.results.at(-1) }
   }
 
   it('leaves a demo whose docker is not on PATH not run, with its reason, and passes', () => {
@@ -293,7 +285,7 @@ describe('the verify script', () => {
     const { status, result } = verify(cwd, { bin })
 
     expect(status).toBe(1)
-    expect(result.handoff.results[3].reason).toBe('`demo/scripts/calls.sh` exited with 127')
+    expect(result.handoff.results.at(-1).reason).toBe('`demo/scripts/calls.sh` exited with 127')
   })
 
   it('runs the demos of the latest write handoff', () => {
@@ -395,27 +387,14 @@ describe('the verify script', () => {
     })
   })
 
-  it('runs the checks of the slot, never its placeholder form', () => {
+  it('runs each check of `.factory/checks.ts`, in order', () => {
     const { cwd, bin } = workingCopy()
     writeHandoff(cwd, { write: 'write-1', content: handoffOf([]) })
 
     verify(cwd, { bin })
 
-    expect(readFileSync(join(cwd, 'pnpm.log'), 'utf8')).toBe('lint\ntypecheck\ntest\n')
-  })
-
-  it('blocks loudly on a checks slot that names no pnpm command', () => {
-    const { cwd, bin } = workingCopy('Run `pnpm test:int <file-path>` and `make check`.\n')
-    writeHandoff(cwd, { write: 'write-1', content: handoffOf([demo(cwd, { name: 'never', code: 0 })]) })
-
-    const { status, stderr, result } = verify(cwd, { bin })
-
-    expect(status).toBe(75)
-    expect(stderr).toBe('.factory/slots/checks.command.md names no `pnpm` command: verify has no check to run\n')
-    expect(result).toEqual({
-      error: '.factory/slots/checks.command.md names no `pnpm` command: verify has no check to run',
-    })
-    expect(existsSync(join(cwd, 'never.ran'))).toBe(false)
-    expect(existsSync(join(cwd, 'pnpm.log'))).toBe(false)
+    expect(readFileSync(join(cwd, 'pnpm.log'), 'utf8')).toBe(
+      checks.map((check) => `${check.replace('pnpm ', '')}\n`).join(''),
+    )
   })
 })

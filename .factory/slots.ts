@@ -1,8 +1,11 @@
 import { fillSlots } from '@theodo/bernard/config'
+import { checks } from './checks.ts'
+
+const quoted = checks.map((check) => `\`${check}\``)
 
 export const slots = fillSlots({
   checks: {
-    command: `\`pnpm lint\`, \`pnpm typecheck\`, \`pnpm test\`, \`pnpm check:consumers\`, \`pnpm check:sync\` and \`pnpm check:docs\`.
+    command: `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}.
 Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`: the \`int-tests\` step runs the whole suite.`,
   },
   context: {
