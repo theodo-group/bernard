@@ -1,0 +1,46 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `pnpm demo:viewer-graph` prints both graph descriptions, draws the graph with `bernard pipeline --cwd .` and fails unless `code-review` and `ui-review` are lanes of one `review` state and `screenshots` follows it.",
+      "tests": [
+        "pnpm demo:viewer-graph (demo/scripts/viewer-graph.sh): passes on this repo; with the viewer graph's review sent to `merge` instead of `screenshots` it exits 1",
+        "packages/cli/test/viewer-graph.test.ts > draws code-review and ui-review as lanes of one review state, followed by screenshots"
+      ]
+    },
+    {
+      "criterion": "2. The demo runs the integration test of the `screenshots` script on a bare local `origin`, without Chromium, Coder or a token.",
+      "tests": [
+        "pnpm demo:viewer-graph runs packages/cli/test/screenshots-script.int.test.ts (20 scenarios, bare local origin, all green)"
+      ]
+    },
+    {
+      "criterion": "3. The demo fails if `.factory/slots`/the rendered `prepare` lack the `feature.screenshots` text, or if `docs/github.md` mentions `assets/pr-`.",
+      "tests": [
+        "pnpm demo:viewer-graph: exits 1 with `docs/github.md still mentions assets/pr-` when an `assets/pr-<n>` line is added back",
+        "pnpm demo:viewer-graph: exits 1 with `.factory/slots/feature.screenshots.md lacks the feature.screenshots paragraph` when the slot is emptied",
+        "pnpm demo:viewer-graph checks .claude/skills/prepare/SKILL.md for the same paragraph; pnpm check:sync keeps it rendered from the slot"
+      ]
+    },
+    {
+      "criterion": "4. `demo/README.md` lists the script under _What it shows_; existing demo scripts keep passing.",
+      "tests": [
+        "demo/README.md _What it shows_: the entry **A graph for viewer tickets**",
+        "pnpm demo:docs-demo still passes",
+        "pnpm test (2675 passed)"
+      ]
+    },
+    {
+      "criterion": "5. `pnpm check:sync` and the docs build pass.",
+      "tests": [
+        "pnpm check:sync",
+        "pnpm check:docs (guides check and vitepress build)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm demo:viewer-graph && pnpm demo:docs-demo",
+    "green": true
+  }
+}
