@@ -1,0 +1,109 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-66-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 2,
+      "reviewed": 2
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": ".factory/scripts/screenshots",
+      "line": 78,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "No scenario reaches the fallback of `identity()` where the working copy has no `user.name`/`user.email`. Every project() sets both. The behaviour of that branch is untested: no `-c` is passed, and the temp clone's commit either uses an inherited identity or fails with git-failed.",
+      "fix": "Add a test that unsets the working copy's identity (`p.git('-C', p.cwd, 'config', '--unset', 'user.name')` and the same for user.email), then asserts the outcome the script intends: for example, status 1 with `failureClass: 'git-failed'` and an error starting with 'git commit failed: '.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/scripts/screenshots",
+      "line": 136,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The working copy's git runner `gitIn(cwd, { run })` is built twice in `publish` (lines 136, 137) and once more per push try in `commitFolder` (line 111). `cwd` and `run` are passed down through `push` and `commitFolder` only so the author can be recomputed there: they are pass-through variables (Ousterhout, ch. 7).",
+      "fix": "In `publish`, build `const git = gitIn(cwd, { run })` once, compute `const author = identity(git)` there, and pass `author` instead of `cwd` and `run` to `push`/`commitFolder`. Only `replaceFolder` still needs `cwd`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": ".factory/scripts/screenshots",
+      "line": 17,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`latestReview` is `latestWrite` from `.factory/scripts/verify` line for line, apart from the step name. The ticket asks for the style of `verify`, so this is not a pattern violation, but the rule for finding a step's latest attempt directory now lives in two copies.",
+      "fix": "Leave it as is while there are only two scripts. Once a third script needs it, move a `latestAttempt(handoffDir, step)` into a module the scripts share.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": ".factory/scripts/screenshots",
+      "line": 158,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`listed` says where the paths came from, not what they are. It travels through `publish`, `push`, `commitFolder` and `replaceFolder`, far from the line that sets it.",
+      "fix": "Rename `listed` to `screenshotPaths` (or `screenshots`) throughout.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/screenshots-script.int.test.ts",
+      "line": 158,
+      "rule": "docs/glossary/pipeline.md § Fresh start",
+      "finding": "Three titles name a ticket that runs the screenshots step again 'a rerun ticket' (lines 158, 174, 277). The glossary lists 'rerun' under _Avoid_ for Fresh start, which these scenarios are not: each is a later attempt of the step reading a newer ui-review. A reader takes the tests to be about `--fresh`.",
+      "fix": "Retitle in the glossary's words: 'replaces the ticket's folder whole on a later attempt, dropping a stale screenshot', 'passes without a new commit when a later attempt's screenshots are unchanged', 'removes the ticket's folder when a later review lists no screenshot any more'.",
+      "automatable": "a vitest title lint that refuses each CONTEXT.md _Avoid_ word in it()/describe() strings under packages/*/test/**",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/screenshots-script.int.test.ts",
+      "line": 135,
+      "rule": "core/agents/review-tests.md § Criteria",
+      "finding": "The first-push test also asserts that the assets commit is authored with the working copy's git identity (lines 135-137), a separate behaviour that `identity()` implements. The title only promises 'creates assets/<feature> on its first push, with the PNGs of the ticket in its folder', so when this assertion fails the title points at the wrong behaviour.",
+      "fix": "Move the author assertion into its own test: it('commits to assets/<feature> under the working copy’s git identity', …), and keep the first-push test about the branch, its folder, its files and its root commit.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/screenshots-script.int.test.ts",
+      "line": 70,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Every helper and test names the project fixture `p`, a one-letter abbreviation. The sibling `verify-script.int.test.ts` uses full names.",
+      "fix": "Rename `p` to `project` (and the `project()` builder to something like `aProject()` or `workingCopies()`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/screenshots-script.int.test.ts",
+      "line": 90,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The `handoffDir` option is renamed to `named`, and a local `handoffDir` (line 93) holds a different value: the directory the helper creates. Two names for two handoff directories, one of them vague, make line 96 hard to follow.",
+      "fix": "Name the option binding `requestHandoffDir` (for example `handoffDir: requestHandoffDir = handoffDirOf(ticket)`) and keep `handoffDir` for the step's own directory.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 3,
+    "nit": 5
+  }
+}
