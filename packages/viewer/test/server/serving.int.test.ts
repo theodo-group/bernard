@@ -50,11 +50,18 @@ describe('the viewer server', () => {
     ).rejects.toThrow()
   })
 
-  it('answers the version of the factory that serves it', async () => {
+  it('answers the version of the factory that serves it, and no user when the server was handed none', async () => {
     const middleware = createApi(telemetry, { version: '1.2.3' })
     const url = await listen((request, response) => middleware(request, response, () => response.end('the page')))
 
     expect(await (await fetch(`${url}/api/factory`)).json()).toEqual({ version: '1.2.3' })
+  })
+
+  it('answers the name of the person who serves it', async () => {
+    const middleware = createApi(telemetry, { version: '1.2.3', user: 'Alice' })
+    const url = await listen((request, response) => middleware(request, response, () => response.end('the page')))
+
+    expect(await (await fetch(`${url}/api/factory`)).json()).toEqual({ version: '1.2.3', user: 'Alice' })
   })
 
   it('serves the documentation site under /docs/, and its 404 page for a path it does not have', async () => {

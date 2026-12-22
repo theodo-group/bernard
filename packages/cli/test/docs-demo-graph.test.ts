@@ -115,16 +115,21 @@ describe("this repo's docs-demo graph", () => {
     })
   })
 
-  it('describes the ticket graph as a change to source or tests', () => {
+  it('describes the ticket graph as a change to source or tests that the viewer does not show', () => {
     expect(graphsOfRequest(feature).find(({ name }) => name === 'ticket')?.description).toBe(
-      'A change to source or tests, with the docs and demo that go with it.',
+      'A change to source or tests that does not change what the viewer shows, with the docs and demo that go with it.',
     )
   })
 
   it('offers the tickets step the docs-demo graph after the other graphs', () => {
     const docsDemo = graphsOfRequest(feature).find(({ name }) => name === 'docs-demo')
 
-    expect(graphsOfRequest(feature).map(({ name }) => name)).toEqual(['ticket', 'config-evolution', 'docs-demo'])
+    expect(graphsOfRequest(feature).map(({ name }) => name)).toEqual([
+      'ticket',
+      'config-evolution',
+      'viewer',
+      'docs-demo',
+    ])
     expect(docsDemo?.description).toContain('with no other source and no test')
     expect(docsDemo?.ending).toBe('merge')
   })

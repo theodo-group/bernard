@@ -111,6 +111,7 @@ async function actionsWith(
   const actions = viewerActions(await loadConfig(join(project.cwd, '.factory')), {
     cwd: project.cwd,
     env,
+    user: 'Alice',
     adapterEnvs: [],
     createRunner: () => {
       throw new Error('the viewer starts no runner of its own')

@@ -37,7 +37,7 @@ A run or a resume the viewer started, from the click until its process opens its
 _Avoid_: boot, startup
 
 **Run identity**:
-What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid and its start time. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing`.
+What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid, its start time and `startedBy`, the name of who started it: the git `user.name` of the person who typed the command, then `USER`, then `unknown`. A command typed on a machine hands the name to the run session it starts in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a workspace with another git identity still names the person, and a resume names who resumed. A run written before the name was recorded has none: the viewer shows it as `inconnu`, under `Tous` only. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing`.
 _Avoid_: run header, run metadata
 
 **Segment**:

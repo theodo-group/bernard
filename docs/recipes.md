@@ -7,6 +7,7 @@ Each recipe changes your overlay in a few lines. Pick what you want to do, copy 
 - [add a check to the review](recipes/review-and-skills.md#add-a-check-to-the-review)
 - [give a reviewer your own criteria](recipes/review-and-skills.md#give-a-reviewer-your-own-criteria)
 - [replace a core skill](recipes/review-and-skills.md#replace-a-core-skill)
+- review [docs and demo tickets](recipes/review-and-skills.md#review-docs-and-demo-tickets-apart), or [the pages a viewer ticket changes](recipes/review-and-skills.md#review-the-pages-a-viewer-ticket-changes), in their own graph
 
 **Change the pipeline**
 

@@ -21,6 +21,7 @@ The page draws only the kind of diagram the orchestrator draws, `MERMAID_DIAGRAM
 `pnpm dev` and `pnpm dev:viewer` add a bar at the bottom of the page, which the build leaves out (`dev/`):
 
 - *Lancer simulé*: the launches start no process. The simulated actions have no tracker, so *Nouveau run* shows the plain field. Each goes through the states of a real one, to the ending picked there: the run starts, the process fails, or one of the refusals. A launch that starts opens the latest run of its feature, if it has one. No run is stopped, and *Reprendre* and the answers to a wait are simulated launches too.
+- No user is handed to the page, so its home page has no `Mes runs`: the `Lancé par` select stays.
 - The project page shows the recorded project of `fixtures/viewer-run/project/project.json`, not this repo's, its dates moved to the last weeks (`dev/recent-dates.ts`): its features have no run to open.
 - Variations of a component, to compare designs on the same runs: `varied('<subject>', Component)` shows `Component`, or the `dev/variations/<subject>/<name>.tsx` picked in the bar, whose default export takes the same props. A file added, changed or removed shows without a restart. Delete the variations once one is chosen.
 - *planche*: every mood and state of Bernard side by side, as most of them need a live run to show on a page.
@@ -40,14 +41,34 @@ His motion stays low-tech (`bernard.css`): each part swaps two poses on a beat, 
 CI keeps the screenshots of the documentation in `docs/assets/screenshots/` current: the home page, a feature's page with its pipeline, a session's drawer open on its log, the run select open, an earlier run picked and the project page.
 
 ```sh
-pnpm docs:screenshots                                  # builds the viewer, writes the six PNGs
+pnpm docs:screenshots                                  # builds the viewer, writes the seven PNGs
 node packages/viewer/screenshots/shoot.ts --dry-run    # writes to a temp folder: fails only on an error, compares nothing
 node packages/viewer/screenshots/shoot.ts --out <dir>  # writes to <dir>
+node packages/viewer/screenshots/shoot.ts --shots <file> --out <dir>  # shoots the shots of <file> instead
 pnpm --filter @bernard/viewer exec playwright install chromium   # once, for Chromium
 ```
 
 - `screenshots/shoot.ts` serves the built viewer (`createApi`, `serve.ts`) on `fixtures/viewer-run/`, a trimmed recorded run, through `jsonlTelemetry`, and its `project/project.json` for the project page, drives Chromium through Playwright at a fixed viewport and scale with a frozen clock and no partial repaint, and compresses each PNG with `oxipng`. It starts no session and reads no token; the viewer it serves drives no run.
 - A missing file of the fixture or a page that fails to load makes it exit non-zero.
+- `--shots <file>` shoots the shots a file declares in place of the doc shots, such as the pages a ticket changed. The file is a JSON array, checked by `DeclaredShotsSchema` of `screenshots/shots.ts` (`screenshots/sample-shots.json` is one):
+
+  ```json
+  [
+    {
+      "name": "handoff",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": ["Reprises", "ticket-02: human-review"],
+      "before": [{ "click": { "role": "tab", "name": "Handoff" } }, { "waitFor": { "role": "table", "name": "criteria" } }]
+    }
+  ]
+  ```
+
+  - `name`: the PNG's file name, `<name>.png`, in `[a-z0-9-]+`.
+  - `route`: the page's path, from `/`. `{run}` and `{feature}` are replaced by the ids of the fixture's run.
+  - `ready`: at least one text the page shows once loaded; the shot waits for each.
+  - `before`: optional, the actions to take on the page, in order: `{ "click": { "role", "name" } }` or `{ "waitFor": { "role", "name" } }`, an element found by its ARIA role and accessible name (`page.getByRole`). After them, the shot waits until no animation runs.
+
+  A file that is not JSON, an unknown action or role, or a `name` outside `[a-z0-9-]+` makes it exit non-zero with the reason, before it starts Chromium.
 - The pixels come from the runner: CI regenerates them (`.github/workflows/screenshots.yml`), and only the runner's are committed. The `check` job on a pull request only runs the script; the `update` job on `main` commits `docs/assets/screenshots/` when one changed.
 
 Node 24 and pnpm. The repository's `pnpm lint` and `pnpm typecheck` check it with the rest.
@@ -56,7 +77,7 @@ Node 24 and pnpm. The repository's `pnpm lint` and `pnpm typecheck` check it wit
 
 It reads through the project's telemetry:
 
-- each run's identity, its feature, command, pid and start, which the telemetry writes when the process opens the run: a run is listed from then;
+- each run's identity, its feature, command, pid, start and `startedBy`, who started it, which the telemetry writes when the process opens the run: a run is listed from then;
 - each run's trace, followed live, and once in full for a run another one resumed;
 - the pipeline's XState machines and each actor's latest snapshot;
 - a session's readable log, followed live, each tool call with its result beneath it, and its raw output, for the subagents it launched.
@@ -143,13 +164,17 @@ The filters stay while the *Handoff* tab is open.
 
 ## Resumed runs
 
-`bernard resume` starts a new run, whose trace holds only what happens from then on. The API links it to the run it resumed, the latest earlier run of its feature, and the viewer shows the chain as one: the newest run's page has every attempt of every run of it, the *Reprises* card says where each run stopped and what `bernard resume` sent, and an earlier run picked with `?run=` shows its own trace alone, with the banner `Repris par <run>`. A feature's page with no run picked follows the chain: once a newer run of it starts, the page becomes the newer run's, on the same tab. The run select lists `dernier run`, which clears `run`, then every run of the feature, every chain included, newest first, each with its start, duration, status and a `reprise` chip when it resumed another.
+`bernard resume` starts a new run, whose trace holds only what happens from then on. The API links it to the run it resumed, the latest earlier run of its feature, and the viewer shows the chain as one: the newest run's page has every attempt of every run of it, the *Reprises* card says where each run stopped and what `bernard resume` sent, and an earlier run picked with `?run=` shows its own trace alone, with the banner `Repris par <run>`. A feature's page with no run picked follows the chain: once a newer run of it starts, the page becomes the newer run's, on the same tab. The run select lists `dernier run`, which clears `run`, then every run of the feature, every chain included, newest first, each with who started it, or `inconnu`, its start, duration, status and a `reprise` chip when it resumed another.
 
 ## Pages
 
 Every page is a URL, the drawer included:
 
-- `/`: the runs in flight, each a tile that opens the feature's page, with its feature's step and ticket marks as the rows below show them, and a line per live session that opens its log: whose, the step and attempt, for how long, and the last tool call its log shows; then the other features, one row each, its name a link to its page: its upstream graph's steps, the step it is at highlighted (a review gate is marked by `gate`, not by a mode), and a mark per ticket, Bernard peeking from behind the one that matters, that run and the runs it resumed merged, the newest state winning. A run the latest one did not resume, such as an earlier start of the same feature, is left out. A feature reads by its slug, its name next to it, and a ticket by the title the `tickets` step returned, next to its id. A step's mark and a ticket's mark are links to the feature's page on their last attempt's session, so a failing log is one click away, and Tab reaches each of them; a run that names no feature has no row; then, under *Anciennes features*, a row per feature with no run that an older Bernard recorded, from the `features` of `GET /api/project` that carry `past`, its name a disabled button;
+- `/`: the runs in flight, each a tile that opens the feature's page, with its feature's step and ticket marks as the rows below show them, and a line per live session that opens its log: whose, the step and attempt, for how long, and the last tool call its log shows; then the other features, one row each, its name a link to its page: its upstream graph's steps, the step it is at highlighted (a review gate is marked by `gate`, not by a mode), and a mark per ticket, Bernard peeking from behind the one that matters, that run and the runs it resumed merged, the newest state winning. A run the latest one did not resume, such as an earlier start of the same feature, is left out. A feature reads by its slug, its name next to it, and a ticket by the title the `tickets` step returned, next to its id. A step's mark and a ticket's mark are links to the feature's page on their last attempt's session, so a failing log is one click away, and Tab reaches each of them; a run that names no feature has no row; then, under *Anciennes features*, a row per feature with no run that an older Bernard recorded, from the `features` of `GET /api/project` that carry `past`, its name a disabled button. Each feature, in flight or not, names who ran it, its runs' `startedBy` comma-separated, first to run it first, or `inconnu` when none of its runs names anyone. Above them, two filters, kept in the URL as `?mine=true` and `?by=<name>`, apply to the runs in flight and to the other features, the ten latest of which are shown once filtered:
+  - `Tous | Mes runs`, `Tous` by default: `Mes runs` keeps the features its user ran at least once. The user is the git `user.name` of the shell running `bernard view`, then `USER`, then `unknown`, which `GET /api/factory` answers as `user`; a viewer handed no user, such as `pnpm dev:viewer`, omits it and shows no `Mes runs`;
+  - `Lancé par`: `Tout le monde`, then the names found in all the runs, sorted, keeps the features that name ran at least once.
+
+  A run with no `startedBy`, written before the name was recorded, shows as `inconnu` under `Tous` only: neither `Mes runs` nor a name of `Lancé par` keeps it, and the select has no `inconnu` option. When runs exist but the filters keep none, the page says *Aucun run pour ce filtre*; *Aucun run pour l’instant* is for a project with no run at all;
 - `/project`: the project beside its runs, the page the top nav's *Project* link opens: its config (pipelines, ticket graphs with their diagrams, steps, the type of each adapter and no value of it) and its observability (totals, a table per step, a table per feature linking to its page), read from the project's records (ADR-0063), with a state and a date filter, the last 7 days by default, and a *Refresh* button, no polling. It reads `GET /api/project`, which takes `state` (repeated), `from` and `to` (`YYYY-MM-DD`, on the day a feature started): 400 on a value it does not know, 404 when the viewer was handed no project;
 - `/features/<feature>`, with `?run=<run>` to pick a run: the pipeline, the resumes, the environments and the decisions. A step opens its last attempt's session, as its chip does, and a step under way shows how long its attempt has run, beside its dot, while the run is live;
 - `/features/<feature>/attempts`: every attempt, newest first;

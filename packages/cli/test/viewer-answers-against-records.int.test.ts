@@ -82,6 +82,7 @@ async function viewerOn(
     log: () => {},
     warn: () => {},
     bernard: [bernard],
+    user: 'Alice',
     isRefusal: (error): error is Error => error instanceof Error,
   })
   const middleware = createApi(jsonlTelemetry(join(project.cwd, 'tmp/factory/runs')), { actions })

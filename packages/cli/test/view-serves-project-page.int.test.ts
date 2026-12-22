@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
@@ -93,6 +94,14 @@ describe('bernard view serving the project page from the records branch', { time
     })
     const none = await fetch(`${served.url}/api/project?reading=one&state=done`)
     expect(await none.json()).toMatchObject({ features: [], totals: { features: 0 } })
+  })
+
+  it("answers the git name of the person who serves it as the viewer's user on /api/factory", async (context) => {
+    const project = cliProject(CONFIG, context.onTestFinished)
+    execFileSync('git', ['config', 'user.name', 'Alice'], { cwd: project.cwd })
+    const served = await serve(project, { onTestFinished: context.onTestFinished })
+
+    expect(await (await fetch(`${served.url}/api/factory`)).json()).toMatchObject({ user: 'Alice' })
   })
 
   it("logs in to the team's harness and shows it, over a local copilot, when the runs go on in workspaces", async (context) => {

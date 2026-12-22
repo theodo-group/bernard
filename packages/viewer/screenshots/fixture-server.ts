@@ -216,9 +216,10 @@ export interface FixtureOptions {
   actions?: Partial<Actions> | 'none'
   running?: boolean
   waits?: Record<string, Waiting>
+  user?: string
 }
 
-export async function serveFixture({ source, dist, actions = {}, running = false, waits }: FixtureOptions) {
+export async function serveFixture({ source, dist, actions = {}, running = false, waits, user }: FixtureOptions) {
   if (!existsSync(join(dist, 'index.html'))) {
     throw new Error(`no viewer built in ${dist}: run \`pnpm --filter @bernard/viewer build\``)
   }
@@ -265,6 +266,7 @@ export async function serveFixture({ source, dist, actions = {}, running = false
             },
       dist,
       docs: join(dist, 'no-docs'),
+      user,
       port: await freePort(),
       warn: (line) => process.stderr.write(`${line}\n`),
     })

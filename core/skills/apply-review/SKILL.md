@@ -22,7 +22,7 @@ Read the project's context, the ticket, and the feature documents it refers to:
 The documents the ticket refers to, in `{{paths.features}}/<feature>/`, such as the plan, with its decisions and gotchas and the reference implementations it names.
 {{/slot}}
 
-Find the review handoff from the request's `failures`: from `code-review`, it is the `handoff.json` in its `handoffDir`; from `apply-review`, its `handoffDir` holds your previous handoff, whose `findingsFrom` names the review handoff to answer again. When `attempt` is above 1, read your previous handoff, `handoff.json` in the directory next to your `handoffDir` numbered `attempt − 1`, for what you contested. No review handoff: `blocked`, saying which is missing.
+Find the review handoff from the request's `failures`: from `code-review`, it is the `handoff.json` in its `handoffDir`; from `apply-review`, its `handoffDir` holds your previous handoff, whose `findingsFrom` names the review handoff to answer again. When `attempt` is above 1, read your previous handoff, `handoff.json` in the directory next to your `handoffDir` numbered `attempt − 1`, for what you contested. No review handoff: `blocked`, saying which is missing. When the failures also hold the handoff of another lane of the review, answer its findings in the fields your handoff adds beside `findingsFrom`, if it has any.
 
 Give every finding one verdict:
 

@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { ActionResult, Actions } from '@bernard/viewer/shared/actions'
+import { STARTED_BY } from '#cli/author.ts'
 import { CredentialsError } from '#cli/credentials.ts'
 import { createLaunches, type LaunchSteps } from '#cli/launches.ts'
 import { FeatureHeldError } from '#cli/lock.ts'
@@ -35,6 +36,7 @@ export interface ViewerActionsOptions
   createRunHost: CreateRunHost
   createRecordReads: CreateRecordReads
   bernard: string[]
+  user: string
   isRefusal: (error: unknown) => error is Error
   now?: () => number
   warn: (line: string) => void
@@ -65,10 +67,13 @@ function excerptOf(output: string, code: number): string {
 
 async function spawn(
   checked: Preflight,
-  { steps, args }: { steps: LaunchSteps; args: string[] },
+  { steps, args, user }: { steps: LaunchSteps; args: string[]; user: string },
 ): Promise<ActionResult> {
   steps.spawning(checked.feature, checked.log)
-  const started = await startRunSession(checked.session, { args, forwarded: checked.credentials })
+  const started = await startRunSession(checked.session, {
+    args,
+    forwarded: { ...checked.credentials, [STARTED_BY]: user },
+  })
   if (started.state === 'exited' && started.code !== 0) {
     steps.failed(started.code, started.log)
     return { refused: excerptOf(started.log, started.code), why: 'refused' }
@@ -183,6 +188,7 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
       }
       return await spawn(checked, {
         steps,
+        user: options.user,
         args: [command, feature, ...decided, ...(checked.restartAttached ? ['--restart-attached'] : [])],
       })
     } catch (error) {
