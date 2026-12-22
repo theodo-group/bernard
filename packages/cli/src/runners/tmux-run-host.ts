@@ -77,6 +77,7 @@ function startScript({ host, session }: Kept, { args, forwarded }: Pick<RunStart
     `${[...host.bernard, ...args].map(quote).join(' ')} --foreground --checked > ${quote(session.log)} 2>&1;`,
     `printf '%s\\n' "$?" > ${quote(session.exit)}`,
   ].join(' ')
+  const run = quote(`exec env -i PATH="$PATH" bash -c ${quote(command)}`)
   const exports = Object.entries(forwarded).map(([name, value]) => quote(`export ${name}=${quote(value)}`))
   return [
     'set -u',
@@ -84,19 +85,27 @@ function startScript({ host, session }: Kept, { args, forwarded }: Pick<RunStart
     'current=$(pane)',
     'case "$current" in',
     `  '0 '*) echo "alive $current"; exit 0 ;;`,
-    `  '1 '*) run_tmux kill-session -t "=$session" ;;`,
     'esac',
     `mkdir -p ${quote(dirname(session.log))} ${quote(session.forwarding)}`,
     `rm -f ${quote(session.pid)} ${quote(session.exit)}`,
     // Warning: the session gets the environment of this shell, not the run server's, which a former start set; the
     // forwarded variables come last, so they win. Written through printf, a builtin: no value is ever an argument.
     `(umask 077 && { (unset TMUX TMUX_PANE; export -p); printf '%s\\n' ${exports.join(' ')}; } > ${quote(env)})`,
-    `if run_tmux start-server \\; set-option -g remain-on-exit on \\; new-session -d -s "$session" -c "$PWD" ${quote(`exec bash -c ${quote(command)}`)}; then`,
+    'start() {',
+    '  case "$current" in',
+    // Warning: an ended session is respawned, never killed: a server whose last session is killed exits, and a
+    // new-session that reaches it meanwhile fails.
+    `    '1 '*) run_tmux respawn-pane -t "=$session:" -c "$PWD" ${run} ;;`,
+    `    *) run_tmux start-server \\; set-option -g remain-on-exit on \\; new-session -d -s "$session" -c "$PWD" ${run} ;;`,
+    '  esac',
+    '}',
+    'if start; then',
     `  for _ in $(seq 1 100); do [ -s ${quote(session.pid)} ] && break; sleep 0.05; done`,
     `  echo "started $(cat ${quote(session.pid)} 2>/dev/null)"`,
     'else',
     `  rm -f ${quote(env)}`,
-    '  echo "alive $(pane)"',
+    '  current=$(pane)',
+    `  case "$current" in '0 '*) echo "alive $current" ;; *) exit 1 ;; esac`,
     'fi',
   ].join('\n')
 }
@@ -218,16 +227,16 @@ async function startRun(kept: Kept, start: RunStart): Promise<RunSessionStart> {
     throw noTmux(kept)
   }
   if (started.code !== 0) {
-    throw new Error(
+    throw new RunnerError(
       `the run session of feature ${session.feature} cannot start in ${host.where}: ${started.stderr.trim()}`,
     )
   }
   const [state = '', ...rest] = started.stdout.trim().split(' ')
   if (state === 'alive') {
-    const pane = paneOf(rest.join(' '))
+    const pid = Number(rest[1])
     throw new FeatureHeldError(
-      pane?.alive === true
-        ? heldMessage({ where: host.where, feature: session.feature, pid: pane.pid })
+      pid > 0
+        ? heldMessage({ where: host.where, feature: session.feature, pid })
         : `feature ${session.feature} has just been started by another bernard in run session ${runSessionName(session.feature)} of ${host.where}: \`bernard attach ${session.feature}\` follows it`,
     )
   }
