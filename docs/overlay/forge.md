@@ -79,7 +79,7 @@ The core's two ending segments run one command each (ADR-0036):
 | Command | What it does |
 |---|---|
 | `bernard merge` | Merges the target branch into the ticket's, pushes it, waits for the checks, and lands it. |
-| `bernard ready-for-review` | Merges the target branch into the ticket's, pushes it, opens the pull request or updates the open one, and waits for the checks. |
+| `bernard ready-for-review` | Merges the target branch into the ticket's, pushes it, opens or updates the pull request, waits for the checks, and takes it out of draft. |
 
 The git half is the same on every forge. The forge's half goes through its own command-line tool, signed in as the developer (ADR-0027).
 
@@ -106,6 +106,16 @@ The git half is the same on every forge. The forge's half goes through its own c
 - `bernard ready-for-review` merges a pull request that conflicts with its base with it, once per run, and pushes it. One that still conflicts fails with the class `conflict`, and the step goes back to `describe`.
 - `--failed-log <link>` prints the log of a failed check, which `ci-fix` reads.
 - The exit codes and the `result.json` are those of a [command step](steps.md#run-a-command).
+
+</details>
+
+<details>
+<summary>When the pull request is already open as a draft</summary>
+
+- `bernard ready-for-review` takes it out of draft once its checks are green and nothing conflicts. A run that fails or is blocked leaves it a draft.
+- On GitLab, this removes the draft prefix of the merge request's title.
+- A CI that skips drafts blocks the command: no check registers, or none concludes. Azure DevOps runs no build policy on a draft by itself. Queue the build, or publish the pull request yourself, then run the step again.
+- A GitHub job skipped on a draft counts as passed. When the change out of draft starts that job, the command does not wait for it.
 
 </details>
 
