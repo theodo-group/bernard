@@ -1,0 +1,87 @@
+{
+  "criteria": [
+    {
+      "criterion": "nodeOf(\"https://example.com/a\") is a link (short URL); http:// too",
+      "tests": [
+        "packages/viewer/src/components/handoff-tree.test.ts › a URL in a handoff › shows a string that is entirely an http or https URL as a link to it"
+      ]
+    },
+    {
+      "criterion": "A URL over 80 characters is a link, not a text",
+      "tests": [
+        "packages/viewer/src/components/handoff-tree.test.ts › a URL in a handoff › shows a URL over 80 characters as a link, not a text block"
+      ]
+    },
+    {
+      "criterion": "A URL inside a sentence stays text",
+      "tests": [
+        "packages/viewer/src/components/handoff-tree.test.ts › a URL in a handoff › leaves a URL inside a sentence or followed by a line of text as text"
+      ]
+    },
+    {
+      "criterion": "javascript:alert(1) stays text; so do other schemes (ftp://, data:)",
+      "tests": [
+        "packages/viewer/src/components/handoff-tree.test.ts › a URL in a handoff › leaves a javascript, ftp or data URL, and a scheme with no host, as text",
+        "packages/viewer/test/feature-page.int.test.ts › shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item, and as text in the JSON"
+      ]
+    },
+    {
+      "criterion": "The link is found in a card, a nested object, a table cell and a list item (rendering test)",
+      "tests": [
+        "packages/viewer/src/components/handoff-tree.test.ts › a URL in a handoff › shows a URL as a link in a nested object, a table cell and a list item",
+        "packages/viewer/test/feature-page.int.test.ts › shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item, and as text in the JSON"
+      ]
+    },
+    {
+      "criterion": "The rendered anchor has target=_blank, rel=noopener, its text is the full URL; its style wraps long URLs",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts › shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item, and as text in the JSON"
+      ]
+    },
+    {
+      "criterion": "The decision looks at the value only: the same URL under any field name is a link",
+      "tests": [
+        "packages/viewer/src/components/handoff-tree.test.ts › a URL in a handoff › makes the same URL a link whatever the name of its field"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept; JSON brut shows the exact JSON, unchanged, with no link",
+      "tests": [
+        "packages/viewer/src/components/handoff-tree.test.ts › the handoff of a core step",
+        "packages/viewer/src/components/handoff-tree.test.ts › a handoff of an overlay",
+        "packages/viewer/test/feature-page.int.test.ts › shows a handoff as a card per field, with a table, a list of keys and values, a folded cell and a flag, and its exact JSON behind the toggle",
+        "packages/viewer/test/feature-page.int.test.ts › shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item, and as text in the JSON"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/viewer/test/feature-page.int.test.ts -t 'handoff|URL'",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "handoff",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": [
+        "Reprises",
+        "ticket-02: human-review"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "tab",
+            "name": "Handoff"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "table",
+            "name": "criteria"
+          }
+        }
+      ]
+    }
+  ]
+}
