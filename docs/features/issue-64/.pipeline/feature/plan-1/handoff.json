@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-64/plan.md. No ADR needed. Plan covers digest.ts analysesOf, follow-up.ts analysisOf returning undefined, remote-records addedAt renamed changedAt with --diff-filter=AM, test updates and a new replaced-file date test, docs in operate.md and demo/README.md, and the demo script old-records.ts extended with a v0.1.3 optimise.json feature then replaced."
+}
