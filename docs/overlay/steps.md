@@ -183,7 +183,7 @@ steps: {
 <summary>How the lanes' write scopes work</summary>
 
 - One checkpoint serves every lane. Their write scopes (`scopes`) may not overlap: the config load compares the globs and refuses `src/**` next to `src/a/**`.
-- A lane with no scope is read-only, and its write outside its siblings' scopes is restored.
+- A lane with no scope is checked only beside one that has a scope: its write outside its siblings' scopes is then restored.
 
 </details>
 
