@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// A local Jira Cloud stub for `pnpm demo:replay --tracker jira`: the seven REST v3 calls the Jira adapter makes, on
+// A local Jira Cloud stub for `pnpm demo:replay --tracker jira`: the eight REST v3 calls the Jira adapter makes, on
 // http://127.0.0.1:7091 (JIRA_STUB_PORT), with Basic auth on JIRA_EMAIL and JIRA_API_TOKEN. It keeps its issues and
 // links in demo/.state/jira/issues.json (JIRA_STUB_STATE), so a resumed replay finds them as they were, and seeds
-// project EXP when that file is missing: EXP-1, the expense reports feature, and EXP-2 to EXP-4, one per work item of
-// the plan. POST /issue creates the next key after the highest, so EXP-5 first, and POST /issueLink stores
-// `{ type, from, to }`: `from` is the adapter's inwardIssue, `to` its outwardIssue.
+// project EXP when that file is missing: EXP-1, the expense reports feature, EXP-2 to EXP-4, one per work item of
+// the plan, EXP-5 and EXP-6, in progress and in review, and EXP-7, done. POST /issue creates the next key after the
+// highest, so EXP-8 first, and POST /issueLink stores `{ type, from, to }`: `from` is the adapter's inwardIssue, `to`
+// its outwardIssue. POST /search/jql answers the issues of the project its JQL names, without the done ones when it
+// says `statusCategory != Done`, the highest key first, `maxResults` at a time after `nextPageToken`.
 // GET /__issues returns the issues, with the history of their moves, and the links, for the replay's end.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -31,7 +33,7 @@ const paragraph = (...content) => ({ type: 'paragraph', content })
 const listItem = (...content) => ({ type: 'listItem', content: [paragraph(...content)] })
 
 function seed() {
-  const issue = (key, { summary, description }) => ({ key, summary, description, status: 'To Do', moves: [] })
+  const issue = (key, { summary, description, status = 'To Do' }) => ({ key, summary, description, status, moves: [] })
   const issues = {
     'EXP-1': issue('EXP-1', {
       summary: 'Expense reports',
@@ -63,6 +65,9 @@ function seed() {
     'EXP-2': issue('EXP-2', { summary: 'Expense storage and rules' }),
     'EXP-3': issue('EXP-3', { summary: 'Submit an expense' }),
     'EXP-4': issue('EXP-4', { summary: 'Monthly summary' }),
+    'EXP-5': issue('EXP-5', { summary: 'Receipt photos', status: 'In Progress' }),
+    'EXP-6': issue('EXP-6', { summary: 'Expense approval', status: 'In Review' }),
+    'EXP-7': issue('EXP-7', { summary: 'Expense categories', status: 'Done' }),
   }
   return { issues, links: [] }
 }
@@ -84,7 +89,8 @@ function save(state) {
 
 const state = load()
 const { issues, links } = state
-const nextKey = () => `${PROJECT}-${Math.max(0, ...Object.keys(issues).map((key) => Number(key.split('-')[1]))) + 1}`
+const numberOf = (key) => Number(key.split('-')[1])
+const nextKey = () => `${PROJECT}-${Math.max(0, ...Object.keys(issues).map(numberOf)) + 1}`
 
 function readJson(request, onBody) {
   let body = ''
@@ -115,6 +121,27 @@ function createIssue({ fields = {} }, send) {
   send(201, { id: key.split('-')[1], key })
 }
 
+function search({ jql = '', maxResults = 50, nextPageToken }, send) {
+  const [, project] = jql.match(/\bproject\s*=\s*"?([^"\s]+)"?/) ?? []
+  if (project !== PROJECT) {
+    return send(400, { errorMessages: [`The value '${project}' does not exist for the field 'project'.`] })
+  }
+  const notDone = /\bstatusCategory\s*!=\s*Done\b/.test(jql)
+  const found = Object.values(issues)
+    .filter((issue) => !notDone || issue.status !== 'Done')
+    .sort((one, other) => numberOf(other.key) - numberOf(one.key))
+  const start = nextPageToken === undefined ? 0 : Number(nextPageToken)
+  const end = start + maxResults
+  const isLast = end >= found.length
+  send(200, {
+    issues: found
+      .slice(start, end)
+      .map((issue) => ({ key: issue.key, fields: { summary: issue.summary, status: { name: issue.status } } })),
+    isLast,
+    ...(!isLast && { nextPageToken: String(end) }),
+  })
+}
+
 function linkIssues({ type, inwardIssue, outwardIssue }, send) {
   if (!type?.name || issues[inwardIssue?.key] === undefined || issues[outwardIssue?.key] === undefined) {
     return send(404, { errorMessages: ['Issue link type or issue does not exist.'] })
@@ -143,10 +170,13 @@ const server = createServer((request, response) => {
     ])
   }
 
-  if (request.method === 'POST' && ['/rest/api/3/issue', '/rest/api/3/issueLink'].includes(url.pathname)) {
-    return readJson(request, (body) =>
-      url.pathname === '/rest/api/3/issue' ? createIssue(body, send) : linkIssues(body, send),
-    )
+  const posts = {
+    '/rest/api/3/issue': createIssue,
+    '/rest/api/3/issueLink': linkIssues,
+    '/rest/api/3/search/jql': search,
+  }
+  if (request.method === 'POST' && posts[url.pathname] !== undefined) {
+    return readJson(request, (body) => posts[url.pathname](body, send))
   }
 
   const [, key, transitions] = url.pathname.match(/^\/rest\/api\/3\/issue\/([^/]+)(\/transitions)?$/) ?? []

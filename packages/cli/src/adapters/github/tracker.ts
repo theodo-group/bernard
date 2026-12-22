@@ -2,6 +2,7 @@ import { missingOf } from '@bernard/contracts/env'
 import type { NewIssue, Tracker, TrackerIssue } from '@bernard/contracts/tracker'
 import { ConfigError } from '#cli/config.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
+import { openIssuesOf } from '#cli/trackers/open-issues.ts'
 import { checked, field, numberOf } from './api.ts'
 import { type Board, boardProblems, readBoard, type Statuses, setFields } from './board.ts'
 import { GITHUB_TRACKER_ENV, type GithubTrackerEnv } from './env.ts'
@@ -10,6 +11,25 @@ const KEY = /^#?([1-9][0-9]*)$/
 const REPOSITORY = /^[^/\s]+\/[^/\s]+$/
 const PROJECT = /^([^/\s]+)\/([1-9][0-9]*)$/
 const DEFAULT_API_URL = 'https://api.github.com'
+const OPEN_ISSUES_QUERY = `query($owner: String!, $name: String!, $first: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(states: OPEN, first: $first, after: $after, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number
+        title
+        projectItems(first: 20) {
+          nodes {
+            project { id }
+            fieldValues(first: 50) {
+              nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2FieldCommon { name } } } }
+            }
+          }
+        }
+      }
+    }
+  }
+}`
 
 /** GitHub issues, over its REST API, and the Projects (v2) board of the issues, over its GraphQL API. */
 export function createGithubTracker(
@@ -94,6 +114,25 @@ export function createGithubTracker(
   const ofRepository = (issue: unknown): boolean =>
     String(field(issue, 'repository_url')).toLowerCase().endsWith(`/repos/${repo.toLowerCase()}`)
 
+  const statusFields = [...new Set(Object.values(statuses).flatMap((mapped) => Object.keys(mapped)))]
+
+  const statusOf = (issue: unknown, boardId: string): string | undefined => {
+    const items = field(field(issue, 'projectItems'), 'nodes')
+    const item = (Array.isArray(items) ? items : []).find((node) => field(field(node, 'project'), 'id') === boardId)
+    const values = field(field(item, 'fieldValues'), 'nodes')
+    const named = new Map(
+      (Array.isArray(values) ? values : []).map((value) => [
+        String(field(field(value, 'field'), 'name')),
+        field(value, 'name'),
+      ]),
+    )
+    const shown = statusFields.flatMap((name) => {
+      const value = named.get(name)
+      return typeof value === 'string' ? [value] : []
+    })
+    return shown.length > 0 ? shown.join(' · ') : undefined
+  }
+
   const idOf = async (key: string): Promise<number> => Number(field(await restJson(`/issues/${numberOf(key)}`), 'id'))
 
   return {
@@ -130,6 +169,32 @@ export function createGithubTracker(
       if (problems.length > 0) {
         throw new ConfigError(`\`adapters.tracker.statuses\` does not match the project board: ${problems.join(', ')}`)
       }
+    },
+
+    async open() {
+      const boardId = statusFields.length > 0 ? (await loadedBoard()).id : undefined
+      return openIssuesOf(async ({ size, cursor }) => {
+        const data = await graphql(OPEN_ISSUES_QUERY, {
+          owner: repoOwner,
+          name: repoName,
+          first: size,
+          after: cursor ?? null,
+        })
+        const connection = field(field(data, 'repository'), 'issues')
+        const nodes = field(connection, 'nodes')
+        const pageInfo = field(connection, 'pageInfo')
+        return {
+          issues: (Array.isArray(nodes) ? nodes : []).map((issue) => {
+            const status = boardId === undefined ? undefined : statusOf(issue, boardId)
+            return {
+              key: `#${String(field(issue, 'number'))}`,
+              title: String(field(issue, 'title') ?? ''),
+              ...(status !== undefined && { status }),
+            }
+          }),
+          cursor: field(pageInfo, 'hasNextPage') === true ? String(field(pageInfo, 'endCursor')) : undefined,
+        }
+      })
     },
 
     async move(key, event) {

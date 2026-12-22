@@ -29,7 +29,6 @@ export async function view(
     dist: string
     viewerBuild: ViewerBuild
     docs: string
-    warn: (line: string) => void
     prompt: CredentialsSetup['prompt']
     mirrorRuns: FindRunMirror
     findRunArchive: FindRunArchive
