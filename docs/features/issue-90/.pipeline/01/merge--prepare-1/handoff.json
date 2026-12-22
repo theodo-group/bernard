@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the whole working copy as one commit, e2c5edf `feat(pipeline): record and confirm an agent's decisions`. I used one commit because the contracts change cascades through the cli, orchestrator, viewer and telemetry packages, so splitting by package would not build. The tree is clean. There was no conflict in the request's failures, so I did not merge or run any check. The handoff schema has no `description` field, so I wrote no description. Finding left from the code review, which ran out of tries and stays unfixed: packages/cli/test/resuming-a-run-of-skills.int.test.ts:181, where the AC7 test resumes without --keep/--answer yet expects tickets to run."
+}
