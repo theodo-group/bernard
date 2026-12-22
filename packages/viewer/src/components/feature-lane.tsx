@@ -1,10 +1,9 @@
 import type { DeliveryGraph } from '@bernard/contracts/graph'
-import { downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
 import { isParallel, type StepKind, stepKind } from '@bernard/contracts/step'
 import { isIn } from '@bernard/telemetry/runs/lanes'
 import { featureLabel } from '../../shared/labels.ts'
 import { useRun } from '../run/current-run.ts'
-import { graphLayout } from '../run/derive.ts'
+import { featureGraphs, graphLayout } from '../run/derive.ts'
 import { isInLane } from '../run/lanes.ts'
 import { ranKind, ranSteps } from '../run/ran-steps.ts'
 import { inFlight } from '../run/work.ts'
@@ -14,7 +13,8 @@ import { WaitActions } from './wait-actions.tsx'
 
 /**
  * The feature's own steps: the upstream graph, its main path to DELIVER then its detours, then the downstream graph,
- * drawn like a ticket's, its main path to DONE, which runs once every ticket is done.
+ * drawn like a ticket's, its main path to DONE, which runs once every ticket is done. An upstream with no `tickets`
+ * step ends the feature: its main path leads to DONE, with no downstream.
  */
 export function FeatureLane() {
   const { view, live } = useRun()
@@ -23,6 +23,7 @@ export function FeatureLane() {
     return null
   }
   const paths = actors.feature ?? []
+  const graphs = start.pipeline && featureGraphs(start.pipeline)
   const work = live ? inFlight(view) : []
   const own = attempts.filter((a) => a.ticket === undefined)
   const decided = (step: string) => decisions.filter((d) => d.actor === 'feature' && d.decision.step === step)
@@ -89,11 +90,15 @@ export function FeatureLane() {
         </>
       }
     >
-      {start.pipeline ? (
+      {graphs ? (
         <>
-          {drawn(upstreamGraph(start.pipeline))}
-          <span className="text-muted text-xs">aval, une fois les tickets terminés</span>
-          {drawn(downstreamGraph(start.pipeline), true)}
+          {drawn(graphs.upstream, graphs.downstream === undefined)}
+          {graphs.downstream && (
+            <>
+              <span className="text-muted text-xs">aval, une fois les tickets terminés</span>
+              {drawn(graphs.downstream, true)}
+            </>
+          )}
         </>
       ) : (
         <Flow>{ranSteps(own).map((step) => stepNode(step, { kind: ranKind(own, step) }))}</Flow>

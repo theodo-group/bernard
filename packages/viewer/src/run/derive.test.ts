@@ -5,7 +5,7 @@ import { laneOf } from '@bernard/telemetry/runs/lanes'
 import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { PAST_TRACES } from '@bernard/testing/past-traces'
 import { describe, expect, it } from 'vitest'
-import { deriveRun, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
+import { deriveRun, featureGraphs, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
 import { isInLane, laneLabel } from './lanes.ts'
 import type { TraceEvent } from './trace.ts'
 
@@ -289,6 +289,36 @@ describe('the downstream graph of a feature', () => {
       downstream: { start: 'merge', steps: { merge: { segment: 'merge', exits: { merged: 'DONE' } } } },
     })
     expect(graphLayout(downstreamGraph(pipeline)).path).toEqual(['merge--prepare', 'merge--land'])
+  })
+})
+
+describe('the graphs of the feature lane', () => {
+  it('draw an upstream with no tickets step to its ending, with no tickets step, no DELIVER and no downstream', () => {
+    const pipeline = aPipeline({
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: { onPass: 'audit-review' },
+          'audit-review': { gate: true, onPass: 'wrap-up', onChanges: 'audit' },
+          'wrap-up': { skill: 'report', onPass: 'DONE' },
+        },
+      },
+    })
+    const { upstream, downstream } = featureGraphs(pipeline)
+    expect(graphLayout(upstream)).toEqual({ path: ['audit', 'audit-review', 'wrap-up'], lanes: {}, detours: [] })
+    expect(downstream).toBeUndefined()
+  })
+
+  it('draw an upstream with a tickets step to DELIVER, then the downstream', () => {
+    const pipeline = aPipeline({ upstream: REVIEWED_UPSTREAM })
+    const { upstream, downstream } = featureGraphs(pipeline)
+    expect(graphLayout(upstream).path).toEqual(['research', 'spec', 'spec-review', 'plan', 'tickets'])
+    expect(downstream).toEqual(downstreamGraph(pipeline))
+    expect(downstream && graphLayout(downstream).path).toEqual([
+      'sync--pull',
+      'ready-for-review--describe',
+      'ready-for-review--publish',
+    ])
   })
 })
 
