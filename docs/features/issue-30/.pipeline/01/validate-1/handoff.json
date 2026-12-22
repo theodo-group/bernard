@@ -1,0 +1,76 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "An upstream step with onPass/onExhausted DONE loads, with or without tickets, after merge/ready-for-review call or report skill",
+      "tests": [
+        "upstream-problems.test.ts: the terminals of an upstream graph (loads…)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A step leading to DONE that is no ending, or a gate before DONE, is refused naming step and path",
+      "tests": [
+        "upstream-problems.test.ts: refuses a step that leads to DONE and is no ending",
+        "upstream-problems.test.ts: refuses a gate before DONE",
+        "ending.test.ts: applies to an upstream"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Two different endings refused",
+      "tests": [
+        "upstream-problems.test.ts: refuses an upstream that ends on two endings"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "No tickets and no DONE refused with the message",
+      "tests": [
+        "upstream-problems.test.ts: is required when no step reaches DONE",
+        "config-checks.test.ts: refuses a pipeline whose upstream has no tickets step"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Upstream with tickets also reaching DONE loads",
+      "tests": [
+        "upstream-problems.test.ts: scope check ends the feature on pass/exhaustion"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The issue example loads",
+      "tests": [
+        "upstream-problems.test.ts: loads an upstream with no tickets step that audits…",
+        "graph.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A segment exit may be wired to DONE in an upstream call",
+      "tests": [
+        "config-checks.test.ts: ends the feature through a call of a top-level segment"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept",
+      "tests": [
+        "existing suites, all green"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "deliversTickets true iff tickets step",
+      "tests": [
+        "pipeline.test.ts: whether a pipeline delivers tickets"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
