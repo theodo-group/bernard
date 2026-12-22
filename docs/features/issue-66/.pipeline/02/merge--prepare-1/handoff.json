@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the change in one commit, 2c22c1c `feat(factory): add the screenshots script`. It holds .factory/scripts/screenshots and packages/cli/test/screenshots-script.int.test.ts. The tree is clean. There was no conflict failure, so I merged nothing and ran no checks. The handoff schema has no description field, so I wrote none."
+}
