@@ -1,0 +1,75 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs; pnpm test:int packages/cli/test/resuming-a-run-of-skills.int.test.ts packages/cli/test/digest.int.test.ts packages/cli/test/feature/status.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "OutcomeSchema accepts decisions with choice and why required, options optional; entry without choice rejected",
+      "tests": [
+        "packages/contracts/src/answer.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "New write of openQuestions or resume of a pipeline recorded with it is refused; reads of past records, traces, pipelines succeed",
+      "tests": [
+        "packages/contracts/src/record.test.ts",
+        "packages/contracts/src/trace.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Under block a step returning decisions enters awaitingAnswers; under decide-and-log records taken-alone and goes on",
+      "tests": [
+        "packages/orchestrator/src/step/node.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Keeping every choice leaves awaitingAnswers without a second runStep and follows the recorded outcome's route",
+      "tests": [
+        "packages/orchestrator/src/step/node.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Answers naming every decision with one differing run the step again, records keep answer beside choice with confirmed/changed",
+      "tests": [
+        "packages/orchestrator/src/step/node.test.ts",
+        "packages/contracts/src/record.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A step's request holds decisions already taken for feature/ticket with the human's answer, not its own pending ones",
+      "tests": [
+        "packages/orchestrator/src/step/request.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "bernard resume keeps choices with no --answer, changes named decisions with --answer, refuses unknown",
+      "tests": [
+        "packages/cli/test/resuming-a-run-of-skills.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "status and digest list runs recorded with openQuestions as before",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts",
+        "packages/cli/test/feature/status.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept; no decision goes on as before; scope failure judged before decisions",
+      "tests": [
+        "packages/orchestrator/src/step/node.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
