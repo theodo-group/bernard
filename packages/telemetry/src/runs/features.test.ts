@@ -128,6 +128,7 @@ it('keeps a feature’s newest run alone when it resumed none of its earlier run
         },
       ],
       tickets: [{ id: '01', state: 'running', step: 'implement' }],
+      startedBy: [],
     },
   ])
 })
@@ -311,5 +312,55 @@ describe('the runs of a feature', () => {
   it('has no latest run for a feature with none', () => {
     expect(latestRun(all, 'unknown')).toBeUndefined()
     expect(latestRun([block, untraced], 'invoices')).toBeUndefined()
+  })
+})
+
+describe('who started the runs of a feature', () => {
+  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`
+  const startersOf = (runs: RunSummary[]) => featureSummaries(runs).map(({ startedBy }) => startedBy)
+
+  it('names each one who ran it, the first to run it first', () => {
+    const first = run('run-1', { startedAt: day(1), startedBy: 'A', resumedBy: 'run-2' })
+    const second = run('run-2', { startedAt: day(2), startedBy: 'B', resumes: 'run-1', command: 'resume' })
+
+    expect(startersOf([second, first])).toEqual([['A', 'B']])
+  })
+
+  it('names one who ran it only in an older chain', () => {
+    const older = run('run-1', { startedAt: day(1), startedBy: 'A' })
+    const newer = run('run-2', { startedAt: day(2), startedBy: 'B' })
+
+    expect(startersOf([newer, older])).toEqual([['A', 'B']])
+  })
+
+  it('names one who ran it again once, where they first ran it', () => {
+    const runs = [
+      run('run-3', { startedAt: day(3), startedBy: 'A' }),
+      run('run-2', { startedAt: day(2), startedBy: 'B' }),
+      run('run-1', { startedAt: day(1), startedBy: 'A' }),
+    ]
+
+    expect(startersOf(runs)).toEqual([['A', 'B']])
+  })
+
+  it('names no one for a run that kept no name of who started it', () => {
+    const past = run('run-1', { startedAt: day(1) })
+    const named = run('run-2', { startedAt: day(2), startedBy: 'B' })
+
+    expect(startersOf([named, past])).toEqual([['B']])
+    expect(startersOf([past])).toEqual([[]])
+  })
+
+  it('names no one who ran only another feature, or only blocked it', () => {
+    const own = run('run-1', { startedAt: day(1), startedBy: 'A' })
+    const block = run('run-2', { startedAt: day(2), startedBy: 'C', command: 'block' })
+    const elsewhere = run('run-3', { startedAt: day(3), startedBy: 'D', feature: FeatureName.parse('payroll') })
+
+    expect(featureSummaries([elsewhere, block, own]).map(({ feature, startedBy }) => ({ feature, startedBy }))).toEqual(
+      [
+        { feature: 'payroll', startedBy: ['D'] },
+        { feature: 'invoices', startedBy: ['A'] },
+      ],
+    )
   })
 })

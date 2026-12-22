@@ -79,6 +79,6 @@ function FeatureRun({ runId, picked, children }: { runId: string; picked: boolea
     [runId, view, status, live, inbox, superseded, supersededBy, resuming, failure],
   )
   useDocumentTitle(run)
-  useRunToasts(runId, items)
+  useRunToasts(runId, { events: items, tickets: view.tickets })
   return <RunContext value={run}>{children}</RunContext>
 }

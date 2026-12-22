@@ -21,13 +21,25 @@ const V0_1_3 = {
         start: 'implement',
         maxFailures: 2,
         steps: {
-          implement: { onPass: 'review' },
-          review: { onPass: 'pull-request', onFail: 'implement', onExhausted: 'pull-request', handoff: 'code-review' },
-          'pull-request': { onPass: 'DONE', onExhausted: 'BLOCK' },
+          implement: { prompt: 'implement', onPass: 'review' },
+          review: {
+            prompt: 'review',
+            onPass: 'pull-request',
+            onFail: 'implement',
+            onExhausted: 'pull-request',
+            handoff: 'code-review',
+          },
+          'pull-request': { prompt: 'pull-request', onPass: 'DONE', onExhausted: 'BLOCK' },
         },
       },
     },
   },
+}
+
+const AUDIT = {
+  start: 'audit',
+  maxFailures: 2,
+  steps: { audit: { onPass: 'report' }, report: { onPass: 'DONE' } },
 }
 
 async function historyOf({
@@ -66,6 +78,17 @@ describe('the history of a feature on a pipeline today’s schema refuses', () =
     expect(outcomeOf(history).ended).toBe(false)
   })
 
+  it('ended when its upstream reached DONE without a tickets step', async () => {
+    const pipeline = { ...V0_1_3, upstream: AUDIT }
+    const history = await historyOf({ pipeline, feature: [result('audit'), result('report')] })
+    expect(outcomeOf(history)).toEqual({ ended: true, done: [], exhausted: {}, strays: {} })
+  })
+
+  it('did not end while its upstream is short of DONE without a tickets step', async () => {
+    const history = await historyOf({ pipeline: { ...V0_1_3, upstream: AUDIT }, feature: [result('audit')] })
+    expect(outcomeOf(history).ended).toBe(false)
+  })
+
   it('exhausts a step at the failure past its maximum', async () => {
     const fail = [result('implement'), failed('review')]
     const twice = await historyOf({ ticket: [...fail, ...fail] })
@@ -80,9 +103,9 @@ describe('the history of a feature on a pipeline today’s schema refuses', () =
       maxFailures: 0,
       steps: {
         checks: { parallel: ['validate', 'review'], onPass: 'DONE' },
-        validate: {},
-        review: { onPass: 'checks', onFail: 'fix' },
-        fix: { onPass: 'review' },
+        validate: { prompt: 'validate' },
+        review: { prompt: 'review', onPass: 'checks', onFail: 'fix' },
+        fix: { prompt: 'fix', onPass: 'review' },
       },
     }
     const history = await historyOf({

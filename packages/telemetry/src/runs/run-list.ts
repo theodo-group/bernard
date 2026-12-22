@@ -108,7 +108,7 @@ export function createRunList(
       .filter(({ activity }) => activity.command !== 'block')
       .map((entry): RunSummary => {
         const {
-          activity: { run, feature, command, pid, startedAt },
+          activity: { run, feature, command, pid, startedAt, startedBy },
           trace,
         } = entry
         const { slug, pipelineName, environment, updatedAt, tickets } = trace
@@ -122,6 +122,7 @@ export function createRunList(
           pipelineName,
           status,
           startedAt,
+          startedBy,
           updatedAt,
           environment,
           resumes: resumes.get(run),

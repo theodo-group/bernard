@@ -8,7 +8,7 @@ import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
-import { aStepRequest } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { tmux } from '#cli/adapters/tmux/supervisor.ts'
 import type { Exec } from '#cli/process.ts'
@@ -63,6 +63,7 @@ function runnerOn(
   const runner = createGitRunner(place, {
     naming,
     driver,
+    launchOf: () => aLaunch(),
     telemetry: jsonlTelemetry(join(tmpdir(), 'git-test-runs')).start(aRunIdentity()),
     features: 'docs/features',
     root: '/tmp',

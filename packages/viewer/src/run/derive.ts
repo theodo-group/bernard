@@ -1,6 +1,7 @@
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { type DeliveryGraph, lanesOf, passPath } from '@bernard/contracts/graph'
 import type { AttemptId, FeatureName, TicketId } from '@bernard/contracts/ids'
+import { deliversTickets, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
 import type { ActorView } from '@bernard/orchestrator/standing'
 import { featureSlug } from '@bernard/telemetry/runs/feature-slug'
 import { ticketOfActor } from '@bernard/telemetry/span-attributes'
@@ -33,7 +34,7 @@ export interface Attempt {
   step: string
   attempt: number
   /** A harness session or a command. */
-  kind?: 'skill' | 'command' | undefined
+  kind?: 'agent' | 'command' | undefined
   /** The environment the attempt ran in, such as a Coder workspace. */
   where: string
   startedAt: string
@@ -94,7 +95,7 @@ function startedAttempt(
     ticket: event.ticket,
     step: event.step,
     attempt: event.attempt,
-    kind: event.request && ('skill' in event.request ? 'skill' : 'command'),
+    kind: event.request && ('handoff' in event.request ? 'agent' : 'command'),
     where: event.where,
     startedAt: event.at,
     failures: event.request?.failures,
@@ -250,6 +251,14 @@ export function graphLayout(graph: Pick<DeliveryGraph, 'start' | 'steps'>): {
   const lanes = lanesOf(graph)
   const inLanes = Object.values(lanes).flat()
   return { path, lanes, detours: rest.filter((step) => !inLanes.includes(step)) }
+}
+
+/** The graphs of the feature's lane: its upstream, then the downstream only when the upstream delivers tickets. */
+export function featureGraphs(pipeline: Pipeline): { upstream: DeliveryGraph; downstream?: DeliveryGraph } {
+  return {
+    upstream: upstreamGraph(pipeline),
+    ...(deliversTickets(pipeline) && { downstream: downstreamGraph(pipeline) }),
+  }
 }
 
 /** Why an attempt ended as it did, or what sent the ticket to it. */

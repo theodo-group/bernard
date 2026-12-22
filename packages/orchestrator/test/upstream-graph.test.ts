@@ -11,7 +11,7 @@ import { activePaths, isAt } from '#orchestrator/status.ts'
 import { at, oneTicket, settle, start, until } from './helpers.ts'
 
 const upstreamOf = (steps: Record<string, unknown>, first = 'spec') =>
-  aPipeline({ upstream: { start: first, steps: { ...steps, tickets: { onPass: 'DELIVER' } } } })
+  aPipeline({ upstream: { start: first, steps: { ...steps, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } } })
 
 describe('an upstream graph in the feature machine', () => {
   it('leaves the steps flat, each its own state of the feature, and tickets then tracking', async () => {
@@ -38,7 +38,7 @@ describe('an upstream graph in the feature machine', () => {
 
   describe('a gate', () => {
     const reviewed = upstreamOf({
-      spec: { onPass: 'spec-review' },
+      spec: { prompt: 'spec', onPass: 'spec-review' },
       'spec-review': { gate: true, onPass: 'tickets', onChanges: 'spec' },
     })
 
@@ -75,7 +75,7 @@ describe('an upstream graph in the feature machine', () => {
 
     it('refuses a change request when it declares no onChanges', async () => {
       const unreviewed = upstreamOf({
-        spec: { onPass: 'spec-review' },
+        spec: { prompt: 'spec', onPass: 'spec-review' },
         'spec-review': { gate: true, onPass: 'tickets' },
       })
       const actor = start(unreviewed, fakeRunner(oneTicket).runner)
@@ -90,7 +90,9 @@ describe('an upstream graph in the feature machine', () => {
   })
 
   describe('an interactive step', () => {
-    const planned = upstreamOf({ spec: { interactive: true, onPass: 'tickets' } })
+    const planned = upstreamOf({
+      spec: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' },
+    })
 
     it('waits for the human, then takes its onPass with no approval between', async () => {
       const { runner, calls } = fakeRunner(oneTicket)
@@ -107,7 +109,12 @@ describe('an upstream graph in the feature machine', () => {
 
     it('goes on to the step its onPass names, a gate included', async () => {
       const gated = upstreamOf({
-        spec: { interactive: true, onPass: 'spec-review' },
+        spec: {
+          interactive: true,
+          prompt: 'Plan the feature.',
+          description: 'Plans the feature.',
+          onPass: 'spec-review',
+        },
         'spec-review': { gate: true, onPass: 'tickets' },
       })
       const actor = start(gated, fakeRunner(oneTicket).runner)
@@ -119,7 +126,9 @@ describe('an upstream graph in the feature machine', () => {
   })
 
   describe('a step that routes to BLOCK', () => {
-    const parking = upstreamOf({ spec: { onPass: 'tickets', onFail: 'spec', maxFailures: 0, onExhausted: 'BLOCK' } })
+    const parking = upstreamOf({
+      spec: { prompt: 'spec', onPass: 'tickets', onFail: 'spec', maxFailures: 0, onExhausted: 'BLOCK' },
+    })
 
     it('parks the feature, and a retry runs the step again', async () => {
       const { runner, calls } = fakeRunner({ spec: [{ result: 'failed', error: 'broke' }], ...oneTicket })
@@ -136,8 +145,8 @@ describe('an upstream graph in the feature machine', () => {
   describe('failures', () => {
     it('sends a failed step to the step its onFail names, and on from there', async () => {
       const upstream = upstreamOf({
-        spec: { onPass: 'tickets', onFail: 'repair' },
-        repair: { onPass: 'spec' },
+        spec: { prompt: 'spec', onPass: 'tickets', onFail: 'repair' },
+        repair: { prompt: 'repair', onPass: 'spec' },
       })
       const { runner, calls } = fakeRunner({ spec: [{ result: 'failed', error: 'broke' }], ...oneTicket })
       const actor = start(upstream, runner)
@@ -153,8 +162,8 @@ describe('an upstream graph in the feature machine', () => {
 
     it('routes a failure class apart from the default route', async () => {
       const upstream = upstreamOf({
-        spec: { onPass: 'tickets', onFail: { flaky: 'repair' } },
-        repair: { onPass: 'spec' },
+        spec: { prompt: 'spec', onPass: 'tickets', onFail: { flaky: 'repair' } },
+        repair: { prompt: 'repair', onPass: 'spec' },
       })
       const { runner, calls } = fakeRunner({
         spec: [
@@ -177,8 +186,8 @@ describe('an upstream graph in the feature machine', () => {
 
     it('runs the step again against the budget of the graph, then follows onExhausted', async () => {
       const upstream = upstreamOf({
-        spec: { onPass: 'tickets', onExhausted: 'salvage' },
-        salvage: { onPass: 'tickets' },
+        spec: { prompt: 'spec', onPass: 'tickets', onExhausted: 'salvage' },
+        salvage: { prompt: 'salvage', onPass: 'tickets' },
       })
       const failed = { result: 'failed', error: 'broke' } as const
       const { runner, calls } = fakeRunner({ spec: [failed, failed, failed], ...oneTicket })
@@ -200,7 +209,10 @@ describe('an upstream graph in the feature machine', () => {
         upstream: {
           start: 'spec',
           maxFailures: 1,
-          steps: { spec: { onPass: 'tickets', maxFailures: 3 }, tickets: { onPass: 'DELIVER' } },
+          steps: {
+            spec: { prompt: 'spec', onPass: 'tickets', maxFailures: 3 },
+            tickets: { prompt: 'tickets', onPass: 'DELIVER' },
+          },
         },
       })
       const failed = { result: 'failed', error: 'broke' } as const
@@ -221,8 +233,8 @@ describe('an upstream graph in the feature machine', () => {
         upstream: {
           start: 'tickets',
           steps: {
-            tickets: { onPass: 'DELIVER', onFail: { 'invalid-tickets': 'rework' } },
-            rework: { onPass: 'tickets' },
+            tickets: { prompt: 'tickets', onPass: 'DELIVER', onFail: { 'invalid-tickets': 'rework' } },
+            rework: { prompt: 'rework', onPass: 'tickets' },
           },
         },
       })
@@ -258,10 +270,10 @@ describe('an upstream graph in the feature machine', () => {
 
   describe('a parallel step', () => {
     const checked = upstreamOf({
-      spec: { onPass: 'checks' },
+      spec: { prompt: 'spec', onPass: 'checks' },
       checks: { parallel: ['lint', 'audit'], onPass: 'tickets', onFail: 'spec' },
-      lint: {},
-      audit: {},
+      lint: { prompt: 'lint' },
+      audit: { prompt: 'audit' },
     })
 
     it('runs its lanes at once, and passes once every lane passed', async () => {

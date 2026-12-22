@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 290" width="1050" height="290" role="img" aria-labelledby="feature-run-light-title feature-run-light-desc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14">
   <title id="feature-run-light-title">A feature, from its plan to its pull request</title>
-  <desc id="feature-run-light-desc">The upstream steps feed the tickets step, which splits the plan into tickets. Each ticket goes through a graph of steps: implement, validate, code-review, apply-review and an ending. Gates ask a human or decide and log. The downstream of the feature ends in one pull request, and the run is recorded in the repo.</desc>
+  <desc id="feature-run-light-desc">The upstream steps feed the tickets step, which splits the plan into tickets. Each ticket goes through a graph of steps: implement, validate, code-review, apply-review and an ending. Gates ask a human or decide and log. A feature with tickets ends in one pull request (an upstream that ends the feature has none), and the run is recorded in the repo.</desc>
   <defs>
     <marker id="feature-run-light-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a8399"/></marker>
   </defs>

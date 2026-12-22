@@ -1,4 +1,6 @@
 import { defineConfig } from '@theodo/bernard/config'
+import { skills } from './skills.ts'
+import { slots } from './slots.ts'
 
 // Every field is described in docs/overlay.md. The ones left out take the core's defaults.
 export default defineConfig({
@@ -29,9 +31,11 @@ export default defineConfig({
     },
   },
   maintenance: {
-    app: ['packages/**/*.{ts,tsx}', '{scripts,demo/scripts,core/skills}/**/*.{ts,sh}', 'demo/app/src/**'],
+    app: ['packages/**/*.{ts,tsx}', '{scripts,demo/scripts}/**/*.{ts,sh}', 'demo/app/src/**'],
     tests: ['**/*.test.{ts,tsx}', 'packages/*/test/**', 'packages/testing/src/**'],
     exclude: ['fixtures/**', 'demo/app/.claude/**', 'demo/app/.factory/**'],
   },
+  slots,
+  skills,
   defaultPipeline: 'feature',
 })

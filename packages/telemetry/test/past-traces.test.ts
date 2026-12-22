@@ -73,3 +73,28 @@ describe('the run list of a project that ran v0.1.0 to v0.1.4', () => {
     expect((await runs()).map(({ steps }) => steps.map(({ step }) => step))).toEqual([['tickets', 'plan']])
   })
 })
+
+describe('who started a run, in the run list', () => {
+  const identity = { feature: '118', command: 'run', pid: 1, startedAt: '2026-11-19T10:00:00.000Z' }
+  const kept = (run: string, fields: object) => {
+    mkdirSync(join(dir, run))
+    writeFileSync(join(dir, run, 'events.jsonl'), `${(PAST_TRACES['v0.1.4'] ?? []).join('\n')}\n`)
+    writeFileSync(join(dir, run, 'run.json'), JSON.stringify({ ...identity, ...fields }))
+  }
+
+  it('is the name the run kept', async () => {
+    kept('named', { startedBy: 'Alice' })
+
+    expect(await runs()).toEqual([expect.objectContaining({ id: 'named', startedBy: 'Alice' })])
+  })
+
+  it('is unknown for a past run that kept no name, which is still listed', async () => {
+    kept('past', {})
+
+    const [listed, ...others] = await runs()
+
+    expect(others).toEqual([])
+    expect(listed).toMatchObject({ id: 'past', feature: '118', status: 'done' })
+    expect(listed?.startedBy).toBeUndefined()
+  })
+})

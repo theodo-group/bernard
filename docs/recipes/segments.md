@@ -19,8 +19,13 @@ segments: {
     start: 'code-review',
     exits: ['reviewed'],
     steps: {
-      'code-review': { onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' },
-      'apply-review': { onPass: 'code-review' },
+      'code-review': agent(codeReview(), {
+        onPass: 'reviewed',
+        onFail: 'apply-review',
+        onExhausted: 'reviewed',
+        subagents: coreReviewers,
+      }),
+      'apply-review': agent(applyReview(), { onPass: 'code-review' }),
     },
   },
 },
@@ -34,14 +39,14 @@ feature: {
     graphs: {
       backend: {
         steps: {
-          implement: { onPass: 'review' },
+          implement: agent(implement(), { onPass: 'review' }),
           review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
           'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
         },
       },
       frontend: {
         steps: {
-          implement: { onPass: 'review' },
+          implement: agent(implement(), { onPass: 'review' }),
           review: { segment: 'review', exits: { reviewed: 'merge' } },
           merge: { segment: 'merge', exits: { merged: 'DONE' } },
         },

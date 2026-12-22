@@ -1,11 +1,19 @@
 import { type BranchTemplates, DEFAULT_BRANCH_TEMPLATES, templateShown } from '@bernard/contracts/branch-naming'
+import { endingOf } from '@bernard/contracts/ending'
 import { type DeliveryGraph, passPath } from '@bernard/contracts/graph'
 import { StepId } from '@bernard/contracts/ids'
-import { deliveryGraphs, downstreamGraph, type Pipeline, upstreamGraph } from '@bernard/contracts/pipeline'
+import {
+  deliversTickets,
+  deliveryGraphs,
+  downstreamGraph,
+  type Pipeline,
+  upstreamGraph,
+} from '@bernard/contracts/pipeline'
 import {
   BLOCK,
   DELIVER,
   type DeliveryStep,
+  DONE,
   failureRoutes,
   isCommand,
   isGate,
@@ -15,6 +23,7 @@ import {
 import type { HumanEvent } from './answer.ts'
 import { createFeatureMachine } from './feature.ts'
 import { toMermaid } from './mermaid.ts'
+import { promptRecordOf } from './step/request.ts'
 import { createTicketMachine, graphState } from './ticket.ts'
 
 /** Each event a human sends a run, and when. Whoever delivers them, such as the command line, says how. */
@@ -79,39 +88,53 @@ function describePipeline({ name, pipeline }: { name: string; pipeline: Pipeline
   const upstream = upstreamGraph(pipeline)
   const downstream = downstreamGraph(pipeline)
   const path = upstreamPath(upstream)
-    .map(([name, step]) => `\`${name}\`${kindOf(name, step)}`)
+    .map(([name, step]) => `\`${name}\`${kindOf(step)}`)
     .join(' → ')
+  const delivers = deliversTickets(pipeline)
+  const ending = delivers ? undefined : endingOf(upstream)
+  const after =
+    ending === undefined
+      ? "then each ticket is delivered in its own machine, in dependency order, then the downstream runs on the feature's branch"
+      : `then ends on \`${ending}\`: with no \`tickets\` step, it delivers no ticket and runs no downstream`
+  const leaves =
+    ending === undefined
+      ? `\`${DELIVER}\` hands the tickets of the \`tickets\` step to tracking, then to delivery`
+      : `\`${DONE}\` ends the feature on its ending, \`${ending}\``
 
   return `## \`${name}\`
 
-A feature goes through ${path}, then each ticket is delivered in its own machine, in dependency order, then the downstream runs on the feature's branch.
+A feature goes through ${path}, ${after}.
 
 pull requests: ${describePullRequests(pipeline, branches)}
 
 ### Feature
 
-It starts at \`${upstream.start}\`; \`${DELIVER}\` hands the tickets of the \`tickets\` step to tracking, then to delivery.
+It starts at \`${upstream.start}\`; ${leaves}.
 
 ${stepTable(upstream)}
 
 ${fence(toMermaid(feature))}
-### Downstream
+${
+  delivers
+    ? `### Downstream
 
 It runs once every ticket is \`DONE\`, on the feature's branch, and targets \`${pipeline.baseBranch}\`. It starts at \`${downstream.start}\` and ends on one of the three endings, as a ticket's graph does. It is drawn in the feature's diagram above.
 
 ${stepTable(downstream)}
 
-### Ticket
+`
+    : ''
+}### Ticket
 
 ${graphs.length === 1 ? 'Every ticket goes through the one graph below.' : 'A ticket goes through the graph it names: each one is drawn below.'}
 
 - Each step leaves through its pass edge.
 - A failed result follows the step's failure edges as long as it has failures left, then its exhausted edge.
-- \`${BLOCK}\` waits for a human \`retry\`, which resumes where the last failure was sent, or \`retry --from <step>\`, which runs a skill, command or parallel step of the graph instead, with the latest failure routed to it.
+- \`${BLOCK}\` waits for a human \`retry\`, which resumes where the last failure was sent, or \`retry --from <step>\`, which runs an agent step, command or parallel step of the graph instead, with the latest failure routed to it.
 - A parallel step runs its lanes at once and passes once every lane passed; when a lane failed, the others end first, then the first failed lane, in the order the step lists them, picks the route, with the failures of every failed lane. A retry after a block runs again the lanes that did not end.
 - The lanes share the ticket's working copy: their write scopes may not overlap, and a lane that writes into a sibling's scope goes unseen (ADR-0066).
 - A gate passes when the team approves or merges the pull request; the team acts on its review itself, unless the gate sends change requests back to a step.
-- A graph ends on one of three endings, and \`DONE\` follows it directly: a call to \`merge\`, which lands the ticket on the feature branch (the base branch with \`per-ticket\`) so a ticket's \`DONE\` counts as merged, a call to \`ready-for-review\`, which makes the ticket's pull request ready for the team, or a step that runs \`report\`, which lands no code (ADR-0056).
+- A graph ends on one of three endings, and \`DONE\` follows it directly: a call to \`merge\`, which lands the ticket on the feature branch (the base branch with \`per-ticket\`) so a ticket's \`DONE\` counts as merged, a call to \`ready-for-review\`, which makes the ticket's pull request ready for the team, or an agent step named \`report\`, which lands no code (ADR-0056).
 - With several graphs, the \`tickets\` step reads each graph's description from its request and names the graph of every ticket. Tickets the delivery cannot schedule (none, duplicate ids, an unknown dependency, a cycle, a missing or unknown graph) fail the step, and its retry gets the reason as feedback, the declared graphs for a graph.
 - A ticket's dependents start once it is \`DONE\`: off the feature branch (the base branch with \`per-ticket\`) when it was merged, stacked on its branch when it was not.
 
@@ -136,7 +159,7 @@ function upstreamPath(graph: DeliveryGraph): [string, DeliveryStep][] {
   })
 }
 
-function kindOf(name: string, step: DeliveryStep): string {
+function kindOf(step: DeliveryStep): string {
   if (isGate(step)) {
     return ' (gate)'
   }
@@ -149,7 +172,7 @@ function kindOf(name: string, step: DeliveryStep): string {
   if (isParallel(step)) {
     return ' (parallel)'
   }
-  return step.skill === undefined || step.skill === name ? '' : ` (runs \`${step.skill}\`)`
+  return ''
 }
 
 function graphSection(
@@ -166,14 +189,14 @@ ${fence(toMermaid(state))}
 `
 }
 
-function runsOf(step: Exclude<DeliveryStep, { gate: true }>): string {
+function runsOf(step: Exclude<DeliveryStep, { gate: true } | { interactive: true }>): string {
   if (isParallel(step)) {
     return `, runs ${step.parallel.map((lane) => `\`${lane}\``).join(', ')} at once`
   }
   if (isCommand(step)) {
     return ', runs a command'
   }
-  return step.skill === undefined ? '' : `, runs \`${step.skill}\``
+  return 'freeText' in promptRecordOf(step.prompt) ? ', runs free text' : ''
 }
 
 export function stepTable({ steps, maxFailures, origins }: DeliveryGraph): string {

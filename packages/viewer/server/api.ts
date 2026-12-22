@@ -1,54 +1,28 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { text } from 'node:stream/consumers'
 import { AttemptId } from '@bernard/contracts/ids'
-import { parseJson } from '@bernard/contracts/json'
 import { literalGlob } from '@bernard/orchestrator/write-scope'
 import { createRunList } from '@bernard/telemetry/runs/run-list'
 import { isFeatureRun } from '@bernard/telemetry/runs/summary'
 import type { RunStream, Telemetry } from '@bernard/telemetry/telemetry'
-import type { z } from 'zod'
 import {
-  type ActionResult,
   type Actions,
+  type ActionsPayload,
   LaunchId,
+  type OpenIssues,
   ResumeRequestSchema,
   RunRequestSchema,
   StopRequestSchema,
-  type StopResult,
 } from '../shared/actions.ts'
 import type { Factory, Subagent } from '../shared/api.ts'
 import { EXPORT_FORMATS, type ExportFormat, type ExportInterventions, type ReadProject } from '../shared/project.ts'
 import { filtersOf, periodOf, readingOf } from './project-query.ts'
+import { answered, bodyOf, json, postRefusal } from './response.ts'
 import { BadRequest, type Call, match, type Params, type Route } from './route.ts'
 import { serveLines } from './stream.ts'
 import { readSubagents } from './subagents.ts'
 
 // biome-ignore lint/complexity/useMaxParams: Connect fixes this signature
 export type Middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => void
-
-const json = (response: ServerResponse, { status, body }: { status: number; body: unknown }) => {
-  response.writeHead(status, { 'content-type': 'application/json' })
-  response.end(JSON.stringify(body))
-}
-
-async function bodyOf<Schema extends z.ZodType>(request: IncomingMessage, schema: Schema): Promise<z.output<Schema>> {
-  try {
-    return parseJson(schema, { text: await text(request), file: 'the request' })
-  } catch (error) {
-    throw new BadRequest(error instanceof Error ? error.message : String(error))
-  }
-}
-
-function postRefusal(request: IncomingMessage): { status: number; body: unknown } | undefined {
-  // Warning: a page of another site can POST to localhost. Only the viewer's own page may drive a run.
-  if (request.headers.origin !== `http://${request.headers.host}`) {
-    return { status: 403, body: { error: 'only the viewer’s own page drives a run' } }
-  }
-  if (!(request.headers['content-type'] ?? '').startsWith('application/json')) {
-    return { status: 415, body: { error: 'the request’s body must be JSON' } }
-  }
-  return undefined
-}
 
 const NO_PROJECT = { status: 404, body: { error: 'this viewer has no project page: `bernard view` does' } }
 
@@ -57,19 +31,11 @@ const EXPORT_TYPES: Record<ExportFormat, string> = {
   html: 'text/html; charset=utf-8',
 }
 
-function answered(response: ServerResponse, result: ActionResult | StopResult) {
-  if (!('refused' in result)) {
-    return json(response, { status: 202, body: result })
-  }
-  const { refused, ...details } = result
-  return json(response, { status: 409, body: { error: refused, ...details } })
-}
-
 /**
  * The viewer's API on the project's runs, read through its telemetry (ADR-0031): each run's trace, machines,
  * snapshots and attempts. With `actions`, it also drives a feature's run (ADR-0050). With `readProject`, it answers
  * the project page's payload, and with `exportInterventions` its export of the human interventions.
- * `version` is the factory's, which every page shows. Requests outside `/api/` go to `next`.
+ * `version` is the factory's, which every page shows, and `user` the name of the person who serves it, which `/api/factory` answers. Requests outside `/api/` go to `next`.
  */
 export function createApi(
   telemetry: Telemetry,
@@ -78,12 +44,14 @@ export function createApi(
     readProject,
     exportInterventions,
     version,
+    user,
     warn = () => {},
   }: {
     actions?: Actions | undefined
     readProject?: ReadProject | undefined
     exportInterventions?: ExportInterventions | undefined
     version?: string | undefined
+    user?: string | undefined
     warn?: (line: string) => void
   } = {},
 ): Middleware {
@@ -108,7 +76,7 @@ export function createApi(
       : act(actions)
 
   const routes: Route[] = [
-    ['GET', 'factory', ({ response }) => json(response, { status: 200, body: { version } satisfies Factory })],
+    ['GET', 'factory', ({ response }) => json(response, { status: 200, body: { version, user } satisfies Factory })],
     ['GET', 'runs', async ({ response }) => json(response, { status: 200, body: await runList.runs() })],
     [
       'GET',
@@ -194,7 +162,27 @@ export function createApi(
     [
       'GET',
       'actions',
-      ({ response }) => driving(response, async ({ pipelines }) => json(response, { status: 200, body: pipelines })),
+      ({ response }) =>
+        driving(response, async ({ pipelines, trackerIssues }) =>
+          json(response, {
+            status: 200,
+            body: { ...pipelines, tracker: trackerIssues !== undefined } satisfies ActionsPayload,
+          }),
+        ),
+    ],
+    [
+      'GET',
+      'tracker-issues',
+      async ({ response }) => {
+        if (actions?.trackerIssues === undefined) {
+          return json(response, { status: 404, body: { error: 'no tracker' } })
+        }
+        // Warning: the error can quote the tracker's answer or the project's variables: the viewer gets none of it.
+        const listed: OpenIssues | undefined = await actions.trackerIssues().catch(() => undefined)
+        return listed === undefined
+          ? json(response, { status: 502, body: { error: 'tracker unavailable' } })
+          : json(response, { status: 200, body: listed })
+      },
     ],
     [
       'GET',

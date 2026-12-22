@@ -1,3 +1,0 @@
-- `{{harness.contextFile}}`: the conventions, the layout and what not to touch.
-- `docs/adr/`: the decisions.
-- `CONTEXT.md`: the glossary, with the terms to avoid.

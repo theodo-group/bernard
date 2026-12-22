@@ -27,8 +27,8 @@ const DETOUR = {
 export default { pipelines: {
   main: {
     upstream: repo.pipelines.feature.upstream,
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
-    delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,

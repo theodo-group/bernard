@@ -10,7 +10,6 @@ const output: RenderOutput = {
       name: 'review',
       frontmatter: { name: 'review', description: 'Reviews.', 'argument-hint': '[ref]' },
       body: 'Body.\n',
-      files: [],
     },
   ],
   agents: [
@@ -25,7 +24,6 @@ const output: RenderOutput = {
       body: 'Prompt.\n',
     },
   ],
-  overrides: [],
 }
 
 const emit = (models?: Record<string, unknown>) =>
@@ -72,7 +70,7 @@ describe('claude-code', () => {
 
   it('writes the sync hook script and the settings that run it', () => {
     const files = claudeCode.emit(
-      { skills: [], agents: [], overrides: [] },
+      { skills: [], agents: [] },
       factoryConfigSchema({ 'claude-code': [], pi: [], copilot: [] }).parse({
         harness: 'claude-code',
         project: { name: 'Acme' },

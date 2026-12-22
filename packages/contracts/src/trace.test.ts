@@ -61,6 +61,39 @@ describe('the line that opens a past run with its pipeline', () => {
   })
 })
 
+describe('the pipeline a past run recorded', () => {
+  it('keeps the params of a prompt and the names of the subagents, and reads a step that named its skill', () => {
+    const delivery = {
+      graphs: {
+        ticket: {
+          start: 'implement',
+          steps: {
+            implement: { skill: 'implement', onPass: 'code-review' },
+            'code-review': { prompt: { params: { strict: true } }, subagents: ['review-tests'], onPass: 'DONE' },
+          },
+        },
+      },
+    }
+
+    const event = parseTraceLine(pipelineLine({ upstream: [{ id: 'plan', mode: 'auto' }], delivery }))
+
+    expect(event).toMatchObject({
+      recorded: {
+        delivery: {
+          graphs: {
+            ticket: {
+              steps: {
+                implement: { onPass: 'code-review' },
+                'code-review': { prompt: { params: { strict: true } }, subagents: ['review-tests'], onPass: 'DONE' },
+              },
+            },
+          },
+        },
+      },
+    })
+  })
+})
+
 describe('a step line of a past run', () => {
   const step = { at, where: '118-plan', step: 'tickets', attempt: 2, request: { skill: 'tickets' } }
 

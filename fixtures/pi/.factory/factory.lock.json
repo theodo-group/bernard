@@ -2,29 +2,12 @@
   "factoryVersion": "0.2.0",
   "harness": "pi",
   "files": {
-    ".pi/agents/review-quality.md": "f73d7be3294c0a0b8adf4682fe8b6e41e21c9ffafc902ca9a6400b29542829bd",
-    ".pi/agents/review-security-bugs.md": "5b1fb9f0c35c279c396e6685f48ca94912a44e611eb230cfebeaf0aa0c6194f1",
-    ".pi/agents/review-tests.md": "0800658564526f0c7dbc12f53d03f0ac78f31f52c26cffea5319c110582af5b6",
+    ".pi/agents/review-quality.md": "e463932dcb814530e0665d16a3608fe3331ff63ec60f12474ba362fe5409afa5",
+    ".pi/agents/review-security-bugs.md": "7bdb2dc19dbed946651ff290361c2bf77127cebe44827591f42f9a7d15667505",
+    ".pi/agents/review-tests.md": "4f9c6df8b618d65b4565c48fa9fe1d37409710c41944712dd2e122cafddaf8ba",
     ".pi/settings.json": "98a6fca09ad3a96f91ad96d83f6e9fda441e47a7d86725585d447ece88e0d5e4",
-    ".pi/skills/address-comments/SKILL.md": "9ad33ac746b441b525080114124df5c864efea693cd2c7682480ee240c02574d",
-    ".pi/skills/app-hygiene/SKILL.md": "a211be3525cae7fdf030a89138308e53044d1dbb66dae89bf88a76892cf8b523",
-    ".pi/skills/apply-review/SKILL.md": "0c06cf9a4b469ec187e56bb3a177848d01f79a15b19a5893ffe5bd5b549b89a0",
-    ".pi/skills/ci-fix/SKILL.md": "894df3157e3c849c21f49e704dea7669a0d652098e4807bf25a17189902fff52",
-    ".pi/skills/code-review/scripts/build-bundle.mjs": "ba08719eb59b2bd854a16679c33b4829f5d84a253a4e84c6532f9bd2d85b2e86",
-    ".pi/skills/code-review/SKILL.md": "250390a1b52ab768fb5923d470421d3d8dd10d8b9560946be321b58ae1fc6a3b",
-    ".pi/skills/implement/SKILL.md": "8d97ce36534c152f76bd3c353bdde31a337591627baca2461cb6fc5947cb7c78",
-    ".pi/skills/improve-app/SKILL.md": "3a4f7e399c267b84bd17fd49e871cd89b61b00f0a9546bdaa53cca535b318586",
-    ".pi/skills/improve-tests/SKILL.md": "0d57666cb2172367c6ff8c9c3f121a2332c50dd637145ff136ee12bd29a3cc10",
-    ".pi/skills/maintenance-tickets/SKILL.md": "f4b38744ab453dba2f206cb63a9097acc94c4ee36acecd2ac0d578d492bbc170",
-    ".pi/skills/optimise/SKILL.md": "77f7aa3d1e034db76930033da96c739275049bdea2f9373c380385310fb320b9",
-    ".pi/skills/prepare/feature-section.template.md": "3ea9de4e90fd31f1ca0fa3e8c41dddad759e8a41dd594927803e6cef84fac05d",
-    ".pi/skills/prepare/SKILL.md": "3682facd51f2e292b20ea155fb5f3218e3467d8930f1abb4f84dc1fed7fdc197",
-    ".pi/skills/report/SKILL.md": "9ceac4d3fb8bc54d777350354d638d7fbb9f589e5740239446e1de02625c7d6d",
-    ".pi/skills/test-hygiene/SKILL.md": "009c5a91f1d7054053a30863a417a66429159aee73054abaf83ba7fb5403417d",
-    ".pi/skills/tickets/SKILL.md": "43f38e1e4c3b843aece3df7bfb4b28fcb733f8ddf63727593f089aaab74dfb50",
-    ".pi/skills/upgrade-dependencies/SKILL.md": "2eaf0722a6d6fc3b71d62a7f1a3b046a3d6ee71bc3501d32e4f81b42d393fc79",
-    ".pi/skills/validate/SKILL.md": "1b3de6ac1310aa0c973c01e95e53a86715dad149263f6881b326f7b9bcfed927"
+    ".pi/skills/code-review/SKILL.md": "cdf8170e83512d773d0c772701f620a980dbcc2ce6a5c1ec221f0a1adb57f3b4",
+    ".pi/skills/plan/SKILL.md": "d926e5c79696e155e849ee78b2b3ed1f48ea1dd8ee45176e2e1847bf916ca355"
   },
-  "overrides": {},
-  "defaultDelivery": "e138bc3671121f3780afaa4f244fdc8bfcec99b5559bb8fa686156f8988b3e2f"
+  "defaultDelivery": "864ec79812b59e4afc514684476abe1c59e0c72ab4fa2c9acb90b4d1f9360928"
 }

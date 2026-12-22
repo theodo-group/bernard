@@ -26,7 +26,7 @@ export function project() {
   )
   writeFileSync(
     join(cwd, '.factory/pipelines.ts'),
-    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } } } }\n`,
+    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } } }\n`,
   )
   return cwd
 }
@@ -43,14 +43,14 @@ export function gitlabProject() {
 }
 
 /** A project with no lock and a hand-written file at a path sync generates. */
-export function projectWithHandWrittenAgent() {
+export function projectWithHandWrittenHook() {
   const cwd = project()
-  mkdirSync(join(cwd, '.claude/agents'), { recursive: true })
-  writeFileSync(join(cwd, '.claude/agents/review-quality.md'), 'hand made')
+  mkdirSync(join(cwd, '.claude/hooks'), { recursive: true })
+  writeFileSync(join(cwd, '.claude/hooks/sync-factory.sh'), 'hand made')
   return cwd
 }
 
-const MANUAL_PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } }`
+const MANUAL_PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } } }`
 
 const OTHER_PIPELINE = MANUAL_PIPELINE.replaceAll('plan', 'triage')
 

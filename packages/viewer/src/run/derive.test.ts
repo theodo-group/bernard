@@ -1,11 +1,11 @@
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import { deliveryGraphs, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
 import { parseTraceLine } from '@bernard/contracts/trace'
 import { laneOf } from '@bernard/telemetry/runs/lanes'
-import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { PAST_TRACES } from '@bernard/testing/past-traces'
 import { describe, expect, it } from 'vitest'
-import { deriveRun, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
+import { deriveRun, featureGraphs, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
 import { isInLane, laneLabel } from './lanes.ts'
 import type { TraceEvent } from './trace.ts'
 
@@ -47,7 +47,8 @@ const step = StepId.parse('validate')
 const request = {
   feature: FeatureName.parse('f'),
   step,
-  skill: SkillName.parse('validate'),
+  prompt: { params: {} },
+  subagents: [],
   handoff: HandoffName.parse('validate'),
   attempt: 1,
   branch: BranchName.parse('b'),
@@ -140,7 +141,7 @@ describe('the attempts of a run', () => {
 
   it('derives a command attempt with its kind and exit code', () => {
     const lint = StepId.parse('lint')
-    const { skill: _skill, handoff: _handoff, ...base } = request
+    const { prompt: _prompt, subagents: _subagents, handoff: _handoff, ...base } = request
     const commandRequest = { ...base, step: lint, command: 'pnpm lint', timeout: 120_000 }
     const attempt = deriveRun([
       {
@@ -173,8 +174,8 @@ describe('the attempts of a run', () => {
     expect(attempt).toMatchObject({ kind: 'command', status: 'failed', exitCode: 1, model: undefined })
   })
 
-  it('derives a skill attempt as a skill', () => {
-    expect(deriveRun([traceEndingOn('haiku')]).attempts[0]).toMatchObject({ kind: 'skill' })
+  it('derives an AI attempt as an agent attempt', () => {
+    expect(deriveRun([traceEndingOn('haiku')]).attempts[0]).toMatchObject({ kind: 'agent' })
     expect(deriveRun([traceEndingOn('haiku')]).attempts[0]?.exitCode).toBeUndefined()
   })
 })
@@ -195,12 +196,12 @@ describe('a ticket graph with a parallel step', () => {
           ticket: {
             start: 'implement',
             steps: {
-              implement: { onPass: 'checks' },
+              implement: { prompt: 'Do the step.', onPass: 'checks' },
               checks: { parallel: ['validate', 'code-review'], onPass: 'report', onFail: 'rescue' },
-              validate: {},
-              'code-review': {},
-              report: { onPass: 'DONE' },
-              rescue: { onPass: 'checks' },
+              validate: { prompt: 'Validate.' },
+              'code-review': { prompt: 'Review.' },
+              report: { prompt: 'Do the step.', onPass: 'DONE' },
+              rescue: { prompt: 'Do the step.', onPass: 'checks' },
             },
           },
         },
@@ -240,10 +241,10 @@ describe('an upstream graph', () => {
     const upstream = upstreamOf({
       start: 'plan',
       steps: {
-        plan: { onPass: 'review' },
+        plan: { prompt: 'Do the step.', onPass: 'review' },
         review: { gate: true, onPass: 'tickets', onChanges: 'rework' },
-        rework: { onPass: 'review' },
-        tickets: { onPass: 'DELIVER' },
+        rework: { prompt: 'Do the step.', onPass: 'review' },
+        tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
       },
     })
     expect(graphLayout(upstream)).toEqual({ path: ['plan', 'review', 'tickets'], lanes: {}, detours: ['rework'] })
@@ -254,8 +255,8 @@ describe('an upstream graph', () => {
       start: 'audit',
       steps: {
         audit: { command: 'pnpm audit', onPass: 'tickets', onFail: 'fix' },
-        fix: { onPass: 'audit' },
-        tickets: { onPass: 'DELIVER' },
+        fix: { prompt: 'Do the step.', onPass: 'audit' },
+        tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
       },
     })
     expect(graphLayout(upstream)).toEqual({ path: ['audit', 'tickets'], lanes: {}, detours: ['fix'] })
@@ -292,6 +293,37 @@ describe('the downstream graph of a feature', () => {
   })
 })
 
+describe('the graphs of the feature lane', () => {
+  it('draw an upstream with no tickets step to its ending, with no tickets step, no DELIVER and no downstream', () => {
+    const pipeline = aPipeline({
+      delivery: MERGED_DELIVERY,
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+          'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+          report: { prompt: 'Do the step.', onPass: 'DONE' },
+        },
+      },
+    })
+    const { upstream, downstream } = featureGraphs(pipeline)
+    expect(graphLayout(upstream)).toEqual({ path: ['audit', 'audit-review', 'report'], lanes: {}, detours: [] })
+    expect(downstream).toBeUndefined()
+  })
+
+  it('draw an upstream with a tickets step to DELIVER, then the downstream', () => {
+    const pipeline = aPipeline({ upstream: REVIEWED_UPSTREAM })
+    const { upstream, downstream } = featureGraphs(pipeline)
+    expect(graphLayout(upstream).path).toEqual(['research', 'spec', 'spec-review', 'plan', 'tickets'])
+    expect(downstream).toEqual(downstreamGraph(pipeline))
+    expect(downstream && graphLayout(downstream).path).toEqual([
+      'sync--pull',
+      'ready-for-review--describe',
+      'ready-for-review--publish',
+    ])
+  })
+})
+
 describe('a run v0.1.0 wrote', () => {
   const events = (PAST_TRACES['v0.1.0'] ?? []).flatMap((line) => parseTraceLine(line) ?? [])
   const view = deriveRun([{ run: 'run-1', events }])
@@ -302,9 +334,9 @@ describe('a run v0.1.0 wrote', () => {
 
   it('shows the attempts of the steps that ran, and the paths of its actors without their view', () => {
     expect(view.attempts.map(({ step, ticket, kind, supervisor }) => ({ step, ticket, kind, supervisor }))).toEqual([
-      { step: 'plan', ticket: undefined, kind: 'skill', supervisor: undefined },
-      { step: 'tickets', ticket: undefined, kind: 'skill', supervisor: undefined },
-      { step: 'implement', ticket: '01', kind: 'skill', supervisor: undefined },
+      { step: 'plan', ticket: undefined, kind: 'agent', supervisor: undefined },
+      { step: 'tickets', ticket: undefined, kind: 'agent', supervisor: undefined },
+      { step: 'implement', ticket: '01', kind: 'agent', supervisor: undefined },
     ])
     expect([view.actors['ticket-01'], view.views['ticket-01']]).toEqual([['DONE'], undefined])
   })

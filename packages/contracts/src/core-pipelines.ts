@@ -1,3 +1,15 @@
+import { coreReviewers } from './core/agents/review.ts'
+import { addressComments } from './core/prompts/address-comments.ts'
+import { appHygiene } from './core/prompts/app-hygiene.ts'
+import { applyReview } from './core/prompts/apply-review.ts'
+import { codeReview } from './core/prompts/code-review.ts'
+import { improveApp } from './core/prompts/improve-app.ts'
+import { improveTests } from './core/prompts/improve-tests.ts'
+import { maintenanceTickets } from './core/prompts/maintenance-tickets.ts'
+import { optimise } from './core/prompts/optimise.ts'
+import { report } from './core/prompts/report.ts'
+import { testHygiene } from './core/prompts/test-hygiene.ts'
+import { upgradeDependencies } from './core/prompts/upgrade-dependencies.ts'
 import { withDefaultSegments } from './default-segments.ts'
 import { MERGE, READY_FOR_REVIEW } from './ending.ts'
 import { globsOutside } from './globs-outside.ts'
@@ -7,8 +19,10 @@ import {
   type PipelineDefinition,
   PipelineDefinitionSchema,
 } from './pipeline.ts'
+import type { Prompt } from './prompt/prompt.ts'
 import { type Segments, SegmentsSchema } from './segment.ts'
 import { CALL_SEPARATOR } from './segment-call.ts'
+import { agent } from './step-input.ts'
 
 const OPTIMISE_STEP = 'optimise'
 
@@ -28,7 +42,7 @@ export const CORE_SEGMENTS: Segments = SegmentsSchema.parse({
     exits: ['done'],
     steps: {
       digest: { command: 'bernard optimise digest', onPass: OPTIMISE_STEP },
-      [OPTIMISE_STEP]: { onPass: 'done' },
+      [OPTIMISE_STEP]: agent(optimise(), { onPass: 'done' }),
     },
   },
 })
@@ -69,21 +83,25 @@ export const corePipelines = (
   [MAINTENANCE_PIPELINE]: maintenancePipeline(featuresFolder, { baseBranch, renderedFolders }),
 })
 
-const MAINTENANCE_GRAPHS: Record<string, { step: string; description: string }> = {
+const MAINTENANCE_GRAPHS: Record<string, { step: string; prompt: () => Prompt; description: string }> = {
   vulnerabilities: {
     step: 'upgrade-dependencies',
+    prompt: upgradeDependencies,
     description: 'Upgrades the vulnerable dependencies. Depends on `counts.vulnerabilities`.',
   },
   'review-comments': {
     step: 'address-comments',
+    prompt: addressComments,
     description: 'Applies the review comments left unresolved. Depends on `counts.reviewThreads`.',
   },
   'app-hygiene': {
     step: 'improve-app',
+    prompt: improveApp,
     description: 'Improves the app code changed lately. Depends on `counts.appFiles`.',
   },
   'test-hygiene': {
     step: 'improve-tests',
+    prompt: improveTests,
     description: 'Makes the tests changed lately clearer. Depends on `counts.testFiles`.',
   },
 }
@@ -100,9 +118,9 @@ function maintenancePipeline(
       start: 'scope',
       steps: {
         scope: { command: 'bernard maintenance scope', onPass: 'app-hygiene' },
-        'app-hygiene': { handoff: 'hygiene', onPass: 'test-hygiene' },
-        'test-hygiene': { handoff: 'hygiene', onPass: 'tickets' },
-        tickets: { skill: 'maintenance-tickets', onPass: 'DELIVER' },
+        'app-hygiene': agent(appHygiene(), { handoff: 'hygiene', onPass: 'test-hygiene' }),
+        'test-hygiene': agent(testHygiene(), { handoff: 'hygiene', onPass: 'tickets' }),
+        tickets: agent(maintenanceTickets(), { onPass: 'DELIVER' }),
       },
     },
     openQuestions: 'decide-and-log',
@@ -116,22 +134,27 @@ function maintenancePipeline(
     delivery: {
       pullRequests: 'per-ticket',
       graphs: Object.fromEntries(
-        Object.entries(MAINTENANCE_GRAPHS).map(([name, { step, description }]) => [
+        Object.entries(MAINTENANCE_GRAPHS).map(([name, { step, prompt, description }]) => [
           name,
           {
             description,
             start: step,
             steps: {
-              [step]: { handoff: 'implement', onPass: 'code-review' },
-              'code-review': { onPass: READY_FOR_REVIEW, onFail: 'apply-review', onExhausted: READY_FOR_REVIEW },
-              'apply-review': { onPass: 'code-review' },
+              [step]: agent(prompt(), { handoff: 'implement', onPass: 'code-review' }),
+              'code-review': agent(codeReview(), {
+                subagents: coreReviewers,
+                onPass: READY_FOR_REVIEW,
+                onFail: 'apply-review',
+                onExhausted: READY_FOR_REVIEW,
+              }),
+              'apply-review': agent(applyReview(), { onPass: 'code-review' }),
               [READY_FOR_REVIEW]: { segment: READY_FOR_REVIEW, exits: { ready: 'DONE' } },
             },
           },
         ]),
       ),
     },
-    downstream: { start: 'report', steps: { report: { onPass: 'DONE' } } },
+    downstream: { start: 'report', steps: { report: agent(report(), { onPass: 'DONE' }) } },
   })
 }
 

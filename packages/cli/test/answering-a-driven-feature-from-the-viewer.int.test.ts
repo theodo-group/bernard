@@ -20,9 +20,9 @@ const GATED = {
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
-    delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,
@@ -80,7 +80,9 @@ async function viewerOn(
     },
     createRunHost: async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
     log: () => {},
+    warn: () => {},
     bernard: [bernard],
+    user: 'Alice',
     isRefusal: (error): error is Error => error instanceof Error,
   })
   return { actions, checks: () => checks }

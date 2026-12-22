@@ -176,6 +176,18 @@ describe('a malformed command line', () => {
       options: ['--forward', 'GH_TOKEN=secret'],
       error: "--forward takes a variable's name: GH_TOKEN=secret",
     },
+    {
+      title: 'to forward the name of who starts the run, which bernard forwards itself',
+      command: 'run',
+      options: ['--forward', 'BERNARD_STARTED_BY'],
+      error: '--forward BERNARD_STARTED_BY: bernard forwards it itself, the name of who starts the run',
+    },
+    {
+      title: 'to forward a name of who starts the run given with its value',
+      command: 'resume',
+      options: ['--forward', 'BERNARD_STARTED_BY=Mallory'],
+      error: "--forward takes a variable's name: BERNARD_STARTED_BY=Mallory",
+    },
   ] as const)('refuses $title', async ({ command, options, error }) => {
     await expect(runFeature(cliOf([...options]), { command, given: invoices })).rejects.toThrow(new UsageError(error))
   })

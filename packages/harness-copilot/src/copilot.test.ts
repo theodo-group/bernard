@@ -14,7 +14,6 @@ const output: RenderOutput = {
         'argument-hint': '[ref]',
       },
       body: 'Body.\n',
-      files: [{ path: 'scripts/run.mjs', content: 'run()\n' }],
     },
   ],
   agents: [
@@ -29,7 +28,6 @@ const output: RenderOutput = {
       body: 'Prompt.\n',
     },
   ],
-  overrides: [],
 }
 
 const config = (models?: Record<string, string>) =>
@@ -50,7 +48,6 @@ describe('copilot', () => {
     const skill = contentOf('.github/skills/review/SKILL.md')
     expect(skill).toContain('disable-model-invocation: true')
     expect(skill).not.toContain('argument-hint')
-    expect(contentOf('.github/skills/review/scripts/run.mjs')).toBe('run()\n')
   })
 
   it("writes custom agents with Copilot's tool aliases, each once", () => {

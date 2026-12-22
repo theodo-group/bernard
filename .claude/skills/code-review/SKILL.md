@@ -29,19 +29,19 @@ Done when you have stated the scope and the slug.
 The reviewers take every family their detector table lists as proven by the checks, so the checks must be green first. Run:
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs`.
-If relelvant, also run `pnpm test:int <file-path>`. Avoid running the whole suite because the harness already takes care of it.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite.
 
 Red stops the review: report the failing command. Reviewing red code pays three reviewers to rediscover what a tool already reports.
 
 ## 3. Bundle
 
 ```bash
-node .claude/skills/code-review/scripts/build-bundle.mjs --scope <scope> --list-only docs/features,<generated> --out tmp/factory/review/<slug>.bundle.md
+bernard review-bundle --scope <scope> --list-only docs/features,<generated> --out tmp/factory/review/<slug>.bundle.md
 ```
 
-`<generated>` names the trees the project generates from a source the bundle already carries, comma-separated: `.claude/agents,.claude/skills,fixtures/claude-code/.claude,fixtures/copilot/.github,fixtures/pi/.pi,fixtures/starters/azure-devops/.claude,fixtures/starters/github/.claude,fixtures/starters/gitlab/.claude`, the copies `bernard sync` renders from `core/` and the overlays.
+`<generated>` names the trees the project generates from a source the bundle already carries, comma-separated: `.claude/agents,.claude/skills,fixtures/claude-code/.claude,fixtures/copilot/.github,fixtures/pi/.pi,fixtures/starters/azure-devops/.claude,fixtures/starters/github/.claude,fixtures/starters/gitlab/.claude`, the copies `bernard sync` renders from the skills the configs declare.
 
-The bundle (`scripts/build-bundle.mjs`) carries every touched file in full, numbered on the new file, with changed lines prefixed `>`; feature documents, generated trees and binaries are listed without content, so each reviewer reads one copy of a change, its source. The command prints one line: the path, the files, the reviewable files and the lines. Those figures are all you need, so leave the body to the reviewers. No reviewable file stops the review: there is nothing to review.
+The bundle carries every touched file in full, numbered on the new file, with changed lines prefixed `>`; feature documents, generated trees and binaries are listed without content, so each reviewer reads one copy of a change, its source. The command prints one line: the path, the files, the reviewable files and the lines. Those figures are all you need, so leave the body to the reviewers. No reviewable file stops the review: there is nothing to review.
 
 The bundle has no size cap. Each reviewer declares its coverage instead, so a truncated review never passes for a clean one.
 

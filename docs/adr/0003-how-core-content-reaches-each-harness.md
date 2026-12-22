@@ -1,6 +1,6 @@
 # How core content reaches each harness
 
-Accepted · 2026-10-05
+Superseded by ADR-0078 · 2026-12-21
 
 ## Context
 

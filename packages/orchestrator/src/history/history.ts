@@ -63,6 +63,10 @@ function downstreamEnded({ start: { pipeline }, feature }: History): boolean {
   return walkOver(feature.slice(created + 1), { graph: pipeline.downstream, pipeline }).done
 }
 
+function upstreamEnded({ start: { pipeline }, feature }: History): boolean {
+  return walkOver(feature, { graph: pipeline.upstream, pipeline }).done
+}
+
 const stepsOf = (walks: [TicketId, Walk][], field: 'exhausted' | 'strays'): Record<TicketId, string[]> =>
   Object.fromEntries(walks.flatMap(([id, walked]) => (walked[field].length === 0 ? [] : [[id, walked[field]]])))
 
@@ -71,9 +75,12 @@ export function outcomeOf(history: History): Outcome {
   const landed = new Set(feature.flatMap((line) => (line.kind === 'landed' ? [line.ticket] : [])))
   const walks = ticketWalks(history)
   const done = walks.filter(([id, walked]) => walked.done || landed.has(id)).map(([id]) => id)
-  const delivered = lastPassedTicketsAttempt(feature) !== undefined && done.length === walks.length
+  const ended =
+    lastPassedTicketsAttempt(feature) === undefined
+      ? upstreamEnded(history)
+      : done.length === walks.length && downstreamEnded(history)
   return {
-    ended: delivered && downstreamEnded(history),
+    ended,
     done,
     exhausted: stepsOf(walks, 'exhausted'),
     strays: stepsOf(walks, 'strays'),

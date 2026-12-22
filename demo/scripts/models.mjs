@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Checks the replay's records for the model of each skill step: every `result` line of a step that ran a skill, on
-// `bernard/records` of the app's remote, carries the model its session reported. Prints each step's models and tier,
-// then the digest's profile of those steps when the feature is among its features. Exits 1 when a skill step's
-// `result` line has no model, when no such line is found, or when the digest lists a skill step with no model.
+// Checks the replay's records for the model of each agent step: every `result` line of a step that ran an AI session,
+// on `bernard/records` of the app's remote, carries the model its session reported. Prints each step's models and
+// tier, then the digest's profile of those steps when the feature is among its features. Exits 1 when an agent step's
+// `result` line has no model, when no such line is found, or when the digest lists an agent step with no model.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -21,10 +21,10 @@ const jsonLines = (text) =>
     .map((line) => JSON.parse(line))
 
 const { feature } = JSON.parse(readFileSync(join(out, 'run.json'), 'utf8'))
-const skillSteps = new Map()
+const agentSteps = new Map()
 for (const event of jsonLines(readFileSync(join(out, 'events.jsonl'), 'utf8'))) {
-  if (event.type === 'step.start' && event.request?.skill !== undefined) {
-    skillSteps.set(`${event.ticket ?? 'feature'}:${event.step}`, event.tier)
+  if (event.type === 'step.start' && event.request?.handoff !== undefined) {
+    agentSteps.set(`${event.ticket ?? 'feature'}:${event.step}`, event.tier)
   }
 }
 
@@ -39,7 +39,7 @@ for (const path of git('ls-tree', '-r', '--name-only', RECORDS).split('\n')) {
   }
   for (const line of jsonLines(git('show', `${RECORDS}:${path}`))) {
     const key = `${record}:${line.step}`
-    if (line.kind !== 'result' || !skillSteps.has(key)) {
+    if (line.kind !== 'result' || !agentSteps.has(key)) {
       continue
     }
     if (line.model === undefined) {
@@ -50,11 +50,11 @@ for (const path of git('ls-tree', '-r', '--name-only', RECORDS).split('\n')) {
 }
 
 if (models.size === 0) {
-  console.error(`✗ no result line of a skill step on ${RECORDS} for ${feature}`)
+  console.error(`✗ no result line of an agent step on ${RECORDS} for ${feature}`)
   process.exit(1)
 }
 for (const [key, names] of models) {
-  const tier = skillSteps.get(key)
+  const tier = agentSteps.get(key)
   console.log(`  ${key}: models ${[...new Set(names)].join(', ') || '-'}, tier ${tier ?? '-'}`)
 }
 
@@ -64,7 +64,7 @@ const digest = JSON.parse(
   }),
 )
 if (digest.features.includes(feature)) {
-  const steps = new Set([...skillSteps.keys()].map((key) => key.slice(key.indexOf(':') + 1)))
+  const steps = new Set([...agentSteps.keys()].map((key) => key.slice(key.indexOf(':') + 1)))
   for (const profile of digest.steps.filter((step) => steps.has(step.step))) {
     console.log(
       `  digest ${profile.step}: models ${profile.models.join(', ') || '-'}, tiers ${profile.tiers.join(', ') || '-'}, ${profile.withoutModel} without model`,
@@ -83,4 +83,4 @@ for (const failure of failures) {
 if (failures.length > 0) {
   process.exit(1)
 }
-console.log('✓ every result line of a skill step carries a model')
+console.log('✓ every result line of an agent step carries a model')

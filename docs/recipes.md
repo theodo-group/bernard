@@ -1,12 +1,13 @@
 # Recipes
 
-Each recipe changes your overlay in a few lines. Pick what you want to do, copy the snippet, then run `bernard sync` and commit `.factory/` with the generated files.
+Each recipe changes your overlay in a few lines. Pick what you want to do, copy the snippet, then commit `.factory/`, with the generated files when `bernard sync` changed them.
 
-**Change the review and the skills**
+**Change the review and the prompts**
 
-- [add a check to the review](recipes/review-and-skills.md#add-a-check-to-the-review)
-- [give a reviewer your own criteria](recipes/review-and-skills.md#give-a-reviewer-your-own-criteria)
-- [replace a core skill](recipes/review-and-skills.md#replace-a-core-skill)
+- [add a check to the review](recipes/review-and-prompts.md#add-a-check-to-the-review)
+- [give a reviewer your own criteria](recipes/review-and-prompts.md#give-a-reviewer-your-own-criteria)
+- [replace a core prompt](recipes/review-and-prompts.md#replace-a-core-prompt)
+- review [docs and demo tickets](recipes/review-and-prompts.md#review-docs-and-demo-tickets-apart), or [the pages a viewer ticket changes](recipes/review-and-prompts.md#review-the-pages-a-viewer-ticket-changes), in their own graph
 
 **Change the pipeline**
 

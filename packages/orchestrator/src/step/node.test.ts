@@ -130,8 +130,15 @@ describe('a step that can block', () => {
 })
 
 describe('a step in the pipeline', () => {
+  const AgentWork = {
+    prompt: { params: { focus: 'tests' } },
+    subagents: ['review-tests'],
+    handoff: undefined,
+    model: undefined,
+    effort: undefined,
+  }
   const node = (override: Partial<Parameters<typeof stepNode>[0]> = {}) =>
-    stepNode({ step: implement, parkedAt: 'BLOCK', onPass: { target: 'next' }, ...override })
+    stepNode({ step: implement, work: AgentWork, parkedAt: 'BLOCK', onPass: { target: 'next' }, ...override })
   const runningInput = (config: ReturnType<typeof stepNode>) => {
     const running = Object.entries(config.states ?? {}).find(([name]) => name === 'running')?.[1]
     const invoke =
@@ -170,11 +177,23 @@ describe('a step in the pipeline', () => {
     expect(node({ onFail: [{ target: 'back' }] })).not.toMatchObject(parked)
   })
 
-  it('requests the command of a command step, whose segment-expanded id is no skill name', () => {
+  it('requests the command of a command step, whose segment-expanded id is no handoff name', () => {
     const digest = StepId.parse('optimise--digest')
     const command = { command: 'bernard optimise digest' }
 
-    expect(runningInput(node({ step: digest, command }))).toMatchObject({ step: digest, command: command.command })
+    expect(runningInput(node({ step: digest, work: command }))).toMatchObject({
+      step: digest,
+      command: command.command,
+    })
+  })
+
+  it('requests an agent step with the record of its prompt, the names of its subagents and the handoff of its name', () => {
+    expect(runningInput(node())).toMatchObject({
+      step: implement,
+      prompt: { params: { focus: 'tests' } },
+      subagents: ['review-tests'],
+      handoff: 'implement',
+    })
   })
 
   it('invokes the shared runStep actor, and parks a block in the machine BLOCK state', () => {

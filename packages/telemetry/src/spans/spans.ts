@@ -14,7 +14,7 @@ import {
   openSpan,
   stepOf,
 } from '#telemetry/owner-spans.ts'
-import { attributesOf, OPEN, skillOf, ticketOfActor } from '#telemetry/span-attributes.ts'
+import { attributesOf, isAgentRequest, OPEN, ticketOfActor } from '#telemetry/span-attributes.ts'
 import type { TraceEvent } from '#telemetry/trace.ts'
 import { parseLine } from '#telemetry/trace-line.ts'
 import { trackerEvents } from '#telemetry/tracker-events.ts'
@@ -141,9 +141,8 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
     }
     const step = stepOf(owner, { tracer, id: event.step, at, lane: event.request.laneOf !== undefined })
     step.attempts += 1
-    step.span.setAttributes(
-      attributesOf({ 'bernard.skill': skillOf(event.request), 'bernard.attempts': step.attempts }),
-    )
+    step.span.setAttributes({ 'bernard.attempts': step.attempts })
+    const agent = isAgentRequest(event.request)
     const attempt = openSpan(`attempt ${event.attempt}`, {
       tracer,
       parent: step.span,
@@ -151,10 +150,9 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
       attributes: attributesOf({
         'bernard.attempt': event.attempt,
         'bernard.step': event.step,
-        'bernard.skill': skillOf(event.request),
-        'bernard.step.kind': skillOf(event.request) === undefined ? 'command' : undefined,
+        'bernard.step.kind': agent ? 'agent' : 'command',
         'bernard.step.lane_of': event.request.laneOf,
-        'bernard.harness': skillOf(event.request) === undefined ? undefined : harness,
+        'bernard.harness': agent ? harness : undefined,
         'bernard.attempt.id': event.attemptId,
         [OPEN]: true,
       }),

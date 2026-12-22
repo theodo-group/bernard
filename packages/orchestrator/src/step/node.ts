@@ -1,9 +1,8 @@
-import { HandoffName, SkillName, type StepId } from '@bernard/contracts/ids'
-import type { Effort, ModelTier } from '@bernard/contracts/step'
+import { HandoffName, type StepId } from '@bernard/contracts/ids'
 import { and } from 'xstate'
 import type { FailureRouter } from '#orchestrator/failure/routers.ts'
 import type { NodeConfig } from '#orchestrator/node.ts'
-import { type CommandSource, stepRequest } from './request.ts'
+import { type AgentWork, type CommandSource, stepRequest } from './request.ts'
 import { stepStateOf } from './state.ts'
 import type { StepContext } from './step.ts'
 
@@ -119,12 +118,11 @@ const STEP_META = { kind: 'step' } as const
  */
 export function stepNode(options: {
   step: StepId
-  skill?: SkillName | undefined
-  handoff?: HandoffName | undefined
-  model?: ModelTier | undefined
-  effort?: Effort | undefined
-  /** A command step runs this instead of a skill; its `timeout` defaults to the pipeline's `commandTimeout`. */
-  command?: CommandSource
+  /**
+   * What the step runs: an agent session, whose handoff defaults to the step's, or a command, whose `timeout`
+   * defaults to the pipeline's `commandTimeout`.
+   */
+  work: CommandSource | (Omit<AgentWork, 'handoff'> & { handoff: HandoffName | undefined })
   failureClasses?: string[]
   /** A failed outcome of this class runs the step again on its own, counted against the pipeline's `maxCrashes`. */
   rerunClass?: string
@@ -138,35 +136,15 @@ export function stepNode(options: {
   onFail?: Transition[]
   retry?: RetryFrom
 }): NodeConfig {
-  const {
-    step,
-    skill,
-    handoff,
-    model,
-    effort,
-    command,
-    failureClasses,
-    rerunClass,
-    parkedAt,
-    lane,
-    laneOf,
-    siblingSteps,
-    onPass,
-    onFail,
-    retry,
-  } = options
+  const { step, work, failureClasses, rerunClass, parkedAt, lane, laneOf, siblingSteps, onPass, onFail, retry } =
+    options
   const act = (...types: string[]) => types.map((type) => ({ type, params: { step } }))
   const forwardFailure =
     lane === undefined ? act('forwardFailure') : [{ type: 'forwardLaneFailure', params: { step, lane } }]
   const requestOf = (context: StepContext) =>
     stepRequest(context, {
       step,
-      work: command ?? {
-        skill: skill ?? SkillName.parse(step),
-        handoff: handoff ?? HandoffName.parse(step),
-        model,
-        effort,
-      },
+      work: 'prompt' in work ? { ...work, handoff: work.handoff ?? HandoffName.parse(step) } : work,
       failureClasses,
       lane,
       laneOf,
@@ -206,7 +184,7 @@ export function stepNode(options: {
     },
   ]
   return {
-    meta: { ...STEP_META, step, ...(command !== undefined && { command: true }) },
+    meta: { ...STEP_META, step, ...(!('prompt' in work) && { command: true }) },
     initial: 'entering',
     entry: { type: 'enterStep', params: { step } },
     states: {

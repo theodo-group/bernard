@@ -115,6 +115,20 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page"
     expect(options.join(' ')).not.toContain(OTHER_FEATURE_RUN)
   }, 60_000)
 
+  it('names who started each run in the select, and inconnu for a run that names no one', async () => {
+    const source = withSecondChain()
+    const file = join(source, LATER, 'run.json')
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), startedBy: 'Alice' }))
+    const page = await open(source, '/features/expense-reports')
+    await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
+    await selectTrigger(page).click()
+    const options = await page.getByRole('option').allInnerTexts()
+    expect(options[2]).toContain(LATER)
+    expect(options[2]).toContain('Alice')
+    expect(options[3]).toContain(EARLIER)
+    expect(options[3]).toContain('inconnu')
+  }, 60_000)
+
   it('shows a picked run alone at its own URL, with a banner leading to the feature’s page', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
     const banner = page.getByRole('link', { name: `Repris par ${LATER} →` })
@@ -298,7 +312,7 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page"
       const name = step.split('--')[1] ?? step
       return name === 'publish'
         ? { ...base, command: 'bernard ready-for-review', timeout: 600_000 }
-        : { ...base, skill: name, handoff: name }
+        : { ...base, prompt: { params: {} }, subagents: [], handoff: name }
     }
     const attempt = (step: string, { n, minute, outcome }: { n: number; minute: number; outcome: object }) => [
       {
@@ -418,7 +432,7 @@ describe.skipIf(!canShoot && !process.env.REQUIRE_CHROMIUM)("the feature's page"
     const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
     const start = JSON.parse(first)
     start.pipeline.upstream.steps['spec-review'].onChanges = 'rework'
-    start.pipeline.upstream.steps.rework = { onPass: 'spec-review', onExhausted: 'BLOCK' }
+    start.pipeline.upstream.steps.rework = { prompt: { freeText: true }, onPass: 'spec-review', onExhausted: 'BLOCK' }
     const inRework = {
       at: '2026-11-04T09:48:48.500Z',
       type: 'state',

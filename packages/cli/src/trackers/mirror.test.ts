@@ -24,6 +24,7 @@ function fakeTracker(failing: string[] = []) {
     read: () => Promise.reject(new Error('not used here')),
     exists: async () => true,
     checkStatuses: async () => {},
+    open: () => Promise.reject(new Error('not used here')),
     create: () => Promise.reject(new Error('not used here')),
     link: () => Promise.reject(new Error('not used here')),
     move: async (key, event) => {
@@ -168,13 +169,47 @@ describe('the tracker mirror', () => {
     expect(moves).toEqual(['DATA-12 → In Progress', 'DATA-14 → In Review'])
   })
 
+  it('moves the feature issue to done when its upstream ends it with no ticket', async () => {
+    const pipeline = PipelineSchema.parse({
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: { prompt: 'Do the step.', onPass: 'report' },
+          report: { prompt: 'Do the step.', onPass: 'DONE' },
+        },
+      },
+    })
+    const run = await startFeature({
+      name: 'audit',
+      feature: FeatureName.parse('data-12'),
+      naming: DEFAULT_BRANCH_NAMING,
+      pipeline,
+      trackerKey: 'DATA-12',
+      input: '# Audit the invoices',
+      runner: { run: async () => ({ outcome: { result: 'passed', openQuestions: [] } }) },
+      append: async () => {},
+    })
+    const { tracker, moves } = fakeTracker()
+    const mirror = trackerMirror(tracker, { report: () => {} })
+    run.actor.start()
+    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 2000 })
+    mirror.follow(FeatureName.parse('data-12'), run)
+    await mirror.settled()
+    run.actor.stop()
+    expect(featureView(FeatureName.parse('data-12'), run.actor.getSnapshot()).tickets).toEqual([])
+    expect(moves).toEqual(['DATA-12 → Done'])
+  })
+
   it('moves each issue once, to where the records leave it, when a run resumes', async () => {
     // A first run delivers ticket 01 to its gate, then stops.
     const files = new Map<string, RecordLine[]>()
     const pipeline = PipelineSchema.parse({
       upstream: {
         start: 'plan',
-        steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+        steps: {
+          plan: { prompt: 'Do the step.', onPass: 'tickets' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
       },
       delivery: {
         graphs: {

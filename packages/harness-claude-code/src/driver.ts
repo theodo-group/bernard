@@ -2,11 +2,12 @@ import { answerSchema, checkAnswer, type Handoffs, stepInstructions } from '@ber
 import { type EnvOf, type EnvSpec, variablesOf } from '@bernard/contracts/env'
 import { toJsonSchema } from '@bernard/contracts/handoff'
 import type { Effort, ModelTier } from '@bernard/contracts/step'
-import { type HarnessDriver, stepEffort, stepModel } from '@bernard/orchestrator/ports'
-import { requestJson, type SkillRequest, type StepAnswer } from '@bernard/orchestrator/step/step'
+import { type HarnessDriver, type Launch, stepEffort, stepModel } from '@bernard/orchestrator/ports'
+import { type AgentRequest, requestJson, type StepAnswer } from '@bernard/orchestrator/step/step'
 import { z } from 'zod'
 import { checkPermissionMode, deniedActions, permissionFlags } from './permissions.ts'
 import { describeLine } from './session-log.ts'
+import { claudeCodeTools } from './tools.ts'
 
 /** The last line of a `stream-json` session. */
 const ResultLineSchema = z.looseObject({
@@ -26,9 +27,9 @@ export const CLAUDE_CODE_ENV = {
 export type ClaudeCodeEnv = EnvOf<typeof CLAUDE_CODE_ENV>
 
 /**
- * Runs one step as a top-level `claude -p` session (ADR-0005): the step's skill as the prompt, the request
- * and the answer's contract in the system prompt, and the answer as structured output, constrained by the
- * skill's schema (ADR-0025).
+ * Runs one step as a top-level `claude -p` session (ADR-0005): the step's prompt as the prompt, its subagents as
+ * the session's agents, the request and the answer's contract in the system prompt, and the answer as structured
+ * output, constrained by the step's schema (ADR-0025).
  */
 export function claudeCodeDriver(options: {
   model?: string
@@ -40,15 +41,15 @@ export function claudeCodeDriver(options: {
   handoffs: Handoffs
   trusted?: string[]
 }): HarnessDriver {
-  const model = (request: SkillRequest) => stepModel(request, { override: options.model, models: options.models })
-  const effort = (request: SkillRequest) => stepEffort(request, options.efforts ?? {})
+  const model = (request: AgentRequest) => stepModel(request, { override: options.model, models: options.models })
+  const effort = (request: AgentRequest) => stepEffort(request, options.efforts ?? {})
+  const agents = (launch: Launch) => agentsJson(launch, { models: options.models, efforts: options.efforts ?? {} })
   return {
     model,
     effort,
-    command: (request) => [
+    command: (request, { launch, folder }) => [
       'claude',
       '-p',
-      `/${request.skill}`,
       '--output-format',
       'stream-json',
       '--verbose',
@@ -57,13 +58,21 @@ export function claudeCodeDriver(options: {
       '--append-system-prompt',
       stepInstructions({
         request: requestJson(request),
-        task: 'The orchestrator invoked the skill in the prompt with this request:',
+        task: 'The orchestrator runs the step in the prompt with this request:',
         answer: 'Your final answer, as structured output,',
       }),
       ...permissionFlags({ trusted: options.trusted ?? [] }),
       ...modelFlag(model(request)),
       ...effortFlag(effort(request)),
+      ...agentsFlag(agents(launch), folder),
+      // Warning: a prompt that starts with a dash would read as a flag without the `--` before it.
+      '--',
+      launch.prompt,
     ],
+    files: (launch) => {
+      const json = agents(launch)
+      return json !== undefined && json.length > MAX_INLINE_AGENTS ? { [AGENTS_FILE]: json } : {}
+    },
     environment: () => {
       const credentials = variablesOf(CLAUDE_CODE_ENV, options.env)
       if (Object.keys(credentials).length === 0) {
@@ -104,6 +113,45 @@ function parseJson(line: string): unknown {
   } catch {
     return undefined
   }
+}
+
+// Warning: one argument of a command holds at most 128 KiB: past this length, the agents go in a file.
+const MAX_INLINE_AGENTS = 64 * 1024
+
+const AGENTS_FILE = 'agents.json'
+
+function agentsJson(
+  launch: Launch,
+  { models, efforts }: { models: Partial<Record<ModelTier, string>>; efforts: Partial<Record<ModelTier, Effort>> },
+): string | undefined {
+  if (launch.subagents.length === 0) {
+    return undefined
+  }
+  return JSON.stringify(
+    Object.fromEntries(
+      launch.subagents.map((agent) => {
+        const model = agent.model === undefined ? undefined : models[agent.model]
+        const effort = agent.model === undefined ? undefined : efforts[agent.model]
+        return [
+          agent.name,
+          {
+            description: agent.description,
+            prompt: agent.prompt,
+            ...(agent.tools !== undefined && { tools: claudeCodeTools(agent.tools) }),
+            ...(model !== undefined && { model }),
+            ...(effort !== undefined && { effort }),
+          },
+        ]
+      }),
+    ),
+  )
+}
+
+function agentsFlag(json: string | undefined, folder: string): string[] {
+  if (json === undefined) {
+    return []
+  }
+  return ['--agents', json.length > MAX_INLINE_AGENTS ? `${folder}/${AGENTS_FILE}` : json]
 }
 
 const modelFlag = (model: string | undefined) => (model ? ['--model', model] : [])

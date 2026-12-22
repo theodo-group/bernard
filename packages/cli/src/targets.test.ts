@@ -10,7 +10,6 @@ const output: RenderOutput = {
       name: 'review',
       frontmatter: { name: 'review', description: 'Reviews.' },
       body: 'Body.\n',
-      files: [{ path: 'references/checklist.md', content: 'Check.\n' }],
     },
   ],
   agents: [
@@ -20,7 +19,6 @@ const output: RenderOutput = {
       body: 'Prompt.\n',
     },
   ],
-  overrides: [],
 }
 
 describe.each(HarnessName.options)('the %s target', (harness) => {

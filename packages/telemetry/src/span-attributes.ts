@@ -3,7 +3,7 @@ import type { TraceEvent } from './trace.ts'
 
 type TraceRequest = Extract<TraceEvent, { type: 'step.start' }>['request']
 
-export const skillOf = (request: TraceRequest) => ('skill' in request ? request.skill : undefined)
+export const isAgentRequest = (request: TraceRequest) => 'handoff' in request
 
 /** Set on a ticket's or an attempt's span while it is open, so a backend shows a ticket in flight. */
 export const OPEN = 'bernard.open'

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { FeatureName, HandoffName, SkillName, StepId } from '@bernard/contracts/ids'
+import { FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { expect, it, vi } from 'vitest'
 import { run } from './helpers/fake-coder.ts'
@@ -32,7 +32,8 @@ for (const [name, make] of [
         feature,
         ticket: id.FIRST_TICKET,
         step: id.defaultStep('implement'),
-        skill: SkillName.parse('implement'),
+        prompt: { params: {} },
+        subagents: [],
         handoff: HandoffName.parse('implement'),
         maxSilence: 60_000,
         attempt: 1,

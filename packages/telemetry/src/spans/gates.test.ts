@@ -5,13 +5,13 @@ describe('gates and a stalled run', () => {
   const spans = build(fixture('gates')).ended()
   const ticket = named(spans, { name: 'ticket 01' })
 
-  it('names the step a gate decided autonomously, which runs no skill', () => {
+  it('names the step a gate decided autonomously, which runs no attempt', () => {
     const gate = named(spans, { name: 'step review-gate', parent: ticket })
     expect(gate.attributes).toMatchObject({
       'bernard.gate.decision': 'autonomous',
       'bernard.gate.decision.kind': 'auto-approval',
     })
-    expect(gate.attributes).not.toHaveProperty('bernard.skill')
+    expect(gate.attributes).not.toHaveProperty('bernard.attempts')
     expect([ms(gate.startTime), ms(gate.endTime)]).toEqual([at('10:01:06'), at('10:01:06')])
   })
 

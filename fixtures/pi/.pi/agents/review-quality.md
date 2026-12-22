@@ -1,6 +1,6 @@
 ---
 name: review-quality
-description: Quality reviewer of a change, run on a review bundle by the code-review skill. Judges whether the code looks like the codebase it lives in - its shape (module design, coupling, the documented architecture, ADRs and canonical patterns), the letter of the code style, and the code identifiers that denote domain concepts against the glossary's canonical terms - then writes a JSON report.
+description: Quality reviewer of a change, run on a review bundle by the code review. Judges whether the code looks like the codebase it lives in - its shape (module design, coupling, the documented architecture, ADRs and canonical patterns), the letter of the code style, and the code identifiers that denote domain concepts against the glossary's canonical terms - then writes a JSON report.
 tools: read, grep, find, bash, write
 model: anthropic/claude-opus-5-5
 inheritProjectContext: true

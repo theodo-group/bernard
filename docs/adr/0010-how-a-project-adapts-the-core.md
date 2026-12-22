@@ -1,6 +1,6 @@
 # How a project adapts the core
 
-Accepted · 2026-10-05
+Superseded by ADR-0079 · 2026-12-21
 
 ## Context
 

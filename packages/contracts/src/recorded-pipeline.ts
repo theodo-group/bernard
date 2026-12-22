@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PromptRecordSchema } from './prompt/prompt.ts'
 
 // Warning: every field falls back on its own, and none reads the schema of a live pipeline: a change to the
 // pipeline's shape must not hide the records written before it (ADR-0075).
@@ -22,6 +23,8 @@ const RecordedStepSchema = z
     onExhausted: text,
     maxFailures: count.optional().catch(undefined),
     handoff: text,
+    prompt: PromptRecordSchema.optional().catch(undefined),
+    subagents: z.array(z.string()).optional().catch(undefined),
   })
   .catch({ exits: {} })
 export type RecordedStep = z.output<typeof RecordedStepSchema>

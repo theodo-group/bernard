@@ -22,7 +22,7 @@ CI runs them on every pull request ([ci.yml](.github/workflows/ci.yml)):
 pnpm lint                  # Biome, and shellcheck over .factory/scripts/ and demo/**/.factory/scripts/ when they hold a shell script; pnpm format fixes Biome's findings
 pnpm typecheck
 pnpm test                  # the unit tests, in a few seconds: no test spawns a process, and the files share their modules, so no test leaves a module changed
-pnpm test:int              # the integration tests, *.int.test.ts: real git, fake CLIs and dist/bin.mjs, which each run builds first, in minutes
+pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs and dist/bin.mjs, which each run builds first, in minutes
 pnpm test:int <path> -t <name>  # a subset. No `--`: vitest ignores the files after it
 pnpm check:consumers       # knip: code lands only when production source uses it (ADR-0013), and every export of packages/testing is used by a test
 pnpm check:knip-baseline   # the exceptions in knip.json only shrink
@@ -103,18 +103,18 @@ To work on the documentation, `pnpm dev:docs` serves the site live on http://loc
 
 ```
 bernard/
-├── core/                     # skills, agents and shared fragments, in a harness-neutral format
+├── core/                     # the scripts the core's prompts run, and the reference Coder template
 ├── packages/
-│   ├── contracts/            # Zod schemas: overlay config, pipeline, skill frontmatter, step handoffs
+│   ├── contracts/            # Zod schemas: overlay config, pipeline, step handoffs; prompts, slots, subagents, and the core's own in src/core/
 │   ├── orchestrator/         # the state machines that drive the pipeline, and the records they replay
-│   ├── render/               # core + overlay → Handlebars render
+│   ├── render/               # the skills a config declares, and their subagents → neutral skill and agent files
 │   ├── harness-claude-code/  # Claude Code's native files, and its headless driver
 │   ├── harness-pi/           # Pi's native files
 │   ├── harness-copilot/      # GitHub Copilot's native files, and its headless driver
 │   ├── telemetry/            # the telemetry port, its default adapter (JSON lines on disk), and the run list the viewer and the menu bar read
 │   ├── viewer/               # the run viewer's page, and its server on the telemetry port
 │   ├── docs/                 # the documentation site: VitePress, on the markdown of this repo
-│   └── cli/                  # bernard init | sync | pipeline | run | resume | status | view, and the adapters
+│   └── cli/                  # bernard init | sync | pipeline | slots | run | resume | status | view, and the adapters
 ├── fixtures/                 # reference projects for the render tests, and a starter overlay per forge
 ├── demo/                     # a feature delivered end to end, on a local Coder or locally
 ├── scripts/                  # the repo's checks and dev scripts
@@ -127,7 +127,7 @@ bernard/
 
 ## The package
 
-The root of this repo is the one package projects install, `@theodo/bernard` (ADR-0011). `pnpm build` bundles `packages/*` into `dist/` with tsdown ([tsdown.config.ts](tsdown.config.ts)), and builds the viewer's page into `dist/viewer/` with Vite: its React packages are the viewer's `devDependencies`, inputs of that build, never installed by a project. It then builds the documentation site into `dist/docs/` with VitePress, a `devDependency` of `packages/docs` likewise (ADR-0037). The package ships all three; `files` in `package.json` adds `core/` and the starter overlays. The CLI finds them, and the module a project's config imports, through [packages/cli/src/package.ts](packages/cli/src/package.ts), from its source as from `dist/`.
+The root of this repo is the one package projects install, `@theodo/bernard` (ADR-0011). `pnpm build` bundles `packages/*` into `dist/` with tsdown ([tsdown.config.ts](tsdown.config.ts)), and builds the viewer's page into `dist/viewer/` with Vite: its React packages are the viewer's `devDependencies`, inputs of that build, never installed by a project. It then builds the documentation site into `dist/docs/` with VitePress, a `devDependency` of `packages/docs` likewise (ADR-0037). The package ships all three; `files` in `package.json` adds `core/` and the starter overlays. A project's config imports two modules: `@theodo/bernard/config`, the builders (`defineConfig`, `definePipelines`, `agent`, `definePrompt`, `defineSlots`, `defineAgent`), and `@theodo/bernard/prompts`, the core's prompts, `coreSlots` and `coreReviewers`, from [packages/contracts/src/core/core.ts](packages/contracts/src/core/core.ts). The CLI finds them, and `core/`, through [packages/cli/src/package.ts](packages/cli/src/package.ts), from its source as from `dist/`.
 
 A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline.ts` or `step.ts`, and in `FactoryConfigInput` of `config-input.ts`, or `PipelineInput` of `pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it. Its row goes in the tables of [docs/overlay.md](docs/overlay.md), or of the page of `docs/overlay/` that covers it.
 
@@ -175,7 +175,7 @@ That is all: don't create a tag, and don't publish by hand. Once merged, the [Re
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The decisions behind it: ports (ADR-0004), write scopes (ADR-0014), records (ADR-0017, ADR-0020). `bernard sync`, the other half, renders `core/` and a project's overlay into its harness's files (ADR-0003).
+The decisions behind it: ports (ADR-0004), write scopes (ADR-0014), records (ADR-0017, ADR-0020). An agent step's prompt is written from the loaded config when its session starts, and handed to the session by the harness's driver (ADR-0078). `bernard sync`, the other half, renders the skills the config declares into the harness's files.
 
 ## How a change lands
 
@@ -185,6 +185,6 @@ The decisions behind it: ports (ADR-0004), write scopes (ADR-0014), records (ADR
 - **An IDR** in `docs/idr/`, written with the `/idr` skill, in every change that alters a rule of how the factory is built: the rules of a subject as they stand today, rewritten in place. It is written with the code or after it, by the `docs-demo` graph. Code is reviewed against the IDRs, and an ADR is read for the reasons.
 - **The guides** in `docs/` and the starters in [fixtures/starters/](fixtures/starters/) follow every change a project sees.
 - **The rules** of [CLAUDE.md](CLAUDE.md), for humans too.
-- **Core content** in English, following [core/README.md](core/README.md), and no secrets in the core or an overlay.
+- **Core prompts** in English, following [core/README.md](core/README.md), and no secrets in the core or an overlay.
 - **Commits** in Conventional Commits, merged after peer review with CI green.
 - **Under the Apache License 2.0**, like the rest of the repo ([LICENSE](LICENSE)): no CLA to sign, no DCO sign-off, and you keep the copyright on your change (ADR-0070).

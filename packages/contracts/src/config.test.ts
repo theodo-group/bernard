@@ -1,8 +1,23 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { baseBranchesOf, DEFAULT_RUNS_BRANCH, factoryConfigSchema, type z } from './config.ts'
+import { agentStep, CORE_REVIEWERS, coreStep, recorded } from '#contracts-test/agent.ts'
+import {
+  agent,
+  baseBranchesOf,
+  DEFAULT_RUNS_BRANCH,
+  defineAgent,
+  defineConfig,
+  definePrompt,
+  defineSlots,
+  factoryConfigSchema,
+  fillSlots,
+  interactive,
+  required,
+  z,
+} from './config.ts'
 import type { FactoryConfigInput } from './config-input.ts'
 import { DEFAULT_SEGMENTS } from './default-segments.ts'
 import type { PipelinesInput } from './pipeline-input.ts'
+import type { SlotDeclaration } from './prompt/slots.ts'
 
 const ConfigSchema = factoryConfigSchema({
   'claude-code': ['.claude/**'],
@@ -15,9 +30,14 @@ const maintenanceGraph = (step: string) => ({
   start: step,
   maxFailures: 2,
   steps: {
-    [step]: { handoff: 'implement', onPass: 'code-review', onExhausted: 'BLOCK' },
-    'code-review': { onPass: 'ready-for-review', onFail: 'apply-review', onExhausted: 'ready-for-review' },
-    'apply-review': { onPass: 'code-review', onExhausted: 'BLOCK' },
+    [step]: coreStep({ handoff: 'implement', onPass: 'code-review', onExhausted: 'BLOCK' }),
+    'code-review': coreStep({
+      subagents: CORE_REVIEWERS,
+      onPass: 'ready-for-review',
+      onFail: 'apply-review',
+      onExhausted: 'ready-for-review',
+    }),
+    'apply-review': coreStep({ onPass: 'code-review', onExhausted: 'BLOCK' }),
     'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
   },
 })
@@ -359,7 +379,9 @@ describe('the config', () => {
 
   it('fills a config with the defaults of the core pipeline', () => {
     expect(
-      ConfigSchema.parse({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }),
+      recorded(
+        ConfigSchema.parse({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }),
+      ),
     ).toEqual({
       harness: 'pi',
       teamHarness: 'pi',
@@ -376,13 +398,13 @@ describe('the config', () => {
       },
       handoffs: {},
       segments: {
-        ...DEFAULT_SEGMENTS,
+        ...recorded(DEFAULT_SEGMENTS),
         optimise: {
           start: 'digest',
           exits: ['done'],
           steps: {
             digest: { command: 'bernard optimise digest', onPass: 'optimise', onExhausted: 'BLOCK' },
-            optimise: { onPass: 'done', onExhausted: 'BLOCK' },
+            optimise: coreStep({ onPass: 'done', onExhausted: 'BLOCK' }),
           },
         },
       },
@@ -392,7 +414,7 @@ describe('the config', () => {
             start: 'tickets',
             maxFailures: 2,
             steps: {
-              tickets: { onPass: 'DELIVER', onExhausted: 'BLOCK' },
+              tickets: coreStep({ onPass: 'DELIVER', onExhausted: 'BLOCK' }),
             },
           },
           openQuestions: 'block',
@@ -408,14 +430,15 @@ describe('the config', () => {
                 start: 'implement',
                 maxFailures: 2,
                 steps: {
-                  implement: { onPass: 'validate', onExhausted: 'BLOCK' },
-                  validate: { onPass: 'code-review', onFail: 'implement', onExhausted: 'BLOCK' },
-                  'code-review': {
+                  implement: coreStep({ onPass: 'validate', onExhausted: 'BLOCK' }),
+                  validate: coreStep({ onPass: 'code-review', onFail: 'implement', onExhausted: 'BLOCK' }),
+                  'code-review': coreStep({
+                    subagents: CORE_REVIEWERS,
                     onPass: 'ready-for-review',
                     onFail: 'apply-review',
                     onExhausted: 'ready-for-review',
-                  },
-                  'apply-review': { onPass: 'code-review', onExhausted: 'BLOCK' },
+                  }),
+                  'apply-review': coreStep({ onPass: 'code-review', onExhausted: 'BLOCK' }),
                   'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
                 },
               },
@@ -478,9 +501,9 @@ describe('the config', () => {
             maxFailures: 2,
             steps: {
               scope: { command: 'bernard maintenance scope', onPass: 'app-hygiene', onExhausted: 'BLOCK' },
-              'app-hygiene': { handoff: 'hygiene', onPass: 'test-hygiene', onExhausted: 'BLOCK' },
-              'test-hygiene': { handoff: 'hygiene', onPass: 'tickets', onExhausted: 'BLOCK' },
-              tickets: { skill: 'maintenance-tickets', onPass: 'DELIVER', onExhausted: 'BLOCK' },
+              'app-hygiene': coreStep({ handoff: 'hygiene', onPass: 'test-hygiene', onExhausted: 'BLOCK' }),
+              'test-hygiene': coreStep({ handoff: 'hygiene', onPass: 'tickets', onExhausted: 'BLOCK' }),
+              tickets: coreStep({ onPass: 'DELIVER', onExhausted: 'BLOCK' }),
             },
           },
           openQuestions: 'decide-and-log',
@@ -509,18 +532,26 @@ describe('the config', () => {
           downstream: {
             start: 'report',
             maxFailures: 2,
-            steps: { report: { onPass: 'DONE', onExhausted: 'BLOCK' } },
+            steps: { report: coreStep({ onPass: 'DONE', onExhausted: 'BLOCK' }) },
           },
         },
       },
       defaultPipeline: 'default',
-      overrides: [],
+      slots: {},
+      ownSlots: {},
+      skills: {},
     })
   })
 
   it('types the config and the pipelines a project writes as the schema parses them', () => {
     type Input = z.input<typeof ConfigSchema>
-    expectTypeOf<FactoryConfigInput>().toEqualTypeOf<Omit<Input, 'pipelines' | 'segments' | 'handoffs'>>()
+    type Prompted = 'slots' | 'ownSlots' | 'skills'
+    expectTypeOf<Omit<FactoryConfigInput, Prompted>>().toEqualTypeOf<
+      Omit<Input, 'pipelines' | 'segments' | 'handoffs' | Prompted>
+    >()
+    expectTypeOf<FactoryConfigInput['slots']>().toEqualTypeOf<Input['slots']>()
+    expectTypeOf<FactoryConfigInput<SlotDeclaration>['ownSlots']>().toEqualTypeOf<Input['ownSlots']>()
+    expectTypeOf<FactoryConfigInput['skills']>().toEqualTypeOf<Input['skills']>()
     expectTypeOf<PipelinesInput['pipelines'] | undefined>().toEqualTypeOf<Input['pipelines']>()
     expectTypeOf<Omit<PipelinesInput, 'pipelines'>>().toEqualTypeOf<Pick<Input, 'segments' | 'handoffs'>>()
   })
@@ -652,17 +683,6 @@ describe('the config', () => {
     })
   })
 
-  it('requires a reason for every override', () => {
-    expect(
-      ConfigSchema.safeParse({
-        harness: 'pi',
-        project: { name: 'Acme' },
-        adapters: { forge: { type: 'github' } },
-        overrides: [{ kind: 'skill', name: 'code-review' }],
-      }).success,
-    ).toBe(false)
-  })
-
   describe('named pipelines', () => {
     const base = { harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }
     const parse = (extra: Record<string, unknown>) => ConfigSchema.safeParse({ ...base, ...extra })
@@ -679,7 +699,7 @@ describe('the config', () => {
       const parsed = parse({
         pipelines: {
           feature: {},
-          bugfix: { upstream: { start: 'tickets', steps: { tickets: { onPass: 'DELIVER' } } } },
+          bugfix: { upstream: { start: 'tickets', steps: { tickets: agentStep({ onPass: 'DELIVER' }) } } },
         },
       })
       expect(Object.keys(parsed.data?.pipelines ?? {})).toEqual(['feature', 'bugfix', 'optimise', 'maintenance'])
@@ -748,5 +768,142 @@ describe('the config', () => {
       expect(messages({ pipelines: {} })).toEqual(['pipelines: declare at least one pipeline'])
       expect(parse({ pipelines: { Feature: {} } }).success).toBe(false)
     })
+  })
+})
+
+describe('the prompts a project adapts', () => {
+  const base = { harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }
+  const parse = (extra: Record<string, unknown>) => ConfigSchema.safeParse({ ...base, ...extra })
+  const messages = (extra: Record<string, unknown>) =>
+    parse(extra).error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) ?? []
+  const triage = definePrompt(z.strictObject({ label: z.string() }), ({ label }) => `Triage ${label}.`)
+  const reviewer = (model?: 'fast' | 'deep') =>
+    defineAgent({
+      name: 'review-docs',
+      description: 'Reviews the docs.',
+      prompt: 'Review.',
+      ...(model && { model }),
+    })
+
+  it('keeps the slots, the own slots and the skills a project sets', () => {
+    const ownSlots = defineSlots({ release: { notes: required() } })
+    const skill = { description: 'Triages issues.', prompt: triage({ label: 'bug' }), subagents: [reviewer()] }
+    const parsed = parse({
+      ownSlots,
+      slots: { checks: { command: 'pnpm check' }, release: { notes: 'CHANGELOG.md' } },
+      skills: { triage: skill, hello: { description: 'Says hello.', prompt: 'Say hello.' } },
+    })
+    expect(parsed.data?.ownSlots).toBe(ownSlots)
+    expect(parsed.data?.slots).toEqual({ checks: { command: 'pnpm check' }, release: { notes: 'CHANGELOG.md' } })
+    expect(parsed.data?.skills).toEqual({ triage: skill, hello: { description: 'Says hello.', prompt: 'Say hello.' } })
+  })
+
+  it('refuses a required slot left unfilled and a key no slot has, naming the slot', () => {
+    expect(
+      messages({ ownSlots: defineSlots({ release: { notes: required() } }), slots: { checks: { comand: 'make' } } }),
+    ).toEqual(['slots: checks.comand: no such slot', 'slots: release.notes: required, and not filled'])
+  })
+
+  it('refuses an own slot named as a core slot', () => {
+    expect(messages({ ownSlots: defineSlots({ checks: 'make check' }) })).toEqual([
+      'ownSlots.checks: "checks" is a core slot: fill it under "slots", or give the project\'s own slot another name',
+    ])
+  })
+
+  it('refuses own slots that are not a declaration', () => {
+    expect(messages({ ownSlots: { release: 42 } })).toEqual([
+      'ownSlots: slots declared with defineSlots: text, a function returning text, or required()',
+    ])
+  })
+
+  it('refuses a skill name that is not kebab-case', () => {
+    expect(parse({ skills: { Triage: { description: 'Triages.', prompt: 'Triage.' } } }).success).toBe(false)
+  })
+
+  it('refuses a skill prompt that is no prompt, and a subagent defineAgent did not build', () => {
+    const skill = { description: 'Triages.', prompt: { text: 'Triage.' }, subagents: [{ name: 'review-docs' }] }
+    expect(messages({ skills: { triage: skill } })).toEqual([
+      'skills.triage.prompt: a prompt, built with definePrompt, or text',
+      'skills.triage.subagents.0: a subagent, built with defineAgent',
+    ])
+  })
+
+  it('refuses a skill subagent on a tier the harness maps to no model', () => {
+    const skills = { triage: { description: 'Triages.', prompt: 'Triage.', subagents: [reviewer('deep')] } }
+    expect(messages({ skills })).toEqual(['skills.triage.subagents.0.model: "deep" has no model in models.pi'])
+    expect(messages({ skills, models: { pi: { deep: 'anthropic/claude-opus' } } })).toEqual([])
+    expect(messages({ skills, harness: 'claude-code' })).toEqual([])
+  })
+
+  it('refuses an agent step whose prompt is the record of a past run, or whose subagent is only named', () => {
+    const graph = (step: object) => ({
+      pipelines: { main: { delivery: { graphs: { ticket: { start: 'report', steps: { report: step } } } } } },
+    })
+    const path = 'pipelines.main.delivery.graphs.ticket.steps.report'
+    expect(messages(graph({ prompt: { params: {} }, subagents: ['review-docs'], onPass: 'DONE' }))).toEqual([
+      `${path}.prompt: a prompt, built with definePrompt, or text`,
+      `${path}.subagents.0: a subagent, built with defineAgent`,
+    ])
+    expect(messages(graph(agent(triage({ label: 'bug' }), { subagents: [reviewer()], onPass: 'DONE' })))).toEqual([])
+  })
+
+  const upstreamWith = (plan: object) => ({
+    pipelines: {
+      main: {
+        upstream: { start: 'plan', steps: { plan, tickets: agentStep({ onPass: 'DELIVER' }) } },
+      },
+    },
+  })
+  const Plan = 'pipelines.main.upstream.steps.plan'
+
+  it('takes an interactive step with its prompt, its description and its subagents', () => {
+    const step = interactive(triage({ label: 'bug' }), {
+      description: 'Triages the bugs with the developer.',
+      subagents: [reviewer()],
+      argumentHint: '<label>',
+      onPass: 'tickets',
+    })
+    expect(messages(upstreamWith(step))).toEqual([])
+    expect(parse(upstreamWith(step)).data?.pipelines.main?.upstream.steps.plan).toMatchObject(step)
+  })
+
+  it('refuses an interactive step whose subagent runs on a tier the harness maps to no model', () => {
+    const step = interactive('Plan.', { description: 'Plans.', subagents: [reviewer('deep')], onPass: 'tickets' })
+    expect(messages(upstreamWith(step))).toEqual([`${Plan}.subagents.0.model: "deep" has no model in models.pi`])
+  })
+
+  it('tells a prompt nobody called from what is no prompt, at the step', () => {
+    const uncalled = 'this prompt is a function: call it, as in implement(), with its params when it takes some'
+    expect(messages(upstreamWith({ prompt: triage, onPass: 'tickets' }))).toEqual([`${Plan}.prompt: ${uncalled}`])
+    expect(
+      messages(upstreamWith({ interactive: true, prompt: triage, description: 'Plans.', onPass: 'tickets' })),
+    ).toEqual([`${Plan}.prompt: ${uncalled}`])
+  })
+
+  it('fills the core slots, and the own slots whose declaration it is given', () => {
+    const ownSlots = defineSlots({ release: { notes: required() } })
+    const slots = fillSlots({ checks: { command: 'make' }, release: { notes: 'CHANGELOG.md' } }, ownSlots)
+    expect(messages({ ownSlots, slots })).toEqual([])
+    expect(messages({ slots: fillSlots({ checks: { command: 'make' } }) })).toEqual([])
+    // @ts-expect-error no slot is named so
+    fillSlots({ checks: { comand: 'make' } })
+    // @ts-expect-error the project's own required slot is left unfilled
+    fillSlots({ checks: { command: 'make' } }, ownSlots)
+  })
+
+  it('types the slots against the core slots and the project own', () => {
+    const ownSlots = defineSlots({ release: { notes: required() } })
+    const forge = { type: 'github' } as const
+    defineConfig({
+      harness: 'pi',
+      project: { name: 'Acme' },
+      adapters: { forge },
+      ownSlots,
+      slots: { release: { notes: 'CHANGELOG.md' } },
+    })
+    // @ts-expect-error the project's own required slot is left unfilled
+    defineConfig({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge }, ownSlots, slots: {} })
+    // @ts-expect-error no slot is named so
+    defineConfig({ harness: 'pi', project: { name: 'Acme' }, adapters: { forge }, slots: { chekcs: 'make' } })
   })
 })

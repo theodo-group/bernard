@@ -3,8 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { oxipngSync } from 'oxipng'
-import { chromium, type Page } from 'playwright'
+import { chromium } from 'playwright'
 import { serveFixture } from './fixture-server.ts'
+import { readShots, type Shot, toShots } from './shots.ts'
 
 const repo = resolve(import.meta.dirname, '..', '..', '..')
 
@@ -14,23 +15,21 @@ const SCALE = 1
 const NOW = new Date('2026-11-04T10:05:00Z')
 const TIMEOUT_MS = 15_000
 
-type Shot = { name: string; path: string; ready: string[]; before?: (page: Page) => Promise<void> }
-
 const EARLIER_RUN = '20261103-141000'
 // Warning: the page draws a trace as it reads it, so a shot waits for the run before it and for its last line, not for the first step.
 const WHOLE_RUN = ['Reprises', 'ticket-02: human-review']
 
-const docShots = ({ run, feature }: { run: string; feature: string }): Shot[] => [
-  { name: 'home', path: '/', ready: ['expense-reports'] },
-  { name: 'run', path: `/features/${feature}`, ready: WHOLE_RUN },
+export const docShots = ({ run, feature }: { run: string; feature: string }): Shot[] => [
+  { name: 'home', route: '/', ready: ['expense-reports'] },
+  { name: 'run', route: `/features/${feature}`, ready: WHOLE_RUN },
   {
     name: 'session',
-    path: `/features/${feature}?attempt=${run}/ticket-02/implement-1`,
+    route: `/features/${feature}?attempt=${run}/ticket-02/implement-1`,
     ready: [...WHOLE_RUN, 'Done: the change follows the plan and its tests pass.'],
   },
   {
     name: 'handoff',
-    path: `/features/${feature}?attempt=${run}/ticket-02/implement-1`,
+    route: `/features/${feature}?attempt=${run}/ticket-02/implement-1`,
     ready: WHOLE_RUN,
     before: async (page) => {
       await page.getByRole('tab', { name: 'Handoff' }).click()
@@ -39,7 +38,7 @@ const docShots = ({ run, feature }: { run: string; feature: string }): Shot[] =>
   },
   {
     name: 'select',
-    path: `/features/${feature}`,
+    route: `/features/${feature}`,
     ready: WHOLE_RUN,
     // Warning: the trigger passes through a tinted press state after the click, so the shot waits until the listbox is open and every animation has settled.
     before: async (page) => {
@@ -53,12 +52,12 @@ const docShots = ({ run, feature }: { run: string; feature: string }): Shot[] =>
   },
   {
     name: 'earlier',
-    path: `/features/${feature}?run=${EARLIER_RUN}`,
+    route: `/features/${feature}?run=${EARLIER_RUN}`,
     ready: ['Le run s’est arrêté sans livrer la feature'],
   },
   {
     name: 'project',
-    path: '/project',
+    route: '/project',
     ready: ['payroll-export'],
     // Warning: the bars grow in once the payload lands, so the shot waits until every animation has settled.
     before: async (page) => {
@@ -69,6 +68,14 @@ const docShots = ({ run, feature }: { run: string; feature: string }): Shot[] =>
     },
   },
 ]
+
+export function shotsOf(file: string | undefined) {
+  if (file === undefined) {
+    return docShots
+  }
+  const declared = readShots(file)
+  return (served: { run: string; feature: string }) => toShots(declared, served)
+}
 
 export async function shoot(options: {
   fixture: string
@@ -97,10 +104,10 @@ export async function shoot(options: {
     const errors: Error[] = []
     page.on('pageerror', (error) => errors.push(error))
     mkdirSync(out, { recursive: true })
-    for (const { name, path, ready, before } of shots({ run, feature })) {
-      const response = await page.goto(`${url}${path}`)
+    for (const { name, route, ready, before } of shots({ run, feature })) {
+      const response = await page.goto(`${url}${route}`)
       if (!response?.ok()) {
-        throw new Error(`${path}: the page answered ${response?.status() ?? 'nothing'}`)
+        throw new Error(`${route}: the page answered ${response?.status() ?? 'nothing'}`)
       }
       for (const text of ready) {
         await page.getByText(text).first().waitFor({ timeout: TIMEOUT_MS })
@@ -123,23 +130,32 @@ export async function shoot(options: {
 if (import.meta.main) {
   const argument = (flag: string) => {
     const at = process.argv.indexOf(flag)
-    return at === -1 ? undefined : process.argv[at + 1]
+    if (at === -1) {
+      return undefined
+    }
+    const value = process.argv[at + 1]
+    if (value === undefined || value.startsWith('--')) {
+      throw new Error(`${flag} needs a value`)
+    }
+    return value
   }
-  const fixture = resolve(argument('--fixture') ?? join(repo, 'fixtures', 'viewer-run'))
-  const dist = resolve(argument('--dist') ?? join(repo, 'dist', 'viewer'))
-  const asked = argument('--out')
   const dryRun = process.argv.includes('--dry-run')
-  const out = dryRun
-    ? mkdtempSync(join(tmpdir(), 'bernard-screenshots-'))
-    : resolve(asked ?? join(repo, 'docs', 'assets', 'screenshots'))
+  let temp: string | undefined
   try {
-    await shoot({ fixture, dist, out })
+    const fixture = resolve(argument('--fixture') ?? join(repo, 'fixtures', 'viewer-run'))
+    const dist = resolve(argument('--dist') ?? join(repo, 'dist', 'viewer'))
+    const asked = argument('--out')
+    const declared = argument('--shots')
+    const shots = shotsOf(declared === undefined ? undefined : resolve(declared))
+    temp = dryRun ? mkdtempSync(join(tmpdir(), 'bernard-screenshots-')) : undefined
+    const out = temp ?? resolve(asked ?? join(repo, 'docs', 'assets', 'screenshots'))
+    await shoot({ fixture, dist, out, shots })
   } catch (error) {
     process.stderr.write(`✗ ${error instanceof Error ? error.message : String(error)}\n`)
     process.exitCode = 1
   } finally {
-    if (dryRun) {
-      rmSync(out, { recursive: true, force: true })
+    if (temp !== undefined) {
+      rmSync(temp, { recursive: true, force: true })
     }
   }
 }

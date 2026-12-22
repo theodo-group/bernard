@@ -1,11 +1,11 @@
 import type { z } from 'zod'
 import type {
+  AgentStepInput,
   CallStepInput,
   CommandStepInput,
   GateStepInput,
   InteractiveStepInput,
   ParallelStepInput,
-  RunStepInput,
 } from './step-input.ts'
 
 /** A pipeline of `.factory/pipelines.ts`. Written out for its docs, like `FactoryConfigInput`. */
@@ -14,26 +14,31 @@ interface PipelineInput {
   baseBranch?: string | undefined
   /**
    * The graph of steps before the delivery: the same graph as a delivery's, whose steps run once for the feature, from
-   * `start` to `tickets`. Default: `tickets` alone, which cuts the feature from the documents already in its
-   * folder, and from its tracker issue when the run started from one.
+   * `start` to `tickets`, or to the ending of the feature. Default: `tickets` alone, which cuts the feature from the
+   * documents already in its folder, and from its tracker issue when the run started from one.
    *
    * Besides the steps of a delivery graph, a step may be `interactive`. The graph ends at `DELIVER`, which hands the
-   * feature to tracking, then to the delivery of its tickets. Only the `tickets` step goes to `DELIVER`; `DONE` is not
-   * a target here, and `BLOCK` parks the feature as `onExhausted` does in a delivery graph.
+   * feature to tracking, then to the delivery of its tickets, or at `DONE`, which ends the feature: no ticket, no
+   * tracking, no `downstream`. Only the `tickets` step goes to `DELIVER`. `DONE` follows one of the three core endings,
+   * as in a ticket graph: a call to the segment `merge` or `ready-for-review`, or an agent step named `report`,
+   * by its `onPass`, its `onExhausted` or a call's exit. `BLOCK` parks the feature as `onExhausted` does in a delivery
+   * graph.
    *
-   * Every upstream graph has a step named `tickets`, the step that writes the feature's tickets. It runs a skill, to
-   * set the `skill` or the `model` the run cuts the tickets with: it hands off nothing but `tickets`. It may instead
-   * run a `command` or a `script`, whose `result.json` handoff carries the `tickets`. It is a step of this graph: not a
-   * gate, not interactive, not a segment call, not a parallel step, not a lane. Its `onFail` may route the failure
-   * class `invalid-tickets`, when the delivery cannot schedule its tickets. It may write no ticket, with an empty list,
-   * when the `downstream` ends on `report`. Step ids are one namespace across upstream and delivery.
+   * A graph has a step named `tickets` if and only if it delivers: an upstream without one must reach `DONE`, such as
+   * an analysis that audits, waits at a gate, then runs `report`. One with it may also reach `DONE` elsewhere, as a
+   * scope check with nothing to do. The `tickets` step writes the feature's tickets. It is an agent step, whose
+   * `prompt` and `model` the run cuts the tickets with: it hands off nothing but `tickets`. It may instead run a
+   * `command` or a `script`, whose `result.json` handoff carries the `tickets`. It is a step of this graph: not a gate, not
+   * interactive, not a segment call, not a parallel step, not a lane. Its `onFail` may route the failure class
+   * `invalid-tickets`, when the delivery cannot schedule its tickets. It may write no ticket, with an empty list, when
+   * the `downstream` ends on `report`. Step ids are one namespace across upstream and delivery.
    */
   upstream?: UpstreamInput | undefined
   /**
    * The graph of steps after the delivery: written like a delivery graph, with a `start` and routed steps. It runs once
    * on the feature's branch, when every ticket is `DONE`, and always targets the pipeline's `baseBranch`. Like a ticket
-   * graph, it ends on one of the three core endings, a call to the segment `merge` or `ready-for-review` or a step that
-   * runs the skill `report`, and `DONE` follows it directly. Default: `ready-for-review`, which opens the feature's
+   * graph, it ends on one of the three core endings, a call to the segment `merge` or `ready-for-review` or an agent
+   * step named `report`, and `DONE` follows it directly. Default: `ready-for-review`, which opens the feature's
    * pull request and makes it ready for the team. Step ids are one namespace across upstream and downstream.
    */
   downstream?: DownstreamInput | undefined
@@ -79,13 +84,13 @@ interface UpstreamInput {
   /** The step the feature starts at. It cannot be a gate. */
   start: string
   /**
-   * The steps, by name in kebab-case: steps that run a skill, interactive steps, steps that run a command, gates,
-   * segment calls, and parallel steps. One is named `tickets` and goes to `DELIVER`. Setting `upstream` replaces the
-   * whole default graph, so write every step.
+   * The steps, by name in kebab-case: agent steps, interactive steps, steps that run a command, gates,
+   * segment calls, and parallel steps. One named `tickets` goes to `DELIVER`; without it, a step reaches `DONE`.
+   * Setting `upstream` replaces the whole default graph, so write every step.
    */
   steps: Record<
     string,
-    RunStepInput | InteractiveStepInput | CommandStepInput | GateStepInput | CallStepInput | ParallelStepInput
+    AgentStepInput | InteractiveStepInput | CommandStepInput | GateStepInput | CallStepInput | ParallelStepInput
   >
   /** The failures a step may have before it follows its `onExhausted`, unless it sets its own. Default: `2`. */
   maxFailures?: number | undefined
@@ -98,10 +103,10 @@ interface DownstreamInput {
   /** The step the feature's downstream starts at. It cannot be a gate. */
   start: string
   /**
-   * The steps, by name in kebab-case: steps that run a skill, steps that run a command, gates, segment calls, and
+   * The steps, by name in kebab-case: agent steps, steps that run a command, gates, segment calls, and
    * parallel steps. Setting `downstream` replaces the whole default graph, so write every step.
    */
-  steps: Record<string, RunStepInput | CommandStepInput | GateStepInput | CallStepInput | ParallelStepInput>
+  steps: Record<string, AgentStepInput | CommandStepInput | GateStepInput | CallStepInput | ParallelStepInput>
   /** The failures a step may have before it follows its `onExhausted`, unless it sets its own. Default: `2`. */
   maxFailures?: number | undefined
 }
@@ -118,7 +123,7 @@ interface DeliveryInput {
   /**
    * The graphs, by name in kebab-case. Setting it replaces the core's graph, named `ticket`. With several graphs,
    * every ticket names the one it goes through in its `graph` (ADR-0028). `DONE` follows a call to the segment `merge`
-   * or `ready-for-review`, or a step that runs the skill `report`, all of one ending: a gate before `DONE`, or any
+   * or `ready-for-review`, or an agent step named `report`, all of one ending: a gate before `DONE`, or any
    * other step, is refused. A graph that ends on `merge` lands its tickets; to merge after a human, write
    * `ready-for-review`, a gate, then `merge` (ADR-0056).
    */
@@ -135,11 +140,11 @@ interface GraphInput {
   /** The step a ticket starts at. It cannot be a gate. Default: `implement`. */
   start?: string | undefined
   /**
-   * The steps, by name in kebab-case: steps that run a skill, steps that run a command, gates, segment calls, and parallel steps. Setting it replaces the whole default graph,
+   * The steps, by name in kebab-case: agent steps, steps that run a command, gates, segment calls, and parallel steps. Setting it replaces the whole default graph,
    * so write every step.
    */
   steps?:
-    | Record<string, RunStepInput | CommandStepInput | GateStepInput | CallStepInput | ParallelStepInput>
+    | Record<string, AgentStepInput | CommandStepInput | GateStepInput | CallStepInput | ParallelStepInput>
     | undefined
   /** The failures a step may have before it follows its `onExhausted`, unless it sets its own. Default: `2`. */
   maxFailures?: number | undefined
@@ -157,10 +162,10 @@ export interface SegmentInput {
   /** The names of the ways out, in kebab-case, each distinct from the segment's steps. At least one. */
   exits: string[]
   /**
-   * The steps, as in a graph: steps that run a skill or a command, and gates. An edge targets a step of the segment or one of its
+   * The steps, as in a graph: agent steps, steps that run a command, and gates. An edge targets a step of the segment or one of its
    * exits; `BLOCK` stays an `onExhausted` target. A step without `maxFailures` uses the calling graph's.
    */
-  steps: Record<string, RunStepInput | CommandStepInput | GateStepInput>
+  steps: Record<string, AgentStepInput | CommandStepInput | GateStepInput>
 }
 
 /**
@@ -181,7 +186,7 @@ export interface PipelinesInput {
   segments?: Record<string, SegmentInput> | undefined
   /**
    * Named handoffs (ADR-0025): a step answers with the one of its name, or the one it names in its `handoff`, whatever
-   * skill it runs. An entry with the name of a core handoff (`implement`, `validate`, `code-review`, `apply-review`, `optimise`,
+   * prompt it runs. An entry with the name of a core handoff (`implement`, `validate`, `code-review`, `apply-review`, `optimise`,
    * `describe`) adds fields to it; any other is a handoff of its own. Each field is a schema built with the `z` of
    * `@theodo/bernard/config`. An entry no step answers with is refused.
    */

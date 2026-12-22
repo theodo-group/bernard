@@ -26,9 +26,6 @@ export type StepId = z.infer<typeof StepId>
 
 export const DeclaredStepId = StepId.regex(KEBAB_CASE, 'kebab-case')
 
-export const SkillName = KebabCase.brand<'SkillName'>()
-export type SkillName = z.infer<typeof SkillName>
-
 export const HandoffName = KebabCase.brand<'HandoffName'>()
 export type HandoffName = z.infer<typeof HandoffName>
 

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ENDINGS } from './ending.ts'
-import { BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from './ids.ts'
+import { BranchName, FeatureName, HandoffName, KebabCase, StepId, TicketId } from './ids.ts'
+import { PromptRecordSchema } from './prompt/prompt.ts'
 import { ModelTier } from './step.ts'
 
 const FailureSchema = z.object({
@@ -45,9 +46,12 @@ const BaseRequest = {
   exhausted: z.literal(true).optional(),
 }
 
-const SkillRequestSchema = z.object({
+// Warning: `prompt` and `subagents` are optional: a request a past run wrote named its `skill` instead (ADR-0075).
+const AgentRequestSchema = z.object({
   ...BaseRequest,
-  skill: SkillName,
+  graph: z.string().optional(),
+  prompt: PromptRecordSchema.optional(),
+  subagents: z.array(KebabCase).optional(),
   handoff: HandoffName,
   tier: ModelTier.optional(),
 })
@@ -57,4 +61,4 @@ const CommandRequestSchema = z.union([
   z.object({ ...BaseRequest, script: z.string(), timeout: z.int() }),
 ])
 
-export const StepRequestJsonSchema = z.union([SkillRequestSchema, CommandRequestSchema])
+export const StepRequestJsonSchema = z.union([AgentRequestSchema, CommandRequestSchema])

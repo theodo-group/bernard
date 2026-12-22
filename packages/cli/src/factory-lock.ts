@@ -7,12 +7,11 @@ import { read } from './generated-files.ts'
 
 export const LOCK_FILE = 'factory.lock.json'
 
-/** `.factory/factory.lock.json`: what the last sync generated, and the core items the overlay overrides. */
+/** `.factory/factory.lock.json`: what the last sync generated. */
 const LockSchema = z.object({
   factoryVersion: z.string(),
   harness: HarnessName,
   files: z.record(z.string(), z.string()),
-  overrides: z.record(z.string(), z.string()),
   defaultDelivery: z.string().optional(),
 })
 export type Lock = z.infer<typeof LockSchema>

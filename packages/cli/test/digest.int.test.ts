@@ -63,22 +63,37 @@ async function project(features: Record<string, Fixture>): Promise<ScratchProjec
 
 const validating = PipelineSchema.parse({
   upstream: aLinearUpstream('plan'),
-  downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
   delivery: {
-    graphs: { ticket: { start: 'validate', steps: { validate: { onPass: 'report' }, report: { onPass: 'DONE' } } } },
+    graphs: {
+      ticket: {
+        start: 'validate',
+        steps: { validate: { prompt: 'validate', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
+      },
+    },
   },
 })
 
 const selfReviewed = PipelineSchema.parse({
   upstream: aLinearUpstream('plan'),
-  downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
   delivery: {
     graphs: {
       ticket: {
         maxFailures: 30,
-        steps: { implement: { onPass: 'report', handoff: 'code-review' }, report: { onPass: 'DONE' } },
+        steps: {
+          implement: { prompt: 'implement', onPass: 'report', handoff: 'code-review' },
+          report: { prompt: 'report', onPass: 'DONE' },
+        },
       },
     },
+  },
+})
+
+const audit = PipelineSchema.parse({
+  upstream: {
+    start: 'audit',
+    steps: { audit: { prompt: 'Do the step.', onPass: 'report' }, report: { prompt: 'Do the step.', onPass: 'DONE' } },
   },
 })
 
@@ -126,6 +141,7 @@ describe.concurrent('optimise digest', () => {
         },
       },
       plain: { script: { pipeline: plain } },
+      audited: { script: { pipeline: audit, name: 'audit' } },
       unstepped: {
         script: { pipeline: reviewed, changes: 'Rename it.' },
         tamper: (text) => text.replace(',"step":"review"}', '}'),
@@ -434,6 +450,10 @@ describe.concurrent('optimise digest', () => {
     expect(names).toContain('reported')
   })
 
+  it('analyses a feature whose upstream ended it with no ticket, as a run that ended', () => {
+    expect(names).toContain('audited')
+  })
+
   it('leaves out a feature whose record is only on a feature branch', () => {
     expect(names).not.toContain('live')
   })
@@ -477,6 +497,7 @@ describe.concurrent('optimise digest', () => {
 
   it('lists the features it analysed', () => {
     expect(names).toEqual([
+      'audited',
       'minor',
       'plain',
       'recovered',
@@ -550,9 +571,14 @@ describe.concurrent('optimise digest', () => {
 describe('optimise digest bounds', () => {
   const flaky = PipelineSchema.parse({
     upstream: aLinearUpstream('plan'),
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
     delivery: {
-      graphs: { ticket: { maxFailures: 30, steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } },
+      graphs: {
+        ticket: {
+          maxFailures: 30,
+          steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
+        },
+      },
     },
   })
   const flakyRuns = { script: { pipeline: flaky, steps: { '01:implement': [failed('flaky')] } } }
@@ -801,9 +827,8 @@ describe('optimise digest steps', () => {
     ).toEqual([
       { step: 'implement', attempts: 1, withoutModel: 0 },
       { step: 'plan', attempts: 1, withoutModel: 1 },
-      { step: 'report', attempts: 1, withoutModel: 1 },
+      { step: 'report', attempts: 2, withoutModel: 2 },
       { step: 'tickets', attempts: 1, withoutModel: 1 },
-      { step: 'wrap-up', attempts: 1, withoutModel: 1 },
     ])
   }, 120_000)
 
@@ -902,9 +927,14 @@ describe('optimise digest of write scope checks', () => {
 describe('optimise digest follow-up', () => {
   const steady = PipelineSchema.parse({
     upstream: aLinearUpstream('plan'),
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
     delivery: {
-      graphs: { ticket: { maxFailures: 30, steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } },
+      graphs: {
+        ticket: {
+          maxFailures: 30,
+          steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
+        },
+      },
     },
   })
   const Since = '2026-10-06T00:00:00.000Z'

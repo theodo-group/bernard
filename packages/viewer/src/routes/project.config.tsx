@@ -102,7 +102,7 @@ function Configuration() {
                   <Table.Column>Model</Table.Column>
                   <Table.Column>Effort</Table.Column>
                   <Table.Column>Max attempts</Table.Column>
-                  <Table.Column>Skill or command</Table.Column>
+                  <Table.Column>Prompt, skill or command</Table.Column>
                   <Table.Column>Scope</Table.Column>
                 </Table.Header>
                 <Table.Body>
@@ -117,7 +117,9 @@ function Configuration() {
                         <Table.Cell>{row.model ?? NONE}</Table.Cell>
                         <Table.Cell>{row.effort ?? NONE}</Table.Cell>
                         <Table.Cell className="tabular-nums">{row.maxAttempts ?? NONE}</Table.Cell>
-                        <Table.Cell className="font-mono text-xs">{row.skill ?? row.command ?? NONE}</Table.Cell>
+                        <Table.Cell className="font-mono text-xs">
+                          {row.prompt ?? row.skill ?? row.command ?? NONE}
+                        </Table.Cell>
                         <Table.Cell className="font-mono text-xs">{row.scope?.join(', ') ?? NONE}</Table.Cell>
                       </Table.Row>
                     )

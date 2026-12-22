@@ -1,4 +1,4 @@
-import { AttemptId, BranchName, HandoffName, SkillName, StepId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -9,7 +9,8 @@ const request: StepRequest = {
   feature: id.FEATURE,
   ticket: id.FIRST_TICKET,
   step: id.defaultStep('validate'),
-  skill: SkillName.parse('validate'),
+  prompt: { params: {} },
+  subagents: [],
   handoff: HandoffName.parse('validate'),
   maxSilence: 60_000,
   attempt: 2,

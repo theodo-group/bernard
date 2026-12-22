@@ -1,4 +1,8 @@
+import type { coreSlots } from './core/slots.ts'
 import type { MaintenanceInput } from './maintenance-input.ts'
+import type { Prompt } from './prompt/prompt.ts'
+import type { SlotDeclaration, SlotsInput } from './prompt/slots.ts'
+import type { Subagent } from './prompt/subagent.ts'
 import type { CoderRunnerInput, LocalRunnerInput } from './runner-input.ts'
 import type { AsanaTrackerInput, GithubTrackerInput, JiraTrackerInput } from './tracker-input.ts'
 
@@ -8,14 +12,14 @@ import type { AsanaTrackerInput, GithubTrackerInput, JiraTrackerInput } from './
  * published types keep the docs of a written type, and tsgo drops those of an inferred one. A test keeps it equal to
  * the schema's input.
  */
-export interface FactoryConfigInput {
+export interface FactoryConfigInput<OwnSlots extends SlotDeclaration = Record<never, never>> {
   /**
    * The harness the project runs, `claude-code`, `pi` or `copilot` (GitHub Copilot CLI). `bernard sync` writes its
    * files: `.claude/`, `.pi/` or `.github/`. A team with developers on both Claude Code and Copilot picks
    * `claude-code`: Copilot reads its files, and `.factory/factory.local.ts` sets it on one machine.
    */
   harness: 'claude-code' | 'pi' | 'copilot'
-  /** The project, as the core's templates name it. */
+  /** The project, as a prompt's context names it. */
   project: ProjectInput
   /** The folders the factory uses in the project's repo, from its root. */
   paths?: PathsInput | undefined
@@ -37,12 +41,43 @@ export interface FactoryConfigInput {
   defaultPipeline?: string | undefined
   /** The adapters of the core's ports, and their settings (ADR-0004). */
   adapters: AdaptersInput
-  /** Whole core items the overlay replaces. Each one must say why (ADR-0010). Prefer a slot when one fits. */
-  overrides?: OverrideInput[] | undefined
+  /**
+   * The text the project puts in the prompts' slots, the core's (`coreSlots` of `@theodo/bernard/prompts`) and its
+   * own (`ownSlots`): text, or a function of the prompt's context that returns it. A slot it leaves out keeps its
+   * default; a slot declared `required()` must be filled. A key no slot has fails the load.
+   */
+  slots?: NoInfer<SlotsInput<typeof coreSlots & OwnSlots>> | undefined
+  /**
+   * The project's own slots, declared with `defineSlots`, for its own prompts to read and `slots` to fill. A name the
+   * core's slots already take fails the load.
+   */
+  ownSlots?: OwnSlots | undefined
+  /**
+   * The skills the project's developers call in their sessions, keyed by their kebab-case name. The skill of an
+   * interactive step is not one of them: the step carries it.
+   */
+  skills?: Record<string, SkillInput> | undefined
+}
+
+/** A skill a developer calls in a session, by its name or as the model sees fit. */
+export interface SkillInput {
+  /** What the skill does and when to call it, which the harness shows and the model reads to choose it. */
+  description: string
+  /** The skill's instructions: a prompt built with `definePrompt`, or plain text. */
+  prompt: Prompt | string
+  /**
+   * The subagents the skill launches, built with `defineAgent`. Each is rendered with the skill. A subagent's `model`
+   * tier must have a model on the harness, in `models`.
+   */
+  subagents?: Subagent[] | undefined
+  /** The arguments the skill takes, as the harness hints them after its name: `<ticket> [--draft]`. */
+  argumentHint?: string | undefined
+  /** `true` keeps the model from calling the skill on its own: only a developer does. Default: `false`. */
+  disableModelInvocation?: boolean | undefined
 }
 
 interface ProjectInput {
-  /** The project's name, as `{{project.name}}` in templates. */
+  /** The project's name, as `project.name` in a prompt's context. */
   name: string
   /**
    * Language of deliverables: feature documents, review findings, PR text. Core instructions stay in English. Default:
@@ -228,17 +263,14 @@ interface BranchTelemetryInput {
   dir?: string | undefined
 }
 
-/** A core item the overlay replaces with its own, of the same name. */
-interface OverrideInput {
-  /** What the overlay replaces: a `skill`, an `agent` or a `fragment`. */
-  kind: 'skill' | 'agent' | 'fragment'
-  /** The name of the core item, which the overlay's item carries too. */
-  name: string
-  /** Why the project replaces the core item. */
-  reason: string
+/** Typed helper for `.factory/skills.ts`: the skills the project's developers call by hand, keyed by their name. */
+export function defineSkills<Skills extends Record<string, SkillInput>>(skills: Skills): Skills {
+  return skills
 }
 
 /** Typed helper for `.factory/factory.config.ts`. */
-export function defineConfig(config: FactoryConfigInput): FactoryConfigInput {
+export function defineConfig<OwnSlots extends SlotDeclaration = Record<never, never>>(
+  config: FactoryConfigInput<OwnSlots>,
+): FactoryConfigInput<OwnSlots> {
   return config
 }

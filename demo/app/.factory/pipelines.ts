@@ -1,4 +1,9 @@
-import { definePipelines, MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT, z } from '@theodo/bernard/config'
+import { agent, definePipelines, interactive, MERGE_SEGMENT, READY_FOR_REVIEW_SEGMENT, z } from '@theodo/bernard/config'
+import { applyReview, codeReview, coreReviewers, implement, report, tickets, validate } from '@theodo/bernard/prompts'
+import { audit } from './prompts/audit.ts'
+import { bugfixTickets } from './prompts/bugfix-tickets.ts'
+import { measure } from './prompts/measure.ts'
+import { plan } from './prompts/plan.ts'
 
 const CHECKS_HANDOFF = {
   baseBranch: z.string().min(1).describe('The branch the change merged with to run the checks.'),
@@ -6,14 +11,19 @@ const CHECKS_HANDOFF = {
   fixRounds: z.int().min(0).describe('How many rounds of fixes it took to get `pnpm check` green.'),
 }
 
-// A graph that lands no code: it ends on the `report` skill, so what it measured stays in its report (ADR-0056).
+const planStep = interactive(plan(), {
+  description: 'Plan a feature with the developer, in its `plan.md`.',
+  onPass: 'tickets',
+})
+
+// A graph that lands no code: it ends on the `report` step, so what it measured stays in its report (ADR-0056).
 const spike = {
   description:
     'A question to answer by measuring, not a change to land: it depends on a `storage` ticket when it measures its code, and it ends on a report.',
   start: 'measure',
   steps: {
-    measure: { onPass: 'report' },
-    report: { onPass: 'DONE' },
+    measure: agent(measure, { onPass: 'report' }),
+    report: agent(report(), { onPass: 'DONE' }),
   },
 } as const
 
@@ -28,8 +38,8 @@ export default definePipelines({
       upstream: {
         start: 'plan',
         steps: {
-          plan: { interactive: true, onPass: 'tickets' },
-          tickets: { onPass: 'DELIVER' },
+          plan: planStep,
+          tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
       // No one answers during the demo: the orchestrator logs the open questions and goes on.
@@ -47,7 +57,7 @@ export default definePipelines({
             description:
               'An endpoint or a handler: it depends on a `storage` ticket when it reads the data, and a human reviews it.',
             steps: {
-              implement: { onPass: 'lint' },
+              implement: agent(implement(), { onPass: 'lint' }),
               // A command step: no session, no model. A red lint goes back to `implement`, twice at most.
               lint: { command: 'pnpm lint', onPass: 'checks', onFail: 'implement', maxFailures: 2, timeout: '2m' },
               // A parallel step: `validate` and `code-review` are its lanes, which run at once in the ticket's working
@@ -59,9 +69,9 @@ export default definePipelines({
                 onFail: { validate: 'implement', 'code-review': 'apply-review' },
                 onExhausted: 'human-review',
               },
-              validate: { model: 'fast' },
-              'code-review': { model: 'deep' },
-              'apply-review': { onPass: 'checks' },
+              validate: agent(validate(), { model: 'fast' }),
+              'code-review': agent(codeReview(), { model: 'deep', subagents: coreReviewers }),
+              'apply-review': agent(applyReview(), { onPass: 'checks' }),
               // No reviewer in the demo: the gate approves and logs it, before the ticket's pull request is made ready.
               'human-review': {
                 gate: true,
@@ -78,8 +88,8 @@ export default definePipelines({
           storage: {
             description: 'The data layer: it depends on no `api` ticket, and it ends on `merge`.',
             steps: {
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'merge', onFail: 'implement', model: 'fast' },
+              implement: agent(implement(), { onPass: 'validate' }),
+              validate: agent(validate(), { onPass: 'merge', onFail: 'implement', model: 'fast' }),
               merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
@@ -96,12 +106,12 @@ export default definePipelines({
     bugfix: {
       // A bugfix goes into develop: its feature branch starts there.
       baseBranch: 'develop',
-      // The declared `tickets` step runs the overlay's `bugfix-tickets` skill: `feature` keeps the `tickets` skill.
+      // The declared `tickets` step runs the overlay's `bugfix-tickets` prompt: `feature` keeps the core's `tickets` prompt.
       upstream: {
         start: 'plan',
         steps: {
-          plan: { interactive: true, onPass: 'tickets' },
-          tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' },
+          plan: planStep,
+          tickets: agent(bugfixTickets({ maxTickets: 4 }), { onPass: 'DELIVER' }),
         },
       },
       openQuestions: 'decide-and-log',
@@ -123,8 +133,8 @@ export default definePipelines({
             steps: {
               // A script of `.factory/scripts/` reads the tickets handoff from the request's `ticketsHandoffDir`.
               'shared-risk': { script: 'shared-risk.mjs', onPass: 'implement' },
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'lint', onFail: 'implement', model: 'fast' },
+              implement: agent(implement(), { onPass: 'validate' }),
+              validate: agent(validate(), { onPass: 'lint', onFail: 'implement', model: 'fast' }),
               // A command step: no session, no model. A red lint goes back to `implement`, twice at most.
               lint: { command: 'pnpm lint', onPass: 'review', onFail: 'implement', maxFailures: 2, timeout: '2m' },
               review: { segment: 'review', exits: { reviewed: 'human-review' } },
@@ -144,14 +154,27 @@ export default definePipelines({
             start: 'shared-risk',
             steps: {
               'shared-risk': { script: 'shared-risk.mjs', onPass: 'implement' },
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'merge', onFail: 'implement', model: 'fast' },
+              implement: agent(implement(), { onPass: 'validate' }),
+              validate: agent(validate(), { onPass: 'merge', onFail: 'implement', model: 'fast' }),
               merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
           spike,
         },
       },
+    },
+    // An analysis that delivers no ticket: its upstream ends the feature on the core's `report` prompt, with no `tickets` step
+    // and no downstream. The gate approves and logs the audit before the report.
+    audit: {
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: agent(audit, { onPass: 'audit-review' }),
+          'audit-review': { gate: true, onPass: 'report', onChanges: 'audit', policy: 'decide-and-log' },
+          report: agent(report(), { onPass: 'DONE' }),
+        },
+      },
+      openQuestions: 'decide-and-log',
     },
   },
   segments: {
@@ -168,8 +191,14 @@ export default definePipelines({
       start: 'code-review',
       exits: ['reviewed'],
       steps: {
-        'code-review': { onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed', model: 'deep' },
-        'apply-review': { onPass: 'code-review' },
+        'code-review': agent(codeReview(), {
+          onPass: 'reviewed',
+          onFail: 'apply-review',
+          onExhausted: 'reviewed',
+          model: 'deep',
+          subagents: coreReviewers,
+        }),
+        'apply-review': agent(applyReview(), { onPass: 'code-review' }),
       },
     },
   },

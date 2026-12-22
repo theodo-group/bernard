@@ -1,14 +1,14 @@
 # The overlay
 
-The overlay is everything your project adds to or changes in the core. It lives in `.factory/`, in your repo, and `bernard sync` renders both into your harness's files ([ADR-0010](adr/0010-how-a-project-adapts-the-core.md)).
+The overlay is everything your project adds to or changes in the core. It lives in `.factory/`, in your repo: a step's session gets its prompt when it starts, and `bernard sync` renders the skills your config declares into your harness's files ([ADR-0078](adr/0078-where-an-agent-steps-prompt-comes-from.md), [ADR-0079](adr/0079-how-a-project-adapts-the-cores-prompts.md)).
 
-![How the core and the overlay become the harness files: both go through bernard sync, which writes the native files of the harness and the lock file.](assets/factory-structure-light.svg#gh-light-mode-only)
-![How the core and the overlay become the harness files: both go through bernard sync, which writes the native files of the harness and the lock file.](assets/factory-structure-dark.svg#gh-dark-mode-only)
+![How the core and the overlay reach the harness: the prompts and slots go to each step's session at launch, and bernard sync writes the declared skills and the lock file.](assets/factory-structure-light.svg#gh-light-mode-only)
+![How the core and the overlay reach the harness: the prompts and slots go to each step's session at launch, and bernard sync writes the declared skills and the lock file.](assets/factory-structure-dark.svg#gh-dark-mode-only)
 
 **I want to…**
 
 - set up: [write the config](#config), [switch harness](#switch-harness), [change a setting on my machine only](#local-config)
-- adapt the skills: [fill a slot](overlay/skills.md#slots), [add a skill](overlay/skills.md#skills-agents-and-fragments), [replace a core skill](overlay/skills.md#overrides)
+- adapt the prompts: [fill a slot](overlay/prompts.md#slots), [write a prompt](overlay/prompts.md#write-a-prompt), [add a skill](overlay/prompts.md#skills), [replace a core prompt](overlay/prompts.md#replace-a-core-prompt)
 - shape the work: [the pipeline](overlay/pipeline.md), [its steps](overlay/steps.md), [the steps graphs share](overlay/segments.md), [what a step hands off](overlay/steps.md#handoffs)
 - plug in my tools:
 
@@ -30,10 +30,8 @@ Only the config is required:
 ├── pipelines.ts           # the pipelines
 ├── factory.local.ts       # your own machine's settings, git-ignored
 ├── factory.lock.json      # written by bernard sync: commit it
-├── slots/<slot>.md        # content for the core's skills and agents
-├── skills/<name>/         # your skills
-├── agents/<name>.md       # your agents
-└── fragments/<name>.md    # your fragments
+├── prompts/<name>.ts      # your prompts, which the config and the pipelines import
+└── scripts/<name>         # the scripts your command steps run
 ```
 
 <details>
@@ -65,7 +63,7 @@ Your editor shows what each field sets, and its default:
 | Field | Default | What it sets |
 |---|---|---|
 | `harness` | required | `claude-code`, `pi` or `copilot`: the harness the project runs, and the files `bernard sync` writes. [How to pick](#switch-harness). |
-| `project.name` | required | The project's name, as `{{project.name}}` in templates. |
+| `project.name` | required | The project's name, as `project.name` in a prompt's context. |
 | `project.language` | `English` | The language of deliverables: documents, review findings, PR text. Core instructions stay in English. |
 | `paths.features` | `docs/features` | The root folder of feature documents: plan, tickets, and each ticket's record. |
 | `paths.scratch` | `tmp/factory` | A folder for the steps' working files. Git-ignore it. |
@@ -79,13 +77,15 @@ Your editor shows what each field sets, and its default:
 | `adapters.records` | `branch`, on `bernard/records` | [Records](overlay/records.md) |
 | `adapters.telemetry` | JSON lines in `runs/` of `paths.scratch` | [Telemetry](overlay/telemetry.md) |
 | `adapters.tracker` | none | [Tracker](overlay/tracker.md) |
-| `overrides` | `[]` | The core items your overlay replaces: [Overrides](overlay/skills.md#overrides). |
+| `slots` | the core's defaults | The text the prompts share, in `.factory/slots.ts`: [Slots](overlay/prompts.md#slots). A `required()` slot must be filled. |
+| `ownSlots` | none | Your own slots, declared with `defineSlots`, for your prompts: [Write a prompt](overlay/prompts.md#write-a-prompt). |
+| `skills` | none | The skills your developers call by hand, in `.factory/skills.ts`: [Skills](overlay/prompts.md#skills). |
 
 The config file may also be `.mts`, `.js` or `.mjs`.
 
 ### Choose the models
 
-An agent or a step names a tier, `fast`, `balanced` or `deep`, and `models` maps it to a model of your harness. Claude Code has defaults, `haiku`, `sonnet` and `opus`:
+A step or a subagent names a tier, `fast`, `balanced` or `deep`, and `models` maps it to a model of your harness. Claude Code has defaults, `haiku`, `sonnet` and `opus`:
 
 ```ts
 models: { claudeCode: { deep: 'opus', effort: { deep: 'high' } } },
@@ -95,7 +95,7 @@ models: { claudeCode: { deep: 'opus', effort: { deep: 'high' } } },
 <summary>Effort, and tiers with no model</summary>
 
 - `effort` sets the reasoning effort of each tier, from `low` to `max`; a step's own `effort` wins. Claude Code only: `models.pi` and `models.copilot` take none.
-- `models.pi` and `models.copilot` have no default. A tier they leave out fails `bernard sync` for an agent that names it (`agents.review-quality.model: "deep" has no model in models.pi`), and the load of the config for a step that names it.
+- `models.pi` and `models.copilot` have no default. A tier they leave out fails the load of the config for a step or a skill's subagent that names it: `"deep" has no model in models.pi`. A step's subagents are not checked: on GitHub Copilot, a step's subagent runs on the harness's default model, whatever its tier.
 
 </details>
 
@@ -169,7 +169,7 @@ Git-ignore it, with `factory.local.*` in `.factory/.gitignore`: `bernard init` d
 | Field | What it changes on your machine |
 |---|---|
 | `harness` | The harness of the sessions `bernard run` and `bernard resume` start: your team's, or `copilot` when your team is on `claude-code`. |
-| `models` | The models of those sessions' tiers. The agents `bernard sync` writes keep the team's. |
+| `models` | The models of those sessions' tiers. The subagents `bernard sync` writes keep the team's. |
 | `adapters.runner` | Where the steps run. |
 
 To run on GitHub Copilot in a team on Claude Code, map the tiers your steps name to its models:

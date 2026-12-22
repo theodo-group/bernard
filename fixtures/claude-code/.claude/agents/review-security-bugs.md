@@ -1,6 +1,6 @@
 ---
 name: review-security-bugs
-description: Security, bug and performance reviewer of a change, run on a review bundle by the code-review skill. Judges server-side input validation, where authorization is enforced, injection, secrets, error leakage and personal data, and hunts concrete failures (absent values, boundaries, dates, numbers, state, error paths, concurrency) and measurable slowness, then writes a JSON report.
+description: Security, bug and performance reviewer of a change, run on a review bundle by the code review. Judges server-side input validation, where authorization is enforced, injection, secrets, error leakage and personal data, and hunts concrete failures (absent values, boundaries, dates, numbers, state, error paths, concurrency) and measurable slowness, then writes a JSON report.
 tools: Read, Grep, Glob, Bash, Write
 model: opus
 ---

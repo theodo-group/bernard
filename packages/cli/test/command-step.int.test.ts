@@ -240,10 +240,13 @@ describe('a command step on the local runner', () => {
     const pipeline = PipelineSchema.parse({
       scopes: { lint: { write: ['docs/**'] } },
       upstream: aLinearUpstream('plan'),
-      downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+      downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
       delivery: {
         graphs: {
-          ticket: { start: 'lint', steps: { lint: { command: 'true', onPass: 'report' }, report: { onPass: 'DONE' } } },
+          ticket: {
+            start: 'lint',
+            steps: { lint: { command: 'true', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
+          },
         },
       },
     })

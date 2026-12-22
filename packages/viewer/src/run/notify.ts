@@ -6,7 +6,8 @@ import { useEffect, useRef } from 'react'
 import { featureLabel } from '../../shared/labels.ts'
 import { STATUS } from '../components/status.tsx'
 import type { Run } from './current-run.ts'
-import type { RunEndEvent, StepEndEvent, TraceEvent } from './trace.ts'
+import { doneToast } from './done-toast.ts'
+import type { RunEndEvent, StepEndEvent, TicketRef, TraceEvent } from './trace.ts'
 
 /** Where a live run stands, for the tab's title: the step each ticket in flight is at. */
 function runTitle({ view, status, live }: Run): string {
@@ -62,9 +63,10 @@ function toastStepEnd(
   toastStep(event, action)
 }
 
-function toastRunEnd(event: RunEndEvent) {
+function toastRunEnd(event: RunEndEvent, tickets: TicketRef[]) {
   if (event.status === 'done') {
-    toast.success('Feature livrée', { description: 'Chaque ticket a sa pull request.' })
+    const { title, description } = doneToast(tickets)
+    toast.success(title, { description })
   } else if (event.status === 'failed') {
     toast.danger('Le run a échoué', { description: event.error, timeout: 0 })
   } else if (event.status === 'interrupted') {
@@ -74,13 +76,16 @@ function toastRunEnd(event: RunEndEvent) {
   }
 }
 
-function toastEvent(event: TraceEvent, context: { events: TraceEvent[]; openAttempt: (id: AttemptId) => void }) {
+function toastEvent(
+  event: TraceEvent,
+  context: { events: TraceEvent[]; tickets: TicketRef[]; openAttempt: (id: AttemptId) => void },
+) {
   if (event.type === 'step.end') {
     toastStepEnd(event, context)
   } else if (event.type === 'ticket.done') {
     toast.success(`Ticket ${event.ticket} livré`)
   } else if (event.type === 'run.end') {
-    toastRunEnd(event)
+    toastRunEnd(event, context.tickets)
   }
 }
 
@@ -88,7 +93,7 @@ function toastEvent(event: TraceEvent, context: { events: TraceEvent[]; openAtte
  * Toasts what happens while the page is open: a step that failed or crashed, a ticket delivered, the run's end.
  * The trace's backlog, written before the page opened, stays quiet.
  */
-export function useRunToasts(runId: string, events: TraceEvent[]): void {
+export function useRunToasts(runId: string, { events, tickets }: { events: TraceEvent[]; tickets: TicketRef[] }): void {
   const router = useRouter()
   const openedAt = useRef(Date.now())
   // The trace is resent whole on a reconnection: an event is toasted once.
@@ -108,7 +113,7 @@ export function useRunToasts(runId: string, events: TraceEvent[]): void {
       }
       toasted.current.add(key)
 
-      toastEvent(event, { events, openAttempt })
+      toastEvent(event, { events, tickets, openAttempt })
     }
-  }, [events, router, runId])
+  }, [events, tickets, router, runId])
 }

@@ -3,7 +3,7 @@ import type { Diagram } from '../draw.ts'
 export const diagram = {
   name: 'feature-run',
   title: 'A feature, from its plan to its pull request',
-  desc: 'The upstream steps feed the tickets step, which splits the plan into tickets. Each ticket goes through a graph of steps: implement, validate, code-review, apply-review and an ending. Gates ask a human or decide and log. The downstream of the feature ends in one pull request, and the run is recorded in the repo.',
+  desc: 'The upstream steps feed the tickets step, which splits the plan into tickets. Each ticket goes through a graph of steps: implement, validate, code-review, apply-review and an ending. Gates ask a human or decide and log. A feature with tickets ends in one pull request (an upstream that ends the feature has none), and the run is recorded in the repo.',
   width: 1050,
   height: 290,
   boxes: [

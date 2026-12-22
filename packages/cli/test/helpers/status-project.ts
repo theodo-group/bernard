@@ -33,7 +33,11 @@ const pipeline = PipelineSchema.parse({
   delivery: {
     graphs: {
       ticket: {
-        steps: { implement: { onPass: 'validate' }, validate: { onPass: 'report' }, report: { onPass: 'DONE' } },
+        steps: {
+          implement: { prompt: 'implement', onPass: 'validate' },
+          validate: { prompt: 'validate', onPass: 'report' },
+          report: { prompt: 'report', onPass: 'DONE' },
+        },
       },
     },
   },

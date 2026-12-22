@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@bernard/contracts": "workspace:*",
-    "handlebars": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
   },

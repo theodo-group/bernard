@@ -13,6 +13,8 @@ export const FACTORY_VERSION: string = JSON.parse(readFileSync(join(ROOT, 'packa
 
 export const CORE_DIR = join(ROOT, 'core')
 
+export const REVIEW_BUNDLE_SCRIPT = join(CORE_DIR, 'scripts/build-bundle.mjs')
+
 /** The forges `bernard init` has a starter overlay for, each setting its `adapters.forge` (ADR-0027). */
 export const FORGES = ['github', 'gitlab', 'azure-devops'] as const
 export type Forge = (typeof FORGES)[number]
@@ -39,6 +41,8 @@ export function maintenanceJob(forge: Forge): MaintenanceJob | undefined {
 
 /** The module a project's config imports as `@theodo/bernard/config`. */
 export const CONFIG_MODULE_FILE = join(ROOT, fromSource ? 'packages/contracts/src/config.ts' : 'dist/config.mjs')
+
+export const PROMPTS_MODULE_FILE = join(ROOT, fromSource ? 'packages/contracts/src/core/core.ts' : 'dist/prompts.mjs')
 
 /** The run viewer `bernard view` serves, which `pnpm build` builds into dist/ and the package ships (ADR-0035). */
 export const VIEWER_DIR = join(ROOT, 'dist/viewer')

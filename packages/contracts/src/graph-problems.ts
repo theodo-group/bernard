@@ -22,29 +22,28 @@ type Graph = { start: StepId; steps: Record<string, DeliveryStep> }
 
 type Terminal = typeof DONE | typeof DELIVER
 
+type Terminals = readonly Terminal[]
+
+const isTerminal = (terminals: Terminals, target: string): target is Terminal =>
+  terminals.some((terminal) => terminal === target)
+
 function isAllowedEdge(
   {
     steps,
     exits,
-    terminal,
-  }: { steps: Record<string, DeliveryStep>; exits?: readonly string[] | undefined; terminal: Terminal },
+    terminals,
+  }: { steps: Record<string, DeliveryStep>; exits?: readonly string[] | undefined; terminals: Terminals },
   { field, target }: { field: string[]; target: Target },
 ): boolean {
   if (Object.hasOwn(steps, target) || exits?.includes(target) || (target === BLOCK && field[0] === 'onExhausted')) {
     return true
   }
-  return exits === undefined && target === terminal && (field[0] === 'onPass' || field[0] === 'onExhausted')
+  return exits === undefined && isTerminal(terminals, target) && (field[0] === 'onPass' || field[0] === 'onExhausted')
 }
 
-function refusedEdgeMessage(
-  target: Target,
-  { exits, terminal }: { exits?: readonly string[] | undefined; terminal: Terminal },
-) {
+function refusedEdgeMessage(target: Target, exits: readonly string[] | undefined) {
   if (exits !== undefined && (target === DONE || target === DELIVER)) {
     return `a segment leaves by an exit, not by ${target}`
-  }
-  if (target === DONE && terminal === DELIVER) {
-    return 'an upstream graph leaves by DELIVER, not by DONE: an upstream that ends the feature without delivering is not allowed'
   }
   if (target === DELIVER) {
     return 'DELIVER leaves an upstream graph: a delivery graph ends at DONE'
@@ -54,14 +53,14 @@ function refusedEdgeMessage(
 
 function edgeProblems(
   steps: Record<string, DeliveryStep>,
-  { exits, terminal }: { exits?: readonly string[] | undefined; terminal: Terminal },
+  { exits, terminals }: { exits?: readonly string[] | undefined; terminals: Terminals },
 ): Problem[] {
   const problems: Problem[] = []
   for (const [name, step] of Object.entries(steps)) {
     for (const edge of edgesOf(step)) {
-      if (!isAllowedEdge({ steps, exits, terminal }, edge)) {
+      if (!isAllowedEdge({ steps, exits, terminals }, edge)) {
         problems.push({
-          message: refusedEdgeMessage(edge.target, { exits, terminal }),
+          message: refusedEdgeMessage(edge.target, exits),
           path: ['steps', name, ...edge.field],
         })
       }
@@ -82,7 +81,7 @@ function startProblems({ start, steps }: Graph, exits?: readonly string[]): Prob
   return []
 }
 
-function loopProblems(steps: Record<string, DeliveryStep>, terminal: Terminal): Problem[] {
+function loopProblems(steps: Record<string, DeliveryStep>, terminals: Terminals): Problem[] {
   const problems: Problem[] = []
   for (const name of Object.keys(steps)) {
     let at = steps[name]?.onPass
@@ -94,7 +93,10 @@ function loopProblems(steps: Record<string, DeliveryStep>, terminal: Terminal): 
       at = steps[at]?.onPass
     }
     if (at === name) {
-      problems.push({ message: `"${name}" never reaches ${terminal}: its onPass edges loop`, path: ['steps', name] })
+      problems.push({
+        message: `"${name}" never reaches ${terminals.join(' or ')}: its onPass edges loop`,
+        path: ['steps', name],
+      })
     }
   }
   return problems
@@ -120,17 +122,17 @@ function unreachableProblems({ start, steps }: Graph): Problem[] {
 
 function graphProblems(
   graph: Graph,
-  { exits, terminal }: { exits?: readonly string[]; terminal: Terminal },
+  { exits, terminals }: { exits?: readonly string[]; terminals: Terminals },
 ): Problem[] {
   const shape = [
-    ...edgeProblems(graph.steps, { exits, terminal }),
+    ...edgeProblems(graph.steps, { exits, terminals }),
     ...startProblems(graph, exits),
     ...passProblems(graph.steps),
   ]
   if (shape.length > 0) {
     return shape
   }
-  const loops = loopProblems(graph.steps, terminal)
+  const loops = loopProblems(graph.steps, terminals)
   return loops.length > 0 ? loops : unreachableProblems(graph)
 }
 
@@ -138,7 +140,7 @@ function segmentProblems(segment: Segment): Problem[] {
   const clashes = segment.exits
     .filter((exit) => Object.hasOwn(segment.steps, exit))
     .map((exit) => ({ message: `exit "${exit}" has the name of a step`, path: ['exits'] }))
-  return clashes.length > 0 ? clashes : graphProblems(segment, { exits: segment.exits, terminal: DONE })
+  return clashes.length > 0 ? clashes : graphProblems(segment, { exits: segment.exits, terminals: [DONE] })
 }
 
 function exitEdgeProblems(
@@ -161,16 +163,16 @@ function exitEdgeProblems(
 }
 
 function wiredExitProblems(
-  { segment, graph, terminal }: { segment: Segment; graph: DeclaredSteps; terminal: Terminal },
+  { segment, graph, terminals }: { segment: Segment; graph: DeclaredSteps; terminals: Terminals },
   { call, at }: { call: CallStep; at: (...path: string[]) => string[] },
 ): Problem[] {
   const problems: Problem[] = []
   for (const [exit, target] of Object.entries(call.exits)) {
     if (!segment.exits.includes(exit)) {
       problems.push({ message: `"${exit}" is not an exit of segment "${call.segment}"`, path: at('exits') })
-    } else if (target !== terminal && target !== BLOCK && !Object.hasOwn(graph.steps, target)) {
+    } else if (!isTerminal(terminals, target) && target !== BLOCK && !Object.hasOwn(graph.steps, target)) {
       problems.push({ message: `"${target}" is not a step`, path: at('exits', exit) })
-    } else if (target === terminal || target === BLOCK) {
+    } else if (isTerminal(terminals, target) || target === BLOCK) {
       problems.push(...exitEdgeProblems({ segment, exit }, { target, path: at('exits', exit) }))
     }
   }
@@ -178,7 +180,7 @@ function wiredExitProblems(
 }
 
 function callProblems(
-  { segments, graph, terminal }: { segments: Record<string, Segment>; graph: DeclaredSteps; terminal: Terminal },
+  { segments, graph, terminals }: { segments: Record<string, Segment>; graph: DeclaredSteps; terminals: Terminals },
   { callName, call }: { callName: string; call: CallStep },
 ): Problem[] {
   const at = (...path: string[]) => ['steps', callName, ...path]
@@ -190,7 +192,7 @@ function callProblems(
   const unwired = segment.exits
     .filter((e) => !Object.hasOwn(call.exits, e))
     .map((exit) => ({ message: `exit "${exit}" of segment "${call.segment}" is not wired`, path: at('exits') }))
-  return [...unwired, ...wiredExitProblems({ segment, graph, terminal }, { call, at })]
+  return [...unwired, ...wiredExitProblems({ segment, graph, terminals }, { call, at })]
 }
 
 export function segmentsProblems(segments: Record<string, Segment>): Problem[] {
@@ -202,15 +204,15 @@ export function segmentsProblems(segments: Record<string, Segment>): Problem[] {
 export function declaredGraphProblems({
   segments,
   graph,
-  terminal,
+  terminals,
 }: {
   segments: Segments
   graph: DeclaredSteps
-  terminal: Terminal
+  terminals: Terminals
 }): Problem[] {
   const calls = [
     ...Object.entries(graph.steps).flatMap(([stepName, step]) =>
-      isCall(step) ? callProblems({ segments, graph, terminal }, { callName: stepName, call: step }) : [],
+      isCall(step) ? callProblems({ segments, graph, terminals }, { callName: stepName, call: step }) : [],
     ),
     ...parallelProblems(graph),
   ]
@@ -219,8 +221,8 @@ export function declaredGraphProblems({
   }
   // The expanded steps are the plain graph's checks run over each call's copy: report them at the call.
   const expanded = expandSteps(segments, graph)
-  const shape = graphProblems(expanded, { terminal })
-  const problems = shape.length === 0 && terminal === DONE ? endingProblems(expanded) : shape
+  const shape = graphProblems(expanded, { terminals })
+  const problems = shape.length === 0 && terminals.includes(DONE) ? endingProblems(expanded) : shape
   return problems.map((problem) => {
     const [steps, stepName, ...field] = problem.path
     const call = stepName?.split(CALL_SEPARATOR)[0]
@@ -238,7 +240,7 @@ export function graphsProblems({
   graphs: Record<string, DeclaredGraph>
 }): Problem[] {
   return Object.entries(graphs).flatMap(([name, graph]) =>
-    declaredGraphProblems({ segments, graph, terminal: DONE }).map((problem) => ({
+    declaredGraphProblems({ segments, graph, terminals: [DONE] }).map((problem) => ({
       ...problem,
       path: ['graphs', name, ...problem.path],
     })),

@@ -12,8 +12,8 @@
 
 Bernard is an agentic factory: a shared core that each project adapts to its own context. Coding agents take a feature from its specification to pull requests ready for your team's review, one fresh session per step. It is in alpha: [Status](#status) says what works today.
 
-![The factory's structure: the core and a project's overlay go through bernard sync into the native files of the harness.](docs/assets/factory-structure-light.svg#gh-light-mode-only)
-![The factory's structure: the core and a project's overlay go through bernard sync into the native files of the harness.](docs/assets/factory-structure-dark.svg#gh-dark-mode-only)
+![The factory's structure: the core and a project's overlay reach the harness, as each step's prompt at its launch and as the skills bernard sync renders.](docs/assets/factory-structure-light.svg#gh-light-mode-only)
+![The factory's structure: the core and a project's overlay reach the harness, as each step's prompt at its launch and as the skills bernard sync renders.](docs/assets/factory-structure-dark.svg#gh-dark-mode-only)
 
 ## Where to start
 
@@ -29,18 +29,21 @@ The guides ship with the package: `bernard view` serves them on http://localhost
 
 ## Why
 
-Teams that deliver with coding agents each write their own factory: the skills and agents that drive them. The generic know-how gets mixed with each project's context, and the copies drift apart. Bernard keeps the two apart:
+Teams that deliver with coding agents each write their own factory: the prompts and agents that drive them. The generic know-how gets mixed with each project's context, and the copies drift apart. Bernard keeps the two apart:
 
 - The **core**, this package, holds the generic know-how: cutting a feature into tickets, implementing a ticket, reviewing it, landing it or opening its pull request. It is shared and versioned.
 - A project's **overlay**, in its own `.factory/` folder, holds its context: the stack, the domain vocabulary, the tracker, the forge.
-- `bernard sync` renders both into the native files of the project's **harness**: [Claude Code](https://docs.claude.com/en/docs/claude-code), [Pi](https://github.com/badlogic/pi-mono) or [GitHub Copilot](https://docs.github.com/copilot/how-tos/copilot-cli).
+- Each step's session starts on the project's **harness**, [Claude Code](https://docs.claude.com/en/docs/claude-code), [Pi](https://github.com/badlogic/pi-mono) or [GitHub Copilot](https://docs.github.com/copilot/how-tos/copilot-cli), with its **prompt**: a core one, adapted by the overlay's slots, or the project's own.
+- `bernard sync` renders the skills the project's developers call, and the ones its interactive steps carry, into the harness's files.
 
 ## How a feature runs
 
-1. **Upstream**: the steps your project declares to write the feature's documents, such as research, a spec, its review and a plan. The core ships none of them: your overlay brings their skills.
+1. **Upstream**: the steps your project declares to write the feature's documents, such as research, a spec, its review and a plan. The core ships none of them: your overlay brings their prompts.
 2. **Tickets**: the last upstream step, `tickets`, cuts the feature into tickets from the documents in its folder and from its tracker issue, when it has one. A pipeline that declares no upstream runs this step alone.
 3. **Delivery**: each ticket goes along a graph of steps: implementation, validation, code review, then an ending. `merge` lands the ticket, `ready-for-review` opens its pull request and makes it ready, `report` lands no code.
 4. **Downstream**: once the tickets are done, the feature's own graph opens one pull request for your team to review, or lands the feature.
+
+An analysis that delivers no ticket, such as an audit, has no `tickets` step: its upstream ends the feature on an ending, with no delivery and no downstream ([how](docs/overlay/pipeline.md#end-the-feature-without-tickets)).
 
 `bernard init` declares the smallest upstream with a plan, which you write in conversation with your harness:
 
@@ -48,13 +51,13 @@ Teams that deliver with coding agents each write their own factory: the skills a
 upstream: {
   start: 'plan',
   steps: {
-    plan: { interactive: true, onPass: 'tickets' },
-    tickets: { onPass: 'DELIVER' },
+    plan: interactive(plan(), { description: 'Plan a feature with the developer.', onPass: 'tickets' }),
+    tickets: agent(tickets(), { onPass: 'DELIVER' }),
   },
 },
 ```
 
-A step is a skill's session, a command, a gate, a segment call, or a parallel step that runs its lanes at once: five kinds.
+A step is an agent step, a session on a prompt, a command, a gate, a segment call, or a parallel step that runs its lanes at once: five kinds.
 
 A human reviews at a gate. A gate can instead decide on its own and log its decision, so a project goes fully autonomous once its quality holds. [The pipeline](docs/pipeline.md) draws the default, and [the overlay](docs/overlay/pipeline.md) reshapes it.
 
@@ -76,7 +79,8 @@ Commit `.factory/` and the harness's folder, `.claude/` here. [Getting started](
 
 | Command | What it does |
 | --- | --- |
-| `bernard sync` | Renders the core and the overlay into the harness's files. `--check` fails in CI when they differ. |
+| `bernard sync` | Renders the skills the config and its interactive steps declare into the harness's files. `--check` fails in CI when they differ. |
+| `bernard slots` | Lists the slots of the prompts: what to put in each, whether you fill it, and which steps read it. |
 | `bernard run <feature>` | Starts a feature through the pipeline in its run session, and returns. A tracker key, such as `DATA-12`, starts it from that issue. |
 | `bernard status` | Shows where each feature and its tickets stand. |
 | `bernard resume <feature>` | Answers what a stalled run waits on, and the run goes on in its run session. |

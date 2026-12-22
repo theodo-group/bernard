@@ -1,5 +1,5 @@
 import { type DeliveryGraph, laneSteps, laneStepsOf } from '@bernard/contracts/graph'
-import { SkillName, StepId } from '@bernard/contracts/ids'
+import { StepId } from '@bernard/contracts/ids'
 import {
   DONE,
   failureRoutes,
@@ -16,7 +16,7 @@ import { interactiveNode } from './interactive-node.ts'
 import type { NodeConfig } from './node.ts'
 import { parallelNode } from './parallel-node.ts'
 import { blockable, type RetryFrom, stepNode, type Transition } from './step/node.ts'
-import { commandOf } from './step/request.ts'
+import { commandOf, promptRecordOf } from './step/request.ts'
 import { OUT_OF_SCOPE_WRITE } from './write-scope.ts'
 
 export interface GraphStatesOptions {
@@ -86,7 +86,7 @@ export function graphStates(options: GraphStatesOptions): Record<string, NodeCon
     const refill = { type: 'refillFailures', params: { step: name } }
     return stepNode({
       step: name,
-      ...workOf(name, step),
+      work: workOf(step),
       parkedAt,
       ...(retry !== undefined && { retry }),
       ...(recorded !== undefined && { rerunClass: recorded.rerunClass }),
@@ -125,10 +125,16 @@ export function graphStates(options: GraphStatesOptions): Record<string, NodeCon
   )
 }
 
-const workOf = (name: StepId, step: Exclude<PlainStep, { gate: true } | { interactive: true }>) =>
+const workOf = (step: Exclude<PlainStep, { gate: true } | { interactive: true }>) =>
   isCommand(step)
-    ? { command: commandOf(step) }
-    : { skill: step.skill ?? SkillName.parse(name), handoff: step.handoff, model: step.model, effort: step.effort }
+    ? commandOf(step)
+    : {
+        prompt: promptRecordOf(step.prompt),
+        subagents: (step.subagents ?? []).map((subagent) => (typeof subagent === 'string' ? subagent : subagent.name)),
+        handoff: step.handoff,
+        model: step.model,
+        effort: step.effort,
+      }
 
 function failEdges({
   name,

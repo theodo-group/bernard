@@ -4,7 +4,7 @@ A graph is made of steps, and each says where it goes next. There are five kinds
 
 ```ts
 steps: {
-  implement: { onPass: 'lint' },                                                // a skill's step
+  implement: agent(implement(), { onPass: 'lint' }),                            // an agent step
   lint: { command: 'pnpm lint', onPass: 'approval', onFail: 'implement' },      // a command step
   approval: { gate: true, onPass: 'merge' },                                    // a gate
   merge: { segment: 'merge', exits: { merged: 'DONE' } },                       // a segment call
@@ -13,7 +13,7 @@ steps: {
 
 **I want to…**
 
-- [run a skill](#run-a-skill)
+- [run a session on a prompt](#run-an-agent-step)
 - [run a command](#run-a-command), with no model
 - [wait for a human](#wait-for-a-human)
 - [reuse a chain of steps](#call-a-segment)
@@ -23,22 +23,29 @@ steps: {
 
 **Check it worked:** `bernard pipeline` draws your graphs.
 
-## Run a skill
+## Run an agent step
+
+An agent step runs a harness session on a prompt: `agent(prompt, options)`, imported from `@theodo/bernard/config` ([ADR-0078](../adr/0078-where-an-agent-steps-prompt-comes-from.md)).
 
 ```ts
-validate: { onPass: 'code-review', onFail: 'implement', model: 'fast' },
+import { agent } from '@theodo/bernard/config'
+import { validate } from '@theodo/bernard/prompts'
+
+validate: agent(validate(), { onPass: 'code-review', onFail: 'implement', model: 'fast' }),
 ```
 
-| Field | Default | Meaning |
+The prompt is a core one of `@theodo/bernard/prompts`, one you [write](prompts.md#write-a-prompt), or plain text. Its options:
+
+| Option | Default | Meaning |
 |---|---|---|
-| `skill` | the step's name | The skill it runs. |
-| `onPass` | required | The next step, or `DONE` (`DELIVER` in `upstream`). |
+| `onPass` | required | The next step, or `DONE` (`DELIVER` too in `upstream`). |
 | `onFail` | itself | Where a failure goes: a step, or a map from failure class to step. |
 | `onExhausted` | `BLOCK` | Where it goes once its failure budget is spent: a step, `DONE`, or `BLOCK`. |
 | `maxFailures` | the graph's `maxFailures` | Its own failure budget. |
 | `model` | the harness's default model | The tier of its session: `fast`, `balanced` or `deep` ([models](../overlay.md#choose-the-models)). |
 | `effort` | the tier's, else the harness's default | Its reasoning effort: `low`, `medium`, `high`, `xhigh` or `max`. Claude Code only. |
-| `handoff` | the one of its name, else `{ summary }` | The [handoff](#handoffs) it answers with, whatever skill it runs. |
+| `handoff` | the one of its name, else `{ summary }` | The [handoff](#handoffs) it answers with, whatever prompt it runs. |
+| `subagents` | none | The [subagents](prompts.md#subagents) its session may launch, such as `coreReviewers`. |
 
 <details>
 <summary>Route a failure by its class</summary>
@@ -66,7 +73,7 @@ lint: { command: 'pnpm lint', onPass: 'ready-for-review', onFail: 'implement', m
 | Field | Default | Meaning |
 |---|---|---|
 | `command` or `script` | required, one of them | A shell string run by `bash -c`, or an executable file of `.factory/scripts/`, run by its shebang. |
-| `onPass`, `onFail`, `onExhausted`, `maxFailures` | as a skill's step | Routing, as above. |
+| `onPass`, `onFail`, `onExhausted`, `maxFailures` | as an agent step | Routing, as above. |
 | `timeout` | the pipeline's `commandTimeout`, `10m` | A duration such as `90s`, `2m` or `1h`. Past it, the step crashes. |
 
 Its exit code is its result:
@@ -136,11 +143,11 @@ A parallel step runs its lanes at once in the ticket's working copy, then goes o
 
 ```ts
 steps: {
-  implement: { onPass: 'checks' },
+  implement: agent(implement(), { onPass: 'checks' }),
   checks: { parallel: ['validate', 'code-review'], onPass: 'ready-for-review', onFail: { validate: 'implement', 'code-review': 'apply-review' } },
-  validate: { model: 'fast' },
-  'code-review': { model: 'deep' },
-  'apply-review': { onPass: 'checks' },
+  validate: agent(validate(), { model: 'fast' }),
+  'code-review': agent(codeReview(), { model: 'deep', subagents: coreReviewers }),
+  'apply-review': agent(applyReview(), { onPass: 'checks' }),
   // …
 }
 ```
@@ -150,7 +157,7 @@ steps: {
 | `parallel` | required | The lanes, two at least: steps of the graph, of any other kind. |
 | `onPass` | required | The next step, once every lane passed. |
 | `onFail` | itself | Where a failure goes: a step, or a map from a lane's name to a step. |
-| `onExhausted`, `maxFailures` | as a skill's step | Its own failure budget, counted once per join. |
+| `onExhausted`, `maxFailures` | as an agent step | Its own failure budget, counted once per join. |
 
 > [!WARNING]
 > The lanes share one working copy. A lane that writes into a sibling's scope goes unseen, and a read-only lane sees what a writing sibling changes.
@@ -185,17 +192,23 @@ steps: {
 In `upstream` only, an interactive step runs in the human's own harness, such as a feature's plan written together:
 
 ```ts
-plan: { interactive: true, onPass: 'tickets' },
+plan: interactive(plan(), { description: 'Plan a feature with the developer.', onPass: 'tickets' }),
 ```
 
-It passes to its `onPass` when the human ends it with `--upstream-done`. It takes no `model`, `effort` or `handoff`, and cannot be a lane.
+- The step carries its prompt, as an agent step does. `bernard sync` renders it as a skill of the step's name, `/plan` on Claude Code, which only a human calls.
+- It takes the skill's `description`, required, and its `subagents` and `argumentHint`.
+- Two pipelines may have the same step: share it in a `const`. Two that differ under one name fail the config's load.
+- It passes to its `onPass` when the human ends it with `--upstream-done`.
+- It takes no `model`, `effort` or `handoff`, and cannot be a lane.
 
 ## Handoffs
 
 A step ends with its handoff, the fields the next steps read. Add fields to a core one, or declare your own, in `handoffs` of `.factory/pipelines.ts`:
 
 ```ts
-import { definePipelines, z } from '@theodo/bernard/config'
+import { agent, definePipelines, z } from '@theodo/bernard/config'
+import { implement, validate } from '@theodo/bernard/prompts'
+import { dbMigration } from './prompts/db-migration.js'
 
 export default definePipelines({
   pipelines: {
@@ -204,10 +217,10 @@ export default definePipelines({
         graphs: {
           ticket: {
             steps: {
-              implement: { onPass: 'db-migration' },
-              'db-migration': { onPass: 'seed' },
-              seed: { skill: 'implement', onPass: 'validate', handoff: 'db-migration' },
-              validate: { onPass: 'merge' },
+              implement: agent(implement(), { onPass: 'db-migration' }),
+              'db-migration': agent(dbMigration(), { onPass: 'seed' }),
+              seed: agent(implement(), { onPass: 'validate', handoff: 'db-migration' }),
+              validate: agent(validate(), { onPass: 'merge' }),
               merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
@@ -222,12 +235,12 @@ export default definePipelines({
 })
 ```
 
-`.describe()` tells the model what to put in the field. Here, `seed` runs the skill `implement` but answers with the handoff `db-migration`.
+`.describe()` tells the model what to put in the field. Here, `seed` runs the prompt `implement` but answers with the handoff `db-migration`.
 
 <details>
 <summary>Which handoff a step answers with</summary>
 
-- The one it names in its `handoff` field, else the one with the step's name, whatever skill it runs. The session is constrained by its schema.
+- The one it names in its `handoff` option, else the one with the step's name, whatever prompt it runs. The session is constrained by its schema.
 - The core declares `implement`, `validate`, `code-review`, `apply-review`, `optimise` and `describe`: the steps of those names answer with them, in a segment too, where a call's copy keeps its name.
 - A step with neither hands off `{ summary }` only, and `bernard sync` warns about it.
 

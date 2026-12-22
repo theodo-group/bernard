@@ -16,10 +16,15 @@ tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/dist/docs/index.html$' 
   { echo "✗ the package lacks dist/docs/, which bernard view serves under /docs/ (ADR-0037)" >&2; exit 1; }
 tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/dist/docs/screenshots/.*\.png$' >/dev/null ||
   { echo "✗ the package lacks the viewer's screenshots in dist/docs/screenshots/" >&2; exit 1; }
+tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/core/scripts/build-bundle.mjs$' >/dev/null ||
+  { echo "✗ the package lacks core/scripts/build-bundle.mjs, which bernard review-bundle runs" >&2; exit 1; }
 tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/LICENSE$' >/dev/null ||
   { echo "✗ the package lacks LICENSE, which Apache 2.0 asks to ship (ADR-0070)" >&2; exit 1; }
 tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/NOTICE$' >/dev/null ||
   { echo "✗ the package lacks NOTICE, which Apache 2.0 asks to ship (ADR-0070)" >&2; exit 1; }
+tar -tzf "$packed"/theodo-bernard-*.tgz | grep '^package/dist/.*\.d\.mts$' |
+  xargs tar -xzOf "$packed"/theodo-bernard-*.tgz | grep '/\*\* The command that runs your checks' >/dev/null ||
+  { echo "✗ the package's types lack the descriptions of the slots, which an editor shows" >&2; exit 1; }
 mkdir .factory
 pnpm --dir .factory --ignore-workspace add -E "$packed"/theodo-bernard-*.tgz >/dev/null
 

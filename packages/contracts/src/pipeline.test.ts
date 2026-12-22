@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { agentStep } from '#contracts-test/agent.ts'
 import { factoryConfigSchema } from './config.ts'
-import { PipelineDefinitionSchema, PipelineSchema, pipelineProblems } from './pipeline.ts'
+import {
+  DEFAULT_UPSTREAM,
+  deliversTickets,
+  PipelineDefinitionSchema,
+  PipelineSchema,
+  pipelineProblems,
+} from './pipeline.ts'
 
 const ConfigSchema = factoryConfigSchema({
   'claude-code': ['.claude/**'],
@@ -42,13 +49,13 @@ describe('the delivery graphs of a pipeline', () => {
         graphs: {
           backend: {
             description: 'backend tickets',
-            steps: { implement: { skill: 'report', onPass: 'DONE' } },
+            steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
             maxFailures: 3,
           },
           frontend: {
             description: 'frontend tickets',
             start: 'design',
-            steps: { implement: { skill: 'report', onPass: 'DONE' } },
+            steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
           },
         },
       })
@@ -58,7 +65,7 @@ describe('the delivery graphs of a pipeline', () => {
     })
 
     it('fails the load naming the graph that lacks a description when there are several', () => {
-      const steps = { implement: { skill: 'report', onPass: 'DONE' } }
+      const steps = { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) }
       const parsed = parse({ graphs: { backend: { description: 'server code', steps }, frontend: { steps } } })
       expect(parsed.error?.issues.map((issue) => `${issue.path.slice(4).join('.')}: ${issue.message}`)).toEqual([
         'frontend.description: the graph "frontend" needs a description: with several graphs, the tickets step routes on it',
@@ -67,19 +74,28 @@ describe('the delivery graphs of a pipeline', () => {
 
     it('loads one graph without a description', () => {
       expect(
-        parse({ graphs: { backend: { steps: { implement: { skill: 'report', onPass: 'DONE' } } } } }).success,
+        parse({
+          graphs: {
+            backend: { steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) } },
+          },
+        }).success,
       ).toBe(true)
     })
 
     it('refuses an empty description', () => {
       const parsed = parse({
-        graphs: { backend: { description: '', steps: { implement: { skill: 'report', onPass: 'DONE' } } } },
+        graphs: {
+          backend: {
+            description: '',
+            steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
+          },
+        },
       })
       expect(parsed.error?.issues.map((issue) => issue.path.slice(4).join('.'))).toEqual(['backend.description'])
     })
 
     it('parses a recorded pipeline whose graphs have no description', () => {
-      const steps = { implement: { skill: 'report', onPass: 'DONE' } }
+      const steps = { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) }
       expect(
         PipelineSchema.safeParse({ delivery: { graphs: { backend: { steps }, frontend: { steps } } } }).success,
       ).toBe(true)
@@ -92,16 +108,16 @@ describe('segments shared between ticket graphs', () => {
     start: 'code-review',
     exits: ['reviewed'],
     steps: {
-      'code-review': { onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' },
-      'apply-review': { onPass: 'code-review' },
+      'code-review': agentStep({ onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' }),
+      'apply-review': agentStep({ onPass: 'code-review' }),
     },
   }
   const api = {
     steps: {
-      implement: { onPass: 'validate' },
-      validate: { onPass: 'review', onFail: 'implement' },
-      review: { segment: 'review', exits: { reviewed: 'pull-request' } },
-      'pull-request': { skill: 'report', onPass: 'DONE' },
+      implement: agentStep({ onPass: 'validate' }),
+      validate: agentStep({ onPass: 'review', onFail: 'implement' }),
+      review: { segment: 'review', exits: { reviewed: 'report' } },
+      report: agentStep({ onPass: 'DONE' }),
     },
   }
   const parse = (delivery: Record<string, unknown>) => PipelineSchema.safeParse({ delivery })
@@ -113,7 +129,11 @@ describe('segments shared between ticket graphs', () => {
 
   it('refuses a failure class that is not kebab-case, as the session is told it', () => {
     const step = (onFail: Record<string, string>) =>
-      parse({ graphs: { api: { steps: { implement: { skill: 'report', onPass: 'DONE', onFail } } } } }).success
+      parse({
+        graphs: {
+          api: { steps: { implement: agentStep({ onPass: 'report', onFail }), report: agentStep({ onPass: 'DONE' }) } },
+        },
+      }).success
     expect(step({ 'ci-red': 'implement' })).toBe(true)
     expect(step({ 'ci`red': 'implement' })).toBe(false)
   })
@@ -128,8 +148,43 @@ describe('segments shared between ticket graphs', () => {
   })
 
   it('accepts no other field on a call', () => {
-    const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'pull-request' }, onPass: 'DONE' } }
+    const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'report' }, onPass: 'DONE' } }
     expect(parse({ segments: { review }, graphs: { api: { ...api, steps } } }).success).toBe(false)
+  })
+})
+
+describe('whether a pipeline delivers tickets', () => {
+  const audit = {
+    start: 'audit',
+    steps: {
+      audit: agentStep({ onPass: 'audit-review' }),
+      'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+      report: agentStep({ onPass: 'DONE' }),
+    },
+  }
+
+  it('is true for the default upstream, the tickets step alone', () => {
+    expect(Object.keys(PipelineSchema.parse({}).upstream.steps)).toEqual(['tickets'])
+    expect(deliversTickets(PipelineSchema.parse({}))).toBe(true)
+  })
+
+  it('is true for an upstream with a tickets step that also ends the feature elsewhere', () => {
+    const upstream = {
+      start: 'report',
+      steps: { report: agentStep({ onPass: 'tickets', onExhausted: 'DONE' }), ...DEFAULT_UPSTREAM.steps },
+    }
+    expect(deliversTickets(PipelineSchema.parse({ upstream }))).toBe(true)
+  })
+
+  it('is false for an upstream with no tickets step, which ends the feature', () => {
+    expect(deliversTickets(PipelineSchema.parse({ upstream: audit }))).toBe(false)
+  })
+
+  it('leaves a declared downstream unrefused when the upstream has no tickets step', () => {
+    const downstream = { start: 'land', steps: { land: { segment: 'merge', exits: { merged: 'DONE' } } } }
+    const parsed = PipelineSchema.safeParse({ upstream: audit, downstream })
+    expect(parsed.error).toBeUndefined()
+    expect(parsed.data?.downstream.start).toBe('land')
   })
 })
 
@@ -148,11 +203,11 @@ describe('the problems of a pipeline definition', () => {
   const graph = {
     start: 'implement',
     steps: {
-      implement: { onPass: 'checks' },
-      checks: { parallel: ['validate', 'code-review'], onPass: 'pull-request', onFail: 'implement' },
-      validate: {},
-      'code-review': {},
-      'pull-request': { skill: 'report', onPass: 'DONE' },
+      implement: agentStep({ onPass: 'checks' }),
+      checks: { parallel: ['validate', 'code-review'], onPass: 'report', onFail: 'implement' },
+      validate: agentStep({}),
+      'code-review': agentStep({}),
+      report: agentStep({ onPass: 'DONE' }),
     },
   }
   const definition = (
@@ -176,7 +231,7 @@ describe('the problems of a pipeline definition', () => {
   })
 
   it('reports the graph problems alone when a graph is wrong', () => {
-    const broken = { start: 'implement', steps: { implement: { onPass: 'nowhere' } } }
+    const broken = { start: 'implement', steps: { implement: agentStep({ onPass: 'nowhere' }) } }
     const scopes = { validate: { write: ['src/**'] }, 'code-review': { write: ['src/a/**'] } }
     const problems = pipelineProblems(
       definition(scopes, {

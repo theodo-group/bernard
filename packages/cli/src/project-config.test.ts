@@ -1,4 +1,4 @@
-import { factoryConfigSchema } from '@bernard/contracts/config'
+import { definePrompt, factoryConfigSchema, z } from '@bernard/contracts/config'
 import { describe, expect, it } from 'vitest'
 import { configSummary } from './project-config.ts'
 import { RENDERED_FOLDERS } from './targets.ts'
@@ -11,6 +11,9 @@ const SECRETS = [
   'Secret In Review',
   'Secret Done',
 ]
+
+const build = definePrompt(z.strictObject({ depth: z.string() }), ({ depth }) => `Build it, ${depth}.`)
+const report = definePrompt(z.strictObject({}), () => 'Report.')
 
 const configOf = () =>
   factoryConfigSchema(RENDERED_FOLDERS).parse({
@@ -32,9 +35,9 @@ const configOf = () =>
         upstream: {
           start: 'plan',
           steps: {
-            plan: { model: 'deep', effort: 'high', onPass: 'fetch' },
+            plan: { prompt: 'Plan the feature.', model: 'deep', effort: 'high', onPass: 'fetch' },
             fetch: { command: 'curl https://acme.example/spec', onPass: 'tickets' },
-            tickets: { onPass: 'DELIVER' },
+            tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' },
           },
         },
         scopes: { build: { write: ['src/**', 'test/**'] } },
@@ -45,16 +48,22 @@ const configOf = () =>
               start: 'build',
               maxFailures: 3,
               steps: {
-                build: { skill: 'implement', onPass: 'checks', model: 'fast', effort: 'low', maxFailures: 1 },
+                build: {
+                  prompt: build({ depth: 'shallow' }),
+                  onPass: 'checks',
+                  model: 'fast',
+                  effort: 'low',
+                  maxFailures: 1,
+                },
                 checks: { script: 'checks.sh', onPass: 'review' },
                 review: { gate: true, onPass: 'report' },
-                report: { onPass: 'DONE' },
+                report: { prompt: report(), onPass: 'DONE' },
               },
             },
             slow: {
               description: 'A big change',
               start: 'build',
-              steps: { build: { command: 'make', onPass: 'report' }, report: { onPass: 'DONE' } },
+              steps: { build: { command: 'make', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } },
             },
             wide: {
               description: 'Two checks at once',
@@ -63,7 +72,7 @@ const configOf = () =>
                 lint: { command: 'lint' },
                 types: { command: 'tsc' },
                 both: { parallel: ['lint', 'types'], onPass: 'report' },
-                report: { onPass: 'DONE' },
+                report: { prompt: 'Report.', onPass: 'DONE' },
               },
             },
           },
@@ -73,18 +82,23 @@ const configOf = () =>
         upstream: {
           start: 'triage',
           steps: {
-            tickets: { onPass: 'DELIVER' },
-            triage: { onPass: 'review' },
+            tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' },
+            triage: { prompt: 'Triage.', onPass: 'review' },
             review: { gate: true, onPass: 'interview', onChanges: 'rework' },
-            rework: { onPass: 'review' },
-            interview: { interactive: true, onPass: 'tickets' },
+            rework: { prompt: 'Rework.', onPass: 'review' },
+            interview: {
+              interactive: true,
+              prompt: 'Plan the feature.',
+              description: 'Plans the feature.',
+              onPass: 'tickets',
+            },
           },
         },
         delivery: {
           graphs: {
             only: {
               start: 'build',
-              steps: { build: { command: 'make', onPass: 'report' }, report: { onPass: 'DONE' } },
+              steps: { build: { command: 'make', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } },
             },
           },
         },
@@ -119,17 +133,17 @@ describe('configSummary', () => {
   it('gives a gate of the upstream a human row, and the tickets step a row of its own', () => {
     const rows = summary.steps.filter(({ pipeline }) => pipeline === 'side')
     expect(rows.find(({ step }) => step === 'review')).toMatchObject({ kind: 'gate', stepKind: 'human' })
-    expect(rows.find(({ step }) => step === 'tickets')).toMatchObject({ kind: 'skill', skill: 'tickets' })
+    expect(rows.find(({ step }) => step === 'tickets')).toMatchObject({ kind: 'agent', prompt: 'free text' })
   })
 
-  it('gives a skill step that sets no model nor effort a row with neither', () => {
+  it('gives an agent step that sets no model nor effort a row with neither', () => {
     const triage = summary.steps.find(({ pipeline, step }) => pipeline === 'side' && step === 'triage')
     expect(triage).toEqual({
       pipeline: 'side',
       step: 'triage',
-      kind: 'skill',
+      kind: 'agent',
+      prompt: 'free text',
       stepKind: 'ai',
-      skill: 'triage',
       harness: 'claude-code',
     })
     expect(triage).not.toHaveProperty('model')
@@ -138,7 +152,7 @@ describe('configSummary', () => {
 
   it('gives an upstream interactive step the human step kind, as a human leads it', () => {
     const interview = summary.steps.find(({ pipeline, step }) => pipeline === 'side' && step === 'interview')
-    expect(interview).toMatchObject({ kind: 'skill', stepKind: 'human' })
+    expect(interview).toMatchObject({ kind: 'interactive', skill: 'interview', stepKind: 'human' })
   })
 
   it('leaves out the description of a graph that has none', () => {
@@ -147,15 +161,15 @@ describe('configSummary', () => {
     expect(side?.graphs[0]).not.toHaveProperty('description')
   })
 
-  it('lists a skill step with its harness, model, effort and scope, and its attempts from its graph', () => {
+  it("lists an agent step with its prompt's params, or no params, harness, model, effort and scope, and its attempts from its graph", () => {
     expect(summary.steps.filter(({ pipeline, graph }) => pipeline === 'main' && graph === 'fast')).toEqual([
       {
         pipeline: 'main',
         graph: 'fast',
         step: 'build',
-        kind: 'skill',
+        kind: 'agent',
+        prompt: '{"depth":"shallow"}',
         stepKind: 'ai',
-        skill: 'implement',
         harness: 'claude-code',
         model: 'fast',
         effort: 'low',
@@ -176,23 +190,23 @@ describe('configSummary', () => {
         pipeline: 'main',
         graph: 'fast',
         step: 'report',
-        kind: 'skill',
+        kind: 'agent',
+        prompt: 'no params',
         stepKind: 'ai',
-        skill: 'report',
         harness: 'claude-code',
         maxAttempts: 4,
       },
     ])
   })
 
-  it('lists a command step with its command and no harness, and an upstream skill step with its tier', () => {
+  it('lists a command step with its command and no harness, and an upstream agent step with its tier', () => {
     expect(summary.steps.filter(({ pipeline, graph }) => pipeline === 'main' && graph === undefined)).toEqual([
       {
         pipeline: 'main',
         step: 'plan',
-        kind: 'skill',
+        kind: 'agent',
+        prompt: 'free text',
         stepKind: 'ai',
-        skill: 'plan',
         harness: 'claude-code',
         model: 'deep',
         effort: 'high',
@@ -204,7 +218,14 @@ describe('configSummary', () => {
         stepKind: 'command',
         command: 'curl https://acme.example/spec',
       },
-      { pipeline: 'main', step: 'tickets', kind: 'skill', stepKind: 'ai', skill: 'tickets', harness: 'claude-code' },
+      {
+        pipeline: 'main',
+        step: 'tickets',
+        kind: 'agent',
+        prompt: 'free text',
+        stepKind: 'ai',
+        harness: 'claude-code',
+      },
     ])
   })
 

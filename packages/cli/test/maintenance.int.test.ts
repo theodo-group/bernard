@@ -69,7 +69,7 @@ describe.concurrent('the maintenance pipeline', { timeout: 300_000 }, () => {
     const { status, output } = await maintain(project, 'maintenance-2026-12-16')
 
     expect(status, output).toBe(0)
-    expect(project.claude.sessions()).toEqual(['app-hygiene -', 'test-hygiene -', 'maintenance-tickets -', 'report -'])
+    expect(project.claude.sessions()).toEqual(['app-hygiene -', 'test-hygiene -', 'tickets -', 'report -'])
     expect(project.gh().some((call) => call.includes('create'))).toBe(false)
     expect(project.git('ls-remote', '--heads', 'origin', 'feat/maintenance-2026-12-16')).not.toBe('')
   })
@@ -126,10 +126,10 @@ describe.concurrent('the maintenance pipeline', { timeout: 300_000 }, () => {
     expect(Math.round(lookback / DAY)).toBe(7)
     expect(first.reviewThreads).toEqual([{ pullRequest: 'https://github.test/o/r/pull/8', ...thread }])
 
-    project.claude.block('maintenance-tickets')
+    project.claude.block('tickets')
     const stalled = await maintain(project, 'maintenance-2026-12-15')
     expect(stalled.status, stalled.output).toBe(1)
-    project.claude.unblock('maintenance-tickets')
+    project.claude.unblock('tickets')
 
     await maintain(project, 'maintenance-2026-12-16')
     const third = scopeOf(project, 'maintenance-2026-12-16')

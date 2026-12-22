@@ -1,4 +1,4 @@
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { WorkKind } from '@bernard/contracts/trace'
 import { aFinishedWork, aStartedWork } from '@bernard/testing/trace'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +12,7 @@ const t = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISO
 const request = (step: StepId, attempt: number) => ({
   feature: FeatureName.parse('f'),
   step,
-  skill: SkillName.parse(step),
+  skill: step,
   handoff: HandoffName.parse(step),
   attempt,
   branch: BranchName.parse('b'),

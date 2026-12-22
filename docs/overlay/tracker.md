@@ -7,6 +7,7 @@ With a tracker, a feature starts from an issue, and the issue moves as the run g
 - [start a feature from a Jira issue](#start-a-feature-from-a-jira-issue)
 - [start a feature from a GitHub issue](#start-a-feature-from-a-github-issue)
 - [start a feature from an Asana task](#start-a-feature-from-an-asana-task)
+- [pick the issue from a list in the viewer](#pick-the-issue-in-the-viewer)
 - [set the tracker's variables once, for `bernard run` and `bernard view`](#set-the-variables-once)
 - [have Bernard create the tickets' issues](#let-bernard-create-the-tickets-issues)
 - [link issues my team created](#link-the-issues-your-team-created)
@@ -170,6 +171,28 @@ An event that sets none of the three is refused.
 
 </details>
 
+## Pick the issue in the viewer
+
+With a tracker, the *Feature* field of *Nouveau run* in `bernard view` lists the project's open issues, through the tracker's `open()`. Type to search, pick one, then *Lancer*: the run starts from its key, as `bernard run <key>` does.
+
+| Tracker | Listed, in this order | Status shown | The token must read |
+|---|---|---|---|
+| Jira | The issues of `JIRA_PROJECT` not in the _Done_ category, last updated first | The issue's status | The issues: _Browse Projects_ on `JIRA_PROJECT`, `read:jira-work` for a scoped token |
+| GitHub | The open issues of `GITHUB_TRACKER_REPO`, last updated first, no pull request | The board fields `statuses` names, joined: `Dev team · In progress` | The issues and the board: `repo` and `read:project`, which `project` includes |
+| Asana | The tasks of `ASANA_PROJECT` not completed, in the project's order | The task's section in `ASANA_PROJECT` | The project's tasks and their sections |
+
+<details>
+<summary>What the list leaves out, and when it is read</summary>
+
+- An issue another feature tracks, as its own or as a ticket's, is left out. A record that cannot be read is skipped, with a warning in `bernard view`'s terminal.
+- At most 500 issues are read: when more are open, the field says the list is partial, and the key of an issue left out can still be typed.
+- A GitHub issue off the board, or a GitHub tracker whose `statuses` name no field, shows no status.
+- The list is read as the home page opens, and again as the field opens or takes the focus over a minute later. It is never polled.
+- A tracker that cannot be read, a variable missing or a token refused, leaves a plain field that says the list is unavailable; the terminal says why. A typed slug or key launches as before.
+- The list checks no status: `bernard run` still does, as the launch starts.
+
+</details>
+
 ## Set the variables once
 
 Bernard reads the variables from the environment it starts in, and loads no `.env` by itself. With [direnv](https://direnv.net), your shell sets them each time you enter the project:
@@ -257,7 +280,7 @@ Each issue takes the ticket's title and the content of its file. It is a child o
 
 ## Link the issues your team created
 
-Without `create`, Bernard creates no issue. Create the tickets' issues yourself, and have your `tickets` skill return each one's key as the ticket's `trackerKey`: `DATA-13` in Jira, `331` or `#331` in GitHub, a gid in Asana.
+Without `create`, Bernard creates no issue. Create the tickets' issues yourself, and have your `tickets` step return each one's key as the ticket's `trackerKey`: `DATA-13` in Jira, `331` or `#331` in GitHub, a gid in Asana.
 
 Once the step passes, `bernard run` checks each key. It fails the step, with the class `unknown-tracker-key`, on:
 
@@ -268,4 +291,4 @@ Once the step passes, `bernard run` checks each key. It fails the step, with the
 ## What the steps get from the issue
 
 - The issue's summary and description, converted to Markdown, are the feature input: kept in the `start` line of the feature's record, and given to the feature's own steps.
-- The `prepare` skill, in a `describe` step, puts the ticket's key in the pull request's title, as its Conventional Commits scope: `feat(DATA-12): …`.
+- The `prepare` prompt, in a `describe` step, puts the ticket's key in the pull request's title, as its Conventional Commits scope: `feat(DATA-12): …`.

@@ -32,7 +32,9 @@ export async function actionsOn(
       (async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env })),
     ...(now !== undefined && { now }),
     log: () => {},
+    warn: () => {},
     bernard: ['unused'],
+    user: 'Alice',
     isRefusal: (error): error is Error => error instanceof Error,
   })
 }

@@ -50,7 +50,11 @@ async function atItsUpstreamGate() {
     pipeline: aPipeline({
       upstream: {
         start: 'plan',
-        steps: { plan: { onPass: 'spec' }, spec: { gate: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } },
+        steps: {
+          plan: { prompt: 'Do the step.', onPass: 'spec' },
+          spec: { gate: true, onPass: 'tickets' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
       },
     }),
     runner,

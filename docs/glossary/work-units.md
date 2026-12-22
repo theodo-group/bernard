@@ -4,7 +4,7 @@
 The scope one run of a pipeline delivers, from the documents in its folder to pull requests the team has reviewed.
 
 **Identifier**:
-A name that points at one thing of a run: a feature's name, a ticket's id, a step's id, a skill's name, a branch, an open question's id, a session. Each is a branded type of `packages/contracts/src/ids.ts`, so one cannot stand for another. A string becomes one only by parsing, where it enters the factory: a command line, the config, a record, a handoff, a harness's or a forge's output.
+A name that points at one thing of a run: a feature's name, a ticket's id, a step's id, a handoff's name, a branch, an open question's id, a session. Each is a branded type of `packages/contracts/src/ids.ts`, so one cannot stand for another. A string becomes one only by parsing, where it enters the factory: a command line, the config, a record, a handoff, a harness's or a forge's output.
 
 **Ticket**:
 The smallest implementable unit of a feature, with its own acceptance criteria. A pull request delivers one or more tickets.
@@ -23,14 +23,14 @@ The branch a ticket's branch starts from and its pull request targets: the branc
 _Avoid_: target branch, trunk, parent branch
 
 **Feature pull request**:
-The one pull request per feature, from its feature branch to the base branch, which the **Downstream**'s `ready-for-review` opens (ADR-0041, ADR-0056). Its title is a Conventional Commits line from the feature's documents or the **Feature input**, set once at creation; its description holds the path of the feature's `plan.md` when there is one, the line that closes the feature's issue when the project writes one, and the `featureSection` of the `describe` handoff's `description`, which rewrites it whole on each run. A ticket whose graph ends on `merge` lands on the feature branch with no pull request of its own; one that ends on `ready-for-review` keeps its own, which the team merges. Under `per-ticket`, a ticket's code lands on the base branch, so this pull request holds only the feature's documents, the tickets and the reports.
+The one pull request per feature, from its feature branch to the base branch, which the **Downstream**'s `ready-for-review` opens, or that of an upstream graph that ends the feature (ADR-0041, ADR-0056). Its title is a Conventional Commits line from the feature's documents or the **Feature input**, set once at creation; its description holds the path of the feature's `plan.md` when there is one, the line that closes the feature's issue when the project writes one, and the `featureSection` of the `describe` handoff's `description`, which rewrites it whole on each run and shows the screenshots the tickets pushed, when there are any. A ticket whose graph ends on `merge` lands on the feature branch with no pull request of its own; one that ends on `ready-for-review` keeps its own, which the team merges. Under `per-ticket`, a ticket's code lands on the base branch, so this pull request holds only the feature's documents, the tickets and the reports.
 
 **Ending**:
-The last step of a ticket graph or of a **Downstream**, which `DONE` follows directly: a call to the core segment `merge`, which lands the branch on its merge target; a call to `ready-for-review`, which opens the pull request and makes it ready for the team; or a step that runs the `report` skill, which lands no code. A graph has exactly one, and the config load refuses a graph where `DONE` follows anything else, a gate included (ADR-0056).
+The last step of a ticket graph, of a **Downstream**, or of an upstream graph that ends the feature, which `DONE` follows directly: a call to the core segment `merge`, which lands the branch on its merge target; a call to `ready-for-review`, which opens the pull request and makes it ready for the team; or an agent step named `report`, which lands no code. A graph has exactly one, and the config load refuses a graph where `DONE` follows anything else, a gate included (ADR-0056).
 _Avoid_: closing step, finish step, terminal step
 
 **Downstream**:
-The graph that ends a feature, `downstream` in a pipeline, written like a **Ticket graph**. It runs on the feature branch once every ticket is `DONE`, targets the pipeline's base branch, and ends on an **Ending**. Its default is `ready-for-review`, which opens the **Feature pull request**.
+The graph that ends a feature, `downstream` in a pipeline, written like a **Ticket graph**. It runs on the feature branch once every ticket is `DONE`, targets the pipeline's base branch, and ends on an **Ending**. A pipeline whose upstream graph has no `tickets` step never runs it. Its default is `ready-for-review`, which opens the **Feature pull request**.
 _Avoid_: closing graph, feature ending, post-delivery
 
 **Pull request mode**:

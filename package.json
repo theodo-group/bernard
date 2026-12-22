@@ -31,6 +31,10 @@
     "./config": {
       "types": "./dist/config.d.mts",
       "default": "./dist/config.mjs"
+    },
+    "./prompts": {
+      "types": "./dist/prompts.d.mts",
+      "default": "./dist/prompts.mjs"
     }
   },
   "files": [
@@ -55,6 +59,7 @@
     "check:sync": "node packages/cli/src/bin.ts sync --check --cwd . && node packages/cli/src/bin.ts sync --check --cwd fixtures/claude-code && node packages/cli/src/bin.ts sync --check --cwd fixtures/pi && node packages/cli/src/bin.ts sync --check --cwd fixtures/copilot && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/github && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/gitlab && node packages/cli/src/bin.ts sync --check --cwd fixtures/starters/azure-devops",
     "demo:adr-review": "demo/scripts/adr-review.sh",
     "demo:allow": "demo/scripts/allow.sh",
+    "demo:analysis-only": "demo/scripts/analysis-only.sh",
     "demo:block": "demo/scripts/block.sh",
     "demo:branch-names": "demo/scripts/branch-names.sh",
     "demo:coder-timeouts": "demo/scripts/coder-timeouts.sh",
@@ -77,6 +82,7 @@
     "demo:optimise": "demo/scripts/optimise.sh",
     "demo:records": "demo/scripts/records.sh",
     "demo:preparing": "demo/scripts/preparing.sh",
+    "demo:prompts": "demo/scripts/prompts.sh",
     "demo:per-ticket": "demo/scripts/per-ticket.sh",
     "demo:run-archive": "demo/scripts/run-archive.sh",
     "demo:retry-from": "demo/scripts/retry-from.sh",
@@ -85,8 +91,10 @@
     "demo:scope-check": "demo/scripts/scope-check.sh",
     "demo:stop": "demo/scripts/stop.sh",
     "demo:starters": "demo/scripts/starters.sh",
+    "demo:started-by": "demo/scripts/started-by.sh",
     "demo:up": "demo/scripts/up.sh",
     "demo:viewer": "demo/scripts/viewer.sh",
+    "demo:viewer-graph": "demo/scripts/viewer-graph.sh",
     "demo:windows-lock": "demo/scripts/windows-lock.sh",
     "demo:workspace-image": "demo/scripts/workspace-image.sh",
     "dev": "pnpm --parallel --filter @bernard/viewer --filter @bernard/docs dev",
@@ -115,7 +123,6 @@
     "@opentelemetry/sdk-trace": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
     "@clack/prompts": "catalog:",
-    "handlebars": "catalog:",
     "jiti": "catalog:",
     "mongodb": "catalog:",
     "verkit": "catalog:",

@@ -1,23 +1,88 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import { agentStep, CORE_REVIEWERS, coreStep, PROMPT, recorded } from '#contracts-test/agent.ts'
+import { agent, defineAgent, definePrompt } from './config.ts'
 import { StepId } from './ids.ts'
-import { deliveryGraphs, PipelineSchema } from './pipeline.ts'
-import { edgesOf, failureRoutes, isCall, isCommand, isGate, isParallel, passTarget, stepKind } from './step.ts'
+import { DEFAULT_GRAPH, deliveryGraphs, PipelineSchema } from './pipeline.ts'
+import type { PromptContext } from './prompt/context.ts'
+import { edgesOf, failureRoutes, isAgent, isCall, isCommand, isGate, isParallel, passTarget, stepKind } from './step.ts'
+
+describe('an agent step', () => {
+  const ctx: PromptContext = {
+    slots: {},
+    harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Task', contextFile: 'CLAUDE.md' },
+    project: { name: 'Acme', language: 'English' },
+    paths: { features: 'docs/features', scratch: 'tmp/factory' },
+  }
+  const triage = definePrompt(z.strictObject({ label: z.string() }), ({ label }) => `Triage ${label}.`)
+  const reviewer = defineAgent({ name: 'review-docs', description: 'Reviews the docs.', prompt: 'Review.' })
+  const stepOf = (step: unknown) =>
+    PipelineSchema.safeParse({
+      delivery: { graphs: { ticket: { start: 'report', steps: { report: { onPass: 'DONE', ...Object(step) } } } } },
+    })
+  const parsedStep = (step: unknown) => stepOf(step).data?.delivery.graphs.ticket?.steps.report
+
+  it('is what agent writes: a prompt and the options of the step', () => {
+    const prompt = triage({ label: 'bug' })
+    expect(agent(prompt, { onPass: 'DONE', model: 'deep', subagents: [reviewer] })).toEqual({
+      prompt,
+      onPass: 'DONE',
+      model: 'deep',
+      subagents: [reviewer],
+    })
+  })
+
+  it('keeps its prompt and its subagents as a project builds them', () => {
+    const prompt = triage({ label: 'bug' })
+    const step = parsedStep({ prompt, subagents: [reviewer] })
+    expect(step).toMatchObject({ subagents: [reviewer] })
+    expect(step && 'prompt' in step ? step.prompt : undefined).toBe(prompt)
+  })
+
+  it('takes plain text as a prompt that writes it as is', () => {
+    const step = parsedStep({ prompt: 'Summarise the run.' })
+    const prompt = step && 'prompt' in step ? step.prompt : undefined
+    expect(prompt && 'text' in prompt ? prompt.text(ctx) : undefined).toBe('Summarise the run.')
+  })
+
+  it('reads back what its JSON holds: the params of its prompt and the names of its subagents', () => {
+    const written = recorded(PipelineSchema.parse({}))
+    expect(written.delivery.graphs.ticket?.steps['code-review']).toMatchObject(coreStep({ subagents: CORE_REVIEWERS }))
+    expect(recorded(PipelineSchema.parse(written))).toEqual(written)
+  })
+
+  it('refuses no prompt, empty text, an object that is no prompt, and a subagent that is not kebab-case', () => {
+    expect(stepOf({}).success).toBe(false)
+    expect(stepOf({ prompt: '' }).success).toBe(false)
+    expect(stepOf({ prompt: { text: 'Triage.' } }).success).toBe(false)
+    expect(stepOf({ prompt: PROMPT, subagents: ['Review Docs'] }).success).toBe(false)
+  })
+
+  it('takes no skill', () => {
+    expect(stepOf({ prompt: PROMPT, skill: 'report' }).success).toBe(false)
+  })
+
+  it('makes the core graph, whose JSON is the same from one load to the next', () => {
+    expect(JSON.stringify(DEFAULT_GRAPH)).toBe(JSON.stringify(recorded(DEFAULT_GRAPH)))
+    expect(recorded(DEFAULT_GRAPH.steps.implement)).toEqual(coreStep({ onPass: 'validate' }))
+  })
+})
 
 describe('a command step', () => {
   const graphWith = (steps: Record<string, unknown>) =>
     PipelineSchema.safeParse({
-      delivery: { graphs: { ticket: { steps: { ...steps, wrap: { skill: 'report', onPass: 'DONE' } } } } },
+      delivery: { graphs: { ticket: { steps: { ...steps, report: agentStep({ onPass: 'DONE' }) } } } },
     })
-  const lint = { onPass: 'wrap' }
+  const lint = { onPass: 'report' }
   const withStep = (step: Record<string, unknown>) =>
-    graphWith({ implement: { onPass: 'lint' }, lint: { ...lint, ...step } })
+    graphWith({ implement: agentStep({ onPass: 'lint' }), lint: { ...lint, ...step } })
 
   it('takes a command, or a script, and a timeout', () => {
     const parsed = withStep({ command: 'pnpm lint', timeout: '90s', onFail: 'implement', maxFailures: 1 })
     expect(parsed.data?.delivery.graphs.ticket?.steps.lint).toEqual({
       command: 'pnpm lint',
       timeout: '90s',
-      onPass: 'wrap',
+      onPass: 'report',
       onFail: 'implement',
       onExhausted: 'BLOCK',
       maxFailures: 1,
@@ -29,9 +94,10 @@ describe('a command step', () => {
     expect(withStep({ command: 'pnpm lint', script: 'lint.sh' }).success).toBe(false)
   })
 
-  it('reads a step with neither a command nor a script as a skill step', () => {
-    const step = withStep({}).data?.delivery.graphs.ticket?.steps.lint
+  it('reads a step with a prompt and neither a command nor a script as an agent step', () => {
+    const step = withStep(agentStep({})).data?.delivery.graphs.ticket?.steps.lint
     expect(step && isCommand(step)).toBe(false)
+    expect(step && isAgent(step)).toBe(true)
   })
 
   it('refuses an empty command', () => {
@@ -64,10 +130,10 @@ describe('a command step', () => {
           graphs: {
             ticket: {
               steps: {
-                implement: { onPass: 'lint' },
+                implement: agentStep({ onPass: 'lint' }),
                 lint: { command: 'x', onPass: 'review' },
-                review: { gate: true, onPass: 'wrap' },
-                wrap: { skill: 'report', onPass: 'DONE' },
+                review: { gate: true, onPass: 'report' },
+                report: agentStep({ onPass: 'DONE' }),
               },
             },
           },
@@ -91,23 +157,32 @@ describe('the effort of a step', () => {
     const { upstream, delivery } = PipelineSchema.parse({
       upstream: {
         start: 'plan',
-        steps: { plan: { onPass: 'tickets', effort: 'low' }, tickets: { onPass: 'DELIVER' } },
+        steps: { plan: agentStep({ onPass: 'tickets', effort: 'low' }), tickets: agentStep({ onPass: 'DELIVER' }) },
       },
       delivery: {
         graphs: {
-          api: { start: 'implement', steps: { implement: { skill: 'report', onPass: 'DONE', effort: 'max' } } },
+          api: { start: 'report', steps: { report: agentStep({ onPass: 'DONE', effort: 'max' }) } },
         },
       },
     })
     expect(upstream.steps.plan).toMatchObject({ effort: 'low' })
-    expect(delivery.graphs.api?.steps.implement).toMatchObject({ effort: 'max' })
+    expect(delivery.graphs.api?.steps.report).toMatchObject({ effort: 'max' })
   })
 
   it('refuses an effort on an interactive step', () => {
     const result = PipelineSchema.safeParse({
       upstream: {
         start: 'plan',
-        steps: { plan: { interactive: true, onPass: 'tickets', effort: 'high' }, tickets: { onPass: 'DELIVER' } },
+        steps: {
+          plan: {
+            interactive: true,
+            prompt: 'Plan the feature.',
+            description: 'Plans the feature.',
+            onPass: 'tickets',
+            effort: 'high',
+          },
+          tickets: agentStep({ onPass: 'DELIVER' }),
+        },
       },
     })
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([['upstream', 'steps', 'plan', 'effort']])
@@ -117,14 +192,14 @@ describe('the effort of a step', () => {
     const result = PipelineSchema.safeParse({
       upstream: {
         start: 'plan',
-        steps: { plan: { onPass: 'tickets', effort: 'extreme' }, tickets: { onPass: 'DELIVER' } },
+        steps: { plan: agentStep({ onPass: 'tickets', effort: 'extreme' }), tickets: agentStep({ onPass: 'DELIVER' }) },
       },
     })
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([['upstream', 'steps', 'plan']])
     const control = PipelineSchema.safeParse({
       upstream: {
         start: 'plan',
-        steps: { plan: { onPass: 'tickets', effort: 'high' }, tickets: { onPass: 'DELIVER' } },
+        steps: { plan: agentStep({ onPass: 'tickets', effort: 'high' }), tickets: agentStep({ onPass: 'DELIVER' }) },
       },
     })
     expect(control.success).toBe(true)
@@ -143,23 +218,28 @@ describe('the effort of a step', () => {
 describe('a parallel step', () => {
   const graphWith = (steps: Record<string, unknown>) =>
     PipelineSchema.safeParse({
-      delivery: { graphs: { ticket: { steps: { ...steps, wrap: { skill: 'report', onPass: 'DONE' } } } } },
+      delivery: { graphs: { ticket: { steps: { ...steps, report: agentStep({ onPass: 'DONE' }) } } } },
     })
   const within = (checks: Record<string, unknown>) =>
-    graphWith({ implement: { onPass: 'checks' }, checks, validate: {}, 'code-review': {} })
+    graphWith({
+      implement: agentStep({ onPass: 'checks' }),
+      checks,
+      validate: agentStep({}),
+      'code-review': agentStep({}),
+    })
   const refusals = (checks: Record<string, unknown>) =>
     within(checks).error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`)
 
   it('takes two lanes, and the route fields', () => {
     const parsed = within({
       parallel: ['validate', 'code-review'],
-      onPass: 'wrap',
+      onPass: 'report',
       onFail: 'implement',
       maxFailures: 1,
     })
     expect(parsed.data?.delivery.graphs.ticket?.steps.checks).toEqual({
       parallel: ['validate', 'code-review'],
-      onPass: 'wrap',
+      onPass: 'report',
       onFail: 'implement',
       onExhausted: 'BLOCK',
       maxFailures: 1,
@@ -169,13 +249,16 @@ describe('a parallel step', () => {
 
   it('refuses one lane', () => {
     expect(refusals({ parallel: ['validate'], onPass: 'DONE' })).toEqual([
-      'delivery.graphs.ticket.steps.checks: Invalid input',
+      'delivery.graphs.ticket.steps.checks.parallel: Too small: expected array to have >=2 items',
+      'delivery.graphs.ticket.steps.code-review.onPass: "code-review" needs an onPass: only a lane takes none',
     ])
   })
 
   it('refuses a lane that is not a declared step id', () => {
     expect(refusals({ parallel: ['validate', 'Code Review'], onPass: 'DONE' })).toEqual([
-      'delivery.graphs.ticket.steps.checks: Invalid input',
+      'delivery.graphs.ticket.steps.checks.parallel.1: kebab-case',
+      'delivery.graphs.ticket.steps.checks.parallel.1: kebab-case',
+      'delivery.graphs.ticket.steps.checks.parallel.1: "Code Review" is not a step',
     ])
   })
 
@@ -190,25 +273,29 @@ describe('a parallel step', () => {
       review: {
         start: 'a',
         exits: ['done'],
-        steps: { a: { parallel: ['b', 'c'], onPass: 'done' }, b: { onPass: 'done' }, c: { onPass: 'done' } },
+        steps: {
+          a: { parallel: ['b', 'c'], onPass: 'done' },
+          b: agentStep({ onPass: 'done' }),
+          c: agentStep({ onPass: 'done' }),
+        },
       },
     }
     const result = PipelineSchema.safeParse({ delivery: { segments } })
     expect(result.success).toBe(false)
-    expect(
-      result.error?.issues.find((issue) => issue.path.join('.') === 'delivery.segments.review.steps.a'),
-    ).toMatchObject({ code: 'unrecognized_keys', keys: ['parallel'] })
+    const issue = result.error?.issues.find(({ path }) => path.join('.') === 'delivery.segments.review.steps.a')
+    expect(issue).toMatchObject({ code: 'invalid_union' })
+    expect(JSON.stringify(issue)).toContain('Unrecognized key: \\"parallel\\"')
   })
 
   it('routes like a run step, its lanes not being edges', () => {
-    const step = within({ parallel: ['validate', 'code-review'], onPass: 'wrap', onFail: { validate: 'implement' } })
+    const step = within({ parallel: ['validate', 'code-review'], onPass: 'report', onFail: { validate: 'implement' } })
       .data?.delivery.graphs.ticket?.steps.checks
     if (step === undefined || !isParallel(step)) {
       throw new Error('no parallel step')
     }
     expect(failureRoutes(StepId.parse('checks'), step)).toEqual({ default: 'checks', validate: 'implement' })
     expect(edgesOf(step)).toEqual([
-      { field: ['onPass'], target: 'wrap' },
+      { field: ['onPass'], target: 'report' },
       { field: ['onFail', 'validate'], target: 'implement' },
       { field: ['onExhausted'], target: 'BLOCK' },
     ])
@@ -217,11 +304,13 @@ describe('a parallel step', () => {
 
 describe('the pass target of a step', () => {
   it('is its onPass', () => {
-    expect(passTarget('implement', { onPass: StepId.parse('validate'), onExhausted: 'BLOCK' })).toBe('validate')
+    expect(passTarget('implement', agentStep({ onPass: StepId.parse('validate'), onExhausted: 'BLOCK' }))).toBe(
+      'validate',
+    )
   })
 
   it('is refused for a lane, which has no onPass', () => {
-    expect(() => passTarget('validate', { onExhausted: 'BLOCK' })).toThrow(
+    expect(() => passTarget('validate', agentStep({ onExhausted: 'BLOCK' }))).toThrow(
       '"validate" has no onPass: it is a lane of a parallel step',
     )
   })
@@ -232,23 +321,23 @@ describe('the kind of a step', () => {
     upstream: {
       start: 'analysis',
       steps: {
-        analysis: { onPass: 'review-spec' },
+        analysis: agentStep({ onPass: 'review-spec' }),
         'review-spec': { gate: true, onPass: 'plan' },
-        plan: { interactive: true, onPass: 'scan' },
+        plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'scan' },
         scan: { command: 'pnpm scan', onPass: 'sync' },
         sync: { script: 'sync.mjs', onPass: 'tickets' },
-        tickets: { onPass: 'DELIVER' },
+        tickets: agentStep({ onPass: 'DELIVER' }),
       },
     },
     delivery: {
       graphs: {
         ticket: {
           steps: {
-            implement: { onPass: 'lint' },
+            implement: agentStep({ onPass: 'lint' }),
             lint: { command: 'pnpm lint', onPass: 'draft' },
             draft: { script: 'draft-pr.mjs', onPass: 'review' },
-            review: { gate: true, onPass: 'wrap' },
-            wrap: { skill: 'report', onPass: 'DONE' },
+            review: { gate: true, onPass: 'report' },
+            report: agentStep({ onPass: 'DONE' }),
           },
         },
       },

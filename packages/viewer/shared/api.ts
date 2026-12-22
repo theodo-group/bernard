@@ -3,9 +3,13 @@ import type { Telemetry } from '@bernard/telemetry/telemetry'
 
 export type Machines = NonNullable<Awaited<ReturnType<Telemetry['machines']>>>
 
-/** The factory that serves the viewer: its version is the package's, unknown when the server was handed none. */
+/**
+ * The factory that serves the viewer: its version is the package's, unknown when the server was handed none, and
+ * `user` the name of the person who serves it, none when the server was handed none.
+ */
 export interface Factory {
   version?: string | undefined
+  user?: string | undefined
 }
 
 /** A subagent an attempt launched, read from the attempt's raw stream. */

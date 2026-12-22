@@ -1,6 +1,9 @@
+import { ciFix } from './core/prompts/ci-fix.ts'
+import { prepare } from './core/prompts/prepare.ts'
 import { MERGE, READY_FOR_REVIEW } from './ending.ts'
 import type { SegmentInput } from './pipeline-input.ts'
 import { type Segments, SegmentsSchema } from './segment.ts'
+import { agent } from './step-input.ts'
 
 /**
  * The core's `merge` segment, which lands a branch on its merge target (ADR-0036, ADR-0056): `prepare` commits the
@@ -21,19 +24,19 @@ export const MERGE_SEGMENT = {
   start: 'prepare',
   exits: ['merged'],
   steps: {
-    prepare: { onPass: 'land' },
+    prepare: agent(prepare(), { onPass: 'land' }),
     land: {
       command: 'bernard merge',
       onPass: 'merged',
       onFail: { conflict: 'prepare', uncommitted: 'prepare', 'ci-red': 'ci-fix' },
     },
-    'ci-fix': { onPass: 'land' },
+    'ci-fix': agent(ciFix(), { onPass: 'land' }),
   },
 } satisfies SegmentInput
 
 /**
  * The core's `ready-for-review` segment, which opens a branch's pull request and makes it ready for the team
- * (ADR-0036, ADR-0056): `describe` runs the `prepare` skill, which commits the change and writes the description its handoff asks for, `publish` runs
+ * (ADR-0036, ADR-0056): `describe` runs the `prepare` prompt, which commits the change and writes the description its handoff asks for, `publish` runs
  * `bernard ready-for-review`, and a red CI goes through `ci-fix`. Its exit is `ready`.
  *
  * To change one step, declare a segment named `ready-for-review` in `segments` and spread this one, down to the step,
@@ -43,13 +46,13 @@ export const READY_FOR_REVIEW_SEGMENT = {
   start: 'describe',
   exits: ['ready'],
   steps: {
-    describe: { skill: 'prepare', onPass: 'publish' },
+    describe: agent(prepare(), { onPass: 'publish' }),
     publish: {
       command: 'bernard ready-for-review',
       onPass: 'ready',
       onFail: { conflict: 'describe', uncommitted: 'describe', 'ci-red': 'ci-fix' },
     },
-    'ci-fix': { onPass: 'publish' },
+    'ci-fix': agent(ciFix(), { onPass: 'publish' }),
   },
 } satisfies SegmentInput
 
@@ -72,7 +75,7 @@ export const SYNC_SEGMENT = {
       onPass: 'synced',
       onFail: { conflict: 'prepare', uncommitted: 'prepare' },
     },
-    prepare: { onPass: 'pull' },
+    prepare: agent(prepare(), { onPass: 'pull' }),
   },
 } satisfies SegmentInput
 

@@ -7,21 +7,21 @@ import { describe, expect, it } from 'vitest'
 
 const bin = fileURLToPath(new URL('../../../dist/bin.mjs', import.meta.url))
 
-const VALIDATE = '.claude/skills/validate/SKILL.md'
+const REVIEW = '.claude/skills/review/SKILL.md'
+
+const PROMPT = '.factory/prompts/review.ts'
+
+const promptOf = (text: string) => `export const review = ${JSON.stringify(text)}\n`
 
 /** A synced project whose `.factory/` has no bernard installed. */
 function project() {
   const root = mkdtempSync(join(tmpdir(), 'factory-hook-'))
-  mkdirSync(join(root, '.factory/slots'), { recursive: true })
+  mkdirSync(join(root, '.factory/prompts'), { recursive: true })
   writeFileSync(
     join(root, '.factory/factory.config.ts'),
-    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, defaultPipeline: 'main' }\n`,
+    `import { review } from './prompts/review.ts'\nexport default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, skills: { review: { description: 'Reviews.', prompt: review } } }\n`,
   )
-  writeFileSync(
-    join(root, '.factory/pipelines.ts'),
-    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { onPass: 'report' }, report: { onPass: 'DONE' } } } } } } } }\n`,
-  )
-  writeFileSync(join(root, '.factory/slots/checks.command.md'), '`pnpm check:before`')
+  writeFileSync(join(root, PROMPT), promptOf('Run pnpm check:before.'))
   const synced = spawnSync(process.execPath, [bin, 'sync', '--cwd', root], { encoding: 'utf8' })
   expect(synced.status, synced.stderr).toBe(0)
   return root
@@ -36,10 +36,10 @@ function install(root: string) {
   return path
 }
 
-/** Edits the slot, as the Edit tool would. */
-function editSlot(root: string, text: string) {
-  const file = join(root, '.factory/slots/checks.command.md')
-  writeFileSync(file, text)
+/** Edits the prompt, as the Edit tool would. */
+function editPrompt(root: string, text: string) {
+  const file = join(root, PROMPT)
+  writeFileSync(file, promptOf(text))
   return payload(file)
 }
 
@@ -72,16 +72,16 @@ function hook(root: string, { input, env = hookEnv(root) }: { input: string; env
   return spawnSync('/bin/sh', ['-c', hookCommand(root)], { input, env, encoding: 'utf8' })
 }
 
-const validate = (root: string) => readFileSync(join(root, VALIDATE), 'utf8')
+const review = (root: string) => readFileSync(join(root, REVIEW), 'utf8')
 
 describe('the sync hook', () => {
   it('syncs an edit of .factory/ into the files it renders', () => {
     const root = project()
     install(root)
-    const result = hook(root, { input: editSlot(root, '`pnpm check:after`') })
+    const result = hook(root, { input: editPrompt(root, 'Run pnpm check:after.') })
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain('file(s) in sync')
-    expect(validate(root)).toContain('pnpm check:after')
+    expect(review(root)).toContain('pnpm check:after')
     const check = spawnSync(process.execPath, [bin, 'sync', '--check', '--cwd', root], { encoding: 'utf8' })
     expect(check.status, check.stderr).toBe(0)
   })
@@ -91,23 +91,23 @@ describe('the sync hook', () => {
     ['bernard is not installed', (root: string) => hookEnv(root)],
   ])('exits 0 and syncs nothing when %s', (_, env) => {
     const root = project()
-    const result = hook(root, { input: editSlot(root, '`pnpm check:after`'), env: env(root) })
+    const result = hook(root, { input: editPrompt(root, 'Run pnpm check:after.'), env: env(root) })
     expect([result.status, result.stdout, result.stderr]).toEqual([0, '', ''])
-    expect(validate(root)).toContain('pnpm check:before')
+    expect(review(root)).toContain('pnpm check:before')
   })
 
   it('exits 0 and syncs nothing when the installed bernard cannot run: not executable, or no node', () => {
     const root = project()
     const installed = install(root)
     chmodSync(installed, 0o644)
-    expect(hook(root, { input: editSlot(root, '`pnpm check:after`') }).status).toBe(0)
+    expect(hook(root, { input: editPrompt(root, 'Run pnpm check:after.') }).status).toBe(0)
     chmodSync(installed, 0o755)
     const shOnly = mkdtempSync(join(tmpdir(), 'factory-path-'))
     symlinkSync('/bin/sh', join(shOnly, 'sh'))
     expect(
-      hook(root, { input: editSlot(root, '`pnpm check:after`'), env: hookEnv(root, { PATH: shOnly }) }).status,
+      hook(root, { input: editPrompt(root, 'Run pnpm check:after.'), env: hookEnv(root, { PATH: shOnly }) }).status,
     ).toBe(0)
-    expect(validate(root)).toContain('pnpm check:before')
+    expect(review(root)).toContain('pnpm check:before')
     expect(existsSync(join(root, 'calls.log'))).toBe(false)
   })
 
@@ -115,7 +115,7 @@ describe('the sync hook', () => {
     const root = project()
     install(root)
     spawnSync('rm', [join(root, '.claude/hooks/sync-factory.sh')])
-    expect(hook(root, { input: editSlot(root, '`pnpm check:after`') }).status).toBe(0)
+    expect(hook(root, { input: editPrompt(root, 'Run pnpm check:after.') }).status).toBe(0)
   })
 
   it('starts no bernard for an edit whose payload does not mention .factory', () => {
@@ -127,32 +127,32 @@ describe('the sync hook', () => {
   })
 
   it.each([
-    ['a sibling of .factory/', '.factory-old/slots/checks.command.md'],
+    ['a sibling of .factory/', '.factory-old/prompts/review.ts'],
     ['the installed factory', '.factory/node_modules/@theodo/bernard/package.json'],
     ['a path that climbs out of .factory/', '.factory/../src/index.ts'],
   ])('syncs nothing for an edit of %s', (_, file) => {
     const root = project()
     install(root)
-    writeFileSync(join(root, '.factory/slots/checks.command.md'), '`pnpm check:after`')
+    writeFileSync(join(root, PROMPT), promptOf('Run pnpm check:after.'))
     const result = hook(root, { input: payload(join(root, file)) })
     expect([result.status, result.stdout]).toEqual([0, ''])
-    expect(validate(root)).toContain('pnpm check:before')
+    expect(review(root)).toContain('pnpm check:before')
   })
 
   it('exits 2 with the reason when the edit breaks the overlay, so that the session reads it', () => {
     const root = project()
     install(root)
-    writeFileSync(join(root, '.factory/slots/no.such.slot.md'), 'x')
-    const result = hook(root, { input: payload(join(root, '.factory/slots/no.such.slot.md')) })
+    writeFileSync(join(root, PROMPT), 'export const review = 42\n')
+    const result = hook(root, { input: payload(join(root, PROMPT)) })
     expect(result.status).toBe(2)
-    expect(result.stderr).toContain('no template declares slot "no.such.slot"')
-    expect(validate(root)).toContain('pnpm check:before')
+    expect(result.stderr).toContain('a prompt, built with definePrompt, or text')
+    expect(review(root)).toContain('pnpm check:before')
   })
 
   it('leaves the generated files in step with the last of parallel edits', async () => {
     const root = project()
     install(root)
-    const first = editSlot(root, '`pnpm check:first`')
+    const first = editPrompt(root, 'Run pnpm check:first.')
     const run = (input: string) =>
       new Promise<number | null>((done) => {
         const child = spawn('/bin/sh', ['-c', hookCommand(root)], {
@@ -163,9 +163,9 @@ describe('the sync hook', () => {
         child.stdin.end(input)
       })
     const runs = [run(first), run(first), run(first)]
-    const last = editSlot(root, '`pnpm check:last`')
+    const last = editPrompt(root, 'Run pnpm check:last.')
     expect(await Promise.all([...runs, run(last)])).toEqual([0, 0, 0, 0])
-    expect(validate(root)).toContain('pnpm check:last')
+    expect(review(root)).toContain('pnpm check:last')
     const check = spawnSync(process.execPath, [bin, 'sync', '--check', '--cwd', root], { encoding: 'utf8' })
     expect(check.status, check.stderr).toBe(0)
   })

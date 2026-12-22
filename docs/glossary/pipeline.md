@@ -5,15 +5,23 @@ One of a project's named pipelines: the ordered steps that take a feature from i
 _Avoid_: workflow, flow
 
 **Maintenance**:
-The core's pipeline `maintenance`: its `scope` step, a command that collects the vulnerabilities to fix, the unresolved review threads and the changed files, its `app-hygiene` and `test-hygiene` steps, which read the changed files batch by batch, the `maintenance-tickets` skill in its `tickets` step, which dispatches what they found, one ticket per ticket graph that has work, or none, and its four ticket graphs, `vulnerabilities`, `review-comments`, `app-hygiene` and `test-hygiene`. That skill says what qualifies. Each graph starts with a skill of its own, which says how to fix it, and leaves the ticket's pull request open for the team. It looks back to the start of the last maintenance feature whose `tickets` step passed, its _lookback_, and gives each hygiene step the files that feature left unread first.
+The core's pipeline `maintenance`: its `scope` step, a command that collects the vulnerabilities to fix, the unresolved review threads and the changed files, its `app-hygiene` and `test-hygiene` steps, which read the changed files batch by batch, the `maintenance-tickets` prompt in its `tickets` step, which dispatches what they found, one ticket per ticket graph that has work, or none, and its four ticket graphs, `vulnerabilities`, `review-comments`, `app-hygiene` and `test-hygiene`. That prompt says what qualifies. Each graph starts with an agent step on a prompt of its own, which says how to fix it, and leaves the ticket's pull request open for the team. It looks back to the start of the last maintenance feature whose `tickets` step passed, its _lookback_, and gives each hygiene step the files that feature left unread first.
 _Avoid_: cleaner, housekeeping, chore run
 
+**Upstream graph**:
+The steps of a feature before its tickets, `upstream` in a pipeline, written like a **Ticket graph** (ADR-0071). It leaves by `DELIVER`, which only its `tickets` step reaches and hands the tickets to the delivery, or by `DONE`, which follows an **Ending** and ends the feature with no ticket, no delivery and no **Downstream**, as an audit does. It has a `tickets` step if and only if it reaches `DELIVER`, and one without must reach `DONE`.
+_Avoid_: planning phase, pre-delivery
+
 **Step**:
-A node of the pipeline, of one of five kinds: a skill's step, a command step, a gate, a segment call or a parallel step. It runs one skill in a harness session, with a typed input and a typed output, or a shell command (see _Command step_); in the ticket graph it is a gate, it calls a segment, or it runs lanes at once (see _Parallel step_). A step runs the skill with its name unless it names another. Its id and its skill's name are identifiers, built by parsing: see _Identifier_ in [work-units.md](work-units.md).
+A node of the pipeline, of one of five kinds: an agent step, a command step, a gate, a segment call or a parallel step. It runs a prompt in a harness session, with a typed input and a typed output (see _Agent step_), or a shell command (see _Command step_); in the ticket graph it is a gate, it calls a segment, or it runs lanes at once (see _Parallel step_). Its id is an identifier, built by parsing: see _Identifier_ in [work-units.md](work-units.md).
 _Avoid_: phase, stage, task, station, loop, validation step, building block
 
+**Agent step**:
+A step that runs a harness session on its **Prompt**, as `agent(prompt, options)` writes it in a graph: `agent(implement(), { onPass: 'validate', model: 'deep' })`. Its options are its routes, its **Model tier**, its **Effort**, its handoff and the **Subagents** its session may launch. The driver writes the prompt's text when the session starts and hands it to the session; the record keeps the prompt's params only (ADR-0078).
+_Avoid_: skill step, skill's step, AI step
+
 **Step kind**:
-What a step is, for the viewer's Pipeline tab and its project page: AI when a model runs it (a skill's step, in a ticket graph or upstream), command when it is a command step, human when it is a gate or an upstream `interactive` step. The viewer shows one icon and tooltip per kind on each step, and a legend. A parallel step and a segment call have no kind.
+What a step is, for the viewer's Pipeline tab and its project page: AI when a model runs it (an agent step, in a ticket graph or upstream), command when it is a command step, human when it is a gate or an upstream `interactive` step. The viewer shows one icon and tooltip per kind on each step, and a legend. A parallel step and a segment call have no kind.
 _Avoid_: step type, step category
 
 **Parallel step**:
@@ -21,11 +29,11 @@ A step of the ticket graph that lists _lanes_, steps declared in the graph, to r
 _Avoid_: branch, fork, fan-out
 
 **Lane**:
-A step a parallel step runs. It takes no route of its own (no `onPass`, `onFail`, `onExhausted` or `maxFailures`, no `onChanges` on a gate), belongs to one parallel step, and nothing else routes to it, nor the graph's `start`. It may run a skill or a command, be a gate, or call a segment, whose exits all lead back to the parallel step.
+A step a parallel step runs. It takes no route of its own (no `onPass`, `onFail`, `onExhausted` or `maxFailures`, no `onChanges` on a gate), belongs to one parallel step, and nothing else routes to it, nor the graph's `start`. It may be an agent step or a command, be a gate, or call a segment, whose exits all lead back to the parallel step.
 _Avoid_: branch, fork, thread
 
 **Command step**:
-A step that runs a shell command, or a script of the project's `.factory/scripts/`, in the ticket's working copy, with no harness session and no model. Its step result comes from the exit code, its handoff from an optional `result.json`; it is routed by `onPass`, `onFail`, `onExhausted` and `maxFailures` like a skill's step, and runs under its write scope.
+A step that runs a shell command, or a script of the project's `.factory/scripts/`, in the ticket's working copy, with no harness session and no model. Its step result comes from the exit code, its handoff from an optional `result.json`; it is routed by `onPass`, `onFail`, `onExhausted` and `maxFailures` like an agent step, and runs under its write scope.
 _Avoid_: script step, shell step, hook, deterministic step
 
 **Launch**:
@@ -33,23 +41,23 @@ A run or a resume the viewer started, from the click until its process opens its
 _Avoid_: boot, startup
 
 **Run identity**:
-What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid and its start time. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing`.
+What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid, its start time and `startedBy`, the name of who started it: the git `user.name` of the person who typed the command, then `USER`, then `unknown`. A command typed on a machine hands the name to the run session it starts in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a workspace with another git identity still names the person, and a resume names who resumed. A run written before the name was recorded has none: the viewer shows it as `inconnu`, under `Tous` only. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing`.
 _Avoid_: run header, run metadata
 
 **Segment**:
-A named sub-graph of steps in the `segments` of `.factory/pipelines.ts`, a pool global to every pipeline, that ticket graphs share. It has a `start` and named exits, and leaves only by an exit. The core ships three: `merge` and `ready-for-review`, the segments of the two endings (see _Ending_), which a project overrides by declaring a segment of the same name, and `optimise` (see _Optimise segment_), whose name a config may not declare.
+A named sub-graph of steps in the `segments` of `.factory/pipelines.ts`, a pool global to every pipeline, that ticket graphs share. It has a `start` and named exits, and leaves only by an exit. The core ships three: `merge` and `ready-for-review`, the segments of the two endings (see _Ending_), which a project replaces by declaring a segment of the same name, and `optimise` (see _Optimise segment_), whose name a config may not declare.
 _Avoid_: sub-pipeline, template, macro, include
 
 **Optimise segment**:
-The core's segment `optimise`: its `digest` command step, and its `optimise` skill, which turn the records of the merged features into changes to the project's `.factory/` and an `optimise.json` in each analysed feature's folder. The `optimise` pipeline ends its graph on `merge` and its downstream on `ready-for-review`, so a human merges the changes. A project calls it from its own graph, or runs it alone with the `optimise` pipeline.
+The core's segment `optimise`: its `digest` command step, and its `optimise` agent step, which turn the records of the merged features into changes to the project's `.factory/` and an `optimise.json` in each analysed feature's folder. The `optimise` pipeline ends its graph on `merge` and its downstream on `ready-for-review`, so a human merges the changes. A project calls it from its own graph, or runs it alone with the `optimise` pipeline.
 _Avoid_: optimiser, retrospective, self-improvement
 
 **Digest**:
-What `bernard optimise digest` computes from the records of the features merged and not yet analysed: the causes across features, ranked, the most repeated first, each dated by its last occurrence and with a few samples of its evidence: an excerpt of the error, finding or feedback behind it, and the record that holds it whole; the follow-ups of the causes past runs acted on; and the usage profile of the steps, over the features whose records hold a model. It is the handoff of the `digest` step, bounded, and the skill reads it from the record.
+What `bernard optimise digest` computes from the records of the features merged and not yet analysed: the causes across features, ranked, the most repeated first, each dated by its last occurrence and with a few samples of its evidence: an excerpt of the error, finding or feedback behind it, and the record that holds it whole; the follow-ups of the causes past runs acted on; and the usage profile of the steps, over the features whose records hold a model. It is the handoff of the `digest` step, bounded, and the `optimise` step reads it from the record.
 _Avoid_: report, summary, retro
 
 **Cause**:
-What the digest counts across features, by its `key`, the same from one digest to the next: the failed attempts of a step by failure class (`failure:<step>:<failureClass>`), the failed attempts of a review by the `reviewer`, `category` and `rule` of their blocking and major findings (`review:<step>:<reviewer>:<category>[:<rule>]`), the crashes of a step, the steps that exhausted their failures and the change requests after a step. A failed review attempt is shared among the review causes of its findings, so the `count` of a review cause may be a fraction. The usage lens of the `optimise` skill keys its causes `usage:<step>`.
+What the digest counts across features, by its `key`, the same from one digest to the next: the failed attempts of a step by failure class (`failure:<step>:<failureClass>`), the failed attempts of a review by the `reviewer`, `category` and `rule` of their blocking and major findings (`review:<step>:<reviewer>:<category>[:<rule>]`), the crashes of a step, the steps that exhausted their failures and the change requests after a step. A failed review attempt is shared among the review causes of its findings, so the `count` of a review cause may be a fraction. The usage lens of the `optimise` prompt keys its causes `usage:<step>`.
 
 **Follow-up**:
 What the digest reports of a cause whose latest entry in an `optimise.json` is `changed` or `unproven`: the attempts of its step and its occurrences in the features run after its change merged, or after its `since`, and a verdict, `recurred`, `resolved`, `pending` or `expired`. A `fixed` or `none` entry ends it.
@@ -58,7 +66,7 @@ What the digest reports of a cause whose latest entry in an `optimise.json` is `
 A step of a ticket graph that runs a segment and wires each of its exits to a step of its own graph, `DONE` or `BLOCK`. The orchestrator runs each call as its own copy of the segment's steps.
 
 **Handoff**:
-The typed object a step produces for later steps, checked against the schema of the handoff with the step's name, or the one the step names, whatever skill it runs. It holds every fact they act on.
+The typed object a step produces for later steps, checked against the schema of the handoff with the step's name, or the one the step names, whatever prompt it runs. It holds every fact they act on.
 _Avoid_: artifact, output, manifest
 
 **Outcome**:
@@ -73,7 +81,7 @@ _Avoid_: response, final output
 The Markdown a step produces for humans to read and edit, such as a feature's plan or its tickets.
 
 **Interactive step**:
-A step a human runs in conversation with their harness.
+An upstream step a human runs in conversation with their harness, on the **Skill** it names, the one of the step's name by default.
 
 **Autonomous step**:
 A step the orchestrator runs headless. It never asks a human anything.
@@ -82,7 +90,7 @@ A step the orchestrator runs headless. It never asks a human anything.
 A decision an autonomous step could not make on its own, returned in its outcome.
 
 **Gate**:
-A pipeline state where the orchestrator waits for a human decision, a document's review or a ticket's pull request. Upstream, a review is a gate step of the graph, such as `spec-review` after `spec`. Any gate passes when approved or merged. In a ticket graph or the upstream graph, a step marked `gate` that runs no skill: approved or merged, it goes on; changes requested, it sends the ticket, or upstream the feature, to a step with the feedback when it names one, and otherwise leaves them to the team. A gate never merges: it observes the merge. `DONE` never follows a gate: to merge after a human, a graph writes `ready-for-review`, the gate, then `merge` (see _Ending_).
+A pipeline state where the orchestrator waits for a human decision, a document's review or a ticket's pull request. Upstream, a review is a gate step of the graph, such as `spec-review` after `spec`. Any gate passes when approved or merged. In a ticket graph or the upstream graph, a step marked `gate` that runs no session: approved or merged, it goes on; changes requested, it sends the ticket, or upstream the feature, to a step with the feedback when it names one, and otherwise leaves them to the team. A gate never merges: it observes the merge. `DONE` never follows a gate: to merge after a human, a graph writes `ready-for-review`, the gate, then `merge` (see _Ending_).
 _Avoid_: checkpoint, approval step
 
 **Inbox**:
@@ -148,7 +156,7 @@ The reasoning-effort setting of a step session: `low`, `medium`, `high`, `xhigh`
 _Avoid_: thinking level, reasoning budget
 
 **Model tier**:
-How strong a model a step session runs on: `fast`, `balanced` or `deep`. Set on a step as `model`, or on an agent, and mapped to a model per harness by `models` of the config. A step without one runs on the harness's default model. The record holds the tier of a step that sets one, and the model its session reports.
+How strong a model a step session runs on: `fast`, `balanced` or `deep`. Set on an agent step as `model`, or on a subagent, and mapped to a model per harness by `models` of the config. A step without one runs on the harness's default model. The record holds the tier of a step that sets one, and the model its session reports.
 _Avoid_: model class, model size
 
 **Record**:

@@ -246,7 +246,7 @@ describe('the instructions of a step', () => {
         '- `ticketsHandoffDir`, when present, holds `handoff.json`, the handoff of the `tickets` step that created the ticket: read it there, and write nothing in it.',
         '',
         'Answer. It has two keys. `outcome` is what the orchestrator branches on:',
-        '- `result`: `passed` when the step did its job. `failed` when your own job needs another try, such as checks you ran that stay red: set `failureClass` to the one of `acceptance-gap` that names the failure, as spelled here even where your skill spells it otherwise, or to a short kebab-case label when none does: it takes the default route. Set `error` to what is wrong, in words the next step can act on. `blocked` when another try is useless until something outside the step changes, an access, the environment, an input: say what in `error`.',
+        '- `result`: `passed` when the step did its job. `failed` when your own job needs another try, such as checks you ran that stay red: set `failureClass` to the one of `acceptance-gap` that names the failure, as spelled here even where your instructions spell it otherwise, or to a short kebab-case label when none does: it takes the default route. Set `error` to what is wrong, in words the next step can act on. `blocked` when another try is useless until something outside the step changes, an access, the environment, an input: say what in `error`.',
         '- `openQuestions`: the decisions you could not make on your own, or an empty list.',
         '',
         '`handoff` is what the next steps read: the facts this step hands off, as its schema describes them.',

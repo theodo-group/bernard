@@ -20,9 +20,9 @@ describe('handoff directories', () => {
         graphs: {
           ticket: {
             steps: {
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'report', onFail: 'implement' },
-              report: { onPass: 'DONE' },
+              implement: { prompt: 'Do the step.', onPass: 'validate' },
+              validate: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
+              report: { prompt: 'Do the step.', onPass: 'DONE' },
             },
           },
         },
@@ -112,9 +112,9 @@ describe('handoff directories', () => {
         graphs: {
           ticket: {
             steps: {
-              implement: { onPass: 'lint' },
+              implement: { prompt: 'Do the step.', onPass: 'lint' },
               lint: { command: 'pnpm lint', onPass: 'report', onFail: 'implement' },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'Do the step.', onPass: 'DONE' },
             },
           },
         },
@@ -158,17 +158,17 @@ describe('handoff directories', () => {
     ])
   })
 
-  it('keeps the handoffs of two steps that run the same skill apart', async () => {
+  it('keeps the handoffs of two steps that run the same prompt apart', async () => {
     const pipeline = PipelineSchema.parse({
       upstream: aLinearUpstream('plan'),
       delivery: {
         graphs: {
           ticket: {
             steps: {
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'check' },
-              check: { skill: 'validate', onPass: 'report', onFail: 'implement' },
-              report: { onPass: 'DONE' },
+              implement: { prompt: 'Do the step.', onPass: 'validate' },
+              validate: { prompt: 'Do the step.', onPass: 'check' },
+              check: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
+              report: { prompt: 'Do the step.', onPass: 'DONE' },
             },
           },
         },
@@ -202,14 +202,13 @@ describe('handoff directories', () => {
     expect(
       ticket.slice(0, 4).map((request) => ({
         step: request.step,
-        skill: 'skill' in request ? request.skill : undefined,
         handoffDir: request.handoffDir,
       })),
     ).toEqual([
-      { step: 'implement', skill: 'implement', handoffDir: 'docs/features/invoices/.pipeline/01/implement-1' },
-      { step: 'validate', skill: 'validate', handoffDir: 'docs/features/invoices/.pipeline/01/validate-1' },
-      { step: 'check', skill: 'validate', handoffDir: 'docs/features/invoices/.pipeline/01/check-1' },
-      { step: 'implement', skill: 'implement', handoffDir: 'docs/features/invoices/.pipeline/01/implement-2' },
+      { step: 'implement', handoffDir: 'docs/features/invoices/.pipeline/01/implement-1' },
+      { step: 'validate', handoffDir: 'docs/features/invoices/.pipeline/01/validate-1' },
+      { step: 'check', handoffDir: 'docs/features/invoices/.pipeline/01/check-1' },
+      { step: 'implement', handoffDir: 'docs/features/invoices/.pipeline/01/implement-2' },
     ])
     expect(ticket[3]?.failures).toMatchObject([{ handoffDir: 'docs/features/invoices/.pipeline/01/check-1' }])
   })
@@ -245,9 +244,9 @@ describe('a ticket that waits on a human', () => {
 
   it('frees the workspace of a ticket at a gate that blocks', async () => {
     const steps = {
-      implement: { onPass: 'human-review' },
+      implement: { prompt: 'Do the step.', onPass: 'human-review' },
       'human-review': { gate: true, onPass: 'report' },
-      report: { onPass: 'DONE' },
+      report: { prompt: 'Do the step.', onPass: 'DONE' },
     }
 
     expect(await parkedAt(steps, { script: {}, settled: (t) => t.state === 'waiting' && t.on === 'human' })).toEqual([
@@ -256,7 +255,10 @@ describe('a ticket that waits on a human', () => {
   })
 
   it('frees the workspace of a ticket waiting for answers to its open questions', async () => {
-    const steps = { implement: { onPass: 'report' }, report: { onPass: 'DONE' } }
+    const steps = {
+      implement: { prompt: 'Do the step.', onPass: 'report' },
+      report: { prompt: 'Do the step.', onPass: 'DONE' },
+    }
     const asks = { implement: [{ openQuestions: [{ id: OpenQuestionId.parse('q1'), question: 'Which currency?' }] }] }
 
     expect(
@@ -265,7 +267,10 @@ describe('a ticket that waits on a human', () => {
   })
 
   it('frees the workspace of a ticket out of failures, waiting for a retry', async () => {
-    const steps = { implement: { onPass: 'report', onFail: 'implement' }, report: { onPass: 'DONE' } }
+    const steps = {
+      implement: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
+      report: { prompt: 'Do the step.', onPass: 'DONE' },
+    }
     const fails = { implement: [{ result: 'failed' as const }, { result: 'failed' as const }] }
 
     expect(await parkedAt(steps, { script: fails, settled: (t) => t.state === 'waiting' && t.on === 'retry' })).toEqual(
@@ -274,7 +279,10 @@ describe('a ticket that waits on a human', () => {
   })
 
   it('frees the workspace of a ticket whose step returned blocked', async () => {
-    const steps = { implement: { onPass: 'report' }, report: { onPass: 'DONE' } }
+    const steps = {
+      implement: { prompt: 'Do the step.', onPass: 'report' },
+      report: { prompt: 'Do the step.', onPass: 'DONE' },
+    }
     const blocked = { implement: [{ result: 'blocked' as const }] }
 
     expect(
@@ -283,7 +291,10 @@ describe('a ticket that waits on a human', () => {
   })
 
   it('keeps the workspace of a ticket whose failed step runs again', async () => {
-    const steps = { implement: { onPass: 'report', onFail: 'implement' }, report: { onPass: 'DONE' } }
+    const steps = {
+      implement: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
+      report: { prompt: 'Do the step.', onPass: 'DONE' },
+    }
     const retried = { implement: [{ result: 'failed' as const }, 'hang' as const] }
 
     expect(
@@ -293,10 +304,10 @@ describe('a ticket that waits on a human', () => {
 
   it('keeps the workspace of a ticket past a gate that decides and logs', async () => {
     const steps = {
-      implement: { onPass: 'human-review' },
+      implement: { prompt: 'Do the step.', onPass: 'human-review' },
       'human-review': { gate: true, onPass: 'validate', policy: 'decide-and-log' },
-      validate: { onPass: 'report' },
-      report: { onPass: 'DONE' },
+      validate: { prompt: 'Do the step.', onPass: 'report' },
+      report: { prompt: 'Do the step.', onPass: 'DONE' },
     }
 
     expect(

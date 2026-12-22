@@ -5,7 +5,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#contracts/*": "./src/*"
+    "#contracts/*": "./src/*",
+    "#contracts-test/*": "./test/*"
   },
   "exports": {
     "./*": "./src/*.ts"

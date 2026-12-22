@@ -18,7 +18,9 @@ Each kind of step, and its fields, are on the [Steps](steps.md) page. The [recip
 In `.factory/pipelines.ts`:
 
 ```ts
-import { definePipelines } from '@theodo/bernard/config'
+import { agent, definePipelines, interactive } from '@theodo/bernard/config'
+import { tickets } from '@theodo/bernard/prompts'
+import { plan } from './prompts/plan.js'
 
 export default definePipelines({
   pipelines: {
@@ -26,8 +28,8 @@ export default definePipelines({
       upstream: {
         start: 'plan',
         steps: {
-          plan: { interactive: true, onPass: 'tickets' },
-          tickets: { onPass: 'DELIVER' },
+          plan: interactive(plan(), { description: 'Plan a feature with the developer.', onPass: 'tickets' }),
+          tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
     },
@@ -63,7 +65,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 <details>
 <summary>More on <code>scopes</code></summary>
 
-- A scope is keyed by the step's id, `<call>--<step>` for a step of a segment call. Two steps that run one skill each have their own ([ADR-0015](../adr/0015-how-a-project-shapes-its-ticket-flow.md)).
+- A scope is keyed by the step's id, `<call>--<step>` for a step of a segment call. Two steps that run one prompt each have their own ([ADR-0015](../adr/0015-how-a-project-shapes-its-ticket-flow.md)).
 - A step without a scope may write anywhere. A change outside its scope fails the step and is restored ([ADR-0014](../adr/0014-what-a-step-may-change.md)).
 - The check is a step of its own: a git failure in it blocks the step with the git error, and never reruns the session ([ADR-0059](../adr/0059-the-scope-check-is-a-step-of-its-own.md)).
 - `bernard resume --allow` widens the scopes of one ticket's steps, without changing the config ([ADR-0060](../adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md)).
@@ -109,6 +111,7 @@ bernard run my-feature --pipeline bugfix
 - A project without `.factory/pipelines.ts` runs the core's, named `default`.
 - Every project also has the core's [`optimise`](../recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs) and [`maintenance`](../recipes/maintenance.md), with nothing to declare.
 - A feature resumes on the pipeline its record names. The record and the viewer show the name.
+- The record holds each agent step's prompt by its params, never its text, and its subagents by their names. A resume checks that each recorded agent step is still an agent step in the config, with the same params and the same subagents, and refuses the record otherwise, or one written before steps carried their prompt: run that feature afresh. A prompt's text is not recorded, so a resume does not detect an edit to a prompt's source, nor one prompt swapped for another with equal params.
 
 ## The upstream graph
 
@@ -116,18 +119,31 @@ The steps before the delivery. By default it is the [`tickets` step](#the-ticket
 
 It has a `start`, its `steps`, and an optional `description` and `maxFailures` (2 by default), like a delivery graph ([ADR-0071](../adr/0071-how-upstream-is-written.md)):
 
-- It ends at `DELIVER`, which hands the feature to its tickets. `DONE` is refused here.
+- It ends at `DELIVER`, which hands the feature to its tickets, or at `DONE`, which [ends the feature](#end-the-feature-without-tickets) with no ticket.
 - The review of a document is a gate of its own, such as `spec-review` after `spec`.
 - It alone takes [interactive steps](steps.md#work-with-a-human-in-their-harness).
 - The runner works in a worktree or a workspace cut from the [base branch](runner.md#change-the-base-branch): commit the documents you wrote yourself there before the run, and push them for Coder.
 
-### The `tickets` step
+### End the feature without tickets
 
-Every upstream graph has a step named `tickets`, and it alone reaches `DELIVER`. It runs the core's skill, yours, or a command:
+An analysis, an audit or a scope check with nothing to do delivers no ticket: its upstream reaches `DONE`, which follows one of the [endings](#how-a-graph-ends), as in a delivery graph:
 
 ```ts
-tickets: { onPass: 'DELIVER' },                                           // the core's skill
-tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' },                  // your skill
+audit: agent(audit, { onPass: 'audit-review' }),                          // start: 'audit', your prompt
+'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+report: agent(report(), { onPass: 'DONE' }),                              // the core's prompt
+```
+
+- `DONE` ends the feature: no ticket is tracked or delivered, and the [downstream](#the-downstream) does not run: `bernard pipeline` and the viewer leave it out. The feature's tracker issue moves to done. The ending runs on the feature's branch: `merge` lands the feature, `ready-for-review` opens its pull request, `report` leaves what was pushed unmerged.
+- A graph without a `tickets` step must reach `DONE`. A graph with one may reach `DONE` too, such as a scope check that passes to `DONE` when there is nothing to do and to `tickets` otherwise.
+
+### The `tickets` step
+
+An upstream graph has a step named `tickets` if and only if it reaches `DELIVER`, and that step alone reaches it. It runs the core's prompt, yours, or a command:
+
+```ts
+tickets: agent(tickets(), { onPass: 'DELIVER' }),                         // the core's prompt
+tickets: agent(bugfixTickets(), { onPass: 'DELIVER' }),                   // your prompt
 tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },      // a command
 ```
 
@@ -135,17 +151,16 @@ tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },      // a c
 <summary>What the step writes, and who reads it</summary>
 
 - It keeps its id and its handoff, `tickets`: the record, the tracker and the viewer find it there.
-- A command writes the feature's tickets in place of the skill: its `result.json` handoff carries the `tickets`, as the skill's does. The core's `optimise` pipeline declares one.
+- A command writes the feature's tickets in place of a session: its `result.json` handoff carries the `tickets`, as a session's does. The core's `optimise` pipeline declares one.
 - The step may write no ticket, with an empty `tickets` list, when the pipeline's `downstream` ends on `report`, as the core's `maintenance` does: the feature goes straight to its downstream. With another ending, an empty list is an `invalid-tickets` failure: there would be nothing to open a pull request on.
-- Every step of a ticket reads the handoff of the `tickets` attempt that created it, the last one that passed, in the folder its request names in `ticketsHandoffDir` ([ADR-0063](../adr/0063-where-a-runs-records-are-stored.md)). It holds the fields `handoffs.tickets` adds to the skill's, or the `handoff` of a command's `result.json`.
+- Every step of a ticket reads the handoff of the `tickets` attempt that created it, the last one that passed, in the folder its request names in `ticketsHandoffDir` ([ADR-0063](../adr/0063-where-a-runs-records-are-stored.md)). It holds the fields `handoffs.tickets` adds to the core's, or the `handoff` of a command's `result.json`.
 
 </details>
 
 <details>
 <summary>When it fails</summary>
 
-- Like any upstream step, it reruns up to its `maxFailures`, then takes its `onExhausted`: `BLOCK` by default, which parks the feature for a retry.
-- A step that crashed with its crashes spent waits in `failed` for a `retry`.
+- Like any upstream step, it reruns up to its `maxFailures`, then takes its `onExhausted`: `BLOCK` by default, which parks the feature for a retry. One that crashed with its crashes spent waits in `failed` for a `retry`.
 - A command's `onFail` can route the `invalid-tickets` failure to an earlier step ([ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
 
 </details>
@@ -155,15 +170,14 @@ tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },      // a c
 
 Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
 
-- a graph with no `tickets` step, or whose `tickets` step does not reach `DELIVER`;
+- a graph with no `tickets` step and no step reaching `DONE`, or whose `tickets` step does not reach `DELIVER`;
+- a `DONE` that follows no [ending](#how-a-graph-ends), a gate included, or two different endings;
 - a step other than `tickets` that reaches `DELIVER`;
 - a `tickets` step that is a gate, an `interactive` step, a segment call or a parallel step, or sits in a segment or a lane;
-- a `tickets` step that runs a skill whose handoff is not `tickets`;
+- a `tickets` step whose `handoff` is not `tickets`;
 - an `interactive` step that sets a `model`, an `effort` or a `handoff`, or is a lane of a parallel step;
-- a step id used twice across `upstream`, the delivery's graphs and the downstream;
+- a step id used twice across `upstream`, the delivery's graphs and the downstream. When two of them end on `report`, one calls a [segment](segments.md#declare-a-segment) whose step is named `report`;
 - a `tickets` field on the pipeline itself.
-
-`bernard sync` fails on a `skill` that neither the core nor `.factory/` provides.
 
 </details>
 
@@ -176,8 +190,8 @@ delivery: {
   graphs: {
     ticket: {
       steps: {
-        implement: { onPass: 'validate' },
-        validate: { onPass: 'merge', onFail: 'implement' },
+        implement: agent(implement(), { onPass: 'validate' }),
+        validate: agent(validate(), { onPass: 'merge', onFail: 'implement' }),
         merge: { segment: 'merge', exits: { merged: 'DONE' } },
       },
     },
@@ -202,19 +216,19 @@ delivery: {
 </details>
 
 <details>
-<summary>What the sync checks in every graph</summary>
+<summary>What the config load checks in every graph</summary>
 
 - Every target exists, and every step is reachable from `start`.
 - The `onPass` edges reach `DONE`, which follows [one ending](#how-a-graph-ends).
-- Every step's skill exists, with `disable-model-invocation: true`.
+- Every agent step's prompt is a prompt or text, its params valid, and the tier it names has a model. The tiers of a step's subagents are not checked: on GitHub Copilot, they run on the harness's default model.
 
 </details>
 
 <details>
 <summary>A lighter review for docs and demo tickets</summary>
 
-- A graph whose review is a [parallel step](steps.md#run-steps-at-once) of a command step, which runs the checks and the demos, and a skill step with no write scope, which proofreads: a failure of either goes back to one writer.
-- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/graphs.md#review-docs-and-demo-tickets-apart)).
+- A graph whose review is a [parallel step](steps.md#run-steps-at-once) of a command step, which runs the checks and the demos, and an agent step with no write scope, which proofreads: a failure of either goes back to one writer.
+- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/review-and-prompts.md#review-docs-and-demo-tickets-apart)).
 
 </details>
 
@@ -244,7 +258,7 @@ delivery: {
 |---|---|---|
 | `ready-for-review` | The team, on the forge | Opens the pull request, or updates it, and waits until it is green and has no conflict. The core's default. |
 | `merge` | The factory | Lands the branch on its target, with no pull request. |
-| `report` | Nobody | Runs the `report` skill, and lands no code. |
+| `report` | Nobody | An agent step named `report`, such as `agent(report(), { onPass: 'DONE' })`, which lands no code. |
 
 To merge after a human, write `ready-for-review`, a gate, then `merge` ([recipe](../recipes/graphs.md#end-a-graph)).
 
@@ -253,9 +267,9 @@ To merge after a human, write `ready-for-review`, a gate, then `merge` ([recipe]
 
 - **`merge`** lands on the feature's branch, or on the base branch with `per-ticket`. The checks it waits for are those a push triggers in your CI.
 - **`ready-for-review`:** the ticket is not known to be merged, so its dependents stack on its branch. How its merge is learned is left for later.
-- **`report`:** what the steps before it pushed stays unmerged on the remote. Override the skill to reach outside the repo, such as a message on Slack.
-- The elements that lead to `DONE` are each a call to a core segment, or a step that runs the skill `report`, and all name the same ending. The config load refuses anything else, a gate included.
-- The feature's pull request is opened by the [downstream](#the-downstream), not by its tickets.
+- **`report`:** what the steps before it pushed stays unmerged on the remote. Give it your own prompt to reach outside the repo, such as a message on Slack.
+- The elements that lead to `DONE` are each a call to a core segment, or an agent step named `report`, and all name the same ending. The config load refuses anything else, a gate included.
+- The feature's pull request is opened by the [downstream](#the-downstream), not by its tickets, or by an upstream that [ends the feature](#end-the-feature-without-tickets) on `ready-for-review`.
 
 </details>
 
@@ -278,7 +292,7 @@ Start with `sync`: it brings in what the tickets landed. Without it, the next st
 <details>
 <summary>What the feature's pull request says</summary>
 
-- Its description is rewritten whole on each run, from the `featureSection` of the `describe` handoff. Its title is `featureTitle`, set at creation only. The slot `feature.closes` writes the line that closes the feature's issue.
+- Its description is rewritten whole on each run, from the `featureSection` of the `describe` handoff. Its title is `featureTitle`, set at creation only. The slot `feature.closes` writes the line that closes the feature's issue. Its screenshots paragraph shows the images a ticket's step pushed to a branch, when the step's handoff names the branch and the files.
 - The handoff's `description` is a union on `kind`: `{ kind: 'ticket', title, body }` for a ticket's own pull request, `{ kind: 'feature', featureTitle, featureSection, featureCloses? }` for the feature's. One that lacks a field of its kind fails the step's answer.
 
 </details>

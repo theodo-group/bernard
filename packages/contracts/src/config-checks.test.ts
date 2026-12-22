@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { agentStep } from '#contracts-test/agent.ts'
 import { factoryConfigSchema, resolvePipeline, z } from './config.ts'
 import { deliveryGraphs } from './pipeline.ts'
 
@@ -11,10 +12,10 @@ const ConfigSchema = factoryConfigSchema({
 const parallelGraph = {
   start: 'checks',
   steps: {
-    checks: { parallel: ['validate', 'review'], onPass: 'wrap' },
-    wrap: { skill: 'report', onPass: 'DONE' },
-    validate: {},
-    review: {},
+    checks: { parallel: ['validate', 'review'], onPass: 'report' },
+    report: agentStep({ onPass: 'DONE' }),
+    validate: agentStep({}),
+    review: agentStep({}),
   },
 }
 
@@ -22,14 +23,16 @@ const linear = (steps: Record<string, Record<string, unknown>>) => {
   const ids = [...Object.keys(steps), 'tickets']
   return {
     start: ids[0],
-    steps: Object.fromEntries(ids.map((id, index) => [id, { ...steps[id], onPass: ids[index + 1] ?? 'DELIVER' }])),
+    steps: Object.fromEntries(
+      ids.map((id, index) => [id, { ...(steps[id] ?? agentStep({})), onPass: ids[index + 1] ?? 'DELIVER' }]),
+    ),
   }
 }
 
 describe('the config', () => {
   describe('handoffs', () => {
     const naming = (handoff: string) => ({
-      pipelines: { one: { upstream: linear({ spec: { handoff } }) } },
+      pipelines: { one: { upstream: linear({ spec: agentStep({ handoff }) }) } },
     })
     const problems = (handoffs: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
       ConfigSchema.safeParse({
@@ -50,12 +53,12 @@ describe('the config', () => {
           {
             pipelines: {
               one: {
-                upstream: linear({ spec: { handoff: 'specification' } }),
+                upstream: linear({ spec: agentStep({ handoff: 'specification' }) }),
                 delivery: {
                   graphs: {
                     ticket: {
-                      start: 'check',
-                      steps: { check: { skill: 'report', onPass: 'DONE', handoff: 'validate' } },
+                      start: 'report',
+                      steps: { report: agentStep({ onPass: 'DONE', handoff: 'validate' }) },
                     },
                   },
                 },
@@ -82,8 +85,8 @@ describe('the config', () => {
                     ticket: {
                       start: 'lint',
                       steps: {
-                        lint: { command: 'pnpm lint', onPass: 'wrap' },
-                        wrap: { skill: 'report', onPass: 'DONE' },
+                        lint: { command: 'pnpm lint', onPass: 'report' },
+                        report: agentStep({ onPass: 'DONE' }),
                       },
                     },
                   },
@@ -101,7 +104,7 @@ describe('the config', () => {
       expect(
         problems(
           { spec: { migrations: z.array(z.string()) }, tickets: { sizes: z.string() } },
-          { pipelines: { one: { upstream: linear({ spec: {} }) } } },
+          { pipelines: { one: { upstream: linear({ spec: agentStep({}) }) } } },
         ),
       ).toEqual([])
     })
@@ -150,7 +153,11 @@ describe('the config', () => {
           {},
           {
             segments: {
-              review: { start: 'review', exits: ['done'], steps: { review: { onPass: 'done', handoff: 'verdict' } } },
+              review: {
+                start: 'review',
+                exits: ['done'],
+                steps: { review: agentStep({ onPass: 'done', handoff: 'verdict' }) },
+              },
             },
           },
         ),
@@ -165,8 +172,18 @@ describe('the config', () => {
           {},
           {
             pipelines: {
-              one: { upstream: linear({ plan: { interactive: true, handoff: 'validate' } }) },
+              one: {
+                upstream: linear({
+                  plan: {
+                    interactive: true,
+                    prompt: 'Plan the feature.',
+                    description: 'Plans the feature.',
+                    handoff: 'validate',
+                  },
+                }),
+              },
             },
+            skills: { plan: { description: 'Plans the feature.', prompt: 'Plan the feature.' } },
           },
         ),
       ).toEqual([
@@ -190,7 +207,7 @@ describe('the config', () => {
   describe('named pipelines', () => {
     const base = { harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }
     const parse = (extra: Record<string, unknown>) => ConfigSchema.safeParse({ ...base, ...extra })
-    const review = { start: 'review', exits: ['done'], steps: { review: { onPass: 'done' } } }
+    const review = { start: 'review', exits: ['done'], steps: { review: agentStep({ onPass: 'done' }) } }
     const calling = (exits: Record<string, string>) => ({
       delivery: {
         graphs: {
@@ -200,10 +217,10 @@ describe('the config', () => {
               check: {
                 segment: 'review',
                 exits: Object.fromEntries(
-                  Object.entries(exits).map(([exit, to]) => [exit, to === 'DONE' ? 'wrap' : to]),
+                  Object.entries(exits).map(([exit, to]) => [exit, to === 'DONE' ? 'report' : to]),
                 ),
               },
-              wrap: { skill: 'report', onPass: 'DONE' },
+              report: agentStep({ onPass: 'DONE' }),
             },
           },
         },
@@ -224,7 +241,7 @@ describe('the config', () => {
         const pipeline = resolved && 'pipeline' in resolved ? resolved.pipeline : undefined
         expect(
           Object.keys(deliveryGraphs(pipeline?.delivery ?? { segments: {}, graphs: {} }).ticket?.steps ?? {}),
-        ).toEqual(['check--review', 'wrap'])
+        ).toEqual(['check--review', 'report'])
       }
     })
 
@@ -235,6 +252,24 @@ describe('the config', () => {
           pipelines: { one: calling({ done: 'DONE' }), two: calling({ done: 'nowhere' }) },
         }),
       ).toEqual(['pipelines.two.delivery.graphs.ticket.steps.check.exits.done: "nowhere" is not a step'])
+    })
+
+    it('loads a pipeline whose upstream ends the feature through a call of a top-level segment', () => {
+      const upstream = {
+        start: 'audit',
+        steps: {
+          audit: { segment: 'review', exits: { done: 'wrap' } },
+          wrap: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+        },
+      }
+      expect(messages({ segments: { review }, pipelines: { audit: { upstream } } })).toEqual([])
+    })
+
+    it('refuses a pipeline whose upstream has no tickets step and no step reaching DONE, under its own name', () => {
+      const upstream = { start: 'audit', steps: { audit: { segment: 'review', exits: { done: 'BLOCK' } } } }
+      expect(messages({ segments: { review }, pipelines: { audit: { upstream } } })).toContain(
+        'pipelines.audit.upstream.steps: an upstream with no "tickets" step must end the feature: a step reaches DONE',
+      )
     })
 
     it('reports a call of a segment the config does not declare', () => {
@@ -257,7 +292,7 @@ describe('the config', () => {
           pipelines: { one: { scopes: { review: scope }, ...calling({ done: 'DONE' }) } },
         }),
       ).toEqual([
-        'pipelines.one.scopes.review: "review" is not a step of this pipeline: the steps are "tickets", "sync--pull", "sync--prepare", "ready-for-review--describe", "ready-for-review--publish", "ready-for-review--ci-fix", "check--review", "wrap"',
+        'pipelines.one.scopes.review: "review" is not a step of this pipeline: the steps are "tickets", "sync--pull", "sync--prepare", "ready-for-review--describe", "ready-for-review--publish", "ready-for-review--ci-fix", "check--review", "report"',
       ])
     })
 
@@ -269,7 +304,7 @@ describe('the config', () => {
           },
         }),
       ).toEqual([
-        'pipelines.one.scopes.checks: "checks" is not a step of this pipeline: the steps are "tickets", "sync--pull", "sync--prepare", "ready-for-review--describe", "ready-for-review--publish", "ready-for-review--ci-fix", "wrap", "validate", "review"',
+        'pipelines.one.scopes.checks: "checks" is not a step of this pipeline: the steps are "tickets", "sync--pull", "sync--prepare", "ready-for-review--describe", "ready-for-review--publish", "ready-for-review--ci-fix", "report", "validate", "review"',
       ])
     })
 
@@ -283,7 +318,7 @@ describe('the config', () => {
       expect(
         messages({
           pipelines: {
-            one: { scopes: { fix: { write: ['src/**'] } }, upstream: linear({ fix: {} }) },
+            one: { scopes: { fix: { write: ['src/**'] } }, upstream: linear({ fix: agentStep({}) }) },
             two: { scopes: { fix: { write: ['src/**'] } } },
           },
         }),
@@ -291,7 +326,9 @@ describe('the config', () => {
     })
 
     it('leaves a pipeline with a broken graph to its own message, and its scopes unchecked', () => {
-      const broken = { delivery: { graphs: { ticket: { start: 'check', steps: { check: { onPass: 'nowhere' } } } } } }
+      const broken = {
+        delivery: { graphs: { ticket: { start: 'check', steps: { check: agentStep({ onPass: 'nowhere' }) } } } },
+      }
       expect(messages({ pipelines: { one: { ...broken, scopes: { other: { write: ['src/**'] } } } } })).toEqual([
         'pipelines.one.delivery.graphs.ticket.steps.check.onPass: "nowhere" is not a step',
       ])

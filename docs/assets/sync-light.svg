@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 260" width="940" height="260" role="img" aria-labelledby="sync-light-title sync-light-desc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14">
   <title id="sync-light-title">What bernard sync reads and writes</title>
-  <desc id="sync-light-desc">bernard sync reads the core and your overlay, resolves the config, fills the slots and applies the overrides, then writes the harness files and factory.lock.json. In CI, bernard sync --check fails when a file differs.</desc>
+  <desc id="sync-light-desc">bernard sync reads the core and your overlay, loads the config and checks its slots, then renders the skills it declares, with their subagents, and the harness settings into the harness files and factory.lock.json. In CI, bernard sync --check fails when a file differs.</desc>
   <defs>
     <marker id="sync-light-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a8399"/></marker>
   </defs>
@@ -11,13 +11,14 @@
   <text x="120" y="140" text-anchor="middle" fill="#5b6478">factory.config.ts</text>
   <rect x="300" y="50" width="200" height="110" rx="8" fill="#ffe3d6" stroke="#7a8399" stroke-width="1.5"/>
   <text x="400" y="80" text-anchor="middle" fill="#1f2a44" font-weight="600">bernard sync</text>
-  <text x="400" y="100" text-anchor="middle" fill="#5b6478">resolves the config</text>
+  <text x="400" y="100" text-anchor="middle" fill="#5b6478">loads the config</text>
   <text x="400" y="120" text-anchor="middle" fill="#5b6478">fills the slots</text>
-  <text x="400" y="140" text-anchor="middle" fill="#5b6478">applies the overrides</text>
+  <text x="400" y="140" text-anchor="middle" fill="#5b6478">renders its skills</text>
   <rect x="580" y="50" width="300" height="110" rx="8" fill="#ffffff" stroke="#7a8399" stroke-width="1.5"/>
-  <text x="730" y="90" text-anchor="middle" fill="#1f2a44" font-weight="600">Outputs</text>
-  <text x="730" y="110" text-anchor="middle" fill="#5b6478">the harness files</text>
-  <text x="730" y="130" text-anchor="middle" fill="#5b6478">factory.lock.json</text>
+  <text x="730" y="80" text-anchor="middle" fill="#1f2a44" font-weight="600">Outputs</text>
+  <text x="730" y="100" text-anchor="middle" fill="#5b6478">the skills and their subagents,</text>
+  <text x="730" y="120" text-anchor="middle" fill="#5b6478">the harness settings</text>
+  <text x="730" y="140" text-anchor="middle" fill="#5b6478">factory.lock.json</text>
   <rect x="580" y="200" width="300" height="40" rx="8" fill="#f1f2f5" stroke="#7a8399" stroke-width="1.5"/>
   <text x="730" y="225" text-anchor="middle" fill="#1f2a44" font-weight="600">bernard sync --check in CI</text>
   <path d="M220 105 L300 105" fill="none" stroke="#7a8399" stroke-width="1.5" marker-end="url(#sync-light-head)"/>

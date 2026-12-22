@@ -33,10 +33,10 @@ function parallelPipeline({
         ticket: {
           start: 'implement',
           steps: {
-            implement: { onPass: 'checks' },
+            implement: { prompt: 'implement', onPass: 'checks' },
             checks: { parallel: lanes, onPass: 'report', ...checks },
-            report: { onPass: 'DONE' },
-            ...Object.fromEntries(lanes.map((lane) => [lane, {}])),
+            report: { prompt: 'report', onPass: 'DONE' },
+            ...Object.fromEntries(lanes.map((lane) => [lane, { prompt: lane }])),
             ...steps,
           },
         },
@@ -95,7 +95,7 @@ describe('a parallel step in the ticket machine', () => {
     const ticket = startTicket(
       parallelPipeline({
         checks: { onFail: { validate: 'implement', review: 'fix' } },
-        steps: { fix: { onPass: 'checks' } },
+        steps: { fix: { prompt: 'fix', onPass: 'checks' } },
       }),
     )
     await reachChecks(ticket)
@@ -297,7 +297,7 @@ describe('a parallel step in the ticket machine', () => {
       const ticket = startTicket(
         parallelPipeline({
           checks: { maxFailures: 1, onExhausted: 'wrap-up' },
-          steps: { 'wrap-up': { onPass: 'report' } },
+          steps: { 'wrap-up': { prompt: 'wrap-up', onPass: 'report' } },
         }),
       )
       await reachChecks(ticket)
@@ -452,8 +452,8 @@ describe('a parallel step in the ticket machine', () => {
               start: 'code-review',
               exits: ['reviewed'],
               steps: {
-                'code-review': codeReview,
-                'apply-review': { onPass: 'reviewed' },
+                'code-review': { prompt: 'code-review', ...codeReview },
+                'apply-review': { prompt: 'apply-review', onPass: 'reviewed' },
               },
             },
           },
@@ -462,10 +462,10 @@ describe('a parallel step in the ticket machine', () => {
               start: 'implement',
               ...(maxFailures !== undefined && { maxFailures }),
               steps: {
-                implement: { onPass: 'checks' },
+                implement: { prompt: 'implement', onPass: 'checks' },
                 checks: { parallel: ['validate', 'review'], onPass: 'report', ...checks },
-                report: { onPass: 'DONE' },
-                validate: {},
+                report: { prompt: 'report', onPass: 'DONE' },
+                validate: { prompt: 'validate' },
                 review: { segment: 'review', exits: { reviewed: 'checks' } },
               },
             },
@@ -526,7 +526,7 @@ describe('a parallel step in the ticket machine', () => {
         calling(
           {},
           {
-            codeReview: { onPass: 'apply-review', onFail: 'code-review' },
+            codeReview: { prompt: 'codeReview', onPass: 'apply-review', onFail: 'code-review' },
             scopes: { 'review--code-review': { write: ['notes/**'] } },
           },
         ),
@@ -581,7 +581,7 @@ describe('a parallel step in the ticket machine', () => {
       await until(() => ticket.started('review--code-review') === 3)
     })
     describe('when a step of the segment fails to another step of the segment', () => {
-      const inside = { codeReview: { onPass: 'reviewed', onFail: 'apply-review' } }
+      const inside = { codeReview: { prompt: 'codeReview', onPass: 'reviewed', onFail: 'apply-review' } }
 
       it('keeps the failure inside the lane, and hands it to the next step of the segment only', async () => {
         const ticket = startTicket(calling({}, { ...inside, maxCrashes: 1 }))
@@ -622,7 +622,10 @@ describe('a parallel step in the ticket machine', () => {
 
     it('counts the session of a lane aborted when a sibling step runs out of failures, so the next run is its #2', async () => {
       const ticket = startTicket(
-        calling({}, { maxFailures: 1, codeReview: { onPass: 'apply-review', onFail: 'code-review' } }),
+        calling(
+          {},
+          { maxFailures: 1, codeReview: { prompt: 'codeReview', onPass: 'apply-review', onFail: 'code-review' } },
+        ),
       )
       await reachChecks(ticket, ['validate', 'review--code-review'])
       ticket.fail('review--code-review')
@@ -637,7 +640,10 @@ describe('a parallel step in the ticket machine', () => {
 
     it('refills the budget of a step of the segment on a retry, so it runs again on its next failure instead of blocking', async () => {
       const ticket = startTicket(
-        calling({}, { maxFailures: 1, codeReview: { onPass: 'apply-review', onFail: 'code-review' } }),
+        calling(
+          {},
+          { maxFailures: 1, codeReview: { prompt: 'codeReview', onPass: 'apply-review', onFail: 'code-review' } },
+        ),
       )
       await reachChecks(ticket, ['validate', 'review--code-review'])
       ticket.fail('review--code-review')
@@ -661,7 +667,7 @@ describe('a parallel step in the ticket machine', () => {
         {},
         {
           maxFailures: 1,
-          codeReview: { onPass: 'apply-review', onFail: 'code-review' },
+          codeReview: { prompt: 'codeReview', onPass: 'apply-review', onFail: 'code-review' },
           scopes: { validate: { write: ['src/**'] } },
         },
       )

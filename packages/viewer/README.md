@@ -20,7 +20,8 @@ The page draws only the kind of diagram the orchestrator draws, `MERMAID_DIAGRAM
 
 `pnpm dev` and `pnpm dev:viewer` add a bar at the bottom of the page, which the build leaves out (`dev/`):
 
-- *Lancer simulé*: the launches start no process. Each goes through the states of a real one, to the ending picked there: the run starts, the process fails, or one of the refusals. A launch that starts opens the latest run of its feature, if it has one. No run is stopped, and *Reprendre* and the answers to a wait are simulated launches too.
+- *Lancer simulé*: the launches start no process. The simulated actions have no tracker, so *Nouveau run* shows the plain field. Each goes through the states of a real one, to the ending picked there: the run starts, the process fails, or one of the refusals. A launch that starts opens the latest run of its feature, if it has one. No run is stopped, and *Reprendre* and the answers to a wait are simulated launches too.
+- No user is handed to the page, so its home page has no `Mes runs`: the `Lancé par` select stays.
 - The project page shows the recorded project of `fixtures/viewer-run/project/project.json`, not this repo's, its dates moved to the last weeks (`dev/recent-dates.ts`): its features have no run to open.
 - Variations of a component, to compare designs on the same runs: `varied('<subject>', Component)` shows `Component`, or the `dev/variations/<subject>/<name>.tsx` picked in the bar, whose default export takes the same props. A file added, changed or removed shows without a restart. Delete the variations once one is chosen.
 - *planche*: every mood and state of Bernard side by side, as most of them need a live run to show on a page.
@@ -40,14 +41,34 @@ His motion stays low-tech (`bernard.css`): each part swaps two poses on a beat, 
 CI keeps the screenshots of the documentation in `docs/assets/screenshots/` current: the home page, a feature's page with its pipeline, a session's drawer open on its log, the run select open, an earlier run picked and the project page.
 
 ```sh
-pnpm docs:screenshots                                  # builds the viewer, writes the six PNGs
+pnpm docs:screenshots                                  # builds the viewer, writes the seven PNGs
 node packages/viewer/screenshots/shoot.ts --dry-run    # writes to a temp folder: fails only on an error, compares nothing
 node packages/viewer/screenshots/shoot.ts --out <dir>  # writes to <dir>
+node packages/viewer/screenshots/shoot.ts --shots <file> --out <dir>  # shoots the shots of <file> instead
 pnpm --filter @bernard/viewer exec playwright install chromium   # once, for Chromium
 ```
 
 - `screenshots/shoot.ts` serves the built viewer (`createApi`, `serve.ts`) on `fixtures/viewer-run/`, a trimmed recorded run, through `jsonlTelemetry`, and its `project/project.json` for the project page, drives Chromium through Playwright at a fixed viewport and scale with a frozen clock and no partial repaint, and compresses each PNG with `oxipng`. It starts no session and reads no token; the viewer it serves drives no run.
 - A missing file of the fixture or a page that fails to load makes it exit non-zero.
+- `--shots <file>` shoots the shots a file declares in place of the doc shots, such as the pages a ticket changed. The file is a JSON array, checked by `DeclaredShotsSchema` of `screenshots/shots.ts` (`screenshots/sample-shots.json` is one):
+
+  ```json
+  [
+    {
+      "name": "handoff",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": ["Reprises", "ticket-02: human-review"],
+      "before": [{ "click": { "role": "tab", "name": "Handoff" } }, { "waitFor": { "role": "table", "name": "criteria" } }]
+    }
+  ]
+  ```
+
+  - `name`: the PNG's file name, `<name>.png`, in `[a-z0-9-]+`.
+  - `route`: the page's path, from `/`. `{run}` and `{feature}` are replaced by the ids of the fixture's run.
+  - `ready`: at least one text the page shows once loaded; the shot waits for each.
+  - `before`: optional, the actions to take on the page, in order: `{ "click": { "role", "name" } }` or `{ "waitFor": { "role", "name" } }`, an element found by its ARIA role and accessible name (`page.getByRole`). After them, the shot waits until no animation runs.
+
+  A file that is not JSON, an unknown action or role, or a `name` outside `[a-z0-9-]+` makes it exit non-zero with the reason, before it starts Chromium.
 - The pixels come from the runner: CI regenerates them (`.github/workflows/screenshots.yml`), and only the runner's are committed. The `check` job on a pull request only runs the script; the `update` job on `main` commits `docs/assets/screenshots/` when one changed.
 
 Node 24 and pnpm. The repository's `pnpm lint` and `pnpm typecheck` check it with the rest.
@@ -56,7 +77,7 @@ Node 24 and pnpm. The repository's `pnpm lint` and `pnpm typecheck` check it wit
 
 It reads through the project's telemetry:
 
-- each run's identity, its feature, command, pid and start, which the telemetry writes when the process opens the run: a run is listed from then;
+- each run's identity, its feature, command, pid, start and `startedBy`, who started it, which the telemetry writes when the process opens the run: a run is listed from then;
 - each run's trace, followed live, and once in full for a run another one resumed;
 - the pipeline's XState machines and each actor's latest snapshot;
 - a session's readable log, followed live, each tool call with its result beneath it, and its raw output, for the subagents it launched.
@@ -109,7 +130,7 @@ Each action is a launch, listed under *En cours* on the home page from the click
 
 | Action | CLI equivalent | Where |
 | --- | --- | --- |
-| *Nouveau run*: a slug or a tracker key, the pipeline, `defaultPipeline` preselected, and *Repartir de zéro* | `bernard run [-p] [--fresh]` | The home page |
+| *Nouveau run*: a slug or a tracker key, typed or picked among the tracker's open issues, the pipeline, `defaultPipeline` preselected, and *Repartir de zéro* | `bernard run [-p] [--fresh]` | The home page |
 | *Reprendre* | `bernard resume` | A run `interrupted`, or stalled with nothing waiting on a human |
 | *Arrêter*, no confirmation | `kill <pid>` of the process holding the feature's lock | A live run, while a process drives its feature |
 | *Approuver* / *Demander des changements*, with the feedback | `--approve` / `--request-changes` | A lane at a gate, the feature's or a ticket's |
@@ -122,10 +143,13 @@ Each action is a launch, listed under *En cours* on the home page from the click
 - Only the newest run of a chain carries actions: an earlier run picked with `?run=` shows alone, with a banner leading to the feature's page, and a feature's page with no run picked becomes the new run's once a resume starts one. While a process drives the feature, the run is `running` and its buttons are off; a race gets the refusal of the feature's lock (ADR-0046). When that process holds the lock in this checkout, *Approuver*, *Demander des changements* and *Marquer comme fusionnée* stay on, and the note under them says the answer goes to it: the answer, checked as a resume's, is written to the feature's inbox, the action launches nothing, and the page follows the step leaving its gate as the process takes it within a tick. A run session on a remote run host, such as a Coder workspace, keeps every button off.
 - An answer is checked against the feature's records, with `bernard resume`'s own refusal, whichever run is the newest: one a launch left empty included. An allowance is also refused for a path its step did not restore. It is checked before the checks of the tracker, the credentials and the runner, so a refusal touches no workspace, and shows on the launch's page, its checks failed. While a stopped run left a step running in the records, the resume it launches checks the answer, once it pushed what that run left.
 - A stopped run whose feature another process took, `bernard resume` in a terminal or a launch of the viewer, reads *reprise en cours* with that process, from the moment it holds the feature's lock, and its buttons are off. The page checks `/api/runs` every second until the new run starts, then shows it.
+- With a tracker, the *Feature* field of *Nouveau run* lists the tracker's open issues, at most 500, in the tracker's order ([Pick the issue in the viewer](../../docs/overlay/tracker.md#pick-the-issue-in-the-viewer)): each its key, its title, and its status on a second line. Typing narrows the list to the issues whose key, title or status holds the text, case and accents aside. Picking one puts its key in the field and launches nothing: *Lancer* sends it as a typed key, and a slug or a key the list lacks is still typed and launched as before.
+- The list leaves out the issues a feature tracks, its own or one of its tickets', read from the records of every feature: a record that cannot be read is skipped with a warning in `bernard view`'s terminal. When more than 500 issues are open, the field reads *Liste partielle : saisissez la clé d'un ticket absent*.
+- The list is read as the home page opens, and again as the field opens or takes the focus more than a minute after the last read; it is never polled. Until it is read, or when the tracker cannot be read, the field is a plain one, which then reads *Liste des tickets indisponible*: the terminal of `bernard view` says why, the page never. Without a tracker, the field is a plain one and the page asks for no list.
 - *Repartir de zéro* asks for confirmation, naming the feature and what is lost. A run refused because the feature has a record offers to resume it or start it again.
 - An action never prompts. Where the CLI would ask, for a credential or Coder's `--yes`, it refuses with the reason and the command to run, and it never pushes a Coder template.
 - `bernard view` started at a terminal logs in to the harness as it starts, as `bernard run` does: it checks the credential, starts `claude setup-token` or `gh auth login` when it is missing or rejected, offers to save a pasted Claude Code token for the next runs, and the page's launches use what it got. A launch refused on a credential says to restart `bernard view` at a terminal.
-- The write routes, `POST /api/run`, `POST /api/resume`, `POST /api/stop` and `POST /api/launches/<launch>/dismiss`, answer only a request from the viewer's own page, its `Origin`, with a JSON body, whose feature names a single folder. `GET /api/actions` gives the pipelines, `GET /api/launches` the launches, and `GET /api/driven` the features whose lock a live process holds, in the checkout or, for a run with no end, in its run session on the run host, which `POST /api/stop` signals the same way: each request names its launch with an id the page makes. `pnpm dev:viewer` hands simulated ones ([In development](#in-development)).
+- The write routes, `POST /api/run`, `POST /api/resume`, `POST /api/stop` and `POST /api/launches/<launch>/dismiss`, answer only a request from the viewer's own page, its `Origin`, with a JSON body, whose feature names a single folder. `GET /api/actions` gives the pipelines and whether the project has a tracker, `GET /api/tracker-issues` the tracker's open issues the list shows, with `partial` when more are open (404 without a tracker, 502 with a fixed message when the tracker cannot be read), `GET /api/launches` the launches, and `GET /api/driven` the features whose lock a live process holds, in the checkout or, for a run with no end, in its run session on the run host, which `POST /api/stop` signals the same way: each request names its launch with an id the page makes. `pnpm dev:viewer` hands simulated ones ([In development](#in-development)).
 - On Coder, `bernard view` copies the runs folder of each running feature workspace every 2 seconds into the local one, so the viewer follows the runs that go on in the workspaces beside the local ones. A failed copy is a warning.
 - The process the viewer starts gets `--checked`: the viewer just checked the tracker's workflow, the credentials and the runner's setup, so the process does not check them again, which spares a `claude -p` probe per launch.
 
@@ -140,13 +164,17 @@ The filters stay while the *Handoff* tab is open.
 
 ## Resumed runs
 
-`bernard resume` starts a new run, whose trace holds only what happens from then on. The API links it to the run it resumed, the latest earlier run of its feature, and the viewer shows the chain as one: the newest run's page has every attempt of every run of it, the *Reprises* card says where each run stopped and what `bernard resume` sent, and an earlier run picked with `?run=` shows its own trace alone, with the banner `Repris par <run>`. A feature's page with no run picked follows the chain: once a newer run of it starts, the page becomes the newer run's, on the same tab. The run select lists `dernier run`, which clears `run`, then every run of the feature, every chain included, newest first, each with its start, duration, status and a `reprise` chip when it resumed another.
+`bernard resume` starts a new run, whose trace holds only what happens from then on. The API links it to the run it resumed, the latest earlier run of its feature, and the viewer shows the chain as one: the newest run's page has every attempt of every run of it, the *Reprises* card says where each run stopped and what `bernard resume` sent, and an earlier run picked with `?run=` shows its own trace alone, with the banner `Repris par <run>`. A feature's page with no run picked follows the chain: once a newer run of it starts, the page becomes the newer run's, on the same tab. The run select lists `dernier run`, which clears `run`, then every run of the feature, every chain included, newest first, each with who started it, or `inconnu`, its start, duration, status and a `reprise` chip when it resumed another.
 
 ## Pages
 
 Every page is a URL, the drawer included:
 
-- `/`: the runs in flight, each a tile that opens the feature's page, with its feature's step and ticket marks as the rows below show them, and a line per live session that opens its log: whose, the step and attempt, for how long, and the last tool call its log shows; then the other features, one row each, its name a link to its page: its upstream graph's steps, the step it is at highlighted (a review gate is marked by `gate`, not by a mode), and a mark per ticket, Bernard peeking from behind the one that matters, that run and the runs it resumed merged, the newest state winning. A run the latest one did not resume, such as an earlier start of the same feature, is left out. A feature reads by its slug, its name next to it, and a ticket by the title the `tickets` step returned, next to its id. A step's mark and a ticket's mark are links to the feature's page on their last attempt's session, so a failing log is one click away, and Tab reaches each of them; a run that names no feature has no row; then, under *Anciennes features*, a row per feature with no run that an older Bernard recorded, from the `features` of `GET /api/project` that carry `past`, its name a disabled button;
+- `/`: the runs in flight, each a tile that opens the feature's page, with its feature's step and ticket marks as the rows below show them, and a line per live session that opens its log: whose, the step and attempt, for how long, and the last tool call its log shows; then the other features, one row each, its name a link to its page: its upstream graph's steps, the step it is at highlighted (a review gate is marked by `gate`, not by a mode), and a mark per ticket, Bernard peeking from behind the one that matters, that run and the runs it resumed merged, the newest state winning. A run the latest one did not resume, such as an earlier start of the same feature, is left out. A feature reads by its slug, its name next to it, and a ticket by the title the `tickets` step returned, next to its id. A step's mark and a ticket's mark are links to the feature's page on their last attempt's session, so a failing log is one click away, and Tab reaches each of them; a run that names no feature has no row; then, under *Anciennes features*, a row per feature with no run that an older Bernard recorded, from the `features` of `GET /api/project` that carry `past`, its name a disabled button. Each feature, in flight or not, names who ran it, its runs' `startedBy` comma-separated, first to run it first, or `inconnu` when none of its runs names anyone. Above them, two filters, kept in the URL as `?mine=true` and `?by=<name>`, apply to the runs in flight and to the other features, the ten latest of which are shown once filtered:
+  - `Tous | Mes runs`, `Tous` by default: `Mes runs` keeps the features its user ran at least once. The user is the git `user.name` of the shell running `bernard view`, then `USER`, then `unknown`, which `GET /api/factory` answers as `user`; a viewer handed no user, such as `pnpm dev:viewer`, omits it and shows no `Mes runs`;
+  - `Lancé par`: `Tout le monde`, then the names found in all the runs, sorted, keeps the features that name ran at least once.
+
+  A run with no `startedBy`, written before the name was recorded, shows as `inconnu` under `Tous` only: neither `Mes runs` nor a name of `Lancé par` keeps it, and the select has no `inconnu` option. When runs exist but the filters keep none, the page says *Aucun run pour ce filtre*; *Aucun run pour l’instant* is for a project with no run at all;
 - `/project`: the project beside its runs, the page the top nav's *Project* link opens: its config (pipelines, ticket graphs with their diagrams, steps, the type of each adapter and no value of it) and its observability (totals, a table per step, a table per feature linking to its page), read from the project's records (ADR-0063), with a state and a date filter, the last 7 days by default, and a *Refresh* button, no polling. It reads `GET /api/project`, which takes `state` (repeated), `from` and `to` (`YYYY-MM-DD`, on the day a feature started): 400 on a value it does not know, 404 when the viewer was handed no project;
 - `/features/<feature>`, with `?run=<run>` to pick a run: the pipeline, the resumes, the environments and the decisions. A step opens its last attempt's session, as its chip does, and a step under way shows how long its attempt has run, beside its dot, while the run is live;
 - `/features/<feature>/attempts`: every attempt, newest first;

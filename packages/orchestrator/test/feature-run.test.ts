@@ -1,7 +1,9 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { tickets } from '@bernard/contracts/core/prompts/tickets'
 import { OpenQuestionId, StepId } from '@bernard/contracts/ids'
+import { defineAgent } from '@bernard/contracts/prompt/subagent'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
-import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
@@ -10,7 +12,7 @@ import { commandOutcome } from '#orchestrator/command-step.ts'
 import { createFeatureMachine, ticketActorId } from '#orchestrator/feature.ts'
 import { StepCrash, type StepRunner } from '#orchestrator/ports.ts'
 import { attemptDir } from '#orchestrator/record/layout.ts'
-import { isAt } from '#orchestrator/status.ts'
+import { activePaths, isAt } from '#orchestrator/status.ts'
 import type { StepOutcome, StepRequest } from '#orchestrator/step/step.ts'
 import { answersOf, at, historyOf, oneTicket, start, startRecorded, TWO_TICKETS, ticketAt, until } from './helpers.ts'
 
@@ -85,7 +87,7 @@ describe('feature pipeline', () => {
       upstream: {
         start: 'spec',
         steps: {
-          spec: { onPass: 'tickets' },
+          spec: { prompt: 'spec', onPass: 'tickets' },
           tickets: { command: 'bernard optimise tickets', timeout: '30s', onPass: 'DELIVER' },
         },
       },
@@ -126,7 +128,7 @@ describe('feature pipeline', () => {
       await at(actor, 'delivering')
       const request = calls.find((call) => call.step === 'tickets')
       expect(request).toMatchObject({ command: 'bernard optimise tickets', timeout: 30_000 })
-      expect(request).not.toHaveProperty('skill')
+      expect(request).not.toHaveProperty('prompt')
       expect(actor.getSnapshot().context.tickets).toMatchObject([{ id: id.FIRST_TICKET, dependsOn: [] }])
     })
 
@@ -136,7 +138,7 @@ describe('feature pipeline', () => {
         aPipeline({
           upstream: {
             start: 'spec',
-            steps: { spec: { onPass: 'tickets' }, tickets: { script: 'split.sh', onPass: 'DELIVER' } },
+            steps: { spec: { prompt: 'spec', onPass: 'tickets' }, tickets: { script: 'split.sh', onPass: 'DELIVER' } },
           },
         }),
         runner,
@@ -146,7 +148,7 @@ describe('feature pipeline', () => {
       const request = calls.find((call) => call.step === 'tickets')
       expect(request).toMatchObject({ script: 'split.sh' })
       expect(request).not.toHaveProperty('command')
-      expect(request).not.toHaveProperty('skill')
+      expect(request).not.toHaveProperty('prompt')
       expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual(['spec', 'tickets'])
     })
 
@@ -160,34 +162,42 @@ describe('feature pipeline', () => {
     })
   })
 
-  it('requests the tickets skill when the pipeline sets no command', async () => {
+  it('requests an agent session for tickets when the pipeline sets no command', async () => {
     const { runner, calls } = fakeRunner(TWO_TICKETS)
     const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
 
     await at(actor, 'delivering')
-    expect(calls.find((call) => call.step === 'tickets')).toMatchObject({ skill: 'tickets' })
+    expect(calls.find((call) => call.step === 'tickets')).toMatchObject({
+      prompt: { freeText: true },
+      handoff: 'tickets',
+    })
   })
 
-  it('runs the skill of an upstream step, the one named after its id when it sets none', async () => {
+  it('requests an upstream step with the record of its prompt and the names of its subagents, never their text', async () => {
     const { runner, calls } = fakeRunner(TWO_TICKETS)
+    const reviewer = defineAgent({
+      name: 'spec-reviewer',
+      description: 'Reviews the spec.',
+      prompt: 'Review the spec.',
+    })
     const upstream = {
       start: 'research',
       steps: {
-        research: { onPass: 'spec' },
-        spec: { skill: 'write-spec', onPass: 'plan' },
-        plan: { skill: 'write-plan', onPass: 'tickets' },
-        tickets: { onPass: 'DELIVER' },
+        research: { prompt: 'Research the feature.', onPass: 'spec' },
+        spec: { prompt: 'Write the spec.', subagents: [reviewer], onPass: 'tickets' },
+        tickets: { prompt: tickets(), onPass: 'DELIVER' },
       },
     }
     const actor = start(aPipeline({ upstream }), runner)
 
     await at(actor, 'delivering')
-    expect(calls.filter((call) => call.ticket === undefined).map((call) => [call.step, call.skill])).toEqual([
-      ['research', 'research'],
-      ['spec', 'write-spec'],
-      ['plan', 'write-plan'],
-      ['tickets', 'tickets'],
+    const upstreamCalls = calls.filter((call) => call.ticket === undefined)
+    expect(upstreamCalls.map(({ step, prompt, subagents }) => [step, prompt, subagents])).toEqual([
+      ['research', { freeText: true }, []],
+      ['spec', { freeText: true }, ['spec-reviewer']],
+      ['tickets', { params: {} }, []],
     ])
+    expect(upstreamCalls.every((call) => call.graph === undefined)).toBe(true)
   })
 
   it('puts the effort of a step in its request, on an upstream, a tickets and a ticket step', async () => {
@@ -195,13 +205,20 @@ describe('feature pipeline', () => {
     const upstream = {
       start: 'research',
       steps: {
-        research: { effort: 'low', onPass: 'plan' },
-        plan: { effort: 'high', onPass: 'tickets' },
-        tickets: { effort: 'max', onPass: 'DELIVER' },
+        research: { prompt: 'research', effort: 'low', onPass: 'plan' },
+        plan: { prompt: 'plan', effort: 'high', onPass: 'tickets' },
+        tickets: { prompt: 'tickets', effort: 'max', onPass: 'DELIVER' },
       },
     }
     const delivery = {
-      graphs: { default: { steps: { implement: { onPass: 'report', effort: 'xhigh' }, report: { onPass: 'DONE' } } } },
+      graphs: {
+        default: {
+          steps: {
+            implement: { prompt: 'implement', onPass: 'report', effort: 'xhigh' },
+            report: { prompt: 'report', onPass: 'DONE' },
+          },
+        },
+      },
     }
     const actor = start(aPipeline({ upstream, delivery }), runner)
 
@@ -222,15 +239,15 @@ describe('feature pipeline', () => {
   })
 
   describe('a pipeline that declares the tickets step', () => {
-    const declared = { skill: 'bugfix-tickets', model: 'fast', onPass: 'DELIVER' }
+    const declared = { prompt: 'Split the bug into tickets.', model: 'fast', onPass: 'DELIVER' }
     const upstreamOf = (...before: string[]) => ({
       start: before[0] ?? 'tickets',
       steps: { ...aLinearUpstream(...before).steps, tickets: declared },
     })
     const pipeline = aPipeline({ upstream: upstreamOf('spec') })
-    const scripted = { 'bugfix-tickets': TWO_TICKETS.tickets }
+    const scripted = { tickets: TWO_TICKETS.tickets }
 
-    it('runs its skill and model under the id and the handoff tickets, then delivers the tickets it returns', async () => {
+    it('runs its prompt and model under the id and the handoff tickets, then delivers the tickets it returns', async () => {
       const { runner, calls, steps } = fakeRunner(scripted)
       const actor = start(pipeline, runner)
 
@@ -238,20 +255,20 @@ describe('feature pipeline', () => {
       expect(steps()).toEqual(['spec', 'tickets'])
       expect(calls.find((call) => call.step === 'tickets')).toMatchObject({
         step: 'tickets',
-        skill: 'bugfix-tickets',
+        prompt: { freeText: true },
         handoff: 'tickets',
         tier: 'fast',
       })
       expect(actor.getSnapshot().context.tickets.map((t) => t.id)).toEqual([id.FIRST_TICKET, id.SECOND_TICKET])
     })
 
-    it('runs the skill tickets and no model when it sets neither', async () => {
+    it('runs the handoff tickets and no model when it sets none', async () => {
       const { runner, calls } = fakeRunner(TWO_TICKETS)
       const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
 
       await at(actor, 'delivering')
       const request = calls.find((call) => call.step === 'tickets')
-      expect(request).toMatchObject({ skill: 'tickets' })
+      expect(request).toMatchObject({ handoff: 'tickets' })
       expect(request).not.toHaveProperty('tier')
     })
 
@@ -264,7 +281,7 @@ describe('feature pipeline', () => {
     })
 
     it('fails when it returns no ticket, and parks the feature once its failures are spent', async () => {
-      const { runner } = fakeRunner({ 'bugfix-tickets': [{ tickets: [] }] })
+      const { runner } = fakeRunner({ tickets: [{ tickets: [] }] })
       const actor = start(pipeline, runner)
 
       await at(actor, 'BLOCK')
@@ -294,13 +311,13 @@ describe('feature pipeline', () => {
     const actor = start(
       aPipeline({
         upstream: aLinearUpstream(),
-        downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } },
+        downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
       }),
       runner,
     )
 
     await at(actor, 'done')
-    expect(steps()).toEqual(['tickets', 'wrap-up'])
+    expect(steps()).toEqual(['tickets', 'report'])
   })
 
   it('parks a step on open questions until a human answers, then reruns it with the answers', async () => {
@@ -338,10 +355,10 @@ describe('feature pipeline', () => {
       upstream: {
         start: 'research',
         steps: {
-          research: { onPass: 'spec' },
-          spec: { onPass: 'spec-review' },
+          research: { prompt: 'research', onPass: 'spec' },
+          spec: { prompt: 'spec', onPass: 'spec-review' },
           'spec-review': { gate: true, policy: 'decide-and-log', onPass: 'tickets' },
-          tickets: { onPass: 'DELIVER' },
+          tickets: { prompt: 'tickets', onPass: 'DELIVER' },
         },
       },
     })
@@ -365,9 +382,9 @@ describe('feature pipeline', () => {
       upstream: {
         start: 'spec',
         steps: {
-          spec: { onPass: 'spec-review' },
+          spec: { prompt: 'spec', onPass: 'spec-review' },
           'spec-review': { gate: true, onPass: 'tickets' },
-          tickets: { onPass: 'DELIVER' },
+          tickets: { prompt: 'tickets', onPass: 'DELIVER' },
         },
       },
     })
@@ -533,6 +550,144 @@ describe('feature pipeline', () => {
 
 const oneTicketOf = (graph: string) => ({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [], graph }] }] })
 
+describe('an upstream that ends the feature', () => {
+  const Audit = {
+    audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+    'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+    report: { prompt: 'Do the step.', onPass: 'DONE' },
+  }
+
+  function startEnding(upstream: Record<string, unknown>, given: Parameters<typeof fakeRunner>[0] = {}) {
+    const fake = fakeRunner(given)
+    const tracked: unknown[] = []
+    const pipeline = aPipeline({ upstream, delivery: MERGED_DELIVERY })
+    const actor = createActor(
+      createFeatureMachine(pipeline, {
+        runner: fake.runner,
+        tracks: {
+          track: async (tickets) => {
+            tracked.push(tickets)
+            return {}
+          },
+        },
+      }),
+      { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
+    )
+    const visited = new Set<string>()
+    actor.subscribe(({ value }) => {
+      for (const path of activePaths(value)) {
+        visited.add(path.split('.')[0] ?? '')
+      }
+    })
+    actor.start()
+    return { ...fake, actor, tracked, visited }
+  }
+
+  it('ends on report after its gate: no tracking, no ticket, no downstream, nothing landed', async () => {
+    const { actor, steps, commands, tracked, visited } = startEnding({ start: 'audit', steps: Audit })
+
+    await at(actor, 'audit-review')
+    actor.send({ type: 'gate.approved' })
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['audit', 'report'])
+    expect(commands).toEqual([])
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['audit', 'audit-review', 'report', 'done'])
+    expect(actor.getSnapshot().children).toEqual({})
+    expect(actor.getSnapshot().context).toMatchObject({ tickets: [], started: [], done: [], merged: [] })
+  })
+
+  it('ends on ready-for-review: it opens the pull request of the feature, then runs no downstream', async () => {
+    const { actor, steps, commands, tracked, visited } = startEnding({
+      start: 'audit',
+      steps: {
+        audit: { prompt: 'Do the step.', onPass: 'end' },
+        end: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+      },
+    })
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['audit', 'end--describe'])
+    expect(commands).toMatchObject([{ step: 'end--publish', command: 'bernard ready-for-review' }])
+    expect(commands[0]?.ticket).toBeUndefined()
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['audit', 'end--describe', 'end--publish', 'done'])
+    expect(actor.getSnapshot().context.tickets).toEqual([])
+  })
+
+  it('ends on merge: it lands the feature, then runs no downstream', async () => {
+    const { actor, steps, commands, tracked, visited } = startEnding({
+      start: 'audit',
+      steps: { audit: { prompt: 'Do the step.', onPass: 'end' }, end: { segment: 'merge', exits: { merged: 'DONE' } } },
+    })
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['audit', 'end--prepare'])
+    expect(commands).toMatchObject([{ step: 'end--land', command: 'bernard merge' }])
+    expect(commands[0]?.ticket).toBeUndefined()
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['audit', 'end--prepare', 'end--land', 'done'])
+  })
+
+  it('ends the feature with no tickets when the scope check of a graph with tickets passes to DONE', async () => {
+    const { actor, steps, tracked, visited } = startEnding(
+      {
+        start: 'report',
+        steps: {
+          report: { prompt: 'Do the step.', onPass: 'DONE', onFail: 'tickets' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
+      },
+      oneTicket,
+    )
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['report'])
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['report', 'done'])
+    expect(actor.getSnapshot().context.tickets).toEqual([])
+  })
+
+  it('ends the feature with no tickets when the scope check of a graph with tickets runs out of failures', async () => {
+    const { actor, steps, tracked, visited } = startEnding(
+      {
+        start: 'report',
+        steps: {
+          report: { prompt: 'Do the step.', onPass: 'tickets', maxFailures: 1, onExhausted: 'DONE' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
+      },
+      { ...oneTicket, report: [{ result: 'failed' }, { result: 'failed' }] },
+    )
+
+    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+    expect(steps()).toEqual(['report', 'report'])
+    expect(tracked).toEqual([])
+    expect([...visited]).toEqual(['report', 'done'])
+  })
+
+  it('still delivers the tickets when the scope check of a graph with tickets passes to them', async () => {
+    const { actor, steps } = startEnding(
+      {
+        start: 'report',
+        steps: {
+          report: { prompt: 'Do the step.', onPass: 'tickets', onExhausted: 'DONE' },
+          tickets: { prompt: 'Do the step.', onPass: 'DELIVER' },
+        },
+      },
+      oneTicket,
+    )
+
+    await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    expect(steps()).toEqual(['report', 'tickets'])
+  })
+})
+
 describe('several ticket graphs', () => {
   const graphs = aPipeline({
     upstream: aLinearUpstream('plan'),
@@ -540,12 +695,16 @@ describe('several ticket graphs', () => {
       graphs: {
         backend: {
           description: 'backend tickets',
-          steps: { implement: { onPass: 'validate' }, validate: { onPass: 'report' }, report: { onPass: 'DONE' } },
+          steps: {
+            implement: { prompt: 'implement', onPass: 'validate' },
+            validate: { prompt: 'validate', onPass: 'report' },
+            report: { prompt: 'report', onPass: 'DONE' },
+          },
         },
         frontend: {
           description: 'frontend tickets',
           start: 'design',
-          steps: { design: { skill: 'implement', onPass: 'report' }, report: { onPass: 'DONE' } },
+          steps: { design: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
         },
       },
     },
@@ -578,8 +737,8 @@ describe('several ticket graphs', () => {
             start: 'code-review',
             exits: ['reviewed'],
             steps: {
-              'code-review': { onPass: 'reviewed', onFail: 'apply-review' },
-              'apply-review': { onPass: 'code-review' },
+              'code-review': { prompt: 'code-review', onPass: 'reviewed', onFail: 'apply-review' },
+              'apply-review': { prompt: 'apply-review', onPass: 'code-review' },
             },
           },
         },
@@ -587,8 +746,8 @@ describe('several ticket graphs', () => {
           backend: {
             description: 'server code',
             steps: {
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'review', onFail: 'implement' },
+              implement: { prompt: 'implement', onPass: 'validate' },
+              validate: { prompt: 'validate', onPass: 'review', onFail: 'implement' },
               review: { segment: 'review', exits: { reviewed: 'merge' } },
               merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
@@ -597,21 +756,25 @@ describe('several ticket graphs', () => {
             description: 'screens',
             start: 'design',
             steps: {
-              design: { skill: 'implement', onPass: 'human-review' },
+              design: { prompt: 'implement', onPass: 'human-review' },
               'human-review': { gate: true, onPass: 'report' },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
           hotfix: {
             description: 'urgent fixes',
             steps: {
-              implement: { onPass: 'validate' },
-              validate: { onPass: 'pull-request', onFail: { regression: 'fix', lint: 'pull-request' } },
-              fix: { skill: 'implement', onPass: 'validate' },
-              'pull-request': { onPass: 'human-review' },
+              implement: { prompt: 'implement', onPass: 'validate' },
+              validate: {
+                prompt: 'validate',
+                onPass: 'pull-request',
+                onFail: { regression: 'fix', lint: 'pull-request' },
+              },
+              fix: { prompt: 'implement', onPass: 'validate' },
+              'pull-request': { prompt: 'pull-request', onPass: 'human-review' },
               'human-review': { gate: true, onPass: 'report', onChanges: 'rework' },
-              rework: { skill: 'implement', onPass: 'human-review' },
-              report: { onPass: 'DONE' },
+              rework: { prompt: 'implement', onPass: 'human-review' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },
@@ -668,7 +831,7 @@ describe('several ticket graphs', () => {
           graphs: {
             backend: {
               start: 'build',
-              steps: { build: { skill: 'implement', onPass: 'report' }, report: { onPass: 'DONE' } },
+              steps: { build: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
             },
           },
         },
@@ -685,10 +848,13 @@ describe('several ticket graphs', () => {
     it('puts the graphs in the request of a declared tickets step', async () => {
       const upstream = {
         start: 'spec',
-        steps: { spec: { onPass: 'tickets' }, tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' } },
+        steps: {
+          spec: { prompt: 'spec', onPass: 'tickets' },
+          tickets: { prompt: 'bugfix-tickets', onPass: 'DELIVER' },
+        },
       }
       const pipeline = aPipeline({ upstream, delivery: scoped.delivery })
-      const { runner, calls } = fakeRunner({ 'bugfix-tickets': oneTicketOf('backend').tickets })
+      const { runner, calls } = fakeRunner({ tickets: oneTicketOf('backend').tickets })
       const actor = start(pipeline, runner)
       await at(actor, 'delivering')
 
@@ -774,19 +940,19 @@ describe('model tiers', () => {
       upstream: {
         start: 'research',
         steps: {
-          research: { model: 'fast', onPass: 'spec' },
-          spec: { model: 'balanced', onPass: 'plan' },
-          plan: { onPass: 'tickets' },
-          tickets: { onPass: 'DELIVER' },
+          research: { prompt: 'research', model: 'fast', onPass: 'spec' },
+          spec: { prompt: 'spec', model: 'balanced', onPass: 'plan' },
+          plan: { prompt: 'plan', onPass: 'tickets' },
+          tickets: { prompt: 'tickets', onPass: 'DELIVER' },
         },
       },
       delivery: {
         graphs: {
           ticket: {
             steps: {
-              implement: { model: 'deep', onPass: 'validate' },
-              validate: { onPass: 'report', onFail: 'implement' },
-              report: { onPass: 'DONE' },
+              implement: { prompt: 'implement', model: 'deep', onPass: 'validate' },
+              validate: { prompt: 'validate', onPass: 'report', onFail: 'implement' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },

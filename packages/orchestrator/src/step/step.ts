@@ -1,16 +1,9 @@
 import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import type { Ending } from '@bernard/contracts/ending'
 import type { OpenQuestion } from '@bernard/contracts/handoff'
-import type {
-  BranchName,
-  FeatureName,
-  HandoffName,
-  OpenQuestionId,
-  SkillName,
-  StepId,
-  TicketId,
-} from '@bernard/contracts/ids'
+import type { BranchName, FeatureName, HandoffName, OpenQuestionId, StepId, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { PromptRecord } from '@bernard/contracts/prompt/prompt'
 import type { Effort, ModelTier } from '@bernard/contracts/step'
 import type { MachinePlatform, UsageRunner } from '@bernard/contracts/usage'
 import type { Decision } from '#orchestrator/answer.ts'
@@ -124,9 +117,11 @@ export interface RequestGraph {
   ending: Ending
 }
 
-/** One step that runs a skill, in a fresh harness session (ADR-0005). */
-export interface SkillRequest extends BaseRequest {
-  skill: SkillName
+/** One agent step: a session on its prompt, in a fresh harness session (ADR-0005). */
+export interface AgentRequest extends BaseRequest {
+  graph?: string
+  prompt: PromptRecord
+  subagents: string[]
   handoff: HandoffName
   tier?: ModelTier
   effort?: Effort
@@ -142,7 +137,7 @@ export type CommandRequest = BaseRequest &
   }
 
 /** What the orchestrator asks for: one step. */
-export type StepRequest = SkillRequest | CommandRequest
+export type StepRequest = AgentRequest | CommandRequest
 
 export const isCommandRequest = (request: StepRequest): request is CommandRequest =>
   'command' in request || 'script' in request
@@ -199,6 +194,7 @@ export interface StepContext {
   ticket?: TicketId
   pipeline: Pipeline
   naming: BranchNaming
+  graph?: string | undefined
   stackOn?: TicketId
   /** The feature's slug, once its first step named it. */
   slug?: string | undefined

@@ -16,6 +16,7 @@ import { describe, expect, it, type TestContext } from 'vitest'
 import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
 import { loadConfig } from '#cli/config.ts'
 import { FeatureHeldError, HolderUnknownError } from '#cli/lock.ts'
+import { RunnerError } from '#cli/records.ts'
 import { attach, runSessionOf, startRunSession } from '#cli/run/session.ts'
 import type { RunSession } from '#cli/runners/run-host.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
@@ -83,6 +84,26 @@ function hasSession(root: string, name: string): boolean {
     return true
   } catch {
     return false
+  }
+}
+
+function serverPid(root: string): string {
+  return execFileSync(join(tmuxDir, 'tmux'), ['-L', runServerOf(root), 'display-message', '-p', '#{pid}'], {
+    encoding: 'utf8',
+  }).trim()
+}
+
+function withTmux(root: string, { run, tmux }: { run: RunSession; tmux: string }): RunSession {
+  const shell = checkoutShellHost(root, {
+    bernard: [join(root, 'fake-bernard')],
+    env: { PATH: '/usr/bin:/bin', HOME: root },
+  })
+  return {
+    ...run,
+    host: tmuxRunHost({
+      ...shell,
+      shell: (script, options) => shell.shell(`tmux() { ${tmux}\ncommand tmux "$@"; }\n${script}`, options),
+    }),
   }
 }
 
@@ -289,6 +310,61 @@ describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
     expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 0, log: 'driven\n' })
   })
 
+  it('starts a feature again in the run session that ended, without killing it', async (context) => {
+    const { root, session: run } = await session(context, { env: { FAKE_LOCK: '0', FAKE_LINES: 'again' } })
+    await startRunSession(run, start)
+    const server = serverPid(root)
+
+    expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 0, log: 'again\n' })
+    expect(serverPid(root)).toBe(server)
+  })
+
+  it('hides from a run started again a variable the working copy no longer sets', async (context) => {
+    const env = { FAKE_LOCK: '0', FAKE_ECHO: 'TOKEN' }
+    const { root, session: run } = await session(context, { env: { ...env, TOKEN: 'stale' } })
+    await startRunSession(run, start)
+    const settings = { bernard: [join(root, 'fake-bernard')], env: { PATH: '/usr/bin:/bin', HOME: root, ...env } }
+
+    const started = await startRunSession({ ...run, host: checkoutHost(root, settings) }, start)
+
+    expect(started).toEqual({ state: 'exited', code: 0, log: 'TOKEN=\n' })
+  })
+
+  it("gives tmux's own error when it cannot start the run session, and names no other bernard", async (context) => {
+    const { root, session: run } = await session(context)
+    const failing = withTmux(root, {
+      run,
+      tmux: `case "$*" in *new-session*) echo 'server exited unexpectedly' >&2; return 1 ;; esac`,
+    })
+
+    await expect(startRunSession(failing, start)).rejects.toThrow(
+      new RunnerError(
+        `the run session of feature invoices cannot start in the checkout ${root}: server exited unexpectedly`,
+      ),
+    )
+    expect(readdirSync(join(root, 'tmp/factory/run-sessions'))).toEqual([])
+  })
+
+  it('names the process of another bernard that started the feature in between', async (context) => {
+    const { root, session: run } = await session(context)
+    context.onTestFinished(hold(root))
+    const late = withTmux(root, {
+      run,
+      tmux: `case "$*" in
+        *new-session*) command tmux "$@"; until [ -s ${run.pid} ]; do sleep 0.05; done; echo 'duplicate session: run-invoices' >&2; return 1 ;;
+      esac`,
+    })
+
+    const refused = await startRunSession(late, start).catch((error: unknown) => error)
+
+    const pid = readFileSync(join(root, run.pid), 'utf8').trim()
+    expect(refused).toEqual(
+      new FeatureHeldError(
+        `feature invoices is driven by process ${pid} in run session run-invoices of the checkout ${root}: \`bernard attach invoices\` follows it, answer it from \`bernard status\` once it stalls`,
+      ),
+    )
+  })
+
   it('refuses to start where tmux is missing, naming the working copy', async (context) => {
     const { root, session: run } = await session(context)
     const shell = checkoutShellHost(root, { bernard: [], env: { PATH: '/usr/bin:/bin' } })
@@ -363,8 +439,8 @@ const GATED = {
 `,
   pipelines: `export default { pipelines: {
   main: {
-    upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
-    downstream: { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } } } },
+    upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,

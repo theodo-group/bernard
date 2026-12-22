@@ -12,15 +12,15 @@ A segment is a chain of steps that several graphs share: write it once, and call
 
 | Segment | Its steps | Its exit |
 |---|---|---|
-| `merge` | `prepare` (a skill) → `land` (`bernard merge`) | `merged` |
-| `ready-for-review` | `describe` (the `prepare` skill) → `publish` (`bernard ready-for-review`) | `ready` |
+| `merge` | `prepare` (the `prepare` prompt) → `land` (`bernard merge`) | `merged` |
+| `ready-for-review` | `describe` (the `prepare` prompt) → `publish` (`bernard ready-for-review`) | `ready` |
 | `sync` | `pull` (`bernard pull`) | `synced` |
-| `optimise` | `digest` (`bernard optimise digest`) → `optimise` (a skill) | `done` |
+| `optimise` | `digest` (`bernard optimise digest`) → `optimise` (the `optimise` prompt) | `done` |
 
 <details>
 <summary>What the core's segments do on a failure</summary>
 
-- In `merge` and `ready-for-review`, a `conflict` or `uncommitted` failure goes back to the skill, and `ci-red` goes to `ci-fix`, which returns to the command ([ADR-0036](../adr/0036-what-the-cores-merge-and-ready-for-review-do.md)).
+- In `merge` and `ready-for-review`, a `conflict` or `uncommitted` failure goes back to the agent step, and `ci-red` goes to `ci-fix`, which returns to the command ([ADR-0036](../adr/0036-what-the-cores-merge-and-ready-for-review-do.md)).
 - In `sync`, `bernard pull` merges the feature's branch on origin into the feature's working copy, and pushes nothing. A `conflict` or `uncommitted` failure goes to `prepare`, which returns to `pull`.
 
 </details>
@@ -37,8 +37,13 @@ segments: {
     start: 'code-review',
     exits: ['reviewed'],
     steps: {
-      'code-review': { onPass: 'reviewed', onFail: 'apply-review', onExhausted: 'reviewed' },
-      'apply-review': { onPass: 'code-review' },
+      'code-review': agent(codeReview(), {
+        onPass: 'reviewed',
+        onFail: 'apply-review',
+        onExhausted: 'reviewed',
+        subagents: coreReviewers,
+      }),
+      'apply-review': agent(applyReview(), { onPass: 'code-review' }),
     },
   },
 },
@@ -56,8 +61,7 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 <summary>What a call does</summary>
 
 - An edge to the call enters the segment at its `start`, and each exit goes to the step the call wires it to.
-- Each call runs its own copy of the segment's steps, named `call--step`, with their own failure budgets. A step keeps the skill it has under its own name.
-- The sync checks the skills of a segment's steps as those of any step, under their expanded names.
+- Each call runs its own copy of the segment's steps, named `call--step`, with their own failure budgets. A step keeps its prompt and its handoff in every copy.
 
 </details>
 
@@ -73,7 +77,7 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 <details>
 <summary>The rules of a segment</summary>
 
-- It has a `start` (a step, not a gate), `exits` (at least one name, each different from its steps) and `steps`, run steps and gates as in a graph ([ADR-0043](../adr/0043-how-ticket-graphs-share-segments.md)).
+- It has a `start` (a step, not a gate), `exits` (at least one name, each different from its steps) and `steps`, agent steps, commands and gates as in a graph ([ADR-0043](../adr/0043-how-ticket-graphs-share-segments.md)).
 - An edge targets a step of the segment or one of its exits, never `DONE`; `BLOCK` stays an `onExhausted` target. A call in `upstream` exits to steps of the upstream graph.
 - A step without `maxFailures` uses the calling graph's. No segment calls a segment.
 - Each pipeline's calls are checked on their own against the pool; a segment no pipeline calls is allowed.
@@ -83,5 +87,5 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 ## Replace a core segment
 
 - Declare one of the same name, with the same exits: it replaces the core's whole, and the load merges nothing.
-- To change one step, spread `MERGE_SEGMENT`, `READY_FOR_REVIEW_SEGMENT` or `SYNC_SEGMENT`, which `@theodo/bernard/config` exports ([recipe](../recipes/segments.md#override-a-core-segment)).
-- `optimise` cannot be replaced: a segment or a pipeline of that name fails the config load. Override its skill in `.factory/skills/optimise/` instead.
+- To change one step, spread `MERGE_SEGMENT`, `READY_FOR_REVIEW_SEGMENT` or `SYNC_SEGMENT`, which `@theodo/bernard/config` exports ([recipe](../recipes/segments.md#override-a-core-segment)). To give a step your prompt, set its `prompt` ([recipe](../recipes/review-and-prompts.md#replace-a-core-prompt)).
+- `optimise` cannot be replaced: a segment or a pipeline of that name fails the config load.

@@ -2,7 +2,7 @@ import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { observeFeature } from '@bernard/orchestrator/observe'
 import { resumeFeature } from '@bernard/orchestrator/record/record'
-import { type Records, startOf } from '@bernard/orchestrator/records'
+import { type Records, type Start, startOf } from '@bernard/orchestrator/records'
 import type { FeatureView } from '@bernard/orchestrator/status'
 import { parkedAttempt } from '@bernard/orchestrator/stopped-feature'
 import { inScope } from '@bernard/orchestrator/write-scope'
@@ -15,6 +15,7 @@ import { inboxOf } from './inbox.ts'
 import { settleLeftAttempts } from './left-attempts.ts'
 import { heldBy, whileTaken } from './lock.ts'
 import { featureLock, openProject, type Project } from './project.ts'
+import { recordedPromptProblems } from './prompts.ts'
 import type { SentEvent } from './pulse.ts'
 import { RecordError, readFeatureRecords } from './records.ts'
 import { refusal } from './refusal.ts'
@@ -66,6 +67,9 @@ async function resumeIn(
       `feature ${options.feature} has no record to resume: \`bernard run ${options.feature}\` starts it`,
     )
   }
+  const start = startOf(options.feature, records)
+  refuseChangedPrompts(project, { feature: options.feature, start })
+  session.runsPipeline(start.name)
   const view = await observeFeature({
     feature: options.feature,
     naming: project.naming,
@@ -98,7 +102,7 @@ async function resumeIn(
     naming: project.naming,
     records,
     runner,
-    track: session.tracking({ feature: options.feature, trackerKey: startOf(options.feature, records).trackerKey }),
+    track: session.tracking({ feature: options.feature, trackerKey: start.trackerKey }),
     append: session.append,
     inspect: session.inspect,
     onCrash: session.onCrash,
@@ -111,6 +115,20 @@ async function resumeIn(
     branches: project.config.branches,
   })
   return drive(featureRun, { session, options, inbox: inboxOf(project, options.feature), sent })
+}
+
+function refuseChangedPrompts(project: Project, { feature, start }: { feature: FeatureName; start: Start }): void {
+  const problems = recordedPromptProblems(project.config, start)
+  if (problems.length === 0) {
+    return
+  }
+  throw new RecordError(
+    [
+      `feature ${feature} cannot resume: its sessions start from the prompts of the config, which no longer gives the steps of its pipeline "${start.name}" as they were recorded. A resume checks that each recorded agent step is still an agent step, with the same params and the same subagents; a prompt's text is not recorded, so an edit to a prompt's source, or a swap for another prompt with equal params, goes unseen:`,
+      ...problems.map((problem) => `- ${problem}`),
+      `Put those steps back in the config as they were, or start the feature again from scratch with \`bernard run ${feature} --fresh\``,
+    ].join('\n'),
+  )
 }
 
 async function checkedEvent(

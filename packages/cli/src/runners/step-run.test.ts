@@ -4,7 +4,7 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aRunIdentity } from '@bernard/testing/run-identity'
-import { aStepRequest } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { tmux } from '#cli/adapters/tmux/supervisor.ts'
 import type { Exec } from '#cli/process.ts'
@@ -46,6 +46,7 @@ function coderWork(answer: Exec): { work: GitWork; scripts: string[] } {
   const context = {
     naming: DEFAULT_BRANCH_NAMING,
     driver,
+    launchOf: () => aLaunch(),
     telemetry: jsonlTelemetry(join(tmpdir(), 'step-run-test-runs')).start(aRunIdentity()),
     features: 'docs/features',
     root: '/tmp',

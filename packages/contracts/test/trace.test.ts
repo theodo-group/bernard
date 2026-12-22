@@ -101,7 +101,7 @@ describe('the trace of a command step', () => {
     expect(end([1])).toBeUndefined()
   })
 
-  it('still parses the end of a skill step, which has no exit code', () => {
+  it('still parses the end of a step a past run ran by its skill, which has no exit code', () => {
     const event = parseTraceLine(
       JSON.stringify({
         at: '2026-11-01T10:00:05.000Z',
@@ -120,8 +120,36 @@ describe('the trace of a command step', () => {
         outcome: { result: 'passed', openQuestions: [] },
       }),
     )
-    expect(event).toMatchObject({ type: 'step.end', request: { skill: 'implement' } })
+    expect(event).toMatchObject({ type: 'step.end', request: { step: 'implement', handoff: 'implement' } })
     expect(event && 'exitCode' in event ? event.exitCode : undefined).toBeUndefined()
+  })
+
+  it('parses the end of an agent step, with the params of its prompt and the names of its subagents', () => {
+    const agentRequest = {
+      ...request,
+      step: 'code-review',
+      graph: 'ticket',
+      prompt: { params: { strict: true } },
+      subagents: ['review-quality'],
+      handoff: 'code-review',
+      command: undefined,
+      timeout: undefined,
+    }
+    const event = parseTraceLine(
+      JSON.stringify({
+        at: '2026-11-01T10:00:05.000Z',
+        type: 'step.end',
+        where: 'local',
+        step: 'code-review',
+        attempt: 1,
+        request: agentRequest,
+        outcome: { result: 'passed', openQuestions: [] },
+      }),
+    )
+    expect(event).toMatchObject({
+      type: 'step.end',
+      request: { graph: 'ticket', prompt: { params: { strict: true } }, subagents: ['review-quality'] },
+    })
   })
 })
 

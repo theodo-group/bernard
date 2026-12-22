@@ -1,17 +1,20 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { optimise } from '@bernard/contracts/core/prompts/optimise'
+import { prepare } from '@bernard/contracts/core/prompts/prepare'
+import { coreSlots } from '@bernard/contracts/core/slots'
+import { resolveSlots } from '@bernard/contracts/prompt/slots'
 import { describe, expect, it } from 'vitest'
 
-const RENDERED_SKILL = readFileSync(
-  fileURLToPath(new URL('../../../.claude/skills/optimise/SKILL.md', import.meta.url)),
-  'utf8',
-)
+const context = {
+  harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Agent', contextFile: 'CLAUDE.md' },
+  project: { name: 'Acme', language: 'English' },
+  paths: { features: 'docs/features', scratch: 'tmp/factory' },
+}
 
-const PREPARE_SKILL_DIR = '../../../.claude/skills/prepare/'
-const readPrepareSkillFile = (file: string) =>
-  readFileSync(fileURLToPath(new URL(`${PREPARE_SKILL_DIR}${file}`, import.meta.url)), 'utf8')
+const ctx = { ...context, slots: resolveSlots(coreSlots, { values: {}, ctx: context }) }
 
-describe('the optimise skill', () => {
+const RENDERED_SKILL = optimise().text(ctx)
+
+describe('the optimise prompt', () => {
   it.each([
     [
       'ends unproven a cause a change after its lastAt may have removed, fixed only once the follow-up resolves it',
@@ -77,8 +80,16 @@ describe('the optimise skill', () => {
     ],
     ['takes one minor cause only when no cause is major', /Act on one minor cause only when no cause is major/],
     [
-      'touches nothing outside .factory/',
-      /Touch nothing outside `\.factory\/` and the feature folders: never `core\/`/,
+      'touches nothing outside .factory/, its rendered folders and the feature folders, never the core prompts',
+      /Touch nothing outside `\.factory\/`, the folders the factory renders from it and the feature folders: never the engine, its core prompts included/,
+    ],
+    [
+      'changes a slot, the params or the source of a project prompt, never a core prompt',
+      /a line of a slot, a prompt's params or a project prompt's source in `\.factory\/`[\s\S]*A core prompt is never edited[\s\S]*rebuilt in `\.factory\/pipelines\.ts` from the core's export, with a project prompt in the step/,
+    ],
+    [
+      'reads the prompt, its params or the slot the step ran with',
+      /then what the step ran with in `\.factory\/`: the prompt, its params or the slot, and the config/,
     ],
     ['drafts, never files, a cause only the engine fixes', /drafted, not filed[\s\S]*action `issue`/],
     [
@@ -161,7 +172,7 @@ describe('the optimise skill', () => {
 })
 
 describe('the description template of the optimise section', () => {
-  const template = readPrepareSkillFile('feature-section.template.md')
+  const template = prepare().text(ctx)
 
   it('ranks the causes in a table of rank, cause, action and cost', () => {
     expect(template).toContain('| Rank | Cause | Action | Cost |')

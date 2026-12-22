@@ -1,6 +1,7 @@
+import { implement } from '@bernard/contracts/core/prompts/implement'
 import { lanesOf } from '@bernard/contracts/graph'
 import { deliveryGraphs, PipelineSchema } from '@bernard/contracts/pipeline'
-import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
 import { describePipelines, stepTable } from '#orchestrator/describe.ts'
 
@@ -9,30 +10,65 @@ describe('the page that describes pipelines', () => {
     const pipeline = aPipeline({
       delivery: {
         segments: {
-          review: { start: 'code-review', exits: ['reviewed'], steps: { 'code-review': { onPass: 'reviewed' } } },
+          review: {
+            start: 'code-review',
+            exits: ['reviewed'],
+            steps: { 'code-review': { prompt: 'Review the change.', onPass: 'reviewed' } },
+          },
         },
         graphs: {
           api: {
             steps: {
-              implement: { onPass: 'review' },
+              implement: { prompt: implement(), onPass: 'review' },
               review: { segment: 'review', exits: { reviewed: 'report' } },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },
       },
     })
     const page = describePipelines({ main: pipeline })
-    expect(page).toContain('| `review--code-review` (segment `review`), runs `code-review` | 2 failures | `report`')
-    expect(page).toContain('| `implement` |')
+    expect(page).toContain('| `review--code-review` (segment `review`), runs free text | 2 failures | `report`')
+    expect(page).toContain('| `implement` | 2 failures |')
   })
 
   it('describes the downstream: its heading, the base it targets, its start step and its steps', () => {
-    const downstream = { start: 'wrap-up', steps: { 'wrap-up': { skill: 'report', onPass: 'DONE' } } }
+    const downstream = { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } }
     const page = describePipelines({ main: aPipeline({ baseBranch: 'develop', downstream }) })
     expect(page).toContain('### Downstream')
-    expect(page).toContain("on the feature's branch, and targets `develop`. It starts at `wrap-up`")
-    expect(page).toContain('| `wrap-up`, runs `report` | 2 failures | `DONE` | `wrap-up` | `BLOCK` |')
+    expect(page).toContain("on the feature's branch, and targets `develop`. It starts at `report`")
+    expect(page).toContain('| `report`, runs free text | 2 failures | `DONE` | `report` | `BLOCK` |')
+  })
+
+  it('describes an upstream that ends the feature: its ending, and no DELIVER, delivery or downstream', () => {
+    const upstream = {
+      start: 'audit',
+      steps: {
+        audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+        'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+        report: { prompt: 'Do the step.', onPass: 'DONE' },
+      },
+    }
+    const page = describePipelines({ audit: aPipeline({ upstream, delivery: MERGED_DELIVERY }) })
+    expect(page).toContain(
+      'A feature goes through `audit` → `audit-review` (gate) → `report`, then ends on `report`: with no `tickets` step, it delivers no ticket and runs no downstream.',
+    )
+    expect(page).toContain('It starts at `audit`; `DONE` ends the feature on its ending, `report`.')
+    expect(page).not.toContain('DELIVER')
+    expect(page).not.toContain('### Downstream')
+    expect(page).toContain('feature_report --> feature_done : passed')
+  })
+
+  it('names the ending of an upstream that ends the feature on a call to ready-for-review', () => {
+    const upstream = {
+      start: 'audit',
+      steps: {
+        audit: { prompt: 'Do the step.', onPass: 'end' },
+        end: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+      },
+    }
+    const page = describePipelines({ audit: aPipeline({ upstream }) })
+    expect(page).toContain('`DONE` ends the feature on its ending, `ready-for-review`.')
   })
 
   it('says the lanes a parallel step runs at once, and no pass target for a lane', () => {
@@ -42,11 +78,11 @@ describe('the page that describes pipelines', () => {
           ticket: {
             start: 'implement',
             steps: {
-              implement: { onPass: 'checks' },
+              implement: { prompt: 'implement', onPass: 'checks' },
               checks: { parallel: ['validate', 'review'], onPass: 'report', onFail: 'implement' },
-              report: { onPass: 'DONE' },
-              validate: {},
-              review: {},
+              report: { prompt: 'report', onPass: 'DONE' },
+              validate: { prompt: 'validate' },
+              review: { prompt: 'review' },
             },
           },
         },
@@ -58,7 +94,7 @@ describe('the page that describes pipelines', () => {
     }
     const table = stepTable(ticket)
     expect(table).toContain('| `checks`, runs `validate`, `review` at once | 2 failures | `report` |')
-    expect(table).toContain('| `validate` | 2 failures |  |')
+    expect(table).toContain('| `validate`, runs free text | 2 failures |  |')
     expect(lanesOf(ticket)).toEqual({ checks: ['validate', 'review'] })
   })
 
@@ -74,24 +110,21 @@ describe('the page that describes pipelines', () => {
     ['command', { command: 'bernard optimise tickets' }],
     ['script', { script: 'split.sh' }],
   ])('says that the tickets of a pipeline whose upstream declares a tickets %s come from a command', (_, step) => {
-    const upstream = { start: 'spec', steps: { spec: { onPass: 'tickets' }, tickets: { ...step, onPass: 'DELIVER' } } }
+    const upstream = {
+      start: 'spec',
+      steps: { spec: { prompt: 'spec', onPass: 'tickets' }, tickets: { ...step, onPass: 'DELIVER' } },
+    }
     const page = describePipelines({ main: aPipeline({ upstream }) })
     expect(page).toContain('A feature goes through `spec` → `tickets` (command), then each ticket')
   })
 
-  it('names the skill of a tickets step that runs a custom skill', () => {
+  it('marks no kind on a tickets step that runs an agent, whatever its prompt', () => {
     const upstream = {
       start: 'spec',
-      steps: { spec: { onPass: 'tickets' }, tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' } },
+      steps: { spec: { prompt: 'spec', onPass: 'tickets' }, tickets: { prompt: 'Split the bug.', onPass: 'DELIVER' } },
     }
     const page = describePipelines({ main: aPipeline({ upstream }) })
-    expect(page).toContain('A feature goes through `spec` → `tickets` (runs `bugfix-tickets`), then each ticket')
-  })
-
-  it('does not name the skill of a tickets step that runs tickets', () => {
-    const upstream = { start: 'tickets', steps: { tickets: { skill: 'tickets', onPass: 'DELIVER' } } }
-    const page = describePipelines({ main: aPipeline({ upstream }) })
-    expect(page).toContain('A feature goes through `tickets`, then each ticket')
+    expect(page).toContain('A feature goes through `spec` → `tickets`, then each ticket')
   })
 
   it('walks the upstream from its start, with the kind of each step that is not a plain run', () => {
@@ -104,27 +137,27 @@ describe('the page that describes pipelines', () => {
     const upstream = {
       start: 'spec',
       steps: {
-        spec: { onPass: 'spec-review' },
+        spec: { prompt: 'spec', onPass: 'spec-review' },
         'spec-review': { gate: true, onPass: 'tickets', onChanges: 'rework' },
-        rework: { onPass: 'spec-review' },
-        tickets: { onPass: 'DELIVER' },
+        rework: { prompt: 'rework', onPass: 'spec-review' },
+        tickets: { prompt: 'tickets', onPass: 'DELIVER' },
       },
     }
     const page = describePipelines({ main: aPipeline({ upstream }) })
     expect(page).toContain('A feature goes through `spec` → `spec-review` (gate) → `tickets`, then each ticket')
     expect(page).toContain('| `spec-review` | gate, block | `tickets` | changes: `rework` | |')
-    expect(page).toContain('| `rework` | 2 failures | `spec-review` |')
+    expect(page).toContain('| `rework`, runs free text | 2 failures | `spec-review` |')
   })
 
   it('marks a parallel step of the upstream in the walk of the pass edges', () => {
     const upstream = {
       start: 'spec',
       steps: {
-        spec: { onPass: 'checks' },
+        spec: { prompt: 'spec', onPass: 'checks' },
         checks: { parallel: ['lint', 'audit'], onPass: 'tickets' },
         lint: { command: 'pnpm lint' },
         audit: { command: 'pnpm audit' },
-        tickets: { onPass: 'DELIVER' },
+        tickets: { prompt: 'tickets', onPass: 'DELIVER' },
       },
     }
     expect(describePipelines({ main: aPipeline({ upstream }) })).toContain(

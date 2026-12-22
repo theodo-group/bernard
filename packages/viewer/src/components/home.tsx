@@ -5,6 +5,7 @@ import { Link, type ToOptions } from '@tanstack/react-router'
 import type { SyntheticEvent } from 'react'
 import { activeLaunch, type Launch } from '../../shared/actions.ts'
 import { featureLabel } from '../../shared/labels.ts'
+import { startedByLabel } from '../feature-filter.ts'
 import { activityLabel, day, duration, useNow } from '../format.ts'
 import { attemptKey } from '../run/derive.ts'
 import { runEnvironmentLine } from '../run/environment-line.ts'
@@ -73,6 +74,7 @@ function RunCard({ summary }: { summary: FeatureSummary }) {
         </Link>
         {feature.id && <span className="font-mono text-muted text-xs">{feature.id}</span>}
         <span className="text-muted text-xs">démarré {day(run.startedAt)}</span>
+        <span className="text-muted text-xs">par {startedByLabel(summary.startedBy)}</span>
         <StatusChip status={run.status} />
         {resumed > 0 && (
           <Chip size="sm" variant="tertiary">
@@ -133,10 +135,10 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
       <h2 className="font-semibold text-lg tracking-tight">Features</h2>
       <div className={TABLE.base()}>
         <div className={TABLE.scrollContainer()}>
-          <table aria-label="Features" className={TABLE.content({ className: 'min-w-[44rem]' })}>
+          <table aria-label="Features" className={TABLE.content({ className: 'min-w-[52rem]' })}>
             <thead className={TABLE.header()}>
               <tr>
-                {['Feature', 'Amont', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
+                {['Feature', 'Lancé par', 'Amont', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
                   <th className={TABLE.column()} key={column} scope="col">
                     {column}
                   </th>
@@ -146,7 +148,7 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
             <tbody className={TABLE.body()}>
               {features.length === 0 && (
                 <tr>
-                  <td className="p-4 text-center text-muted italic" colSpan={5}>
+                  <td className="p-4 text-center text-muted italic" colSpan={6}>
                     Aucune autre feature.
                   </td>
                 </tr>
@@ -164,6 +166,9 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
                       </Link>
                       {feature.id && <span className="ms-2 font-mono text-muted text-xs">{feature.id}</span>}
                     </th>
+                    <td className={TABLE.cell({ className: 'text-muted text-xs' })}>
+                      {startedByLabel(summary.startedBy)}
+                    </td>
                     <td className={TABLE.cell()}>
                       <UpstreamProgress feature={summary.feature} steps={summary.steps} />
                     </td>

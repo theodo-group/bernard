@@ -12,6 +12,7 @@ import { ResumeAction } from '../components/resume-action.tsx'
 import { PipelineStat, Stat } from '../components/stat.tsx'
 import { STATUS, type Status, StatusChip } from '../components/status.tsx'
 import { StopAction } from '../components/stop-action.tsx'
+import { runStarterLabel } from '../feature-filter.ts'
 import { day, duration, memory, useNow } from '../format.ts'
 import { RunProvider } from '../run/context.tsx'
 import { useRun } from '../run/current-run.ts'
@@ -208,8 +209,8 @@ function RunSelect() {
               <div className="flex w-full items-center justify-between gap-3 whitespace-nowrap pe-6">
                 <span className="font-mono">{run.id}</span>
                 <span className="flex items-center gap-2 text-muted text-xs">
-                  {day(run.startedAt)} · {duration({ from: run.startedAt, to: run.updatedAt }, now)} ·{' '}
-                  {STATUS[run.status].label}
+                  {runStarterLabel(run)} · {day(run.startedAt)} ·{' '}
+                  {duration({ from: run.startedAt, to: run.updatedAt }, now)} · {STATUS[run.status].label}
                   {run.resumes !== undefined && (
                     <Chip size="sm" variant="soft">
                       reprise

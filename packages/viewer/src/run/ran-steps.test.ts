@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { ranKind, ranSteps } from './ran-steps.ts'
 
 const attempts = [
-  { step: 'implement', kind: 'skill' as const },
+  { step: 'implement', kind: 'agent' as const },
   { step: 'lint', kind: 'command' as const },
-  { step: 'implement', kind: 'skill' as const },
+  { step: 'implement', kind: 'agent' as const },
   { step: 'code-review', kind: undefined },
 ]
 

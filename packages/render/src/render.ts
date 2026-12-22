@@ -1,39 +1,19 @@
-import {
-  type AgentFrontmatter,
-  AgentFrontmatterSchema,
-  type SkillFrontmatter,
-  SkillFrontmatterSchema,
-} from '@bernard/contracts/frontmatter'
-import type { OverridableKind } from '@bernard/contracts/override'
-import { parse as parseYaml } from 'yaml'
+import type { FactoryConfig } from '@bernard/contracts/config'
+import { type AgentFrontmatter, type SkillFrontmatter, SkillFrontmatterSchema } from '@bernard/contracts/frontmatter'
+import type { PromptContext } from '@bernard/contracts/prompt/context'
+import { isLivePrompt, isSubagent, toPrompt } from '@bernard/contracts/prompt/prompt'
+import type { Subagent } from '@bernard/contracts/prompt/subagent'
+import { isInteractive } from '@bernard/contracts/step'
 import { z } from 'zod'
-import { hashFile, hashSkill, type SkillSource, type SourceFile, type SourceTree } from './sources.ts'
-import { createRenderer, declaredSlots, type RenderContext, RenderError } from './templates.ts'
 
-export interface Override {
-  kind: OverridableKind
-  name: string
-}
-
-export interface RenderInput {
-  core: SourceTree
-  overlay: SourceTree
-  context: RenderContext
-  overrides: readonly Override[]
-}
-
-export interface RenderedFile {
-  /** Relative to the skill folder, `/`-separated. */
-  path: string
-  content: string
+export class RenderError extends Error {
+  override name = 'RenderError'
 }
 
 export interface RenderedSkill {
   name: string
   frontmatter: SkillFrontmatter
   body: string
-  /** Supporting files, `SKILL.md` excluded. */
-  files: RenderedFile[]
 }
 
 export interface RenderedAgent {
@@ -45,106 +25,91 @@ export interface RenderedAgent {
 export interface RenderOutput {
   skills: RenderedSkill[]
   agents: RenderedAgent[]
-  /** Fingerprint of each overridden core item, so a later core change gets flagged. */
-  overrides: { kind: OverridableKind; name: string; coreHash: string }[]
 }
 
-/** Assembles core and overlay, fills slots and fragments, and validates the result. */
-export function render({ core, overlay, context, overrides }: RenderInput): RenderOutput {
-  const skills = merge('skill', { core: core.skills, overlay: overlay.skills, overrides })
-  const agents = merge('agent', { core: core.agents, overlay: overlay.agents, overrides })
-  const fragments = merge('fragment', { core: core.fragments, overlay: overlay.fragments, overrides })
+type Skill = FactoryConfig['skills'][string]
 
-  const templates = [
-    ...[...skills.values()].flatMap((skill) => [...skill.files.values()].filter((f) => f.label.endsWith('.md'))),
-    ...agents.values(),
-    ...fragments.values(),
-  ]
-  const declared = new Set(templates.flatMap(declaredSlots))
-  for (const [name, slot] of overlay.slots) {
-    if (!declared.has(name)) {
-      const known = [...declared].sort().join(', ') || 'none'
-      throw new RenderError(`${slot.label}: no template declares slot "${name}" (declared: ${known})`)
-    }
-  }
-
-  const { render: run } = createRenderer(fragments, overlay.slots)
-
-  return {
-    skills: [...skills.values()].map((skill) => renderSkill(skill, (file) => run(file, context))),
-    agents: [...agents].map(([name, file]) => {
-      const { frontmatter, body } = splitFrontmatter(file, { text: run(file, context), schema: AgentFrontmatterSchema })
-      if (frontmatter.name !== name) {
-        throw new RenderError(`${file.label}: name "${frontmatter.name}" must match the file name`)
-      }
-      return { name, frontmatter, body }
-    }),
-    overrides: overrides.map(({ kind, name }) => ({ kind, name, coreHash: coreHash(core, { kind, name }) })),
-  }
+interface DeclaredSkill {
+  /** Where the config declares it, as an error names it. */
+  at: string
+  name: string
+  skill: Skill
 }
 
-function renderSkill(skill: SkillSource, run: (file: SourceFile) => string): RenderedSkill {
-  const { entry } = skill
-  const { frontmatter, body } = splitFrontmatter(entry, { text: run(entry), schema: SkillFrontmatterSchema })
-  if (frontmatter.name !== skill.name) {
-    throw new RenderError(`${entry.label}: name "${frontmatter.name}" must match the folder name`)
-  }
-  const files = [...skill.files]
-    .filter(([path]) => path !== 'SKILL.md')
-    .map(([path, file]) => ({ path, content: path.endsWith('.md') ? run(file) : file.content }))
-  return { name: skill.name, frontmatter, body, files }
-}
-
-function merge<T>(
-  kind: OverridableKind,
-  { core, overlay, overrides }: { core: Map<string, T>; overlay: Map<string, T>; overrides: readonly Override[] },
-): Map<string, T> {
-  const declared = new Set(overrides.filter((o) => o.kind === kind).map((o) => o.name))
-  for (const name of declared) {
-    if (!core.has(name)) {
-      throw new RenderError(`override of ${kind} "${name}": the core has no such ${kind}`)
+/**
+ * Renders each skill a human runs, the ones `skills` declares and the one each interactive step carries, and the
+ * subagents they launch. Steps of the same name share one skill: two that differ are refused.
+ */
+export function renderSkills(config: Pick<FactoryConfig, 'skills' | 'pipelines'>, ctx: PromptContext): RenderOutput {
+  const agents = new Map<string, RenderedAgent>()
+  const skills = new Map<string, { at: string; rendered: RenderedSkill }>()
+  for (const { at, name, skill } of [...calledSkills(config), ...stepSkills(config)]) {
+    for (const subagent of skill.subagents ?? []) {
+      addAgent(agents, { subagent, ctx, at })
     }
-    if (!overlay.has(name)) {
-      throw new RenderError(`override of ${kind} "${name}": .factory/ does not provide it`)
+    const rendered: RenderedSkill = {
+      name,
+      frontmatter: skillFrontmatter(name, { at, skill }),
+      body: toPrompt(skill.prompt).text(ctx),
     }
-  }
-  for (const name of overlay.keys()) {
-    if (core.has(name) && !declared.has(name)) {
+    const known = skills.get(name)
+    if (known !== undefined && JSON.stringify(known.rendered) !== JSON.stringify(rendered)) {
       throw new RenderError(
-        `.factory/ replaces the core ${kind} "${name}" without declaring it: add { kind: '${kind}', name: '${name}', reason } to overrides`,
+        `${at}: ${known.at} already renders another skill named "${name}": share its step, or give this one another name`,
       )
     }
+    skills.set(name, known ?? { at, rendered })
   }
-  return new Map([...core, ...overlay])
+  return { skills: [...skills.values()].map(({ rendered }) => rendered), agents: [...agents.values()] }
 }
 
-function splitFrontmatter<S extends z.ZodType>(
-  file: SourceFile,
-  { text, schema }: { text: string; schema: S },
-): { frontmatter: z.output<S>; body: string } {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text)
-  if (!match) {
-    throw new RenderError(`${file.label}: missing --- frontmatter ---`)
-  }
-  const parsed = schema.safeParse(parseYaml(match[1] ?? ''))
+const calledSkills = ({ skills }: Pick<FactoryConfig, 'skills'>): DeclaredSkill[] =>
+  Object.entries(skills).map(([name, skill]) => ({ at: `skills.${name}`, name, skill }))
+
+const stepSkills = ({ pipelines }: Pick<FactoryConfig, 'pipelines'>): DeclaredSkill[] =>
+  Object.entries(pipelines).flatMap(([pipeline, { upstream }]) =>
+    Object.entries(upstream.steps).flatMap(([name, step]) => {
+      if (!isInteractive(step) || !isLivePrompt(step.prompt)) {
+        return []
+      }
+      const { prompt, description, argumentHint } = step
+      const subagents = step.subagents?.filter(isSubagent)
+      const skill: Skill = { description, prompt, subagents, argumentHint, disableModelInvocation: true }
+      return [{ at: `pipelines.${pipeline}.upstream.steps.${name}`, name, skill }]
+    }),
+  )
+
+function skillFrontmatter(name: string, { at, skill }: { at: string; skill: Skill }): SkillFrontmatter {
+  const parsed = SkillFrontmatterSchema.safeParse({
+    name,
+    description: skill.description,
+    'disable-model-invocation': skill.disableModelInvocation,
+    'argument-hint': skill.argumentHint,
+  })
   if (!parsed.success) {
-    throw new RenderError(`${file.label}: invalid frontmatter\n${z.prettifyError(parsed.error)}`)
+    throw new RenderError(`${at}: ${z.prettifyError(parsed.error)}`)
   }
-  return { frontmatter: parsed.data, body: text.slice(match[0].length).replace(/^\n+/, '') }
+  return parsed.data
 }
 
-function coreHash(core: SourceTree, { kind, name }: { kind: OverridableKind; name: string }): string {
-  const missing = new RenderError(`override of ${kind} "${name}": the core has no such ${kind}`)
-  if (kind === 'skill') {
-    const skill = core.skills.get(name)
-    if (!skill) {
-      throw missing
-    }
-    return hashSkill(skill)
+function addAgent(
+  agents: Map<string, RenderedAgent>,
+  { subagent, ctx, at }: { subagent: Subagent; ctx: PromptContext; at: string },
+): void {
+  const { name, description, tools, model } = subagent
+  const rendered: RenderedAgent = {
+    name,
+    frontmatter: {
+      name,
+      description,
+      ...(tools === undefined ? {} : { tools: [...tools] }),
+      ...(model === undefined ? {} : { model }),
+    },
+    body: subagent.prompt.text(ctx),
   }
-  const file = (kind === 'agent' ? core.agents : core.fragments).get(name)
-  if (!file) {
-    throw missing
+  const known = agents.get(name)
+  if (known !== undefined && JSON.stringify(known) !== JSON.stringify(rendered)) {
+    throw new RenderError(`${at}: another skill launches a different subagent named "${name}"`)
   }
-  return hashFile(file)
+  agents.set(name, rendered)
 }

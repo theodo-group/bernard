@@ -10,7 +10,7 @@ const TICKETS_HANDOFF = { risk: 'the export of a year of invoices is slow' }
 const COPY = 'docs/features/invoices/.pipeline/feature/tickets-1/handoff.json'
 const WORKTREE = 'tmp/factory/worktrees/invoices-01'
 
-type FirstStep = 'skill' | 'command'
+type FirstStep = 'agent' | 'command'
 type PullRequests = 'per-feature' | 'per-ticket'
 type RecordsAdapter = 'branch' | 'mongodb'
 
@@ -37,8 +37,8 @@ const readRequest = `dir=$(grep -o '"ticketsHandoffDir": *"[^"]*"' "$BERNARD_REQ
 const commandStep = (script: string) => `{ command: ${JSON.stringify(script)}, onPass: 'review' }`
 
 const firstStep = (first: FirstStep, read: string) =>
-  first === 'skill'
-    ? `{ onPass: 'review' }`
+  first === 'agent'
+    ? `{ prompt: 'build', onPass: 'review' }`
     : commandStep(`${readRequest} && cp "$dir/handoff.json" '${read}/build-01.json'`)
 
 function overlay({
@@ -46,7 +46,7 @@ function overlay({
   check,
   pullRequests = 'per-feature',
   records = 'branch',
-  tickets = `{ onPass: 'DELIVER' }`,
+  tickets = `{ prompt: 'tickets', onPass: 'DELIVER' }`,
 }: {
   build: string
   check?: string
@@ -71,7 +71,7 @@ export default { pipelines: {
     upstream: { start: 'tickets', steps: { tickets: ${tickets} } },
     delivery: {
       pullRequests: '${pullRequests}',
-      graphs: { ticket: { start: 'build', steps: { build: ${build}, ${checkStep}review: { gate: true, onPass: 'report' }, report: { onPass: 'DONE' } } } },
+      graphs: { ticket: { start: 'build', steps: { build: ${build}, ${checkStep}review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } },
     },
   },
 }, handoffs: { tickets: { risk: z.string() } } }
@@ -84,7 +84,7 @@ const env = (records: RecordsAdapter): Record<string, string> =>
 
 /** What the ticket's first step read from its `ticketsHandoffDir`. */
 const firstStepRead = ({ first, project, read }: { first: FirstStep; project: CliProject; read: string }) =>
-  first === 'skill'
+  first === 'agent'
     ? project.claude.ticketsHandoffRead('build', '01')
     : existsSync(join(read, 'build-01.json'))
       ? readFileSync(join(read, 'build-01.json'), 'utf8')
@@ -92,13 +92,13 @@ const firstStepRead = ({ first, project, read }: { first: FirstStep; project: Cl
 
 describe.concurrent('the tickets handoff a ticket’s first step reads', { timeout: 120_000 }, () => {
   it.for(
-    (['skill', 'command'] as const).flatMap((first) =>
+    (['agent', 'command'] as const).flatMap((first) =>
       (['per-feature', 'per-ticket'] as const).flatMap((pullRequests) =>
         (['branch', 'mongodb'] as const).map((records) => ({ first, pullRequests, records })),
       ),
     ),
   )(
-    'reads a field the overlay declared in handoffs.tickets, from a $first step, $pullRequests, with the records on $records',
+    'reads a field the overlay declared in handoffs.tickets, from its first $first step, $pullRequests, with the records on $records',
     async ({ first, pullRequests, records }, context) => {
       const read = readFolder(context)
       const project = cliProject(
@@ -140,7 +140,7 @@ function lastTicketLine(project: CliProject) {
 
 /** A project whose run was stopped, with its sessions, while ticket 01's first step ran. */
 async function stoppedWhileBuilding(context: TestContext) {
-  const project = cliProject(overlay({ build: `{ onPass: 'review' }` }), context.onTestFinished)
+  const project = cliProject(overlay({ build: `{ prompt: 'build', onPass: 'review' }` }), context.onTestFinished)
   project.claude.handOff('tickets', TICKETS_HANDOFF)
   project.claude.hang('build', '01')
   const run = project.start(['run', 'invoices', '--foreground'])
@@ -179,7 +179,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
     ].join('\n')
     const project = cliProject(
       overlay({
-        build: `{ onPass: 'review' }`,
+        build: `{ prompt: 'build', onPass: 'review' }`,
         tickets: `{ command: ${JSON.stringify(tickets)}, onPass: 'DELIVER', onFail: 'tickets' }`,
       }),
       context.onTestFinished,
@@ -221,7 +221,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
 
   it('blocks the ticket, with no step started, when the feature’s record holds no passed tickets step', async (context) => {
     const project = cliProject(
-      overlay({ build: `{ onPass: 'check' }`, check: `{ onPass: 'review' }` }),
+      overlay({ build: `{ prompt: 'build', onPass: 'check' }`, check: `{ prompt: 'check', onPass: 'review' }` }),
       context.onTestFinished,
     )
     project.claude.handOff('tickets', TICKETS_HANDOFF)

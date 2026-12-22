@@ -1,6 +1,6 @@
 import { DEFAULT_GRAPH, deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline'
 import { fakeRunner } from '@bernard/testing/doubles'
-import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
+import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
 import { createFeatureMachine } from '#orchestrator/feature.ts'
 import { toMermaid } from '#orchestrator/mermaid.ts'
@@ -19,6 +19,25 @@ describe('the diagram of a pipeline', () => {
     expect(diagram).toMatch(/class .*feature_spec_review.* human/)
   })
 
+  it('draws an upstream that ends the feature straight to done, with no tracking, delivery or downstream', () => {
+    const audit = aPipeline({
+      delivery: MERGED_DELIVERY,
+      upstream: {
+        start: 'audit',
+        steps: {
+          audit: { prompt: 'Do the step.', onPass: 'audit-review' },
+          'audit-review': { gate: true, onPass: 'report', onChanges: 'audit' },
+          report: { prompt: 'Do the step.', onPass: 'DONE' },
+        },
+      },
+    })
+    const diagram = toMermaid(createFeatureMachine(audit))
+    expect(diagram).toContain('feature_report --> feature_done : passed')
+    expect(diagram).not.toContain('feature_tracking')
+    expect(diagram).not.toContain('feature_delivering')
+    expect(diagram).not.toContain('ready_for_review')
+  })
+
   it('draws the tickets node as a command when a command runs it', () => {
     const withCommand = aPipeline({
       upstream: { start: 'tickets', steps: { tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' } } },
@@ -31,14 +50,18 @@ describe('the diagram of a pipeline', () => {
     const pipeline = aPipeline({
       delivery: {
         segments: {
-          review: { start: 'code-review', exits: ['reviewed'], steps: { 'code-review': { onPass: 'reviewed' } } },
+          review: {
+            start: 'code-review',
+            exits: ['reviewed'],
+            steps: { 'code-review': { prompt: 'code-review', onPass: 'reviewed' } },
+          },
         },
         graphs: {
           ticket: {
             steps: {
-              implement: { onPass: 'review' },
+              implement: { prompt: 'implement', onPass: 'review' },
               review: { segment: 'review', exits: { reviewed: 'report' } },
-              report: { onPass: 'DONE' },
+              report: { prompt: 'report', onPass: 'DONE' },
             },
           },
         },
@@ -51,7 +74,11 @@ describe('the diagram of a pipeline', () => {
   it('draws the failure routes the project configured', () => {
     const steps = {
       ...DEFAULT_GRAPH.steps,
-      'code-review': { onPass: 'ready-for-review', onFail: { regression: 'implement', default: 'apply-review' } },
+      'code-review': {
+        prompt: 'code-review',
+        onPass: 'ready-for-review',
+        onFail: { regression: 'implement', default: 'apply-review' },
+      },
     }
     const pipeline = aPipeline({ delivery: { graphs: { ticket: { steps } } } })
     const diagram = toMermaid(graphState(ticketMachine(pipeline), 'ticket'))
@@ -74,9 +101,9 @@ describe('the diagram of a pipeline', () => {
             start: 'checks',
             steps: {
               checks: { parallel: ['validate', 'review'], onPass: 'report' },
-              report: { onPass: 'DONE' },
-              validate: {},
-              review: {},
+              report: { prompt: 'report', onPass: 'DONE' },
+              validate: { prompt: 'validate' },
+              review: { prompt: 'review' },
             },
           },
         },

@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Test reviewer of a change, run on a review bundle by the code-review skill. Judges whether the tests the change ships are worth anything (tautologies, assertions, titles, exercised scenarios, cases that matter), then writes a JSON report.
+description: Test reviewer of a change, run on a review bundle by the code review. Judges whether the tests the change ships are worth anything (tautologies, assertions, titles, exercised scenarios, cases that matter), then writes a JSON report.
 tools:
   - read
   - search

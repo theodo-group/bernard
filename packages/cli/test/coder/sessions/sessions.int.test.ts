@@ -1,12 +1,13 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { splitStamp } from '@bernard/telemetry/log-stamp'
 import { id } from '@bernard/testing/ids'
+import { aLaunch } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -99,6 +100,7 @@ describe('the Coder runner’s attempts', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver: talking,
+          launchOf: () => aLaunch(),
           telemetry: writer,
           features: 'docs/features',
           root: dir,
@@ -120,7 +122,8 @@ describe('the Coder runner’s attempts', () => {
       branch: BranchName.parse('ticket/demo-01'),
       baseBranch: id.MAIN_BRANCH,
       step: id.defaultStep('implement'),
-      skill: SkillName.parse('implement'),
+      prompt: { params: {} },
+      subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
       attempt: 1,
@@ -166,6 +169,7 @@ describe('the Coder runner’s command steps', () => {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
           driver,
+          launchOf: () => aLaunch(),
           telemetry: writer,
           features: 'docs/features',
           root: dir,

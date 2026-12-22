@@ -1,4 +1,4 @@
-import { HandoffName, SkillName } from '@bernard/contracts/ids'
+import { HandoffName } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -6,16 +6,17 @@ import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import { stepImplementations } from '#orchestrator/step/implementations.ts'
-import type { SkillRequest } from '#orchestrator/step/step.ts'
+import type { AgentRequest } from '#orchestrator/step/step.ts'
 import { OUT_OF_SCOPE_WRITE } from '#orchestrator/write-scope.ts'
 
 const implement = id.defaultStep('implement')
 
 describe('running a step', () => {
-  const request = (override: Partial<SkillRequest> = {}): SkillRequest => ({
+  const request = (override: Partial<AgentRequest> = {}): AgentRequest => ({
     feature: id.FEATURE,
     step: implement,
-    skill: SkillName.parse('implement'),
+    prompt: { params: {} },
+    subagents: [],
     handoff: HandoffName.parse('implement'),
     attempt: 1,
     maxSilence: 60_000,

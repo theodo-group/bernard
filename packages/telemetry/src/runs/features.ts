@@ -11,6 +11,7 @@ export interface FeatureSummary {
   slug?: string | undefined
   latest: RunSummary
   runs: number
+  startedBy: string[]
   steps: { step: StepId; status?: StepStatus | undefined; current: boolean; lastAttempt?: AttemptRef | undefined }[]
   tickets: {
     id: TicketId
@@ -39,13 +40,23 @@ export function featureSummaries(runs: RunSummary[]): FeatureSummary[] {
       const resumed = earlierRuns(runs, run.id)
         .reverse()
         .flatMap((id) => byId.get(id) ?? [])
-      byFeature.set(run.feature, summarize(run.feature, { latest: run, runs: [run, ...resumed] }))
+      byFeature.set(run.feature, {
+        ...summarize(run.feature, { latest: run, runs: [run, ...resumed] }),
+        startedBy: startersOf(runsOfFeature(runs, run.feature)),
+      })
     }
   }
   return [...byFeature.values()]
 }
 
-function summarize(feature: FeatureName, { latest, runs }: { latest: RunSummary; runs: RunSummary[] }): FeatureSummary {
+const startersOf = (runs: RunSummary[]) => [
+  ...new Set(runs.toReversed().flatMap((run) => (run.startedBy === undefined ? [] : [run.startedBy]))),
+]
+
+function summarize(
+  feature: FeatureName,
+  { latest, runs }: { latest: RunSummary; runs: RunSummary[] },
+): Omit<FeatureSummary, 'startedBy'> {
   const actor = (name: string) => {
     for (const run of runs) {
       const found = run.actors.find((a) => a.actor === name)

@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os'
-import { AttemptId, BranchName, FeatureName, HandoffName, SkillName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { ActorView } from '@bernard/orchestrator/standing'
 import { describe, expect, it } from 'vitest'
 import { jsonlTelemetry } from '#telemetry/jsonl.ts'
@@ -108,7 +108,8 @@ describe('the view an actor summary carries', () => {
       feature: FeatureName.parse('invoices'),
       ticket,
       step: StepId.parse('implement'),
-      skill: SkillName.parse('implement'),
+      prompt: { params: {} },
+      subagents: [],
       handoff: HandoffName.parse('implement'),
       attempt: 2,
       branch: BranchName.parse('feat/invoices'),

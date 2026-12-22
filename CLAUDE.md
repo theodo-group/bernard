@@ -17,13 +17,17 @@ One exception: what past runs wrote stays readable. A command that only reads re
 
 Do not remove existing comments, and do not add new ones, except: a warning, an unusual pattern, a TODO, and the JSDoc of what `@theodo/bernard/config` exposes to projects, which their authors read on hover.
 
+## Tests
+
+Only run the integration tests you touched, `pnpm test:int <path>`: CI runs the whole suite.
+
 ## Demo
 
 The demo app (`demo/`) showcases the whole factory. Every feature added to the factory ships with a way to show it there, a demo script or a part of `pnpm demo:replay`, listed under _What it shows_ in `demo/README.md`.
 
 ## Where things live
 
-- `CONTRIBUTING.md`: the setup, the checks to run before a pull request, and the boundaries between the packages.
+- `CONTRIBUTING.md`: the setup, the checks, and the boundaries between the packages.
 - `CONTEXT.md`: the binding vocabulary. Use its terms and avoid the ones it lists under _Avoid_.
 - `docs/idr/`: the rules of how the factory is built today, by subject.
 - `docs/adr/`: the decisions and their reasons, as a dated log.
