@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-133/plan.md. Vertex is chosen in claudeCodeCredentials when CLAUDE_CODE_USE_VERTEX=1, and it needs ANTHROPIC_VERTEX_PROJECT_ID. The Vertex variables are declared in the driver's CLAUDE_CODE_ENV. VERTEX_REGION_* goes through a driver helper. The check tries the fast, balanced and deep models at once, from a models field on CredentialsSetup: 403 and 404 refuse, and 429 warns. Without Vertex it tries only the fast model. Docs go in overlay.md and runner.md, plus an IDR (no ADR). The demo is `pnpm demo:vertex`, a new script that the plan lists under _What it shows_ in demo/README.md."
+}
