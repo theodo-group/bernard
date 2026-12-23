@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, renameSync, utimesSync, writeFileSync } from 'node:fs'
 import { open, readdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -16,10 +17,10 @@ const NAME = /^(?!\.)[\w.-]+$/
 const POLL_MS = 700
 
 /**
- * The default telemetry adapter (ADR-0004): each run in its own folder of `dir`, named after the time it started and
- * created when the run starts. Every write touches the folder. The run's last activity is the later of the folder's and
- * the trace's modification times, so a trace edited by hand counts as a write. A folder without a valid `run.json` is
- * not a run.
+ * The default telemetry adapter (ADR-0004): each run in its own folder of `dir`, named after the time it started and a
+ * random suffix, and created when the run starts. Every write touches the folder. The run's last activity is the later
+ * of the folder's and the trace's modification times, so a trace edited by hand counts as a write. A folder without a
+ * valid `run.json` is not a run.
  *
  * - `run.json`: the run's identity, written before anything else;
  * - `events.jsonl`: the trace, one event per line;
@@ -41,7 +42,7 @@ export function jsonlTelemetry(dir: string): Telemetry {
 
   return {
     start: (identity) => {
-      const run = newRun(dir)
+      const run = newRun()
       const write = (file: string, writeFile: () => void) => {
         mkdirSync(dirname(file), { recursive: true })
         writeFile()
@@ -150,16 +151,14 @@ export function jsonlTelemetry(dir: string): Telemetry {
   }
 }
 
-/** A new run's name, the UTC time it starts as `20261028-145625`, with a suffix when a run has that one. */
-function newRun(dir: string): string {
+/**
+ * A new run's name, the UTC time it starts and a random suffix, as `20261028-145625-3f9a1c`: runs that start in the same
+ * second on machines that do not see each other's folders share the archive's branch and the viewer's folder.
+ */
+function newRun(): string {
   const iso = new Date().toISOString()
   const stamp = `${iso.slice(0, 10).replaceAll('-', '')}-${iso.slice(11, 19).replaceAll(':', '')}`
-  for (let n = 1; ; n += 1) {
-    const run = n === 1 ? stamp : `${stamp}-${n}`
-    if (!existsSync(join(dir, run))) {
-      return run
-    }
-  }
+  return `${stamp}-${randomBytes(3).toString('hex')}`
 }
 
 /** A run's identity, undefined when its file is missing or invalid: one broken folder must not hide the others. */
