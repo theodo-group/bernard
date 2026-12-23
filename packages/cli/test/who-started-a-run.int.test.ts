@@ -22,10 +22,9 @@ import { runFeature } from '#cli/commands/feature.ts'
 import { branchRecordReads } from './helpers/branch-records.ts'
 import { cliProject } from './helpers/cli-project.ts'
 import { fakeCoder, remoteOf, workspace } from './helpers/fake-coder.ts'
-import { gitDir } from './helpers/git.ts'
 import { killRunServer } from './helpers/run-sessions.ts'
 import { scratchProject } from './helpers/scratch-project.ts'
-import { tmuxDir } from './helpers/tmux.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 const BIN = fileURLToPath(new URL('../../../dist/bin.mjs', import.meta.url))
 
@@ -135,10 +134,7 @@ function featureWorkspace(dir: string): string {
   mkdirSync(join(work, '.factory/node_modules/.bin'), { recursive: true })
   writeFileSync(join(work, '.factory/factory.config.ts'), REFUSED_BY_ITS_RUNNER.config)
   const bernard = join(work, '.factory/node_modules/.bin/bernard')
-  writeFileSync(
-    bernard,
-    `#!/bin/bash\nexport PATH="${tmuxDir}:${gitDir}:/usr/bin:/bin"\nexec "${process.execPath}" "${BIN}" "$@"\n`,
-  )
+  writeFileSync(bernard, `#!/bin/bash\nexport PATH="${testEnv().PATH}"\nexec "${process.execPath}" "${BIN}" "$@"\n`)
   chmodSync(bernard, 0o755)
   return work
 }
@@ -192,7 +188,7 @@ describe('a run in its run session on Coder', { timeout: 180_000 }, () => {
     const work = featureWorkspace(dir)
     const cli = typingMachine(dir)
     git(cli.cwd, 'config', 'user.name', 'Alice')
-    vi.stubEnv('PATH', `${join(dir, 'bin')}:${tmuxDir}:${gitDir}:/usr/bin:/bin`)
+    vi.stubEnv('PATH', testEnv({ fakes: [join(dir, 'bin')] }).PATH)
     vi.stubEnv('FAKE_CODER_DIR', dir)
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'token')
     onTestFinished(() => {

@@ -14,9 +14,9 @@ import type { Finished } from './helpers/bernard-cli.ts'
 import { branchRecords } from './helpers/branch-records.ts'
 import { type CliProject, cliProject } from './helpers/cli-project.ts'
 import type { FakeTicket } from './helpers/fake-claude.ts'
-import { gitDir } from './helpers/git.ts'
 import { recordCommits, recordFile } from './helpers/records-on-remote.ts'
 import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 const CONFIG = {
   config: `export default {
@@ -122,7 +122,7 @@ function blockIn(project: CliProject, createRunHost: CreateRunHost): Promise<str
     resumeFlags: [],
     yes: false,
     ask: undefined,
-    env: { PATH: `${gitDir}:/usr/local/bin:/usr/bin:/bin`, HOME: project.root },
+    env: { ...testEnv(), HOME: project.root },
     adapterEnvs: [],
     createRunner: (given, { context, setup }) => {
       if (given?.type !== 'local') {

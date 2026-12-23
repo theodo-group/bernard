@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { gitDir } from './helpers/git.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 const SCREENSHOTS = join(import.meta.dirname, '../../../.factory/scripts/screenshots')
 const REAL_GIT = join(gitDir, 'git')
@@ -101,7 +102,7 @@ function screenshots(
     encoding: 'utf8',
     env: {
       ...gitEnv(p.root),
-      PATH: `${p.bin}:/usr/bin:/bin`,
+      ...testEnv({ fakes: [p.bin] }),
       REAL_GIT,
       RIVAL: p.rival,
       RACES: racesFile,

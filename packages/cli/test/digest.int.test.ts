@@ -26,6 +26,7 @@ import {
 } from './helpers/merged-records.ts'
 import { recordFile } from './helpers/records-on-remote.ts'
 import type { ScratchProject } from './helpers/scratch-project.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 type Cause = Digest['causes'][number]
 
@@ -542,19 +543,19 @@ describe.concurrent('optimise digest', () => {
   })
 
   it('prints the digest when no handoff directory is given', async () => {
-    const { bernard } = bernardCli(scratch.cwd, { PATH: '/usr/local/bin:/usr/bin:/bin' })
+    const { bernard } = bernardCli(scratch.cwd, testEnv())
     const { status, stdout } = await bernard(['optimise', 'digest'])
     expect(status).toBe(0)
     expect(JSON.parse(stdout)).toEqual(JSON.parse(JSON.stringify(digested)))
   })
 
   it('refuses `bernard optimise` without digest', async () => {
-    const { bernard } = bernardCli(scratch.cwd, { PATH: '/usr/local/bin:/usr/bin:/bin' })
+    const { bernard } = bernardCli(scratch.cwd, testEnv())
     expect((await bernard(['optimise'])).status).toBe(2)
   })
 
   it('refuses an operand after `bernard optimise digest`', async () => {
-    const { bernard } = bernardCli(scratch.cwd, { PATH: '/usr/local/bin:/usr/bin:/bin' })
+    const { bernard } = bernardCli(scratch.cwd, testEnv())
     const extra = await bernard(['optimise', 'digest', 'extra'])
     expect(extra.status).toBe(2)
     expect(extra.stderr).toContain('bernard optimise digest takes no operand: extra')
@@ -570,7 +571,7 @@ describe.concurrent('optimise digest', () => {
       steps: [],
       profiled: [],
     })
-    const { bernard } = bernardCli(empty.cwd, { PATH: '/usr/local/bin:/usr/bin:/bin' })
+    const { bernard } = bernardCli(empty.cwd, testEnv())
     expect((await bernard(['optimise', 'digest'])).status).toBe(0)
   }, 60_000)
 
@@ -578,7 +579,7 @@ describe.concurrent('optimise digest', () => {
     const empty = await project({ live: { script: { pipeline: plain, steps: { '01:implement': ['hang'] } } } })
     const handoff = mkdtempSync(join(tmpdir(), 'bernard-optimise-handoff-'))
     projects.push({ ...empty, remove: () => rmSync(handoff, { recursive: true, force: true }) })
-    const { bernard } = bernardCli(empty.cwd, { PATH: '/usr/local/bin:/usr/bin:/bin', BERNARD_HANDOFF_DIR: handoff })
+    const { bernard } = bernardCli(empty.cwd, { ...testEnv(), BERNARD_HANDOFF_DIR: handoff })
     expect((await bernard(['optimise', 'digest'])).status).toBe(0)
     expect(JSON.parse(readFileSync(join(handoff, 'result.json'), 'utf8'))).toEqual({
       handoff: { features: [], skipped: [], causes: [], followUps: [], steps: [], profiled: [] },
@@ -591,7 +592,7 @@ describe.concurrent('optimise digest', () => {
     await expect(digest({ cwd: unreachable.cwd, createRecordReads: branchRecordReads, env: {} })).rejects.toThrow(
       'the records cannot be fetched',
     )
-    const { bernard } = bernardCli(unreachable.cwd, { PATH: '/usr/local/bin:/usr/bin:/bin' })
+    const { bernard } = bernardCli(unreachable.cwd, testEnv())
     const { status, stdout } = await bernard(['optimise', 'digest'])
     expect(status).toBe(1)
     expect(stdout).toBe('')

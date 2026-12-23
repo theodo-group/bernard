@@ -7,6 +7,7 @@ import { featureStatuses, pastLines } from '#cli/status.ts'
 import { bernardCli } from './helpers/bernard-cli.ts'
 import { branchRecordReads } from './helpers/branch-records.ts'
 import { pastProject } from './helpers/past-records.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 const FEATURES = Object.keys(PAST_PIPELINES)
 
@@ -53,7 +54,7 @@ describe('the records branch of a project that ran v0.1.0 to v0.1.4', () => {
   }, 60_000)
 
   it('prints the status of one of them, and exits 0', async () => {
-    const { bernard } = bernardCli(scratch.cwd, { PATH: '/usr/local/bin:/usr/bin:/bin' })
+    const { bernard } = bernardCli(scratch.cwd, testEnv())
 
     const { status, stdout } = await bernard(['status', 'v0.1.3'])
 

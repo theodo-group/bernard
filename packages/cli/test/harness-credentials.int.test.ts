@@ -10,6 +10,7 @@ import {
   copilotCredentials,
   harnessCredentials,
 } from '#cli/credentials.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 // A fake `gh` and `claude` on PATH: they log their calls, and `gh` serves a token once logged in.
 const FAKE_GH = `#!/bin/sh
@@ -40,7 +41,7 @@ beforeEach(() => {
     writeFileSync(join(dir, 'bin', name), script)
     chmodSync(join(dir, 'bin', name), 0o755)
   }
-  vi.stubEnv('PATH', `${join(dir, 'bin')}:/usr/bin:/bin`)
+  vi.stubEnv('PATH', testEnv({ fakes: [join(dir, 'bin')] }).PATH)
   vi.stubEnv('FAKE_DIR', dir)
 })
 
@@ -50,7 +51,7 @@ afterEach(() => {
 
 const calls = () => (existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') : [])
 // The variables the fakes need, which the probe's environment carries over.
-const shell = () => ({ PATH: `${join(dir, 'bin')}:/usr/bin:/bin`, FAKE_DIR: dir, HOME: dir })
+const shell = () => ({ ...testEnv({ fakes: [join(dir, 'bin')] }), FAKE_DIR: dir, HOME: dir })
 const saved = () => join(dir, '.config', 'bernard', 'claude-oauth-token')
 const answers = (...lines: string[]) => vi.fn(async () => lines.shift() ?? '')
 const save = (token: string, mode = 0o600) => {
@@ -128,6 +129,7 @@ describe('the secrets a Copilot run signs in with', () => {
 
   it('refuses when gh is not installed', async () => {
     rmSync(join(dir, 'bin', 'gh'))
+    vi.stubEnv('PATH', join(dir, 'bin'))
     await expect(copilotCredentials(setup())).rejects.toThrow(/GH_TOKEN/)
   })
 })
@@ -146,7 +148,7 @@ describe('the secrets a Claude Code run signs in with', () => {
   it("starts the claude of the setup's environment, not the one of the process", async () => {
     mkdirSync(join(dir, 'process-bin'))
     writeFileSync(join(dir, 'process-bin', 'claude'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
-    vi.stubEnv('PATH', `${join(dir, 'process-bin')}:/usr/bin:/bin`)
+    vi.stubEnv('PATH', testEnv({ fakes: [join(dir, 'process-bin')] }).PATH)
     const prompt = answers('sk-ant-oat01-pasted', 'n')
     expect(await claudeCodeCredentials(setup({ prompt }))).toEqual({ oauthToken: 'sk-ant-oat01-pasted' })
     expect(calls()).toEqual(['claude setup-token', 'claude -p'])
