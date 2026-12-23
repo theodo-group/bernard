@@ -1,0 +1,115 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-64",
+    "ticket": "02",
+    "graph": "docs-demo",
+    "naming": {},
+    "slug": "reanalyse-old-optimise",
+    "featureTrackerKey": "#64",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "write",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "blocked"
+      },
+      {
+        "step": "proofread",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "write",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "blocked"
+      },
+      {
+        "step": "proofread",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "02",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "write": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "verify": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        },
+        "laneEnd": "passed"
+      },
+      "proofread": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        },
+        "laneEnd": "passed"
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
