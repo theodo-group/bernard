@@ -1,0 +1,78 @@
+{
+  "findingsFrom": "docs/features/issue-90/.pipeline/03/ui-review-1/handoff.json",
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs; REQUIRE_CHROMIUM=1 pnpm test:int packages/viewer/test/feature-page.int.test.ts packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "decisions-card",
+      "route": "/features/vat-rates",
+      "ready": [
+        "Décisions",
+        "approuvée sans humain",
+        "changée"
+      ]
+    },
+    {
+      "name": "decisions-asked",
+      "route": "/features/expense-reports?run=20261103-141000",
+      "ready": [
+        "Décisions",
+        "posée"
+      ]
+    },
+    {
+      "name": "decisions-empty",
+      "route": "/features/expense-reports?run=20261104-091500",
+      "ready": [
+        "Décisions",
+        "Aucune décision dans ce run."
+      ]
+    },
+    {
+      "name": "decisions-waiting",
+      "route": "/features/fuel-cards",
+      "ready": [
+        "Décisions",
+        "en attente",
+        "Répondre"
+      ]
+    },
+    {
+      "name": "decisions-answers-dialog",
+      "route": "/features/fuel-cards",
+      "ready": [
+        "Décisions",
+        "en attente",
+        "Répondre"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Répondre"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "dialog",
+            "name": "Répondre"
+          }
+        }
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-90/.pipeline/03/ui-review-1/handoff.json",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    }
+  ]
+}
