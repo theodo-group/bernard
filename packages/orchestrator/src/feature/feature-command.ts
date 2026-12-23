@@ -3,10 +3,9 @@ import type { TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record/record'
 import { type RecordLine, recordedEvent } from '#orchestrator/record/layout.ts'
 import type { PersistentActor } from '#orchestrator/record/persistent-actor.ts'
-import type { RecordReplay } from '#orchestrator/record/replay.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
 import { snapshotOf, stepOf } from '#orchestrator/status/status.ts'
-import { Delivery } from './delivery.ts'
+import type { FeatureRun } from './feature-run.ts'
 
 /** A human event for the feature, or for one of its tickets. */
 export type FeatureCommand = HumanEvent | { type: 'ticket'; ticket: TicketId; event: HumanEvent }
@@ -20,18 +19,18 @@ interface Sent {
   sent: FeatureCommand
 }
 
-export async function sendCommand(replay: RecordReplay, command: FeatureCommand): Promise<void> {
-  const actor = replay.actor()
-  const { feature } = replay.actorId
-  const actorId = command.type === 'ticket' ? ActorId.forTicket(feature, command.ticket) : replay.actorId
+export async function sendCommand(run: FeatureRun, command: FeatureCommand): Promise<void> {
+  const actor = run.actor
+  const { feature } = run.actorId
+  const actorId = command.type === 'ticket' ? ActorId.forTicket(feature, command.ticket) : run.actorId
   const event = command.type === 'ticket' ? command.event : command
-  const fanned = fannedOf(replay, command)
+  const fanned = fannedOf(run, command)
   const sent = withParked(command, fanned)
   const fannedEvent: HumanEvent = command.type === 'block' ? { ...command, byFeature: true } : event
-  const actors = [actorId, ...fanned].map(replay.actorOf)
+  const actors = [actorId, ...fanned].map((id) => run.actorOf(id))
   assertReplayed(actors)
-  assertTaken(replay, { actorId, actors, event, sent })
-  replay.progressed = true
+  assertTaken(run, { actorId, actors, event, sent })
+  run.progressed = true
   const snapshot = actor.getSnapshot()
   const line: RecordLine = {
     kind: 'event',
@@ -44,8 +43,8 @@ export async function sendCommand(replay: RecordReplay, command: FeatureCommand)
     event: recordedEvent(fannedEvent, stepOf(snapshot, ticketActorId)),
   })
   const writes = [
-    replay.actorOf(actorId).logRecord(line),
-    ...fanned.map((ticketActorId) => replay.actorOf(ticketActorId).logRecord(fannedLine(ticketActorId))),
+    run.actorOf(actorId).logRecord(line),
+    ...fanned.map((ticketActorId) => run.actorOf(ticketActorId).logRecord(fannedLine(ticketActorId))),
   ]
   actor.send(sent)
   for (const ticketActorId of fanned) {
@@ -54,28 +53,27 @@ export async function sendCommand(replay: RecordReplay, command: FeatureCommand)
   await Promise.all(writes)
 }
 
-const takes = (replay: RecordReplay, { actorId, event }: { actorId: ActorId; event: HumanEvent }) =>
-  snapshotOf(replay.actor().getSnapshot(), actorId)?.can(event) === true
+const takes = (run: FeatureRun, { actorId, event }: { actorId: ActorId; event: HumanEvent }) =>
+  snapshotOf(run.actor.getSnapshot(), actorId)?.can(event) === true
 
 // A feature block parks the tickets that run: each finds the event in its own record. A feature retry
 // revives those the block parked and that no human retried or blocked by hand since.
-function fannedOf(replay: RecordReplay, command: FeatureCommand): TicketActorId[] {
-  const snapshot = replay.actor().getSnapshot()
-  const delivery = new Delivery(snapshot.context)
-  const refsOf = (tickets: TicketId[]) => tickets.map((ticket) => ActorId.forTicket(replay.actorId.feature, ticket))
+function fannedOf(run: FeatureRun, command: FeatureCommand): TicketActorId[] {
+  const snapshot = run.actor.getSnapshot()
+  const delivery = run.delivery
+  const refsOf = (tickets: TicketId[]) => tickets.map((ticket) => ActorId.forTicket(run.actorId.feature, ticket))
   if (command.type === 'block') {
-    return refsOf(delivery.running()).filter((actorId) => takes(replay, { actorId, event: command }))
+    return refsOf(delivery.running()).filter((actorId) => takes(run, { actorId, event: command }))
   }
   if (command.type === 'ticket' && command.event.type === 'fresh') {
     return refsOf(delivery.startedDependents(command.ticket)).filter((actorId) =>
-      takes(replay, { actorId, event: command.event }),
+      takes(run, { actorId, event: command.event }),
     )
   }
   if (command.type === 'retry') {
     return refsOf(delivery.parked()).filter(
       (actorId) =>
-        takes(replay, { actorId, event: command }) &&
-        snapshotOf(snapshot, actorId)?.context.blocked?.byFeature === true,
+        takes(run, { actorId, event: command }) && snapshotOf(snapshot, actorId)?.context.blocked?.byFeature === true,
     )
   }
   return []
@@ -89,19 +87,18 @@ function assertReplayed(actors: PersistentActor[]): void {
   }
 }
 
-function assertTaken(replay: RecordReplay, { actorId, actors, event, sent }: Sent & { actors: PersistentActor[] }) {
+function assertTaken(run: FeatureRun, { actorId, actors, event, sent }: Sent & { actors: PersistentActor[] }) {
   if (event.type === 'block') {
-    const takesBlock =
-      actorId.ticket === undefined ? replay.actor().getSnapshot().can(sent) : takes(replay, { actorId, event })
+    const takesBlock = actorId.ticket === undefined ? run.actor.getSnapshot().can(sent) : takes(run, { actorId, event })
     if (actors.some((actor) => actor.settling) || !takesBlock) {
       throw new Error(`${actorId.name} takes no block now`)
     }
   }
-  if (event.type === 'fresh' && (actorId.ticket === undefined || !takes(replay, { actorId, event }))) {
+  if (event.type === 'fresh' && (actorId.ticket === undefined || !takes(run, { actorId, event }))) {
     throw new Error(`${actorId.name} takes no fresh start now`)
   }
   if (event.type === 'allow') {
-    if (actorId.ticket === undefined || !takes(replay, { actorId, event })) {
+    if (actorId.ticket === undefined || !takes(run, { actorId, event })) {
       throw new Error(`${actorId.name} takes no allow now`)
     }
     AllowedPaths.parse(event.paths)
