@@ -1,4 +1,4 @@
-import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { StepId } from '@bernard/contracts/ids'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
 import type { StepBaseline } from './summary.ts'
@@ -12,11 +12,11 @@ export type StepDuration = { step: StepId; ms: number }
 
 export function durationsOf(events: PastTraceEvent[]): StepDuration[] {
   const rejoined = new Set(
-    events.flatMap((event) => (event.type === 'step.start' && event.rejoined ? [ActorId.attemptKeyOf(event)] : [])),
+    events.flatMap((event) => (event.type === 'step.start' && event.rejoined ? [AttemptRef.keyOf(event)] : [])),
   )
   return events.flatMap((event) =>
     event.type === 'step.end' &&
-    !rejoined.has(ActorId.attemptKeyOf(event)) &&
+    !rejoined.has(AttemptRef.keyOf(event)) &&
     event.outcome?.result === 'passed' &&
     event.error === undefined &&
     event.usage !== undefined &&

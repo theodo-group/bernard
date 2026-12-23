@@ -1,3 +1,4 @@
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { Effort, ModelTier } from '@bernard/contracts/step/step'
 import type { ReadLine } from '@bernard/orchestrator/record/layout'
 import { settledOutcome } from '@bernard/orchestrator/record/layout'
@@ -27,16 +28,11 @@ interface Tally {
   withoutMachine: number
 }
 
-function passedAttempts(lines: ReadLine[]): Set<string> {
-  const passed = new Set<string>()
-  for (const line of lines) {
+const passedAttempts = (lines: ReadLine[]) =>
+  lines.flatMap((line) => {
     const settled = settledOutcome(line)
-    if (settled?.outcome.result === 'passed') {
-      passed.add(`${settled.step}\0${settled.attempt}`)
-    }
-  }
-  return passed
-}
+    return settled?.outcome.result === 'passed' ? [settled] : []
+  })
 
 const emptyTally = (): Tally => ({
   attempts: 0,
@@ -91,8 +87,9 @@ function tallySession(tally: Tally, line: SessionLine): void {
 }
 
 function tallyRecord(tallies: Map<string, Tally>, lines: ReadLine[]): void {
-  const passed = passedAttempts(lines)
-  const passedSteps = new Set([...passed].map((key) => key.split('\0')[0]))
+  const settled = passedAttempts(lines)
+  const passed = new Set(settled.map(AttemptRef.labelOf))
+  const passedSteps = new Set(settled.map(({ step }) => step))
   const seen = new Set<string>()
   for (const line of lines) {
     if (line.kind !== 'result' && line.kind !== 'crash') {
@@ -104,7 +101,7 @@ function tallyRecord(tallies: Map<string, Tally>, lines: ReadLine[]): void {
     if (!seen.has(line.step)) {
       seen.add(line.step)
       tally.firstAttempts += 1
-      tally.firstPasses += passed.has(`${line.step}\0${line.attempt}`) ? 1 : 0
+      tally.firstPasses += passed.has(AttemptRef.labelOf(line)) ? 1 : 0
       tally.passes += passedSteps.has(line.step) ? 1 : 0
     }
     tallySession(tally, line)

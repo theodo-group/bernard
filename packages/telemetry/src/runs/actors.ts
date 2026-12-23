@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { AttemptId, TicketId } from '@bernard/contracts/ids'
 import { type LogLine, parseLogLine } from '#telemetry/log-line.ts'
 import type { Telemetry } from '#telemetry/telemetry.ts'
@@ -36,9 +37,9 @@ function trackEvent(tracking: ActorTracking, event: PastTraceEvent) {
     states.set(event.actor, event)
   } else if (event.type === 'step.start') {
     appeared.add(actorOf(event))
-    open.set(ActorId.attemptKeyOf(event), event)
+    open.set(AttemptRef.keyOf(event), event)
   } else if (event.type === 'step.end') {
-    open.delete(ActorId.attemptKeyOf(event))
+    open.delete(AttemptRef.keyOf(event))
   }
 }
 

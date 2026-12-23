@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DecisionId, FeatureName, type StepId, TicketId } from '@bernard/contracts/ids'
 import { insideBase } from '@bernard/contracts/path'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
@@ -77,17 +78,7 @@ export function attemptDir(
   features: string,
   { actorId, step, attempt }: { actorId: ActorId; step: string; attempt: number },
 ): string {
-  return `${recordDir(features, actorId)}/${attemptFolder({ step, attempt })}`
-}
-
-/** The name of an attempt's folder in its record: `<step>-<attempt>`. */
-function attemptFolder({ step, attempt }: { step: string; attempt: number }): string {
-  return `${step}-${attempt}`
-}
-
-function attemptOfFolder(folder: string): { step: string; attempt: number } | undefined {
-  const [, step, attempt] = /^(.+)-(\d+)$/.exec(folder) ?? []
-  return step === undefined || attempt === undefined ? undefined : { step, attempt: Number(attempt) }
+  return `${recordDir(features, actorId)}/${AttemptRef.folderOf({ step, attempt })}`
 }
 
 /**
@@ -97,12 +88,12 @@ function attemptOfFolder(folder: string): { step: string; attempt: number } | un
 export function latestHandoff(folders: string[], { call, step }: { call: string; step: string }): string | undefined {
   const name = `${call}${CALL_SEPARATOR}${step}`
   const attempts = folders.flatMap((folder) => {
-    const at = attemptOfFolder(folder)
+    const at = AttemptRef.parseFolder(folder)
     return at?.step === name ? [at.attempt] : []
   })
   return attempts.length === 0
     ? undefined
-    : `${attemptFolder({ step: name, attempt: Math.max(...attempts) })}/${HANDOFF_FILE}`
+    : `${AttemptRef.folderOf({ step: name, attempt: Math.max(...attempts) })}/${HANDOFF_FILE}`
 }
 
 const HANDOFF_FILE = 'handoff.json'
@@ -117,7 +108,7 @@ export function attemptOfPath(
     return undefined
   }
   const [folder = '', ...rest] = path.slice(prefix.length).split('/')
-  return rest.length === 0 ? undefined : attemptOfFolder(folder)
+  return rest.length === 0 ? undefined : AttemptRef.parseFolder(folder)
 }
 
 export function featureFile(features: string, { feature, file }: { feature: string; file: string }): string {
@@ -192,10 +183,10 @@ export function furthestRecord(copies: string[]): string {
 
 export function describeLine(line: RecordLine): string {
   if (line.kind === 'result' || line.kind === 'crash') {
-    return `the ${line.kind} of ${line.step} #${line.attempt}`
+    return `the ${line.kind} of ${AttemptRef.labelOf(line)}`
   }
   if (line.kind === 'scope') {
-    return `the scope check of ${line.step} #${line.attempt}`
+    return `the scope check of ${AttemptRef.labelOf(line)}`
   }
   if (line.kind === 'event') {
     return `the event ${line.event.type}`

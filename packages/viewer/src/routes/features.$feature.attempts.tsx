@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { Card, Table, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { attemptDuration, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'
@@ -111,9 +112,7 @@ function AttemptsPage() {
                       <Table.Cell className="text-muted tabular-nums">{clock(attempt.startedAt)}</Table.Cell>
                       {chained && <Table.Cell className="font-mono text-muted text-xs">{attempt.run}</Table.Cell>}
                       <Table.Cell className="font-mono">{ActorId.nameOf(attempt.ticket)}</Table.Cell>
-                      <Table.Cell className="font-mono">
-                        {attempt.step} #{attempt.attempt}
-                      </Table.Cell>
+                      <Table.Cell className="font-mono">{AttemptRef.labelOf(attempt)}</Table.Cell>
                       <Table.Cell>
                         <StatusChip live={attempt.status === 'running'} status={attempt.status} />
                       </Table.Cell>

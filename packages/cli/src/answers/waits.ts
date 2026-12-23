@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { StateName } from '@bernard/contracts/step/step'
 import { literalGlob, shownPath } from '@bernard/orchestrator/session/write-scope'
@@ -21,7 +22,7 @@ export function describeActor(actor: ActorView, driven = false): string {
   }
   if (view.state === 'running') {
     const crashes = view.crashes > 0 ? ` (${view.crashes} crash${view.crashes > 1 ? 'es' : ''})` : ''
-    return `${view.step} #${view.attempt} in progress${crashes}`
+    return `${AttemptRef.labelOf(view)} in progress${crashes}`
   }
   if (view.state === 'left') {
     return describeLeft(view)
@@ -32,7 +33,7 @@ export function describeActor(actor: ActorView, driven = false): string {
 function describeLeft(actor: Extract<ActorView, { state: 'left' }>): string {
   const after = actor.startedOn === undefined ? '' : ` after its ${STARTING_NOUNS[actor.startedOn]}`
   const crashes = actor.crashes > 0 ? ` (${actor.crashes} crash${actor.crashes > 1 ? 'es' : ''})` : ''
-  return `${actor.step} #${actor.attempt} left by a stopped run${after}, no result recorded${crashes}`
+  return `${AttemptRef.labelOf(actor)} left by a stopped run${after}, no result recorded${crashes}`
 }
 
 function describeWaiting(actor: WaitingView): string {
@@ -136,7 +137,7 @@ export function rerunQuestion(view: FeatureView, ticket: TicketId | undefined): 
     return undefined
   }
   const { actorId, actor } = target
-  return `${actorId.label}: ${describeActor(actor)}.\nRejoin or run ${actor.step} #${actor.attempt} again? [Y/n] `
+  return `${actorId.label}: ${describeActor(actor)}.\nRejoin or run ${AttemptRef.labelOf(actor)} again? [Y/n] `
 }
 
 export function gateStep(view: FeatureView, ticket: TicketId | undefined): StateName | undefined {

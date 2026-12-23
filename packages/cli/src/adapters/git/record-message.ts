@@ -1,4 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 
 export function recordMessage(actorId: ActorId, line: RecordLine): string {
@@ -7,13 +8,13 @@ export function recordMessage(actorId: ActorId, line: RecordLine): string {
     return `chore(pipeline): record the start of ${actorId.feature}`
   }
   if (line.kind === 'result') {
-    return `chore(pipeline): record ${line.step} #${line.attempt}${of}`
+    return `chore(pipeline): record ${AttemptRef.labelOf(line)}${of}`
   }
   if (line.kind === 'crash') {
-    return `chore(pipeline): record the crash of ${line.step} #${line.attempt}${of}`
+    return `chore(pipeline): record the crash of ${AttemptRef.labelOf(line)}${of}`
   }
   if (line.kind === 'scope') {
-    return `chore(pipeline): record the scope check of ${line.step} #${line.attempt}${of}`
+    return `chore(pipeline): record the scope check of ${AttemptRef.labelOf(line)}${of}`
   }
   if (line.kind === 'event') {
     return `chore(pipeline): record ${line.event.type}${of}`

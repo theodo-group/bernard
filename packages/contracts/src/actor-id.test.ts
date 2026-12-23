@@ -95,19 +95,18 @@ describe("an id's names, for a reader that does not know the feature's name", ()
     {
       actor: 'the feature',
       of: undefined,
-      names: { name: 'feature', label: 'the feature', machineId: 'feature', key: 'feature plan #2' },
+      names: { name: 'feature', label: 'the feature', machineId: 'feature' },
     },
     {
       actor: 'a ticket',
       of: ticket,
-      names: { name: '01', label: 'ticket 01', machineId: 'ticket-01', key: '01 plan #2' },
+      names: { name: '01', label: 'ticket 01', machineId: 'ticket-01' },
     },
   ])('are those of the id of $actor', ({ of, names }) => {
     expect({
       name: ActorId.nameOf(of),
       label: ActorId.labelOf(of),
       machineId: ActorId.machineIdOf(of),
-      key: ActorId.attemptKeyOf({ ticket: of, step: 'plan', attempt: 2 }),
     }).toEqual(names)
   })
 

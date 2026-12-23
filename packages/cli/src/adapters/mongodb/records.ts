@@ -1,4 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { attemptOfPath, type RecordLine, recordDir } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
@@ -29,7 +30,7 @@ function documentsOf(files: string, { actorId, features }: { actorId: ActorId; f
 }
 
 const attemptsOf = (documents: FileDocument[]) => [
-  ...new Map(documents.map(({ step, attempt }) => [`${step}-${attempt}`, { step, attempt }])).values(),
+  ...new Map(documents.map((document) => [AttemptRef.folderOf(document), document])).values(),
 ]
 
 /**
