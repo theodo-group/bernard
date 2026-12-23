@@ -26,12 +26,12 @@ describe('reading records', () => {
 
   it('reads the feature’s record, then each of its tickets’', async () => {
     const read: ActorRef[] = []
-    const records = await readRecords(FeatureName.parse('login'), async (owner) => {
-      read.push(owner)
-      if (owner.ticket === undefined) {
+    const records = await readRecords(FeatureName.parse('login'), async (ref) => {
+      read.push(ref)
+      if (ref.ticket === undefined) {
         return `${start}\n${tickets}\n`
       }
-      return owner.ticket === '01' ? `${start}\n` : undefined
+      return ref.ticket === '01' ? `${start}\n` : undefined
     })
     expect(read).toEqual([
       { feature: 'login' },

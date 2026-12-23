@@ -45,8 +45,8 @@ function invoices({ onTestFinished }: Pick<TestContext, 'onTestFinished'>): CliP
   return project
 }
 
-const recorded = (project: CliProject, owner: string) =>
-  (recordFile(project.cwd, `docs/features/invoices/.pipeline/${owner}/log.jsonl`) ?? '').split('\n')
+const recorded = (project: CliProject, actor: string) =>
+  (recordFile(project.cwd, `docs/features/invoices/.pipeline/${actor}/log.jsonl`) ?? '').split('\n')
 
 describe('the prompt of an agent step', { timeout: 120_000 }, () => {
   it('is recorded and traced by its params, or as free text, and never by its text', async ({ onTestFinished }) => {

@@ -123,8 +123,8 @@ describe('blocking a ticket', () => {
 
   it('refuses a block while the result of the running step is being recorded', async () => {
     let commit: (() => void) | undefined
-    const records = fakeRecords(async (owner, line) => {
-      if (owner.ticket === id.FIRST_TICKET && line.kind === 'result' && line.step === 'validate') {
+    const records = fakeRecords(async (ref, line) => {
+      if (ref.ticket === id.FIRST_TICKET && line.kind === 'result' && line.step === 'validate') {
         await new Promise<void>((resolve) => {
           commit = resolve
         })

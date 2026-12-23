@@ -119,11 +119,11 @@ describe('writing a feature’s record', () => {
 
   it('sends the lines of a ticket to the record of the ticket', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
-    const owners: ActorRef[] = []
+    const refs: ActorRef[] = []
     const records = fakeRecords()
-    const append = async (owner: ActorRef, line: RecordLine) => {
-      owners.push(owner)
-      await records.append(owner, line)
+    const append = async (ref: ActorRef, line: RecordLine) => {
+      refs.push(ref)
+      await records.append(ref, line)
     }
     const run = await startFeature({
       feature: id.FEATURE,
@@ -137,9 +137,9 @@ describe('writing a feature’s record', () => {
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
-    const ticketOwners = owners.filter((owner) => owner.ticket !== undefined)
-    expect(ticketOwners.length).toBeGreaterThan(0)
-    expect(ticketOwners).toEqual(ticketOwners.map(() => ({ feature: id.FEATURE, ticket: id.FIRST_TICKET })))
+    const ticketRefs = refs.filter((ref) => ref.ticket !== undefined)
+    expect(ticketRefs.length).toBeGreaterThan(0)
+    expect(ticketRefs).toEqual(ticketRefs.map(() => ({ feature: id.FEATURE, ticket: id.FIRST_TICKET })))
   })
 
   it('stops the run, and writes no more lines, once a line of a record is not written', async () => {
@@ -147,11 +147,11 @@ describe('writing a feature’s record', () => {
       upstream: aLinearUpstream('plan'),
     })
     const records = fakeRecords()
-    const append = async (owner: ActorRef, line: RecordLine) => {
+    const append = async (ref: ActorRef, line: RecordLine) => {
       if (line.kind === 'result' && line.step === 'plan') {
         throw new Error('ssh: handshake failed')
       }
-      await records.append(owner, line)
+      await records.append(ref, line)
     }
     const { runner, calls } = fakeRunner()
     const run = await startFeature({

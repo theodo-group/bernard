@@ -60,8 +60,7 @@ function pipelineOf(
 
 async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) {
   const files = new Map<string, string>()
-  const append = async (owner: ActorRef, line: RecordLine) => {
-    const { name } = ActorRef.of(owner)
+  const append = async ({ name }: ActorRef, line: RecordLine) => {
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
   const started = await startFeature({

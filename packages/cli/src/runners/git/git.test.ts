@@ -166,7 +166,7 @@ describe('the git runner’s working copy', () => {
     expect(events.flatMap((event) => (event.type === 'work.end' ? [event.kind] : []))).toEqual(['prepare', 'other'])
   })
 
-  it('traces the packing of an attempt’s files as the orchestrator’s work, in the working copy of its owner', async () => {
+  it('traces the packing of an attempt’s files as the orchestrator’s work, in the working copy of its actor', async () => {
     const { runner, events } = runnerOn(() => done({ stdout: 'dGFy' }))
 
     await runner.packFiles(ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET), 'docs/features/x/.pipeline/01/implement-1')

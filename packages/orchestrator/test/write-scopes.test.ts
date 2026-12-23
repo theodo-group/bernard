@@ -346,8 +346,8 @@ describe('write scopes', () => {
 
     it('refuses a block while the scope line is being recorded', async () => {
       let commit: (() => void) | undefined
-      const records = fakeRecords(async (owner, line) => {
-        if (owner.ticket === id.FIRST_TICKET && line.kind === 'scope') {
+      const records = fakeRecords(async (ref, line) => {
+        if (ref.ticket === id.FIRST_TICKET && line.kind === 'scope') {
           await new Promise<void>((resolve) => {
             commit = resolve
           })
