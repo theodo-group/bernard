@@ -1,0 +1,3 @@
+{
+  "summary": "Fixed attempt 1's failure: each of the 4 tickets in docs/features/issue-107/tickets/ now has a `Graph: ticket` line, and each is returned with graph `ticket`. 01 adds Owner in contracts; 02, 03 and 04 (orchestrator, CLI, telemetry+viewer+IDR) each depend only on 01 and run in parallel. The `ticket` graph fits all four, because none changes what the viewer shows. No scope falls outside that graph's paths. Committed and pushed. I did not check that the push succeeded: `git push -q` printed nothing."
+}
