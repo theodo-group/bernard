@@ -1,0 +1,161 @@
+{
+  "status": "active",
+  "value": "BLOCK",
+  "context": {
+    "feature": "issue-106",
+    "naming": {},
+    "trackerKey": "#106",
+    "input": "# One Delivery class decides which tickets are delivered, ready or stacked\n\n### Why\n\nWhich tickets of a feature are delivered, ready to start or stacked is decided in several files, each from the raw lists of the feature's context (`tickets`, `started`, `done`, `merged`, `landed`):\n\n- `feature.ts`: `allTicketsDone`, and `delivered`, `ready`, `unmerged` and `stackedTooMuch` inside `startReadyTickets`;\n- `fresh-start.ts`: `startedDependents` and `freshStartOf`;\n- `status.ts`: `after`, what a ticket not started waits for.\n\nThey already disagree. `startReadyTickets` holds a ticket until a dependency that ends on `merge` has landed. `status.ts` only checks that the dependency is done. Between the two, `bernard status` shows the ticket as not started without saying what it waits for.\n\n### What\n\nA `Delivery` class in `packages/orchestrator/src/delivery.ts` that owns these rules, with its helpers private. It is built from the feature's context where a rule is needed, and never stored in it: snapshots, records and traces keep holding plain data.\n\n### Expected output\n\n- `feature.ts`, `fresh-start.ts` and `status.ts` ask `Delivery` which tickets are delivered, ready, stacked on which ticket, dependent on another, or waiting for which dependencies. None of them reads `done`, `merged` or `landed` to work it out again.\n- `bernard status` names a dependency that is done but has not landed yet as what the ticket waits for.\n- Everything else behaves as before.\n- Unit tests of `Delivery`, one of them for a dependency done and not landed.\n\n### Macro-strategy\n\n1. Write `Delivery` with its tests, from the rules of `startReadyTickets`.\n2. Move `feature.ts`, then `fresh-start.ts`, onto it, with no change of behaviour.\n3. Move `status.ts` onto it, which fixes `after`.\n\nNo ADR: this is an implementation detail. If a rule is worth stating, it goes in the IDR of its subject.\n\nComes from #23.",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "ci-red"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "One Delivery class decides which tickets are delivered, ready or stacked",
+        "dependsOn": [],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01"
+    ],
+    "done": [
+      "01"
+    ],
+    "merged": [
+      "01"
+    ],
+    "landed": [
+      "01"
+    ],
+    "failureCounts": {
+      "int-tests": 2
+    },
+    "exhausted": [
+      "int-tests"
+    ],
+    "slug": "delivery-class-rules",
+    "failures": [
+      {
+        "step": {
+          "id": "int-tests",
+          "attempt": 3
+        },
+        "class": "ci-red",
+        "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+      }
+    ],
+    "resume": "ci-fix",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "delivery-class-rules"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "One Delivery class decides which tickets are delivered, ready or stacked",
+              "dependsOn": [],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "ci-red",
+          "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log",
+          "openQuestions": []
+        },
+        "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  },
+  "waiting": {
+    "step": "int-tests",
+    "on": "retry",
+    "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+  }
+}
