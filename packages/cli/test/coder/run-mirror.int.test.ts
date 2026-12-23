@@ -4,17 +4,16 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   rmSync,
   statSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { createRunList } from '@bernard/telemetry/runs/run-list'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
@@ -170,7 +169,7 @@ const mirror = async (options: { signal?: AbortSignal; timeout?: number; killGra
   mirrorRuns(await loadConfig(configDir()), { root, env, into, signal: new AbortController().signal, ...options })
 
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'factory-run-mirror-'))
+  dir = tempFolder('factory-run-mirror-')
   writeFileSync(join(dir, 'coder'), FAKE_CODER)
   chmodSync(join(dir, 'coder'), 0o755)
   writeFileSync(join(dir, 'tar'), FAKE_TAR)

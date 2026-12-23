@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createGithubForge } from '#cli/adapters/github/forge.ts'
 import { UsageError } from '#cli/command-line-event.ts'
@@ -16,7 +16,7 @@ const unwired = () => {
   throw new Error('a malformed command line is refused before anything is wired')
 }
 
-function cliOf(args: string[], cwd = mkdtempSync(join(tmpdir(), 'factory-command-line-'))): Cli {
+function cliOf(args: string[], cwd = tempFolder('factory-command-line-')): Cli {
   const { values } = parseCommandLine(args)
   return {
     values,
@@ -42,7 +42,7 @@ function cliOf(args: string[], cwd = mkdtempSync(join(tmpdir(), 'factory-command
 }
 
 function project(): string {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-command-line-'))
+  const cwd = tempFolder('factory-command-line-')
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),

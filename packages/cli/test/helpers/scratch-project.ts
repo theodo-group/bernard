@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 
 export interface ScratchProject {
   root: string
@@ -16,7 +16,7 @@ export interface Overlay {
 }
 
 export function scratchProject(overlay: Overlay): ScratchProject {
-  const root = mkdtempSync(join(tmpdir(), 'factory-scratch-'))
+  const root = tempFolder('factory-scratch-')
   const cwd = join(root, 'project')
   seed(overlay, root)
   const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()

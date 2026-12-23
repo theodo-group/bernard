@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { HYGIENE_STEPS } from '@bernard/contracts/core-pipelines'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { MaintenanceSchema } from '@bernard/contracts/maintenance'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { maintenanceScope } from '#cli/maintenance/scope.ts'
 import type { RecordReads } from '#cli/records/port.ts'
@@ -385,7 +385,7 @@ describe('the lookback of the maintenance', () => {
   })
 
   it('fails when git cannot read the history', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'factory-maintenance-'))
+    const outside = tempFolder('factory-maintenance-')
     await expect(scan([], { cwd: outside })).rejects.toThrow('git rev-list failed')
   })
 })

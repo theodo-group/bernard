@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { syncOnEdit } from './hook.ts'
 
@@ -25,7 +25,7 @@ function write(root: string, files: Record<string, string>) {
 }
 
 function project() {
-  const root = mkdtempSync(join(tmpdir(), 'factory-hook-'))
+  const root = tempFolder('factory-hook-')
   write(root, { [CONFIG_FILE]: CONFIG, [PIPELINES_FILE]: PIPELINES })
   return { root }
 }
@@ -90,7 +90,7 @@ describe('syncOnEdit', () => {
 
   it('syncs an edit made through a symlink to the project root, or from a project root that is one', async () => {
     const cwd = project()
-    const link = join(mkdtempSync(join(tmpdir(), 'factory-link-')), 'project')
+    const link = join(tempFolder('factory-link-'), 'project')
     symlinkSync(cwd.root, link)
     expect(await syncs(() => join(link, CONFIG_FILE), cwd)).toBe(true)
     expect(await syncs(() => join(cwd.root, CONFIG_FILE), { ...cwd, root: link })).toBe(true)
@@ -98,7 +98,7 @@ describe('syncOnEdit', () => {
 
   it('syncs an edit of an overlay file that links outside, and of the overlay through a folder link', async () => {
     const cwd = project()
-    const shared = mkdtempSync(join(tmpdir(), 'factory-shared-'))
+    const shared = tempFolder('factory-shared-')
     writeFileSync(join(shared, 'extra.ts'), PROMPT)
     mkdirSync(join(cwd.root, '.factory/prompts'), { recursive: true })
     symlinkSync(join(shared, 'extra.ts'), join(cwd.root, '.factory/prompts/extra.ts'))

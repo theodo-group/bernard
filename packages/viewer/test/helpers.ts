@@ -1,6 +1,5 @@
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type RequestListener, request, type Server } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DecisionId } from '@bernard/contracts/ids'
 import type { RunIdentity } from '@bernard/contracts/run-identity'
@@ -8,6 +7,7 @@ import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
 import type { RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, expect } from 'vitest'
 import { z } from 'zod'
 import { createApi } from '#viewer/server/api.ts'
@@ -25,7 +25,7 @@ export function replaceTelemetry(replacement: Telemetry) {
 
 export function setUpViewer() {
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'bernard-viewer-'))
+    dir = tempFolder('bernard-viewer-')
     telemetry = jsonlTelemetry(join(dir, 'runs'))
   })
 

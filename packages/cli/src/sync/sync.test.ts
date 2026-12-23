@@ -1,17 +1,7 @@
 import { createHash } from 'node:crypto'
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
 import { FACTORY_VERSION } from '#cli/package.ts'
@@ -49,14 +39,14 @@ const GRAPH = graphOf(`{ prompt: 'Review.', onPass: 'report', handoff: 'verdict'
 const BARE_GRAPH = graphOf(`{ prompt: 'Review.', onPass: 'report' }`)
 
 function setup(text = config(), pipelines = GRAPH) {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+  const cwd = tempFolder('factory-project-')
   write(cwd, { '.factory/factory.config.ts': text, '.factory/pipelines.ts': pipelines })
   return { cwd }
 }
 
 // Warning: a copy of the project under another path, since a config already loaded stays in the module cache.
 function reconfigured(cwd: string, skills: string): string {
-  const copy = mkdtempSync(join(tmpdir(), 'factory-project-'))
+  const copy = tempFolder('factory-project-')
   cpSync(cwd, copy, { recursive: true })
   write(copy, { '.factory/factory.config.ts': config({ skills }) })
   return copy

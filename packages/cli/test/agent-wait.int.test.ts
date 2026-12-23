@@ -1,6 +1,6 @@
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { waitForAgent } from '#cli/adapters/coder/agent.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -17,7 +17,7 @@ let env: Record<string, string | undefined>
 const agent = (state: string) => writeFileSync(join(dir, 'agent'), `${state}\n`)
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'factory-agent-wait-'))
+  dir = tempFolder('factory-agent-wait-')
   writeFileSync(join(dir, 'coder'), FAKE_CODER)
   chmodSync(join(dir, 'coder'), 0o755)
   env = { ...testEnv({ fakes: [dir] }), FAKE_DIR: dir }

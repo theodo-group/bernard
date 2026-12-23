@@ -1,6 +1,6 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { npmAuditor } from '#cli/adapters/npm/audit.ts'
 import { pnpmAuditor } from '#cli/adapters/pnpm/audit.ts'
@@ -11,7 +11,7 @@ let cwd: string
 let env: Record<string, string>
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'auditors-'))
+  cwd = tempFolder('auditors-')
   env = testEnv({ fakes: [cwd] })
 })
 afterEach(() => rmSync(cwd, { recursive: true, force: true }))

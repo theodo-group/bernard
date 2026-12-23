@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CommandAnswer } from '@bernard/contracts/command-answer'
 import { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DeliveryOptions } from '#cli/delivery.ts'
 import type { Forge } from '#cli/forges/forge.ts'
@@ -63,7 +63,7 @@ const REAL_GIT = spawnSync('bash', ['-c', 'command -v git'], { encoding: 'utf8' 
 
 /** A ticket's branch, `ticket/01`, one commit ahead of its base, `feat/base`, pushed to a bare origin. */
 export function setUp(tool: ForgeTool) {
-  const root = mkdtempSync(join(tmpdir(), 'delivery-'))
+  const root = tempFolder('delivery-')
   seed(tool, root)
   const { state, recordDir, env, git, commit, work, origin } = gitIn(root)
   git(work, 'remote', 'set-url', 'origin', origin)

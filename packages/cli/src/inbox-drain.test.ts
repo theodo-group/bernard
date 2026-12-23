@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import type { InboxAnswer } from '@bernard/contracts/inbox'
@@ -9,6 +8,7 @@ import { featureView } from '@bernard/orchestrator/status'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, vi } from 'vitest'
 import type { Inbox } from './inbox.ts'
 import { type Drain, drainInbox } from './inbox-drain.ts'
@@ -71,7 +71,7 @@ function draining(
   featureRun: Drain['featureRun'],
   { answers, taking = [] }: { answers: Record<string, string>; taking?: string[] },
 ) {
-  const folder = join(mkdtempSync(join(tmpdir(), 'inbox-')), id.FEATURE)
+  const folder = join(tempFolder('inbox-'), id.FEATURE)
   mkdirSync(folder)
   for (const [name, text] of Object.entries(answers)) {
     writeFileSync(join(folder, name), text)

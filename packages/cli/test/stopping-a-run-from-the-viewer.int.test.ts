@@ -1,7 +1,7 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, vi } from 'vitest'
 import { type Holder, HolderUnknownError } from '#cli/lock.ts'
 import { RecordError } from '#cli/records.ts'
@@ -91,7 +91,7 @@ describe('the viewer stopping a feature whose lock holder is alive when it is lo
   }
 
   const withPs = (onTestFinished: Parameters<typeof cliProject>[1], ps: string | undefined) => {
-    const bin = mkdtempSync(join(tmpdir(), 'bernard-ps-'))
+    const bin = tempFolder('bernard-ps-')
     if (ps !== undefined) {
       writeFileSync(join(bin, 'ps'), ps)
       chmodSync(join(bin, 'ps'), 0o755)

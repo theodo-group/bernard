@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const SCRIPT = join(import.meta.dirname, '../../../../../demo/scripts/log-times.mjs')
@@ -18,7 +18,7 @@ const checkLogTimes = (name: string, files: Record<string, string>) => {
 }
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'demo-log-times-'))
+  dir = tempFolder('demo-log-times-')
 })
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true })

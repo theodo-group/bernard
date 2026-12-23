@@ -1,8 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { testEnv } from './helpers/test-env.ts'
 
@@ -16,7 +16,7 @@ const promptOf = (text: string) => `export const review = ${JSON.stringify(text)
 
 /** A synced project whose `.factory/` has no bernard installed. */
 function project() {
-  const root = mkdtempSync(join(tmpdir(), 'factory-hook-'))
+  const root = tempFolder('factory-hook-')
   mkdirSync(join(root, '.factory/prompts'), { recursive: true })
   writeFileSync(
     join(root, '.factory/factory.config.ts'),
@@ -49,7 +49,7 @@ const payload = (file: string) =>
 
 /** The PATH of a machine with only the system's tools and this node. */
 function systemPath(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'factory-node-'))
+  const dir = tempFolder('factory-node-')
   symlinkSync(process.execPath, join(dir, 'node'))
   return testEnv({ fakes: [dir] }).PATH
 }
@@ -103,7 +103,7 @@ describe('the sync hook', () => {
     chmodSync(installed, 0o644)
     expect(hook(root, { input: editPrompt(root, 'Run pnpm check:after.') }).status).toBe(0)
     chmodSync(installed, 0o755)
-    const shOnly = mkdtempSync(join(tmpdir(), 'factory-path-'))
+    const shOnly = tempFolder('factory-path-')
     symlinkSync('/bin/sh', join(shOnly, 'sh'))
     expect(
       hook(root, { input: editPrompt(root, 'Run pnpm check:after.'), env: hookEnv(root, { PATH: shOnly }) }).status,

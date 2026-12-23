@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import type { TicketId } from '@bernard/contracts/ids'
@@ -7,6 +6,7 @@ import { startFeature } from '@bernard/orchestrator/record/record'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type DriveSession, drive } from './drive.ts'
 import type { Runner } from './runners/runner.ts'
@@ -47,7 +47,7 @@ describe('the end of a run', () => {
       runner,
       append: fakeRecords().append,
     })
-    const inbox = join(mkdtempSync(join(tmpdir(), 'inbox-')), id.FEATURE)
+    const inbox = join(tempFolder('inbox-'), id.FEATURE)
     mkdirSync(inbox)
     writeFileSync(join(inbox, '1765000000100-aaaa.json'), '{}')
     const said: string[] = []
@@ -108,7 +108,7 @@ describe('the working copies of the feature at the end of a run', () => {
       runner,
       append: fakeRecords().append,
     })
-    const inbox = join(mkdtempSync(join(tmpdir(), 'inbox-')), id.FEATURE)
+    const inbox = join(tempFolder('inbox-'), id.FEATURE)
     mkdirSync(inbox)
     const order: string[] = []
     const said: string[] = []

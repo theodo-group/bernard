@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { cliProject } from './helpers/cli-project.ts'
 import { git, localRunner, machine, project, step, worktree } from './helpers/local-project.ts'
@@ -156,7 +156,7 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
 describe.concurrent('the checks the local runner makes before its first step', { timeout: 60_000 }, () => {
   it('refuses a machine without `timeout`', async () => {
     const root = project()
-    const bin = mkdtempSync(join(tmpdir(), 'bernard-no-timeout-'))
+    const bin = tempFolder('bernard-no-timeout-')
     for (const tool of ['git', 'bash']) {
       symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), join(bin, tool))
     }
@@ -168,7 +168,7 @@ describe.concurrent('the checks the local runner makes before its first step', {
 
   it('accepts a `timeout` that rejects `--version` but takes `-s` and `-k`, as macOS ships', async () => {
     const root = project()
-    const bin = mkdtempSync(join(tmpdir(), 'bernard-bsd-timeout-'))
+    const bin = tempFolder('bernard-bsd-timeout-')
     for (const tool of ['git', 'bash']) {
       symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), join(bin, tool))
     }

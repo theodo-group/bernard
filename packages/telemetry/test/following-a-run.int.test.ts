@@ -1,8 +1,8 @@
-import { appendFileSync, mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { jsonlTelemetry } from '#telemetry/jsonl.ts'
 
@@ -11,7 +11,7 @@ const IDENTITY = aRunIdentity()
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-telemetry-'))
+  dir = tempFolder('bernard-telemetry-')
 })
 
 /** The first `count` lines a stream yields, then stops following it. */

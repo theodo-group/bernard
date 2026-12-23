@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { factoryVersion } from '#cli/factory-version.ts'
 import { cliProject } from '#cli-test/helpers/cli-project.ts'
@@ -33,7 +33,7 @@ const startLines = (cwd: string) =>
     .filter((line) => line.kind === 'start')
 
 function scratch(): { dir: string; git: (...args: string[]) => string; remove: () => void } {
-  const dir = mkdtempSync(join(tmpdir(), 'factory-version-'))
+  const dir = tempFolder('factory-version-')
   const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim()
   return { dir, git, remove: () => rmSync(dir, { recursive: true, force: true }) }
 }

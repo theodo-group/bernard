@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 
 export const BLOCKED_TOOLS = ['claude', 'copilot', 'pi', 'gh', 'glab', 'az', 'coder', 'docker']
 
@@ -10,7 +10,7 @@ export interface BlockedTools {
 }
 
 export function blockTools(): BlockedTools {
-  const dir = mkdtempSync(join(tmpdir(), 'bernard-blocked-tools-'))
+  const dir = tempFolder('bernard-blocked-tools-')
   const bin = join(dir, 'bin')
   const calls = join(dir, 'calls')
   mkdirSync(bin)
