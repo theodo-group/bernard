@@ -1,0 +1,55 @@
+{
+  "criteria": [
+    {
+      "criterion": "Every message of block, inbox, progress, pulse, session and missing-supervisor is the same string as before for a feature and for a ticket (existing tests pass unmodified).",
+      "tests": [
+        "packages/cli/src/progress.test.ts",
+        "packages/cli/src/pulse.test.ts",
+        "packages/cli/src/inbox.test.ts",
+        "packages/cli/src/inbox-drain.test.ts",
+        "packages/cli/test/inbox.int.test.ts",
+        "packages/cli/test/stall.int.test.ts",
+        "packages/cli/test/supervisor-not-on-the-machine.int.test.ts",
+        "packages/cli/test/tickets-handoff.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "The CLI trace's attempt key and the remote records' names are the same as before (existing tests pass unmodified).",
+      "tests": [
+        "packages/cli/src/runners/step-run.test.ts",
+        "packages/cli/src/runners/tracked.test.ts",
+        "packages/cli/test/past-records.int.test.ts",
+        "packages/cli/test/resuming-a-running-step.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "Requests, records and snapshots still hold the plain feature and ticket (the MongoDB and git adapter contract tests pass unmodified).",
+      "tests": [
+        "packages/cli/test/records/mongodb.int.test.ts",
+        "packages/cli/test/records/branch.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "git grep in packages/cli/src finds no hand-written `ticket ?? 'feature'`, `` `ticket ${ ``, `ticket-${` outside tests of past formats.",
+      "tests": [
+        "git grep -nE \"ticket \\?\\? 'feature'|`ticket \\$\\{|ticket-\\$\\{\" packages/cli/src returns nothing"
+      ]
+    },
+    {
+      "criterion": "Typecheck, lint, unit and integration tests of the CLI pass.",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test (217 files, 2863 tests)",
+        "pnpm test:int on the 19 CLI integration files that print the changed messages, plus records/mongodb, records/branch and past-records"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
