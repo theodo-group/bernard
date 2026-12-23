@@ -1,5 +1,6 @@
 import { branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from '@bernard/testing/feature'
@@ -7,7 +8,6 @@ import { id } from '@bernard/testing/ids'
 import { aDecision, anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
-import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import type { RecordLine, RecordOwner } from '#orchestrator/record/layout.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
@@ -1057,7 +1057,7 @@ describe('what an actor’s snapshot waits on', () => {
     await settle()
     run.actor.stop()
 
-    expect(waits.get(ticketActorId(id.FIRST_TICKET))).toEqual({
+    expect(waits.get(new Owner(id.FEATURE, id.FIRST_TICKET).actorId)).toEqual({
       state: 'waiting',
       step: id.defaultStep('human-review'),
       on: 'human',

@@ -10,6 +10,7 @@ import {
   type RecordLine,
   recordDir,
   recordLog,
+  ticketOfRecordLog,
 } from './layout.ts'
 
 describe('record folders', () => {
@@ -34,6 +35,21 @@ describe('record logs', () => {
     'other/login/.pipeline/feature/log.jsonl',
   ])('names no feature for %s', (path) => {
     expect(featureOfRecordLog('docs/features', path)).toBeUndefined()
+  })
+
+  it('names the ticket of a ticket’s record log', () => {
+    const feature = FeatureName.parse('login')
+    const path = recordLog('docs/features', { feature, ticket: TicketId.parse('t-1') })
+    expect(ticketOfRecordLog('docs/features', { feature, path })).toBe('t-1')
+  })
+
+  it.each([
+    'docs/features/login/.pipeline/feature/log.jsonl',
+    'docs/features/login/.pipeline/t-1/handoff.json',
+    'docs/features/login/.pipeline/a/b/log.jsonl',
+    'docs/features/other/.pipeline/t-1/log.jsonl',
+  ])('names no ticket for %s', (path) => {
+    expect(ticketOfRecordLog('docs/features', { feature: FeatureName.parse('login'), path })).toBeUndefined()
   })
 })
 

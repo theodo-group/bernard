@@ -1,12 +1,12 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
-import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import { parseRecord, type RecordLine, type RecordOwner, settledOutcome } from '#orchestrator/record/layout.ts'
 import { type FeatureRun, startFeature } from '#orchestrator/record/record.ts'
@@ -61,7 +61,7 @@ function pipelineOf(
 async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) {
   const files = new Map<string, string>()
   const append = async (owner: RecordOwner, line: RecordLine) => {
-    const name = owner.ticket ?? 'feature'
+    const { name } = Owner.of(owner)
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
   const started = await startFeature({
@@ -82,8 +82,9 @@ async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) 
 }
 
 async function ticketAt(started: FeatureRun, path: string) {
-  const parent = await waitFor(started.actor, (s) => ticketActorId(id.FIRST_TICKET) in s.children, { timeout: 2000 })
-  const child = parent.children[ticketActorId(id.FIRST_TICKET)]
+  const { actorId } = new Owner(id.FEATURE, id.FIRST_TICKET)
+  const parent = await waitFor(started.actor, (s) => actorId in s.children, { timeout: 2000 })
+  const child = parent.children[actorId]
   if (!child) {
     throw new Error('the ticket has no actor')
   }

@@ -1,4 +1,5 @@
 import type { StepId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 
 export type Strays = Map<string, StepId>
@@ -21,8 +22,8 @@ interface Copy {
 // each lane whose session ran since the last check is blamed.
 export function liveSessions(): LiveSessions {
   const copies = new Map<string, Copy>()
-  const copyOf = ({ feature, ticket }: StepRequest) => {
-    const key = `${feature}/${ticket ?? ''}`
+  const copyOf = (request: StepRequest) => {
+    const key = Owner.of(request).workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
       return known

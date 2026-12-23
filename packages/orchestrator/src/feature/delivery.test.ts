@@ -1,5 +1,6 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -7,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
 import type { DeliveredTicket } from '#orchestrator/ticket/ticket-ref.ts'
 import { Delivery, type DeliveryContext } from './delivery.ts'
-import { createFeatureMachine, ticketActorId } from './feature.ts'
+import { createFeatureMachine } from './feature.ts'
 
 const [first, second, third] = [id.FIRST_TICKET, id.SECOND_TICKET, id.THIRD_TICKET]
 const pipeline = aPipeline({
@@ -236,7 +237,7 @@ describe('the context of a feature that delivers', () => {
       input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
-    const { context } = await waitFor(actor, (s) => ticketActorId(first) in s.children, { timeout: 2000 })
+    const { context } = await waitFor(actor, (s) => Owner.actorIdOf(first) in s.children, { timeout: 2000 })
 
     expect(context.started).toEqual([first])
     expect(nonPlainPaths(context)).toEqual([])

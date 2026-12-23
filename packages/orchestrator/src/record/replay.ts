@@ -1,4 +1,5 @@
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
@@ -7,8 +8,6 @@ import type { AppendRecord } from '#orchestrator/ports.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import type { RecordLine } from './layout.ts'
 import type { Records } from './records.ts'
-
-export const FEATURE = 'feature'
 
 export const parked = () => new Promise<never>(() => {})
 
@@ -28,6 +27,7 @@ export interface RecordReplay {
   chains: Map<string, Promise<void>>
   progressed: boolean
   divergence: Error | undefined
+  ownerOf: (name: string) => Owner
   queue: (name: string) => RecordLine[]
   takeEvent: (name: string) => void
   eventTaken: (name: string) => Promise<void>
@@ -41,14 +41,19 @@ export function recordReplay(
   run: Pick<RecordReplay, 'feature' | 'pipeline' | 'observing' | 'actor'> & { append: AppendRecord },
 ): RecordReplay {
   const { feature } = run
-  const ownerOf = (name: string) => (name === FEATURE ? { feature } : { feature, ticket: TicketId.parse(name) })
+  const featureOwner = new Owner(feature)
+  const ownerOf = (name: string) =>
+    name === featureOwner.name ? featureOwner : new Owner(feature, TicketId.parse(name))
 
   // The lines each record has left to replay. A decision is replayed by the machine itself, so it is not
   // queued: only its count is kept, so that it is not recorded twice.
   const queues = new Map<string, RecordLine[]>()
   const decisionsRecorded = new Map<string, number>()
   const lineNumbers = new Map<RecordLine, number>()
-  for (const [name, lines] of Object.entries({ ...records?.tickets, [FEATURE]: records?.feature ?? [] })) {
+  for (const [name, lines] of Object.entries<RecordLine[]>({
+    ...records?.tickets,
+    [featureOwner.name]: records?.feature ?? [],
+  })) {
     for (const [index, line] of lines.entries()) {
       lineNumbers.set(line, index + 1)
     }
@@ -76,6 +81,7 @@ export function recordReplay(
     // alone: the stopped run had started it.
     progressed: records === undefined,
     divergence: undefined,
+    ownerOf,
     queue: (name) => queues.get(name) ?? [],
     takeEvent: (name) => {
       replay.queue(name).shift()
@@ -120,8 +126,3 @@ export function recordReplay(
   }
   return replay
 }
-
-export const nameOf = (ticket: TicketId | undefined) => ticket ?? FEATURE
-
-export const attemptKey = (name: string, { step, attempt }: { step: string; attempt: number }) =>
-  `${name} ${step} #${attempt}`
