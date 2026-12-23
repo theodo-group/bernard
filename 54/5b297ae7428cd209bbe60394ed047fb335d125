@@ -1,0 +1,107 @@
+demo/scripts/missing-variables.ts
+  s_8cfd35a6181f0b::t_11a479bfa71a45 5
+demo/scripts/preparing.ts
+  s_8cfd35a6181f0b::t_cb75af3ca1c304 5
+demo/scripts/prompts.ts
+  s_8cfd35a6181f0b::t_6eafd40ddb06d9 4-5
+demo/scripts/vertex.ts
+  s_8cfd35a6181f0b::t_5ea75f9da20317 5
+packages/cli/src/runners/git/git.test.ts
+  s_8cfd35a6181f0b::t_bf881ee46f9558 6
+packages/cli/test/bin/asana.int.test.ts
+  s_8cfd35a6181f0b::t_8e6c89a253369e 2-3
+packages/cli/test/bin/github.int.test.ts
+  s_8cfd35a6181f0b::t_beb5626f52ee42 5-6
+packages/cli/test/bin/jira.int.test.ts
+  s_8cfd35a6181f0b::t_a02311bbb042a7 2-3
+packages/cli/test/bin/mongodb.int.test.ts
+  s_8cfd35a6181f0b::t_e9e87180630f9e 8
+packages/cli/test/bin/pipelines.int.test.ts
+  s_8cfd35a6181f0b::t_8f411a4fe612f2 4-5
+packages/cli/test/bin/review-bundle.int.test.ts
+  s_8cfd35a6181f0b::t_cbdc58467f7879 6
+packages/cli/test/bin/sync.int.test.ts
+  s_8cfd35a6181f0b::t_5fb551cc8ca740 4
+packages/cli/test/block-tools.ts
+  s_8cfd35a6181f0b::t_04b4328db03f05 2
+packages/cli/test/coder/readiness.int.test.ts
+  s_8cfd35a6181f0b::t_bb248a72d439b1 8
+packages/cli/test/coder/run-mirror.int.test.ts
+  s_8cfd35a6181f0b::t_b8f5998d3ae0c3 22
+packages/cli/test/coder/timeouts.int.test.ts
+  s_8cfd35a6181f0b::t_0025aa7e0c6c71 13-14
+packages/cli/test/demo/asana-lists-open-tasks.int.test.ts
+  s_8cfd35a6181f0b::t_1c823d87ae62d2 5
+packages/cli/test/demo/github-lists-open-issues.int.test.ts
+  s_8cfd35a6181f0b::t_819f154e9766e3 5
+packages/cli/test/demo/jira-lists-open-issues.int.test.ts
+  s_8cfd35a6181f0b::t_97acd30f23f044 5
+packages/cli/test/feature/worktree.int.test.ts
+  s_8cfd35a6181f0b::t_c3e10a3542df1a 16
+packages/cli/test/helpers/fakes/coder-checkout.ts
+  s_8cfd35a6181f0b::t_7539bf982f5482 18-19
+packages/cli/test/helpers/fakes/coder.ts
+  s_8cfd35a6181f0b::t_160760a00dba8a 5
+packages/cli/test/helpers/fakes/demo-stubs.ts
+  s_8cfd35a6181f0b::t_f834416cdbfff2 7
+packages/cli/test/helpers/projects/bin-fixtures.ts
+  s_8cfd35a6181f0b::t_527ccb56e669aa 9,11,400
+packages/cli/test/helpers/projects/local-project.ts
+  s_8cfd35a6181f0b::t_d167b6afff5a68 20
+packages/cli/test/helpers/projects/status-project.ts
+  s_8cfd35a6181f0b::t_d57859c774bbe2 15
+packages/cli/test/helpers/runs/bernard-cli.ts
+  s_8cfd35a6181f0b::t_905f4b92c95546 5
+packages/cli/test/helpers/runs/run-sessions.ts
+  s_8cfd35a6181f0b::t_4bafcb77be79b9 6
+packages/cli/test/helpers/runs/stopped-run.ts
+  s_8cfd35a6181f0b::t_2e804f9d9abf42 3
+packages/cli/test/helpers/suites/records-contract.ts
+  s_8cfd35a6181f0b::t_bc21949d90763f 6
+packages/cli/test/helpers/suites/secrets-fixtures.ts
+  s_8cfd35a6181f0b::t_27d3e45a300beb 18-19
+packages/cli/test/records/branch.int.test.ts
+  s_8cfd35a6181f0b::t_d3032067cb5d3b 12-13,26
+packages/cli/test/records/carry-usage.int.test.ts
+  s_8cfd35a6181f0b::t_e3caadc9618efa 5-7
+packages/cli/test/records/secrets.int.test.ts
+  s_8cfd35a6181f0b::t_68a9ef37446b3a 9-11
+packages/cli/test/records/signing.int.test.ts
+  s_8cfd35a6181f0b::t_3349717fedc1a2 9
+packages/cli/test/run/local-harness.int.test.ts
+  s_8cfd35a6181f0b::t_42f0679bfd4c7d 4
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  s_8cfd35a6181f0b::t_208f5a5714b739 7
+packages/cli/test/run/on-coder/on-coder.int.test.ts
+  s_8cfd35a6181f0b::t_21a7fa947872a9 6
+packages/cli/test/run/on-coder/workspaces.int.test.ts
+  s_8cfd35a6181f0b::t_b4fbaa548768ad 6
+packages/cli/test/run/records-its-factory.int.test.ts
+  s_8cfd35a6181f0b::t_cecf0f6f479285 7-8
+packages/cli/test/run/visible-from-launch.int.test.ts
+  s_8cfd35a6181f0b::t_03a88a5e2c7b28 13-14
+packages/cli/test/run/writes-how-it-ended.int.test.ts
+  s_8cfd35a6181f0b::t_9aa9587955ef6b 6
+packages/cli/test/ticket/file.int.test.ts
+  s_8cfd35a6181f0b::t_824f0da2fc2108 6
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_8cfd35a6181f0b::t_326635f28a35cd 18
+scripts/biome/test-path.grit
+  s_8cfd35a6181f0b::t_61a4f4142041a0 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "545b297ae7428cd209bbe60394ed047fb335d125",
+  "prompts": {},
+  "sessions": {
+    "s_8cfd35a6181f0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6279c594-cb70-40ab-97bf-f639612d835a",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
