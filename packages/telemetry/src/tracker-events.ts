@@ -1,14 +1,14 @@
-import { innermost, type Owner } from './owner-spans.ts'
+import { innermost, type OwnerSpan } from './owner-spans.ts'
 import { attributesOf } from './span-attributes.ts'
 import type { TraceEvent } from './trace.ts'
 
-type At = { at: Date; feature: Owner }
+type At = { at: Date; feature: OwnerSpan }
 
 export function trackerEvents({
   tickets,
   refs,
 }: {
-  tickets: Map<string, Owner>
+  tickets: Map<string, OwnerSpan>
   refs: Map<string, { id: string; trackerKey?: string | undefined }>
 }) {
   return {

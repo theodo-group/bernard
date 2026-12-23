@@ -1,4 +1,5 @@
 import type { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import { standing } from '@bernard/orchestrator/status/standing'
 import { isIn, type LaneTone, laneOf } from './lanes.ts'
@@ -73,7 +74,7 @@ function summarize(
     }
     return undefined
   }
-  const featureActor = actor('feature')?.actor
+  const featureActor = actor(new Owner(feature).actorId)?.actor
   const featurePaths = (featureActor?.paths ?? []).map((path) => path.split(CALL_SEPARATOR)[0] ?? path)
   const gate = gateWaitedAt(featureActor?.view)
   const steps = runs.toReversed().reduce<StepId[]>(
@@ -104,7 +105,7 @@ function summarize(
     }),
     tickets: tickets.map(({ id, title }) => {
       const lastAttempt = lastTicketAttempt(id)
-      const found = actor(`ticket-${id}`)
+      const found = actor(new Owner(feature, id).actorId)
       if (!found) {
         return { id, title, state: 'idle', lastAttempt }
       }
