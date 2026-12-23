@@ -1,0 +1,79 @@
+scripts/checks/knip-baseline.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-86
+scripts/checks/layout/test-places.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-39
+.claude/agents/review-tests.md
+  s_8cfd35a6181f0b::t_cf676794e57492 70
+.factory/factory.lock.json
+  s_8cfd35a6181f0b::t_cf676794e57492 5-7,9,11
+package.json
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 52,54,56-59,105,112-114
+scripts/checks/config-docs.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-34
+.claude/agents/review-quality.md
+  s_8cfd35a6181f0b::t_cf676794e57492 93
+scripts/setup/set-git-hooks.sh
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-5
+.claude/agents/review-security-bugs.md
+  s_8cfd35a6181f0b::t_cf676794e57492 95
+.claude/skills/code-review/SKILL.md
+  s_8cfd35a6181f0b::t_cf676794e57492 31
+scripts/checks/dependencies.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-39
+packages/cli/test/repo/session-and-git-hooks.int.test.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 62,71,81,114
+  s_8cfd35a6181f0b::t_656c39006cc2da 115
+scripts/checks/package.sh
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-40
+.claude/settings.json
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 22,31,36,58,62,66,76
+scripts/setup/allow-envrc.sh
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-10
+packages/cli/test/repo/adr-check.int.test.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 7
+scripts/checks/adrs.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-103
+scripts/checks/image-pins.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-43
+scripts/checks/layout/file-prefixes.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-46
+scripts/checks/layout/folder-size.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-82
+scripts/hooks/check-before-stop.sh
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-36
+CONTRIBUTING.md
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 13,56,60-61
+packages/cli/test/repo/folder-size.int.test.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 7
+scripts/lint-shell.sh
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 28
+scripts/checks/layout/file-size.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-42
+scripts/checks/records.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-27
+scripts/checks/demos.ts
+  s_8cfd35a6181f0b::t_91c1d9a58abd51 1-37
+packages/cli/test/repo/lint-rules.int.test.ts
+  h_18684401eb9aa1 168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "76a811592adf3fcf1e7249d1302a238cdba24280",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  },
+  "sessions": {
+    "s_8cfd35a6181f0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6279c594-cb70-40ab-97bf-f639612d835a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
