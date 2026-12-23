@@ -1,11 +1,12 @@
 import { AttemptId } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { isCommandRequest, type StepRequest, type StepRun } from '@bernard/orchestrator/step/step'
-import { runAgent } from '#cli/runners/agent-step.ts'
+import { AgentAttempt } from '#cli/runners/agent-attempt.ts'
+import type { Attempt, AttemptAt } from '#cli/runners/attempt.ts'
 import { withFeatureDocuments } from '#cli/runners/branch-scripts.ts'
-import { runCommand } from '#cli/runners/command-step.ts'
+import { CommandAttempt } from '#cli/runners/command-attempt.ts'
 import type { Runner } from '#cli/runners/runner.ts'
-import { type Running, stoppedOnFailure } from '#cli/runners/step-run.ts'
+import { stoppedOnFailure } from '#cli/runners/step-run.ts'
 import { foundAttempt, type SupervisedAttempt, supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { type Supervisor, supervisorPresent } from '#cli/runners/supervisor.ts'
 import type { GitWork } from './git.ts'
@@ -28,17 +29,16 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
       keep: () => work.live.besides(request),
     })
 
-  const dispatch = (request: StepRequest, running: Running): Promise<StepRun> =>
-    isCommandRequest(request) ? runCommand(work, { request, running }) : runAgent(work, { request, running })
+  const attemptFor = ({ request, ...at }: AttemptAt<StepRequest>): Attempt =>
+    isCommandRequest(request)
+      ? new CommandAttempt(work, { request, ...at })
+      : new AgentAttempt(work, { request, ...at })
 
   const runStep = async (
     request: StepRequest,
     { where, signal, rejoined }: { where: string; signal: AbortSignal | undefined; rejoined?: Supervisor },
   ) => {
-    const supervised = {
-      attempt: attemptOf(request, rejoined ?? (await place.supervisor(where))),
-      rejoin: rejoined !== undefined,
-    }
+    const supervised = attemptOf(request, rejoined ?? (await place.supervisor(where)))
     sequence += 1
     const attemptId = AttemptId.parse(
       `${where}/${String(sequence).padStart(2, '0')}-${request.step}-${request.attempt}`,
@@ -46,13 +46,20 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
     if (stopping) {
       return unsettled
     }
-    if (supervised.attempt.supervisor.held) {
-      attached.add(supervised.attempt)
+    if (supervised.supervisor.held) {
+      attached.add(supervised)
     }
     let ran: StepRun
     work.live.add(request)
     try {
-      ran = await dispatch(request, { where, attemptId, signal, ...supervised })
+      ran = await attemptFor({
+        request,
+        where,
+        attemptId,
+        signal,
+        supervised,
+        rejoin: rejoined !== undefined,
+      }).run()
     } catch (error) {
       if (stopping) {
         return unsettled
@@ -60,7 +67,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
       throw error
     } finally {
       work.live.delete(request)
-      attached.delete(supervised.attempt)
+      attached.delete(supervised)
     }
     return stopping ? unsettled : ran
   }

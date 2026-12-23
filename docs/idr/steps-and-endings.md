@@ -1,9 +1,13 @@
 # Steps and endings
 
-How a command step and a parallel step run, how a ticket and a feature end, and what the core's `merge` and `ready-for-review` do.
+How an attempt is numbered, how a command step and a parallel step run, how a ticket and a feature end, and what the core's `merge` and `ready-for-review` do.
 
 - **A project configures it in**: [Steps](../overlay/steps.md), [Segments](../overlay/segments.md), [How a graph ends](../overlay/pipeline.md#how-a-graph-ends) and [Forge](../overlay/forge.md), which hold the fields, the exit codes and the green rule.
 - **Its words**: [Pipeline](../glossary/pipeline.md) and [Work units](../glossary/work-units.md).
+
+## Attempts
+
+- The number of an attempt comes from `nextAttempt` and `currentAttempt` of `step/history.ts` only: the next one counts the step's attempts for the context's ticket, plus one. The request carries it, and the runner never computes it.
 
 ## Command steps
 
@@ -50,7 +54,9 @@ How a command step and a parallel step run, how a ticket and a feature end, and 
 
 ## Where it lives
 
-- `packages/cli/src/runners/command-step.ts` and `packages/orchestrator/src/command-step.ts`: how a command runs, and what its result means.
+- `packages/orchestrator/src/step/history.ts`: the number of an attempt.
+- `packages/cli/src/runners/attempt.ts`: the runner's `Attempt`, its `CommandAttempt` and `AgentAttempt`.
+- `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/command-step.ts`: how a command runs, and what its result means.
 - `packages/orchestrator/src/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
 - `packages/contracts/src/lane-problems.ts` and `ending.ts`: what the config load refuses.
 - `packages/orchestrator/src/feature.ts`: when a dependent and the downstream start.

@@ -2,7 +2,7 @@ import type { StepId } from '@bernard/contracts/ids'
 import { assign, type DoneActorEvent, type ErrorActorEvent } from 'xstate'
 import type { HumanEvent } from './answer.ts'
 import { messageOf } from './error-message.ts'
-import { attemptsOf, withAttempt, withCrash } from './step/history.ts'
+import { currentAttempt, nextAttempt, withAttempt, withCrash } from './step/history.ts'
 import type { Exhausted, SharedImplementation } from './step/implementations.ts'
 import { stepStateOf, withStepState } from './step/state.ts'
 import type { StepContext } from './step/step.ts'
@@ -125,7 +125,7 @@ export const laneImplementations: {
           last: { result: 'failed' as const, decisions: [], ...(error !== undefined && { error }) },
           failures: [
             {
-              step: { id: params.step, attempt: attemptsOf(context, params.step).length + 1 },
+              step: { id: params.step, attempt: nextAttempt(context, params.step) },
               ...(error !== undefined && { error }),
             },
           ],
@@ -139,7 +139,7 @@ export const laneImplementations: {
           step: params.lane,
           failures: [
             {
-              step: { id: params.step, attempt: attemptsOf(context, params.step).length },
+              step: { id: params.step, attempt: currentAttempt(context, params.step) },
               ...(last?.failureClass !== undefined && { class: last.failureClass }),
               ...(last?.error !== undefined && { error: last.error }),
               ...(params.exhausted === true && { exhausted: true as const }),

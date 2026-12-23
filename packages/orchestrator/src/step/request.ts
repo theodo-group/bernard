@@ -5,7 +5,7 @@ import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/st
 import type { Decision } from '#orchestrator/answer.ts'
 import { ticketBaseBranch } from '#orchestrator/branch.ts'
 import { graphsOfRequest } from '#orchestrator/request-graphs.ts'
-import { attemptsOf } from './history.ts'
+import { nextAttempt } from './history.ts'
 import { stepStateOf } from './state.ts'
 import type { StepContext, StepRequest, TakenDecision } from './step.ts'
 
@@ -61,7 +61,7 @@ export function stepRequest(
     feature: context.feature,
     step,
     ...workFields(context, work),
-    attempt: attemptsOf(context, step).length + 1,
+    attempt: nextAttempt(context, step),
     ...branches(context),
     ...(context.ticket !== undefined && { ticket: context.ticket }),
     ...(failures !== undefined && { failures }),

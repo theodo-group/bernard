@@ -5,7 +5,9 @@ import { id } from '@bernard/testing/ids'
 import { aBlockedTicket, aRunningTicket } from '@bernard/testing/ticket'
 import { describe, expect, it } from 'vitest'
 import type { ActorView } from '#orchestrator/standing.ts'
+import { ticketRequest } from '#orchestrator/step/request.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
+import type { StepContext } from '#orchestrator/step/step.ts'
 import { activePaths, actorView, type FeatureView, isAt, trackerEvents } from './status.ts'
 
 describe('the states a machine is in', () => {
@@ -183,7 +185,7 @@ describe('the feature at the tracking state', () => {
 })
 
 describe('the view of a snapshot', () => {
-  const snapshotAt = (value: unknown) => ({
+  const snapshotAt = (value: unknown, context: Partial<StepContext> = {}) => ({
     status: 'active',
     value,
     context: {
@@ -194,6 +196,7 @@ describe('the view of a snapshot', () => {
       allowed: [],
       decisions: [],
       history: [],
+      ...context,
     },
     getMeta: () => ({}),
     can: () => false,
@@ -206,5 +209,23 @@ describe('the view of a snapshot', () => {
       attempt: 1,
       crashes: 0,
     })
+  })
+
+  it('shows the number the orchestrator gives the next attempt of a step two tickets recorded', () => {
+    const implement = id.defaultStep('implement')
+    const snapshot = snapshotAt(
+      { implement: 'running' },
+      {
+        ticket: id.SECOND_TICKET,
+        history: [
+          { step: implement, ticket: id.FIRST_TICKET, attempt: 1, result: 'failed' },
+          { step: implement, ticket: id.FIRST_TICKET, attempt: 2, result: 'passed' },
+          { step: implement, ticket: id.SECOND_TICKET, attempt: 1, result: 'failed' },
+        ],
+      },
+    )
+
+    expect(actorView(snapshot)).toMatchObject({ state: 'running', step: 'implement', attempt: 2 })
+    expect(actorView(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).attempt })
   })
 })
