@@ -1,5 +1,5 @@
 import type { FeatureSummary, TicketState } from '@bernard/telemetry/runs/features'
-import type { ActorSummary, AttemptRef } from '@bernard/telemetry/runs/summary'
+import type { ActorSummary, TracedAttempt } from '@bernard/telemetry/runs/summary'
 import { Card, Chip, Tooltip, tableVariants } from '@heroui/react'
 import { Link, type ToOptions } from '@tanstack/react-router'
 import type { SyntheticEvent } from 'react'
@@ -25,7 +25,7 @@ const OPENS_SESSION =
 
 const stop = (event: SyntheticEvent) => event.stopPropagation()
 
-const attemptLink = (feature: string, attempt: AttemptRef | undefined): ToOptions =>
+const attemptLink = (feature: string, attempt: TracedAttempt | undefined): ToOptions =>
   attempt
     ? {
         to: '/features/$feature',
