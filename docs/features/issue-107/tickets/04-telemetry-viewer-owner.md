@@ -1,6 +1,7 @@
 # 04 - telemetry and viewer use `Owner`, IDR follows
 
 Depends on: 01-contracts-owner
+Graph: ticket
 
 ## Goal
 

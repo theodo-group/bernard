@@ -1,6 +1,7 @@
 # 02 - orchestrator uses `Owner`
 
 Depends on: 01-contracts-owner
+Graph: ticket
 
 ## Goal
 

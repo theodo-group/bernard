@@ -1,6 +1,7 @@
 # 01 - `Owner` in contracts
 
 Depends on: none
+Graph: ticket
 
 ## Goal
 
