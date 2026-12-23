@@ -1,0 +1,26 @@
+{
+  "shots": [
+    "new-run",
+    "new-run-generated"
+  ],
+  "screenshots": [
+    "tmp/ui-review/new-run.png",
+    "tmp/ui-review/new-run-generated.png"
+  ],
+  "findings": [
+    {
+      "shot": "new-run-generated",
+      "severity": "minor",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "No shot shows the generated state of the tracker combobox: the screenshot server declares no tracker, so only the plain text Feature field is shot disabled.",
+      "evidence": "REFUSING_ACTIONS in packages/viewer/screenshots/fixture-server.ts has no `tracker`. new-run-card.tsx also gives TrackerIssuesField `isDisabled={generated}` and the GENERATED_PLACEHOLDER, but that path never renders in a shot."
+    },
+    {
+      "shot": "new-run-generated",
+      "severity": "nit",
+      "criterion": "A state is never told by a color alone",
+      "summary": "The disabled 'Repartir de zéro' checkbox is told only by its faded label; its box looks the same as the enabled one.",
+      "evidence": "new-run-generated.png: the label is pale gray and the checkbox outline is unchanged from new-run.png. This is HeroUI's stock disabled style. The Feature field next to it also shows its state in words, through the 'généré par Bernard' placeholder and the missing asterisk."
+    }
+  ]
+}
