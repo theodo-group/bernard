@@ -49,7 +49,7 @@ async function waitingWhileDriven(
   await run.until(
     async () =>
       project.claude.started('build', '02') === 1 &&
-      (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01    waiting on a human at review'),
+      (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01: waiting on a human at review'),
     { what: 'ticket 01 at its gate while build 02 runs', ...WITHIN },
   )
   return { project, run, pid: run.child.pid ?? 0 }
@@ -91,14 +91,14 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
 
     expect(replayed.status, replayed.output).toBe(1)
     expect(replayed.output).toContain('ticket 01: DONE')
-    expect(replayed.output).toContain('ticket 02  waiting on a human at review')
-    expect(replayed.output).not.toContain('ticket 01  waiting on a human')
+    expect(replayed.output).toContain('ticket 02: waiting on a human at review')
+    expect(replayed.output).not.toContain('ticket 01: waiting on a human')
   })
 
   it('refuses a second answer to a gate that no longer waits, saying why and writing nothing', async (context) => {
     const { project, run } = await waitingWhileDriven(context.onTestFinished)
     expect((await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])).status).toBe(0)
-    await run.reached(async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  DONE'), {
+    await run.reached(async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01: DONE'), {
       what: 'ticket 01 done on the remote',
       signals: project.signals,
     })
@@ -155,7 +155,7 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
     await run.until(
       async () =>
         project.claude.started('build', '02') === 1 &&
-        (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  build waiting for a retry'),
+        (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01: build waiting for a retry'),
       { what: 'ticket 01 parked while build 02 runs', ...WITHIN },
     )
     project.claude.unblock('build')
@@ -166,7 +166,7 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
     expect(retried.stdout).toContain(`✓ answer sent to process ${run.child.pid}, which drives feature invoices`)
     await run.until(
       async () =>
-        (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  waiting on a human at review'),
+        (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01: waiting on a human at review'),
       { what: 'ticket 01 past its retried build', ...WITHIN },
     )
     expect(run.output()).toContain('ticket 01: retry sent from the command line')

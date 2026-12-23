@@ -35,14 +35,14 @@ describe('a feature driven from its run session on another host', () => {
     const shown = await withRunSessions([status(retried)], async () => remote)
 
     expect(featureLines(shown)[0]).toMatch(/ {2}running, process 4242$/)
-    expect(shown.flatMap((one) => featureDetail(one, []))).toContain('  ticket 02    apply-review #5 in progress')
+    expect(shown.flatMap((one) => featureDetail(one, []))).toContain('  ticket 02: apply-review #5 in progress')
   })
 
   it('stays left by a stopped run when no run session of it is live', async () => {
     const shown = await withRunSessions([status(retried)], async () => undefined)
 
     expect(shown.flatMap((one) => featureDetail(one, []))).toContain(
-      '  ticket 02    apply-review #5 left by a stopped run after its retry, no result recorded',
+      '  ticket 02: apply-review #5 left by a stopped run after its retry, no result recorded',
     )
   })
 

@@ -51,7 +51,7 @@ describe('bernard resume --merged', { timeout: 120_000 }, () => {
 
     const stalled = await project.bernard(['run', 'invoices', '--foreground'])
     expect(stalled.status, stalled.output).toBe(1)
-    expect(stalled.output).toContain('the feature  waiting on a human at plan-review')
+    expect(stalled.output).toContain('the feature: waiting on a human at plan-review')
     expect(stalled.output).toMatch(/bernard resume invoices -C \S+ --merged\n/)
 
     const merged = await project.bernard(['resume', 'invoices', '--merged', '--foreground'])
@@ -69,7 +69,7 @@ describe('bernard resume --merged', { timeout: 120_000 }, () => {
     const { status, output } = await project.bernard(['resume', 'invoices', '-t', '02', '--merged', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 03  waiting on a human at review')
+    expect(output).toContain('ticket 03: waiting on a human at review')
     expect(project.claude.started('build', '03')).toBe(1)
   })
 })

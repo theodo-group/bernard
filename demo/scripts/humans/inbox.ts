@@ -49,7 +49,7 @@ const scratch = join(project.cwd, 'tmp/factory')
 const inbox = join(scratch, 'inbox/invoices')
 const building02 = () => existsSync(join(scratch, 'build-02')) && !existsSync(join(scratch, 'release-02'))
 const waitsAtGate = async (ticket: string) =>
-  (await cli.bernard(['status', 'invoices'])).stdout.includes(`ticket ${ticket}    waiting on a human at review`)
+  (await cli.bernard(['status', 'invoices'])).stdout.includes(`ticket ${ticket}: waiting on a human at review`)
 
 async function approve(ticket: string, pid: number) {
   // WARNING: the run is paused while the answer is written, so that the demo reads the inbox before the run takes it.

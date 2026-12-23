@@ -36,7 +36,7 @@ describe('the names of the branches of a project that sets them', { timeout: 120
 
     const { output } = await project.bernard(['run', 'invoices', '--foreground'])
 
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     const branches = project
       .git('--git-dir', join(project.root, 'origin.git'), 'for-each-ref', '--format=%(refname:short)', 'refs/heads')
       .split('\n')

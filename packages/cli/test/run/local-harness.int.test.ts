@@ -71,7 +71,7 @@ describe('a local copilot over a team on claude-code', { timeout: 120_000 }, () 
 
     const ran = await project.bernard(['run', 'invoices', '--foreground'], env)
 
-    expect(ran.output).toContain('ticket 01  waiting on a human at review')
+    expect(ran.output).toContain('ticket 01: waiting on a human at review')
     expect(project.sessions()).toEqual([
       { step: 'plan', prompt: 'plan' },
       { step: 'tickets', prompt: 'tickets' },
