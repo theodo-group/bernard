@@ -1,0 +1,9 @@
+{
+  "summary": "Merged origin/main into the branch. Conflicts in .factory/slots.ts (kept main's checks.ts-based command plus the branch's int-tests timeout sentence) and .factory/factory.lock.json (resynced with pnpm sync:all). lint, typecheck, test, check:consumers, check:sync and check:docs pass. Tree clean.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(viewer): show a URL in a handoff as a clickable link",
+    "featureSection": "A string in a handoff that is, as a whole, an `http://` or `https://` URL now shows as a link in the viewer's *Handoff* tab, wherever it sits (card, nested object, table cell, list). The link opens in a new tab with `rel=\"noopener\"`, shows the full URL and wraps when long. Any other string, `javascript:` and URLs inside a sentence included, stays text. The viewer decides from the value alone, so past runs get links too, and *JSON brut* is unchanged. The overlay docs show how to declare a URL field, and the demo's measure step hands off a source URL. Tickets: the feature's tickets are the viewer link rendering, the demo URL field, and the docs of the viewer and overlay.\n\n**Tested:** unit tests of `nodeOf` in `handoff-tree.test.ts` cover a short URL, one over 80 characters, a URL inside a sentence and a `javascript:` URL. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:sync` and `pnpm check:docs` pass after merging `origin/main`.\n\n**Not run:** the integration suite, which the `int-tests` step runs.",
+    "featureCloses": "Closes #91"
+  }
+}
