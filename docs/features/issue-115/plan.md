@@ -1,6 +1,6 @@
 # Stop a feature's workspace when its run ends without being done
 
-ADR: [0081](../../adr/0081-what-a-run-that-ends-undone-leaves-running.md) (Proposed). It amends how ADR-0024 keeps workspaces of an undone run: kept, and stopped.
+ADR: [0082](../../adr/0082-what-a-run-that-ends-undone-leaves-running.md) (Proposed). It amends how ADR-0024 keeps workspaces of an undone run: kept, and stopped.
 
 ## Approach
 
@@ -21,11 +21,11 @@ Reuse the detached waiter of `packages/cli/src/adapters/coder/host-release.ts`, 
 
 ## Decisions
 
-- Stop, never delete, for every non-`done` end (ADR-0081).
+- Stop, never delete, for every non-`done` end (ADR-0082).
 - Reuse the waiter over a new mechanism; the lock check is done in the waiter's shell, with no `bernard` call, since the process outlives the orchestrator.
 - The viewer is made right by a grace delay, not by a new channel: simple, and the archive covers the case the viewer is absent.
 - A feature failing before its runner is built is out of scope.
-- Docs: `docs/overlay/coder.md` ("When a workspace is created, stopped and deleted") and `docs/overlay/runner.md` ("Where a run goes on", the answer's wait); the IDR `docs/idr/steps-and-endings.md` with the `idr` skill, citing ADR-0081; `CONTEXT.md` if a term is needed.
+- Docs: `docs/overlay/coder.md` ("When a workspace is created, stopped and deleted") and `docs/overlay/runner.md` ("Where a run goes on", the answer's wait); the IDR `docs/idr/steps-and-endings.md` with the `idr` skill, citing ADR-0082; `CONTEXT.md` if a term is needed.
 
 ## Acceptance criteria and checks
 

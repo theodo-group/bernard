@@ -36,7 +36,7 @@ export interface Runner extends StepRunner {
   releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
   /**
    * Frees what the feature's own working copy, and the tickets' it still holds, take once the run is over undone, such
-   * as a workspace's CPU and memory: their disk and branch stay, and a resumed run starts them again (ADR-0081). Once
+   * as a workspace's CPU and memory: their disk and branch stay, and a resumed run starts them again (ADR-0082). Once
    * per run: a later call does nothing. `archived` tells whether the run's trace was archived where it outlives its
    * host.
    */

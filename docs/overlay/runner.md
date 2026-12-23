@@ -142,7 +142,7 @@ Once the feature is delivered ([ADR-0073](../adr/0073-where-a-runs-trace-outlive
 - On `coder` with the telemetry `jsonl` only, the workspace stays, and the run says how to delete it: `coder delete <feature>-plan --yes`.
 - With `--foreground` outside the workspace, it is deleted at once.
 
-Once a run ends undone, `stalled`, `failed` or interrupted ([ADR-0081](../adr/0081-what-a-run-that-ends-undone-leaves-running.md)):
+Once a run ends undone, `stalled`, `failed` or interrupted ([ADR-0082](../adr/0082-what-a-run-that-ends-undone-leaves-running.md)):
 
 - On `coder`, the run writes `run.end`, archives its trace and exits, then a detached process runs `coder stop <feature>-plan --yes`: the workspace keeps its disk and its branch, and the trace when the archive failed or the telemetry is `jsonl` only. It never deletes it.
 - The ticket workspaces the run still holds are stopped too, at once.

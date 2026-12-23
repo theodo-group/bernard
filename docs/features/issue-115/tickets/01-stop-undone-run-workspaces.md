@@ -5,7 +5,7 @@ Depends on: none
 
 ## Goal
 
-A run that ends `stalled`, `failed` or interrupted (SIGINT, SIGTERM) on Coder stops every workspace it holds, its feature's `<feature>-plan` included, once `run.end` is written, the records are pushed and the trace is archived. A stopped workspace keeps its disk and branch; `bernard resume` and a viewer answer start it again. ADR-0081 and `plan.md` give the approach.
+A run that ends `stalled`, `failed` or interrupted (SIGINT, SIGTERM) on Coder stops every workspace it holds, its feature's `<feature>-plan` included, once `run.end` is written, the records are pushed and the trace is archived. A stopped workspace keeps its disk and branch; `bernard resume` and a viewer answer start it again. ADR-0082 and `plan.md` give the approach.
 
 ## Scope
 

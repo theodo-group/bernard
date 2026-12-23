@@ -12,7 +12,7 @@
 # With --gates, the human-review gates block instead of deciding and logging: the run stalls at the first ticket's
 # gate, and prints the command that answers it. With --resume, the human event flags (--approve,
 # --request-changes, --retry, --answer, --ticket) go to bernard resume (ADR-0007). On Coder, a run that ends undone
-# stops the feature's workspace, <feature>-plan, and deletes none (ADR-0081): the replay prints it stopped once the run
+# stops the feature's workspace, <feature>-plan, and deletes none (ADR-0082): the replay prints it stopped once the run
 # has stalled, and fails when it is deleted or still runs 4 min later; a resume prints it stopped before, and fails
 # unless its build number moved by a start and a stop.
 # With --local, runs it on the local runner instead of Coder (ADR-0030): the feature and each ticket in a worktree of
@@ -320,7 +320,7 @@ run_status=$status
 if [ "$local" != true ] && [ "$run_status" -eq 0 ]; then
   echo "==> the feature is delivered: its workspace $plan_ws is deleted once the run has exited"
 elif [ "$local" != true ] && [ "$started" = true ]; then
-  # The feature's own workspace stops 65 s after the run has exited (ADR-0081).
+  # The feature's own workspace stops 65 s after the run has exited (ADR-0082).
   plan_after=
   plan_listed=unknown
   for _ in $(seq 1 48); do

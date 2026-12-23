@@ -37,8 +37,8 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 ## What a run that ends undone leaves running
 
-- A run that ends `done` releases the feature's working copy; one that ends `stalled`, `failed` or `interrupted` parks it with `Runner.parkFeature`, which never deletes (ADR-0081).
-- The order is: `run.end` written, the trace archived, then the stops (ADR-0081). `drive` parks after the archive; `session` does the same in its failure path and, on `SIGINT` and `SIGTERM`, in `trapSignals`, after the archive and within a 30 s ceiling.
+- A run that ends `done` releases the feature's working copy; one that ends `stalled`, `failed` or `interrupted` parks it with `Runner.parkFeature`, which never deletes (ADR-0082).
+- The order is: `run.end` written, the trace archived, then the stops (ADR-0082). `drive` parks after the archive; `session` does the same in its failure path and, on `SIGINT` and `SIGTERM`, in `trapSignals`, after the archive and within a 30 s ceiling.
 - A failed archive, or the `jsonl` telemetry alone, still stops, with a warning: the trace stays on the stopped disk.
 - On Coder, the ticket workspaces the run holds are stopped before the run exits, and so is the feature's own when the run is driven from outside it. Only the feature's own, when the run is driven from inside it, is stopped after the exit, by the detached waiter once the run's pid is gone.
 - The waiter sleeps 65 s, 3 s for the exit file plus the viewer's copy interval and a copy's timeout, so the viewer's last copy holds `run.end`.
@@ -86,4 +86,4 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - [ADR-0052](../adr/0052-what-a-command-step-is.md): a command step is a shell command or a script.
 - [ADR-0056](../adr/0056-how-a-ticket-ends.md): the last step says how a ticket and a feature end.
 - [ADR-0066](../adr/0066-a-parallel-step-runs-its-lanes-at-once.md): steps that run together are the lanes of a parallel step.
-- [ADR-0081](../adr/0081-what-a-run-that-ends-undone-leaves-running.md): a run that ends undone stops its workspaces, never deletes them.
+- [ADR-0082](../adr/0082-what-a-run-that-ends-undone-leaves-running.md): a run that ends undone stops its workspaces, never deletes them.
