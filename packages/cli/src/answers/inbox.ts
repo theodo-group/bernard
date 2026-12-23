@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
+import { Owner } from '@bernard/contracts/owner'
 import { type GateAnswer, GateAnswerSchema, type InboxAnswer, InboxAnswerSchema } from '@bernard/contracts/record/inbox'
 import { messageOf } from '#cli/errors.ts'
 import { type Holder, holderOf } from '#cli/processes/lock.ts'
@@ -128,7 +129,7 @@ export async function answerDriven(
   const step = gateStep(status.view, sent.ticket)
   if (refused !== undefined || step === undefined) {
     return {
-      refused: refused ?? `${sent.ticket === undefined ? 'the feature' : `ticket ${sent.ticket}`} waits at no gate`,
+      refused: refused ?? `${new Owner(feature, sent.ticket).label} waits at no gate`,
     }
   }
   const answer = { feature, ...(sent.ticket !== undefined && { ticket: sent.ticket }), step, event: sent.event }

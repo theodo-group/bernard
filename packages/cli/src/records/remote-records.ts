@@ -4,6 +4,7 @@ import { promisify } from 'node:util'
 import { baseBranchesOf } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { readHistory } from '@bernard/orchestrator/history/history'
 import { featureFile, type ReadLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
@@ -146,7 +147,7 @@ export async function openRecords({
         if (text.trim() !== '') {
           const copy = reads.copyOf(owner)
           if (copy !== undefined) {
-            copies[owner.ticket ?? 'feature'] = copy
+            copies[Owner.of(owner).name] = copy
           }
         }
         return text

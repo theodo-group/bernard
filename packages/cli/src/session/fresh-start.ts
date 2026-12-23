@@ -1,5 +1,6 @@
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { FreshReset } from '@bernard/orchestrator/feature/fresh-start'
 import { observeFreshStart } from '@bernard/orchestrator/record/observe'
 import type { Records } from '@bernard/orchestrator/record/records'
@@ -61,7 +62,7 @@ export async function confirmedResets(
       )
     }
     if (!(await ask(question))) {
-      throw new RecordError(`ticket ${ticket} was not started afresh: nothing was reset`)
+      throw new RecordError(`${new Owner(feature, ticket).label} was not started afresh: nothing was reset`)
     }
   }
   return async () => {
@@ -71,7 +72,7 @@ export async function confirmedResets(
         await runner.discard({ feature, ticket: reset.ticket }, reset.baseBranch)
       } catch (error) {
         throw new Error(
-          `ticket ${reset.ticket} could not be reset${done.length === 0 ? '' : ` (${done.join(', ')} already was)`}: run \`bernard run ${feature} -t ${ticket} --fresh\` again once it is fixed: ${messageOf(error)}`,
+          `${new Owner(feature, reset.ticket).label} could not be reset${done.length === 0 ? '' : ` (${done.join(', ')} already was)`}: run \`bernard run ${feature} -t ${ticket} --fresh\` again once it is fixed: ${messageOf(error)}`,
         )
       }
       done.push(reset.ticket)

@@ -1,5 +1,6 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { Tracker, TrackerEvent } from '@bernard/contracts/tracker'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
@@ -240,7 +241,7 @@ describe('the tracker mirror', () => {
         }),
       },
       append: async (owner, line) => {
-        const name = owner.ticket ?? 'feature'
+        const name = Owner.of(owner).name
         files.set(name, [...(files.get(name) ?? []), line])
       },
     })

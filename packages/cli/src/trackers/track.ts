@@ -1,4 +1,5 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { TrackLive } from '@bernard/orchestrator/ports'
 import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'
@@ -9,10 +10,12 @@ export type TrackReport =
   | { kind: 'link'; from: string; to: string; error?: string }
 
 export function reportTo({
+  feature,
   trace,
   say,
   warn,
 }: {
+  feature: FeatureName
   trace: (entry: { type: 'tracker.create'; ticket: TicketId; trackerKey?: string; error?: string }) => void
   say: (line: string) => void
   warn: (line: string) => void
@@ -27,8 +30,8 @@ export function reportTo({
       })
       say(
         report.error === undefined
-          ? `ticket ${report.ticket}: created ${report.trackerKey}`
-          : `ticket ${report.ticket}: no issue created: ${report.error}`,
+          ? `${new Owner(feature, report.ticket).label}: created ${report.trackerKey}`
+          : `${new Owner(feature, report.ticket).label}: no issue created: ${report.error}`,
       )
     } else if (report.error === undefined) {
       say(`${report.from} blocks ${report.to}: linked`)

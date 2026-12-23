@@ -1,4 +1,5 @@
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { block } from '#cli/answers/block.ts'
 import { ask, interactive } from '#cli/terminal/pick.ts'
 import type { Cli } from './cli.ts'
@@ -30,6 +31,6 @@ export async function runBlock({ values, cwd, cwdFlags, wiring }: Cli, feature: 
     log: (line: string) => console.log(line),
   })
   console.log(
-    `✓ ${values.ticket === undefined ? `feature ${blocked}` : `ticket ${values.ticket}`} blocked: \`bernard status ${blocked}\` shows it`,
+    `✓ ${values.ticket === undefined ? `feature ${blocked}` : new Owner(blocked, TicketId.parse(values.ticket)).label} blocked: \`bernard status ${blocked}\` shows it`,
   )
 }

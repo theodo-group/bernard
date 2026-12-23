@@ -1,4 +1,5 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { StateName } from '@bernard/contracts/step/step'
 import { literalGlob, shownPath } from '@bernard/orchestrator/session/write-scope'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
@@ -171,7 +172,7 @@ export function actorsOf(view: FeatureView, { driven = false }: { driven?: boole
   return [
     { name: 'upstream', actor: standing(view.upstream, { driven }) },
     ...view.tickets.map(({ ticket, ...actor }) => ({
-      name: `ticket ${ticket}`,
+      name: new Owner(view.feature, ticket).label,
       ticket,
       actor: standing(actor, { driven }),
     })),

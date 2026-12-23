@@ -1,5 +1,6 @@
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { BranchName, type FeatureName, type TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { ConfigError } from '#cli/config.ts'
 import { type Exec, exec } from '#cli/processes/process.ts'
 import { type Checkout, NoBranchError } from '#cli/runners/git/git.ts'
@@ -73,7 +74,7 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
     }
     if (baseBranch === undefined) {
       throw new NoBranchError(
-        `ticket ${ticket} of feature ${feature} has no branch and no base branch to start it from`,
+        `${new Owner(feature, ticket).label} of feature ${feature} has no branch and no base branch to start it from`,
       )
     }
     return { branch, from: await freshest(baseBranch) }
