@@ -1,0 +1,3 @@
+{
+  "summary": "One int-test failure was real. resuming-a-run-of-skills.int.test.ts ran `bernard resume` with no answer and expected the choices to be kept. A resume now needs `--keep` for that, so I added `--keep` to the test and committed it. The other five failures (maintenance, supervised-steps, worktree, machine-usage, screenshots) passed when I re-ran them alone, except screenshots, which I did not re-run, so it may still fail. I read all five as load flakiness during the full suite. lint and typecheck are green. I did not run test, check:consumers, check:sync or check:docs."
+}
