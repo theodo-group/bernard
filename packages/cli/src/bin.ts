@@ -10,7 +10,7 @@ import { CoderError } from './adapters/coder/cli.ts'
 import { CODER_ENV } from './adapters/coder/env.ts'
 import { ensureLocalCoder, LOCAL_CODER_URL } from './adapters/coder/local-server.ts'
 import { coderRunHost } from './adapters/coder/run/host.ts'
-import { mirrorCoderRuns } from './adapters/coder/run/mirror.ts'
+import { createCoderRunMirror } from './adapters/coder/run/mirror.ts'
 import { checkCoderRunner, createCoderRunner } from './adapters/coder/runner.ts'
 import { createBranchRecordReads } from './adapters/git/record-reads.ts'
 import { createBranchRecords } from './adapters/git/records.ts'
@@ -149,7 +149,7 @@ const findStranded: FindStranded = async (config, found) =>
 const mirrorRuns: FindRunMirror = (config) =>
   config?.type === 'coder'
     ? {
-        mirror: mirrorCoderRuns,
+        mirror: createCoderRunMirror(),
         from: 'the feature workspaces on Coder',
         ...(config.local && {
           prepare: ({ env, say }) => ensureLocalCoder({ say, env: readEnv(CODER_ENV, env) }),
