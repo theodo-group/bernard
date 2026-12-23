@@ -1,0 +1,56 @@
+{
+  "criteria": [
+    {
+      "criterion": "`nextAttempt` returns 1 for a step with no attempt, and n + 1 after n recorded attempts (unit test).",
+      "tests": [
+        "packages/orchestrator/src/step/history.test.ts > the number of an attempt > numbers the next attempt of a step nothing ran yet 1",
+        "packages/orchestrator/src/step/history.test.ts > the number of an attempt > numbers the next attempt of a step after n recorded attempts n + 1"
+      ]
+    },
+    {
+      "criterion": "`currentAttempt` returns 0 with none, and n after n (unit test).",
+      "tests": [
+        "packages/orchestrator/src/step/history.test.ts > the number of an attempt > numbers the current attempt of a step nothing ran yet 0",
+        "packages/orchestrator/src/step/history.test.ts > the number of an attempt > numbers the current attempt of a step after n recorded attempts n"
+      ]
+    },
+    {
+      "criterion": "Two tickets that record the same step id count apart in both functions (unit test).",
+      "tests": [
+        "packages/orchestrator/src/step/history.test.ts > the number of an attempt > counts apart the attempts two tickets record of the same step",
+        "packages/orchestrator/src/step/history.test.ts > the number of an attempt > counts apart the attempts of the feature and of a ticket at the same step"
+      ]
+    },
+    {
+      "criterion": "`status.ts` shows the number the orchestrator will use for a step recorded by two tickets (test).",
+      "tests": [
+        "packages/orchestrator/src/status.test.ts > the view of a snapshot > shows the number the orchestrator gives the next attempt of a step two tickets recorded"
+      ]
+    },
+    {
+      "criterion": "`stopped-feature.ts` gives the parked attempt the same number as before for a stopped feature (existing test passes).",
+      "tests": [
+        "packages/cli/test/allow.int.test.ts > records the allowance, puts back only the restored file it covers, and runs the step again as the next attempt"
+      ]
+    },
+    {
+      "criterion": "`git grep -n \"attemptsOf\\|attempt - 1\\|history.filter\" packages/orchestrator/src` shows only `history.ts`.",
+      "tests": [
+        "git grep -n \"attemptsOf\\|attempt - 1\\|history.filter\" packages/orchestrator/src (only src/step/history.ts lines 42, 45, 46)"
+      ]
+    },
+    {
+      "criterion": "Request numbers, history, records and snapshots are unchanged: the orchestrator's existing tests pass without edit.",
+      "tests": [
+        "pnpm test (216 files, 2852 tests green; no file under packages/orchestrator/test edited)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/allow.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
