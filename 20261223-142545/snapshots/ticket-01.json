@@ -1,0 +1,141 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-115",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "stop-undone-run-workspace",
+    "featureTrackerKey": "#115",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "code-review",
+        "kind": "open-questions",
+        "detail": "How should the gap between the waiter's lock check and `coder stop` in host-release.ts:21 be resolved? review-quality flagged it as a collision, since it is also a behaviour bug.",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "checks-red"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "code-review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/cli/src/adapters/coder/host-release.ts:15: the 65 s stop grace can cut the mirror pass that copies run.end\npackages/cli/src/adapters/coder/host-release.ts:21: waiter checks the lock, then stops; a run that starts in between gets stopped (ADR-0081)\npackages/cli/src/adapters/coder/runner.ts:209: ticketsStopped goes unawaited if keepHost throws, so its rejection kills the CLI",
+          "openQuestions": [
+            {
+              "id": "waiter-lock-race",
+              "question": "How should the gap between the waiter's lock check and `coder stop` in host-release.ts:21 be resolved? review-quality flagged it as a collision, since it is also a behaviour bug.",
+              "context": "Finding: review-quality, major, packages/cli/src/adapters/coder/host-release.ts:21, citing ADR-0081 § Decision. review-quality named a collision with review-security-bugs, which did not report the race.",
+              "options": [
+                "Close the race: the waiter takes the feature's lock atomically, the way takeFeature does, for the length of the stop",
+                "Accept the race: write an ADR that amends ADR-0081's decision, rather than leaving it as a code comment"
+              ]
+            }
+          ]
+        },
+        "error": "packages/cli/src/adapters/coder/host-release.ts:15: the 65 s stop grace can cut the mirror pass that copies run.end\npackages/cli/src/adapters/coder/host-release.ts:21: waiter checks the lock, then stops; a run that starts in between gets stopped (ADR-0081)\npackages/cli/src/adapters/coder/runner.ts:209: ticketsStopped goes unawaited if keepHost throws, so its rejection kills the CLI"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
