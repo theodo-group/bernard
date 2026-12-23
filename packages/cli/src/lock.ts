@@ -17,6 +17,9 @@ import { type Host, killTree, localHost, StartTimeUnreadable, startOf } from './
 export const HolderSchema = z.object({ pid: z.number(), since: z.string() })
 export type Holder = z.output<typeof HolderSchema>
 
+/** A shell expression: the pid the lock file named by the variable `file` holds, empty when it has none. */
+export const holderPidShell = (file: string) => `$(sed -n 's/.*"pid":\\([0-9][0-9]*\\).*/\\1/p' "${file}" 2>/dev/null)`
+
 export class FeatureHeldError extends Error {}
 
 export class HolderUnknownError extends Error {}

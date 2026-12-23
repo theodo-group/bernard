@@ -58,6 +58,7 @@ export function tracked(runner: Runner): Runner & {
     release: track(runner.release),
     park: track(runner.park),
     releaseFeature: track(runner.releaseFeature),
+    parkFeature: track(runner.parkFeature),
     packFiles: track(runner.packFiles),
     placeFile: track(runner.placeFile),
     publishDocuments: track(runner.publishDocuments),

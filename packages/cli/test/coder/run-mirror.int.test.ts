@@ -12,6 +12,8 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
+import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import { createRunList } from '@bernard/telemetry/runs/run-list'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
@@ -525,5 +527,84 @@ describe('the run mirror on Coder', () => {
       expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
       expect(copied('refunds')).toBe(true)
     })
+  })
+})
+
+describe('the copy of a feature’s workspace stopped once its run stalled', () => {
+  const Run = '20261223-080000'
+  const Request = {
+    feature: 'refunds',
+    step: 'plan',
+    skill: 'plan',
+    handoff: 'plan',
+    attempt: 1,
+    branch: 'feat/refunds',
+    baseBranch: 'main',
+  }
+  const Stalled = [
+    {
+      at: '2026-12-23T08:00:00.000Z',
+      type: 'run.pipeline',
+      pipelineName: 'default',
+      pipeline: {},
+      harness: 'claude-code',
+    },
+    {
+      at: '2026-12-23T08:00:01.000Z',
+      type: 'step.start',
+      where: 'refunds-plan',
+      attemptId: 'refunds-plan/01-plan-1',
+      supervisor: 'none',
+      step: 'plan',
+      attempt: 1,
+      request: Request,
+    },
+    {
+      at: '2026-12-23T08:01:00.000Z',
+      type: 'step.end',
+      where: 'refunds-plan',
+      step: 'plan',
+      attempt: 1,
+      request: Request,
+      outcome: { result: 'blocked', error: 'stuck', openQuestions: [] },
+    },
+    { at: '2026-12-23T08:01:01.000Z', type: 'state', actor: 'feature', paths: 'plan.waiting' },
+    {
+      at: '2026-12-23T08:01:02.000Z',
+      type: 'run.end',
+      status: 'stalled',
+      waiting: ['upstream  plan waiting for a retry: stuck'],
+      done: [],
+    },
+  ]
+
+  const stalledRun = (name: string) => {
+    const run = join(dir, 'workspaces', name, 'work', relative(root, into), Run)
+    mkdirSync(run, { recursive: true })
+    writeFileSync(
+      join(run, 'run.json'),
+      JSON.stringify({ feature: 'refunds', command: 'run', pid: 1, startedAt: '2026-12-23T08:00:00.000Z' }),
+    )
+    writeFileSync(join(run, 'events.jsonl'), `${Stalled.map((line) => JSON.stringify(line)).join('\n')}\n`)
+  }
+
+  it('keeps the last copy, which holds the run’s end, and lists the run stalled with the step it waits on', async () => {
+    workspace('refunds-plan', { state: 'running connected ready' })
+    stalledRun('refunds-plan')
+    await mirror()
+    writeFileSync(join(dir, 'workspaces', 'refunds-plan', 'state'), 'stopped disconnected off\n')
+
+    expect(await mirror()).toEqual(new Map())
+
+    expect(readFileSync(join(into, Run, 'events.jsonl'), 'utf8')).toContain('"type":"run.end","status":"stalled"')
+    expect(await createRunList(jsonlTelemetry(into)).runs()).toEqual([
+      expect.objectContaining({
+        id: Run,
+        feature: 'refunds',
+        status: 'stalled',
+        steps: [expect.objectContaining({ step: 'plan', status: 'blocked' })],
+        actors: [expect.objectContaining({ actor: 'feature', paths: ['plan.waiting'] })],
+      }),
+    ])
   })
 })

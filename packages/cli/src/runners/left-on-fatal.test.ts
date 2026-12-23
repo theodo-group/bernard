@@ -15,6 +15,7 @@ const failing = (error: Error): Runner => {
     release: fail,
     park: fail,
     releaseFeature: fail,
+    parkFeature: fail,
     packFiles: fail,
     placeFile: fail,
     publishDocuments: fail,

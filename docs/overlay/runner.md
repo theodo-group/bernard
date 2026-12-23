@@ -118,7 +118,7 @@ The runner picks where the orchestrator runs, never a field of the overlay ([ADR
 - `bernard run` and `bernard resume` forward `BERNARD_STARTED_BY` themselves, your git `user.name`, then `USER`, then `unknown`: the run's `run.json` names you as `startedBy`, not the workspace's git identity. `--forward BERNARD_STARTED_BY` is refused.
 - Where the run session needs `tmux` and it is missing, the start is refused, naming where.
 - A second `bernard run` or `bernard resume` of the feature is refused while its run session drives it.
-- The feature's workspace is created first, and started again when stopped. The orchestrator exits on each human wait.
+- The feature's workspace is created first, and started again when stopped. The orchestrator exits on each human wait, and the workspace stops 30 min later, as _When the feature's workspace is stopped or deleted_ below says.
 
 </details>
 
@@ -134,13 +134,24 @@ The runner picks where the orchestrator runs, never a field of the overlay ([ADR
 </details>
 
 <details>
-<summary>When the feature's workspace is deleted</summary>
+<summary>When the feature's workspace is stopped or deleted</summary>
 
 Once the feature is delivered ([ADR-0073](../adr/0073-where-a-runs-trace-outlives-its-host.md)):
 
 - On `coder` with the telemetry `branch`, the run archives its trace and exits, then a detached process runs `coder delete <feature>-plan --yes`. If the archive fails, the workspace stays.
 - On `coder` with the telemetry `jsonl` only, the workspace stays, and the run says how to delete it: `coder delete <feature>-plan --yes`.
 - With `--foreground` outside the workspace, it is deleted at once.
+
+Once a run ends undone, `stalled`, `failed` or interrupted ([ADR-0082](../adr/0082-what-a-run-that-ends-undone-leaves-running.md)):
+
+- On `coder`, the run writes `run.end`, archives its trace and exits, then a detached process waits 30 min and runs `coder stop <feature>-plan --yes`: the workspace keeps its disk and its branch, and the trace when the archive failed or the telemetry is `jsonl` only. It never deletes it.
+- The ticket workspaces the run still holds are stopped too, at once.
+- An answer given within these 30 min, with `bernard resume` or in the viewer, goes on without a restart. When that run ends undone too, the 30 min start over.
+- Once the workspace is stopped, `bernard view` goes on listing the run stalled, with the step it waits on, from its last copy.
+- A run started on the feature in the meantime keeps its workspace running: the stop checks the feature's lock first. A run that takes the feature between that check and the stop is stopped with it, a race left as it is.
+- A later answer starts the workspace again before the run goes on: 22 to 114 s on a local Coder.
+- With `--foreground` outside the workspace, it is stopped at once.
+- The `local` runner stops nothing: a worktree holds nothing but its files.
 
 </details>
 

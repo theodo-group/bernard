@@ -125,11 +125,20 @@ export async function open<T>(
   }
   let session: Session | undefined
   let archive: (() => Promise<boolean>) | undefined
+  const parkWorkingCopies = async (archived: boolean) => {
+    if (command === 'block') {
+      return
+    }
+    await session?.runner
+      .parkFeature(feature, { archived })
+      .catch((error: unknown) => say(`stop of the feature's working copies failed: ${error}`))
+  }
   const release =
     sessions || builder !== undefined
       ? trapSignals({
           interrupt: () => end('interrupted'),
           archive: async () => archive?.(),
+          park: parkWorkingCopies,
           close,
           stop: () => session?.runner.stopAttached(),
         })
@@ -150,7 +159,7 @@ export async function open<T>(
     return result
   } catch (error) {
     end('failed', error instanceof Error ? error.message : String(error))
-    await archive?.()
+    await parkWorkingCopies((await archive?.()) ?? false)
     await close()
     throw error
   } finally {

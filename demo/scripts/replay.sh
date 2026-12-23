@@ -11,7 +11,10 @@
 # With --harness copilot, runs every step as a GitHub Copilot session instead of Claude Code (ADR-0026).
 # With --gates, the human-review gates block instead of deciding and logging: the run stalls at the first ticket's
 # gate, and prints the command that answers it. With --resume, the human event flags (--approve,
-# --request-changes, --retry, --answer, --ticket) go to bernard resume (ADR-0007).
+# --request-changes, --retry, --answer, --ticket) go to bernard resume (ADR-0007). On Coder, a run that ends undone
+# stops the feature's workspace, <feature>-plan, 30 min later, and deletes none (ADR-0082): the replay prints its state
+# once the run has stalled, and fails when it is deleted; a resume prints its state before, and fails when it was stopped
+# and its build number did not move. To see the stop without the wait: coder stop <feature>-plan --yes.
 # With --local, runs it on the local runner instead of Coder (ADR-0030): the feature and each ticket in a worktree of
 # the app's checkout, each with a database of its own on one shared Postgres. A resumed run keeps the runner it had.
 # With --tracker jira, starts the feature from the Jira issue EXP-1 of a local Jira REST stub: the feature
@@ -264,6 +267,18 @@ else
   [ -x "$bernard" ] || { echo "✗ no replay to resume: run demo/scripts/replay.sh first" >&2; exit 1; }
 fi
 
+plan_ws="$feature_id-plan"
+plan_build() {
+  coder list --output json | jq -r --arg w "$plan_ws" '.[] | select(.name == $w) | "\(.latest_build.status) \(.latest_build.build_number)"'
+}
+plan_before=
+plan_before_build=
+if [ "$local" != true ] && [ "$command" = resume ]; then
+  plan_listed="$(plan_build)"
+  read -r plan_before plan_before_build <<<"$plan_listed" || true
+  echo "==> before the resume, the feature's workspace $plan_ws is ${plan_before:-gone}"
+fi
+
 echo "==> $([ "$command" = run ] && echo running || echo resuming) $FEATURE on $harness with bernard $("$bernard" --version), report in $DEMO_DIR/runs/"
 # Without a token, bernard starts the harness's login flow (`claude setup-token` or `gh auth login`).
 if [ "$harness" = copilot ] && [ -s "$COPILOT_TOKEN_FILE" ]; then
@@ -280,11 +295,13 @@ fi
 keep_awake=()
 command -v caffeinate >/dev/null && keep_awake=(caffeinate -dims)
 set +e
+started=true
 if [ ${#foreground[@]} -eq 0 ]; then
   "$bernard" "$command" "$FEATURE" -C "$work" \
     --upstream-done ${handoffs[@]+"${handoffs[@]}"} ${FACTORY_MODEL:+--model "$FACTORY_MODEL"} \
     ${answer[@]+"${answer[@]}"} ${pipeline[@]+"${pipeline[@]}"}
   status=$?
+  [ "$status" -eq 0 ] || started=false
   if [ "$status" -eq 0 ]; then
     echo "==> bernard returned at once: the run goes on in its run session, bernard status marks it running"
     "$bernard" status --cwd "$work" | cat
@@ -300,6 +317,29 @@ else
 fi
 set -e
 run_status=$status
+if [ "$local" != true ] && [ "$run_status" -eq 0 ]; then
+  echo "==> the feature is delivered: its workspace $plan_ws is deleted once the run has exited"
+elif [ "$local" != true ] && [ "$started" = true ]; then
+  plan_after=
+  if ! plan_listed="$(plan_build)"; then
+    echo "FAIL: coder list failed: the state of $plan_ws after a run that ended undone is unknown" >&2
+    status=1
+  elif [ -z "$plan_listed" ]; then
+    echo "FAIL: $plan_ws is deleted after a run that ended undone: it should be kept" >&2
+    status=1
+  else
+    read -r plan_after plan_after_build <<<"$plan_listed"
+    echo "==> the run ended undone: the feature's workspace $plan_ws is $plan_after (build #$plan_after_build), and stops 30 min after the run unless it is resumed"
+  fi
+  if [ "$plan_before" = stopped ] && [ -n "$plan_after" ]; then
+    if [ "$plan_after_build" -le "$plan_before_build" ]; then
+      echo "FAIL: $plan_ws is still at build #$plan_before_build: the resume did not start it" >&2
+      status=1
+    else
+      echo "==> the resume started $plan_ws again, from build #$plan_before_build"
+    fi
+  fi
+fi
 echo "==> bernard status, from the records on the app's remote"
 # Piped, so it prints the list instead of opening the picker.
 "$bernard" status --cwd "$work" | cat

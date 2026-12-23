@@ -56,6 +56,7 @@ const hangingRunner = (overrides: Partial<Runner>): Runner => ({
   rejoin: NEVER,
   release: NEVER,
   releaseFeature: NEVER,
+  parkFeature: NEVER,
   packFiles: NEVER,
   placeFile: NEVER,
   publishDocuments: NEVER,

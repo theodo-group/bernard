@@ -43,6 +43,22 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
     expect(events.filter((event) => event.type === 'environment' && event.action === 'stop')).toHaveLength(1)
   })
 
+  it('keeps the worktrees of a feature over undone as they are when it parks them', async () => {
+    const root = project()
+    const { ready, events } = localRunner(root)
+    const runner = await ready
+    await began(runner, { feature: id.FEATURE })
+    await began(runner, { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    writeFileSync(join(worktree(root), 'draft.md'), 'left by a step\n')
+    const seen = events.length
+
+    await runner.parkFeature(id.FEATURE, { archived: false })
+
+    expect(existsSync(join(worktree(root), 'draft.md'))).toBe(true)
+    expect(existsSync(worktree(root, id.FIRST_TICKET))).toBe(true)
+    expect(events.slice(seen).filter((event) => event.type === 'environment' || event.type === 'warning')).toEqual([])
+  })
+
   it('brings a released ticket’s worktree back on its branch', async () => {
     const root = project()
     const runner = await localRunner(root).ready

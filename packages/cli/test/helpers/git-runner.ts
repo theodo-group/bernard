@@ -52,6 +52,7 @@ export function gitRunnerSetup(
     release: async () => {},
     park: async () => {},
     releaseFeature: async () => {},
+    parkFeature: async () => {},
     discard: async () => {},
   }
   const options: Parameters<typeof createGitRunner>[1] = {

@@ -19,6 +19,7 @@ describe('a tracked runner', () => {
       release: unused,
       park: unused,
       releaseFeature: unused,
+      parkFeature: unused,
       packFiles: unused,
       placeFile: unused,
       publishDocuments: unused,
