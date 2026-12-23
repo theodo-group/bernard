@@ -1,0 +1,82 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int stopping-an-undone-run release-host run-mirror",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Stalled/failed stops <feature>-plan; order run.end < archive < stop",
+      "tests": [
+        "stopping-an-undone-run.int.test.ts (stall, failure)",
+        "drive.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Park runs after archive on SIGINT/SIGTERM; e2e signal test",
+      "tests": [
+        "stopping-an-undone-run.int.test.ts (it.for SIGINT/SIGTERM)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Failed archive and jsonl: stopped, nothing deleted",
+      "tests": [
+        "stopping-an-undone-run.int.test.ts (not archived describe)",
+        "release-host.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Live lock pid at wake: no stop",
+      "tests": [
+        "release-host.int.test.ts (live process holds the lock)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. One waiter per run",
+      "tests": [
+        "release-host.int.test.ts (spawns one waiter)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. resume and viewer answer start a stopped workspace",
+      "tests": [
+        "stopping-an-undone-run.int.test.ts (resume, viewer answer)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. Mirror keeps a stopped workspace's last copy, listed stalled",
+      "tests": [
+        "run-mirror.int.test.ts (stopped once its run stalled)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. done unchanged, parkFeature not called",
+      "tests": [
+        "drive.test.ts (releases ... parks nothing)",
+        "release-host.int.test.ts (no stop once released)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. Local runner parkFeature does nothing",
+      "tests": [
+        "worktree-release.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "10. Repo checks pass",
+      "tests": [
+        "pnpm lint/typecheck/test/check:*"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
