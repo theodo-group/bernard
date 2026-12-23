@@ -1,0 +1,22 @@
+scripts/advise-edit.ts
+  s_25f7c46083b5cd::t_eca629c51e7a66 3-5,92-99,101
+  s_25f7c46083b5cd::t_a54ca016ce1a9b 102
+packages/cli/test/session-and-git-hooks.int.test.ts
+  s_25f7c46083b5cd::t_eca629c51e7a66 111-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9917b6c1d1fe168f8cb900e0e8af63aeaba3ece2",
+  "prompts": {},
+  "sessions": {
+    "s_25f7c46083b5cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e9c9cfe5-cfee-41c4-a045-9d1e6360b229",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
