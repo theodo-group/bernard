@@ -1,0 +1,66 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int generated-feature-from-the-viewer, viewer/test/server, new-run-card",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Pipeline precedes Feature in the DOM order",
+      "tests": [
+        "new-run-card.int.test.ts: shows Pipeline before Feature in the form"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Generated pipeline: Feature and Repartir de zéro disabled, Lancer enabled, no field added or removed, placeholder says generated, no feature sent",
+      "tests": [
+        "new-run-card.int.test.ts: disables Feature and Repartir de zéro on a generated pipeline...",
+        "new-run-card.int.test.ts: disables the tracker field on a generated pipeline...",
+        "new-run-card.int.test.ts: opens on a generated default pipeline..."
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Required pipeline: Feature required and enabled, Lancer disabled until filled, as before",
+      "tests": [
+        "new-run-card.int.test.ts: requires a feature on a required pipeline..."
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Switching back from generated to required re-enables fields and resets fresh",
+      "tests": [
+        "new-run-card.int.test.ts: re-enables Feature and Repartir de zéro, unticked..."
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Server: no feature on required refused; on generated starts under <pipeline>-<date>, then -2; the config is read, not the client",
+      "tests": [
+        "generated-feature-from-the-viewer.int.test.ts: starts a generated pipeline under its name and the UTC date",
+        "generated-feature-from-the-viewer.int.test.ts: names the run -2...",
+        "generated-feature-from-the-viewer.int.test.ts: refuses it on a pipeline whose feature is required",
+        "generated-feature-from-the-viewer.int.test.ts: refuses it on the default pipeline...",
+        "generated-feature-from-the-viewer.int.test.ts: refuses it from scratch..."
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The launch list shows the generated name once the server has started it",
+      "tests": [
+        "generated-feature-from-the-viewer.int.test.ts: starts a generated pipeline under its name and the UTC date, and lists the launch under it"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A request with a given feature behaves as before; existing tests stay green",
+      "tests": [
+        "generated-feature-from-the-viewer.int.test.ts: starts it under the name it is given",
+        "pnpm test",
+        "viewer int tests"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
