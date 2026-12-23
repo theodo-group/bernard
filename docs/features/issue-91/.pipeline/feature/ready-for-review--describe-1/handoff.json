@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with the work already committed, and no conflict failure was reported, so I made no commit, merge or check. I wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(viewer): show a URL in a handoff as a clickable link",
+    "featureSection": "The viewer's *Handoff* tab now shows a string that is, as a whole, an `http://` or `https://` URL as a link, in a card, a nested object, a table cell or a list. The link opens in a new tab with `rel=\"noopener\"`, shows the full URL and wraps when long. Any other string stays text, `javascript:` and a URL inside a sentence included. The docs show how an overlay declares a URL field, and the demo has one. Tickets: `01-handoff-url-link` Show a URL in a handoff as a clickable link; `02-docs-and-demo-url-field` Document the URL field and show it in the demo.\n\n**Tested:** unit tests of `nodeOf` in `handoff-tree.test.ts` (a short URL, one over 80 characters, a URL inside a sentence, a `javascript:` URL) and a viewer integration test of the feature page in `feature-page.int.test.ts`.\n\n**Not run:** none of the checks was rerun in this step, because there was no merge. `validate`, `ci-fix` and `int-tests` checked the change.",
+    "featureCloses": "Closes #91"
+  }
+}
