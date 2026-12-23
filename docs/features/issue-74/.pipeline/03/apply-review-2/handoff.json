@@ -1,0 +1,41 @@
+{
+  "findingsFrom": "docs/features/issue-74/.pipeline/03/code-review-2/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "deferred"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
