@@ -19,7 +19,7 @@ import {
 } from '#viewer/shared/project.ts'
 
 export const REFUSING_ACTIONS: Actions = {
-  pipelines: { names: [] },
+  pipelines: { names: ['feature', 'maintenance'], defaultPipeline: 'feature', generated: ['maintenance'] },
   run: () => Promise.resolve({ refused: 'the screenshot viewer drives no run', why: 'refused' }),
   resume: () => Promise.resolve({ refused: 'the screenshot viewer drives no run', why: 'refused' }),
   stop: () => Promise.resolve({ refused: 'the screenshot viewer drives no run', why: 'idle' }),

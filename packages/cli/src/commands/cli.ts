@@ -27,6 +27,8 @@ interface Wiring {
   isRefusal: (error: unknown) => error is Error
 }
 
+export type FeatureCommand = 'run' | 'resume'
+
 export interface Cli {
   values: Values
   cwd: string

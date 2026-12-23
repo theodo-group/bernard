@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
+import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it, type TestContext } from 'vitest'
+import { lockOf, takeFeature } from '#cli/lock.ts'
 import { jiraGitProject, runOnJira } from './helpers/bin-fixtures.ts'
 import { type CliProject, cliProject } from './helpers/cli-project.ts'
 import { fakeSteps } from './helpers/faked-steps.ts'
@@ -89,6 +91,18 @@ describe.concurrent('bernard run with no feature, without a terminal', { timeout
     expect(output).toContain(`✓ feature maintenance-${day}-2\n`)
     expect(featureLog(maintained, `maintenance-${day}`)).toBeUndefined()
     expect(recordFile(maintained.cwd, ticketLog)).toBe('{}')
+  })
+
+  it('takes the next suffix past a name that a running process holds, with no record yet', async (context) => {
+    const maintained = project(context)
+    const day = utcDay()
+    const lock = lockOf({ root: maintained.cwd, scratch: 'tmp/factory' }, FeatureName.parse(`maintenance-${day}`))
+    context.onTestFinished(takeFeature(lock, { refused: () => 'taken' }))
+
+    const { status, output } = await maintain(maintained)
+
+    expect(status, output).toBe(0)
+    expect(output).toContain(`✓ feature maintenance-${day}-2\n`)
   })
 
   it('runs a feature given on a generated pipeline under its own name', async (context) => {

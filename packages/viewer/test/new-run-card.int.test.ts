@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { FeatureName } from '@bernard/contracts/ids'
 import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
@@ -30,7 +31,7 @@ async function home(
   const served = await serveFixture({
     source: FIXTURE,
     dist: DIST,
-    actions: { pipelines: { names: ['feature', 'api'], defaultPipeline: 'feature' }, ...actions },
+    actions: { pipelines: { names: ['feature', 'api'], defaultPipeline: 'feature', generated: [] }, ...actions },
   })
   close = served.close
   browser = await chromium.launch()
@@ -66,15 +67,28 @@ function checkingRuns() {
   const run = async (request: Parameters<Actions['run']>[0]): Promise<ActionResult> => {
     runs.push(request)
     await held
-    return { started: request.feature }
+    return { started: request.feature ?? FeatureName.parse('maintenance-2026-12-23') }
   }
   return { runs, run }
+}
+
+const MAINTAINED: Actions['pipelines'] = {
+  names: ['feature', 'maintenance'],
+  defaultPipeline: 'feature',
+  generated: ['maintenance'],
 }
 
 const featureField = (page: Page) => page.getByRole('textbox', { name: 'Feature' })
 const issuesField = (page: Page) => page.getByRole('combobox', { name: 'Feature' })
 const launchButton = (page: Page) => page.getByRole('button', { name: 'Lancer' })
 const pipelineTrigger = (page: Page) => page.getByRole('button', { name: /Pipeline/ })
+const freshBox = (page: Page) => page.getByRole('checkbox', { name: 'Repartir de zéro' })
+const formLabels = (page: Page) => page.locator('form [data-slot="label"]').allTextContents()
+
+async function pickPipeline(page: Page, name: string) {
+  await pipelineTrigger(page).click({ timeout: TIMEOUT_MS })
+  await page.getByRole('option', { name }).click({ timeout: TIMEOUT_MS })
+}
 
 async function launch(page: Page, feature: string) {
   await featureField(page).or(issuesField(page)).fill(feature, { timeout: TIMEOUT_MS })
@@ -317,5 +331,107 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await page.clock.fastForward(10 * 60_000)
     await landed()
     expect(reads()).toBe(2)
+  }, 60_000)
+
+  it('shows Pipeline before Feature in the form', async () => {
+    const page = await home({})
+    await featureField(page).waitFor({ timeout: TIMEOUT_MS })
+
+    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Repartir de zéro'])
+  }, 60_000)
+
+  it('disables Feature and Repartir de zéro on a generated pipeline, keeps every field, and launches with no feature', async () => {
+    const { runs, run } = checkingRuns()
+    const page = await home({ run, pipelines: MAINTAINED })
+    await featureField(page).waitFor({ timeout: TIMEOUT_MS })
+    expect(await launchButton(page).isDisabled()).toBe(true)
+
+    await pickPipeline(page, 'maintenance')
+
+    await expect.poll(() => featureField(page).isDisabled(), { timeout: TIMEOUT_MS }).toBe(true)
+    expect(await featureField(page).getAttribute('placeholder')).toBe('généré par Bernard')
+    expect(await featureField(page).inputValue()).toBe('')
+    expect(await freshBox(page).isDisabled()).toBe(true)
+    expect(await launchButton(page).isDisabled()).toBe(false)
+    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Repartir de zéro'])
+
+    await launchButton(page).click({ timeout: TIMEOUT_MS })
+    await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(1)
+    expect(runs.map(({ launch: _, ...request }) => request)).toEqual([{ pipeline: 'maintenance', fresh: false }])
+  }, 60_000)
+
+  it('disables the tracker field on a generated pipeline, saying the name is generated', async () => {
+    const page = await home({ pipelines: MAINTAINED, trackerIssues: listing().trackerIssues })
+    await issuesField(page).waitFor({ timeout: TIMEOUT_MS })
+
+    await pickPipeline(page, 'maintenance')
+
+    await expect.poll(() => issuesField(page).isDisabled(), { timeout: TIMEOUT_MS }).toBe(true)
+    expect(await issuesField(page).getAttribute('placeholder')).toBe('généré par Bernard')
+    expect(await launchButton(page).isDisabled()).toBe(false)
+  }, 60_000)
+
+  it('shows a refused launch on a generated pipeline under the pipeline name', async () => {
+    const page = await home({
+      pipelines: { ...MAINTAINED, defaultPipeline: 'maintenance' },
+      run: () => Promise.resolve({ refused: 'the records are unreachable', why: 'refused' }),
+    })
+    await launchButton(page).click({ timeout: TIMEOUT_MS })
+
+    await page.getByRole('alert').getByText('the records are unreachable').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('alert').getByText('maintenance : Action refusée').count()).toBe(1)
+  }, 60_000)
+
+  it('opens on a generated default pipeline with Feature disabled and Lancer enabled', async () => {
+    const page = await home({ pipelines: { ...MAINTAINED, defaultPipeline: 'maintenance' } })
+    await featureField(page).waitFor({ timeout: TIMEOUT_MS })
+
+    expect(await featureField(page).isDisabled()).toBe(true)
+    expect(await launchButton(page).isDisabled()).toBe(false)
+  }, 60_000)
+
+  it('requires a feature on a required pipeline: Lancer stays disabled until it is filled', async () => {
+    const { runs, run } = checkingRuns()
+    const page = await home({ run, pipelines: MAINTAINED })
+    await featureField(page).waitFor({ timeout: TIMEOUT_MS })
+
+    expect(await featureField(page).isDisabled()).toBe(false)
+    expect(await featureField(page).getAttribute('placeholder')).toBe('slug ou clé du tracker')
+    expect(await launchButton(page).isDisabled()).toBe(true)
+    await featureField(page).fill('invoices', { timeout: TIMEOUT_MS })
+    expect(await launchButton(page).isDisabled()).toBe(false)
+
+    await launchButton(page).click({ timeout: TIMEOUT_MS })
+    await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(1)
+    expect(runs.map(({ launch: _, ...request }) => request)).toEqual([
+      { feature: 'invoices', pipeline: 'feature', fresh: false },
+    ])
+  }, 60_000)
+
+  it('re-enables Feature and Repartir de zéro, unticked, when a required pipeline is picked back', async () => {
+    const page = await home({ pipelines: MAINTAINED })
+    await featureField(page).fill('invoices', { timeout: TIMEOUT_MS })
+    await page.getByText('Repartir de zéro', { exact: true }).click({ timeout: TIMEOUT_MS })
+    expect(await freshBox(page).isChecked()).toBe(true)
+
+    await pickPipeline(page, 'maintenance')
+    await expect.poll(() => freshBox(page).isChecked(), { timeout: TIMEOUT_MS }).toBe(false)
+    await pickPipeline(page, 'feature')
+
+    await expect.poll(() => featureField(page).isDisabled(), { timeout: TIMEOUT_MS }).toBe(false)
+    expect(await freshBox(page).isDisabled()).toBe(false)
+    expect(await freshBox(page).isChecked()).toBe(false)
+  }, 60_000)
+
+  it('empties a typed feature when a generated pipeline is picked, and keeps Lancer disabled when it is picked back', async () => {
+    const page = await home({ pipelines: MAINTAINED })
+    await featureField(page).fill('invoices', { timeout: TIMEOUT_MS })
+
+    await pickPipeline(page, 'maintenance')
+    await pickPipeline(page, 'feature')
+
+    await expect.poll(() => featureField(page).isDisabled(), { timeout: TIMEOUT_MS }).toBe(false)
+    expect(await featureField(page).inputValue()).toBe('')
+    expect(await launchButton(page).isDisabled()).toBe(true)
   }, 60_000)
 })

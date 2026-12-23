@@ -5,46 +5,22 @@ import type { PipelineDefinition } from '@bernard/contracts/pipeline'
 import { authorOf, STARTED_BY } from '#cli/author.ts'
 import { type CommandLineEvent, eventArgs, parseEvent } from '#cli/command-line-event.ts'
 import { loadConfig } from '#cli/config.ts'
-import { generatedFeature } from '#cli/feature-name.ts'
+import { freeGeneratedFeature } from '#cli/feature-name.ts'
 import { answerDriven } from '#cli/inbox.ts'
 import { askPasting } from '#cli/paste.ts'
 import { ask, choose, enter, interactive, pick } from '#cli/pick.ts'
 import { preflight } from '#cli/preflight.ts'
 import { chosenPipeline, openProject } from '#cli/project.ts'
-import { featureTaken, RecordError } from '#cli/records.ts'
+import { RecordError } from '#cli/records.ts'
 import { resume } from '#cli/resume.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
 import { startRunSession } from '#cli/run/session.ts'
 import { type FeatureStatus, recordedStatus } from '#cli/status.ts'
 import { featureId } from '#cli/trackers/tracker.ts'
-import type { Cli } from './cli.ts'
+import type { Cli, FeatureCommand } from './cli.ts'
+import { checkFeatureFlags } from './feature-flags.ts'
 import { pickAnswer, pickResumable } from './feature-picks.ts'
 import { usage } from './usage.ts'
-
-type FeatureCommand = 'run' | 'resume'
-
-function checkFeatureFlags({ values }: Cli, command: FeatureCommand): void {
-  if (values.out !== undefined) {
-    usage(`bernard ${command} takes no --out: the project's telemetry keeps its runs, \`bernard view\` shows them`)
-  }
-  if (command === 'resume' && values.fresh) {
-    usage('bernard resume carries the records on: --fresh belongs to bernard run')
-  }
-  if (command === 'run' && values.ticket !== undefined && !values.fresh) {
-    usage(
-      'bernard run takes --ticket with --fresh only: it starts that ticket afresh. bernard resume -t sends an event',
-    )
-  }
-  if (command === 'resume' && values.pipeline !== undefined) {
-    usage('bernard resume takes no --pipeline: the feature resumes on the pipeline its record names')
-  }
-  if (values.foreground && values.forward !== undefined) {
-    usage(`bernard ${command} forwards no variable in the foreground: --forward belongs to a run session`)
-  }
-  if (command === 'run' && values['restart-attached']) {
-    usage('bernard run takes no --restart-attached: it restarts a step a stopped run left, which bernard resume does')
-  }
-}
 
 type ChosenPipeline = { name: string; given: string | undefined; feature: PipelineDefinition['feature'] }
 
@@ -77,7 +53,18 @@ async function chooseFeature(
     if (values.fresh) {
       usage('nothing to restart: --fresh needs the feature to restart')
     }
-    return { chosen: undefined, feature: await generatedName(cli, pipelineChoice), generated: true }
+    return {
+      chosen: undefined,
+      feature: await freeGeneratedFeature(pipelineChoice.config, {
+        pipeline: pipelineChoice.pipeline.name,
+        root: resolve(cwd),
+        env: process.env,
+        createRecordReads: wiring.createRecordReads,
+        createRunHost: wiring.createRunHost,
+        now: () => new Date(),
+      }),
+      generated: true,
+    }
   }
   const feature =
     given ??
@@ -86,25 +73,6 @@ async function chooseFeature(
       ? usage(`bernard ${command} needs a feature`)
       : FeatureName.parse(await enter('Feature (slug or tracker key)')))
   return { chosen: resumable, feature, generated: false }
-}
-
-async function generatedName(
-  { cwd, wiring }: Cli,
-  { config, pipeline }: { config: FactoryConfig; pipeline: ChosenPipeline },
-): Promise<FeatureName> {
-  const records = wiring.createRecordReads(config.adapters.records, {
-    root: resolve(cwd),
-    features: config.paths.features,
-    env: process.env,
-  })
-  try {
-    return await generatedFeature(pipeline.name, {
-      now: () => new Date(),
-      taken: (feature) => featureTaken(records, feature),
-    })
-  } finally {
-    await records.close()
-  }
 }
 
 function featureFlagsOf({ values }: Cli): string[] {

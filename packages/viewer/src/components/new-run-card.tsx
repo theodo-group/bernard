@@ -1,91 +1,66 @@
-import { Button, Card, Checkbox, ComboBox, Description, Input, Label, ListBox, Select, TextField } from '@heroui/react'
+import { Button, Card, Checkbox, Input, Label, ListBox, Select, TextField } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import type { Launch } from '#viewer/shared/actions.ts'
-import {
-  actionsQuery,
-  resumeRun,
-  type Sent,
-  startRun,
-  TRACKER_ISSUES_STALE_MS,
-  trackerIssuesQuery,
-} from '#viewer/src/api.ts'
+import { actionsQuery, resumeRun, type Sent, startRun } from '#viewer/src/api.ts'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 import { Dialog } from './dialog.tsx'
 import { RefusalAlert } from './launch.tsx'
+import { TrackerIssuesField } from './tracker-issues-field.tsx'
 
-const LOST = 'Ses branches, records compris, sont remises à la base : le travail déjà fait est perdu.'
+const GENERATED_PLACEHOLDER = 'généré par Bernard'
 
 const FEATURE_PLACEHOLDER = 'slug ou clé du tracker'
 
-const searchable = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
-function TrackerIssuesField({ feature, onChange }: { feature: string; onChange: (feature: string) => void }) {
-  const { data, isError, isFetching, dataUpdatedAt, errorUpdatedAt, refetch } = useQuery(trackerIssuesQuery)
-  const issues = data?.issues ?? []
-  const byKey = new Map(issues.map((issue) => [issue.key, issue]))
-  const matches = (key: string, typed: string) => {
-    const issue = byKey.get(key)
-    return (
-      issue !== undefined &&
-      searchable([issue.key, issue.title, issue.status ?? ''].join(' ')).includes(searchable(typed))
-    )
-  }
-  const refreshed = () => {
-    if (!isFetching && Date.now() - Math.max(dataUpdatedAt, errorUpdatedAt) > TRACKER_ISSUES_STALE_MS) {
-      void refetch({ cancelRefetch: false })
-    }
-  }
-  const note = isError
-    ? 'Liste des tickets indisponible'
-    : data?.partial === true
-      ? 'Liste partielle : saisissez la clé d’un ticket absent'
-      : undefined
-
-  return (
-    <ComboBox
-      allowsCustomValue
-      className="w-72 max-w-full"
-      defaultFilter={matches}
-      inputValue={feature}
-      isRequired
-      onInputChange={onChange}
-      onOpenChange={(open) => open && refreshed()}
-      onSelectionChange={(key) => key !== null && onChange(String(key))}
-    >
-      <Label>Feature</Label>
-      <ComboBox.InputGroup>
-        <Input onFocus={refreshed} placeholder={FEATURE_PLACEHOLDER} />
-        <ComboBox.Trigger />
-      </ComboBox.InputGroup>
-      {note !== undefined && <Description>{note}</Description>}
-      <ComboBox.Popover>
-        <ListBox items={issues}>
-          {(issue) => (
-            <ListBox.Item id={issue.key} textValue={issue.key}>
-              <div className="flex min-w-0 flex-col">
-                <span className="flex min-w-0 gap-2">
-                  <span className="font-mono">{issue.key}</span>
-                  <span className="truncate">{issue.title}</span>
-                </span>
-                {issue.status !== undefined && <span className="text-muted text-xs">{issue.status}</span>}
-              </div>
-            </ListBox.Item>
-          )}
-        </ListBox>
-      </ComboBox.Popover>
-    </ComboBox>
-  )
-}
+const LOST = 'Ses branches, records compris, sont remises à la base : le travail déjà fait est perdu.'
 
 interface Asked {
-  feature: string
+  feature: string | undefined
   pipeline: string | undefined
 }
+
+const labelOf = ({ feature, pipeline }: Asked) => feature ?? pipeline ?? ''
 
 interface Refusal extends Asked {
   id: string
   refused: Refused
+}
+
+const resumableOf = (refusal: Refusal | undefined) =>
+  refusal?.feature === undefined ? undefined : { ...refusal, feature: refusal.feature }
+
+function FeatureField({
+  tracker,
+  generated,
+  feature,
+  onChange,
+}: {
+  tracker: boolean
+  generated: boolean
+  feature: string
+  onChange: (feature: string) => void
+}) {
+  const placeholder = generated ? GENERATED_PLACEHOLDER : FEATURE_PLACEHOLDER
+  return tracker ? (
+    <TrackerIssuesField
+      feature={feature}
+      placeholder={placeholder}
+      isDisabled={generated}
+      isRequired={!generated}
+      onChange={onChange}
+    />
+  ) : (
+    <TextField
+      className="w-72 max-w-full"
+      isDisabled={generated}
+      isRequired={!generated}
+      onChange={onChange}
+      value={feature}
+    >
+      <Label>Feature</Label>
+      <Input placeholder={placeholder} />
+    </TextField>
+  )
 }
 
 export function NewRunCard() {
@@ -105,6 +80,15 @@ export function NewRunCard() {
     return null
   }
   const chosen = pipeline ?? actions.defaultPipeline
+  const generates = (name: string | undefined) => name !== undefined && actions.generated.includes(name)
+  const generated = generates(chosen)
+  const choosePipeline = (name: string) => {
+    setPipeline(name)
+    if (generates(name)) {
+      setFeature('')
+      setFresh(false)
+    }
+  }
   const settle = (id: string) => setRefusals((all) => all.filter((one) => one.id !== id))
   const act = async (
     asked: Asked,
@@ -113,7 +97,7 @@ export function NewRunCard() {
       send,
     }: { command: Launch['command']; send: (launch: string, restartAttached: boolean) => Promise<Sent> },
   ) => {
-    const sent = await launch({ command, feature: asked.feature, send, open: false })
+    const sent = await launch({ command, feature: labelOf(asked), send, open: false })
     if ('refused' in sent) {
       setRefusals((all) => [...all, { ...asked, id: crypto.randomUUID(), refused: sent }])
     }
@@ -124,12 +108,12 @@ export function NewRunCard() {
       send: (id) =>
         startRun({
           launch: id,
-          feature: asked.feature,
+          ...(asked.feature !== undefined && { feature: asked.feature }),
           ...(asked.pipeline && { pipeline: asked.pipeline }),
           fresh: asFresh,
         }),
     })
-  const resume = (asked: Asked) =>
+  const resume = (asked: Asked & { feature: string }) =>
     act(asked, {
       command: 'resume',
       send: (id, restartAttached) =>
@@ -142,7 +126,7 @@ export function NewRunCard() {
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    const asked = { feature: feature.trim(), pipeline: chosen }
+    const asked = { feature: generated ? undefined : feature.trim(), pipeline: chosen }
     if (fresh) {
       setConfirming({ asked, open: true })
       return
@@ -161,6 +145,7 @@ export function NewRunCard() {
     setFresh(false)
     launchAnew(() => run(confirming.asked, true))
   }
+  const resumable = resumableOf(lastRecorded)
   const shown = refusals.filter((one) => one.refused.why !== 'recorded' && one.refused.why !== 'stranded')
 
   return (
@@ -174,19 +159,11 @@ export function NewRunCard() {
       <Card.Content>
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <div className="flex flex-wrap items-start gap-4">
-            {actions.tracker ? (
-              <TrackerIssuesField feature={feature} onChange={setFeature} />
-            ) : (
-              <TextField className="w-72 max-w-full" isRequired onChange={setFeature} value={feature}>
-                <Label>Feature</Label>
-                <Input placeholder={FEATURE_PLACEHOLDER} />
-              </TextField>
-            )}
             {actions.names.length > 0 && (
               <Select
                 className="w-56 max-w-full"
                 isRequired
-                onChange={(value) => typeof value === 'string' && setPipeline(value)}
+                onChange={(value) => typeof value === 'string' && choosePipeline(value)}
                 value={chosen ?? null}
               >
                 <Label>Pipeline</Label>
@@ -206,8 +183,9 @@ export function NewRunCard() {
                 </Select.Popover>
               </Select>
             )}
+            <FeatureField tracker={actions.tracker} generated={generated} feature={feature} onChange={setFeature} />
             <div className="flex items-end gap-4">
-              <Checkbox isSelected={fresh} onChange={setFresh}>
+              <Checkbox isDisabled={generated} isSelected={fresh} onChange={setFresh}>
                 <Checkbox.Content className="flex-col items-start gap-1">
                   <Label>Repartir de zéro</Label>
                   <span className="flex h-9.5 items-center">
@@ -217,13 +195,13 @@ export function NewRunCard() {
                   </span>
                 </Checkbox.Content>
               </Checkbox>
-              <Button isDisabled={feature.trim() === ''} type="submit">
+              <Button isDisabled={!generated && feature.trim() === ''} type="submit">
                 Lancer
               </Button>
             </div>
           </div>
           {shown.map((one) => (
-            <RefusalAlert feature={one.feature} key={one.id} refused={one.refused} />
+            <RefusalAlert feature={labelOf(one)} key={one.id} refused={one.refused} />
           ))}
         </form>
       </Card.Content>
@@ -238,7 +216,7 @@ export function NewRunCard() {
             </Button>
           </>
         }
-        heading={`Repartir de zéro sur ${confirming?.asked.feature ?? ''} ?`}
+        heading={`Repartir de zéro sur ${confirming === undefined ? '' : labelOf(confirming.asked)} ?`}
         onClose={closeConfirm}
         open={confirming?.open === true}
       >
@@ -246,18 +224,18 @@ export function NewRunCard() {
       </Dialog>
       <Dialog
         footer={
-          lastRecorded && (
+          resumable && (
             <>
               <Button
                 isDisabled={recorded === undefined}
-                onPress={() => launchAnew(() => resume(lastRecorded))}
+                onPress={() => launchAnew(() => resume(resumable))}
                 variant="primary"
               >
                 Reprendre
               </Button>
               <Button
                 isDisabled={recorded === undefined}
-                onPress={() => launchAnew(() => run(lastRecorded, true))}
+                onPress={() => launchAnew(() => run(resumable, true))}
                 variant="danger"
               >
                 Repartir de zéro
@@ -265,7 +243,7 @@ export function NewRunCard() {
             </>
           )
         }
-        heading={`${lastRecorded?.feature ?? ''} a déjà un record`}
+        heading={`${lastRecorded === undefined ? '' : labelOf(lastRecorded)} a déjà un record`}
         onClose={() => recorded && settle(recorded.id)}
         open={recorded !== undefined && confirming?.open !== true}
       >

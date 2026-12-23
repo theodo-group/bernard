@@ -107,7 +107,7 @@ async function listedByViewer(options: RunOptions) {
   if (viewer === undefined) {
     const middleware = createApi(jsonlTelemetry(join(options.cwd, 'tmp', 'factory', 'runs')), {
       actions: {
-        pipelines: { names: [], defaultPipeline: '' },
+        pipelines: { names: [], defaultPipeline: '', generated: [] },
         run: NEVER,
         stop: NEVER,
         resume: NEVER,

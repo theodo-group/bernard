@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { createApi } from '@bernard/viewer/server/api'
 import { loadConfig } from '#cli/config.ts'
+import type { CreateRecordReads } from '#cli/records/port.ts'
 import type { CreateRunHost } from '#cli/runners/run-host.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
 import { branchRecordReads, branchRecords } from './branch-records.ts'
@@ -12,15 +13,29 @@ import { createJsonlTelemetry } from './telemetry.ts'
 
 export async function actionsOn(
   project: Pick<CliProject, 'cwd'>,
-  { createRunHost, now }: { createRunHost?: CreateRunHost; now?: () => number } = {},
+  {
+    createRunHost,
+    createRecordReads = branchRecordReads,
+    now,
+    bernard = ['unused'],
+    env = {},
+    isRefusal = (error): error is Error => error instanceof Error,
+  }: {
+    createRunHost?: CreateRunHost
+    createRecordReads?: CreateRecordReads
+    now?: () => number
+    bernard?: string[]
+    env?: Record<string, string>
+    isRefusal?: (error: unknown) => error is Error
+  } = {},
 ) {
   return viewerActions(await loadConfig(join(project.cwd, '.factory')), {
     cwd: project.cwd,
-    env: {},
+    env,
     adapterEnvs: [],
     createRecords: branchRecords,
     createTelemetry: createJsonlTelemetry,
-    createRecordReads: branchRecordReads,
+    createRecordReads,
     createRunner: () => {
       throw new Error('the viewer starts no runner of its own')
     },
@@ -33,9 +48,9 @@ export async function actionsOn(
     ...(now !== undefined && { now }),
     log: () => {},
     warn: () => {},
-    bernard: ['unused'],
+    bernard,
     user: 'Alice',
-    isRefusal: (error): error is Error => error instanceof Error,
+    isRefusal,
   })
 }
 

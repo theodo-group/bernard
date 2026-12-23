@@ -21,7 +21,7 @@ export const LaunchId = z.string().regex(/^[\w-]{1,64}$/, 'must be 1 to 64 lette
 
 export const RunRequestSchema = z.strictObject({
   launch: LaunchId,
-  feature: FeatureName,
+  feature: FeatureName.optional(),
   pipeline: z.string().min(1).optional(),
   fresh: z.boolean(),
 })
@@ -46,6 +46,7 @@ export type { OpenIssues }
 interface Pipelines {
   names: string[]
   defaultPipeline?: string | undefined
+  generated: string[]
 }
 
 export interface ActionsPayload extends Pipelines {

@@ -16,6 +16,8 @@ import type { CheckRunner } from '#cli/runners/runner.ts'
 import { recordedStatus } from '#cli/status.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
 import { viewerDrivers } from './drivers.ts'
+import { excerptOf } from './excerpt.ts'
+import { generatedNames } from './generated-names.ts'
 import { answerRefused, answerTheDriver, resumeArguments } from './resume.ts'
 import { trackerIssues } from './tracker-issues.ts'
 
@@ -48,21 +50,6 @@ function boot(started: RunSessionStart, steps: LaunchSteps): void {
   } else {
     steps.booting(started.pid, started.ended())
   }
-}
-
-const EXCERPT_LINES = 5
-
-function excerptOf(output: string, code: number): string {
-  if (output.trim() === '') {
-    return `the run session ended at once with code ${code}, with no output`
-  }
-  const lines = output.trim().split('\n')
-  const error = lines.findLastIndex((line) => line.startsWith('✗ '))
-  if (error === -1) {
-    return lines.slice(-EXCERPT_LINES).join('\n')
-  }
-  const end = lines.findIndex((line, index) => index > error && line.trim() === '')
-  return lines.slice(error, end === -1 ? undefined : end).join('\n')
 }
 
 async function spawn(
@@ -141,6 +128,13 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
   const root = resolve(options.cwd)
   const flags = ['-C', root]
   const launches = createLaunches()
+  const names = generatedNames(config, {
+    root,
+    createRecordReads: options.createRecordReads,
+    createRunHost: options.createRunHost,
+    env: options.env,
+    ...(options.now !== undefined && { now: options.now }),
+  })
 
   const start = async (
     { launch, command, feature }: { launch: string; command: 'run' | 'resume'; feature: FeatureName },
@@ -210,7 +204,13 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
   })
 
   return {
-    pipelines: { names: Object.keys(config.pipelines), defaultPipeline: config.defaultPipeline },
+    pipelines: {
+      names: Object.keys(config.pipelines),
+      defaultPipeline: config.defaultPipeline,
+      generated: Object.entries(config.pipelines)
+        .filter(([, pipeline]) => pipeline.feature === 'generated')
+        .map(([name]) => name),
+    },
     ...(listIssues !== undefined && { trackerIssues: listIssues }),
     launches: launches.list,
     dismiss: launches.dismiss,
@@ -220,21 +220,32 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
       createRunHost: options.createRunHost,
       now: options.now ?? Date.now,
     }),
-    run: ({ launch, feature, pipeline, fresh }) =>
-      start(
-        { launch, command: 'run', feature },
-        {
-          args: (checked) =>
-            runArguments(checked, {
-              root,
+    run: async ({ launch, feature: given, pipeline, fresh }) => {
+      try {
+        return await names.launch({ feature: given, pipeline, fresh }, (feature) =>
+          start(
+            { launch, command: 'run', feature },
+            {
+              args: (checked) =>
+                runArguments(checked, {
+                  root,
+                  pipeline,
+                  fresh,
+                  createRecordReads: options.createRecordReads,
+                  env: options.env,
+                }),
               pipeline,
-              fresh,
-              createRecordReads: options.createRecordReads,
-              env: options.env,
-            }),
-          pipeline,
-        },
-      ),
+            },
+          ),
+        )
+      } catch (error) {
+        const result = refusalResult(error, options.isRefusal)
+        if (result === undefined) {
+          throw error
+        }
+        return result
+      }
+    },
     resume: ({ launch, feature, ticket, event, restartAttached }) =>
       start(
         { launch, command: 'resume', feature },

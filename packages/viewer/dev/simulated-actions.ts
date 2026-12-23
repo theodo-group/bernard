@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { FeatureName } from '@bernard/contracts/ids'
+import { FeatureName } from '@bernard/contracts/ids'
 import type { ActionResult, Actions, Launch, LaunchedRun } from '#viewer/shared/actions.ts'
 import type { LaunchEnding } from './launch-endings.ts'
 
@@ -123,8 +123,12 @@ export function simulatedActions({
   }
 
   return {
-    pipelines: { names: ['feature', 'bugfix', 'optimise'], defaultPipeline: 'feature' },
-    run: (request) => start(request, { command: 'run', fresh: request.fresh, attached: false }),
+    pipelines: { names: ['feature', 'bugfix', 'optimise'], defaultPipeline: 'feature', generated: ['optimise'] },
+    run: ({ feature, pipeline = 'feature', ...request }) =>
+      start(
+        { ...request, feature: feature ?? FeatureName.parse(`${pipeline}-${iso(now()).slice(0, 10)}`) },
+        { command: 'run', fresh: request.fresh, attached: false },
+      ),
     resume: (request) =>
       start(request, { command: 'resume', fresh: false, attached: request.restartAttached === true }),
     stop: async () => ({ refused: '`pnpm dev` simulates the launches: it stops no run', why: 'idle' }),

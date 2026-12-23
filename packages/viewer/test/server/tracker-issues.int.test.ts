@@ -49,6 +49,11 @@ describe('GET /api/actions', () => {
 
     const response = await fetch(`${await api({ ...actions, trackerIssues: async () => LISTED })}/api/actions`)
 
-    expect(await response.json()).toEqual({ names: ['feature', 'bugfix'], defaultPipeline: 'feature', tracker: true })
+    expect(await response.json()).toEqual({
+      names: ['feature', 'bugfix'],
+      defaultPipeline: 'feature',
+      generated: [],
+      tracker: true,
+    })
   })
 })
