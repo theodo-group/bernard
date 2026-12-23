@@ -8,3 +8,4 @@
 {"at":"2026-12-23T17:48:29.545Z","kind":"scope","step":"proofread","attempt":1,"outcome":{"result":"passed","decisions":[]}}
 {"at":"2026-12-23T17:50:12.785Z","kind":"result","step":"verify","attempt":1,"outcome":{"result":"passed","decisions":[]},"scopeCheck":{"checkpoint":"329d78ada646267cb91f02731a56fc7ef04d1da0"},"usage":{"durationMs":181196,"cpuMs":188746,"peakMemoryBytes":2734232576,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
 {"at":"2026-12-23T17:50:15.077Z","kind":"scope","step":"verify","attempt":1,"outcome":{"result":"passed","decisions":[]}}
+{"at":"2026-12-23T17:50:29.789Z","kind":"result","step":"merge--prepare","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"inputTokens":77930,"outputTokens":675,"costUsd":0.0685148,"durationMs":11907,"cpuMs":3256,"peakMemoryBytes":248179712,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
