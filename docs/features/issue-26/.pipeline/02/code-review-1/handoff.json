@@ -1,0 +1,27 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-26-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 3,
+      "reviewed": 3
+    }
+  ],
+  "findings": [],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 0
+  }
+}
