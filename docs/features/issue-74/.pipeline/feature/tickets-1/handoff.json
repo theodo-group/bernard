@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote 4 tickets in docs/features/issue-74/tickets/, committed and pushed. 01-feature-property (graph ticket), 02-generated-name-cli (ticket, depends on 01), 03-viewer-generated-feature (viewer, depends on 01, 02), 04-demo-and-docs (docs-demo, depends on 01, 02, 03). All graphs end on merge, so there is no stacking conflict. The ids are the file names without .md, numbers included. The ticket ids to return are 01, 02, 03, 04."
+}
