@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 37,
+      "reviewed": 37
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 37,
+      "reviewed": 37
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 37,
+      "reviewed": 37
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/contracts/test/core-prompts.test.ts",
+      "line": 58,
+      "rule": null,
+      "finding": "AC 1 says each core prompt tells the agent to log a decision or return `blocked`, and the title promises 'every headless agent', but the test pins exactly 8 of the 19 prompts it collects (lines 60-69). `tickets`, `codeReview`, `addressComments`, `optimise`, `improveApp`, `improveTests`, `maintenanceTickets` and `upgradeDependencies` run as headless agent steps and get no assertion. If the `tickets` prompt says nothing about logging a decision or returning `blocked`, the test still passes and reports AC 1 as covered. Because the list is exact, adding the sentence to `tickets` would make the test fail, so the test locks the gap in.",
+      "fix": "Assert HEADLESS on every prompt of a headless agent step, using the whole list from line 31 minus only the reviewer subagents if they are meant to be excluded, e.g. `expect(named((text) => !text.includes(HEADLESS))).toEqual(['reviewQuality', 'reviewSecurityBugs', 'reviewTests'])`. Add the sentence to the prompts that lack it. If some steps are meant to be excluded, name them in the title and the ticket.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 0
+  }
+}
