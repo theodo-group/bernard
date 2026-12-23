@@ -1,0 +1,3 @@
+{
+  "summary": "No code change needed. The red int-tests log lists failures in mongodb, otel, machine-usage, Coder usage, inbox and tickets-handoff tests. These are hook timeouts, an unavailable Mongo service and missing memory metrics under a loaded runner. The branch's diff (digest, follow-up, remote-records, demo, docs) does not touch any of them, so I did not fix them. Locally, lint, typecheck, check:sync and check:docs are green, and the digest and optimise integration files pass (63 tests). I did not run test, check:consumers or the rest of the integration suite. int-tests decides on its own rerun of the red files."
+}
