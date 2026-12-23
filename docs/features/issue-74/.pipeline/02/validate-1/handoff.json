@@ -1,0 +1,105 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "run --pipeline maintenance starts maintenance-<date> with a TTY (nothing asked) and without",
+      "tests": [
+        "generated-feature-name.int.test.ts: starts a maintenance feature named after the pipeline and the UTC date, and prints it",
+        "generated-feature-name.int.test.ts: starts a maintenance feature asking nothing"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "run --pipeline feature: TTY asks, no TTY is a usage error 'needs a feature'",
+      "tests": [
+        "refuses a pipeline whose feature is required, as a usage error",
+        "asks for the feature of a pipeline whose feature is required"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "run with no defaultPipeline: TTY asks pipeline then feature if required; no TTY errors naming --pipeline",
+      "tests": [
+        "asks for the pipeline with no defaultPipeline, then for the feature it requires",
+        "asks for the pipeline with no defaultPipeline, and no feature when it is generated",
+        "refuses a project with no defaultPipeline, naming --pipeline"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "run with defaultPipeline: takes it, asks if required; no TTY takes it, usage error if required, starts if generated",
+      "tests": [
+        "takes the defaultPipeline without asking, then asks for the feature it requires",
+        "refuses the defaultPipeline when its feature is required, as a usage error",
+        "starts the defaultPipeline when it is generated"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "generatedFeature gives <pipeline>-<UTC date>, also near midnight UTC under a non-UTC TZ",
+      "tests": [
+        "feature-name.test.ts: keeps the UTC date just before midnight UTC...",
+        "feature-name.test.ts: keeps the UTC date just after midnight UTC..."
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Second and third run the same day get -2 and -3, first run's records unchanged",
+      "tests": [
+        "names the second and the third run of the day -2 and -3, leaving the records of the first as they were"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A name taken only by ticket records bumps the suffix",
+      "tests": [
+        "takes the next suffix past a name that only records of tickets hold",
+        "records.test.ts: is taken when only records of its tickets hold it"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A given name or tracker key on a generated pipeline is used as is",
+      "tests": [
+        "runs a feature given on a generated pipeline under its own name",
+        "starts the feature of a tracker key given on a generated pipeline"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "--fresh rules: usage error with no feature on generated; still asks on required with TTY; given name restarts",
+      "tests": [
+        "refuses --fresh on a generated pipeline",
+        "still asks for the feature to restart with --fresh on a pipeline whose feature is required",
+        "restarts a generated feature given with --fresh"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "--foreground and detached session receive the generated name as a plain argument",
+      "tests": [
+        "gives the run session the generated name as its feature",
+        "foreground tests printing the generated name"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "clearRecords still refuses a feature with a record or ticket records",
+      "tests": [
+        "records.test.ts existing clearRecords tests"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing run and resume tests stay green",
+      "tests": [
+        "pnpm test (unit)"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
