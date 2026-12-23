@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with the feature's commits already in place (feat(cli) run mirror, docs(demo)); no conflict failure, so no merge or check was run. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(cli): copy only what changed in the viewer's run mirror",
+    "featureSection": "`bernard view` on the Coder runner now copies from each `*-plan` workspace only the files and folders of its runs folder that changed since that workspace's last copied pass, instead of the whole folder every 2 s. The mirror keeps each workspace's `since` in memory, read on the workspace's own clock; the whole folder is still copied on the first pass, after a failed pass, and when the last pass did not copy the workspace. Tickets it delivers: `01-incremental-run-mirror` The run mirror copies only what changed; `02-run-mirror-demo` Demo of the run mirror.\n\n**Tested:** integration tests in `packages/cli/test/coder/run-mirror.int.test.ts` on the fake `coder`: the second pass sends only the changed file, the run folder's time moves when only an attempt's log grew, a failed pass is followed by a whole-folder copy, and a failing `find` is reported as a failed copy. `pnpm lint` and `pnpm typecheck` are green.\n\n**Not run:** `pnpm test:int` as a full suite showed 3 unrelated timing failures under load (maintenance, retry-from, on-coder/fresh-run), none touching the mirror; they pass or flake when rerun alone. `pnpm test`, `check:consumers`, `check:sync` and `check:docs` were not rerun in this step: the validate step checked this change and CI checks it again.",
+    "featureCloses": "Closes #26"
+  }
+}
