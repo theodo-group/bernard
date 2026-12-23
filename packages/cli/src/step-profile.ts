@@ -1,6 +1,7 @@
 import type { Effort, ModelTier } from '@bernard/contracts/step'
 import type { ReadLine } from '@bernard/orchestrator/record/layout'
 import { settledOutcome } from '@bernard/orchestrator/record/layout'
+import { decisionsByStep, type StepDecisions } from '@bernard/telemetry/runs/step-baselines'
 import type { StepProfile } from '@bernard/viewer/shared/project'
 import { roundMicro, sum } from './amounts.ts'
 import { interventionStepsIn } from './interventions.ts'
@@ -126,10 +127,14 @@ export function profileSteps(records: ReadLine[][]): StepProfile[] {
     tallyRecord(tallies, lines)
   }
   const interventions = interventionsByStep(records)
+  const decisions = new Map<string, StepDecisions>(
+    decisionsByStep(records.flat().flatMap((line) => (line.kind === 'decision' ? [line.decision] : []))),
+  )
   return [...tallies]
     .map(([step, tally]): StepProfile => {
       const sorted = tally.durations.toSorted((a, b) => a - b)
       const [lowerMiddle, nearestRank] = [(sorted.length - 1) >> 1, Math.ceil(P90 * sorted.length) - 1]
+      const decided = decisions.get(step)
       return {
         step,
         attempts: tally.attempts,
@@ -150,6 +155,7 @@ export function profileSteps(records: ReadLine[][]): StepProfile[] {
         machines: profileMachines(tally.machines),
         withoutMachine: tally.withoutMachine,
         interventions: interventions.get(step) ?? 0,
+        ...(decided !== undefined && { decisions: decided }),
       }
     })
     .toSorted((a, b) => b.totalMs - a.totalMs)

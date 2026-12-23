@@ -5,6 +5,7 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record'
+import type { HumanEvent } from '@bernard/orchestrator/answer'
 import { StepCrash, type WorkingCopy } from '@bernard/orchestrator/ports'
 import { type RecordOwner, recordLog } from '@bernard/orchestrator/record/layout'
 import { startFeature } from '@bernard/orchestrator/record/record'
@@ -94,6 +95,7 @@ export interface Script {
   sessions?: Record<string, Session[]>
   changes?: string
   retryAfter?: number
+  settles?: HumanEvent[]
   at?: string
   workingCopy?: WorkingCopy
   trackerKey?: string
@@ -263,11 +265,16 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
     await run.settled()
     await run.send({ type: 'ticket', ticket: FIRST, event: { type: 'pr.merged' } })
   }
+  const implemented = () =>
+    logOf(FIRST)
+      .split('\n')
+      .filter((line) => line.includes('"kind":"result"') && line.includes('"step":"implement"')).length
+  for (const [index, event] of (script.settles ?? []).entries()) {
+    await vi.waitFor(() => expect(implemented()).toBe(index + 1), { timeout: 5000 })
+    await run.settled()
+    await run.send({ type: 'ticket', ticket: FIRST, event })
+  }
   if (script.retryAfter !== undefined) {
-    const implemented = () =>
-      logOf(FIRST)
-        .split('\n')
-        .filter((line) => line.includes('"kind":"result"') && line.includes('"step":"implement"')).length
     await vi.waitFor(() => expect(implemented()).toBe(script.retryAfter), { timeout: 5000 })
     await run.settled()
     await run.send({ type: 'ticket', ticket: FIRST, event: { type: 'retry' } })

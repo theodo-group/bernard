@@ -2,6 +2,7 @@ import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { FactoryVersion } from '@bernard/contracts/record'
 import type { Effort, ModelTier, StepKind } from '@bernard/contracts/step'
 import type { MachinePlatform, UsageRunner } from '@bernard/contracts/usage'
+import type { StepDecisions } from '@bernard/telemetry/runs/step-baselines'
 import { utcDay } from './day.ts'
 
 export const FEATURE_STATES = ['in progress', 'blocked', 'done', 'unfinished'] as const
@@ -102,6 +103,7 @@ export interface StepProfile {
   machines: MachineProfile[]
   withoutMachine: number
   interventions: number
+  decisions?: StepDecisions
 }
 
 export interface FeatureRow {

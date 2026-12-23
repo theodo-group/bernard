@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { FeatureName } from '@bernard/contracts/ids'
+import { DecisionId, FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { aLinearUpstream } from '@bernard/testing/feature'
@@ -857,6 +857,45 @@ describe('optimise digest steps', () => {
       ({ step }) => step === 'implement',
     )
     expect(implement).toMatchObject({ attempts: 2, firstPassRate: 0, totalMs: 7000, withoutUsage: 1 })
+  }, 120_000)
+
+  it('gives each step the count of its decisions and the share whose choice a human kept', async () => {
+    const decision = (id: string, choice: string) => ({
+      id: DecisionId.parse(id),
+      question: `${id}?`,
+      choice,
+      why: 'x',
+    })
+    const { cwd } = await project({
+      decided: {
+        script: {
+          pipeline: plain,
+          steps: {
+            '01:implement': [
+              { result: 'passed', decisions: [decision('currency', 'EUR'), decision('rounding', 'half-up')] },
+              { result: 'passed', decisions: [decision('layout', 'table'), decision('locale', 'fr')] },
+            ],
+          },
+          sessions: { '01:implement': [{ ...usage(1000), model: 'opus' }] },
+          settles: [
+            {
+              type: 'decisions.answered',
+              answers: new Map([
+                [DecisionId.parse('currency'), 'USD'],
+                [DecisionId.parse('rounding'), 'half-up'],
+              ]),
+            },
+            { type: 'decisions.confirmed' },
+          ],
+        },
+      },
+    })
+    const { steps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    expect(steps.find(({ step }) => step === 'implement')).toMatchObject({
+      attempts: 2,
+      decisions: { count: 4, keptShare: 0.75 },
+    })
+    expect(steps.find(({ step }) => step === 'report')).not.toHaveProperty('decisions')
   }, 120_000)
 
   it('gives each step the machine usage of its records, one row per runner, platform and method', async () => {
