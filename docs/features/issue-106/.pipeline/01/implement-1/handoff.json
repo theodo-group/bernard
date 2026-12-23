@@ -1,0 +1,97 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. Delivery is built from a FeatureContext where a rule is needed and never stored in the context, snapshots, records or traces (the context stays plain data, JSON round-trips)",
+      "tests": [
+        "packages/orchestrator/src/delivery.test.ts > the context of a feature that delivers > stays plain data once its tickets start"
+      ]
+    },
+    {
+      "criterion": "2. A ticket is delivered when done and, if its graph ends on merge, landed (landing graph, non-landing graph, unknown id)",
+      "tests": [
+        "packages/orchestrator/src/delivery.test.ts > a delivered ticket > is a done ticket whose graph does not end on merge",
+        "packages/orchestrator/src/delivery.test.ts > a delivered ticket > is a done ticket whose graph ends on merge once it has landed",
+        "packages/orchestrator/src/delivery.test.ts > a delivered ticket > is not a ticket that has not ended, even one that landed",
+        "packages/orchestrator/src/delivery.test.ts > a delivered ticket > is a done ticket the feature does not list, whatever it landed"
+      ]
+    },
+    {
+      "criterion": "3. A dependency done and not landed: not delivered, its dependent is not ready, waitingFor lists it",
+      "tests": [
+        "packages/orchestrator/src/delivery.test.ts > a dependency done but not landed > is not delivered",
+        "packages/orchestrator/src/delivery.test.ts > a dependency done but not landed > keeps its dependent from being ready",
+        "packages/orchestrator/src/delivery.test.ts > a dependency done but not landed > is what its dependent waits for"
+      ]
+    },
+    {
+      "criterion": "4. ready excludes started tickets and tickets with an undelivered dependency",
+      "tests": [
+        "packages/orchestrator/src/delivery.test.ts > the tickets ready to start > are the tickets not started whose dependencies are all delivered",
+        "packages/orchestrator/src/delivery.test.ts > the tickets ready to start > leave out a ticket already started, even with no dependency",
+        "packages/orchestrator/src/delivery.test.ts > the tickets ready to start > wait for no dependency"
+      ]
+    },
+    {
+      "criterion": "5. stackOn and the stuck rule keep today's results for tickets that land (stuck above 0 unmerged) and that do not (stuck above 1), with the same error message in feature.ts",
+      "tests": [
+        "packages/orchestrator/src/delivery.test.ts > stacking > stacks a ticket on its first dependency done but not merged",
+        "packages/orchestrator/src/delivery.test.ts > stacking > stacks a ticket whose dependencies are all merged on none",
+        "packages/orchestrator/src/delivery.test.ts > stacking > starts a ticket that does not land above one unmerged dependency",
+        "packages/orchestrator/src/delivery.test.ts > stacking > leaves stuck a ticket that does not land above two unmerged dependencies",
+        "packages/orchestrator/src/delivery.test.ts > stacking > leaves stuck a ticket that lands above one unmerged dependency",
+        "packages/orchestrator/src/delivery.test.ts > stacking > starts a ticket that lands once its dependency is merged and landed",
+        "packages/orchestrator/test/stacking.test.ts (existing, unchanged, passes)"
+      ]
+    },
+    {
+      "criterion": "6. allDelivered is true only when every ticket is delivered",
+      "tests": [
+        "packages/orchestrator/src/delivery.test.ts > the end of the delivery > comes once every ticket is delivered",
+        "packages/orchestrator/src/delivery.test.ts > the end of the delivery > waits for a done ticket to land",
+        "packages/orchestrator/src/delivery.test.ts > the end of the delivery > waits for a ticket not done"
+      ]
+    },
+    {
+      "criterion": "7. dependents is transitive and cycle-safe",
+      "tests": [
+        "packages/orchestrator/src/delivery.test.ts > the dependents of a ticket > are its dependents, direct or not",
+        "packages/orchestrator/src/delivery.test.ts > the dependents of a ticket > are found once each through a cycle",
+        "packages/orchestrator/src/delivery.test.ts > the dependents of a ticket > leave out those not started when only the started are asked"
+      ]
+    },
+    {
+      "criterion": "8. feature.ts, fresh-start.ts and status.ts read none of done, merged, landed and ticketLands outside delivery.ts (grep, typecheck, lint)",
+      "tests": [
+        "git grep: ticketLands gone from feature.ts; fresh-start.ts and status.ts read none; feature.ts touches done/merged/landed only in markDone/markLanded, which append to them (writes, not rules)",
+        "pnpm lint",
+        "pnpm typecheck"
+      ]
+    },
+    {
+      "criterion": "9. bernard status lists a done-not-landed dependency in a dependent's after",
+      "tests": [
+        "packages/orchestrator/src/status.test.ts > the view of a ticket not started > waits for a dependency done whose graph ends on merge until it has landed (fails against the previous status.ts)",
+        "packages/orchestrator/src/status.test.ts > the view of a ticket not started > waits for nothing once its dependency has landed"
+      ]
+    },
+    {
+      "criterion": "10. Everything else behaves as before: existing feature, status and fresh-start tests (orchestrator and CLI) pass unchanged, spawn inputs and error messages identical",
+      "tests": [
+        "packages/orchestrator/src/feature.test.ts",
+        "packages/orchestrator/test/fresh-start.test.ts",
+        "packages/orchestrator/test/feature-view.test.ts",
+        "packages/orchestrator/test/stacking.test.ts",
+        "packages/cli/src/fresh-start.test.ts",
+        "packages/cli/test/fresh-ticket.int.test.ts",
+        "packages/cli/test/status-display.int.test.ts"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/fresh-ticket.int.test.ts packages/cli/test/status-display.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
