@@ -1,0 +1,1 @@
+{"at":"2026-12-23T08:03:33.499Z","type":"run.end","status":"failed","waiting":[],"done":[],"error":"feature issue-90 was started by Bernard 0.2.0, on a pipeline this version cannot resume: finish it on that version, or start it again from scratch with `bernard run issue-90 --fresh`"}
