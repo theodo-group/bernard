@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-26-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 3,
+      "reviewed": 3
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 85,
+      "rule": null,
+      "finding": "Here `! -name '*.tmp'` only stops the listing of a `.tmp` that find reaches. It does not stop find from failing on one that vanishes during the traversal. jsonl telemetry writes every snapshot and machines.json as `<file>.tmp` and then renames it (packages/telemetry/src/jsonl.ts:54-55). If that rename falls between find's readdir and its lstat, which `-newerct` (evaluated first) always needs, GNU find prints `find: './<run>/snapshots/x.json.tmp': No such file or directory` and exits 1. `|| exit` then fails the pass with `workspace <name>'s runs were not copied: find: ...`, drops its `since`, and the next pass copies the whole folder. The old `tar -cf - .` met the same race with a file-removed warning and exit 1, which `|| [ $? -eq 1 ]` tolerated. This breaks acceptance criterion 5 (a `.tmp` renamed during a pass does not fail it), and the `renaming` test does not catch it because it renames only after find has finished.",
+      "fix": "Let find tolerate the race and test the name before it stats: `find . -ignore_readdir_race ! -name '*.tmp'${newer} > \"$list\" || exit`. Add a fake-coder fault whose `find` reports a vanished `.tmp` the way GNU find does, or whose run renames `.tmp` files while find runs, and assert that the pass still succeeds.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 223,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`dateLine(stdout, stdin)` is named after the date line it reads, yet it also wires the whole stream: it writes the head into tar's stdin, then pipes ssh's stdout into it (lines 241-246). Before this change the pipe was explicit at the call site; now a reader of `copy` does not see where ssh is connected to tar. The same object is called `dateReader` at its call site (line 169), so one concept goes by two names.",
+      "fix": "Name the function after what it does, e.g. `pipeAfterDateLine(stdout, stdin)` returning `{ since, detach }`, and name the local at line 169 after it (e.g. `pipe`), so that the call site shows ssh being connected to tar.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 76,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The module-level function `remote` builds the remote shell script, and `copy`'s destructured parameter `remote` (line 140) shadows it with the script string. One name now stands for both the builder and the script, and the bare adjective does not say that it is a script.",
+      "fix": "Rename the function to `remoteScript(folder, since)`, and leave `copy`'s `remote` option unchanged.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 154,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`copy` returns `{ failure: string | undefined; since: string | undefined }`, a type that allows a `since` next to a failure. Every failure branch sets `since: undefined` by hand, and the caller (line 44) has to trust that convention.",
+      "fix": "Return `{ failure: string } | { failure: undefined; since: string | undefined }`, or return `since` only on success, so that the type carries the rule.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/coder/run-mirror.int.test.ts",
+      "line": 420,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Acceptance criterion 2 of docs/features/issue-26/tickets/01-incremental-run-mirror.md requires that when only an attempt's log grew, the run folder's modification time in the mirror moves forward after the second pass. The only mtime test exercises a different scenario. It adds a new file, which changes the remote folder's ctime so `find -newerct` lists `.`, and it sets the folder's mtime back to 2020, then asserts that the mirror's folder went backward to that value. The scenario where only a log grew, where an append leaves the remote folder's ctime untouched, is never run. The suite therefore reports coverage of AC2 that does not exist.",
+      "fix": "Add the AC2 scenario as its own test. After a first pass and `nextSecond()`, append to `trace.jsonl` only (no new file, no utimes). Record `statSync(join(into, 'refunds')).mtimeMs` before the second pass and assert it is greater after. Keep the current test under its own title as the check that a folder entry is sent with its mtime. If AC2 cannot hold with `--no-recursion`, the implementation or the criterion has to change, not the test.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/coder/run-mirror.int.test.ts",
+      "line": 176,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The outer describe title only names the function under test, `createCoderRunMirror`, and does not state a behaviour or a domain concept.",
+      "fix": "Rename it to `describe('the run mirror on Coder', ...)`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 1,
+    "nit": 3
+  }
+}
