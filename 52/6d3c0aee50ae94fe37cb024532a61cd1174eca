@@ -1,0 +1,23 @@
+CLAUDE.md
+  s_0ee637f070e693::t_fbc54c5a34ff3d 28
+.factory/prompts/plan.ts
+  s_0ee637f070e693::t_fbc54c5a34ff3d 16-18
+.factory/prompts/write.ts
+  s_0ee637f070e693::t_fbc54c5a34ff3d 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "526d3c0aee50ae94fe37cb024532a61cd1174eca",
+  "prompts": {},
+  "sessions": {
+    "s_0ee637f070e693": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f84df5b-72a8-48a4-a8c0-370444959d45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
