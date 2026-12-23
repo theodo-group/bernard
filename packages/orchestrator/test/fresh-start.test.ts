@@ -38,7 +38,7 @@ describe('starting a ticket afresh', () => {
       await ticketAt(run.actor, { ticket, path })
       await settle()
       const context = () => {
-        const child = run.actor.getSnapshot().children[new ActorId(id.FEATURE, ticket).machineId]?.getSnapshot()
+        const child = run.actor.getSnapshot().children[ActorId.forTicket(id.FEATURE, ticket).machineId]?.getSnapshot()
         return child !== undefined && 'context' in child ? child.context : undefined
       }
       const before = { attempts: attempts(ticket, 'implement').length }
@@ -60,7 +60,7 @@ describe('starting a ticket afresh', () => {
     const { runner } = fakeRunner({ ...oneTicket, '01:validate': failing, '01:implement': [{}, {}, {}, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
     const ticketContext = () => {
-      const child = run.actor.getSnapshot().children[new ActorId(id.FEATURE, ticket).machineId]?.getSnapshot()
+      const child = run.actor.getSnapshot().children[ActorId.forTicket(id.FEATURE, ticket).machineId]?.getSnapshot()
       return child !== undefined && 'context' in child ? child.context : undefined
     }
     await until(() => ticketContext()?.exhausted.length === 1)
@@ -103,7 +103,7 @@ describe('starting a ticket afresh', () => {
 
   describe('forgets what a human told the ticket', () => {
     const context = (run: Awaited<ReturnType<typeof startRecorded>>) => {
-      const child = run.actor.getSnapshot().children[new ActorId(id.FEATURE, ticket).machineId]?.getSnapshot()
+      const child = run.actor.getSnapshot().children[ActorId.forTicket(id.FEATURE, ticket).machineId]?.getSnapshot()
       return child !== undefined && 'context' in child ? child.context : undefined
     }
 
@@ -193,7 +193,7 @@ describe('starting a ticket afresh', () => {
       await run.send(fresh)
       await ticketAt(run.actor, { ticket, path: 'human-review' })
       const context = () => {
-        const child = run.actor.getSnapshot().children[new ActorId(id.FEATURE, ticket).machineId]?.getSnapshot()
+        const child = run.actor.getSnapshot().children[ActorId.forTicket(id.FEATURE, ticket).machineId]?.getSnapshot()
         return child !== undefined && 'context' in child ? child.context : undefined
       }
 

@@ -116,7 +116,7 @@ export function localRunner(
 
 /** A ticket's step, on the ticket's branch from `main`, as the orchestrator names them. */
 export const step = (request: Partial<StepRequest> = {}): StepRequest => {
-  const actorId = request.actorId ?? new ActorId(id.FEATURE, id.FIRST_TICKET)
+  const actorId = request.actorId ?? ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
   return {
     actorId,
     step: id.defaultStep('implement'),

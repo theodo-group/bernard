@@ -36,7 +36,7 @@ describe('feature pipeline', () => {
     actor.send({ type: 'step.completed', outcome: anOutcome() })
 
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(actor.getSnapshot().children[new ActorId(id.FEATURE, id.SECOND_TICKET).machineId]).toBeUndefined()
+    expect(actor.getSnapshot().children[ActorId.forTicket(id.FEATURE, id.SECOND_TICKET).machineId]).toBeUndefined()
     expect(steps(id.FIRST_TICKET)).toEqual([
       'implement',
       'validate',

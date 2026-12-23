@@ -78,7 +78,7 @@ async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) 
 }
 
 async function ticketAt(started: FeatureRun, path: string) {
-  const { machineId } = new ActorId(id.FEATURE, id.FIRST_TICKET)
+  const { machineId } = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
   const parent = await waitFor(started.actor, (s) => machineId in s.children, { timeout: 2000 })
   const child = parent.children[machineId]
   if (!child) {

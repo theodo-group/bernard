@@ -23,7 +23,7 @@ export type BlockOptions = SessionOptions & {
 
 export async function block(given: BlockOptions): Promise<ActorId> {
   const project = await openProject(given)
-  const actorId = new ActorId(featureId(given.feature, project.tracker), given.ticket)
+  const actorId = ActorId.of(featureId(given.feature, project.tracker), given.ticket)
   await whileTaken(featureLock(project, actorId.feature), {
     refused: heldBy(actorId.feature, ' (stop that process, or wait for it to stall)'),
     work: async () => {

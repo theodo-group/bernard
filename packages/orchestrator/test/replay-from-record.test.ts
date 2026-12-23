@@ -1203,7 +1203,7 @@ describe('what an actor’s snapshot waits on', () => {
     await settle()
     run.actor.stop()
 
-    expect(waits.get(new ActorId(id.FEATURE, id.FIRST_TICKET).machineId)).toEqual({
+    expect(waits.get(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET).machineId)).toEqual({
       state: 'waiting',
       step: id.defaultStep('human-review'),
       on: 'human',

@@ -33,7 +33,7 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
       continue
     }
     const { answer } = file
-    const actorId = new ActorId(drain.feature, answer.ticket)
+    const actorId = ActorId.of(drain.feature, answer.ticket)
     const reason = staleness(actorId, { answer, snapshot })
     if (reason !== undefined) {
       drop(reason)

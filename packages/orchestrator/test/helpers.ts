@@ -42,7 +42,7 @@ export async function ticketAt(
   actor: FeatureActor | FeatureRun['actor'],
   { ticket, path }: { ticket: TicketId; path: string },
 ): Promise<{ context: TicketContext }> {
-  const { machineId } = new ActorId(id.FEATURE, ticket)
+  const { machineId } = ActorId.of(id.FEATURE, ticket)
   const parent = await waitFor(actor, (s) => machineId in s.children, { timeout: 2000 })
   const child = parent.children[machineId]
   if (!child) {
