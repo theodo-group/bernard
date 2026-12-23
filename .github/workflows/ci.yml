@@ -57,6 +57,7 @@ jobs:
         run: pnpm check:file-size HEAD^1
       - if: steps.changes.outputs.code == 'true'
         run: pnpm check:file-prefixes
+      - run: pnpm check:folder-size HEAD^1
       # This repo's own .claude/ and the reference projects must match what `bernard sync` renders from core/.
       - if: steps.changes.outputs.code == 'true'
         run: pnpm check:sync

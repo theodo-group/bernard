@@ -110,7 +110,8 @@
     "test:int:all": "pnpm test:int",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @bernard/viewer typecheck && pnpm --filter @bernard/docs typecheck",
     "check:file-size": "node scripts/check-file-size.ts",
-    "check:file-prefixes": "node scripts/check-file-prefixes.ts"
+    "check:file-prefixes": "node scripts/check-file-prefixes.ts",
+    "check:folder-size": "node scripts/check-folder-size.ts"
   },
   "dependencies": {
     "@opentelemetry/api": "catalog:",
