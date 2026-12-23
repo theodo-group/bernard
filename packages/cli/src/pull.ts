@@ -1,5 +1,5 @@
 import { type Concluded, conclude, type DeliveryOptions, type Tools } from './delivery.ts'
-import { mergeBase, preflight } from './delivery-git.ts'
+import { fetchBranch, mergeBase, preflight } from './delivery-git.ts'
 
 export function pull(options: DeliveryOptions): Promise<Concluded> {
   return conclude(options, drive)
@@ -8,15 +8,15 @@ export function pull(options: DeliveryOptions): Promise<Concluded> {
 async function drive(tools: Tools) {
   const { out } = tools.options
   const branch = await preflight(tools)
-  const landed = `origin/${branch}`
-  if ((await tools.git('rev-parse', '--verify', '--quiet', landed)).code !== 0) {
+  const landed = await fetchBranch(tools, branch)
+  if (landed === undefined) {
     out(`${branch} is not on origin: nothing to pull`)
     return
   }
-  if ((await tools.git('merge-base', '--is-ancestor', landed, 'HEAD')).code === 0) {
-    out(`${branch} is up to date with ${landed}`)
+  if ((await tools.git('merge-base', '--is-ancestor', landed.commit, 'HEAD')).code === 0) {
+    out(`${branch} is up to date with origin/${branch}`)
     return
   }
-  await mergeBase(tools, branch)
-  out(`merged ${landed}`)
+  await mergeBase(tools, { of: landed, into: branch })
+  out(`merged origin/${branch}`)
 }

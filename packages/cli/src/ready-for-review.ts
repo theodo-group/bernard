@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Description } from '@bernard/contracts/handoffs/describe'
 import { type Concluded, conclude, type DeliveryOptions, readDescribeHandoff, type Tools } from './delivery.ts'
-import { fetchOrigin, mergeBase, preflight, pushBranch, requireOnOrigin } from './delivery-git.ts'
+import { fetchBase, mergeBase, preflight, pushBranch } from './delivery-git.ts'
 import { callForge } from './forge-calls.ts'
 import { TIMING, waitForChecks } from './green-checks.ts'
 import { keepPullRequest } from './pull-request.ts'
@@ -39,7 +39,7 @@ async function drive(tools: Tools) {
   const started = Date.now()
   const { title, body } = pullRequestOf(tools, readDescribeHandoff(tools).description)
   const branch = await preflight(tools)
-  await mergeBase(tools, base)
+  await mergeBase(tools, { of: await fetchBase(tools), into: branch })
   await pushBranch(tools, branch)
   const pr = await keepPullRequest(tools, { branch, title, body })
   await waitForChecks(
@@ -48,9 +48,7 @@ async function drive(tools: Tools) {
       conflict: {
         read: () => forge.conflicts(pr),
         bringUpToDate: async () => {
-          await fetchOrigin(tools)
-          await requireOnOrigin(tools, base)
-          await mergeBase(tools, base)
+          await mergeBase(tools, { of: await fetchBase(tools), into: branch })
           await pushBranch(tools, branch)
         },
         message: `the pull request still conflicts with its base after the merge of origin/${base}: the base moved again, or the conflict is not in files`,
