@@ -10,7 +10,7 @@ import { ticketRequest } from '#orchestrator/step/request.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
 import type { ActorView } from './standing.ts'
-import { activePaths, actorView, type FeatureView, featureView, isAt, trackerEvents } from './status.ts'
+import { activePaths, type FeatureView, featureView, isAt, trackerEvents, viewOf } from './status.ts'
 
 describe('the states a machine is in', () => {
   it('lists the active states as dotted paths', () => {
@@ -132,7 +132,7 @@ const snapshotAt = (value: unknown, context: Partial<StepContext> = {}) => ({
 
 describe('the waiting view of a failed step', () => {
   const failedWith = (last: StepState['last']) =>
-    actorView(snapshotAt({ implement: 'failed' }, { steps: { [StepId.parse('implement')]: { crashes: 0, last } } }))
+    viewOf(snapshotAt({ implement: 'failed' }, { steps: { [StepId.parse('implement')]: { crashes: 0, last } } }))
 
   const outOfScope: StepState['last'] = {
     result: 'failed',
@@ -148,7 +148,7 @@ describe('the waiting view of a failed step', () => {
   })
 
   it('lists the restored paths of a ticket parked in BLOCK after such a write', () => {
-    const view = actorView(
+    const view = viewOf(
       snapshotAt('BLOCK', {
         steps: {
           [StepId.parse('implement')]: { crashes: 0, last: outOfScope },
@@ -181,7 +181,7 @@ describe('the feature at the tracking state', () => {
 
 describe('the view of a snapshot', () => {
   it('shows a running step as running, never as left', () => {
-    expect(actorView(snapshotAt({ implement: 'running' }))).toEqual({
+    expect(viewOf(snapshotAt({ implement: 'running' }))).toEqual({
       state: 'running',
       step: 'implement',
       attempt: 1,
@@ -192,7 +192,7 @@ describe('the view of a snapshot', () => {
   it('shows the number the orchestrator gives the next attempt of a step two tickets recorded', () => {
     const implement = id.defaultStep('implement')
     const snapshot = snapshotAt(
-      { implement: 'running' },
+      { ticket: { implement: 'running' } },
       {
         actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET),
         history: [
@@ -203,8 +203,8 @@ describe('the view of a snapshot', () => {
       },
     )
 
-    expect(actorView(snapshot)).toMatchObject({ state: 'running', step: 'implement', attempt: 2 })
-    expect(actorView(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).ref.attempt })
+    expect(viewOf(snapshot)).toMatchObject({ state: 'running', step: 'implement', attempt: 2 })
+    expect(viewOf(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).ref.attempt })
   })
 })
 

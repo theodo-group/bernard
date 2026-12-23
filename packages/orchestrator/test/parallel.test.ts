@@ -9,7 +9,7 @@ import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { actorView, insideGraph, isAt } from '#orchestrator/status/status.ts'
+import { isAt, viewOf } from '#orchestrator/status/status.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
 import { settle, until } from './helpers.ts'
@@ -429,8 +429,7 @@ describe('a parallel step in the ticket machine', () => {
     ticket.pass('review', outcome)
     await settle()
 
-    const snapshot = ticket.actor.getSnapshot()
-    expect(actorView(snapshot, insideGraph(snapshot.value))).toMatchObject({ state: 'waiting', step: 'review', on })
+    expect(viewOf(ticket.actor.getSnapshot())).toMatchObject({ state: 'waiting', step: 'review', on })
   })
 
   it('parks a ticket mid-parallel step with the reason and the flag of a feature block', async () => {
@@ -476,7 +475,7 @@ describe('a parallel step in the ticket machine', () => {
     const parked = await ticket.blocked()
     expect(parked.context.blocked?.step).toBe('validate')
     expect(parked.can({ type: 'retry', from: StepId.parse('implement') })).toBe(false)
-    expect(actorView(parked, insideGraph(parked.value))).not.toHaveProperty('retrySteps')
+    expect(viewOf(parked)).not.toHaveProperty('retrySteps')
     ticket.actor.send({ type: 'retry' })
 
     await until(() => scope.checks() === 2)
