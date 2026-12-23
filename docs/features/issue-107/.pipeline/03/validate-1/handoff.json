@@ -1,0 +1,46 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Every message of block, inbox, progress, pulse, session and missing-supervisor is the same string as before (existing tests pass unmodified)",
+      "tests": [
+        "pnpm test (217 files, 2863 passed)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "CLI trace attempt key and remote records' names are the same as before",
+      "tests": [
+        "pnpm test"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Requests, records and snapshots still hold the plain feature and ticket",
+      "tests": [
+        "pnpm test"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "git grep in packages/cli/src finds no hand-written ticket ?? 'feature', `ticket ${`, ticket-${ outside tests of past formats",
+      "tests": [
+        "git grep over packages/cli/src: only mid-sentence wording and the callers' bare 'feature' remain"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Typecheck, lint, unit and integration tests of the CLI pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
