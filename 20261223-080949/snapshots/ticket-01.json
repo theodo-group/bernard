@@ -2,12 +2,12 @@
   "status": "done",
   "value": "DONE",
   "context": {
-    "feature": "issue-106",
+    "feature": "issue-107",
     "ticket": "01",
     "graph": "ticket",
     "naming": {},
-    "slug": "delivery-class-rules",
-    "featureTrackerKey": "#106",
+    "slug": "owner-class-names",
+    "featureTrackerKey": "#107",
     "allowed": [],
     "decisions": [],
     "history": [
@@ -21,25 +21,25 @@
         "step": "validate",
         "ticket": "01",
         "attempt": 1,
-        "result": "passed"
-      },
-      {
-        "step": "code-review",
-        "ticket": "01",
-        "attempt": 1,
         "result": "failed",
-        "failureClass": "review-major-findings"
+        "failureClass": "acceptance-gap"
       },
       {
-        "step": "apply-review",
-        "ticket": "01",
-        "attempt": 1,
-        "result": "passed"
-      },
-      {
-        "step": "code-review",
+        "step": "implement",
         "ticket": "01",
         "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
         "result": "passed"
       },
       {
@@ -73,13 +73,6 @@
         }
       },
       "code-review": {
-        "crashes": 0,
-        "last": {
-          "result": "passed",
-          "openQuestions": []
-        }
-      },
-      "apply-review": {
         "crashes": 0,
         "last": {
           "result": "passed",
