@@ -47,13 +47,12 @@ describe('the ref of a ticket', () => {
   })
 })
 
-describe('a ref built from the plain pair', () => {
-  it('is the ref of the ticket the pair names', () => {
-    expect(ActorRef.of({ feature, ticket })).toStrictEqual(new ActorRef(feature, ticket))
-  })
-
-  it('is the ref of the feature when the pair names no ticket', () => {
-    expect(ActorRef.of({ feature, ticket: undefined })).toStrictEqual(new ActorRef(feature))
+describe('the ref of the feature, from any of its refs', () => {
+  it.each([
+    ['its ticket', new ActorRef(feature, ticket)],
+    ['itself', new ActorRef(feature)],
+  ])('is the same from %s', (_, from) => {
+    expect(from.featureRef).toStrictEqual(new ActorRef(feature))
   })
 })
 

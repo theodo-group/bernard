@@ -65,16 +65,16 @@ function summarize(
   feature: FeatureName,
   { latest, runs }: { latest: RunSummary; runs: RunSummary[] },
 ): Omit<FeatureSummary, 'startedBy'> {
-  const actor = (name: string) => {
+  const actorNamed = (ref: ActorRef) => {
     for (const run of runs) {
-      const found = run.actors.find((a) => a.actor === name)
+      const found = run.actors.find((a) => a.actor === ref.actorId)
       if (found) {
         return { run, actor: found }
       }
     }
     return undefined
   }
-  const featureActor = actor(new ActorRef(feature).actorId)?.actor
+  const featureActor = actorNamed(new ActorRef(feature))?.actor
   const featurePaths = (featureActor?.paths ?? []).map((path) => path.split(CALL_SEPARATOR)[0] ?? path)
   const gate = gateWaitedAt(featureActor?.view)
   const steps = runs.toReversed().reduce<StepId[]>(
@@ -105,7 +105,7 @@ function summarize(
     }),
     tickets: tickets.map(({ id, title }) => {
       const lastAttempt = lastTicketAttempt(id)
-      const found = actor(new ActorRef(feature, id).actorId)
+      const found = actorNamed(ActorRef.forTicket(feature, id))
       if (!found) {
         return { id, title, state: 'idle', lastAttempt }
       }
