@@ -1,0 +1,87 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The card lists every decision of the run grouped by ticket, step and attempt, with the gates' auto-approvals (derive.test.ts, viewer test on the fixture run).",
+      "tests": [
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run > groups every decision by ticket, step and attempt, in the order the run took them, with the gates’ auto-approvals",
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run > lists a gate the orchestrator approved without a human with its detail",
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run > lists a decision recorded before its attempt ended once",
+        "packages/viewer/src/run/decisions.test.ts > the decisions of the viewer fixture > shows each status of a run recording decisions, and the gate approved without a human",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > lists every decision of the run by step and attempt, with the gate approved without a human"
+      ]
+    },
+    {
+      "criterion": "2. Each decision shows a badge: Taken alone, Confirmed or Changed, the latter with the human's answer beside the agent's choice.",
+      "tests": [
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run > marks a decision a step took under decide-and-log as taken alone",
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run > marks a decision a human kept as confirmed, and one they changed as changed with their answer beside the choice",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > marks each decision taken alone, confirmed or changed, with the human’s answer beside the agent’s choice"
+      ]
+    },
+    {
+      "criterion": "3. A waiting step shows its decisions; \"Confirm all\" sends the keep-all event once, and changing one decision and submitting sends the answers (waits.test.ts, dialog test).",
+      "tests": [
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run > marks the decisions of a step waiting on a human as awaiting",
+        "packages/viewer/src/run/waits.test.ts > the answers to a step waiting on its decisions > confirm every choice when each answer keeps the agent’s choice",
+        "packages/viewer/src/run/waits.test.ts > the answers to a step waiting on its decisions > send every answer when one changes a choice",
+        "packages/viewer/src/run/waits.test.ts > the answers to a step waiting on its decisions > keep the agent’s choice for a decision given no answer",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > shows a waiting step’s decisions with each choice picked, and its other options",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > confirms every choice once with Tout confirmer",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > sends every answer once one decision is changed to another option",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > sends a free answer typed under Autre réponse"
+      ]
+    },
+    {
+      "criterion": "4. A run recorded with openQuestions still renders its questions, marked Asked, with no choice and no error (fixtures/viewer-run/20261103-141000).",
+      "tests": [
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run recorded with open questions > lists each question as asked, with no choice, once",
+        "packages/viewer/src/run/decisions.test.ts > the decisions of the viewer fixture > shows the question of a run recorded with open questions as asked",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > marks the question of a run recorded with open questions as posée, with no choice"
+      ]
+    },
+    {
+      "criterion": "5. A run with no decision shows the empty text; the card no longer says \"Aucune\" on a run whose plan logged decisions.",
+      "tests": [
+        "packages/viewer/src/run/decisions.test.ts > the decisions of a run > is empty for a run that took no decision",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > says the run took no decision on a run that took none",
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > lists every decision of the run by step and attempt, with the gate approved without a human"
+      ]
+    },
+    {
+      "criterion": "6. Existing behaviour kept: the other cards, waits on gates and the answer to a blocked step render and act as before.",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts (all 55 tests green, the gate, retry, allowance and inbox tests included)",
+        "packages/viewer/src/run/waits.test.ts > the buttons of a wait",
+        "packages/viewer/test/home-page.int.test.ts",
+        "packages/viewer/test/project-page.int.test.ts",
+        "packages/viewer/test/new-run-card.int.test.ts",
+        "packages/viewer/test/screenshots.int.test.ts > serveFixture > serves the fixture runs, the later of expense-reports resuming the earlier, a run recording decisions, and a run that prepares its environment"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm check:file-size; REQUIRE_CHROMIUM=1 pnpm test:int packages/viewer/test/feature-page.int.test.ts packages/viewer/test/home-page.int.test.ts packages/viewer/test/project-page.int.test.ts packages/viewer/test/new-run-card.int.test.ts packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "decisions-card",
+      "route": "/features/vat-rates",
+      "ready": [
+        "Décisions",
+        "approuvée sans humain",
+        "changée"
+      ]
+    },
+    {
+      "name": "decisions-asked",
+      "route": "/features/expense-reports?run=20261103-141000",
+      "ready": [
+        "Must every expense carry a receipt?",
+        "posée"
+      ]
+    }
+  ]
+}
