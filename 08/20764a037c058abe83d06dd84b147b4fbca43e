@@ -1,0 +1,42 @@
+packages/orchestrator/src/record/persistent-actor.test.ts
+  s_24ffcf16efad83::t_48c9ca1be21bd0 50,60,66,73-78
+packages/orchestrator/src/step/request.ts
+  s_24ffcf16efad83::t_48c9ca1be21bd0 8,59,65-66
+packages/orchestrator/src/observe.ts
+  s_24ffcf16efad83::t_48c9ca1be21bd0 36
+packages/orchestrator/src/record/persistent-actor.ts
+  s_24ffcf16efad83::t_48c9ca1be21bd0 7,58-60
+  s_24ffcf16efad83::t_d0340727497529 61-62
+packages/orchestrator/src/step/checkout.test.ts
+  s_24ffcf16efad83::t_48c9ca1be21bd0 1-36
+  s_24ffcf16efad83::t_d9d08bf45e8afa 37-39
+  s_cc4a94d243c930::t_6de9e895d30375 40
+packages/orchestrator/src/branch.ts
+  s_24ffcf16efad83::t_48c9ca1be21bd0 5
+packages/orchestrator/src/step/checkout.ts
+  s_24ffcf16efad83::t_d759b493a601db 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0820764a037c058abe83d06dd84b147b4fbca43e",
+  "prompts": {},
+  "sessions": {
+    "s_24ffcf16efad83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7faa2f05-c2e2-4de8-a444-22c0d5308efd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_cc4a94d243c930": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-abec77187a7a97bea",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
