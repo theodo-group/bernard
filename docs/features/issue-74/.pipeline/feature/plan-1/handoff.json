@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote and committed docs/features/issue-74/plan.md, with no ADR. It covers five areas:\n- A `feature: 'required' | 'generated'` schema default, set to `generated` on `maintenance` and `optimise`.\n- A `generatedFeature` function and a shared `featureTaken` helper in `records.ts`.\n- A reordered CLI flow: pipeline first, then feature, with each row of the table.\n- The viewer: a `generated` list in the payload, an optional feature, a server-side name, and a form that disables Feature and \"Repartir de zéro\".\n- The demo and docs: `demo:maintenance` shows the suffix, the viewer demo shows the disabled field, and the recipes, glossary and README are updated.\nThe plan also lists how each criterion is checked and a suggested split into four tickets."
+}
