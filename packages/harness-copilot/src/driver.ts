@@ -104,6 +104,7 @@ function prompt(request: AgentRequest, { launch, handoffs }: { launch: Launch; h
     harness:
       "When the step asks you to launch a subagent, use the `task` tool in sync mode: the step ends with your answer, so every subagent must be done before it. A subagent in `<subagents>` runs as a `general-purpose` agent, its `<prompt>` followed by what you ask of it as the task's prompt. Any other runs with its name as `agent_type`.",
     answer: 'Your answer is your last message: one JSON object, in a ```json block, and nothing after it.',
+    decisionThreshold: launch.decisionThreshold,
   })}
 
 <step>

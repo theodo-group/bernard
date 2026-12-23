@@ -1,15 +1,59 @@
 import type { Waiting } from '@bernard/contracts/snapshot'
-import { Button, Description, Label, TextArea, TextField } from '@heroui/react'
+import { Button, Description, Label, Radio, RadioGroup, TextArea, TextField } from '@heroui/react'
 import { useState } from 'react'
 import type { resumeRun } from '../api.ts'
+import { type AnswersWait, answersEvent } from '../run/waits.ts'
 import { Allowance } from './allowance.tsx'
 import { Dialog } from './dialog.tsx'
 
+const OTHER = '#autre-réponse'
+
+function DecisionField(props: {
+  decision: AnswersWait['decisions'][number]
+  answer: string
+  onChange: (answer: string) => void
+}) {
+  const { decision, answer, onChange } = props
+  const choices = [decision.choice, ...(decision.options ?? [])]
+  const [other, setOther] = useState(false)
+  const picked = other ? OTHER : answer
+  return (
+    <div className="flex flex-col gap-2">
+      <RadioGroup
+        name={decision.id}
+        onChange={(value) => {
+          setOther(value === OTHER)
+          onChange(value === OTHER ? '' : value)
+        }}
+        value={picked}
+      >
+        <Label>{decision.question}</Label>
+        <Description>{decision.why}</Description>
+        {[...choices, OTHER].map((choice) => (
+          <Radio className="flex items-center gap-2" key={choice} value={choice}>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+            <Radio.Content>
+              <Label>{choice === OTHER ? 'Autre réponse' : choice}</Label>
+            </Radio.Content>
+          </Radio>
+        ))}
+      </RadioGroup>
+      {other && (
+        <TextField aria-label={`Autre réponse à ${decision.question}`} isRequired onChange={onChange} value={answer}>
+          <TextArea />
+        </TextField>
+      )}
+    </div>
+  )
+}
+
 function Answers(props: {
-  waiting: Extract<Waiting, { on: 'answers' }>
+  waiting: AnswersWait
   open: boolean
   onClose: () => void
-  onSend: (answers: Record<string, string>) => void
+  onSend: (event: ReturnType<typeof answersEvent>) => void
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
     Object.fromEntries(props.waiting.decisions.map(({ id, choice }) => [id, choice])),
@@ -22,7 +66,10 @@ function Answers(props: {
           <Button onPress={props.onClose} variant="secondary">
             Annuler
           </Button>
-          <Button isDisabled={!complete} onPress={() => props.onSend(answers)}>
+          <Button onPress={() => props.onSend({ type: 'decisions.confirmed' })} variant="secondary">
+            Tout confirmer
+          </Button>
+          <Button isDisabled={!complete} onPress={() => props.onSend(answersEvent(props.waiting, answers))}>
             Envoyer les réponses
           </Button>
         </>
@@ -31,17 +78,13 @@ function Answers(props: {
       onClose={props.onClose}
       open={props.open}
     >
-      {props.waiting.decisions.map(({ id, question, why, options }) => (
-        <TextField
-          isRequired
-          key={id}
-          onChange={(text) => setAnswers((given) => ({ ...given, [id]: text }))}
-          value={answers[id] ?? ''}
-        >
-          <Label>{question}</Label>
-          <Description>{why}</Description>
-          <TextArea placeholder={options?.join(', ')} />
-        </TextField>
+      {props.waiting.decisions.map((decision) => (
+        <DecisionField
+          answer={answers[decision.id] ?? ''}
+          decision={decision}
+          key={decision.id}
+          onChange={(answer) => setAnswers((given) => ({ ...given, [decision.id]: answer }))}
+        />
       ))}
     </Dialog>
   )
@@ -106,12 +149,7 @@ export function WaitDialogs(props: {
         />
       )}
       {waiting.on === 'answers' && (
-        <Answers
-          onClose={onClose}
-          onSend={(answers) => onSend({ type: 'decisions.answered', answers })}
-          open={open === 'answer'}
-          waiting={waiting}
-        />
+        <Answers onClose={onClose} onSend={onSend} open={open === 'answer'} waiting={waiting} />
       )}
     </>
   )

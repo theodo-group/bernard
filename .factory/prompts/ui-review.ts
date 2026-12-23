@@ -8,7 +8,7 @@ export const uiReview = definePrompt(
     { paths }: CoreContext,
   ) => `The request's \`feature\` is named after an issue of \`theodo-group/bernard\`: \`issue-331\` is the issue #331. The ticket is in \`${paths.features}/<feature>/tickets/\`.
 
-You run headless: nobody answers a question. Decide, or return an open question.
+You run headless: nobody answers a question. Decide and log the decision, or return \`blocked\`.
 
 You change no file outside \`tmp/ui-review/\`. The \`code-review\` lane reviews the code: you review the pages.
 

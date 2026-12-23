@@ -18,7 +18,30 @@ export function answerSchema(handoff: HandoffName, overlay: Handoffs) {
   const core = coreHandoff(handoff)
   const own = Object.hasOwn(overlay, handoff) ? overlay[handoff] : undefined
   const shape = core === undefined && own === undefined ? DEFAULT_HANDOFF : { ...core, ...own }
-  return z.strictObject({ outcome: OutcomeSchema, handoff: z.strictObject(shape) })
+  return z
+    .strictObject({ outcome: OutcomeSchema, handoff: z.strictObject(shape) })
+    .superRefine(({ outcome, handoff }, ctx) => {
+      if (core === undefined || !Object.hasOwn(core, 'verdicts')) {
+        return
+      }
+      const logged = new Set<string>(outcome.decisions.map(({ id }) => id))
+      for (const [index, verdict] of verdictsOf(handoff).entries()) {
+        if (verdict.decision !== undefined && !logged.has(verdict.decision)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `the verdict names the decision "${verdict.decision}", which the outcome does not log in \`decisions\``,
+            path: ['handoff', 'verdicts', index, 'decision'],
+          })
+        }
+      }
+    })
+}
+
+const VerdictsSchema = z.array(z.looseObject({ decision: z.string().optional() }))
+
+function verdictsOf(handoff: Record<string, unknown>) {
+  const verdicts = VerdictsSchema.safeParse(handoff['verdicts'])
+  return verdicts.success ? verdicts.data : []
 }
 
 export function handoffProblems(overlay: Handoffs): Problem[] {
@@ -50,6 +73,7 @@ export function stepInstructions(options: {
   task: string
   harness?: string
   answer: string
+  decisionThreshold: string
 }): string {
   // The feature input comes from a tracker issue whoever may edit it wrote: it is set apart from the request, as
   // data.
@@ -78,7 +102,7 @@ ${input === undefined ? '' : `\n${featureInput(input)}\n`}
 ${options.harness === undefined ? '' : `\n${options.harness}\n`}
 ${options.answer} It has two keys. \`outcome\` is what the orchestrator branches on:
 - \`result\`: \`passed\` when the step did its job. \`failed\` when your own job needs another try, such as checks you ran that stay red: ${failureClassInstruction(options.request.failureClasses ?? [])} Set \`error\` to what is wrong, in words the next step can act on. \`blocked\` when another try is useless until something outside the step changes, an access, the environment, an input: say what in \`error\`.
-- \`decisions\`: a list, empty when you took no decision. Log in \`decisions\` every decision you took that the request and the documents did not settle: the question, the choice you made and why.
+- \`decisions\`: a list, empty when you took no decision. Log in \`decisions\` every decision you took that the request and the documents did not settle: the question, the choice you made and why. ${options.decisionThreshold}
 
 \`handoff\` is what the next steps read: the facts this step hands off, as its schema describes them.`
 }

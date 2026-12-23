@@ -89,6 +89,11 @@ describe('copilot driver', () => {
     expect(schema.properties.handoff.required).toEqual(['checks', 'criteria', 'findings', 'performance'])
   })
 
+  it('gives the session the decision threshold of its launch in the common instruction', () => {
+    const command = driver.command(request, { launch: aLaunch({ decisionThreshold: 'Log every assumption.' }), folder })
+    expect(command[2]).toContain('the question, the choice you made and why. Log every assumption.')
+  })
+
   it('inlines each subagent, to launch as a general-purpose agent', () => {
     const reviewer = {
       name: 'review-tests',

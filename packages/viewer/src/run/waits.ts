@@ -1,6 +1,7 @@
 import { StepId } from '@bernard/contracts/ids'
 import type { Waiting } from '@bernard/contracts/snapshot'
 import type { RunStatus } from '@bernard/telemetry/runs/summary'
+import type { HumanAnswer } from '../../shared/actions.ts'
 import type { Snapshots } from '../../shared/api.ts'
 
 export type WaitAction = 'approve' | 'request-changes' | 'merged' | 'retry' | 'allow' | 'answer'
@@ -48,6 +49,20 @@ export function retrySteps(waiting: Waiting | undefined, { ticket }: { ticket: s
 
 export function retryEvent(from?: string): { type: 'retry'; from?: StepId } {
   return from === undefined ? { type: 'retry' } : { type: 'retry', from: StepId.parse(from) }
+}
+
+export type AnswersWait = Extract<Waiting, { on: 'answers' }>
+
+export function answersEvent(
+  waiting: AnswersWait,
+  given: Record<string, string>,
+): Extract<HumanAnswer, { type: `decisions.${string}` }> {
+  const answers = Object.fromEntries(
+    waiting.decisions.map(({ id, choice }) => [id, given[id] === choice ? choice : (given[id] ?? choice).trim()]),
+  )
+  return waiting.decisions.every(({ id, choice }) => answers[id] === choice)
+    ? { type: 'decisions.confirmed' }
+    : { type: 'decisions.answered', answers }
 }
 
 export function canResume(

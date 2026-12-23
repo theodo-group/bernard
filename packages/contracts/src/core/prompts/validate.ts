@@ -11,7 +11,7 @@ export const validate = definePrompt(
 
 Judge cold: never read an earlier handoff of the ticket's record (its \`.pipeline/\` folder). A defect still there is reported, even if you suspect it was reported before.
 
-You run headless: nobody answers a question. Decide, or return an open question.
+You run headless: nobody answers a question. Decide and log the decision, or return \`blocked\`.
 
 Read the project's context, the ticket, and the feature documents it refers to:
 

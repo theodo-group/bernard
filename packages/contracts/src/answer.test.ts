@@ -137,7 +137,12 @@ describe('the answer of a step', () => {
   it('requires a proof on a contested verdict, and the decision on a questioned one', () => {
     const answer = (verdicts: unknown[]) =>
       answerSchema(HandoffName.parse('implement'), {}).safeParse({
-        outcome,
+        outcome: {
+          result: 'passed',
+          decisions: [
+            { id: 'keep-the-rounding', question: 'Fix the rounding?', choice: 'Keep it.', why: 'The plan sets it.' },
+          ],
+        },
         handoff: {
           criteria: [{ criterion: '1. The total applies the discount', tests: ['test/orders.test.ts › discount'] }],
           findingsFrom: 'docs/features/invoices/.pipeline/01/validate-1/handoff.json',
@@ -152,6 +157,17 @@ describe('the answer of a step', () => {
     expect(answer([{ finding: 0, verdict: 'questioned', question: 'keep-the-rounding' }])).toBe(false)
     expect(answer([{ finding: 0, verdict: 'questioned' }])).toBe(false)
     expect(answer([{ finding: 0, verdict: 'deferred' }])).toBe(false)
+  })
+
+  it('leaves the decision of a verdict of an overlay handoff to its own schema', () => {
+    const overlay = {
+      triage: { verdicts: z.array(z.strictObject({ finding: z.number(), decision: z.enum(['merge', 'reject']) })) },
+    }
+    const parsed = answerSchema(HandoffName.parse('triage'), overlay).safeParse({
+      outcome,
+      handoff: { verdicts: [{ finding: 0, decision: 'merge' }] },
+    })
+    expect(parsed.success).toBe(true)
   })
 
   it('defers only a minor or nit review finding', () => {
@@ -213,7 +229,12 @@ describe('the instructions of a step', () => {
       ...(input !== undefined && { input }),
       ...(failureClasses !== undefined && { failureClasses }),
     }
-    return stepInstructions({ request, task: 'Plan the feature.', answer: 'Answer.' })
+    return stepInstructions({
+      request,
+      task: 'Plan the feature.',
+      answer: 'Answer.',
+      decisionThreshold: 'Log only a trade-off.',
+    })
   }
 
   it('sets the feature input apart from the request, as data a tracker issue gave', () => {
@@ -238,6 +259,12 @@ describe('the instructions of a step', () => {
     expect(prompt).not.toContain('one of')
   })
 
+  it('tells the session to log every decision the request and the documents did not settle, under the threshold the project sets', () => {
+    expect(instructions()).toContain(
+      '- `decisions`: a list, empty when you took no decision. Log in `decisions` every decision you took that the request and the documents did not settle: the question, the choice you made and why. Log only a trade-off.\n',
+    )
+  })
+
   it('has no feature input without one', () => {
     expect(instructions()).not.toContain('feature input follows')
   })
@@ -250,7 +277,12 @@ describe('the instructions of a step', () => {
       handoffDir: 'docs/features/280/.pipeline/02/validate-3',
     }
     const request = { feature: 'data-12', step: 'implement', failures: [failure], failureClasses: ['acceptance-gap'] }
-    const prompt = stepInstructions({ request, task: 'Implement.', answer: 'Answer.' })
+    const prompt = stepInstructions({
+      request,
+      task: 'Implement.',
+      answer: 'Answer.',
+      decisionThreshold: 'Log only what a reviewer would want to know.',
+    })
     expect(prompt).toBe(
       [
         "You run one step of Bernard the taktician's pipeline, headless. No human reads this session and nobody can answer a question: decide, and log it in `decisions`.",
@@ -294,7 +326,7 @@ describe('the instructions of a step', () => {
         '',
         'Answer. It has two keys. `outcome` is what the orchestrator branches on:',
         '- `result`: `passed` when the step did its job. `failed` when your own job needs another try, such as checks you ran that stay red: set `failureClass` to the one of `acceptance-gap` that names the failure, as spelled here even where your instructions spell it otherwise, or to a short kebab-case label when none does: it takes the default route. Set `error` to what is wrong, in words the next step can act on. `blocked` when another try is useless until something outside the step changes, an access, the environment, an input: say what in `error`.',
-        '- `decisions`: a list, empty when you took no decision. Log in `decisions` every decision you took that the request and the documents did not settle: the question, the choice you made and why.',
+        '- `decisions`: a list, empty when you took no decision. Log in `decisions` every decision you took that the request and the documents did not settle: the question, the choice you made and why. Log only what a reviewer would want to know.',
         '',
         '`handoff` is what the next steps read: the facts this step hands off, as its schema describes them.',
       ].join('\n'),

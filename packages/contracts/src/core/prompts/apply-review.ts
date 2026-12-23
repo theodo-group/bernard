@@ -9,7 +9,7 @@ export const applyReview = definePrompt(
     { slots, project }: CoreContext,
   ) => `You answer every finding of the code review in the working copy, uncommitted: fix it, contest it with a proof, or defer it when it is minor.
 
-You run headless: nobody answers a question. Decide, or return an open question.
+You run headless: nobody answers a question. Decide and log the decision, or return \`blocked\`.
 
 Read the project's context, the ticket, and the feature documents it refers to:
 
@@ -26,7 +26,7 @@ Give every finding one verdict:
 - \`fixed\`: you corrected the whole defect, at each place it occurs, serving the reviewer's intent. When the business logic changes, update the tests that prove it. A fix that adds a branch (a guard, a refusal, a fallback, a deduplication) ships with the scenario that reaches it, and the scenario of the defect itself: the next review judges your fix like any other code.
 - \`contested\`, with a \`proof\`: a \`path § section\` citation in the ticket, the plan, an ADR or a standard, or a concrete scenario with its inputs and the right result. A fix that contradicts the ticket or the plan is contested by citing them. No proof, no contest.
 - \`deferred\`: only for a \`minor\` or \`nit\` finding. Fix the cheap \`minor\` ones instead.
-- \`questioned\`, with the \`question\` it raised: the review found again a defect your previous handoff contested, and you still will not fix it. You may not contest it twice: fix it, or return an open question with "fix it" and "keep the code" as options.
+- \`questioned\`, with the \`decision\` it logged: the review found again a defect your previous handoff contested, and you still will not fix it. You may not contest it twice: fix it, or log in \`decisions\` the decision to keep the code, with "fix it" as the other option and why you chose otherwise, and name its \`id\` in the verdict.
 
 ${slots.tests.writing}
 

@@ -190,6 +190,16 @@ describe('claude code driver', () => {
       expect(command.indexOf('--append-system-prompt')).toBeLessThan(command.indexOf('--'))
     })
 
+    it('gives the session the decision threshold of its launch in the common instruction', () => {
+      const command = driver.command(request, {
+        launch: aLaunch({ decisionThreshold: 'Log every assumption.' }),
+        folder,
+      })
+      expect(command[command.indexOf('--append-system-prompt') + 1]).toContain(
+        'the question, the choice you made and why. Log every assumption.',
+      )
+    })
+
     it('passes no agents to a step without subagents', () => {
       expect(driver.command(request, { launch, folder })).not.toContain('--agents')
       expect(driver.files?.(launch)).toEqual({})

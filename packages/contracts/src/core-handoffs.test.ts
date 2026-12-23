@@ -46,3 +46,61 @@ describe('the handoff of a red CI', () => {
     expect(CiRedHandoffSchema.safeParse({ failedChecks: [{ name: 'unit' }] }).success).toBe(false)
   })
 })
+
+describe('a finding the agent will not fix', () => {
+  const keep = {
+    id: 'keep-the-rounding',
+    question: 'Fix the rounding the validator found again?',
+    choice: 'Keep the code.',
+    why: 'The plan rounds each line, not the total.',
+    options: ['Fix it.'],
+  }
+  const checks = { command: 'pnpm check', green: true }
+  const implemented = (decisions: unknown[]) =>
+    answerSchema(HandoffName.parse('implement'), {}).safeParse({
+      outcome: { result: 'passed', decisions },
+      handoff: {
+        criteria: [{ criterion: '1. The total applies the discount', tests: ['test/orders.test.ts › discount'] }],
+        findingsFrom: 'docs/features/invoices/.pipeline/01/validate-2/handoff.json',
+        verdicts: [{ finding: 0, verdict: 'questioned', decision: 'keep-the-rounding' }],
+        checks,
+      },
+    })
+  const applied = (decisions: unknown[]) =>
+    answerSchema(HandoffName.parse('apply-review'), {}).safeParse({
+      outcome: { result: 'passed', decisions },
+      handoff: {
+        findingsFrom: 'docs/features/invoices/.pipeline/01/code-review-2/handoff.json',
+        verdicts: [
+          { finding: 0, severity: 'major', verdict: 'fixed' },
+          { finding: 1, severity: 'major', verdict: 'questioned', decision: 'keep-the-rounding' },
+        ],
+        checks,
+      },
+    })
+
+  it('is answered in implement by the decision the outcome logs', () => {
+    expect(implemented([keep]).success).toBe(true)
+  })
+
+  it('is refused in implement when its decision is not logged, so no finding is dropped', () => {
+    const answer = implemented([{ ...keep, id: 'keep-the-total' }])
+    expect(answer.success).toBe(false)
+    expect(answer.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['handoff', 'verdicts', 0, 'decision'],
+        message: 'the verdict names the decision "keep-the-rounding", which the outcome does not log in `decisions`',
+      }),
+    ])
+  })
+
+  it('is answered in apply-review by the decision the outcome logs', () => {
+    expect(applied([keep]).success).toBe(true)
+  })
+
+  it('is refused in apply-review when the outcome logs no decision', () => {
+    const answer = applied([])
+    expect(answer.success).toBe(false)
+    expect(answer.error?.issues.map(({ path }) => path)).toEqual([['handoff', 'verdicts', 1, 'decision']])
+  })
+})

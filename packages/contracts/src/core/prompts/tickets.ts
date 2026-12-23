@@ -13,7 +13,7 @@ ${slots.tickets.documents}
 
 ${slots.ticket.sizing}
 
-The request's \`graphs\` lists the ticket graphs: each one's name, description, steps in order with the paths each may write, and its ending (\`merge\`, \`ready-for-review\` or \`report\`). Route each ticket to the graph whose description fits it, and name it in \`graph\`; with one graph, omit \`graph\`. A ticket's scope stays within the paths the steps of its graph may write: a file no step of its graph may write is an open question.
+The request's \`graphs\` lists the ticket graphs: each one's name, description, steps in order with the paths each may write, and its ending (\`merge\`, \`ready-for-review\` or \`report\`). Route each ticket to the graph whose description fits it, and name it in \`graph\`; with one graph, omit \`graph\`. A ticket's scope stays within the paths the steps of its graph may write: a file no step of its graph may write makes the step return \`blocked\`, naming the file.
 
 A ticket that renames, removes or changes what other files name lists in its scope every file \`git grep\` finds naming it: the README, the docs, the demo scripts and the demo app's overlay included.
 

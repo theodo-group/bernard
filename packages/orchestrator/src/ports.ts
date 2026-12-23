@@ -36,6 +36,7 @@ export interface LaunchSubagent {
 export interface Launch {
   prompt: string
   subagents: readonly LaunchSubagent[]
+  decisionThreshold: string
 }
 
 /**
