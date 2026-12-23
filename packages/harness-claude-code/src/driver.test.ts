@@ -3,7 +3,7 @@ import { HandoffName } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
-import { claudeCodeDriver } from './driver.ts'
+import { claudeCodeDriver, vertexRegions } from './driver.ts'
 import { claudeCodeModels } from './models.ts'
 
 const handoffs = {
@@ -168,9 +168,72 @@ describe('claude code driver', () => {
 
   it('passes the credentials alone, with the background tasks off', () => {
     expect(driver.environment()).toEqual({ ANTHROPIC_API_KEY: 'key', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' })
-    expect(() => claudeCodeDriver({ env: {}, models: {}, handoffs: {} }).environment()).toThrow(
-      /CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY/,
-    )
+  })
+
+  it('refuses to start a session without a token, an API key or Vertex, naming the three', () => {
+    for (const env of [{}, { useVertex: '0', vertexProject: 'acme-ai' }, { region: 'global' }]) {
+      expect(() => claudeCodeDriver({ env, models: {}, handoffs: {} }).environment()).toThrow(
+        'set CLAUDE_CODE_OAUTH_TOKEN, ANTHROPIC_API_KEY or CLAUDE_CODE_USE_VERTEX for the sessions',
+      )
+    }
+  })
+
+  it('passes each Vertex setting set, the model regions and the model pins, and none unset', () => {
+    const vertex = claudeCodeDriver({
+      env: {
+        useVertex: '1',
+        vertexProject: 'acme-ai',
+        region: 'global',
+        googleCredentials: '/keys/acme.json',
+        opusModel: 'claude-opus-5-5',
+        sonnetModel: 'claude-sonnet-5-5',
+        haikuModel: 'claude-haiku-4-5',
+        autoModeModel: 'claude-sonnet-5-5',
+        regions: { VERTEX_REGION_CLAUDE_HAIKU_4_5: 'us-east5' },
+      },
+      models: {},
+      handoffs: {},
+    })
+
+    expect(vertex.environment()).toEqual({
+      CLAUDE_CODE_USE_VERTEX: '1',
+      ANTHROPIC_VERTEX_PROJECT_ID: 'acme-ai',
+      CLOUD_ML_REGION: 'global',
+      GOOGLE_APPLICATION_CREDENTIALS: '/keys/acme.json',
+      ANTHROPIC_DEFAULT_OPUS_MODEL: 'claude-opus-5-5',
+      ANTHROPIC_DEFAULT_SONNET_MODEL: 'claude-sonnet-5-5',
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: 'claude-haiku-4-5',
+      CLAUDE_CODE_AUTO_MODE_MODEL: 'claude-sonnet-5-5',
+      VERTEX_REGION_CLAUDE_HAIKU_4_5: 'us-east5',
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1',
+    })
+  })
+
+  it('passes the base URL of a Vertex proxy, leaving the region unset', () => {
+    const vertex = claudeCodeDriver({
+      env: { useVertex: '1', vertexProject: 'acme-ai', vertexBaseUrl: 'https://vertex.acme.internal' },
+      models: {},
+      handoffs: {},
+    })
+
+    expect(vertex.environment()).toEqual({
+      CLAUDE_CODE_USE_VERTEX: '1',
+      ANTHROPIC_VERTEX_PROJECT_ID: 'acme-ai',
+      ANTHROPIC_VERTEX_BASE_URL: 'https://vertex.acme.internal',
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1',
+    })
+  })
+
+  it('reads the model regions of a source, leaving out the empty ones and the other variables', () => {
+    expect(
+      vertexRegions({
+        VERTEX_REGION_CLAUDE_HAIKU_4_5: 'us-east5',
+        VERTEX_REGION_CLAUDE_OPUS_5_5: '',
+        VERTEX_REGION_CLAUDE_SONNET_5_5: undefined,
+        CLOUD_ML_REGION: 'global',
+        MY_VERTEX_REGION_X: 'eu',
+      }),
+    ).toEqual({ VERTEX_REGION_CLAUDE_HAIKU_4_5: 'us-east5' })
   })
 
   describe('launch', () => {
