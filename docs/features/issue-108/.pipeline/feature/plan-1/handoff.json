@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-108/plan.md. No ADR. Five commits: (1) nextAttempt/currentAttempt in orchestrator step/history.ts, used by status.ts (now ticket-aware), stopped-feature.ts, step/request.ts and lane-implementations.ts, with attemptsOf made private; (2) abstract Attempt in cli runners/attempt.ts built from step-run.ts helpers; (3) CommandAttempt then AgentAttempt, deleting runCommand/runAgent and their crash closures; gitSteps builds them and calls run(); (4) names settled (keep Attempt, SupervisedAttempt, StepAttempt, do not rename the viewer's); (5) docs: glossary Attempt entry and an IDR rule in steps-and-endings.md. No demo change. Existing runner tests must pass unedited under both supervisors and on rejoin."
+}
