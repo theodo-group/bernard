@@ -1,0 +1,61 @@
+{
+  "status": "active",
+  "value": {
+    "ticket": {
+      "implement": "failed"
+    }
+  },
+  "context": {
+    "feature": "issue-90",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "log-agent-decisions",
+    "featureTrackerKey": "#90",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 3,
+        "result": "crashed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 2,
+        "error": "Error: the session ended without a result (exit 1) Error: claude native binary not installed.\n\nEither postinstall did not run (--ignore-scripts, some pnpm configs)\nor the platform-native optional dependency was not downloaded\n(--omit=optional).\n\nRun the postinstall manually (adjust path for local vs global install):\n  node node_modules/@anthropic-ai/claude-code/install.cjs\n\nOr reinstall without --ignore-scripts / --omit=optional."
+      }
+    }
+  },
+  "waiting": {
+    "step": "implement",
+    "on": "retry",
+    "error": "Error: the session ended without a result (exit 1) Error: claude native binary not installed.\n\nEither postinstall did not run (--ignore-scripts, some pnpm configs)\nor the platform-native optional dependency was not downloaded\n(--omit=optional).\n\nRun the postinstall manually (adjust path for local vs global install):\n  node node_modules/@anthropic-ai/claude-code/install.cjs\n\nOr reinstall without --ignore-scripts / --omit=optional.",
+    "graph": "ticket",
+    "retrySteps": [
+      "implement",
+      "validate",
+      "code-review",
+      "apply-review",
+      "merge--prepare",
+      "merge--land",
+      "merge--ci-fix"
+    ]
+  }
+}

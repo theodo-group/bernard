@@ -1,0 +1,190 @@
+{
+  "status": "active",
+  "value": "delivering",
+  "context": {
+    "feature": "issue-90",
+    "naming": {},
+    "trackerKey": "#90",
+    "input": "# Log every decision an agent takes, and block on them under `block`\n\n### Why\n\n- Agents are told to \"decide, or return an open question\". What they decide alone is recorded nowhere: the viewer's _Décisions sans humain_ card says \"Aucune\" on a run whose plan took 11 decisions.\n- Under `block`, the agent chooses what a human sees: only what it returns as an open question stops the run.\n- Under `decide-and-log`, an open question is logged, but nobody decides it.\n- The goal is that decisions are taken upstream. Each one an agent takes shows what the input lacked.\n\n### What\n\n**Contract**\n\n- `outcome.decisions` replaces `outcome.openQuestions`, for every agent step: `{ id, question, choice, why, options? }`. `options` holds the other choices the agent considered.\n- The prompt, whatever the policy: \"Log in `decisions` every decision you took that the request and the documents did not settle: the question, the choice you made and why.\"\n- A step that cannot go on returns `blocked`, as today.\n\n**Policy** (the pipeline's `openQuestions` is renamed `decisions`)\n\n- `block`: any decision makes the step wait for a human, who keeps the agent's choice, picks another option or writes their own answer. Keeping them all goes on without running the step again. Changing one runs it again with the answers.\n- `decide-and-log`: records the decisions and goes on.\n\n**Next steps**\n\n- A step's request holds the decisions already taken for its feature and its ticket, with the human's answer when it differs.\n\n**Viewer**\n\n- The card lists every decision of the run by ticket, step and attempt, with the gates' auto-approvals.\n- Each one shows as taken alone, confirmed or changed by a human.\n- A waiting step shows its decisions, with one action to confirm them all. `bernard resume` does the same.\n\n**Measure**\n\n- The records keep the human's answer beside the agent's choice: decisions per step, and how often the choice is kept.\n\n**Also**\n\n- Core skills that return an open question log a decision, or return `blocked`.\n- Past records and traces, with their `openQuestions`, stay readable.\n- An ADR, the glossary, the docs and a demo case.\n\n### Settled in refinement\n\n- **The default policy stays `block`, for every step**: upstream, tickets and downstream. A project that wants its runs to go on sets `decide-and-log`. The core's `optimise` and `maintenance` pipelines keep `decide-and-log`, which they set today.\n- **`choice` is required.** An agent always gives its best choice, and returns `blocked` when it cannot go on. A human who disagrees picks another option or writes an answer. Nobody declares that a proposal is not wanted.\n- **One ticket**: the run splits it.\n\n### Out of scope\n\n- A feature's history across runs: #25.\n- Answering from the forge or the tracker: #8.\n- The pull request link on a gate.\n- Detecting the decisions an agent did not log.\n\n### Expected output\n\n1. Every agent step logs its decisions, and the viewer lists them all, marked as taken alone, confirmed or changed by a human.\n2. Under `block`, keeping every choice goes on without running the step again, and changing one runs it again with the answers. The viewer and `bernard resume` both do it.\n3. A later step's request holds the decisions already taken for its feature and its ticket.\n4. The records keep the human's answer beside the agent's choice.\n5. A run recorded with `openQuestions` stays readable in the viewer, `bernard status` and the digest.\n6. A demo shows a step that waits on its decisions, confirmed once and changed once.\n\n### Macro-strategy\n\n1. **The ADR first**: the contract, the default policy and the required choice. The `plan` step writes it, and a human accepts it at the `adr-review` gate.\n2. **The contract and the prompts**, `packages/contracts/src`: `decisions` replaces `openQuestions` in `handoff.ts`, `record.ts`, `snapshot.ts`, `answer.ts` and the pipeline's field. The core prompts follow, the ones that raise a question today included: the `questioned` verdict of `implement` and `apply-review`, and the arbitrations of `code-review`.\n3. **Add a slot to define the decision threshold**: Allow each team to customize their own threshold to define when the agent must log the decision taken.\n4. **The step that waits**, `packages/orchestrator/src/step/node.ts`: in `awaitingAnswers`, any answer runs the step again today. Add the path that keeps every choice, and leaves the step by the route its result gives.\n5. **The rest**: `bernard resume`, the viewer, the requests of the later steps, the docs, the glossary and the demo.\n### Watch out for\n\n- **Most agent steps can now stop a run by default.** The default ticket graph has no gate: under `block`, `implement`, `validate`, `code-review`, `apply-review` and the steps of its ending each wait as soon as they log one decision. The prompt must keep the list to what the request and the documents did not settle. The guides must say how to set `decide-and-log`.\n- A step that logs a decision may also have failed: keeping its choices must follow its failure route, not pass it.\n- The reads of past records follow ADR-0075: no migration.",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "proposed-adrs",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "adr-proposed"
+      },
+      {
+        "step": "adr-sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "accept-adrs",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Decisions replace open questions: contract, orchestrator, CLI",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "Core prompts log decisions, and the decision threshold slot",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "Viewer: the decisions card and confirming all choices",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "04",
+        "title": "Measure: decisions per step and how often the choice is kept",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "05",
+        "title": "Docs, glossary, IDRs and the demo of decisions",
+        "dependsOn": [
+          "01",
+          "02",
+          "03",
+          "04"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "done": [
+      "01",
+      "03"
+    ],
+    "merged": [
+      "01",
+      "03"
+    ],
+    "landed": [
+      "01",
+      "03"
+    ],
+    "failureCounts": {
+      "proposed-adrs": 1
+    },
+    "exhausted": [],
+    "slug": "log-agent-decisions",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "log-agent-decisions"
+        }
+      },
+      "proposed-adrs": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "adr-proposed",
+          "error": "a human accepts the Proposed ADRs at adr-review: docs/adr/0080-how-an-agents-decisions-are-recorded-and-confirmed.md",
+          "openQuestions": []
+        },
+        "error": "a human accepts the Proposed ADRs at adr-review: docs/adr/0080-how-an-agents-decisions-are-recorded-and-confirmed.md"
+      },
+      "adr-sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "accept-adrs": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Decisions replace open questions: contract, orchestrator, CLI",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "Core prompts log decisions, and the decision threshold slot",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "Viewer: the decisions card and confirming all choices",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "04",
+              "title": "Measure: decisions per step and how often the choice is kept",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "05",
+              "title": "Docs, glossary, IDRs and the demo of decisions",
+              "dependsOn": [
+                "01",
+                "02",
+                "03",
+                "04"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
