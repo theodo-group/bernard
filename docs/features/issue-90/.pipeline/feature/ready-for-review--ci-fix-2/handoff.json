@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check was the file-prefixes check: three core-* test files in packages/contracts/test shared a first word. Commit ba925af already moved them into packages/contracts/test/core/, after the failed run. I made no new change. Locally, check:file-prefixes, lint, typecheck, test, check:consumers, check:sync and check:docs all pass. The next publish will push that commit."
+}
