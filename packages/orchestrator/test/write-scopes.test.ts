@@ -6,7 +6,7 @@ import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernar
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { observeFeature } from '#orchestrator/observe.ts'
+import { observeFeature } from '#orchestrator/record/observe.ts'
 import { historyOf, oneTicket, resumed, start, startRecorded, TWO_TICKETS, ticketAt, until } from './helpers.ts'
 
 describe('write scopes', () => {

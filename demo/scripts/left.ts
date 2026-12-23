@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { fakeClaude } from '../../packages/cli/test/helpers/fakes/claude.ts'
 import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { bernardCli } from '../../packages/cli/test/helpers/runs/bernard-cli.ts'
-import type { ActorView } from '../../packages/orchestrator/src/standing.ts'
+import type { ActorView } from '../../packages/orchestrator/src/status/standing.ts'
 import { featureSummaries } from '../../packages/viewer/src/run/features.ts'
 
 const port = process.argv[2] ?? '4323'

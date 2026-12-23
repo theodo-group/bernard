@@ -4,12 +4,12 @@ import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine, ticketActorId } from '#orchestrator/feature.ts'
+import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, TrackLive } from '#orchestrator/ports.ts'
 import { type FeatureRun, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
-import { isAt } from '#orchestrator/status.ts'
+import { isAt } from '#orchestrator/status/status.ts'
 import type { StepContext, StepRequest } from '#orchestrator/step/step.ts'
-import type { TicketContext } from '#orchestrator/ticket.ts'
+import type { TicketContext } from '#orchestrator/ticket/ticket.ts'
 
 export const TWO_TICKETS = {
   tickets: [

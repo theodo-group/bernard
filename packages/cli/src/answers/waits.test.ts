@@ -1,6 +1,6 @@
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
-import type { HumanEvent } from '@bernard/orchestrator/answer'
-import type { FeatureView } from '@bernard/orchestrator/status'
+import type { HumanEvent } from '@bernard/orchestrator/status/answer'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { actorLines, describeActor, waitChoices, waitLines } from './waits.ts'

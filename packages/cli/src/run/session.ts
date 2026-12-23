@@ -1,7 +1,7 @@
 import { dirname, join, relative } from 'node:path'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { namingOf } from '@bernard/orchestrator/branch'
+import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { type Holder, lockOf } from '#cli/processes/lock.ts'
 import { RecordError } from '#cli/records/records.ts'
 import type { CreateRunHost, RunHost, RunSession, RunSessionStart, RunStart } from '#cli/runners/run-host.ts'

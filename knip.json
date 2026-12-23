@@ -40,9 +40,9 @@
     "packages/contracts/src/handoffs/handoff.ts": ["exports"],
     "packages/contracts/src/handoffs/review.ts": ["exports", "types"],
     "packages/harness-pi/src/pi.ts": ["exports"],
-    "packages/orchestrator/src/feature.ts": ["exports", "types"],
-    "packages/orchestrator/src/status.ts": ["exports"],
-    "packages/orchestrator/src/ticket.ts": ["types"],
+    "packages/orchestrator/src/feature/feature.ts": ["exports", "types"],
+    "packages/orchestrator/src/status/status.ts": ["exports"],
+    "packages/orchestrator/src/ticket/ticket.ts": ["types"],
     "packages/render/src/harness.ts": ["exports"],
     "packages/render/src/render.ts": ["types"]
   }

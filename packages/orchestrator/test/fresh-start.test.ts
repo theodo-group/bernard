@@ -4,9 +4,9 @@ import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernar
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { ticketActorId } from '#orchestrator/feature.ts'
-import { freshStartOf } from '#orchestrator/fresh-start.ts'
-import { observeFeature, observeFreshStart } from '#orchestrator/observe.ts'
+import { ticketActorId } from '#orchestrator/feature/feature.ts'
+import { freshStartOf } from '#orchestrator/feature/fresh-start.ts'
+import { observeFeature, observeFreshStart } from '#orchestrator/record/observe.ts'
 import { oneTicket, resumed, settle, start, startRecorded, ticketAt, tickets, until } from './helpers.ts'
 
 const auto = aLinearUpstream('plan')

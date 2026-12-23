@@ -1,5 +1,5 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
-import { inScope } from '@bernard/orchestrator/write-scope'
+import { inScope } from '@bernard/orchestrator/session/write-scope'
 import { z } from 'zod'
 import { git } from './git.ts'
 

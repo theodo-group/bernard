@@ -3,9 +3,8 @@ import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
 import { type Actor, createActor, type InspectionEvent } from 'xstate'
-import { createFeatureMachine, FEATURE_ACTOR_ID } from '#orchestrator/feature.ts'
-import { type FeatureCommand, sendCommand } from '#orchestrator/feature-command.ts'
-import { checkStep, runStep } from '#orchestrator/live-step.ts'
+import { createFeatureMachine, FEATURE_ACTOR_ID } from '#orchestrator/feature/feature.ts'
+import { type FeatureCommand, sendCommand } from '#orchestrator/feature/feature-command.ts'
 import {
   type AppendRecord,
   type CrashListener,
@@ -14,13 +13,14 @@ import {
   type StepRunner,
   type TrackLive,
 } from '#orchestrator/ports.ts'
-import { type Records, type Start, startOf } from '#orchestrator/records.ts'
-import { replayedEvents } from '#orchestrator/replayed-events.ts'
+import { checkStep, runStep } from '#orchestrator/session/live-step.ts'
 import type { ScopeVerdict } from '#orchestrator/step/step.ts'
-import { trackRecorder } from '#orchestrator/track-recorder.ts'
 import { describeLine, type RecordLine } from './layout.ts'
 import { interruptedByBlockOrFresh, lineFor, replayKey, takeLine, waitsForEvent } from './lines.ts'
+import { type Records, type Start, startOf } from './records.ts'
 import { attemptKey, FEATURE, nameOf, parked, type RecordReplay, recordReplay, type StepAt } from './replay.ts'
+import { replayedEvents } from './replayed-events.ts'
+import { trackRecorder } from './track-recorder.ts'
 
 export class RecordDivergence extends Error {
   readonly record: string

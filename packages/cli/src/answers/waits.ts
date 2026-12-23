@@ -1,9 +1,9 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { StateName } from '@bernard/contracts/step/step'
-import type { HumanEvent } from '@bernard/orchestrator/answer'
-import { type ActorView, standing, type WaitingView } from '@bernard/orchestrator/standing'
-import type { FeatureView } from '@bernard/orchestrator/status'
-import { literalGlob, shownPath } from '@bernard/orchestrator/write-scope'
+import { literalGlob, shownPath } from '@bernard/orchestrator/session/write-scope'
+import type { HumanEvent } from '@bernard/orchestrator/status/answer'
+import { type ActorView, standing, type WaitingView } from '@bernard/orchestrator/status/standing'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { resumeLines } from './resume-command.ts'
 
 /** Where one actor stands, as `bernard status` words it. */

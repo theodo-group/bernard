@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os'
 import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { ActorView } from '@bernard/orchestrator/standing'
+import type { ActorView } from '@bernard/orchestrator/status/standing'
 import { describe, expect, it } from 'vitest'
 import { jsonlTelemetry } from '#telemetry/jsonl.ts'
 import type { PastTraceEvent } from '#telemetry/trace.ts'

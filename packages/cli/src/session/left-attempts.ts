@@ -1,6 +1,6 @@
 import type { TicketId } from '@bernard/contracts/ids'
-import { type ActorView, standing } from '@bernard/orchestrator/standing'
-import type { FeatureView } from '@bernard/orchestrator/status'
+import { type ActorView, standing } from '@bernard/orchestrator/status/standing'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { resumeCommand } from '#cli/answers/resume-command.ts'
 import type { Project } from '#cli/project.ts'
 import type { RunOptions } from '#cli/run/run.ts'

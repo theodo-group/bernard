@@ -1,13 +1,11 @@
 import type { StepId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { assign, type ErrorActorEvent, fromPromise } from 'xstate'
-import { type Decision, decision } from '#orchestrator/answer.ts'
-import { blockImplementations } from '#orchestrator/block-implementations.ts'
-import { slugOf } from '#orchestrator/branch.ts'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { FailureRouter } from '#orchestrator/failure/routers.ts'
-import { freshStartImplementations } from '#orchestrator/fresh-start-implementations.ts'
-import { liveSessions } from '#orchestrator/live-sessions.ts'
+import { blockImplementations } from '#orchestrator/feature/block-implementations.ts'
+import { slugOf } from '#orchestrator/feature/branch.ts'
+import { freshStartImplementations } from '#orchestrator/feature/fresh-start-implementations.ts'
 import {
   type CrashListener,
   idleRunner,
@@ -17,8 +15,10 @@ import {
   type StepRunner,
   type TrackRecorder,
 } from '#orchestrator/ports.ts'
-import { withTickets } from '#orchestrator/ticket-ref.ts'
-import { checkScope, runSession } from '#orchestrator/write-scope.ts'
+import { liveSessions } from '#orchestrator/session/live-sessions.ts'
+import { checkScope, runSession } from '#orchestrator/session/write-scope.ts'
+import { type Decision, decision } from '#orchestrator/status/answer.ts'
+import { withTickets } from '#orchestrator/ticket/ticket-ref.ts'
 import { type Human, type On, type SessionDone, type StepDone, type StepParams, stepGuards } from './guards.ts'
 import { currentAttempt, failuresOf, retryFailureOf, withAttempt, withCrash } from './history.ts'
 import type { StepState } from './state.ts'

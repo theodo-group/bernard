@@ -1,9 +1,9 @@
 import { lanesOf } from '@bernard/contracts/pipeline/graph'
 import { deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Machines } from '@bernard/contracts/record/machines'
-import { createFeatureMachine } from '@bernard/orchestrator/feature'
-import { toMermaid } from '@bernard/orchestrator/mermaid'
-import { createTicketMachine, graphState } from '@bernard/orchestrator/ticket'
+import { createFeatureMachine } from '@bernard/orchestrator/feature/feature'
+import { toMermaid } from '@bernard/orchestrator/graph/mermaid'
+import { createTicketMachine, graphState } from '@bernard/orchestrator/ticket/ticket'
 
 export function machinesOf(pipeline: Pipeline): Machines {
   const machine = createFeatureMachine(pipeline)

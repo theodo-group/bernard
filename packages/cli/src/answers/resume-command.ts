@@ -1,6 +1,6 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { GateEvent, WaitingView } from '@bernard/orchestrator/standing'
-import { literalGlob } from '@bernard/orchestrator/write-scope'
+import { literalGlob } from '@bernard/orchestrator/session/write-scope'
+import type { GateEvent, WaitingView } from '@bernard/orchestrator/status/standing'
 import { quote } from '#cli/runners/shell.ts'
 import { EVENT_OPTIONS, flag } from './command-line-event.ts'
 

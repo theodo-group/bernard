@@ -1,5 +1,5 @@
 import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { ActorView } from '@bernard/orchestrator/standing'
+import type { ActorView } from '@bernard/orchestrator/status/standing'
 import { actorsOf } from '@bernard/telemetry/runs/actors'
 import { featureSummaries } from '@bernard/telemetry/runs/features'
 import type { RunSummary } from '@bernard/telemetry/runs/summary'

@@ -3,7 +3,7 @@ import { passPath } from '@bernard/contracts/pipeline/graph'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import type { RecordedPipeline } from '@bernard/contracts/record/recorded-pipeline'
 import { expandRecorded } from '@bernard/orchestrator/history/graph'
-import type { ActorView } from '@bernard/orchestrator/standing'
+import type { ActorView } from '@bernard/orchestrator/status/standing'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
 import type { AttemptRef, RunSummary, StepStatus } from './summary.ts'
 

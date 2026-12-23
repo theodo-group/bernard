@@ -6,8 +6,8 @@ import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine } from '#orchestrator/feature.ts'
-import { activePaths, isAt } from '#orchestrator/status.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
+import { activePaths, isAt } from '#orchestrator/status/status.ts'
 import { at, oneTicket, settle, start, until } from './helpers.ts'
 
 const upstreamOf = (steps: Record<string, unknown>, first = 'spec') =>

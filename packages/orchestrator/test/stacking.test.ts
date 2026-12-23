@@ -5,7 +5,7 @@ import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine } from '#orchestrator/feature.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { at, start, TWO_TICKETS, ticketAt } from './helpers.ts'
 

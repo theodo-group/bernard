@@ -3,7 +3,7 @@ import type { PastProgressLine, PastStart } from '@bernard/contracts/record/reco
 import type { RecordedGraph, RecordedPipeline } from '@bernard/contracts/record/recorded-pipeline'
 import { TICKETS_STEP } from '@bernard/contracts/step/step'
 import { parsePast, parseProgress, type RecordOwner } from '#orchestrator/record/layout.ts'
-import { lastPassedTicketsAttempt } from '#orchestrator/records.ts'
+import { lastPassedTicketsAttempt } from '#orchestrator/record/records.ts'
 import { expandRecorded } from './graph.ts'
 import { type Walk, walk } from './walk.ts'
 

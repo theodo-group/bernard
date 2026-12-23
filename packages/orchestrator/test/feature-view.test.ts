@@ -4,8 +4,8 @@ import { aLinearUpstream, aPipeline, MERGED_DELIVERY } from '@bernard/testing/fe
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine } from '#orchestrator/feature.ts'
-import { featureView, trackerEvents } from '#orchestrator/status.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
+import { featureView, trackerEvents } from '#orchestrator/status/status.ts'
 import { at, oneTicket, startRecorded, ticketAt } from './helpers.ts'
 
 const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })

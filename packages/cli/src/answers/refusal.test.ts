@@ -1,6 +1,6 @@
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
-import type { WaitingView } from '@bernard/orchestrator/standing'
-import type { FeatureView } from '@bernard/orchestrator/status'
+import type { WaitingView } from '@bernard/orchestrator/status/standing'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { refusal } from './refusal.ts'

@@ -6,11 +6,11 @@ import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
-import { ticketActorId } from '#orchestrator/feature.ts'
+import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import { parseRecord, type RecordLine, type RecordOwner, settledOutcome } from '#orchestrator/record/layout.ts'
 import { type FeatureRun, startFeature } from '#orchestrator/record/record.ts'
-import { isAt } from '#orchestrator/status.ts'
+import { isAt } from '#orchestrator/status/status.ts'
 import { isCommandRequest, type StepOutcome, type StepRequest } from '#orchestrator/step/step.ts'
 
 type Result = Partial<StepOutcome> | Error

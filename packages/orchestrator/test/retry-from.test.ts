@@ -6,8 +6,8 @@ import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/featur
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor } from 'xstate'
-import { isAt } from '#orchestrator/status.ts'
-import { createTicketMachine } from '#orchestrator/ticket.ts'
+import { isAt } from '#orchestrator/status/status.ts'
+import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
 import { oneTicket, resumed, settle, startRecorded, ticketAt, until } from './helpers.ts'
 
 const retryFrom = (step: string) => ({ type: 'retry' as const, from: StepId.parse(step) })

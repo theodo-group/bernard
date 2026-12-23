@@ -1,6 +1,6 @@
 import type { TicketId } from '@bernard/contracts/ids'
-import type { FeatureView } from '@bernard/orchestrator/status'
-import { inScope } from '@bernard/orchestrator/write-scope'
+import { inScope } from '@bernard/orchestrator/session/write-scope'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import type { HumanAnswer } from '@bernard/viewer/shared/actions'
 import { commandLineEvent } from './command-line-event.ts'
 import { refusal } from './refusal.ts'

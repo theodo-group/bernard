@@ -1,6 +1,6 @@
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record/record'
-import type { HumanEvent } from '@bernard/orchestrator/answer'
+import type { HumanEvent } from '@bernard/orchestrator/status/answer'
 import type { HumanAnswer } from '@bernard/viewer/shared/actions'
 
 /** The human events `bernard resume` sends. `step.completed` is a run's own. */

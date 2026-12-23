@@ -1,7 +1,7 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { InboxAnswer } from '@bernard/contracts/record/inbox'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
-import { featureView, ticketSnapshot } from '@bernard/orchestrator/status'
+import { featureView, ticketSnapshot } from '@bernard/orchestrator/status/status'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import { type Inbox, readAnswers, removeAnswer } from './inbox.ts'
 import { actorsOf, gateStep } from './waits.ts'

@@ -1,6 +1,6 @@
 import { TicketId } from '@bernard/contracts/ids'
 import type { ReadLine } from '@bernard/orchestrator/record/layout'
-import type { ReadRecords } from '@bernard/orchestrator/records'
+import type { ReadRecords } from '@bernard/orchestrator/record/records'
 import { INTERVENTIONS, type Intervention, type InterventionRow } from '@bernard/viewer/shared/project'
 
 const isIntervention = (type: string): type is Intervention =>

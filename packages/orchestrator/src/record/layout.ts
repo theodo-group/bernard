@@ -10,7 +10,7 @@ import {
   type RecordedEvent as RecordedEventSchema,
   type RecordLine as RecordLineSchemaOutput,
 } from '@bernard/contracts/record/record'
-import type { HumanEvent } from '#orchestrator/answer.ts'
+import type { HumanEvent } from '#orchestrator/status/answer.ts'
 import type { StepOutcome } from '#orchestrator/step/step.ts'
 
 /**

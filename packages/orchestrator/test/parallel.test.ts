@@ -8,9 +8,9 @@ import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { actorView, insideGraph, isAt } from '#orchestrator/status.ts'
+import { actorView, insideGraph, isAt } from '#orchestrator/status/status.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
-import { createTicketMachine } from '#orchestrator/ticket.ts'
+import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
 import { settle, until } from './helpers.ts'
 
 function parallelPipeline({

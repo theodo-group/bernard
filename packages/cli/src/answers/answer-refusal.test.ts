@@ -1,6 +1,6 @@
 import { DecisionId, TicketId } from '@bernard/contracts/ids'
-import type { FeatureView } from '@bernard/orchestrator/status'
-import { literalGlob } from '@bernard/orchestrator/write-scope'
+import { literalGlob } from '@bernard/orchestrator/session/write-scope'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { answerRefusal } from './answer-refusal.ts'

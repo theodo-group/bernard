@@ -3,7 +3,7 @@ import { resolvePipeline } from '@bernard/contracts/config'
 import { HandoffName } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { answerSchema } from '@bernard/contracts/step/answer'
-import { graphsOfRequest } from '@bernard/orchestrator/request-graphs'
+import { graphsOfRequest } from '@bernard/orchestrator/graph/request-graphs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTeamConfig } from '#cli/config.ts'
 

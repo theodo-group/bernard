@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { namingOf } from '@bernard/orchestrator/branch'
+import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { loadConfig } from '#cli/config.ts'
 import { PastRecordError } from '#cli/records/records.ts'
 import { attach, runSessionDriver, runSessionOf } from '#cli/run/session.ts'

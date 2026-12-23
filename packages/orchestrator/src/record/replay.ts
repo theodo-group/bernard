@@ -2,11 +2,11 @@ import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
-import type { createFeatureMachine } from '#orchestrator/feature.ts'
+import type { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { AppendRecord } from '#orchestrator/ports.ts'
-import type { Records } from '#orchestrator/records.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import type { RecordLine } from './layout.ts'
+import type { Records } from './records.ts'
 
 export const FEATURE = 'feature'
 

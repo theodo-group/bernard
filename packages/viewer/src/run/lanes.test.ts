@@ -1,5 +1,5 @@
 import { StepId } from '@bernard/contracts/ids'
-import type { ActorView } from '@bernard/orchestrator/standing'
+import type { ActorView } from '@bernard/orchestrator/status/standing'
 import { laneOf, ticketLane } from '@bernard/telemetry/runs/lanes'
 import { describe, expect, it } from 'vitest'
 import { deriveRun } from './derive.ts'

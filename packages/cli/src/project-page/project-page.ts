@@ -3,7 +3,7 @@ import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { PastStart } from '@bernard/contracts/record/record'
 import { type History, outcomeOf } from '@bernard/orchestrator/history/history'
 import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
-import { type ReadRecords, startOf } from '@bernard/orchestrator/records'
+import { type ReadRecords, startOf } from '@bernard/orchestrator/record/records'
 import {
   type FeatureRow,
   type FeatureState,

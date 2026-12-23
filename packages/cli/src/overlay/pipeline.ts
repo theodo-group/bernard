@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { DEFAULT_BRANCH_TEMPLATES } from '@bernard/contracts/config/branch-naming'
 import { DEFAULT_PIPELINE_NAME, PipelineSchema, withSegments } from '@bernard/contracts/pipeline/pipeline'
-import { describePipelines, HUMAN_EVENTS } from '@bernard/orchestrator/describe'
+import { describePipelines, HUMAN_EVENTS } from '@bernard/orchestrator/graph/describe'
 import { eventDocCell } from '#cli/answers/command-line-event.ts'
 import { ConfigError, loadConfig } from '#cli/config.ts'
 

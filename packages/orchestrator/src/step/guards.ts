@@ -1,6 +1,6 @@
 import type { StepId } from '@bernard/contracts/ids'
 import type { DoneActorEvent } from 'xstate'
-import { answersCheck, type HumanEvent } from '#orchestrator/answer.ts'
+import { answersCheck, type HumanEvent } from '#orchestrator/status/answer.ts'
 import { stepStateOf } from './state.ts'
 import type { ScopeVerdict, SessionOutcome, StepContext, StepOutcome } from './step.ts'
 

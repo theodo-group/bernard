@@ -4,7 +4,7 @@ import type { AttemptId, BranchName, FeatureName, StepId, TicketId } from '@bern
 import type { Effort } from '@bernard/contracts/step/step'
 import { type HarnessDriver, type Launch, StepCrash, type StepRunner } from '@bernard/orchestrator/ports'
 import { attemptDir, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
-import type { FeatureView } from '@bernard/orchestrator/status'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import type { AgentRequest, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'

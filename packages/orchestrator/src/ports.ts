@@ -12,7 +12,7 @@ import type {
   StepRequest,
   StepRun,
 } from './step/step.ts'
-import type { TicketRef } from './ticket-ref.ts'
+import type { TicketRef } from './ticket/ticket-ref.ts'
 
 export function stepModel(
   request: AgentRequest,
