@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-133-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 9,
+      "reviewed": 9
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "demo/scripts/vertex.ts",
+      "line": 88,
+      "rule": null,
+      "finding": "The catch block computes `error instanceof Error ? error.message : String(error)` twice, once for the log on line 87 and once for the returned `error` on line 88. The code is correct, but the two copies can drift apart.",
+      "fix": "Bind it once, `const message = error instanceof Error ? error.message : String(error)`, then log and return `message`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "docs/recipes/maintenance.md",
+      "line": 27,
+      "rule": null,
+      "finding": "The secrets table now offers Vertex's variables as an alternative to the token, but the maintenance workflow bernard init writes (fixtures/starters/github/.github/workflows/maintenance.yml:38-41) passes only GH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY to the run. A project that adds CLAUDE_CODE_USE_VERTEX, ANTHROPIC_VERTEX_PROJECT_ID and CLOUD_ML_REGION as repository secrets, as the row says, gets a job where none of them is set, and claudeCodeCredentials refuses the run with 'no Claude Code token' since there is no terminal. 'A Google login' is also unreachable there: the job has no gcloud application-default login, and GOOGLE_APPLICATION_CREDENTIALS must be a path to a key file the workflow never writes.",
+      "fix": "Either drop the Vertex mention from the secrets table, or say what the workflow needs for it: the Vertex variables added to the `env` of its last step, and a step that writes the service-account key from a secret to a file whose path goes in GOOGLE_APPLICATION_CREDENTIALS.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 1
+  }
+}
