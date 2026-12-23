@@ -1,0 +1,49 @@
+{
+  "demos": [
+    {
+      "command": "demo/scripts/replay.sh --gates",
+      "proves": "On Coder, a run that stalls at ticket 02's gate stops the feature's workspace <feature>-plan and deletes nothing. The replay reads the run's own exit code: when it is not 0, the replay waits up to 4 min for the stop and fails if the workspace is deleted, still runs, or `coder list` fails.",
+      "needs": [
+        "docker",
+        "coder",
+        "claude-token"
+      ]
+    },
+    {
+      "command": "demo/scripts/replay.sh --resume --ticket 02 --approve",
+      "proves": "The resume starts the stopped <feature>-plan again: the replay prints it stopped before the resume, and after the next stall it fails unless the build number moved by at least two, a start and then a stop.",
+      "needs": [
+        "docker",
+        "coder",
+        "claude-token"
+      ]
+    },
+    {
+      "command": "demo/scripts/stopped-workspace.sh",
+      "proves": "Against a fake coder: a stall, a failure, SIGINT and SIGTERM stop the feature's workspace after run.end and the archive. A failed archive or jsonl-only telemetry still stops it and deletes nothing. A live lock holder or a running tmux step keeps it running. The viewer keeps the last copy, which holds run.end. bernard resume and a viewer answer start it again.",
+      "needs": []
+    }
+  ],
+  "verdicts": [
+    {
+      "from": "docs/features/issue-115/.pipeline/02/proofread-1/handoff.json",
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "from": "docs/features/issue-115/.pipeline/02/proofread-1/handoff.json",
+      "finding": 1,
+      "verdict": "fixed"
+    },
+    {
+      "from": "docs/features/issue-115/.pipeline/02/proofread-1/handoff.json",
+      "finding": 2,
+      "verdict": "fixed"
+    },
+    {
+      "from": "docs/features/issue-115/.pipeline/02/proofread-1/handoff.json",
+      "finding": 3,
+      "verdict": "fixed"
+    }
+  ]
+}
