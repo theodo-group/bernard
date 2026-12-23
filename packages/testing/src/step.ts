@@ -37,5 +37,10 @@ export function aStepRequest(override: Partial<AgentRequest> = {}): AgentRequest
 }
 
 export function aLaunch(override: Partial<Launch> = {}): Launch {
-  return { prompt: 'Check the ticket.', subagents: [], ...override }
+  return {
+    prompt: 'Check the ticket.',
+    subagents: [],
+    decisionThreshold: 'Log only what a reviewer would want to know.',
+    ...override,
+  }
 }

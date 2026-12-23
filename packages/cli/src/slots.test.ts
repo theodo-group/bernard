@@ -66,6 +66,13 @@ describe('the slots of a project', () => {
     expect(rowOf('review.tests.criteria').readBy.subagent).toContain('judge')
   })
 
+  it('names every agent step as a reader of the decision threshold its launch reads', () => {
+    const { step, subagent } = rowOf('decisionThreshold').readBy
+    expect(step).toEqual(expect.arrayContaining(['tickets', 'build', 'report']))
+    expect(step).not.toContain('plan')
+    expect(subagent).toEqual([])
+  })
+
   it("lists each slot with what to put there, whose text it is and the text's first line", () => {
     const list = slotList(rows)
     expect(list).toContain('checks.command (yours)\n  The command that runs your checks.\n  Read by: steps ')

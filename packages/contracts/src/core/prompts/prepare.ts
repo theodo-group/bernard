@@ -9,7 +9,7 @@ export const prepare = definePrompt(
     { slots, paths, project }: CoreContext,
   ) => `The change sits validated and reviewed in the working copy, uncommitted. The command step after yours pushes the branch and takes it to its target, \`baseBranch\` in the request (ADR-0056): \`bernard merge\` lands it, \`bernard ready-for-review\` opens or updates its pull request. The push and the target branch are the command's.
 
-You run headless: nobody answers a question. Decide, or return an open question.
+You run headless: nobody answers a question. Decide and log the decision, or return \`blocked\`.
 
 1. **Commit.** Group what \`git status\` and \`git diff\` show into atomic commits that each build: Conventional Commits, the module as scope, the tests with the code they test. The \`optimise.json\` files of the feature folders go in a commit of their own, \`chore(optimise): record the analysis of <feature>\`. A clean tree with no commit beyond \`origin/<baseBranch>\` is a change that is empty, or landed already: go to step 4.
 2. **Merge the target**, when the request's \`failures\` hold a \`conflict\`: the command met one. Run \`git fetch origin\`, then \`git merge origin/<baseBranch>\`, and resolve every conflicting file so that both sides' intent survives. Regenerate derived files, such as lock files. A conflict of \`bernard pull\`, the command of the \`sync\` segment, is with the branch's own copy on origin, where the tickets landed: merge \`origin/<branch>\`, the branch checked out, instead of \`origin/<baseBranch>\`.

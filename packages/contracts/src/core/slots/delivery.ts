@@ -34,4 +34,6 @@ export const deliverySlots = defineSlots({
 - Follow the testing strategy: the layer each test runs in, the real data it uses, the assertion style.`,
   },
   review: reviewSlots,
+  decisionThreshold:
+    'Log only what the request and the documents left open and that a person other than you would have chosen differently or would want to know: a choice between two readings of the ticket, a trade-off, an assumption. Never log a choice the code style or a rule of the project settles, or a detail cheap to change.',
 })
