@@ -3,8 +3,10 @@
 The core's `maintenance` pipeline looks for the upkeep no feature does, and opens a small pull request per kind that has work:
 
 ```sh
-bernard run maintenance-2026-11-17 --pipeline maintenance
+bernard run --pipeline maintenance
 ```
+
+It names the feature after the pipeline and the UTC date, such as `maintenance-2026-11-17`, prints it and asks nothing, at a terminal or not.
 
 | Kind | Ticket graph | Its prompt | What its pull request does |
 |---|---|---|---|
@@ -109,9 +111,11 @@ Your `audit` command exits `0` and prints the advisories as JSON:
 <details>
 <summary>When a run stalls, or you run it twice a day</summary>
 
-- A stalled run fails the job and keeps its feature branch. Carry on from your machine with `bernard resume maintenance-<date>`.
+- A stalled run fails the job and keeps its feature branch. Carry on from your machine with `bernard resume` and the feature `bernard run` printed, such as `bernard resume maintenance-2026-11-17`.
 - A run that delivered deletes its feature branch, which holds only the tickets: the records stay on `bernard/records`.
-- A second run the same day is refused, since its feature has a record. Run it under another name, such as `maintenance-2026-11-17-2`.
+- A second `bernard run --pipeline maintenance` the same day gets the next free name, `maintenance-2026-11-17-2`, then `-3`, and leaves the records of the first as they are. A name is taken when it has a record, records of its tickets, or a run that holds it.
+- The workflow names its feature `maintenance-<date>` itself, to delete its branch once it delivered: started twice the same day, the second job is refused, since that feature has a record.
+- A name you give, such as `bernard run nightly --pipeline maintenance`, is used as is. `--fresh` needs it: with no name, there is nothing to restart.
 
 </details>
 

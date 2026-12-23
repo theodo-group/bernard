@@ -201,8 +201,10 @@ The digest's [profile of a step](../observability.md#what-the-records-hold) says
 Bernard reads the records of your merged features, finds what cost the most, and opens a pull request of small changes to `.factory/` ([ADR-0055](../adr/0055-how-the-factory-suggests-its-own-improvements.md)):
 
 ```sh
-bernard run optimise-2026-11-17 --pipeline optimise
+bernard run --pipeline optimise
 ```
+
+It names the feature `optimise-<date>`, on the UTC date, as [`maintenance`](maintenance.md) does.
 
 It makes at most 3 changes a run, aimed at about 80% of the cost. You review the pull request like any other.
 

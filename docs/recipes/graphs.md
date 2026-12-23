@@ -7,7 +7,7 @@ Each recipe changes the steps a ticket or a feature goes through, in `.factory/p
 - change a step: [add one](#add-a-step-to-the-delivery-graph), [remove one](#remove-a-step-or-a-gate), [change its model](#run-a-step-on-another-model), [limit what it writes](#restrict-what-a-step-may-write)
 - choose what follows: [a failure](#route-a-failure-by-its-class), [the last step](#end-a-graph)
 - ask a human: [accept an ADR before the tickets](#have-a-human-accept-an-adr-before-the-tickets), [send changes back to an agent step](#send-a-gates-changes-back-to-an-agent-step)
-- have several: [graphs](#deliver-tickets-through-different-graphs), [a review for docs tickets](review-and-prompts.md#review-docs-and-demo-tickets-apart), [a review that looks at the page](review-and-prompts.md#review-the-pages-a-viewer-ticket-changes), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [steps they share](segments.md#share-a-chain-of-steps-between-graphs)
+- have several: [graphs](#deliver-tickets-through-different-graphs), [a review for docs tickets](review-and-prompts.md#review-docs-and-demo-tickets-apart), [a review that looks at the page](review-and-prompts.md#review-the-pages-a-viewer-ticket-changes), [pipelines](#run-different-kinds-of-work-through-named-pipelines), [one with no feature to name](#run-a-pipeline-with-no-feature-to-name), [steps they share](segments.md#share-a-chain-of-steps-between-graphs)
 - [change how the core merges](segments.md#override-a-core-segment)
 
 **Check it worked**, after any of them: `bernard pipeline` draws the result.
@@ -185,6 +185,21 @@ defaultPipeline: 'feature',
 - Without a `defaultPipeline`, `bernard run` picks the pipeline at a terminal, and elsewhere lists the declared pipelines when the flag is missing.
 - The record keeps the pipeline's name, and a resumed feature goes on in it.
 - An upstream graph ends at `DELIVER`, from its `tickets` step, or at `DONE`, which [ends the feature without tickets](../overlay/pipeline.md#end-the-feature-without-tickets). A review is a gate step ([ADR-0071](../adr/0071-how-upstream-is-written.md)).
+
+## Run a pipeline with no feature to name
+
+A pipeline that runs on a schedule, such as the core's `optimise` and `maintenance`, has no feature to name. Set `feature: 'generated'` on it in `.factory/pipelines.ts`:
+
+```ts
+nightly: { feature: 'generated', upstream: { /* … */ } },
+```
+
+- `bernard run --pipeline nightly` names the feature `nightly-<YYYY-MM-DD>`, on the UTC date, prints it, and asks nothing, at a terminal or not.
+- A second run the same day gets `nightly-<date>-2`, then `-3`: a name is taken when it has a record, records of its tickets, or a run that holds it. The records of the first are left as they are.
+- A feature you give is used as is, a tracker key included.
+- `--fresh` needs the feature to restart: without one, it is a usage error.
+- In the viewer, *Nouveau run* disables *Feature* and *Repartir de zéro* on such a pipeline, and the server names the feature as `bernard run` does.
+- With `required`, the default, `bernard run` asks for the feature at a terminal, and is a usage error without one.
 
 ## Have a human accept an ADR before the tickets
 

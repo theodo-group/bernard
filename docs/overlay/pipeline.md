@@ -52,6 +52,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 
 | Field | Default | What it sets |
 |---|---|---|
+| `feature` | `required` | `generated` names a feature left out after the pipeline and the date: [recipe](../recipes/graphs.md#run-a-pipeline-with-no-feature-to-name). |
 | `upstream` | `tickets → DELIVER` | The graph before the delivery: [below](#the-upstream-graph). |
 | `delivery` | the core's graph | The graphs a ticket goes through, and where its pull request goes: [below](#the-delivery-graphs). |
 | `downstream` | `sync → ready-for-review → DONE` | The graph that ends the feature: [below](#the-downstream). |
@@ -107,9 +108,8 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 bernard run my-feature --pipeline bugfix
 ```
 
-- Without the flag, `defaultPipeline` of the config runs. With neither, `bernard run` lists the declared pipelines.
-- A project without `.factory/pipelines.ts` runs the core's, named `default`.
-- Every project also has the core's [`optimise`](../recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs) and [`maintenance`](../recipes/maintenance.md), with nothing to declare.
+- Without the flag, `defaultPipeline` of the config runs. With neither, `bernard run` asks for the pipeline at a terminal, then for the feature when that pipeline needs one, and elsewhere lists the declared pipelines.
+- A project without `.factory/pipelines.ts` runs the core's, named `default`. Every project also has the core's [`optimise`](../recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs) and [`maintenance`](../recipes/maintenance.md), with nothing to declare, which [name their feature](../recipes/graphs.md#run-a-pipeline-with-no-feature-to-name).
 - A feature resumes on the pipeline its record names. The record and the viewer show the name.
 - The record holds each agent step's prompt by its params, never its text, and its subagents by their names. A resume checks that each recorded agent step is still an agent step in the config, with the same params and the same subagents, and refuses the record otherwise, or one written before steps carried their prompt: run that feature afresh. A prompt's text is not recorded, so a resume does not detect an edit to a prompt's source, nor one prompt swapped for another with equal params.
 
