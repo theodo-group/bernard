@@ -34,6 +34,7 @@ The drawer's *Handoff* tab shows what the step handed off, one card per field, h
 
 On Coder, a run's folder lives in its feature's workspace, which is deleted once the feature is delivered. The `branch` telemetry adapter archives the trace first ([overlay](overlay/telemetry.md), [ADR-0073](adr/0073-where-a-runs-trace-outlives-its-host.md)):
 
+- A run's folder is named after the UTC second it starts and a random suffix, `20261028-145625-3f9a1c`, so two runs started in the same second in two workspaces keep a folder each on the branch and in the viewer. A run written before the suffix keeps its name.
 - Live writes still go to the run's folder, which `bernard view` copies while the run goes on.
 - At each end of the run (`done`, `stalled`, `failed` or `interrupted`), after `run.end` is written, it commits `run.json`, `events.jsonl`, `machines.json` and `snapshots/` under `<run>/` on `bernard/runs` and pushes, retrying when the branch moved. Only then is the workspace deleted, or stopped when the run ended undone.
 - Session and attempt logs are never archived: they can quote anything a session read.

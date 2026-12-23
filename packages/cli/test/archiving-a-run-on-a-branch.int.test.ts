@@ -1,9 +1,9 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { AttemptId } from '@bernard/contracts/ids'
+import { AttemptId, FeatureName } from '@bernard/contracts/ids'
 import type { RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
 import { aRunIdentity } from '@bernard/testing/run-identity'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createBranchTelemetry } from '#cli/adapters/git/run-archive.ts'
 import { createSecrets, SecretLeakError } from '#cli/secrets.ts'
 import { git, project, remoteOf } from './helpers/local-project.ts'
@@ -63,6 +63,27 @@ describe('archiving a run on a branch', () => {
     await writer.archive(guard)
 
     expect(git(remoteOf(root), 'rev-list', '--count', BRANCH)).toBe('2')
+  })
+
+  it('keeps both runs when two workspaces start one in the same second', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T08:09:49.368Z'), toFake: ['Date'] })
+    onTestFinished(() => void vi.useRealTimers())
+    const root = project()
+    const [first, second] = ['issue-106', 'issue-107'].map((name) => {
+      const writer = createBranchTelemetry(
+        { branch: BRANCH },
+        { root, scratch: `tmp/${name}`, dir: join(root, 'tmp', name, 'runs') },
+      ).start(aRunIdentity({ feature: FeatureName.parse(name) }))
+      writer.append({ kind: 'trace' }, END)
+      return writer
+    })
+
+    await first?.archive(guard)
+    await second?.archive(guard)
+
+    const archived = filesOnBranch(root).filter((file) => file.endsWith('/run.json'))
+    const features = archived.map((file) => JSON.parse(git(remoteOf(root), 'show', `${BRANCH}:${file}`)).feature)
+    expect(features.toSorted()).toEqual(['issue-106', 'issue-107'])
   })
 
   it('redacts the run’s secrets in the lines it commits', async () => {

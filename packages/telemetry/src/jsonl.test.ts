@@ -60,14 +60,14 @@ const MACHINES = {
 const snapshotAt = (value: string) => ({ status: 'active', value, context: {} })
 
 describe('the JSON lines telemetry of a run', () => {
-  it('names a run after the time it starts, with a suffix when two start in the same second', () => {
+  it('names a run after the time it starts, apart from one another machine starts in the same second', () => {
     vi.useFakeTimers({ now: new Date('2026-10-28T14:56:25.185Z'), toFake: ['Date'] })
-    const telemetry = jsonlTelemetry(dir)
-    const first = telemetry.start(IDENTITY)
-    first.append({ kind: 'trace' }, '{}')
+    const first = jsonlTelemetry(join(dir, 'first-machine')).start(IDENTITY)
+    const second = jsonlTelemetry(join(dir, 'second-machine')).start(IDENTITY)
 
-    expect(first.run).toBe('20261028-145625')
-    expect(telemetry.start(IDENTITY).run).toBe('20261028-145625-2')
+    expect(first.run).toMatch(/^20261028-145625-[0-9a-f]{6}$/)
+    expect(second.run).toMatch(/^20261028-145625-[0-9a-f]{6}$/)
+    expect(second.run).not.toBe(first.run)
   })
 
   it('writes the identity of a run before any line of it', async () => {
