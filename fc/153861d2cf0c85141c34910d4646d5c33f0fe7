@@ -1,0 +1,153 @@
+demo/README.md
+  s_8cfd35a6181f0b::t_c0d0496db821ef 51,77,86
+demo/app/.factory/factory.config.ts
+  s_8cfd35a6181f0b::t_97aba65097ddc4 7
+demo/scripts/checks/log-times.mjs
+  s_8cfd35a6181f0b::t_6b637438d74072 14
+demo/scripts/humans/allow-viewer.ts
+  s_8cfd35a6181f0b::t_1b063c18a92ec7 4-6,41
+demo/scripts/humans/allow.sh
+  s_8cfd35a6181f0b::t_f861a2f430a286 11,17
+demo/scripts/humans/block.sh
+  s_8cfd35a6181f0b::t_acedacc85cb6c7 11
+demo/scripts/humans/decisions.sh
+  s_8cfd35a6181f0b::t_bb9548bc154dfc 8,12
+demo/scripts/humans/decisions.ts
+  s_8cfd35a6181f0b::t_75550ac94605cb 2-4
+demo/scripts/humans/inbox.sh
+  s_8cfd35a6181f0b::t_8eb6906411ec85 8,12
+demo/scripts/humans/inbox.ts
+  s_8cfd35a6181f0b::t_c1330f9bd67aca 3-5
+demo/scripts/humans/interventions.sh
+  s_8cfd35a6181f0b::t_4b7c795ea00c87 8,30
+demo/scripts/humans/merged.sh
+  s_8cfd35a6181f0b::t_9209caae90920c 8
+demo/scripts/maintain/maintenance.sh
+  s_8cfd35a6181f0b::t_a2c8edfd89eac0 8,12
+demo/scripts/maintain/maintenance.ts
+  s_8cfd35a6181f0b::t_7e76cc0098fbd0 3-7,59
+demo/scripts/maintain/optimise.sh
+  s_8cfd35a6181f0b::t_c5229f7ac2111e 11,42,66,134,148
+demo/scripts/maintain/scope-check.sh
+  s_8cfd35a6181f0b::t_f53ce617ae8464 7
+demo/scripts/maintain/starters.sh
+  s_8cfd35a6181f0b::t_5dd808abb82e10 7
+demo/scripts/maintain/sync-hook.sh
+  s_8cfd35a6181f0b::t_86af5235a4d970 6
+demo/scripts/maintain/vertex.sh
+  s_8cfd35a6181f0b::t_7efc546dfe3113 8,11
+demo/scripts/maintain/vertex.ts
+  s_8cfd35a6181f0b::t_26c363fee95f37 3-7
+demo/scripts/pipelines/adr-review.sh
+  s_8cfd35a6181f0b::t_918afe8fad16c7 7
+demo/scripts/pipelines/analysis-only.sh
+  s_8cfd35a6181f0b::t_973de57fc65ff3 7
+demo/scripts/pipelines/branch-names.sh
+  s_8cfd35a6181f0b::t_c8ab0bad56fd79 7
+demo/scripts/pipelines/docs-demo.sh
+  s_8cfd35a6181f0b::t_3f7aa3b0ff18e1 7
+demo/scripts/pipelines/graphs.sh
+  s_8cfd35a6181f0b::t_a70963120d1d00 8
+demo/scripts/pipelines/per-ticket.sh
+  s_8cfd35a6181f0b::t_64305beb9b9c34 8
+demo/scripts/pipelines/pipelines.sh
+  s_8cfd35a6181f0b::t_c185f640c1aa3b 8
+demo/scripts/pipelines/prompts.sh
+  s_8cfd35a6181f0b::t_643e1064dd0fad 8,53
+demo/scripts/pipelines/prompts.ts
+  s_8cfd35a6181f0b::t_1f73861d1fe389 4-5,51
+demo/scripts/pipelines/viewer-graph.sh
+  s_8cfd35a6181f0b::t_d6f46a8a3e1ea8 8
+demo/scripts/records/machine-usage.sh
+  s_8cfd35a6181f0b::t_90da98eb7f65f6 8,12
+demo/scripts/records/machine-usage.ts
+  s_8cfd35a6181f0b::t_c9c7f006419521 3-6
+demo/scripts/records/old-records.sh
+  s_8cfd35a6181f0b::t_188d23353817f3 10,14
+demo/scripts/records/old-records.ts
+  s_8cfd35a6181f0b::t_7b0d50a3db73f5 5-8,122
+demo/scripts/records/otel.mjs
+  s_8cfd35a6181f0b::t_c9cbc63790cfb7 8
+demo/scripts/records/otel.sh
+  s_8cfd35a6181f0b::t_111964196cd724 6,10
+demo/scripts/records/run-archive.sh
+  s_8cfd35a6181f0b::t_cd22b53c910236 8,12
+demo/scripts/records/run-archive.ts
+  s_8cfd35a6181f0b::t_88694b42e15a18 5-9
+demo/scripts/records/screenshots.sh
+  s_8cfd35a6181f0b::t_aa88b35e841f5b 6
+demo/scripts/records/stopped-workspace.sh
+  s_8cfd35a6181f0b::t_bcb965f7a2b370 9
+demo/scripts/replay.sh
+  s_8cfd35a6181f0b::t_ae2f8968dfc23e 349,353,357,361,365,369,397,400,408
+demo/scripts/runs/left.sh
+  s_8cfd35a6181f0b::t_50c4306b544065 7,11
+demo/scripts/runs/left.ts
+  s_8cfd35a6181f0b::t_72a0716a895c2e 5-8,38
+demo/scripts/runs/live-attempt.sh
+  s_8cfd35a6181f0b::t_51c260509df8a7 6,13
+demo/scripts/runs/live-attempt.ts
+  s_8cfd35a6181f0b::t_bd02519b0e0b99 2,4
+demo/scripts/runs/missing-variables.sh
+  s_8cfd35a6181f0b::t_99b2c128ed46d1 7,11
+demo/scripts/runs/missing-variables.ts
+  s_8cfd35a6181f0b::t_6ae4dd02e406bd 5,28
+demo/scripts/runs/preparing.sh
+  s_8cfd35a6181f0b::t_58f49795f57737 7,11
+demo/scripts/runs/preparing.ts
+  s_8cfd35a6181f0b::t_ff4f6d936ba4af 4-7,27
+demo/scripts/runs/started-by.sh
+  s_8cfd35a6181f0b::t_1090542bcb4e64 7,10
+demo/scripts/runs/started-by.ts
+  s_8cfd35a6181f0b::t_fef7c62f591ba5 4-8,29
+demo/scripts/runs/stop.sh
+  s_8cfd35a6181f0b::t_2d96d5bfe55f67 9,13
+demo/scripts/runs/stop.ts
+  s_8cfd35a6181f0b::t_7042038c38c3d1 6-14,45,98-99
+demo/scripts/stubs/asana-stub.mjs
+  s_8cfd35a6181f0b::t_8be7ff5bb6efe5 28
+demo/scripts/stubs/github-stub.mjs
+  s_8cfd35a6181f0b::t_b4034acff85096 29
+demo/scripts/stubs/jira-stub.mjs
+  s_8cfd35a6181f0b::t_a5bb8bad0aa060 18-19
+docs/overlay.md
+  s_8cfd35a6181f0b::t_8d1055cfddd08a 121,172
+package.json
+  s_8cfd35a6181f0b::t_a1c22aa4be5c9b 61-66,68-84,86-90,92,94
+packages/cli/test/demo/asana-creates-tasks.int.test.ts
+  s_8cfd35a6181f0b::t_0738e79cb912e8 17
+packages/cli/test/demo/checks/log-line-times.int.test.ts
+  s_8cfd35a6181f0b::t_5beac788cd4f04 7
+packages/cli/test/demo/checks/session-models.int.test.ts
+  s_8cfd35a6181f0b::t_7a236bae1434ca 7
+packages/cli/test/demo/checks/tickets-handoff.int.test.ts
+  s_8cfd35a6181f0b::t_8d9ee993242b7f 7
+packages/cli/test/demo/github-creates-issues.int.test.ts
+  s_8cfd35a6181f0b::t_2dedf96353d511 12
+packages/cli/test/demo/jira-creates-issues.int.test.ts
+  s_8cfd35a6181f0b::t_d844f89f0ecac5 12
+packages/cli/test/demo/records.int.test.ts
+  s_8cfd35a6181f0b::t_df42e4e669df37 11,79
+packages/cli/test/demo/report.int.test.ts
+  s_8cfd35a6181f0b::t_0d52a48b0c16c2 7
+packages/cli/test/helpers/projects/bin-fixtures.ts
+  s_8cfd35a6181f0b::t_31158702c36fb7 400
+packages/cli/test/trackers/github-tracker.int.test.ts
+  s_8cfd35a6181f0b::t_3e0b5d56833688 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc153861d2cf0c85141c34910d4646d5c33f0fe7",
+  "prompts": {},
+  "sessions": {
+    "s_8cfd35a6181f0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6279c594-cb70-40ab-97bf-f639612d835a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
