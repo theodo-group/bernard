@@ -24,7 +24,7 @@ Each ticket is fixed and reviewed, then its pull request waits for your team: no
 | Secret | What it is |
 |---|---|
 | `BERNARD_GH_TOKEN` | A fine-grained personal access token on this repository. |
-| `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` | On Claude Code: the token `claude setup-token` prints, or an API key. |
+| `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` | On Claude Code: the token `claude setup-token` prints, or an API key. Or [Vertex](../overlay.md#run-on-google-vertex-ai)'s variables, with a Google login. |
 | `COPILOT_GITHUB_TOKEN` | On GitHub Copilot: a fine-grained token with the _Copilot Requests_ permission. |
 
 `BERNARD_GH_TOKEN` needs:
