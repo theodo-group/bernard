@@ -397,4 +397,4 @@ async function untilMoved(url: string) {
   )
 }
 
-const stubScript = fileURLToPath(new URL('../../../../../demo/scripts/github-stub.mjs', import.meta.url))
+const stubScript = fileURLToPath(new URL('../../../../../demo/scripts/stubs/github-stub.mjs', import.meta.url))

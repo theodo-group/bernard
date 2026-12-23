@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 
-const SCRIPTS = join(import.meta.dirname, '../../../../../demo/scripts')
+const SCRIPTS = join(import.meta.dirname, '../../../../../demo/scripts/stubs')
 
 const STUBS = {
   jira: { prefix: 'JIRA', ready: '/__issues' },
@@ -13,7 +13,7 @@ const STUBS = {
 } as const
 
 /**
- * Starts a tracker stub of the demo, `demo/scripts/<name>-stub.mjs`, on a free port, with `env` and its port and state
+ * Starts a tracker stub of the demo, `demo/scripts/stubs/<name>-stub.mjs`, on a free port, with `env` and its port and state
  * variables. `state`, when given, is written to its state file first: without it the stub seeds that file.
  */
 export async function startDemoStub({

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-const SCRIPT = join(import.meta.dirname, '../../../../../demo/scripts/tickets-handoff.mjs')
+const SCRIPT = join(import.meta.dirname, '../../../../../demo/scripts/checks/tickets-handoff.mjs')
 const SHARED_RISK = join(import.meta.dirname, '../../../../../demo/app/.factory/scripts/shared-risk.mjs')
 const FOLDER = 'docs/features/expense-reports/.pipeline/feature/tickets-2'
 const RISK = 'the totals of a report'

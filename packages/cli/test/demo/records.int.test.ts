@@ -8,7 +8,7 @@ import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { git, otherCheckout, remoteOf } from '#cli-test/helpers/projects/local-project.ts'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 
-const CHECK = join(import.meta.dirname, '../../../../demo/scripts/check-records.sh')
+const CHECK = join(import.meta.dirname, '../../../../demo/scripts/checks/check-records.sh')
 
 const OVERLAY = {
   config: `export default {
@@ -76,7 +76,7 @@ const pushRecord = (cwd: string, { branch, cutFrom, paths }: { branch: string; c
   git(other, 'push', '-q', 'origin', branch)
 }
 
-describe('demo/scripts/check-records.sh', { timeout: 120_000 }, () => {
+describe('demo/scripts/checks/check-records.sh', { timeout: 120_000 }, () => {
   it('exits 0 on a run whose records are on bernard/records and none on a code branch', async ({ onTestFinished }) => {
     const project = cliProject(OVERLAY, onTestFinished)
     project.claude.answerTickets({ id: '01' })

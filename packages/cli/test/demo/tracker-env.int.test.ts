@@ -144,7 +144,7 @@ describe('pnpm demo:viewer', () => {
     appWith("tracker: { type: 'github', statuses: {} },")
     mkdirSync(join(demo, '.state'), { recursive: true })
     writeFileSync(join(demo, '.state/github-token'), 'replayed\n')
-    const replays = spawn(process.execPath, [join(SCRIPTS, 'github-stub.mjs')], {
+    const replays = spawn(process.execPath, [join(SCRIPTS, 'stubs/github-stub.mjs')], {
       // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
       env: { PATH: process.env.PATH, GH_TOKEN: 'replayed', GITHUB_STUB_STATE: join(demo, 'replayed.json') },
       stdio: 'ignore',
@@ -218,7 +218,7 @@ describe('stopping the stub of a tracker', () => {
   })
 
   it('refuses, returning 1, when a stub the demo did not start still serves', async () => {
-    const outsider = spawn(process.execPath, [join(SCRIPTS, 'github-stub.mjs')], {
+    const outsider = spawn(process.execPath, [join(SCRIPTS, 'stubs/github-stub.mjs')], {
       // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
       env: { PATH: process.env.PATH, GH_TOKEN: 'outsider', GITHUB_STUB_STATE: join(demo, 'outsider.json') },
       stdio: 'ignore',

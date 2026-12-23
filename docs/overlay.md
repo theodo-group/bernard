@@ -118,7 +118,7 @@ Pin the models too, as the default `opus` needs data sharing on Vertex:
 models: { claudeCode: { fast: 'claude-haiku-4-5', balanced: 'claude-sonnet-5-5', deep: 'claude-opus-5-5' } },
 ```
 
-`demo/scripts/vertex.sh` shows the mode, its refusals and its warning.
+`demo/scripts/maintain/vertex.sh` shows the mode, its refusals and its warning.
 
 <details>
 <summary>The variables the sessions get, and the check before a run</summary>
@@ -169,7 +169,7 @@ branches: { feature: 'feat/{feature}-{slug}', ticket: 'feat/{feature}.{ticket}' 
 - The two kinds must not collide: `feat/{feature}-{ticket}` is refused beside the default feature template, since `feat/372-01` cannot be told from a named feature branch, and so is `feat/{feature}/{ticket}`, which git cannot hold beside `feat/<feature>`. `feat/{feature}.{ticket}` works.
 - The records branch ([Records](overlay/records.md)) may not clash with the leading folder of either template.
 - Change the templates between features, as the records branch: a run in flight keeps looking for the old names, and a resumed run finds neither.
-- `demo/scripts/branch-names.sh` shows a push rule refusing the default ticket name and accepting `feat/<feature>.<ticket>`.
+- `demo/scripts/pipelines/branch-names.sh` shows a push rule refusing the default ticket name and accepting `feat/<feature>.<ticket>`.
 
 ## Switch harness
 

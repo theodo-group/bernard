@@ -10,7 +10,7 @@ import { GITHUB_TRACKER_ENV } from '#cli/adapters/github/env.ts'
 import { createGithubTracker } from '#cli/adapters/github/tracker.ts'
 import { ConfigError } from '#cli/config.ts'
 
-const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/github-stub.mjs')
+const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/stubs/github-stub.mjs')
 const TOKEN = 'secret'
 const STARTED_FIELDS = { Status: 'Dev team', 'Team progress': 'In progress' }
 
