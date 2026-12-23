@@ -4,3 +4,4 @@
 {"at":"2026-12-22T23:43:52.055Z","kind":"result","step":"tickets","attempt":1,"outcome":{"result":"passed","openQuestions":[],"tickets":[{"id":"01","title":"The run mirror copies only what changed","dependsOn":[],"graph":"ticket"},{"id":"02","title":"Demo of the incremental run mirror","dependsOn":["01"],"graph":"ticket"}]},"usage":{"inputTokens":110741,"outputTokens":2484,"costUsd":0.10724470000000001,"durationMs":33159,"cpuMs":11884,"peakMemoryBytes":296921088,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
 {"at":"2026-12-23T02:05:55.159Z","kind":"landed","ticket":"01"}
 {"at":"2026-12-23T02:24:48.998Z","kind":"landed","ticket":"02"}
+{"at":"2026-12-23T02:25:09.520Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","openQuestions":[]},"usage":{"durationMs":16528,"cpuMs":2791,"peakMemoryBytes":117797888,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
