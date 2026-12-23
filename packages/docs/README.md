@@ -36,7 +36,7 @@ An image in an HTML tag starts with `./`, such as `<img src="./docs/assets/berna
 
 ## Markdown
 
-- **Mermaid**: a `mermaid` fence draws a diagram. The build bundles only the kind the orchestrator draws, `MERMAID_DIAGRAM` in [packages/viewer/mermaid-diagram.ts](../viewer/mermaid-diagram.ts), as the viewer does; drawing another kind means allowing it there. The build fails if Mermaid moves its diagrams.
+- **State diagrams**: the site bundles no Mermaid, and shows a `mermaid` fence as code. `pnpm docs:pipeline` draws each fence of the generated `docs/pipeline.md` into a pair of SVGs in `docs/assets/pipeline/`, in the Chromium of the viewer's Playwright (`pnpm --filter @bernard/viewer exec playwright install chromium`), and only when one is stale; `--redraw` forces it. Each SVG holds a hash of the source it was drawn from: `pnpm check:docs` compares it, with no browser.
 - **No Vue**: a `{{` stays text, in code as in prose. A page cannot use Vue's expressions or components.
 - **Diagrams**: an SVG diagram is a TypeScript source in `packages/docs/diagrams/sources/<name>.ts`, drawn by [diagrams/draw.ts](diagrams/draw.ts) into `docs/assets/<name>-light.svg` and `<name>-dark.svg`. The drawer has no dependency and its output is byte-stable; `pnpm docs:diagrams` writes the files, and `pnpm check:docs` fails on a stale one. Every SVG carries `role="img"`, a `<title>` and a `<desc>`; the drawer throws on a line wider than its box.
 - **Light and dark**: a page references both files with GitHub's fragments, `![alt](assets/x-light.svg#gh-light-mode-only)` then `![alt](assets/x-dark.svg#gh-dark-mode-only)`. GitHub shows the one for the OS theme; on the site, [custom.css](.vitepress/theme/custom.css) hides the one that does not match the `.dark` class. Vite keeps the fragment at the end of the built `src`, which the selectors match; `pnpm check:docs` fails when the built home page loses it.
@@ -52,6 +52,15 @@ An image in an HTML tag starts with `./`, such as `<img src="./docs/assets/berna
   - edge cases and reasons last, folded in a `<details>`, with a blank line after its `<summary>` so GitHub renders the markdown in it. A warning is never folded.
 - **Its limits**, which `pnpm check:docs` enforces: an opening of 3 sentences, paragraphs of 3 lines of 100 characters, table cells of 160 characters, a link counted by its text.
 - **Scope of the skim check**: `SCOPE` in [diagrams/check-guides.ts](diagrams/check-guides.ts) lists the README and the pages of the Guides section, those of `docs/overlay/` and `docs/recipes/` by their folder.
+
+## Search
+
+[.vitepress/search.ts](.vitepress/search.ts) keeps the search index small, as the browser downloads it whole:
+
+- **An ADR** is found by its number and its title, not by its text. Every other page is searched in full.
+- **Common words**, such as _the_ or _with_, are left out of the index and of what the reader types.
+
+The build warns about a chunk over 500 kB (`chunkSizeWarningLimit`): find what grew before raising it.
 
 ## Glossary tooltips
 

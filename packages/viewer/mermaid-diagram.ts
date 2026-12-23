@@ -7,8 +7,7 @@ export const MERMAID_DIAGRAM = 'stateDiagram-v2'
 const MERMAID_UNUSED = /(Diagram|-definition|diagram-|elk-|cose-bilkent-|swimlanes-)[\w-]*\.mjs$|^katex$/
 
 /**
- * The Vite plugin that drops the rest of Mermaid, for the viewer's page and the documentation site, which draws the same
- * diagrams in docs/pipeline.md. Typed by its shape: the viewer builds with Vite 8, VitePress with Vite 5.
+ * The Vite plugin that drops the rest of Mermaid from the viewer's page.
  */
 export function mermaidDiagramsOnly(diagram: string) {
   const used = new RegExp(`^\\./chunks/mermaid\\.core/${diagram}-`)

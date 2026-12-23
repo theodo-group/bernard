@@ -2,19 +2,15 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, posix, relative } from 'node:path'
-import { MERMAID_DIAGRAM, mermaidDiagramsOnly } from '@bernard/viewer/mermaid-diagram'
 import type { DefaultTheme, MarkdownRenderer } from 'vitepress'
 import { defineConfig } from 'vitepress'
-import { withMermaid } from 'vitepress-plugin-mermaid'
 import { glossaryTooltips } from './glossary.ts'
+import { indexedTerm, searchedHtml } from './search.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const require = createRequire(import.meta.url)
 const factory: { version: string; repository: { url: string } } = JSON.parse(
   readFileSync(join(repo, 'package.json'), 'utf8'),
-)
-const docs: { devDependencies: Record<string, string> } = JSON.parse(
-  readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'),
 )
 const GITHUB = factory.repository.url.replace(/^git\+/, '').replace(/\.git$/, '')
 
@@ -133,13 +129,17 @@ function link(file: string): string {
   return file === 'README.md' ? '/' : `/${file.replace(/\.md$/, '')}`
 }
 
+function label(file: string): string {
+  const adr = /^docs\/adr\/(\d+)-/.exec(file)?.[1]
+  return adr ? `${adr} · ${title(file)}` : title(file)
+}
+
 function sidebarItem(entry: string | Group): DefaultTheme.SidebarItem {
   if (typeof entry !== 'string') {
     return { ...sidebarItem(entry.file), collapsed: true, items: entry.pages.map(sidebarItem) }
   }
   const file = entry
-  const adr = /^docs\/adr\/(\d+)-/.exec(file)?.[1]
-  return { text: adr ? `${adr} · ${title(file)}` : title(file), link: link(file) }
+  return { text: label(file), link: link(file) }
 }
 
 function githubHref({ page, href }: { page: string; href: string }): string | undefined {
@@ -187,78 +187,75 @@ function noVueInterpolation(md: MarkdownRenderer): void {
   md.renderer.rules.code_inline = (tokens, index) => `<code>${text(tokens[index]?.content ?? '')}</code>`
 }
 
-export default withMermaid(
-  defineConfig({
-    title: 'Bernard the taktician',
-    description: 'An agentic factory: a shared core that each project adapts to its own context.',
-    lang: 'en-US',
-    srcDir: repo,
-    srcExclude: NOT_PAGES,
-    rewrites: { 'README.md': 'index.md' },
-    // `bernard view` serves the site next to the run viewer, under /docs/ (ADR-0037).
-    base: '/docs/',
-    outDir: join(repo, 'dist', 'docs'),
-    // The guides link the local Coder and the viewer, on localhost.
-    ignoreDeadLinks: 'localhostLinks',
-    head: [['link', { rel: 'icon', href: '/docs/bernard.svg', type: 'image/svg+xml' }]],
-    markdown: {
-      config: (md) => {
-        glossaryTooltips(md, { repo, pages: GLOSSARY })
-        linksOutsideTheSiteToGithub(md)
-        noVueInterpolation(md)
+export default defineConfig({
+  title: 'Bernard the taktician',
+  description: 'An agentic factory: a shared core that each project adapts to its own context.',
+  lang: 'en-US',
+  srcDir: repo,
+  srcExclude: NOT_PAGES,
+  rewrites: { 'README.md': 'index.md' },
+  // `bernard view` serves the site next to the run viewer, under /docs/ (ADR-0037).
+  base: '/docs/',
+  outDir: join(repo, 'dist', 'docs'),
+  // The guides link the local Coder and the viewer, on localhost.
+  ignoreDeadLinks: 'localhostLinks',
+  head: [['link', { rel: 'icon', href: '/docs/bernard.svg', type: 'image/svg+xml' }]],
+  markdown: {
+    config: (md) => {
+      glossaryTooltips(md, { repo, pages: GLOSSARY })
+      linksOutsideTheSiteToGithub(md)
+      noVueInterpolation(md)
+    },
+  },
+  vite: {
+    plugins: [
+      // Warning: VitePress roots Vite at the repo, where pnpm installs none of this package's dependencies, so the dev
+      // server could not resolve the ones to pre-bundle. The repo's root depends on this package: each one resolves
+      // through it.
+      {
+        name: 'pre-bundle-from-the-docs-package',
+        enforce: 'post',
+        config: (config) => {
+          config.optimizeDeps ??= {}
+          config.optimizeDeps.include = (config.optimizeDeps.include ?? []).map((id) => `@bernard/docs > ${id}`)
+        },
+      },
+    ],
+    publicDir: join(repo, 'docs', 'assets'),
+    server: { port: 5173, strictPort: true, watch: { ignored: worktrees.map((path) => join(repo, path, '**')) } },
+    // Warning: a page at the repo's root imports Vue from there, where pnpm installs it only for this package. A
+    // second install of Vue at the root could drift from VitePress's and load two copies of it.
+    resolve: { alias: [{ find: /^vue($|\/)/, replacement: `${dirname(require.resolve('vue/package.json'))}$1` }] },
+    // Warning: with no entries, Vite would scan every HTML file under the repo, a worktree's built site too, which never
+    // ends.
+    optimizeDeps: { entries: [] },
+    // Warning: Vite inlines a small image as a data URI, which drops the #gh-*-mode-only fragment custom.css matches.
+    build: { chunkSizeWarningLimit: 500, assetsInlineLimit: 0 },
+  },
+  themeConfig: {
+    logo: '/bernard.svg',
+    siteTitle: 'Bernard',
+    outline: [2, 3],
+    search: {
+      provider: 'local',
+      options: {
+        // biome-ignore lint/style/useNamingConvention: VitePress names this option
+        // biome-ignore lint/complexity/useMaxParams: VitePress fixes this signature
+        _render: (text, env, md) => searchedHtml(md.render(text, env), { file: env.relativePath, label }),
+        miniSearch: { options: { processTerm: indexedTerm } },
       },
     },
-    // Mermaid ships CommonJS dependencies that break the page unless Vite bundles them.
-    vite: {
-      plugins: [
-        mermaidDiagramsOnly(MERMAID_DIAGRAM),
-        // Warning: VitePress roots Vite at the repo, where pnpm installs none of this package's dependencies, so the dev
-        // server could not resolve the ones to pre-bundle and served Mermaid's CommonJS ones raw, which broke every page.
-        // The repo's root depends on this package: each one resolves through it, and through Mermaid when it is one of
-        // Mermaid's own, which vitepress-plugin-mermaid adds.
-        {
-          name: 'pre-bundle-from-the-docs-package',
-          enforce: 'post',
-          config: (config) => {
-            config.optimizeDeps ??= {}
-            config.optimizeDeps.include = (config.optimizeDeps.include ?? []).map((id) =>
-              (id.split('>')[0] ?? '').trim() in docs.devDependencies
-                ? `@bernard/docs > ${id}`
-                : `@bernard/docs > mermaid > ${id}`,
-            )
-          },
-        },
-      ],
-      publicDir: join(repo, 'docs', 'assets'),
-      server: { port: 5173, strictPort: true, watch: { ignored: worktrees.map((path) => join(repo, path, '**')) } },
-      // Warning: a page at the repo's root imports Vue from there, where pnpm installs it only for this package. A
-      // second install of Vue at the root could drift from VitePress's and load two copies of it.
-      resolve: { alias: [{ find: /^vue($|\/)/, replacement: `${dirname(require.resolve('vue/package.json'))}$1` }] },
-      // Warning: with no entries, Vite would scan every HTML file under the repo, a worktree's built site too, which never
-      // ends. The include names what to pre-bundle.
-      optimizeDeps: { entries: [], include: ['mermaid'] },
-      ssr: { noExternal: ['mermaid'] },
-      // vitepress-plugin-mermaid imports Mermaid in the app's chunk, which then weighs about 690 kB.
-      // Warning: Vite inlines a small image as a data URI, which drops the #gh-*-mode-only fragment custom.css matches.
-      build: { chunkSizeWarningLimit: 700, assetsInlineLimit: 0 },
-    },
-    themeConfig: {
-      logo: '/bernard.svg',
-      siteTitle: 'Bernard',
-      outline: [2, 3],
-      search: { provider: 'local' },
-      nav: [
-        ...SECTIONS.slice(1).map(({ text, files }) => ({
-          text,
-          link: sidebarItem(files[0] ?? 'README.md').link ?? '/',
-        })),
-      ],
-      sidebar: SECTIONS.map(({ text, files }) => ({
+    nav: [
+      ...SECTIONS.slice(1).map(({ text, files }) => ({
         text,
-        collapsed: text === 'Decisions',
-        items: files.map(sidebarItem),
+        link: sidebarItem(files[0] ?? 'README.md').link ?? '/',
       })),
-      editLink: { pattern: `${GITHUB}/edit/main/:path`, text: 'Edit this page on GitHub' },
-    },
-  }),
-)
+    ],
+    sidebar: SECTIONS.map(({ text, files }) => ({
+      text,
+      collapsed: text === 'Decisions',
+      items: files.map(sidebarItem),
+    })),
+    editLink: { pattern: `${GITHUB}/edit/main/:path`, text: 'Edit this page on GitHub' },
+  },
+})

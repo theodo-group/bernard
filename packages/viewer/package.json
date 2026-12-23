@@ -11,8 +11,7 @@
     "./build-inputs": "./build-inputs.ts",
     "./server/*": "./server/*.ts",
     "./shared/actions": "./shared/actions.ts",
-    "./shared/project": "./shared/project.ts",
-    "./mermaid-diagram": "./mermaid-diagram.ts"
+    "./shared/project": "./shared/project.ts"
   },
   "scripts": {
     "dev": "vite",
