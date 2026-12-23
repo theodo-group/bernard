@@ -23,7 +23,7 @@ describe('a run set to tmux on a machine without it, and no terminal', { timeout
     expect(output.match(/warning: tmux is not on this machine: the steps run attached this time/g)).toHaveLength(1)
     expect(output).toContain("supervisor: 'none'")
     expect(output).toContain('ticket 01: build #1 started in invoices-01, supervisor none')
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
   })
 })
 

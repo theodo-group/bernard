@@ -44,15 +44,15 @@ const view: FeatureView = {
 describe('the lines of a stalled run', () => {
   it('lists each waiting actor in the status wording, with its commands, and leaves out the others', () => {
     expect(waitLines(view, FLAGS)).toEqual([
-      'ticket 01  waiting on a human at human-review',
-      `           ${RESUME} -t 01 --approve`,
-      `           ${RESUME} -t 01 --merged`,
-      'ticket 02  waiting on the decisions of implement',
-      '           currency: Which currency? Chosen: EUR (or USD)',
-      `           ${RESUME} -t 02 --keep`,
-      `           ${RESUME} -t 02 --answer currency="<text>"`,
-      'ticket 03  validate waiting for a retry: tests red',
-      `           ${RESUME} -t 03 --retry`,
+      'ticket 01: waiting on a human at human-review',
+      `  ${RESUME} -t 01 --approve`,
+      `  ${RESUME} -t 01 --merged`,
+      'ticket 02: waiting on the decisions of implement',
+      '  currency: Which currency? Chosen: EUR (or USD)',
+      `  ${RESUME} -t 02 --keep`,
+      `  ${RESUME} -t 02 --answer currency="<text>"`,
+      'ticket 03: validate waiting for a retry: tests red',
+      `  ${RESUME} -t 03 --retry`,
     ])
   })
 })
@@ -62,16 +62,16 @@ describe('the status of a feature whose own steps are done', () => {
   const ticket = { ticket: id.FIRST_TICKET, state: 'done' as const }
 
   it('does not say the feature is DONE while a ticket is left to deliver', () => {
-    expect(featureLine(view)).toBe('the feature  upstream steps done')
+    expect(featureLine(view)).toBe('the feature: upstream steps done')
   })
 
   it('does not say the feature is DONE while it still delivers, its last ticket done', () => {
-    expect(featureLine({ ...view, tickets: [ticket] })).toBe('the feature  upstream steps done')
+    expect(featureLine({ ...view, tickets: [ticket] })).toBe('the feature: upstream steps done')
   })
 
   it('says the feature is DONE once its delivery is over', () => {
     expect(featureLine({ feature: id.FEATURE, upstream: { state: 'done' }, tickets: [ticket] })).toBe(
-      'the feature  DONE',
+      'the feature: DONE',
     )
   })
 })
@@ -91,7 +91,7 @@ describe('the status of a step left without a result after the human event that 
     ['decisions.confirmed', 'kept decisions'],
   ] as const)('reads as left by a stopped run after its %s', ([type, noun]) => {
     expect(actorLines(started(type), { flags: [] })).toEqual([
-      `the feature  implement #4 left by a stopped run after its ${noun}, no result recorded`,
+      `the feature: implement #4 left by a stopped run after its ${noun}, no result recorded`,
     ])
   })
 
@@ -108,7 +108,7 @@ describe('the status of a step left without a result after the human event that 
     }
 
     expect(actorLines(left, { flags: [] })).toEqual([
-      'the feature  implement #2 left by a stopped run after its retry, no result recorded (2 crashes)',
+      'the feature: implement #2 left by a stopped run after its retry, no result recorded (2 crashes)',
     ])
   })
 
@@ -119,7 +119,7 @@ describe('the status of a step left without a result after the human event that 
   })
 
   it('reads as in progress while a process of this machine drives the feature', () => {
-    expect(actorLines(started('retry'), { flags: [], driven: true })).toEqual(['the feature  implement #4 in progress'])
+    expect(actorLines(started('retry'), { flags: [], driven: true })).toEqual(['the feature: implement #4 in progress'])
   })
 })
 

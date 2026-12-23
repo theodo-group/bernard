@@ -142,15 +142,15 @@ describe('checking a human event against the records', () => {
 
   const elsewhere = [
     '. Waiting on a human:',
-    '  ticket 01  waiting on a human at human-review',
-    `             ${RESUME} -t 01 --approve`,
-    `             ${RESUME} -t 01 --merged`,
-    '  ticket 02  waiting on the decisions of implement',
-    '             currency: Which currency? Chosen: EUR (or USD)',
-    `             ${RESUME} -t 02 --keep`,
-    `             ${RESUME} -t 02 --answer currency="<text>"`,
-    '  ticket 03  validate waiting for a retry: tests red',
-    `             ${RESUME} -t 03 --retry`,
+    '  ticket 01: waiting on a human at human-review',
+    `    ${RESUME} -t 01 --approve`,
+    `    ${RESUME} -t 01 --merged`,
+    '  ticket 02: waiting on the decisions of implement',
+    '    currency: Which currency? Chosen: EUR (or USD)',
+    `    ${RESUME} -t 02 --keep`,
+    `    ${RESUME} -t 02 --answer currency="<text>"`,
+    '  ticket 03: validate waiting for a retry: tests red',
+    `    ${RESUME} -t 03 --retry`,
   ].join('\n')
 
   it('refuses a ticket the feature does not have, with what waits on a human', () => {
@@ -332,8 +332,8 @@ describe('checking a block against the records', () => {
 
   it('words a block as the step blocked by a human, with the reason and the command that retries it', () => {
     expect(waitLines(parked, FLAGS).slice(0, 2)).toEqual([
-      'ticket 01  validate blocked by a human: wait for the design',
-      `           ${RESUME} -t 01 --retry`,
+      'ticket 01: validate blocked by a human: wait for the design',
+      `  ${RESUME} -t 01 --retry`,
     ])
   })
 

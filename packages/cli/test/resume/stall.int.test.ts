@@ -45,7 +45,7 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
     const { code } = await run.closed
 
     expect(code, run.output()).toBe(1)
-    expect(run.output()).toContain('ticket 01  waiting on a human at review')
+    expect(run.output()).toContain('ticket 01: waiting on a human at review')
     expect(Date.now() - building, run.output()).toBeLessThan(10_000)
   })
 
@@ -82,7 +82,7 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
       timeout: 60_000,
     })
     await run.until(
-      async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01    build #1 in progress'),
+      async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01: build #1 in progress'),
       { what: 'build #1 of ticket 01 in progress', timeout: 60_000 },
     )
     await project.crash(run)
@@ -91,7 +91,7 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
     const { status, output } = await project.bernard(['resume', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
   })
 })
@@ -105,7 +105,7 @@ describe('a session that stays silent', { timeout: 120_000 }, () => {
 
     expect(status, output).toBe(1)
     expect(output).toContain('the session wrote nothing for 2 s')
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     const [silent] = project.claude.pids('build', '01')
     expect(() => process.kill(silent ?? 0, 0)).toThrow()

@@ -28,7 +28,7 @@ async function parkedBlocked({ onTestFinished }: TestContext): Promise<CliProjec
   project.claude.block('build')
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('ticket 01  build waiting for a retry')
+  expect(output).toContain('ticket 01: build waiting for a retry')
   return project
 }
 
@@ -52,7 +52,7 @@ describe('bernard resume --retry --from', { timeout: 120_000 }, () => {
     ])
 
     expect(retried.status, retried.output).toBe(1)
-    expect(retried.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(retried.stdout).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     expect(log(project)).toContain('"from":"build"')
     expect(

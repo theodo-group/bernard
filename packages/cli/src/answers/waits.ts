@@ -122,14 +122,11 @@ export function waitLines(view: FeatureView, flags: string[]): string[] {
 }
 
 function linesOf(rows: NamedActor[], { flags, driven = false }: { flags: string[]; driven?: boolean }): string[] {
-  const width = Math.max(0, ...rows.map(({ actorId }) => actorId.label.length))
   return rows.flatMap((named) => {
     const { actorId, actor } = named
     return [
-      `${actorId.label.padEnd(width)}  ${describeNamed(named, driven)}`,
-      ...(actor.state === 'waiting'
-        ? resumeLines(actorId, { actor, flags }).map((line) => `${' '.repeat(width + 2)}${line}`)
-        : []),
+      `${actorId.label}: ${describeNamed(named, driven)}`,
+      ...(actor.state === 'waiting' ? resumeLines(actorId, { actor, flags }).map((line) => `  ${line}`) : []),
     ]
   })
 }

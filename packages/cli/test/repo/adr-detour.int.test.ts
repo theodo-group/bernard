@@ -83,7 +83,7 @@ async function waitingForReview(project: CliProject) {
   project.claude.write('plan', { path: ADR, content: adr('Proposed') })
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('the feature  waiting on a human at adr--review')
+  expect(output).toContain('the feature: waiting on a human at adr--review')
 }
 
 /** Resumes the feature with the answer, and returns once its `tickets` session started, which hangs until released. */
@@ -165,7 +165,7 @@ describe.concurrent('the ADR review detour of the feature upstream', { timeout: 
       ])
 
       expect(status, output).toBe(1)
-      expect(output).toContain('the feature  waiting on a human at adr--review')
+      expect(output).toContain('the feature: waiting on a human at adr--review')
       expect(onOrigin(project, ADR)).toBe(adr('Proposed', `Pay by card, round ${round}.`))
     }
     expect(project.claude.started('plan')).toBe(5)

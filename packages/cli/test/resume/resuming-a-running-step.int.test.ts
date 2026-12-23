@@ -59,7 +59,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     const { code } = await resumed.closed
 
     expect(code, resumed.output()).toBe(1)
-    expect(resumed.output()).toContain('ticket 01  waiting on a human at review')
+    expect(resumed.output()).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(1)
     expect(recorded(project)).toContain(BUILT)
     expect(recorded(project)).not.toContain(CRASHED)
@@ -139,7 +139,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     const { status, output } = await project.bernard(['resume', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     expect(recorded(project)).toContain(CRASHED)
   })
@@ -181,7 +181,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
 
     expect(code, output).toBe(1)
     expect(output).not.toContain('which this machine lacks now')
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(recorded(project)).toContain(CRASHED)
   })
 
@@ -201,7 +201,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     expect(code, output).toBe(1)
     expect(output).toContain('invoices-01 has no tmux any more, which ran build #1')
     expect(output).toContain('ticket 01: build #2 started in invoices-01, supervisor none')
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     expect(recorded(project)).toContain(CRASHED)
   })
@@ -219,7 +219,7 @@ describe.concurrent.each(['none', 'tmux'] as const)(
 
       expect(status, output).toBe(1)
       expect(output).toContain(`ticket 01: build rejoined #1 in invoices-01, supervisor ${supervisor}`)
-      expect(output).toContain('ticket 01  waiting on a human at review')
+      expect(output).toContain('ticket 01: waiting on a human at review')
       expect(project.claude.started('build', '01')).toBe(1)
       expect(recorded(project)).toContain(BUILT)
       expect(recorded(project)).not.toContain(CRASHED)
@@ -235,7 +235,7 @@ describe('resuming a run stopped while a step ran attached', { timeout: 120_000 
     const { status, output } = await project.bernard(['resume', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     expect(recorded(project)).toContain(CRASHED)
   })
@@ -254,7 +254,7 @@ describe('resuming a run stopped while a step ran attached', { timeout: 120_000 
     const { code } = await resumed.closed
 
     expect(code, resumed.output()).toBe(1)
-    expect(resumed.output()).toContain('ticket 01  waiting on a human at review')
+    expect(resumed.output()).toContain('ticket 01: waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     expect(recorded(project)).toContain(CRASHED)
     expect(alive(orphan)).toBe(false)

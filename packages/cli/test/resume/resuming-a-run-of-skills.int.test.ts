@@ -167,7 +167,7 @@ async function waitingOnPlan({ onTestFinished }: Pick<TestContext, 'onTestFinish
   project.claude.decide('plan', [CURRENCY])
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('the feature  waiting on the decisions of plan')
+  expect(output).toContain('the feature: waiting on the decisions of plan')
   expect(output).toContain('currency: Which currency do the totals use? Chosen: EUR (or USD)')
   return project
 }

@@ -24,10 +24,10 @@ describe('the commands of a waiting ticket', () => {
     }
     const detail = featureDetail({ view, lastActivity: new Date(0) }, ['--cwd', 'app'])
     expect(detail.slice(2)).toEqual([
-      '  the feature  upstream steps done',
-      '  ticket 01    DONE',
-      '  ticket 02    validate waiting for a retry: tests red',
-      '               bernard resume invoices --cwd app -t 02 --retry',
+      '  the feature: upstream steps done',
+      '  ticket 01: DONE',
+      '  ticket 02: validate waiting for a retry: tests red',
+      '    bernard resume invoices --cwd app -t 02 --retry',
     ])
   })
 
@@ -48,9 +48,9 @@ describe('the commands of a waiting ticket', () => {
     }
     const detail = featureDetail({ view, lastActivity: new Date(0) }, ['--cwd', 'app'])
     expect(detail.slice(3)).toEqual([
-      '  ticket 01    implement waiting for a retry: wrote outside its write scope',
-      '               bernard resume invoices --cwd app -t 01 --retry',
-      '               bernard resume invoices --cwd app -t 01 --allow .github/workflows/x.yml',
+      '  ticket 01: implement waiting for a retry: wrote outside its write scope',
+      '    bernard resume invoices --cwd app -t 01 --retry',
+      '    bernard resume invoices --cwd app -t 01 --allow .github/workflows/x.yml',
     ])
   })
 })
@@ -123,15 +123,15 @@ describe('the status display', () => {
     )
     // The commands under the waiting tickets are the test above's.
     expect(detail.filter((line) => !line.trimStart().startsWith('bernard resume')).slice(2, 11)).toEqual([
-      '  the feature  upstream steps done',
-      '  ticket 01    not started',
-      '  ticket 02    not started, after 01, 03',
-      '  ticket 03    implement #2 left by a stopped run, no result recorded (1 crash)',
-      '  ticket 04    implement #1 left by a stopped run, no result recorded (2 crashes)',
-      '  ticket 05    waiting on a human at human-review',
-      '  ticket 06    waiting on the decisions of implement',
-      '  ticket 07    validate waiting for a retry: the runner stopped',
-      '  ticket 08    validate waiting for a retry',
+      '  the feature: upstream steps done',
+      '  ticket 01: not started',
+      '  ticket 02: not started, after 01, 03',
+      '  ticket 03: implement #2 left by a stopped run, no result recorded (1 crash)',
+      '  ticket 04: implement #1 left by a stopped run, no result recorded (2 crashes)',
+      '  ticket 05: waiting on a human at human-review',
+      '  ticket 06: waiting on the decisions of implement',
+      '  ticket 07: validate waiting for a retry: the runner stopped',
+      '  ticket 08: validate waiting for a retry',
     ])
   })
 

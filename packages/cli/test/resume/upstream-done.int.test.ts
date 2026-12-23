@@ -33,7 +33,7 @@ describe.concurrent('--upstream-done', { timeout: 120_000 }, () => {
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('the feature  waiting on a human at plan')
+    expect(output).toContain('the feature: waiting on a human at plan')
   })
 
   it('completes the interactive upstream step a human ran, and goes on to deliver', async ({ onTestFinished }) => {
@@ -53,6 +53,6 @@ describe.concurrent('--upstream-done', { timeout: 120_000 }, () => {
 
     expect(status, output).toBe(1)
     expect(output).toContain('plan: done by a human beforehand')
-    expect(output).toContain('the feature  waiting on a human at plan-review')
+    expect(output).toContain('the feature: waiting on a human at plan-review')
   })
 })

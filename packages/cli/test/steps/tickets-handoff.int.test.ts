@@ -110,7 +110,7 @@ describe.concurrent('the tickets handoff a ticket’s first step reads', { timeo
       const { status, output } = await project.bernard(['run', 'invoices', '--foreground'], env(records))
 
       expect(status, output).toBe(1)
-      expect(output).toContain('ticket 01  waiting on a human at review')
+      expect(output).toContain('ticket 01: waiting on a human at review')
       expect(JSON.parse(firstStepRead({ first, project, read }) ?? 'null'), output).toEqual(TICKETS_HANDOFF)
     },
   )
@@ -161,7 +161,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
     const { status, output } = await project.bernard(['resume', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(JSON.parse(readFileSync(copyIn(project), 'utf8'))).toEqual(TICKETS_HANDOFF)
   })
 
@@ -186,7 +186,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(JSON.parse(project.claude.ticketsHandoffRead('build', '01') ?? 'null')).toEqual({
       tickets: [{ id: '01', dependsOn: [] }],
       risk: 'from the passed attempt',
@@ -206,7 +206,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
 
     const error = `ticket 01 cannot start: the handoff of its tickets attempt #1 is not in the records (looked for ${COPY})`
     expect(status, output).toBe(1)
-    expect(output).toContain(`ticket 01  build waiting for a retry: ${error}`)
+    expect(output).toContain(`ticket 01: build waiting for a retry: ${error}`)
     expect(lastTicketLine(project)).toMatchObject({
       kind: 'result',
       step: 'build',
@@ -240,7 +240,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
     const error = 'ticket 01 cannot start: the record of invoices holds no passed tickets step'
     expect(code, run.output()).toBe(1)
     expect(run.output()).toContain('ticket 01: build #1 passed')
-    expect(run.output()).toContain(`ticket 01  check waiting for a retry: ${error}`)
+    expect(run.output()).toContain(`ticket 01: check waiting for a retry: ${error}`)
     expect(lastTicketLine(project)).toMatchObject({
       kind: 'result',
       step: 'check',
@@ -267,7 +267,7 @@ describe.concurrent('the code branch of a ticket that read its tickets handoff',
       const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
       expect(status, output).toBe(1)
-      expect(output).toContain('ticket 01  waiting on a human at review')
+      expect(output).toContain('ticket 01: waiting on a human at review')
       const origin = git(project.cwd, 'remote', 'get-url', 'origin')
       const pushed = git(origin, 'ls-tree', '-r', '--name-only', 'ticket/invoices-01').split('\n')
       expect(pushed).toContain('src/export.ts')

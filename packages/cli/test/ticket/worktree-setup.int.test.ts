@@ -222,7 +222,7 @@ describe.concurrent('the setup of a worktree before a step with a write scope', 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(output).not.toContain('out-of-scope-write')
     expect(project.claude.started('build', '01')).toBe(1)
     const where = join(project.cwd, 'tmp/factory/worktrees/invoices-01')

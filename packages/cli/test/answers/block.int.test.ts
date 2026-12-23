@@ -73,7 +73,7 @@ async function crashedWhileBuilding02(context: TestContext): Promise<Invoices> {
     what: 'the session of build 02',
     timeout: 40_000,
   })
-  const settled = ['ticket 01    waiting on a human at review', 'ticket 02    build #1 in progress']
+  const settled = ['ticket 01: waiting on a human at review', 'ticket 02: build #1 in progress']
   await run.until(
     async () => {
       const status = await project.quietStatus()
@@ -162,7 +162,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
     ['with a blank --reason', ['--reason', '  ']],
   ] as const)('asks for a reason, and records nothing %s', async ([, reason], context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
     const recorded = () => recordCommits(project.cwd, 'invoices')
     const before = { log: recorded(), status: await project.quietStatus() }
 
@@ -177,7 +177,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
   it('records the step a human blocked then retried a ticket at, in its record and in the trace', async (context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
 
     expect((await project.bernard(['block', 'invoices', '-t', '01', '--reason', 'x'])).status).toBe(0)
     await project.bernard(['resume', 'invoices', '-t', '01', '--retry', '--foreground'])
@@ -220,7 +220,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
   it('refuses a block while another process drives the feature, naming that process', async (context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
     mkdirSync(join(project.cwd, 'tmp/factory/locks'), { recursive: true })
     writeFileSync(
       join(project.cwd, 'tmp/factory/locks/invoices.lock'),
@@ -237,7 +237,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
   it('refuses a block while a run session drives the feature on the run host, naming its process, the run session and the host, and records nothing', async (context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
     const before = { log: recordCommits(project.cwd, 'invoices'), status: await project.quietStatus() }
     const driver = { pid: 4242, since: '2026-12-03T09:00:00.000Z' }
 
@@ -257,7 +257,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
   it("refuses a block while a remote run session is driven by a process with this block's own pid", async (context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
     const before = recordCommits(project.cwd, 'invoices')
 
     const refused = blockIn(project, runHostDrivenBy({ pid: process.pid, since: '2026-12-03T09:00:00.000Z' }))
@@ -270,7 +270,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
   it('refuses a block when the run host cannot tell whether a run session drives the feature, recording nothing', async (context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
     const before = recordCommits(project.cwd, 'invoices')
 
     const refused = blockIn(project, async () => ({
@@ -294,7 +294,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
   it('refuses a block when the run host fails to answer, recording nothing', async (context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
     const before = recordCommits(project.cwd, 'invoices')
     const message =
       'the run session of feature invoices needs tmux, which workspace invoices-plan lacks: install it there'
@@ -330,12 +330,12 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
   it.for(goingThrough)('records a block %s', async ([, createRunHost], context) => {
     const project = invoices(context, { id: '01' })
-    await stalled(project, 'ticket 01  waiting on a human at review')
+    await stalled(project, 'ticket 01: waiting on a human at review')
 
     expect(await blockIn(project, createRunHost)).toEqual(
       ActorId.forTicket(FeatureName.parse('invoices'), TicketId.parse('01')),
     )
-    expect(await project.quietStatus()).toContain('ticket 01    review blocked by a human: x')
+    expect(await project.quietStatus()).toContain('ticket 01: review blocked by a human: x')
   })
 
   it('parks a ticket whose step a stopped run left running, then revives it as the next attempt', async (context) => {
@@ -344,13 +344,13 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
     expect((await bernard(['block', 'invoices', '-t', '02', '--reason', 'x'])).status).toBe(0)
     const status = (await bernard(['status', 'invoices'])).stdout
-    expect(status).toContain('ticket 02    build blocked by a human: x')
+    expect(status).toContain('ticket 02: build blocked by a human: x')
     expect(status).toContain('bernard resume invoices -C')
     expect(status).toContain('-t 02 --retry')
 
     claude.release('build', '02')
     const retried = await bernard(['resume', 'invoices', '-t', '02', '--retry', '--foreground'])
-    expect(retried.stdout).toContain('ticket 02  waiting on a human at review')
+    expect(retried.stdout).toContain('ticket 02: waiting on a human at review')
     expect(claude.started('build', '02')).toBe(2)
     expect(recordCommits(project.cwd, 'invoices')).toContain('chore(pipeline): record build #2 of ticket 02')
   })
@@ -364,7 +364,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
       what: 'the session of build 02 #2',
       timeout: 40_000,
     })
-    await retrying.until(async () => (await project.quietStatus()).includes('ticket 02    build #2 in progress'), {
+    await retrying.until(async () => (await project.quietStatus()).includes('ticket 02: build #2 in progress'), {
       what: 'build #2 of ticket 02 in progress',
       timeout: 40_000,
     })
@@ -377,7 +377,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
     const recorded = recordCommits(project.cwd, 'invoices')
 
     expect((await bernard(['status', 'invoices'])).stdout).toContain(
-      'ticket 02    build #2 left by a stopped run after its retry, no result recorded',
+      'ticket 02: build #2 left by a stopped run after its retry, no result recorded',
     )
     const refused = await bernard(['resume', 'invoices', '-t', '02', '--retry', '--foreground'])
     expect(refused.status).toBe(1)
@@ -389,7 +389,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
     claude.release('build', '02')
     const resumed = await bernard(['resume', 'invoices', '--foreground'])
-    expect(resumed.stdout).toContain('ticket 02  waiting on a human at review')
+    expect(resumed.stdout).toContain('ticket 02: waiting on a human at review')
     expect(claude.started('build', '02')).toBe(3)
     expect(recordCommits(project.cwd, 'invoices')).toContain(
       'chore(pipeline): record the crash of build #2 of ticket 02',
@@ -405,7 +405,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
     )
     const resumed = await bernard(['resume', 'invoices', '--foreground'])
     expect(resumed.status).toBe(1)
-    expect(resumed.stdout).toContain('ticket 02  build blocked by a human: x')
+    expect(resumed.stdout).toContain('ticket 02: build blocked by a human: x')
     expect(claude.started('build', '02')).toBe(1)
   })
 
@@ -413,37 +413,37 @@ suite('bernard block', { timeout: 120_000 }, () => {
     const project = invoices(context, { id: '01' })
     const { bernard, claude } = project
     claude.block('tickets')
-    await stalled(project, 'the feature  tickets waiting for a retry: stuck')
+    await stalled(project, 'the feature: tickets waiting for a retry: stuck')
 
     expect((await bernard(['block', 'invoices', '--reason', 'wait for the design'])).status).toBe(0)
     const status = await bernard(['status', 'invoices'])
     expect(status.stderr).toBe('')
-    expect(status.stdout).toContain('the feature  tickets blocked by a human: wait for the design')
+    expect(status.stdout).toContain('the feature: tickets blocked by a human: wait for the design')
 
     claude.unblock('tickets')
     const retried = await bernard(['resume', 'invoices', '--retry', '--foreground'])
     expect(claude.started('tickets')).toBe(2)
     expect(claude.started('plan')).toBe(1)
-    expect(retried.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(retried.stdout).toContain('ticket 01: waiting on a human at review')
   })
 
   it('parks the tickets waiting at a gate and shows the feature block, but not on those blocked by hand', async (context) => {
     const project = invoices(context, { id: '01' }, { id: '02' }, { id: '03' }, { id: '04', dependsOn: ['01'] })
     const { bernard } = project
-    await stalled(project, 'ticket 03  waiting on a human at review')
+    await stalled(project, 'ticket 03: waiting on a human at review')
 
     expect((await bernard(['block', 'invoices', '-t', '03', '--reason', 'by hand'])).status).toBe(0)
     expect((await bernard(['block', 'invoices', '--reason', 'freeze'])).status).toBe(0)
     const status = (await bernard(['status', 'invoices'])).stdout
-    expect(status).toMatch(/the feature {2}tickets blocked by a human: freeze/)
-    expect(status).toMatch(/ticket 01 {4}review blocked by a human: freeze/)
-    expect(status).toMatch(/ticket 02 {4}review blocked by a human: freeze/)
-    expect(status).toMatch(/ticket 03 {4}review blocked by a human: by hand/)
-    expect(status).toMatch(/ticket 04 {4}not started, after 01/)
+    expect(status).toMatch(/the feature: tickets blocked by a human: freeze/)
+    expect(status).toMatch(/ticket 01: review blocked by a human: freeze/)
+    expect(status).toMatch(/ticket 02: review blocked by a human: freeze/)
+    expect(status).toMatch(/ticket 03: review blocked by a human: by hand/)
+    expect(status).toMatch(/ticket 04: not started, after 01/)
 
     const retried = await bernard(['resume', 'invoices', '--retry', '--foreground'])
-    expect(retried.stdout).toContain('ticket 01  waiting on a human at review')
-    expect(retried.stdout).toContain('ticket 02  waiting on a human at review')
-    expect(retried.stdout).toContain('ticket 03  review blocked by a human: by hand')
+    expect(retried.stdout).toContain('ticket 01: waiting on a human at review')
+    expect(retried.stdout).toContain('ticket 02: waiting on a human at review')
+    expect(retried.stdout).toContain('ticket 03: review blocked by a human: by hand')
   })
 })
