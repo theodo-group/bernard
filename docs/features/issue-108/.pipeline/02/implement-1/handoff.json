@@ -1,0 +1,65 @@
+{
+  "criteria": [
+    {
+      "criterion": "`git grep -n \"runAgent\\|runCommand\" packages` finds no function of the runner",
+      "tests": [
+        "git grep -n \"runAgent\\|runCommand\" packages (empty)",
+        "pnpm typecheck"
+      ]
+    },
+    {
+      "criterion": "The runners' existing tests (runner.test.ts, step-run.test.ts, tickets-handoff.test.ts, left-on-fatal.test.ts) pass without edit, under the none and the tmux supervisors",
+      "tests": [
+        "packages/cli/src/runners/runner.test.ts",
+        "packages/cli/src/runners/step-run.test.ts",
+        "packages/cli/src/runners/tickets-handoff.test.ts",
+        "packages/cli/src/runners/left-on-fatal.test.ts"
+      ]
+    },
+    {
+      "criterion": "A rejoined attempt still ends with the same outcome and records (existing rejoin test)",
+      "tests": [
+        "packages/cli/src/runners/runner.test.ts",
+        "packages/cli/test/resuming-a-running-step.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "The trace events, records, handoffs and crash, handoff-failure and interruption messages are unchanged",
+      "tests": [
+        "packages/cli/src/runners/runner.test.ts",
+        "packages/cli/test/command-step.int.test.ts",
+        "packages/cli/test/crash-visibility.int.test.ts",
+        "packages/cli/test/interrupting-a-run.int.test.ts",
+        "packages/cli/test/launch-ended-at-once.int.test.ts",
+        "packages/cli/test/machine-usage-recorded.int.test.ts",
+        "packages/cli/test/tickets-handoff.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "A command attempt and an agent attempt keep the handoff-failure difference: the agent's ends with a step.end error without dropping the folder, the command's goes through crash",
+      "tests": [
+        "packages/cli/src/runners/runner.test.ts"
+      ]
+    },
+    {
+      "criterion": "Attempt is exported by no package contract; packages/contracts, the history and the records do not import it; a replayed attempt creates none",
+      "tests": [
+        "git grep -n \"runners/attempt\\|agent-attempt\\|command-attempt\" packages (only packages/cli/src/runners)",
+        "pnpm check:consumers"
+      ]
+    },
+    {
+      "criterion": "The class does not choose its number: it takes request.attempt, and `git grep nextAttempt packages/cli` is empty",
+      "tests": [
+        "git grep -n nextAttempt packages/cli (empty)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs; pnpm test:int packages/cli/test/{command-step,crash-visibility,interrupting-a-run,launch-ended-at-once,machine-usage-recorded,resuming-a-running-step,tickets-handoff}.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
