@@ -1,0 +1,36 @@
+.factory/factory.lock.json
+  s_d154c80d1252fb::t_22050e43f33c6e 5-7,9
+.claude/agents/review-tests.md
+  s_d154c80d1252fb::t_22050e43f33c6e 65-73,95
+core/README.md
+  s_d154c80d1252fb::t_22050e43f33c6e 64
+CONTRIBUTING.md
+  s_d154c80d1252fb::t_22050e43f33c6e 7,22,24,27-28,39,55,57-61,63,65,67-68,70,72,74,78,136
+  s_d154c80d1252fb::t_d8494c93bae44f 138,184,188-189
+.claude/agents/review-security-bugs.md
+  s_d154c80d1252fb::t_22050e43f33c6e 90-98,120
+CLAUDE.md
+  s_d154c80d1252fb::t_22050e43f33c6e 9,18
+.factory/slots.ts
+  s_d154c80d1252fb::t_22050e43f33c6e 14,34-42
+packages/viewer/README.md
+  s_d154c80d1252fb::t_22050e43f33c6e 131,197
+.claude/agents/review-quality.md
+  s_d154c80d1252fb::t_22050e43f33c6e 88-96,118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "701e938dcfeb19e12f27631e2c180677bbecbdf2",
+  "prompts": {},
+  "sessions": {
+    "s_d154c80d1252fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34168b1c-4e5d-4107-a349-9416628586e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
