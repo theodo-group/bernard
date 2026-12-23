@@ -1,5 +1,5 @@
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { createFeatureMachine } from '#orchestrator/feature.ts'

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolvePipeline } from '@bernard/contracts/config'
-import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { inScope } from '@bernard/orchestrator/write-scope'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTeamConfig } from '#cli/config.ts'

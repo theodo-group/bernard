@@ -1,7 +1,7 @@
-import { COMMAND_EXIT, type CommandAnswer, CommandAnswerSchema } from '@bernard/contracts/command-answer'
 import { parseJson } from '@bernard/contracts/json'
-import { TicketRefSchema } from '@bernard/contracts/record'
-import { TICKETS_STEP } from '@bernard/contracts/step'
+import { TicketRefSchema } from '@bernard/contracts/record/record'
+import { COMMAND_EXIT, type CommandAnswer, CommandAnswerSchema } from '@bernard/contracts/step/command-answer'
+import { TICKETS_STEP } from '@bernard/contracts/step/step'
 import { messageOf } from './error-message.ts'
 import type { CommandRequest, StepOutcome } from './step/step.ts'
 

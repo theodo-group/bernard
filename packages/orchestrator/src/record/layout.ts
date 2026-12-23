@@ -1,5 +1,6 @@
 import { DecisionId, FeatureName, type StepId, TicketId } from '@bernard/contracts/ids'
 import { insideBase } from '@bernard/contracts/path'
+import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import {
   type PastProgressLine,
   type PastStart,
@@ -8,8 +9,7 @@ import {
   parseRecordLines,
   type RecordedEvent as RecordedEventSchema,
   type RecordLine as RecordLineSchemaOutput,
-} from '@bernard/contracts/record'
-import { CALL_SEPARATOR } from '@bernard/contracts/segment-call'
+} from '@bernard/contracts/record/record'
 import type { HumanEvent } from '#orchestrator/answer.ts'
 import type { StepOutcome } from '#orchestrator/step/step.ts'
 

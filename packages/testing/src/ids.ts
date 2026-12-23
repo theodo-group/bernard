@@ -1,5 +1,5 @@
 import { BranchName, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { DEFAULT_GRAPH, DEFAULT_UPSTREAM } from '@bernard/contracts/pipeline'
+import type { DEFAULT_GRAPH, DEFAULT_UPSTREAM } from '@bernard/contracts/pipeline/pipeline'
 import type { GATED_STEPS, REVIEWED_UPSTREAM } from '#testing/feature.ts'
 
 type DefaultStep =

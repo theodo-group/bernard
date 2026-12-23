@@ -37,8 +37,8 @@
   },
   "ignoreIssues": {
     "packages/contracts/src/config.ts": ["exports", "types"],
-    "packages/contracts/src/handoff.ts": ["exports"],
-    "packages/contracts/src/review.ts": ["exports", "types"],
+    "packages/contracts/src/handoffs/handoff.ts": ["exports"],
+    "packages/contracts/src/handoffs/review.ts": ["exports", "types"],
     "packages/harness-pi/src/pi.ts": ["exports"],
     "packages/orchestrator/src/feature.ts": ["exports", "types"],
     "packages/orchestrator/src/status.ts": ["exports"],

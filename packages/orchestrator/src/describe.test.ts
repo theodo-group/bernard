@@ -1,6 +1,6 @@
 import { implement } from '@bernard/contracts/core/prompts/implement'
-import { lanesOf } from '@bernard/contracts/graph'
-import { deliveryGraphs, PipelineSchema } from '@bernard/contracts/pipeline'
+import { lanesOf } from '@bernard/contracts/pipeline/graph'
+import { deliveryGraphs, PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
 import { describePipelines, stepTable } from './describe.ts'

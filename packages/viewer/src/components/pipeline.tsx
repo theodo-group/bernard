@@ -1,5 +1,5 @@
-import { deliveryGraphs } from '@bernard/contracts/pipeline'
-import { isParallel, stepKind } from '@bernard/contracts/step'
+import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
+import { isParallel, stepKind } from '@bernard/contracts/step/step'
 import { isIn, type TicketStanding, ticketLane } from '@bernard/telemetry/runs/lanes'
 import { ArrowRight, Check } from '@gravity-ui/icons'
 import { Chip, Tooltip } from '@heroui/react'

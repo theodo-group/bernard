@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type PastTraceEvent, parseTraceLine } from '@bernard/contracts/trace'
+import { type PastTraceEvent, parseTraceLine } from '@bernard/contracts/record/trace'
 
 export type StepEnd = Extract<PastTraceEvent, { type: 'step.end' }>
 

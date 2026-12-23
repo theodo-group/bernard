@@ -1,4 +1,4 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { FreshReset } from '@bernard/orchestrator/fresh-start'
 import { observeFreshStart } from '@bernard/orchestrator/observe'

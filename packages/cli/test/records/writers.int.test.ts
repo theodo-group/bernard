@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'

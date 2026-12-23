@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { PipelineDefinitionSchema, PipelineSchema, pipelineProblems, upstreamGraph } from '#contracts/pipeline.ts'
+import {
+  PipelineDefinitionSchema,
+  PipelineSchema,
+  pipelineProblems,
+  upstreamGraph,
+} from '#contracts/pipeline/pipeline.ts'
 import { agentStep, coreStep, recorded } from './agent.ts'
 
 type Steps = Record<string, Record<string, unknown>>

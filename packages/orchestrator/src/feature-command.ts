@@ -1,5 +1,5 @@
 import type { TicketId } from '@bernard/contracts/ids'
-import { AllowedPaths } from '@bernard/contracts/record'
+import { AllowedPaths } from '@bernard/contracts/record/record'
 import type { HumanEvent } from './answer.ts'
 import { Delivery } from './delivery.ts'
 import { type RecordLine, recordedEvent } from './record/layout.ts'

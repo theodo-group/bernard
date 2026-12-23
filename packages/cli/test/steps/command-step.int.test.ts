@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { BranchName, StepId } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { StepCrash } from '@bernard/orchestrator/ports'
 import { stepImplementations } from '@bernard/orchestrator/step/implementations'
 import type { CommandRequest } from '@bernard/orchestrator/step/step'

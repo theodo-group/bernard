@@ -1,9 +1,9 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
-import { forEachDeclaredStep } from '@bernard/contracts/config-checks'
+import { forEachDeclaredStep } from '@bernard/contracts/config/config-checks'
 import { CORE_SLOT_DESCRIPTIONS } from '@bernard/contracts/core/slots/descriptions'
 import { isLivePrompt, isSubagent, type Prompt, toPrompt } from '@bernard/contracts/prompt/prompt'
 import { type SlotView, slotViews } from '@bernard/contracts/prompt/slots'
-import { isAgent, isInteractive } from '@bernard/contracts/step'
+import { isAgent, isInteractive } from '@bernard/contracts/step/step'
 import { decisionThresholdPath, promptContext, slotsOf } from './prompts.ts'
 
 type ReaderKind = 'step' | 'subagent' | 'skill'

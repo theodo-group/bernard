@@ -1,5 +1,5 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import type { FactoryConfig } from '@bernard/contracts/config'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { BranchName, FeatureName } from '@bernard/contracts/ids'
 import type { Holder } from '#cli/processes/lock.ts'
 

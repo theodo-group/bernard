@@ -1,6 +1,6 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, type TicketId } from '@bernard/contracts/ids'
-import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
 import { createActor, waitFor } from 'xstate'

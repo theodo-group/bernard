@@ -1,5 +1,5 @@
 import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { WorkKind } from '@bernard/contracts/trace'
+import type { WorkKind } from '@bernard/contracts/record/trace'
 import { aFinishedWork, aStartedWork } from '@bernard/testing/trace'
 import { describe, expect, it } from 'vitest'
 import { deriveRun } from './derive.ts'

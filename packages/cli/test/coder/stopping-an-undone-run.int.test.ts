@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { listed } from '#cli/adapters/coder/list.ts'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'

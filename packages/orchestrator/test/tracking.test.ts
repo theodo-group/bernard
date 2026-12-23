@@ -1,5 +1,5 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BLOCK } from '@bernard/contracts/step'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
+import { BLOCK } from '@bernard/contracts/step/step'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'

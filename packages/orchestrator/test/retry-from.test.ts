@@ -1,6 +1,6 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
-import { deliveryGraphs } from '@bernard/contracts/pipeline'
+import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'

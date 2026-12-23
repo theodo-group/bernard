@@ -1,5 +1,5 @@
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
-import { AllowedPaths } from '@bernard/contracts/record'
+import { AllowedPaths } from '@bernard/contracts/record/record'
 import type { HumanEvent } from '@bernard/orchestrator/answer'
 import type { HumanAnswer } from '@bernard/viewer/shared/actions'
 

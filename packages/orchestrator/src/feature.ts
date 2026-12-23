@@ -1,4 +1,4 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
 import {
   deliversTickets,
@@ -6,8 +6,8 @@ import {
   downstreamGraph,
   type Pipeline,
   upstreamGraph,
-} from '@bernard/contracts/pipeline'
-import { BLOCK, DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step'
+} from '@bernard/contracts/pipeline/pipeline'
+import { BLOCK, DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step/step'
 import {
   assertEvent,
   assign,

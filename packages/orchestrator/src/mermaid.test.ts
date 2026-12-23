@@ -1,4 +1,4 @@
-import { DEFAULT_GRAPH, deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline'
+import { DEFAULT_GRAPH, deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'

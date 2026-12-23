@@ -1,5 +1,5 @@
 import type { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
-import type { RecordedDecision } from '@bernard/contracts/record'
+import type { RecordedDecision } from '@bernard/contracts/record/record'
 import type { StepContext, StepOutcome } from './step/step.ts'
 
 /**

@@ -1,4 +1,4 @@
-import type { StepKind } from '@bernard/contracts/step'
+import type { StepKind } from '@bernard/contracts/step/step'
 import { Person, Sparkles, Terminal } from '@gravity-ui/icons'
 import { Chip, Link, Tooltip } from '@heroui/react'
 import { type ComponentType, Fragment, type ReactNode, type SVGProps } from 'react'

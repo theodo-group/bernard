@@ -1,5 +1,5 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { StateName } from '@bernard/contracts/step'
+import type { StateName } from '@bernard/contracts/step/step'
 import type { HumanEvent } from '@bernard/orchestrator/answer'
 import { type ActorView, standing, type WaitingView } from '@bernard/orchestrator/standing'
 import type { FeatureView } from '@bernard/orchestrator/status'

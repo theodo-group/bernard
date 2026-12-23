@@ -1,5 +1,5 @@
 import { FeatureName } from '@bernard/contracts/ids'
-import type { RunIdentity } from '@bernard/contracts/run-identity'
+import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 
 export function aRunIdentity(override: Partial<RunIdentity> = {}): RunIdentity {
   return {

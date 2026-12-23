@@ -1,5 +1,5 @@
 import { join, resolve } from 'node:path'
-import { COMMAND_EXIT } from '@bernard/contracts/command-answer'
+import { COMMAND_EXIT } from '@bernard/contracts/step/command-answer'
 import { loadConfig } from '#cli/config.ts'
 import { ForgeError } from '#cli/forges/forge.ts'
 import { maintenanceScope } from '#cli/maintenance/scope.ts'

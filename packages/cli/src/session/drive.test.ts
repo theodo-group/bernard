@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import type { TicketId } from '@bernard/contracts/ids'
 import { startFeature } from '@bernard/orchestrator/record/record'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'

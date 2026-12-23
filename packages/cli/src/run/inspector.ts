@@ -1,4 +1,4 @@
-import type { Waiting } from '@bernard/contracts/snapshot'
+import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { FEATURE_ACTOR_ID } from '@bernard/orchestrator/feature'
 import type { WaitingView } from '@bernard/orchestrator/standing'
 import {

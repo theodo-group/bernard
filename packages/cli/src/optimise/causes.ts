@@ -1,5 +1,5 @@
+import type { Severity } from '@bernard/contracts/handoffs/review'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { Severity } from '@bernard/contracts/review'
 import type { KeptFinding } from './review-handoff.ts'
 
 const MAX_CAUSES = 20

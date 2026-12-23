@@ -1,4 +1,4 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { BranchName, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { ConfigError } from '#cli/config.ts'
 import { type Exec, exec } from '#cli/processes/process.ts'

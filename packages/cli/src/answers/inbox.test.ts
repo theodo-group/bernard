@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { StateName } from '@bernard/contracts/step'
+import { StateName } from '@bernard/contracts/step/step'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'

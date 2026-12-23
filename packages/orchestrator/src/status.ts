@@ -1,6 +1,6 @@
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
-import { deliveryGraphs } from '@bernard/contracts/pipeline'
-import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step'
+import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
+import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
 import type { HumanEvent } from './answer.ts'

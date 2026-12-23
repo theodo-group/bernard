@@ -1,4 +1,4 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { aFeature, aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'

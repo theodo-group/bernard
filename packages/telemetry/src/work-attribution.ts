@@ -1,4 +1,4 @@
-import type { WorkKind } from '@bernard/contracts/trace'
+import type { WorkKind } from '@bernard/contracts/record/trace'
 
 type WorkSide = 'before' | 'after'
 

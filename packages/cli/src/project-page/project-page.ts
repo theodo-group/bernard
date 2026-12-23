@@ -1,6 +1,6 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { PastStart } from '@bernard/contracts/record'
+import type { PastStart } from '@bernard/contracts/record/record'
 import { type History, outcomeOf } from '@bernard/orchestrator/history/history'
 import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import { type ReadRecords, startOf } from '@bernard/orchestrator/records'

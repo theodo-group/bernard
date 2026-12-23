@@ -1,5 +1,5 @@
 import type { StepId } from '@bernard/contracts/ids'
-import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { assign, type ErrorActorEvent, fromPromise } from 'xstate'
 import { type Decision, decision } from '#orchestrator/answer.ts'
 import { blockImplementations } from '#orchestrator/block-implementations.ts'

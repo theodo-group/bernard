@@ -1,6 +1,6 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { TicketId } from '@bernard/contracts/ids'
-import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'

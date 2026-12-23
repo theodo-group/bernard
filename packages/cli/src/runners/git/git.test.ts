@@ -1,4 +1,4 @@
-import { branchNamingOf } from '@bernard/contracts/branch-naming'
+import { branchNamingOf } from '@bernard/contracts/config/branch-naming'
 import { BranchName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { aStepRequest } from '@bernard/testing/step'

@@ -1,5 +1,5 @@
 import { CODE_REVIEW_HANDOFF } from '@bernard/contracts/handoffs/code-review'
-import type { Severity } from '@bernard/contracts/review'
+import type { Severity } from '@bernard/contracts/handoffs/review'
 import { z } from 'zod'
 import type { Subagent } from '#viewer/shared/api.ts'
 

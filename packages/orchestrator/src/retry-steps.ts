@@ -1,6 +1,6 @@
-import { type DeliveryGraph, laneStepsOf } from '@bernard/contracts/graph'
 import { StepId } from '@bernard/contracts/ids'
-import { isGate } from '@bernard/contracts/step'
+import { type DeliveryGraph, laneStepsOf } from '@bernard/contracts/pipeline/graph'
+import { isGate } from '@bernard/contracts/step/step'
 
 export function retrySteps(graph: DeliveryGraph, inLane = laneStepsOf(graph)): StepId[] {
   return Object.entries(graph.steps)

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { DEFAULT_GRAPH } from '@bernard/contracts/pipeline'
+import { DEFAULT_GRAPH } from '@bernard/contracts/pipeline/pipeline'
 import { renderSkills } from '@bernard/render/render'
 import { isLessThan } from 'verkit'
 import { loadTeamConfig } from '#cli/config.ts'

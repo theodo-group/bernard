@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema } from '#contracts/config.ts'
-import { PipelineSchema } from '#contracts/pipeline.ts'
+import { PipelineSchema } from '#contracts/pipeline/pipeline.ts'
 import { agentStep } from './agent.ts'
 
 const ConfigSchema = factoryConfigSchema({

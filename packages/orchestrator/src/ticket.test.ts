@@ -1,5 +1,5 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { deliveryGraphs } from '@bernard/contracts/pipeline'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
+import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'

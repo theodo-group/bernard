@@ -1,5 +1,5 @@
 import type { StepId, TicketId } from '@bernard/contracts/ids'
-import { ticketLands } from '@bernard/contracts/pipeline'
+import { ticketLands } from '@bernard/contracts/pipeline/pipeline'
 import type { HumanEvent } from '@bernard/orchestrator/answer'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
 import { activePaths, featureView, stepOf, ticketSnapshot } from '@bernard/orchestrator/status'

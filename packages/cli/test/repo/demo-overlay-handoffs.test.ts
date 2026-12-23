@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
-import { checkAnswer } from '@bernard/contracts/answer'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import { HandoffName } from '@bernard/contracts/ids'
+import { checkAnswer } from '@bernard/contracts/step/answer'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTeamConfig } from '#cli/config.ts'
 

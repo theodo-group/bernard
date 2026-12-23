@@ -1,5 +1,5 @@
-import { type DeliveryGraph, laneSteps, laneStepsOf } from '@bernard/contracts/graph'
 import { StepId } from '@bernard/contracts/ids'
+import { type DeliveryGraph, laneSteps, laneStepsOf } from '@bernard/contracts/pipeline/graph'
 import {
   DONE,
   failureRoutes,
@@ -9,7 +9,7 @@ import {
   isParallel,
   type ParallelStep,
   passTarget,
-} from '@bernard/contracts/step'
+} from '@bernard/contracts/step/step'
 import { failureEdges, type PlainStep, type Route } from './failure/edges.ts'
 import { gate } from './gates.ts'
 import { interactiveNode } from './interactive-node.ts'

@@ -1,5 +1,5 @@
 import { FeatureName, StepId } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'

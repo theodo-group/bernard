@@ -1,4 +1,4 @@
-import type { Effort, ModelTier } from '@bernard/contracts/step'
+import type { Effort, ModelTier } from '@bernard/contracts/step/step'
 import type { ReadLine } from '@bernard/orchestrator/record/layout'
 import { settledOutcome } from '@bernard/orchestrator/record/layout'
 import { decisionsByStep, type StepDecisions } from '@bernard/telemetry/runs/step-baselines'

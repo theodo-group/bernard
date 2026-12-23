@@ -1,6 +1,6 @@
 import { StepId } from '@bernard/contracts/ids'
-import { upstreamGraph } from '@bernard/contracts/pipeline'
-import { isInteractive } from '@bernard/contracts/step'
+import { upstreamGraph } from '@bernard/contracts/pipeline/pipeline'
+import { isInteractive } from '@bernard/contracts/step/step'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
 import { dropLeftovers, openInbox } from '#cli/answers/inbox.ts'
 import { RunnerError } from '#cli/records/records.ts'

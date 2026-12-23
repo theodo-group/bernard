@@ -1,7 +1,7 @@
 import { type Duration, durationMs } from '@bernard/contracts/duration'
 import type { HandoffName, StepId } from '@bernard/contracts/ids'
 import { isLivePrompt, type Prompt, type PromptRecord } from '@bernard/contracts/prompt/prompt'
-import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/step'
+import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { Decision } from '#orchestrator/answer.ts'
 import { ticketBaseBranch } from '#orchestrator/branch.ts'
 import { graphsOfRequest } from '#orchestrator/request-graphs.ts'

@@ -1,5 +1,5 @@
 import type { TicketId } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { releaseDone } from './pulse.ts'

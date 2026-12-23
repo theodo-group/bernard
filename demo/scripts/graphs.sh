@@ -25,4 +25,4 @@ grep -n -E "segment: '(merge|ready-for-review)'|^const spike|measure: agent|repo
 echo "==> the app spreads the core's merge and ready-for-review segments, and swaps only the command of land and publish"
 grep -n -E "MERGE_SEGMENT|READY_FOR_REVIEW_SEGMENT" demo/app/.factory/pipelines.ts
 echo "==> the endings are checked at load: a graph where DONE follows anything else is refused"
-pnpm vitest run packages/contracts/src/ending.test.ts
+pnpm vitest run packages/contracts/src/pipeline/ending.test.ts

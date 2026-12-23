@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { runStep } from '@bernard/orchestrator/live-step'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'

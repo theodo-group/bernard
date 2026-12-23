@@ -109,7 +109,7 @@ A live attempt is compared to the passed attempts of the same step, in all the p
 
 A run is `preparing` from its identity until it traces its pipeline (`run.pipeline`): it waits on the runner, the records or a workspace, and its latest `environment` event says what. It is then `running`, until it ends (`done`, `stalled`) or stops: a run silent for 15 minutes, or one that another run resumed, is `interrupted`. A `block` run is never listed: its trace stays readable by its id. Runs that have a pipeline keep the statuses they always had.
 
-A trace an older Bernard wrote is read as any other, its parts tied to the pipeline left out when today's schema no longer reads them, never its line or its run (ADR-0075, `parseTraceLine` of `packages/contracts/src/trace.ts`):
+A trace an older Bernard wrote is read as any other, its parts tied to the pipeline left out when today's schema no longer reads them, never its line or its run (ADR-0075, `parseTraceLine` of `packages/contracts/src/record/trace.ts`):
 
 - `run.start`, which opened a run in v0.1.0 and v0.1.1, opens it as `run.pipeline` does. Those versions kept no `run.json`: the telemetry takes the run's feature and start from that line, and its pid as 0.
 - A pipeline today's schema refuses keeps its name and its harness. The run list shows the upstream steps its graph still gives, read as the records are, then the steps that ran; the run's page draws only the steps that ran, each lane in the order of its first attempts.

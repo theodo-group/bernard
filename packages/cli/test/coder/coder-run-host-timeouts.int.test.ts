@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'

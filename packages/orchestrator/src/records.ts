@@ -1,6 +1,6 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { Pipeline } from '@bernard/contracts/pipeline'
-import type { FactoryVersion } from '@bernard/contracts/record'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
+import type { FactoryVersion } from '@bernard/contracts/record/record'
 import type { TrackedKeys } from './ports.ts'
 import { parseRecord, type ReadLine, type RecordLine, type RecordOwner, settledOutcome } from './record/layout.ts'
 import type { StepOutcome } from './step/step.ts'

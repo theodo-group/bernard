@@ -1,6 +1,6 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
-import { deliveryGraphs } from '@bernard/contracts/pipeline'
+import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { fakeWorkingCopy, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'

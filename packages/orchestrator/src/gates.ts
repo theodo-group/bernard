@@ -1,5 +1,5 @@
 import type { StepId } from '@bernard/contracts/ids'
-import type { GatePolicy } from '@bernard/contracts/step'
+import type { GatePolicy } from '@bernard/contracts/step/step'
 import type { NodeConfig } from './node.ts'
 
 /**

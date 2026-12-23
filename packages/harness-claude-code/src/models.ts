@@ -1,5 +1,5 @@
 import type { FactoryConfig, ModelTier } from '@bernard/contracts/config'
-import type { Effort } from '@bernard/contracts/step'
+import type { Effort } from '@bernard/contracts/step/step'
 
 const DEFAULT_MODELS: Record<ModelTier, string> = { fast: 'haiku', balanced: 'sonnet', deep: 'opus' }
 

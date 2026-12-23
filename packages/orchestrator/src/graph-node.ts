@@ -1,5 +1,5 @@
-import { type DeliveryGraph, laneStepsOf } from '@bernard/contracts/graph'
-import { BLOCK, DONE } from '@bernard/contracts/step'
+import { type DeliveryGraph, laneStepsOf } from '@bernard/contracts/pipeline/graph'
+import { BLOCK, DONE } from '@bernard/contracts/step/step'
 import type { Route } from './failure/edges.ts'
 import { routersTo } from './failure/routers.ts'
 import { graphStates, parallelLeaves, topSteps } from './graph-states.ts'

@@ -1,5 +1,5 @@
 import type { FeatureName } from '@bernard/contracts/ids'
-import type { RunIdentity } from '@bernard/contracts/run-identity'
+import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { AppendRecord, CrashListener, TrackLive } from '@bernard/orchestrator/ports'
 import type { RunWriter } from '@bernard/telemetry/telemetry'

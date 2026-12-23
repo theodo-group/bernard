@@ -1,4 +1,4 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { observeFeature } from '@bernard/orchestrator/observe'
 import { resumeFeature } from '@bernard/orchestrator/record/record'

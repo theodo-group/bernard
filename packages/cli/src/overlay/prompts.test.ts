@@ -1,7 +1,7 @@
 import { defineAgent, definePrompt, factoryConfigSchema, resolvePipeline, z } from '@bernard/contracts/config'
 import { coreSlots } from '@bernard/contracts/core/slots'
 import { StepId } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { PromptContext } from '@bernard/contracts/prompt/context'
 import { aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'

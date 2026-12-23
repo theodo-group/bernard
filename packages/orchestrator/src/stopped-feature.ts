@@ -1,6 +1,6 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
-import { BLOCK } from '@bernard/contracts/step'
+import { BLOCK } from '@bernard/contracts/step/step'
 import type { HumanEvent } from './answer.ts'
 import { idleRunner } from './ports.ts'
 import { type FeatureRun, type LaunchOptions, launch, replayed } from './record/record.ts'

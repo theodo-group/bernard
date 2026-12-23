@@ -1,6 +1,6 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, StepId, type TicketId } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { createFeatureMachine } from '@bernard/orchestrator/feature'
 import { type FeatureView, featureView } from '@bernard/orchestrator/status'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'

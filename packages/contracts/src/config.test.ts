@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { agentStep, CORE_REVIEWERS, coreStep, recorded } from '#contracts-test/agent.ts'
+import type { FactoryConfigInput } from './config/config-input.ts'
 import {
   agent,
   baseBranchesOf,
@@ -14,9 +15,8 @@ import {
   required,
   z,
 } from './config.ts'
-import type { FactoryConfigInput } from './config-input.ts'
-import { DEFAULT_SEGMENTS } from './default-segments.ts'
-import type { PipelinesInput } from './pipeline-input.ts'
+import { DEFAULT_SEGMENTS } from './pipeline/default-segments.ts'
+import type { PipelinesInput } from './pipeline/pipeline-input.ts'
 import type { SlotDeclaration } from './prompt/slots.ts'
 
 const ConfigSchema = factoryConfigSchema({

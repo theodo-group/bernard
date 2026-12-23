@@ -1,5 +1,5 @@
-import type { DeliveryGraph } from '@bernard/contracts/graph'
-import { isParallel, type StepKind, stepKind } from '@bernard/contracts/step'
+import type { DeliveryGraph } from '@bernard/contracts/pipeline/graph'
+import { isParallel, type StepKind, stepKind } from '@bernard/contracts/step/step'
 import { isIn } from '@bernard/telemetry/runs/lanes'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'

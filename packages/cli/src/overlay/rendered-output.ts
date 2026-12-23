@@ -1,7 +1,7 @@
-import { isHandoff } from '@bernard/contracts/answer'
 import type { FactoryConfig } from '@bernard/contracts/config'
-import { deliveryGraphs, withSegments } from '@bernard/contracts/pipeline'
-import { handoffOf, isCommand, isGate, isParallel } from '@bernard/contracts/step'
+import { deliveryGraphs, withSegments } from '@bernard/contracts/pipeline/pipeline'
+import { isHandoff } from '@bernard/contracts/step/answer'
+import { handoffOf, isCommand, isGate, isParallel } from '@bernard/contracts/step/step'
 
 export function undeclaredHandoffs(config: FactoryConfig): Set<string> {
   const undeclared = new Set<string>()

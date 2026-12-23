@@ -1,6 +1,6 @@
-import { endingOf } from '@bernard/contracts/ending'
 import type { TicketId } from '@bernard/contracts/ids'
-import { downstreamGraph, type Pipeline, ticketGraph } from '@bernard/contracts/pipeline'
+import { endingOf } from '@bernard/contracts/pipeline/ending'
+import { downstreamGraph, type Pipeline, ticketGraph } from '@bernard/contracts/pipeline/pipeline'
 import type { StepOutcome, StepRequest } from './step/step.ts'
 
 export interface TicketRef {

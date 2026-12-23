@@ -1,5 +1,5 @@
 import type { TicketId } from '@bernard/contracts/ids'
-import { ticketLands } from '@bernard/contracts/pipeline'
+import { ticketLands } from '@bernard/contracts/pipeline/pipeline'
 import type { FeatureContext } from './feature.ts'
 import type { DeliveredTicket } from './ticket-ref.ts'
 

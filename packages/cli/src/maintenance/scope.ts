@@ -1,7 +1,7 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
-import { MAINTENANCE_PIPELINE } from '@bernard/contracts/core-pipelines'
 import type { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
+import { MAINTENANCE_PIPELINE } from '@bernard/contracts/pipeline/core-pipelines'
 import { parsePast, type ReadLine } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/records'
 import { messageOf } from '#cli/errors.ts'

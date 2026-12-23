@@ -1,4 +1,4 @@
-import type { Waiting } from '@bernard/contracts/snapshot'
+import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { Button, Description, Label, Radio, RadioGroup, TextArea, TextField } from '@heroui/react'
 import { useState } from 'react'
 import type { resumeRun } from '#viewer/src/api.ts'

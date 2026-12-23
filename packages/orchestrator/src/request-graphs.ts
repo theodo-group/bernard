@@ -1,7 +1,7 @@
-import { endingOf } from '@bernard/contracts/ending'
 import type { StepId } from '@bernard/contracts/ids'
-import { deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline'
-import { BLOCK, type DeliveryStep, DONE, edgesOf } from '@bernard/contracts/step'
+import { endingOf } from '@bernard/contracts/pipeline/ending'
+import { deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline/pipeline'
+import { BLOCK, type DeliveryStep, DONE, edgesOf } from '@bernard/contracts/step/step'
 import type { RequestGraph } from './step/step.ts'
 
 function successors(step: DeliveryStep): StepId[] {

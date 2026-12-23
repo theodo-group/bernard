@@ -1,4 +1,4 @@
-import type { FactoryVersion } from '@bernard/contracts/record'
+import type { FactoryVersion } from '@bernard/contracts/record/record'
 import { FACTORY_VERSION } from '#cli/package.ts'
 import { exec } from '#cli/processes/process.ts'
 

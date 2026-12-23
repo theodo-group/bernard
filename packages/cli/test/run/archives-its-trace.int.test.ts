@@ -1,6 +1,6 @@
 import { chmodSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
 import { refusingCoder } from '#cli-test/helpers/fakes/coder.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'

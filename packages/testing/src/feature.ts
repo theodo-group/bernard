@@ -1,6 +1,6 @@
 import { FeatureName } from '@bernard/contracts/ids'
-import { type Pipeline, PipelineSchema } from '@bernard/contracts/pipeline'
-import { DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step'
+import { type Pipeline, PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { FeatureView } from '@bernard/orchestrator/status'
 
 /**

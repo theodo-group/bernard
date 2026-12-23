@@ -1,4 +1,4 @@
-import { Severity } from '@bernard/contracts/review'
+import { Severity } from '@bernard/contracts/handoffs/review'
 import { Chip, Table, Tooltip } from '@heroui/react'
 import { type Finding, type Review, reviewerRows, reviewTotals, SPECIALITY } from './review-rows.ts'
 

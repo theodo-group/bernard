@@ -1,7 +1,7 @@
-import { HYGIENE_STEPS } from '@bernard/contracts/core-pipelines'
 import { HygieneHandoffSchema } from '@bernard/contracts/handoffs/hygiene'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
+import { HYGIENE_STEPS } from '@bernard/contracts/pipeline/core-pipelines'
 import type { ReadLine } from '@bernard/orchestrator/record/layout'
 import { lastPassedAttempt } from '@bernard/orchestrator/records'
 import { z } from 'zod'

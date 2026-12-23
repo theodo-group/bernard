@@ -1,6 +1,6 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { Tracker, TrackerEvent } from '@bernard/contracts/tracker'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { resumeFeature, startFeature } from '@bernard/orchestrator/record/record'

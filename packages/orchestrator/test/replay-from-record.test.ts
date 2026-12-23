@@ -1,4 +1,4 @@
-import { branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from '@bernard/testing/feature'

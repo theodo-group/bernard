@@ -1,5 +1,5 @@
-import type { RecordedGraph, RecordedSegments, RecordedStep } from '@bernard/contracts/recorded-pipeline'
-import { CALL_SEPARATOR } from '@bernard/contracts/segment-call'
+import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
+import type { RecordedGraph, RecordedSegments, RecordedStep } from '@bernard/contracts/record/recorded-pipeline'
 
 export function expandRecorded(graph: RecordedGraph, segments: RecordedSegments): RecordedGraph {
   const entry = (target: string): string => {

@@ -1,14 +1,14 @@
-import { type BranchTemplates, DEFAULT_BRANCH_TEMPLATES, templateShown } from '@bernard/contracts/branch-naming'
-import { endingOf } from '@bernard/contracts/ending'
-import { type DeliveryGraph, passPath } from '@bernard/contracts/graph'
+import { type BranchTemplates, DEFAULT_BRANCH_TEMPLATES, templateShown } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
+import { endingOf } from '@bernard/contracts/pipeline/ending'
+import { type DeliveryGraph, passPath } from '@bernard/contracts/pipeline/graph'
 import {
   deliversTickets,
   deliveryGraphs,
   downstreamGraph,
   type Pipeline,
   upstreamGraph,
-} from '@bernard/contracts/pipeline'
+} from '@bernard/contracts/pipeline/pipeline'
 import {
   BLOCK,
   DELIVER,
@@ -19,7 +19,7 @@ import {
   isGate,
   isInteractive,
   isParallel,
-} from '@bernard/contracts/step'
+} from '@bernard/contracts/step/step'
 import type { HumanEvent } from './answer.ts'
 import { createFeatureMachine } from './feature.ts'
 import { toMermaid } from './mermaid.ts'

@@ -1,7 +1,7 @@
-import { type BranchNaming, branchNamingOf } from '@bernard/contracts/branch-naming'
 import type { FactoryConfig } from '@bernard/contracts/config'
+import { type BranchNaming, branchNamingOf } from '@bernard/contracts/config/branch-naming'
 import type { BranchName } from '@bernard/contracts/ids'
-import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { StepContext, StepOutcome } from './step/step.ts'
 
 export const namingOf = ({ branches }: Pick<FactoryConfig, 'branches'>): BranchNaming => branchNamingOf(branches)

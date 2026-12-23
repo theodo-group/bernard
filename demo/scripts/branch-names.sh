@@ -31,12 +31,12 @@ echo "==> the names the app's overlay configures, read from demo/app/.factory/fa
 grep -n "branches:" demo/app/.factory/factory.config.ts
 configured="$(node --input-type=module -e "
 import { loadConfig } from './packages/cli/src/config.ts'
-import { branchNamingOf } from './packages/contracts/src/branch-naming.ts'
+import { branchNamingOf } from './packages/contracts/src/config/branch-naming.ts'
 const config = await loadConfig(process.argv[1])
 console.log(branchNamingOf(config.branches).ticketBranch('expense-reports', '01'))
 " "$PWD/demo/app/.factory")"
 default="$(node --input-type=module -e "
-import { DEFAULT_BRANCH_NAMING } from './packages/contracts/src/branch-naming.ts'
+import { DEFAULT_BRANCH_NAMING } from './packages/contracts/src/config/branch-naming.ts'
 console.log(DEFAULT_BRANCH_NAMING.ticketBranch('expense-reports', '01'))
 ")"
 echo "default: $default · configured: $configured"

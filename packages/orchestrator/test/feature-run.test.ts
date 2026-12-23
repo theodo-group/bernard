@@ -1,4 +1,4 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { tickets } from '@bernard/contracts/core/prompts/tickets'
 import { DecisionId, StepId } from '@bernard/contracts/ids'
 import { defineAgent } from '@bernard/contracts/prompt/subagent'

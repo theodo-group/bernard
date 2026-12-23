@@ -1,4 +1,4 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'

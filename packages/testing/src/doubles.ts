@@ -1,5 +1,5 @@
 import { TicketId } from '@bernard/contracts/ids'
-import { CALL_SEPARATOR } from '@bernard/contracts/segment-call'
+import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import { StepNotFoundError, type StepRunner, type WorkingCopy } from '@bernard/orchestrator/ports'
 import { parseRecord, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
 import { type Records, ticketsOf } from '@bernard/orchestrator/records'

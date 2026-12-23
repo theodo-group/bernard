@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { answerSchema } from '#contracts/answer.ts'
 import { CiRedHandoffSchema } from '#contracts/handoffs/ci-red.ts'
 import { HandoffName } from '#contracts/ids.ts'
+import { answerSchema } from '#contracts/step/answer.ts'
 
 describe('the handoff of describe', () => {
   const answer = (handoff: Record<string, unknown>) =>

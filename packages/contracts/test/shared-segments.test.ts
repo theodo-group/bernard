@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HandoffName } from '#contracts/ids.ts'
-import { deliveryGraphs, PipelineSchema } from '#contracts/pipeline.ts'
+import { deliveryGraphs, PipelineSchema } from '#contracts/pipeline/pipeline.ts'
 import { agentStep } from './agent.ts'
 
 describe('segments shared between ticket graphs', () => {

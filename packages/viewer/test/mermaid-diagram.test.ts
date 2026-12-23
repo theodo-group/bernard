@@ -1,4 +1,4 @@
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { createFeatureMachine } from '@bernard/orchestrator/feature'
 import { toMermaid } from '@bernard/orchestrator/mermaid'
 import { describe, expect, it } from 'vitest'

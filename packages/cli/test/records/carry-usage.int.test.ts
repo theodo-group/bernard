@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseRecordLines } from '@bernard/contracts/record'
+import { parseRecordLines } from '@bernard/contracts/record/record'
 import { describe, expect, it } from 'vitest'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'

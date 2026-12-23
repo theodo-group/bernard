@@ -1,5 +1,5 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { UsageRunner } from '@bernard/contracts/usage'
+import type { UsageRunner } from '@bernard/contracts/record/usage'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import type { Exec } from '#cli/processes/process.ts'

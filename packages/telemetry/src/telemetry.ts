@@ -5,9 +5,9 @@
  */
 
 import type { AttemptId } from '@bernard/contracts/ids'
-import type { Machines } from '@bernard/contracts/machines'
-import type { RunIdentity } from '@bernard/contracts/run-identity'
-import type { Snapshot } from '@bernard/contracts/snapshot'
+import type { Machines } from '@bernard/contracts/record/machines'
+import type { RunIdentity } from '@bernard/contracts/record/run-identity'
+import type { Snapshot } from '@bernard/contracts/record/snapshot'
 
 /**
  * A run's growing stream of lines: its trace, or an attempt's readable log or raw output. An `attempt-log` line is

@@ -46,11 +46,11 @@ How an agent step logs the decisions it took, how a human confirms or changes th
 
 ## Where it lives
 
-- `packages/contracts/src/handoff.ts`: the decision of an outcome.
-- `packages/contracts/src/answer.ts`, `packages/contracts/src/core/slots/delivery.ts`: the instruction and the `decisionThreshold` default.
+- `packages/contracts/src/handoffs/handoff.ts`: the decision of an outcome.
+- `packages/contracts/src/step/answer.ts`, `packages/contracts/src/core/slots/delivery.ts`: the instruction and the `decisionThreshold` default.
 - `packages/contracts/src/handoffs/implement.ts`, `packages/contracts/src/handoffs/apply-review.ts`: the `questioned` verdict.
-- `packages/contracts/src/pipeline.ts`, `packages/contracts/src/core-pipelines.ts`: the policy and its defaults.
-- `packages/contracts/src/record.ts`, `packages/contracts/src/trace.ts`: the `decision` line, the events and the loose reads.
+- `packages/contracts/src/pipeline/pipeline.ts`, `packages/contracts/src/pipeline/core-pipelines.ts`: the policy and its defaults.
+- `packages/contracts/src/record/record.ts`, `packages/contracts/src/record/trace.ts`: the `decision` line, the events and the loose reads.
 - `packages/orchestrator/src/step/routes.ts`, `packages/orchestrator/src/step/node.ts`, `packages/orchestrator/src/step/guards.ts`: `awaitingAnswers` and `settling`.
 - `packages/orchestrator/src/step/implementations.ts`: the statuses; `packages/orchestrator/src/step/request.ts`: the request's `decisions`.
 - `packages/cli/src/answers/command-line-event.ts`, `packages/cli/src/answers/refusal.ts`: `--keep`, `--answer` and the refusals.

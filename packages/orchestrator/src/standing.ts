@@ -1,6 +1,6 @@
-import type { AgentDecision } from '@bernard/contracts/handoff'
+import type { AgentDecision } from '@bernard/contracts/handoffs/handoff'
 import type { StepId, TicketId } from '@bernard/contracts/ids'
-import type { StateName } from '@bernard/contracts/step'
+import type { StateName } from '@bernard/contracts/step/step'
 import type { HumanEvent } from './answer.ts'
 
 /** Where one pipeline actor stands, as `bernard status` shows it. */
