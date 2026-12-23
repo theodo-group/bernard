@@ -1,0 +1,3 @@
+{
+  "summary": "The int-tests red is 8 failures, all in packages/cli/test/adr-detour.int.test.ts. The other 8 test files pass. The detour's adr--proposed step runs .factory/scripts/proposed-adrs.sh, which calls jq. The test harness (packages/cli/test/helpers/cli-project.ts:27) restricts PATH to /usr/local/bin:/usr/bin:/bin plus a few tool dirs. In this environment jq is only at /home/node/.local/bin, so the script exits 127 on every try and the run stalls before reaching adr--review. I reproduced this by running the single file, and jq is not found under that PATH. The branch's diff touches neither the script nor the helper, so no code fix applies. Fix: install jq in /usr/bin or /usr/local/bin on the runner. I changed and committed nothing."
+}
