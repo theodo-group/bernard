@@ -86,4 +86,5 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | `demo/scripts/sync-hook.sh` | The hook that syncs after an edit of the overlay |
 | `pnpm demo:scope-check` | The write scope check, and how it recovers from a git error |
 | `pnpm demo:maintenance` | The daily maintenance pipeline |
+| `pnpm demo:vertex` | Google Vertex AI as the Claude Code sessions' credential, and the check of each tier's model |
 | `pnpm demo:optimise` | Improvements suggested from the records |
