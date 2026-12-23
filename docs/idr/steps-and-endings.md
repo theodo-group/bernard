@@ -32,6 +32,7 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 - A call is an ending by the name of its segment, so a project that replaces the segment keeps the ending. `report` is one by the name of the agent step, whatever its prompt.
 - A ticket that ends on `merge` counts as merged at `DONE`, but its dependents and the downstream wait for its `landed` line in the feature's record.
+- `bernard status` names such a ticket, done but not landed yet, among those its dependents wait for.
 - A ticket that ends on `merge` never stacks: it would land commits no one reviewed. The run reports it and does not start it.
 
 ## What prepares a branch

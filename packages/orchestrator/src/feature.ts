@@ -5,7 +5,6 @@ import {
   deliveryGraphs,
   downstreamGraph,
   type Pipeline,
-  ticketLands,
   upstreamGraph,
 } from '@bernard/contracts/pipeline'
 import { BLOCK, DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step'
@@ -20,6 +19,7 @@ import {
   setup,
 } from 'xstate'
 import type { HumanEvent } from './answer.ts'
+import { Delivery } from './delivery.ts'
 import { messageOf } from './error-message.ts'
 import { type FailureBudgetContext, failureBudgetImplementations } from './failure/budget.ts'
 import type { Route } from './failure/edges.ts'
@@ -105,9 +105,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
       ...shared.guards,
       ...laneImplementations.guards,
       ...failureBudgetImplementations.guards,
-      allTicketsDone: ({ context }) =>
-        context.done.length === context.tickets.length &&
-        context.tickets.every((t) => !ticketLands(context.pipeline.delivery, t) || context.landed.includes(t.id)),
+      allDelivered: ({ context }) => new Delivery(context).allDelivered(),
       held: ({ context }) => context.held !== undefined,
       notHeld: ({ context }) => context.held === undefined,
     },
@@ -162,22 +160,11 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         if (context.held !== undefined) {
           return
         }
-        const lands = (t: DeliveredTicket) => ticketLands(context.pipeline.delivery, t)
-        // A ticket whose graph ends on `merge` is delivered once its commits are on the feature's branch: a dependent cut
-        // from the branch before that would lack them (ADR-0041).
-        const delivered = (id: TicketId) => {
-          const dep = context.tickets.find((t) => t.id === id)
-          return context.done.includes(id) && (dep === undefined || !lands(dep) || context.landed.includes(id))
-        }
-        const ready = context.tickets.filter((t) => !context.started.includes(t.id) && t.dependsOn.every(delivered))
-        const unmerged = (t: TicketRef) => t.dependsOn.filter((dep) => !context.merged.includes(dep))
-        // A ticket stacks on one unmerged ticket at most, and one that lands on none: it would carry the
-        // unreviewed commits of the ticket into the feature's branch (ADR-0041).
-        const stackedTooMuch = (t: DeliveredTicket) => unmerged(t).length > (lands(t) ? 0 : 1)
-        const stuck = ready.filter(stackedTooMuch)
-        const starting = ready.filter((t) => !stackedTooMuch(t))
+        const delivery = new Delivery(context)
+        const stuck = delivery.stuck()
+        const starting = delivery.startable()
         for (const t of starting) {
-          const [stackOn] = unmerged(t)
+          const stackOn = delivery.stackOn(t)
           enqueue.spawnChild('ticket', {
             id: ticketActorId(t.id),
             input: {
@@ -197,13 +184,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         enqueue.assign({
           started: [...context.started, ...starting.map((t) => t.id)],
           ...(stuck.length > 0 && {
-            error: stuck
-              .map((t) =>
-                lands(t)
-                  ? `ticket ${t.id} ends on merge, so it cannot depend on ${unmerged(t).join(', ')}, done but not merged`
-                  : `ticket ${t.id} depends on ${unmerged(t).join(', ')}, done but not merged: a ticket can stack on one unmerged ticket only`,
-              )
-              .join('\n'),
+            error: stuck.map((t) => delivery.stuckReason(t)).join('\n'),
           }),
         })
       }),
@@ -271,7 +252,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
             'xstate.done.actor.*': { actions: ['markDone', 'startReadyTickets'] },
             'ticket.landed': { actions: ['markLanded', 'startReadyTickets'] },
           },
-          always: { guard: 'allTicketsDone', target: downstream.start },
+          always: { guard: 'allDelivered', target: downstream.start },
         },
       }),
       [BLOCK]: parkedNode([...topSteps(graph), ...(delivers ? [...topSteps(downstream), TRACKING] : [])], {

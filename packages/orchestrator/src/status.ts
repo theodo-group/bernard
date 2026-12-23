@@ -4,6 +4,7 @@ import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
 import type { HumanEvent } from './answer.ts'
+import { Delivery } from './delivery.ts'
 import { FEATURE_ACTOR_ID, type FeatureContext, TICKET_ACTOR_PREFIX, TRACKING, ticketActorId } from './feature.ts'
 import { retrySteps } from './retry-steps.ts'
 import type { ActorView, GateEvent, WaitingView } from './standing.ts'
@@ -182,19 +183,21 @@ export function waitingOf(actor: string, snapshot: ActorSnapshot): WaitingView |
 /** The feature's actor, and each of its tickets: done, not started yet, or where its own actor stands. */
 export function featureView(feature: FeatureName, snapshot: FeatureSnapshot): FeatureView {
   const { context } = snapshot
+  const delivery = new Delivery(context)
   return {
     feature,
     ...(context.trackerKey !== undefined && { trackerKey: context.trackerKey }),
     upstream: upstreamView(snapshot),
     ...(isAt(snapshot, 'delivering') && { delivering: true as const }),
-    tickets: context.tickets.map(({ id, dependsOn, trackerKey }) => {
+    tickets: context.tickets.map((delivered) => {
+      const { id, trackerKey } = delivered
       const ticket = { ticket: id, ...(trackerKey !== undefined && { trackerKey }) }
       const child = ticketSnapshot(snapshot, id)
-      if (context.done.includes(id)) {
+      if (delivery.isDone(id)) {
         return { ...ticket, state: 'done' }
       }
       if (child === undefined) {
-        return { ...ticket, state: 'not started', after: dependsOn.filter((dep) => !context.done.includes(dep)) }
+        return { ...ticket, state: 'not started', after: delivery.waitingFor(delivered) }
       }
       return { ...ticket, ...actorView(child, insideGraph(child.value)) }
     }),
