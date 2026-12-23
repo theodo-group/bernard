@@ -49,7 +49,7 @@ describe('ticket delivery', () => {
     await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'ready-for-review--describe'])
     expect(steps()).toEqual(['plan', 'tickets', 'ready-for-review--describe'])
-    expect(describes(calls).map((call) => call.ticket)).toEqual([id.FIRST_TICKET, undefined])
+    expect(describes(calls).map((call) => call.ref.ticket)).toEqual([id.FIRST_TICKET, undefined])
     expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: [], landed: [] })
   })
 
@@ -71,7 +71,7 @@ describe('ticket delivery', () => {
     expect(actor.getSnapshot().status).not.toBe('done')
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await done(actor)
-    expect(describes(calls).map((call) => call.ticket)).toEqual([undefined])
+    expect(describes(calls).map((call) => call.ref.ticket)).toEqual([undefined])
     expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: ['01'], landed: ['01'] })
   })
 
@@ -80,7 +80,7 @@ describe('ticket delivery', () => {
       { '01:describe': [{}], describe: Array(10).fill(failed(undefined, 'no title')) },
       { graph: {} },
     )
-    await until(() => describes(calls).some((call) => call.ticket === undefined))
+    await until(() => describes(calls).some((call) => call.ref.ticket === undefined))
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(actor.getSnapshot().status).not.toBe('done')
     expect(actor.getSnapshot().context.done).toEqual(['01'])

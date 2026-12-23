@@ -4,7 +4,6 @@ import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
-import { actorOwner } from '#orchestrator/feature/actor-owner.ts'
 import { Delivery } from '#orchestrator/feature/delivery.ts'
 import { type FeatureContext, TRACKING } from '#orchestrator/feature/feature.ts'
 import { retrySteps } from '#orchestrator/graph/retry-steps.ts'
@@ -75,15 +74,13 @@ export interface FeatureSnapshot extends ActorSnapshot {
 }
 
 /** The snapshot of an inspection event when it is a pipeline actor's: the feature's, or one of its tickets'. */
-export function pipelineSnapshot(event: InspectionEvent): { actor: string; snapshot: ActorSnapshot } | undefined {
+export function pipelineSnapshot(event: InspectionEvent): ActorSnapshot | undefined {
   if (event.type !== '@xstate.snapshot') {
     return undefined
   }
   const actor = 'id' in event.actorRef && typeof event.actorRef.id === 'string' ? event.actorRef.id : ''
   const { snapshot } = event
-  return isActorSnapshot(snapshot) && actorOwner(snapshot.context.feature, actor) !== undefined
-    ? { actor, snapshot }
-    : undefined
+  return isActorSnapshot(snapshot) && snapshot.context.ref.actorId === actor ? snapshot : undefined
 }
 
 // WARNING: inspection events are untyped; the context is trusted once the snapshot is a machine's and its actor runs
@@ -173,14 +170,14 @@ function upstreamView(snapshot: ActorSnapshot & { context: Pick<FeatureContext, 
   return isAt({ value }, 'done') ? { state: 'done' } : actorView(snapshot)
 }
 
-export function viewOf(actor: string, snapshot: ActorSnapshot): ActorView {
-  return actor === new ActorRef(snapshot.context.feature).actorId
+export function viewOf(snapshot: ActorSnapshot): ActorView {
+  return snapshot.context.ref.ticket === undefined
     ? upstreamView(snapshot)
     : actorView(snapshot, insideGraph(snapshot.value))
 }
 
-export function waitingOf(actor: string, snapshot: ActorSnapshot): WaitingView | undefined {
-  const view = viewOf(actor, snapshot)
+export function waitingOf(snapshot: ActorSnapshot): WaitingView | undefined {
+  const view = viewOf(snapshot)
   return view.state === 'waiting' ? view : undefined
 }
 
@@ -196,7 +193,7 @@ export function featureView(feature: FeatureName, snapshot: FeatureSnapshot): Fe
     tickets: context.tickets.map((delivered) => {
       const { id, trackerKey } = delivered
       const ticket = { ticket: id, ...(trackerKey !== undefined && { trackerKey }) }
-      const child = ticketSnapshot(snapshot, id)
+      const child = snapshotOf(snapshot, ActorRef.forTicket(feature, id))
       if (delivery.isDone(id)) {
         return { ...ticket, state: 'done' }
       }
@@ -245,18 +242,21 @@ function trackerEventOf(view: ActorView): TrackerEvent | undefined {
   return undefined
 }
 
-/** The snapshot of a ticket's machine, once the feature has started it. */
-export function ticketSnapshot(snapshot: FeatureSnapshot, ticket: TicketId): ActorSnapshot | undefined {
-  const child = snapshot.children[new ActorRef(snapshot.context.feature, ticket).actorId]?.getSnapshot()
+/** The snapshot of an actor of the feature: the feature's own, or a ticket's once the feature has started it. */
+export function snapshotOf(snapshot: FeatureSnapshot, ref: ActorRef): ActorSnapshot | undefined {
+  if (ref.ticket === undefined) {
+    return snapshot
+  }
+  const child = snapshot.children[ref.actorId]?.getSnapshot()
   return child !== undefined && 'context' in child ? child : undefined
 }
 
-export function stepOf(snapshot: FeatureSnapshot, ticket: TicketId | undefined): StepId | undefined {
-  const target = ticket === undefined ? snapshot : ticketSnapshot(snapshot, ticket)
+export function stepOf(snapshot: FeatureSnapshot, ref: ActorRef): StepId | undefined {
+  const target = snapshotOf(snapshot, ref)
   if (target === undefined) {
     return undefined
   }
-  const view = viewOf(new ActorRef(snapshot.context.feature, ticket).actorId, target)
+  const view = viewOf(target)
   if (view.state !== 'running' && view.state !== 'left' && view.state !== 'waiting') {
     return undefined
   }

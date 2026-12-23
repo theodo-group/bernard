@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { outcomeOf, stepsHandingOff } from '@bernard/orchestrator/history/history'
 import { attemptDir, type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
@@ -19,7 +20,7 @@ import {
   type Run,
   runAfter,
 } from './follow-up.ts'
-import { ownerOf, recordOccurrences } from './record-occurrences.ts'
+import { recordOccurrences } from './record-occurrences.ts'
 import { findingsOf } from './review-handoff.ts'
 import { profileSteps } from './step-profile.ts'
 
@@ -187,7 +188,7 @@ async function pointSamplesAtHandoffs(repo: Repo, causes: Cause[]): Promise<void
           if (sample.attempt === undefined) {
             return
           }
-          const at = { owner: ownerOf(sample.feature, sample.ticket), step, attempt: sample.attempt }
+          const at = { ref: new ActorRef(sample.feature, sample.ticket), step, attempt: sample.attempt }
           if ((await repo.handoff(at)) !== '') {
             sample.record = `${attemptDir(repo.featuresFolder, at)}/handoff.json`
           }
@@ -197,11 +198,11 @@ async function pointSamplesAtHandoffs(repo: Repo, causes: Cause[]): Promise<void
 }
 
 async function reviewOf(repo: Repo, failed: FailedAttempt): Promise<Occurrence[]> {
-  const { owner, step, attempt } = failed
-  const handoff = await repo.handoff({ owner, step, attempt })
-  const record = `${attemptDir(repo.featuresFolder, { owner, step, attempt })}/handoff.json`
+  const { ref, step, attempt } = failed
+  const handoff = await repo.handoff({ ref, step, attempt })
+  const record = `${attemptDir(repo.featuresFolder, { ref, step, attempt })}/handoff.json`
   const review = reviewOccurrences(
-    { ...owner, step, attempt, ...(failed.at !== undefined && { at: failed.at }), record },
+    { ref, step, attempt, ...(failed.at !== undefined && { at: failed.at }), record },
     findingsOf(handoff),
   )
   return review.length > 0 ? review : [failureOccurrence(failed)]

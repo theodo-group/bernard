@@ -212,7 +212,7 @@ describe('the dependents of a ticket', () => {
   })
 })
 
-const INPUTS = ['naming', 'pipeline']
+const INPUTS = ['naming', 'pipeline', 'ref']
 
 function nonPlainPaths(value: unknown, path = 'context'): string[] {
   if (typeof value !== 'object' || value === null) {
@@ -234,7 +234,7 @@ describe('the context of a feature that delivers', () => {
     const upstream = aPipeline({ upstream: aLinearUpstream() })
     const { runner } = fakeRunner({ tickets: [{ tickets: [{ id: first, dependsOn: [] }] }] })
     const actor = createActor(createFeatureMachine(upstream, { runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
+      input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
     const { context } = await waitFor(actor, (s) => ActorRef.actorIdOf(first) in s.children, { timeout: 2000 })

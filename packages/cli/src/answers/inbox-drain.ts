@@ -1,7 +1,8 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { InboxAnswer } from '@bernard/contracts/record/inbox'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
-import { featureView, ticketSnapshot } from '@bernard/orchestrator/status/status'
+import { featureView, snapshotOf } from '@bernard/orchestrator/status/status'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import { type Inbox, readAnswers, removeAnswer } from './inbox.ts'
 import { actorsOf, gateStep } from './waits.ts'
@@ -22,16 +23,25 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
     return false
   }
   for (const file of readAnswers(inbox.folder)) {
-    const reason = 'error' in file ? file.error : staleness(drain, { answer: file.answer, snapshot })
-    if (reason !== undefined || 'error' in file) {
-      removeAnswer(file.path)
-      drain.warn(`answer ${file.id} dropped: ${reason}`)
+    const { id, path } = file
+    const drop = (reason: string) => {
+      removeAnswer(path)
+      drain.warn(`answer ${id} dropped: ${reason}`)
+    }
+    if ('error' in file) {
+      drop(file.error)
       continue
     }
-    const { path, answer } = file
+    const { answer } = file
+    const ref = new ActorRef(drain.feature, answer.ticket)
+    const reason = staleness(ref, { answer, snapshot })
+    if (reason !== undefined) {
+      drop(reason)
+      continue
+    }
     inbox.taking.add(path)
     drain.send({
-      ...(answer.ticket !== undefined && { ticket: answer.ticket }),
+      ref,
       event: answer.event,
       afterSend: async () => {
         removeAnswer(path)
@@ -44,18 +54,20 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
 }
 
 function staleness(
-  { feature }: Drain,
+  ref: ActorRef,
   { answer, snapshot }: { answer: InboxAnswer; snapshot: FeatureState },
 ): string | undefined {
-  const { ticket, step, event } = answer
+  const { step, event } = answer
+  const { feature, ticket } = ref
   const view = featureView(feature, snapshot)
-  const named = actorsOf(view).find((actor) => actor.ticket === ticket)
+  const named = actorsOf(view).find((actor) => actor.ref.ticket === ticket)
   if (named === undefined) {
     return `feature ${feature} has no ticket ${ticket}`
   }
   if (gateStep(view, ticket) !== step) {
     return `${named.name} no longer waits at its ${step} gate`
   }
-  const target = ticket === undefined ? snapshot : ticketSnapshot(snapshot, ticket)
-  return target?.can(event) === true ? undefined : `the ${step} gate of ${named.name} takes no ${event.type}`
+  return snapshotOf(snapshot, ref)?.can(event) === true
+    ? undefined
+    : `the ${step} gate of ${named.name} takes no ${event.type}`
 }

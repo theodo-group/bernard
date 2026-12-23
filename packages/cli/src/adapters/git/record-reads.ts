@@ -1,9 +1,9 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
 import {
   attemptDir,
   featureOfRecordLog,
   furthestRecord,
-  type RecordOwner,
   recordLog,
   ticketOfRecordLog,
 } from '@bernard/orchestrator/record/layout'
@@ -45,8 +45,8 @@ export function readsOver(
 
   const everyOne = ({ remote, local }: Gathered) => [...(remote === undefined ? [] : [remote]), ...local]
 
-  const readFrom = async ({ remote, local }: Gathered, owner: RecordOwner) => {
-    const path = recordLog(features, owner)
+  const readFrom = async ({ remote, local }: Gathered, actorRef: ActorRef) => {
+    const path = recordLog(features, actorRef)
     const [pushed, copies] = await Promise.all([
       remote === undefined ? '' : show(remote, path),
       Promise.all(local.map((source) => show(source, path))),
@@ -70,16 +70,17 @@ export function readsOver(
   return {
     close: async () => {},
 
-    copyOf: (owner) => ({ path: recordLog(features, owner), refs: [ref] }),
+    copyOf: (actorRef) => ({ path: recordLog(features, actorRef), refs: [ref] }),
 
-    async read(owner) {
-      return readFrom(await sourcesOf(owner.feature), owner)
+    async read(actorRef) {
+      return readFrom(await sourcesOf(actorRef.feature), actorRef)
     },
 
     async tickets(feature) {
+      const actorRef = new ActorRef(feature)
       const folder = `${features}/${feature}`
       const paths = (await Promise.all(everyOne(await sourcesOf(feature)).map((source) => list(source, folder)))).flat()
-      return [...new Set(paths.flatMap((path) => ticketOfRecordLog(features, { feature, path }) ?? []))]
+      return [...new Set(paths.flatMap((path) => ticketOfRecordLog(features, { ref: actorRef, path }) ?? []))]
     },
 
     async features() {
@@ -90,14 +91,17 @@ export function readsOver(
       const remote = await sources.remote()
       const found = await featuresFrom(everyOne(await gather(remote)))
       const reads = await Promise.all(
-        found.map(async (feature) => ({ feature, record: await readFrom(await gather(remote, feature), { feature }) })),
+        found.map(async (feature) => ({
+          feature,
+          record: await readFrom(await gather(remote, feature), new ActorRef(feature)),
+        })),
       )
       return reads.flatMap(({ feature, record }) => (record === undefined ? [] : [{ feature, record }]))
     },
 
-    async readAttempt(owner, attempt) {
-      const path = `${attemptDir(features, { owner, ...attempt })}/handoff.json`
-      for (const source of everyOne(await sourcesOf(owner.feature))) {
+    async readAttempt(actorRef, attempt) {
+      const path = `${attemptDir(features, { ref: actorRef, ...attempt })}/handoff.json`
+      for (const source of everyOne(await sourcesOf(actorRef.feature))) {
         const text = await show(source, path)
         if (text !== '') {
           return text

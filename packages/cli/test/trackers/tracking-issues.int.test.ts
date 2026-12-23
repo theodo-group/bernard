@@ -54,7 +54,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     park: done,
     run: async (request) => {
       requests.push(request)
-      events.push(`${request.step} ${request.ticket ?? ''}`.trim())
+      events.push(`${request.step} ${request.ref.ticket ?? ''}`.trim())
       return { outcome: request.step === 'tickets' ? TICKETS_OUTCOME : { result: 'passed', decisions: [] } }
     },
     rejoin: () => Promise.reject(new Error('nothing to rejoin')),
@@ -66,7 +66,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     placeFile: async () => {},
     publishDocuments: done,
     stopAttached: done,
-    readTicketFile: async (_feature, ticket) => `# Ticket ${ticket}\n`,
+    readTicketFile: async ({ ticket }) => `# Ticket ${ticket}\n`,
     discard: done,
     restartFeature: done,
     featureSlug: async () => undefined,

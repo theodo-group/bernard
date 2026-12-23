@@ -130,7 +130,7 @@ describe('replaying the record of a parallel step', () => {
     expect(rejoined.map((call) => `${call.step} #${call.attempt}`).sort()).toEqual(['audit #1', 'review #1'])
     expect(
       calls
-        .filter((call) => call.ticket !== undefined && call.step !== 'ship' && call.step !== 'report')
+        .filter((call) => call.ref.ticket !== undefined && call.step !== 'ship' && call.step !== 'report')
         .map((call) => `${call.step} #${call.attempt}`),
     ).toEqual(['audit #2'])
   })
@@ -248,7 +248,7 @@ describe('replaying the record of a parallel step', () => {
     resumed(runner, { records })
     await until(() => rejoined.length === 4)
 
-    expect(rejoined.map((call) => `${call.ticket}:${call.step}`).sort()).toEqual([
+    expect(rejoined.map((call) => `${call.ref.ticket}:${call.step}`).sort()).toEqual([
       '01:review',
       '01:validate',
       '02:review',

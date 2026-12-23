@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, StepId } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
@@ -17,7 +18,7 @@ const implement = id.defaultStep('implement')
 const validate = id.defaultStep('validate')
 
 const aContext = (override: Partial<StepContext> = {}): StepContext => ({
-  feature: id.FEATURE,
+  ref: new ActorRef(id.FEATURE),
   naming: DEFAULT_BRANCH_NAMING,
   pipeline: aPipeline(),
   steps: {},

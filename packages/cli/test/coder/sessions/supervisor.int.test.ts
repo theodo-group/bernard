@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { AttemptId, BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -66,8 +67,7 @@ describe('the Coder runner’s stopped sessions', () => {
 
     const running = coder.run(
       {
-        feature: FeatureName.parse('demo'),
-        ticket: id.FIRST_TICKET,
+        ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
         branch: BranchName.parse('ticket/demo-01'),
         baseBranch: id.MAIN_BRANCH,
         step: id.defaultStep('implement'),
@@ -96,8 +96,7 @@ describe('the Coder runner’s stopped sessions', () => {
 
 describe('the Coder runner’s supervisor', () => {
   const request = {
-    feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
+    ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
     branch: BranchName.parse('ticket/demo-01'),
     baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),

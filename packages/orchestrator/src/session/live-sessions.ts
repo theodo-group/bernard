@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 
@@ -23,7 +22,7 @@ interface Copy {
 export function liveSessions(): LiveSessions {
   const copies = new Map<string, Copy>()
   const copyOf = (request: StepRequest) => {
-    const key = ActorRef.of(request).workingCopyKey
+    const key = request.ref.workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
       return known

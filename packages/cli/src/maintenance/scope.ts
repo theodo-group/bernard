@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
@@ -108,7 +109,7 @@ async function lastScan(
   const scans: Scan[] = []
   for (const { feature, record } of (await records.all()).filter((other) => other.feature !== current)) {
     try {
-      scans.push(...scanOf(feature, parsePast(record, { feature })))
+      scans.push(...scanOf(feature, parsePast(record, new ActorRef(feature))))
     } catch (error) {
       skip(feature, error)
     }

@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords } from '@bernard/testing/doubles'
@@ -10,7 +11,7 @@ import { idleRunner, type StepRunner } from '#orchestrator/ports.ts'
 import { launch, replayed, startFeature } from '#orchestrator/record/record.ts'
 import { type Records, startOf } from '#orchestrator/record/records.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
-import { type FeatureSnapshot, featureView, ticketSnapshot } from '#orchestrator/status/status.ts'
+import { type FeatureSnapshot, featureView, snapshotOf } from '#orchestrator/status/status.ts'
 import type { StepRun } from '#orchestrator/step/step.ts'
 
 const REPORT = { report: { prompt: 'report', onPass: 'DONE' } }
@@ -90,12 +91,14 @@ function drawnRun(drawn: number): StepRun {
   return { outcome: anOutcome({ result: drawn < 0.45 ? 'blocked' : 'passed' }) }
 }
 
+const FIRST = ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET)
+
 function randomRunner(random: () => number) {
   const running: (() => void)[] = []
   const runner: StepRunner = {
     run: async (request) => {
       await new Promise<void>((resolve) => running.push(resolve))
-      if (request.ticket === undefined) {
+      if (request.ref.ticket === undefined) {
         const tickets = request.step === 'tickets' ? { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } : {}
         return { outcome: anOutcome(tickets) }
       }
@@ -108,7 +111,7 @@ function randomRunner(random: () => number) {
 
 function standingOf(snapshot: FeatureSnapshot) {
   const view = featureView(id.FEATURE, snapshot)
-  const context = ticketSnapshot(snapshot, id.FIRST_TICKET)?.context
+  const context = snapshotOf(snapshot, FIRST)?.context
   const exhausted =
     context !== undefined && 'exhausted' in context && Array.isArray(context.exhausted) ? context.exhausted : []
   return {
@@ -143,7 +146,7 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
     keep()
     const drawn = random()
     const event = ANSWERS.find(([below]) => drawn < below)?.[1]
-    const ticket = ticketSnapshot(run.actor.getSnapshot(), id.FIRST_TICKET)
+    const ticket = snapshotOf(run.actor.getSnapshot(), FIRST)
     if (event !== undefined && ticket?.status === 'active' && ticket.can(event)) {
       await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event })
     } else {

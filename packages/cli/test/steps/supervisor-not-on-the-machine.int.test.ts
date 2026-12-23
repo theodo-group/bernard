@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
@@ -234,8 +235,7 @@ describe.concurrent('a supervisor this machine lacks, as a run starts', () => {
 
 describe.concurrent('a step a stopped run left under a supervisor this machine lacks now', () => {
   const stranded: Stranded = {
-    feature: FeatureName.parse('invoices'),
-    ticket: TicketId.parse('01'),
+    ref: ActorRef.forTicket(FeatureName.parse('invoices'), TicketId.parse('01')),
     step: StepId.parse('build'),
     attempt: 1,
     package: 'tmux',

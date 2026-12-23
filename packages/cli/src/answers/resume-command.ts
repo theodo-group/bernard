@@ -1,4 +1,4 @@
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import { literalGlob } from '@bernard/orchestrator/session/write-scope'
 import type { GateEvent, WaitingView } from '@bernard/orchestrator/status/standing'
 import { quote } from '#cli/runners/shell.ts'
@@ -8,15 +8,12 @@ import { EVENT_OPTIONS, flag } from './command-line-event.ts'
  * How a waiting actor is answered: its decisions, each with its choice, then the `bernard resume` command for each
  * event it waits on. The command repeats `flags`, the ones the run to resume was given, after its feature.
  */
-export function resumeLines(
-  feature: FeatureName,
-  { ticket, actor, flags }: { ticket: TicketId | undefined; actor: WaitingView; flags: string[] },
-): string[] {
-  const resume = (...event: string[]) => resumeCommand({ feature, ticket, flags }, ...event)
+export function resumeLines(ref: ActorRef, { actor, flags }: { actor: WaitingView; flags: string[] }): string[] {
+  const resume = (...event: string[]) => resumeCommand({ ref, flags }, ...event)
   if (actor.on === 'retry') {
     return [
       resume(flag('retry')),
-      ...(ticket === undefined || actor.restored === undefined ? [] : [resume(...allowWords(actor.restored))]),
+      ...(ref.ticket === undefined || actor.restored === undefined ? [] : [resume(...allowWords(actor.restored))]),
     ]
   }
   if (actor.on === 'answers') {
@@ -43,9 +40,9 @@ function allowWords(paths: string[]): string[] {
   return paths.map((path) => `--${EVENT_OPTIONS.allow.option} ${quoteForReading(literalGlob(path))}`)
 }
 
-/** The `bernard resume` command that sends `event`, each word of it already as the shell reads it, to the ticket. */
+/** The `bernard resume` command that sends `event`, each word of it already as the shell reads it, to the feature or the ticket. */
 export function resumeCommand(
-  { feature, ticket, flags }: { feature: FeatureName; ticket: TicketId | undefined; flags: string[] },
+  { ref: { feature, ticket }, flags }: { ref: ActorRef; flags: string[] },
   ...event: string[]
 ): string {
   return [

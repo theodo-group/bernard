@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName } from '@bernard/contracts/ids'
-import { type RecordLine, type RecordOwner, recordDir, recordLog } from '@bernard/orchestrator/record/layout'
+import { type RecordLine, recordDir, recordLog } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
 import type { RecordsContext, RecordsPort } from '#cli/records/port.ts'
 import { serialQueues } from '#cli/records/queue.ts'
@@ -79,23 +80,23 @@ export function createBranchRecords({ branch }: { branch: string }, context: Rec
 
   const commitLine = async (
     clone: Clone,
-    { owner, line, files }: { owner: RecordOwner; line: RecordLine; files?: string | undefined },
+    { actorRef, line, files }: { actorRef: ActorRef; line: RecordLine; files?: string | undefined },
   ) => {
     const { dir } = clone
-    const log = recordLog(features, owner)
+    const log = recordLog(features, actorRef)
     const json = JSON.stringify(secrets.redact({ at: new Date().toISOString(), ...line }))
     try {
       if (files !== undefined && files !== '') {
-        await unpack(dir, { files, recordDir: recordDir(features, owner) })
+        await unpack(dir, { files, recordDir: recordDir(features, actorRef) })
       }
       await writeLog(dir, { log, text: `${await committedLog(dir, log)}${json}\n` })
-      const staged = await succeeded(bash(dir, { script: stageAndShow(recordDir(features, owner), log) }))
+      const staged = await succeeded(bash(dir, { script: stageAndShow(recordDir(features, actorRef), log) }))
       const [head = '', tree = ''] = staged.split('\n', 2)
       const leak = findLeak(staged, secrets.scan)
       if (leak !== undefined) {
         refuseLeak(onFatal, leak)
       }
-      await commitStaged(dir, { head, tree, message: recordMessage(owner, line) })
+      await commitStaged(dir, { head, tree, message: recordMessage(actorRef, line) })
     } catch (error) {
       await discardWork(dir)
       throw error
@@ -105,11 +106,11 @@ export function createBranchRecords({ branch }: { branch: string }, context: Rec
   return {
     ...reads,
 
-    async append(owner, { line, files }) {
-      const clone = await cloneOf(owner.feature)
-      await queue.run(owner.feature, async () => {
-        await commitLine(clone, { owner, line, files })
-        pushLater(owner.feature, clone)
+    async append(actorRef, { line, files }) {
+      const clone = await cloneOf(actorRef.feature)
+      await queue.run(actorRef.feature, async () => {
+        await commitLine(clone, { actorRef, line, files })
+        pushLater(actorRef.feature, clone)
       })
     },
 

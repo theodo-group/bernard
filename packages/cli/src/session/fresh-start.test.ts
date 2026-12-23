@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -5,11 +6,11 @@ import { RecordError } from '#cli/records/records.ts'
 import { confirmedResets } from './fresh-start.ts'
 
 describe('starting a ticket afresh', () => {
-  const first = TicketId.parse('01')
-  const second = TicketId.parse('02')
+  const first = ActorRef.forTicket(id.FEATURE, TicketId.parse('01'))
+  const second = ActorRef.forTicket(id.FEATURE, TicketId.parse('02'))
   const resets = [
-    { ticket: first, baseBranch: id.MAIN_BRANCH },
-    { ticket: second, baseBranch: id.MAIN_BRANCH },
+    { ref: first, baseBranch: id.MAIN_BRANCH },
+    { ref: second, baseBranch: id.MAIN_BRANCH },
   ]
 
   function resetting({
@@ -32,10 +33,7 @@ describe('starting a ticket afresh', () => {
       },
     }
     const start = (some: typeof resets) =>
-      confirmedResets(
-        { runner, ask, yes, say: (line) => said.push(line) },
-        { feature: id.FEATURE, ticket: first, resets: some },
-      )
+      confirmedResets({ runner, ask, yes, say: (line) => said.push(line) }, { ref: first, resets: some })
     return { start, discarded, said }
   }
 

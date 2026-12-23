@@ -1,5 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
-import { attemptDir, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { attemptDir } from '@bernard/orchestrator/record/layout'
 import type { RecordReads } from '#cli/records/port.ts'
 import { connectMongodb, type MongodbCollections } from './connection.ts'
 
@@ -8,10 +9,10 @@ export function readsOver(
   features: string,
   { open, close }: { open: () => Promise<MongodbCollections>; close: () => Promise<void> },
 ): RecordReads {
-  const read = async (owner: RecordOwner): Promise<string | undefined> => {
+  const read = async (ref: ActorRef): Promise<string | undefined> => {
     const { lines } = await open()
     const found = await lines
-      .find({ feature: owner.feature, ticket: owner.ticket ?? null })
+      .find({ feature: ref.feature, ticket: ref.ticket ?? null })
       .sort({ seq: 1 })
       .toArray()
     return found.length === 0 ? undefined : found.map(({ at, line }) => `${JSON.stringify({ at, ...line })}\n`).join('')
@@ -37,19 +38,19 @@ export function readsOver(
 
     async all() {
       const reads = await Promise.all(
-        (await featuresOf()).map(async (feature) => ({ feature, record: await read({ feature }) })),
+        (await featuresOf()).map(async (feature) => ({ feature, record: await read(new ActorRef(feature)) })),
       )
       return reads.flatMap(({ feature, record }) => (record === undefined ? [] : [{ feature, record }]))
     },
 
-    async readAttempt(owner, attempt) {
+    async readAttempt(ref, attempt) {
       const { files } = await open()
       const found = await files.findOne({
-        feature: owner.feature,
-        ticket: owner.ticket ?? null,
+        feature: ref.feature,
+        ticket: ref.ticket ?? null,
         step: attempt.step,
         attempt: attempt.attempt,
-        path: `${attemptDir(features, { owner, ...attempt })}/handoff.json`,
+        path: `${attemptDir(features, { ref, ...attempt })}/handoff.json`,
       })
       return found?.content ?? ''
     },

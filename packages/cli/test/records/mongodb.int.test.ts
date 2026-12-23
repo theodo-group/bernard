@@ -1,4 +1,5 @@
 import { createServer } from 'node:net'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { readEnv, secretsOf } from '@bernard/contracts/env'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -110,11 +111,11 @@ describeRecordsPort('a mongodb database', async ({ onFatal, secret }) => {
       await client.db(database).createCollection('records', REJECTING)
     },
     writeError: /a record was written but not stored: demo: .*Document failed validation/,
-    stored: async (owner) => {
+    stored: async (ref) => {
       const found = await client
         .db(database)
         .collection('records')
-        .find({ feature: owner.feature, ticket: owner.ticket ?? null })
+        .find({ feature: ref.feature, ticket: ref.ticket ?? null })
         .sort({ seq: 1 })
         .toArray()
       return found.map(({ at, line }) => `${JSON.stringify({ at, ...line })}\n`).join('')
@@ -208,16 +209,16 @@ describe('the records in a mongodb database', () => {
     const database = newDatabase()
     const uri = replSet.getUri()
     const records = adapterOn({ uri, database })
-    await recordFeature(id.FEATURE, (owner, line) => records.append(owner, { line }))
+    await recordFeature(id.FEATURE, (ref, line) => records.append(ref, { line }))
     await records.settled()
     await records.close()
     const lines = client.db(database).collection('records')
-    const owner = { feature: id.FEATURE, ticket: id.FIRST_TICKET }
-    const [kept, ...rest] = await lines.find(owner, { projection: NO_ID }).sort({ seq: 1 }).toArray()
+    const pair = { feature: id.FEATURE, ticket: id.FIRST_TICKET }
+    const [kept, ...rest] = await lines.find(pair, { projection: NO_ID }).sort({ seq: 1 }).toArray()
     const crash = { kind: 'crash', step: 'implement', attempt: 1, error: 'the run stopped while the step ran' }
-    await lines.deleteMany(owner)
+    await lines.deleteMany(pair)
     await lines.insertMany(
-      [kept, { ...owner, at: kept?.at, line: crash }, ...rest].map((line, index) => ({ ...line, seq: index + 1 })),
+      [kept, { ...pair, at: kept?.at, line: crash }, ...rest].map((line, index) => ({ ...line, seq: index + 1 })),
     )
 
     const refused = featureStatus({
@@ -243,8 +244,8 @@ describe('the records in a mongodb database', () => {
       .insertMany(
         versions.flatMap((version) => {
           const { feature: own, ticket } = pastLines(PAST_PIPELINES[version])
-          const documents = (lines: object[], owner: string | null) =>
-            lines.map((line, seq) => ({ feature: version, ticket: owner, seq, at: new Date(PAST_AT), line }))
+          const documents = (lines: object[], ticket: string | null) =>
+            lines.map((line, seq) => ({ feature: version, ticket, seq, at: new Date(PAST_AT), line }))
           return [...documents(own, null), ...documents(ticket, '01')]
         }),
       )
@@ -269,7 +270,7 @@ describe('the records in a mongodb database', () => {
     const records = adapterOn({ uri: replSet.getUri(), database })
 
     await records.append(first, { line: result(1), files: filesOf({ [`${ATTEMPT_DIR}/handoff.json`]: '{"a":1}' }) })
-    await records.append({ feature }, { line: result(2) })
+    await records.append(new ActorRef(feature), { line: result(2) })
     await records.settled()
 
     const db = client.db(database)
@@ -332,7 +333,7 @@ describe('the records in a mongodb database', () => {
     )
   })
 
-  it('ignores a file that is not under the record of its owner', async () => {
+  it('ignores a file that is not under the record of its actor', async () => {
     const database = newDatabase()
     const records = adapterOn({ uri: replSet.getUri(), database })
 

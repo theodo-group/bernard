@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import type { Tracker } from '@bernard/contracts/tracker'
@@ -272,7 +271,7 @@ async function assemble(
             feature,
             trackerKey,
             readTicketFile: runner.readTicketFile,
-            report: reportTo({ feature, trace, say, warn }),
+            report: reportTo({ trace, say, warn }),
           }),
     append,
     inspect: pipelineInspector(telemetry, { trace, say, warn }),
@@ -288,7 +287,7 @@ async function assemble(
       const event: RunnerEvent = ended.has(attemptKey(request))
         ? {
             type: 'warning',
-            message: `${request.ticket === undefined ? 'feature' : ActorRef.of(request).label}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
+            message: `${request.ref.ticket === undefined ? 'feature' : request.ref.label}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
           }
         : { type: 'step.end', request, error: error.message }
       trace(serialize(event))

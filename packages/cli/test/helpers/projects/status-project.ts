@@ -1,8 +1,9 @@
 import { join } from 'node:path'
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
-import { type RecordLine, type RecordOwner, recordLog } from '@bernard/orchestrator/record/layout'
+import { type RecordLine, recordLog } from '@bernard/orchestrator/record/layout'
 import { startFeature } from '@bernard/orchestrator/record/record'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
@@ -43,8 +44,8 @@ const pipeline = PipelineSchema.parse({
 /** Runs the feature until ticket 02's implement hangs, and gives each record's log, its lines dated. */
 async function recordsOf(feature: FeatureName, at: string): Promise<Map<string, string>> {
   const logs = new Map<string, string>()
-  await recordFeature(feature, async (owner, line) => {
-    const path = recordLog('docs/features', owner)
+  await recordFeature(feature, async (ref, line) => {
+    const path = recordLog('docs/features', ref)
     logs.set(path, `${logs.get(path) ?? ''}${JSON.stringify({ at, ...line })}\n`)
   })
   return logs
@@ -52,7 +53,7 @@ async function recordsOf(feature: FeatureName, at: string): Promise<Map<string, 
 
 export async function recordFeature(
   feature: FeatureName,
-  append: (owner: RecordOwner, line: RecordLine) => Promise<void>,
+  append: (ref: ActorRef, line: RecordLine) => Promise<void>,
 ): Promise<void> {
   const run = await startFeature({
     name: 'default',
@@ -62,7 +63,7 @@ export async function recordFeature(
     append,
     runner: {
       run: (request: StepRequest): Promise<StepRun> => {
-        if (request.ticket === '02') {
+        if (request.ref.ticket === '02') {
           return new Promise(() => {})
         }
         const tickets = [

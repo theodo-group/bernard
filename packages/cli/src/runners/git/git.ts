@@ -1,6 +1,6 @@
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { ActorRef, type TicketActorRef } from '@bernard/contracts/actor-ref'
+import type { FeatureName } from '@bernard/contracts/ids'
 import type { UsageRunner } from '@bernard/contracts/record/usage'
-import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import type { Exec } from '#cli/processes/process.ts'
 import { currentSlug, discardTicket, releaseTicket, restartFeature } from '#cli/runners/branches.ts'
@@ -8,7 +8,7 @@ import { publishDocuments } from '#cli/runners/feature-documents.ts'
 import { type LiveAttempts, liveAttempts } from '#cli/runners/live-attempts.ts'
 import { packFiles } from '#cli/runners/pack-files.ts'
 import { placeFile } from '#cli/runners/place-file.ts'
-import type { Runner, RunnerContext, TicketOwner } from '#cli/runners/runner.ts'
+import type { Runner, RunnerContext } from '#cli/runners/runner.ts'
 import type { ShellOptions } from '#cli/runners/shell.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
 import { readTicketFileOf } from '#cli/runners/ticket-files.ts'
@@ -19,10 +19,10 @@ import { type GitTurns, gitTurns, NoBranchError } from './turns.ts'
 export { NoBranchError }
 
 /**
- * What picks a working copy and its branches: a step's request, or a record's owner. A request names the
- * branches. An owner does not: a ticket's working copy is on the ticket's branch, and a feature's on its own.
+ * What picks a working copy and its branches: a step's request, or an actor's ref alone. A request names the
+ * branches. A ref does not: a ticket's working copy is on the ticket's branch, and a feature's on its own.
  */
-export type Checkout = RecordOwner & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
+export type Checkout = { ref: ActorRef } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
 
 export type Purpose = 'step' | 'rejoin' | 'script'
 
@@ -35,10 +35,10 @@ export const TIMEOUT_PROBE = 'timeout -s TERM -k 1s 1s true'
  * ticket in flight has its own working copy, on its branch, and the feature one on the feature's branch.
  */
 export interface Place {
-  /** The name of the owner's working copy, as the run's events show it. */
-  name: (owner: RecordOwner) => string
+  /** The name of the actor's working copy, as the run's events show it. */
+  name: (ref: ActorRef) => string
   /**
-   * Makes the owner's working copy ready: creates it, or starts it. Called before each git script, never twice at
+   * Makes the actor's working copy ready: creates it, or starts it. Called before each git script, never twice at
    * once for a name. A feature's working copy created without a named branch is on the branch a step named, if one
    * did, or on the feature's unnamed branch from the checkout's base branch (ADR-0029). A working copy that has no branch, and a
    * checkout with no base branch to make it from, is a `NoBranchError`. Only a `step` about to start sets it up; a
@@ -46,8 +46,8 @@ export interface Place {
    * missing one is a `StepNotFoundError`.
    */
   prepare: (checkout: Checkout, options: { name: string; purpose: Purpose }) => Promise<void>
-  /** Runs a bash script at the root of the owner's working copy, once it is ready. */
-  shell: (owner: RecordOwner, run: ShellOptions & { script: string }) => Promise<Exec>
+  /** Runs a bash script at the root of the actor's working copy, once it is ready. */
+  shell: (ref: ActorRef, run: ShellOptions & { script: string }) => Promise<Exec>
   supervisor: (name: string) => Promise<Supervisor>
   supervisors: Supervisors
   runner: UsageRunner
@@ -57,15 +57,15 @@ export interface Place {
    * Frees the working copy of a ticket that is `DONE`. Its branch stays, unless the ticket `landed` on the
    * feature's branch: its local branch goes too, once the working copy is gone.
    */
-  release: (owner: TicketOwner, options?: { landed?: boolean }) => Promise<void>
+  release: (ref: TicketActorRef, options?: { landed?: boolean }) => Promise<void>
   /** Frees what the working copy of a ticket that waits on a human holds, and keeps it: `prepare` makes it ready again. */
-  park: (feature: FeatureName, ticket: TicketId) => Promise<void>
+  park: (ref: TicketActorRef) => Promise<void>
   /** Frees the working copy of a delivered feature. Its branch stays. */
   releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
   /** Frees what the working copies of a feature over undone hold, and keeps them: `prepare` makes them ready again. */
   parkFeature: (feature: FeatureName, park: { archived: boolean }) => Promise<void>
   /** Drops a ticket's working copy and its local branch, for a run that starts the feature again. */
-  discard: (feature: FeatureName, ticket: TicketId) => Promise<void>
+  discard: (ref: TicketActorRef) => Promise<void>
 }
 
 export interface GitWork {
@@ -81,7 +81,7 @@ const orNone = <T>(read: Promise<T>, none: T): Promise<T> =>
   read.catch((error: unknown) => (error instanceof NoBranchError ? none : Promise.reject(error)))
 
 /**
- * The runner port over git working copies: each step is a fresh harness session in its owner's working copy, and
+ * The runner port over git working copies: each step is a fresh harness session in its actor's working copy, and
  * the checkpoints, restores, handoffs and records are git scripts run there, whatever the place.
  */
 export function createGitRunner(place: Place, context: RunnerContext): Omit<Runner, 'prepare'> {
@@ -89,44 +89,44 @@ export function createGitRunner(place: Place, context: RunnerContext): Omit<Runn
   const work: GitWork = { place, context, turns, timeoutProbe: TIMEOUT_PROBE, live: liveAttempts() }
   const { inTurn } = turns
 
-  const featureSlug = (feature: FeatureName) => orNone(currentSlug(work, feature), undefined)
+  const featureSlug = (feature: FeatureName) => orNone(currentSlug(work, new ActorRef(feature)), undefined)
 
   return {
     ...gitSteps(work),
 
-    async readyWorkingCopy(owner) {
-      await turns.placeFor(owner, 'script')
+    async readyWorkingCopy(checkout) {
+      await turns.placeFor(checkout, 'script')
     },
 
-    packFiles: (owner, dir) => orNone(packFiles(work, { owner, dir }), ''),
+    packFiles: (ref, dir) => orNone(packFiles(work, { ref, dir }), ''),
 
     placeFile: (checkout, { path, content }) => placeFile(work, { checkout, path, content }),
 
-    publishDocuments: (feature, line) => publishDocuments(work, { feature, line }),
+    publishDocuments: (feature, line) => publishDocuments(work, { ref: new ActorRef(feature), line }),
 
     workingCopy: gitWorkingCopy(work),
 
-    readTicketFile: (feature, ticket) => orNone(readTicketFileOf(work, { feature, ticket }), undefined),
+    readTicketFile: (ref) => orNone(readTicketFileOf(work, ref), undefined),
 
     // The feature's working copy, created again, is on the branch a step named.
     featureSlug,
 
-    discard: (owner, baseBranch) => discardTicket(work, { owner, baseBranch }),
+    discard: (ref, baseBranch) => discardTicket(work, { ref, baseBranch }),
 
-    restartFeature: (feature, baseBranch) => restartFeature(work, { feature, baseBranch }),
+    restartFeature: (feature, baseBranch) => restartFeature(work, { ref: new ActorRef(feature), baseBranch }),
 
-    async park(feature, ticket) {
-      await inTurn({ owner: { feature, ticket }, kind: 'release' }, () => place.park(feature, ticket))
+    async park(ref) {
+      await inTurn({ ref, kind: 'release' }, () => place.park(ref))
     },
 
     async releaseFeature(feature, release) {
-      await inTurn({ owner: { feature }, kind: 'release' }, () => place.releaseFeature(feature, release))
+      await inTurn({ ref: new ActorRef(feature), kind: 'release' }, () => place.releaseFeature(feature, release))
     },
 
     async parkFeature(feature, park) {
-      await inTurn({ owner: { feature }, kind: 'release' }, () => place.parkFeature(feature, park))
+      await inTurn({ ref: new ActorRef(feature), kind: 'release' }, () => place.parkFeature(feature, park))
     },
 
-    release: (owner, { landed = false } = {}) => releaseTicket(work, { owner, landed }),
+    release: (ref, { landed = false } = {}) => releaseTicket(work, { ref, landed }),
   }
 }

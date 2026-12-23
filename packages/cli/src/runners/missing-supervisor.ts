@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import { exec } from '#cli/processes/process.ts'
 import { RecordError } from '#cli/records/records.ts'
 import type { Choose } from '#cli/terminal/pick.ts'
@@ -53,8 +52,8 @@ interface Stranding {
 const describe = (stranded: Stranded[]) =>
   stranded
     .map(
-      ({ step, attempt, package: name, ...owner }) =>
-        `${ActorRef.of(owner).label}: ${step} #${attempt} ran in ${name}, which this machine lacks now`,
+      ({ ref, step, attempt, package: name }) =>
+        `${ref.label}: ${step} #${attempt} ran in ${name}, which this machine lacks now`,
     )
     .join('\n')
 

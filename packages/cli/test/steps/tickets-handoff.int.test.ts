@@ -204,7 +204,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
 
     const { status, output } = await project.bernard(['resume', 'invoices', '--foreground'])
 
-    const error = `ticket 01 of invoices cannot start: the handoff of its tickets attempt #1 is not in the records (looked for ${COPY})`
+    const error = `ticket 01 cannot start: the handoff of its tickets attempt #1 is not in the records (looked for ${COPY})`
     expect(status, output).toBe(1)
     expect(output).toContain(`ticket 01  build waiting for a retry: ${error}`)
     expect(lastTicketLine(project)).toMatchObject({
@@ -237,7 +237,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
 
     const { code } = await run.closed
 
-    const error = 'ticket 01 of invoices cannot start: the record of invoices holds no passed tickets step'
+    const error = 'ticket 01 cannot start: the record of invoices holds no passed tickets step'
     expect(code, run.output()).toBe(1)
     expect(run.output()).toContain('ticket 01: build #1 passed')
     expect(run.output()).toContain(`ticket 01  check waiting for a retry: ${error}`)

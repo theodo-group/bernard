@@ -1,5 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
-import { type FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
@@ -14,7 +13,8 @@ export const parked = () => new Promise<never>(() => {})
 export type StepAt = Pick<StepRequest, 'step' | 'attempt'>
 
 export interface RecordReplay {
-  feature: FeatureName
+  /** The feature's own. */
+  ref: ActorRef
   pipeline: Pipeline
   observing: boolean
   actor: () => Actor<ReturnType<typeof createFeatureMachine>>
@@ -27,24 +27,18 @@ export interface RecordReplay {
   chains: Map<string, Promise<void>>
   progressed: boolean
   divergence: Error | undefined
-  ownerOf: (name: string) => ActorRef
   queue: (name: string) => RecordLine[]
   takeEvent: (name: string) => void
   eventTaken: (name: string) => Promise<void>
   diverge: (error: Error) => Error
-  append: (name: string, line: RecordLine) => Promise<void>
-  whileSettling: (name: string, write: () => Promise<void>) => Promise<void>
+  append: (ref: ActorRef, line: RecordLine) => Promise<void>
+  whileSettling: (ref: ActorRef, write: () => Promise<void>) => Promise<void>
 }
 
 export function recordReplay(
   records: Records | undefined,
-  run: Pick<RecordReplay, 'feature' | 'pipeline' | 'observing' | 'actor'> & { append: AppendRecord },
+  run: Pick<RecordReplay, 'ref' | 'pipeline' | 'observing' | 'actor'> & { append: AppendRecord },
 ): RecordReplay {
-  const { feature } = run
-  const featureOwner = new ActorRef(feature)
-  const ownerOf = (name: string) =>
-    name === featureOwner.name ? featureOwner : new ActorRef(feature, TicketId.parse(name))
-
   // The lines each record has left to replay. A decision is replayed by the machine itself, so it is not
   // queued: only its count is kept, so that it is not recorded twice.
   const queues = new Map<string, RecordLine[]>()
@@ -52,7 +46,7 @@ export function recordReplay(
   const lineNumbers = new Map<RecordLine, number>()
   for (const [name, lines] of Object.entries<RecordLine[]>({
     ...records?.tickets,
-    [featureOwner.name]: records?.feature ?? [],
+    [run.ref.name]: records?.feature ?? [],
   })) {
     for (const [index, line] of lines.entries()) {
       lineNumbers.set(line, index + 1)
@@ -81,7 +75,6 @@ export function recordReplay(
     // alone: the stopped run had started it.
     progressed: records === undefined,
     divergence: undefined,
-    ownerOf,
     queue: (name) => queues.get(name) ?? [],
     takeEvent: (name) => {
       replay.queue(name).shift()
@@ -100,14 +93,15 @@ export function recordReplay(
       queueMicrotask(() => replay.actor().stop())
       return error
     },
-    append: (name, line) => {
+    append: (ref, line) => {
+      const { name } = ref
       const next = (replay.chains.get(name) ?? Promise.resolve()).then(async () => {
         // Warning: a line written after a lost one leaves a record no resume can replay: the run stops, and writes no more.
         if (replay.divergence !== undefined) {
           return
         }
         try {
-          await run.append(ownerOf(name), line)
+          await run.append(ref, line)
         } catch (error) {
           replay.diverge(new Error(`a ${line.kind} line of ${name}'s record was not written: ${messageOf(error)}`))
         }
@@ -115,7 +109,7 @@ export function recordReplay(
       replay.chains.set(name, next)
       return next
     },
-    whileSettling: async (name, write) => {
+    whileSettling: async ({ name }, write) => {
       replay.settling.add(name)
       try {
         await write()

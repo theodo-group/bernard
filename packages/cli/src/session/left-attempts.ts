@@ -1,7 +1,7 @@
-import type { TicketId } from '@bernard/contracts/ids'
-import { type ActorView, standing } from '@bernard/orchestrator/status/standing'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { resumeCommand } from '#cli/answers/resume-command.ts'
+import { actorsOf } from '#cli/answers/waits.ts'
 import type { Project } from '#cli/project.ts'
 import type { RunOptions } from '#cli/run/run.ts'
 import { settleStranded } from '#cli/runners/missing-supervisor.ts'
@@ -23,18 +23,14 @@ export async function settleLeftAttempts(
     choose: options.choose,
     env: options.env,
     say,
-    resume: resumeCommand({ feature: view.feature, ticket: undefined, flags: options.resumeFlags }),
+    resume: resumeCommand({ ref: new ActorRef(view.feature), flags: options.resumeFlags }),
     again: find,
   })
   return (await find()).length > 0
 }
 
 export function leftAttempts(view: FeatureView): LeftAttempt[] {
-  const left = (actor: ActorView, ticket?: TicketId): LeftAttempt[] => {
-    const stood = standing(actor, { driven: false })
-    return stood.state === 'left'
-      ? [{ feature: view.feature, ...(ticket !== undefined && { ticket }), step: stood.step, attempt: stood.attempt }]
-      : []
-  }
-  return [...left(view.upstream), ...view.tickets.flatMap((ticket) => left(ticket, ticket.ticket))]
+  return actorsOf(view).flatMap(({ ref, actor }) =>
+    actor.state === 'left' ? [{ ref, step: actor.step, attempt: actor.attempt }] : [],
+  )
 }

@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -23,7 +24,7 @@ import {
 
 const BRANCH = 'bernard/records'
 const FEATURE = FeatureName.parse('invoices')
-const TICKET = { feature: FEATURE, ticket: id.FIRST_TICKET }
+const TICKET = ActorRef.forTicket(FEATURE, id.FIRST_TICKET)
 const ATTEMPT = 'docs/features/invoices/.pipeline/01/implement-1'
 const outcome = { result: 'passed' as const, decisions: [] }
 
@@ -159,7 +160,7 @@ describe('the lines that close an attempt, written through the port', () => {
     const records = adapterOn(root)
     const append = appendThroughRecords({ runner, records, features: 'docs/features', warn: () => {} })
 
-    await append({ feature: FEATURE }, { kind: 'start', name: 'default', pipeline: PipelineSchema.parse({}) })
+    await append(new ActorRef(FEATURE), { kind: 'start', name: 'default', pipeline: PipelineSchema.parse({}) })
     await records.settled()
 
     expect(git(worktree(root), 'branch', '--show-current')).toBe('feat/invoices')
@@ -170,8 +171,7 @@ describe('the lines that close an attempt, written through the port', () => {
 
 describe('the Coder runner, whose working copies are on workspaces', () => {
   const request = (): StepRequest => ({
-    feature: FEATURE,
-    ticket: id.FIRST_TICKET,
+    ref: ActorRef.forTicket(FEATURE, id.FIRST_TICKET),
     step: id.defaultStep('implement'),
     prompt: { params: {} },
     subagents: [],

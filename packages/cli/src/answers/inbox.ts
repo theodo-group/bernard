@@ -125,14 +125,15 @@ export async function answerDriven(
   if (status === undefined) {
     return { refused: `feature ${feature} has no record yet: no gate waits on an answer` }
   }
+  const ref = new ActorRef(feature, sent.ticket)
   const refused = refusal(status.view, { sent, flags: options.flags, driven: true })
   const step = gateStep(status.view, sent.ticket)
   if (refused !== undefined || step === undefined) {
     return {
-      refused: refused ?? `${new ActorRef(feature, sent.ticket).label} waits at no gate`,
+      refused: refused ?? `${ref.label} waits at no gate`,
     }
   }
-  const answer = { feature, ...(sent.ticket !== undefined && { ticket: sent.ticket }), step, event: sent.event }
+  const answer = { ...ref, step, event: sent.event }
   const folder = inboxOf(project, feature)
   if (isClosed(folder)) {
     return undefined

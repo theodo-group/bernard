@@ -1,7 +1,8 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
 import { type History, outcomeOf, readHistory } from '@bernard/orchestrator/history/history'
-import { parsePast, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { parsePast } from '@bernard/orchestrator/record/layout'
 import { type Records, readRecords, ticketsOf } from '@bernard/orchestrator/record/records'
 import { z } from 'zod'
 import type { Runner } from '#cli/runners/runner.ts'
@@ -52,14 +53,15 @@ export async function clearRecords(
     say,
   }: { feature: FeatureName; baseBranch: BranchName; fresh: boolean; say: (line: string) => void },
 ): Promise<void> {
-  const record = await records.read({ feature })
+  const ref = new ActorRef(feature)
+  const record = await records.read(ref)
   // A feature with a record refuses a plain run before any ticket's workspace is looked at.
   if (record !== undefined && !fresh) {
     throw refused(feature, { of: `a record`, resumable: true })
   }
   const tickets = [
     ...new Set([
-      ...(record === undefined ? [] : ticketsOf(parsePast(record, { feature }).lines)),
+      ...(record === undefined ? [] : ticketsOf(parsePast(record, ref).lines)),
       ...(await records.tickets(feature)),
     ]),
   ]
@@ -71,7 +73,7 @@ export async function clearRecords(
   }
   await records.clear(feature)
   for (const ticket of tickets) {
-    await runner.discard({ feature, ticket }, baseBranch)
+    await runner.discard(ActorRef.forTicket(feature, ticket), baseBranch)
   }
   await runner.restartFeature(feature, baseBranch)
   say(
@@ -88,17 +90,17 @@ export function readFeatureRecords(
   records: Pick<RecordsPort, 'read'>,
   feature: FeatureName,
 ): Promise<Records | undefined> {
-  return readReplayable(feature, (owner) => records.read(owner))
+  return readReplayable(feature, (ref) => records.read(ref))
 }
 
 export async function readReplayable(
   feature: FeatureName,
-  read: (owner: RecordOwner) => Promise<string | undefined>,
+  read: (ref: ActorRef) => Promise<string | undefined>,
 ): Promise<Records | undefined> {
   const texts = new Map<string | undefined, Promise<string | undefined>>()
-  const once = (owner: RecordOwner) => {
-    const text = texts.get(owner.ticket) ?? read(owner)
-    texts.set(owner.ticket, text)
+  const once = (ref: ActorRef) => {
+    const text = texts.get(ref.ticket) ?? read(ref)
+    texts.set(ref.ticket, text)
     return text
   }
   try {
@@ -110,7 +112,7 @@ export async function readReplayable(
     const history = await readHistory(feature, once).catch(() => undefined)
     throw history === undefined
       ? error
-      : new PastRecordError(feature, { history, ranSkills: ranSkills(await once({ feature })) })
+      : new PastRecordError(feature, { history, ranSkills: ranSkills(await once(new ActorRef(feature))) })
   }
 }
 

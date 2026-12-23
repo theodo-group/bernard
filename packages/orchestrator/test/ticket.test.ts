@@ -1,6 +1,6 @@
 import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
-import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import { StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream } from '@bernard/testing/feature'
@@ -8,7 +8,7 @@ import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
-import { parseRecord, type RecordLine, type RecordOwner, settledOutcome } from '#orchestrator/record/layout.ts'
+import { parseRecord, type RecordLine, settledOutcome } from '#orchestrator/record/layout.ts'
 import { type FeatureRun, startFeature } from '#orchestrator/record/record.ts'
 import { isAt } from '#orchestrator/status/status.ts'
 import { isCommandRequest, type StepOutcome, type StepRequest } from '#orchestrator/step/step.ts'
@@ -60,7 +60,7 @@ function pipelineOf(
 
 async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) {
   const files = new Map<string, string>()
-  const append = async (owner: RecordOwner, line: RecordLine) => {
+  const append = async (owner: ActorRef, line: RecordLine) => {
     const { name } = ActorRef.of(owner)
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
@@ -74,10 +74,7 @@ async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) 
   })
   started.actor.start()
   const ticketLines = () =>
-    parseRecord(files.get(id.FIRST_TICKET) ?? '', {
-      feature: FeatureName.parse('invoices'),
-      ticket: TicketId.parse(id.FIRST_TICKET),
-    })
+    parseRecord(files.get(id.FIRST_TICKET) ?? '', ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET))
   return { started, ticketLines }
 }
 
@@ -175,7 +172,7 @@ describe('a command step in a ticket graph', () => {
     const { started, ticketLines } = await run(pipelineOf({}), runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    expect(calls.filter((call) => call.ticket).map((call) => call.step)).toEqual([
+    expect(calls.filter((call) => call.ref.ticket).map((call) => call.step)).toEqual([
       'implement',
       'lint',
       'implement',
@@ -274,7 +271,7 @@ describe('a command step in the upstream steps', () => {
 
     const [setup, plan] = calls
     expect(setup).toMatchObject({ step: 'setup', command: 'pnpm install', timeout: 600_000 })
-    expect(setup?.ticket).toBeUndefined()
+    expect(setup?.ref.ticket).toBeUndefined()
     expect(plan?.step).toBe('plan')
   })
 

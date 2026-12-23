@@ -55,7 +55,7 @@ export async function strandedAttempts(
 ): Promise<Stranded[]> {
   const stranded: Stranded[] = []
   for (const attempt of attempts) {
-    const folder = worktreeOf({ root, scratch }, attempt)
+    const folder = worktreeOf({ root, scratch }, attempt.ref)
     if (!existsSync(folder)) {
       continue
     }

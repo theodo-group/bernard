@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import type { Runner } from './runner.ts'
 
@@ -17,7 +16,7 @@ export function tracked(runner: Runner): Runner & {
   const trackStep =
     <A extends [StepRequest, ...unknown[]], R>(work: (...args: A) => Promise<R>) =>
     async (...args: A): Promise<R> => {
-      const owner = ActorRef.of(args[0]).name
+      const owner = args[0].ref.name
       steps.set(owner, (steps.get(owner) ?? 0) + 1)
       try {
         await held.get(owner)

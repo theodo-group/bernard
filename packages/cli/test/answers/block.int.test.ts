@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
@@ -113,14 +114,14 @@ function runHostDrivenBy(driver: Holder | undefined): CreateRunHost {
   })
 }
 
-function blockIn(project: CliProject, createRunHost: CreateRunHost): Promise<string> {
+function blockIn(project: CliProject, createRunHost: CreateRunHost): Promise<ActorRef> {
   return blockParking(project, { createRunHost, parked: [] })
 }
 
 function blockParking(
   project: CliProject,
   { createRunHost, parked }: { createRunHost: CreateRunHost; parked: string[] },
-): Promise<string> {
+): Promise<ActorRef> {
   return block({
     cwd: project.cwd,
     feature: FeatureName.parse('invoices'),

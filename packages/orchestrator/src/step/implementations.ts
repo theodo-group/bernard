@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { StepId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { assign, type ErrorActorEvent, fromPromise } from 'xstate'
@@ -69,7 +68,7 @@ export function stepImplementations(
   }
   const liveRuns = new Set<string>()
   const sessions = liveSessions()
-  const runKey = (request: StepRequest) => ActorRef.of(request).attemptKey(request.step, request.attempt)
+  const runKey = (request: StepRequest) => request.ref.attemptKey(request.step, request.attempt)
   return {
     actors: {
       runStep: fromPromise<SessionOutcome, StepRequest>(({ input, signal }) => {
@@ -178,7 +177,7 @@ export function stepImplementations(
         }),
         history: withAttempt(context, { step: params.step, outcome: event.output }),
         // The first slug a passed upstream step returns names the feature's branch for good (ADR-0029).
-        slug: context.slug ?? (context.ticket === undefined ? slugOf(event.output) : undefined),
+        slug: context.slug ?? (context.ref.ticket === undefined ? slugOf(event.output) : undefined),
       })),
       recordFailure: assign(({ context }: { context: StepContext }, params: StepParams) => ({
         steps: withStepState(context, {

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { AttemptId, BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -32,8 +33,7 @@ const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, 
 
 describe('the Coder runner’s stuck sessions', () => {
   const request = {
-    feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
+    ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
     branch: BranchName.parse('ticket/demo-01'),
     baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),

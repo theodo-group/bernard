@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { HandoffName } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
@@ -13,7 +14,7 @@ const implement = id.defaultStep('implement')
 
 describe('running a step', () => {
   const request = (override: Partial<AgentRequest> = {}): AgentRequest => ({
-    feature: id.FEATURE,
+    ref: new ActorRef(id.FEATURE),
     step: implement,
     prompt: { params: {} },
     subagents: [],

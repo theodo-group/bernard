@@ -1,10 +1,11 @@
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName, StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import type { StepOutcome } from '#orchestrator/step/step.ts'
-import type { RecordLine, RecordOwner } from './layout.ts'
+import type { RecordLine } from './layout.ts'
 import { lastPassedTicketsAttempt, readRecords, startOf, ticketsOf, trackedKeys, trackerKeysOf } from './records.ts'
 
 describe('reading records', () => {
@@ -24,7 +25,7 @@ describe('reading records', () => {
   })
 
   it('reads the feature’s record, then each of its tickets’', async () => {
-    const read: RecordOwner[] = []
+    const read: ActorRef[] = []
     const records = await readRecords(FeatureName.parse('login'), async (owner) => {
       read.push(owner)
       if (owner.ticket === undefined) {

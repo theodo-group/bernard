@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { Session, StepOutcome, StepRequest } from '@bernard/orchestrator/step/step'
@@ -74,7 +75,7 @@ const tracker: Tracker = {
 }
 
 const request = (step: string, trackerKey?: string): StepRequest => ({
-  feature: FeatureName.parse('data-12'),
+  ref: new ActorRef(FeatureName.parse('data-12')),
   step: StepId.parse(step),
   prompt: { params: {} },
   subagents: [],

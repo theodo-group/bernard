@@ -130,7 +130,9 @@ async function keyProblems({
   warn: Warn
 }) {
   const keyed = (outcome.tickets ?? []).flatMap((ticket) =>
-    ticket.trackerKey === undefined ? [] : [{ id: ticket.id, key: ticket.trackerKey }],
+    ticket.trackerKey === undefined
+      ? []
+      : [{ ref: ActorRef.forTicket(request.ref.feature, ticket.id), key: ticket.trackerKey }],
   )
   if (keyed.length === 0) {
     return []
@@ -138,16 +140,16 @@ async function keyProblems({
   const trackedBy =
     tracker === undefined
       ? new Map<string, string>()
-      : await keysOfOtherFeatures(records, { feature: request.feature, warn })
+      : await keysOfOtherFeatures(records, { feature: request.ref.feature, warn })
   const problems: string[] = []
-  for (const { id, key } of keyed) {
-    const of = `${new ActorRef(request.feature, id).label}'s tracker key ${key}`
+  for (const { ref, key } of keyed) {
+    const of = `${ref.label}'s tracker key ${key}`
     const holder = trackedBy.get(key)
     if (tracker === undefined) {
       problems.push(`${of}: the project sets no \`adapters.tracker\``)
     } else if (key === request.trackerKey) {
       problems.push(`${of} is the feature's own issue`)
-    } else if (keyed.some((other) => other.key === key && other.id !== id)) {
+    } else if (keyed.some((other) => other.key === key && other.ref.ticket !== ref.ticket)) {
       problems.push(`${of} is shared with another ticket`)
     } else if (holder !== undefined) {
       problems.push(`${of} is already tracked by feature ${holder}`)
@@ -174,7 +176,7 @@ export async function keysOfOtherFeatures(
     }
     let keys: string[]
     try {
-      keys = trackerKeysOf(parsePast(record, { feature: other }))
+      keys = trackerKeysOf(parsePast(record, new ActorRef(other)))
     } catch (error) {
       warn(`the tracker keys of feature ${other} are not checked: its record cannot be read: ${String(error)}`)
       continue

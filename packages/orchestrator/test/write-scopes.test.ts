@@ -510,9 +510,9 @@ describe('write scopes', () => {
 
       expect(restored).toEqual([['.github/x.yml'], ['.github/x.yml']])
       expect(calls.find((call) => call.step === 'validate')).not.toHaveProperty('writeScope')
-      expect(calls.find((call) => call.ticket === id.SECOND_TICKET && call.step === 'implement')?.writeScope).toEqual([
-        'src/**',
-      ])
+      expect(
+        calls.find((call) => call.ref.ticket === id.SECOND_TICKET && call.step === 'implement')?.writeScope,
+      ).toEqual(['src/**'])
     })
   })
 })

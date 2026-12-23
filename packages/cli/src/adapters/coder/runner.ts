@@ -110,8 +110,8 @@ export function createCoderRunner(
     }
     // A feature's workspace created again, as a resumed run does, is on its unnamed branch: it takes the
     // branch the slug named on the remote, if any (ADR-0029).
-    if (created && checkout.ticket === undefined && checkout.branch === undefined) {
-      await adoptNamedBranch({ env, name, naming: context.naming }, checkout.feature)
+    if (created && checkout.ref.ticket === undefined && checkout.branch === undefined) {
+      await adoptNamedBranch({ env, name, naming: context.naming }, checkout.ref.feature)
     }
     if (!checked.has(name)) {
       await assertBranch({ env, name, naming: context.naming }, checkout)
@@ -173,7 +173,7 @@ export function createCoderRunner(
       supervisors,
       ticketBranches: 'remote',
       runner: 'coder',
-      async discard(feature, ticket) {
+      async discard({ feature, ticket }) {
         const where = workspaceName(feature, ticket)
         checked.delete(where)
         ready.delete(where)
@@ -185,7 +185,7 @@ export function createCoderRunner(
         emit({ type: 'environment', where, action: 'stop' })
         await coder(['delete', where, '--yes'], { env })
       },
-      park: (feature, ticket) => stopWorkspace(workspaceName(feature, ticket)),
+      park: ({ feature, ticket }) => stopWorkspace(workspaceName(feature, ticket)),
       // The workspace goes with its containers, volume and network: its branch is on the remote.
       release: ({ feature, ticket }) => deleteWorkspace(workspaceName(feature, ticket)),
       releaseFeature: async (feature, { archived }) => {

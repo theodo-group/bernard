@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { RunnerEvent, WorkEvent } from '#cli/runners/runner.ts'
 
 type StepEvent = Extract<RunnerEvent, { request: unknown }>
@@ -37,7 +36,7 @@ function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string 
 }
 
 function whoOf(event: StepEvent): string {
-  return event.request.ticket === undefined ? 'feature' : ActorRef.of(event.request).label
+  return event.request.ref.ticket === undefined ? 'feature' : event.request.ref.label
 }
 
 function usageOf(event: StepEnd): string {

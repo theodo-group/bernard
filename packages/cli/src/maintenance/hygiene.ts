@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { HygieneHandoffSchema } from '@bernard/contracts/handoffs/hygiene'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
@@ -21,7 +22,7 @@ export async function leftUnread(
 ): Promise<ChangedFile[]> {
   const handoffOf = async <Schema extends z.ZodType>(step: string, schema: Schema) => {
     const attempt = lastPassedAttempt(lines, step)?.attempt ?? 1
-    const text = await records.readAttempt({ feature }, { step, attempt })
+    const text = await records.readAttempt(new ActorRef(feature), { step, attempt })
     return parseJson(schema, { text, file: `the handoff of ${step} #${attempt} of ${feature}` })
   }
   const { files } = await handoffOf('scope', ScopeHandoffSchema)

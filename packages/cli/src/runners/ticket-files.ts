@@ -1,14 +1,14 @@
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { TicketActorRef } from '@bernard/contracts/actor-ref'
 import type { GitWork } from './git/git.ts'
 import { quote } from './shell.ts'
 
 export async function readTicketFileOf(
   { context: { features }, turns: { git } }: GitWork,
-  { feature, ticket }: { feature: FeatureName; ticket: TicketId },
+  { feature, ticket, featureRef }: TicketActorRef,
 ): Promise<string | undefined> {
   const folder = `${features}/${feature}/tickets`
   const text = await git(
-    { feature },
+    { ref: featureRef },
     {
       kind: 'other',
       script: [

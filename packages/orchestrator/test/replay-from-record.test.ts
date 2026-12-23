@@ -8,7 +8,7 @@ import { aDecision, anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
-import type { RecordLine, RecordOwner } from '#orchestrator/record/layout.ts'
+import type { RecordLine } from '#orchestrator/record/layout.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
 import { RecordDivergence, replayed, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
 import type { WaitingView } from '#orchestrator/status/standing.ts'
@@ -119,9 +119,9 @@ describe('writing a feature’s record', () => {
 
   it('sends the lines of a ticket to the record of the ticket', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
-    const owners: RecordOwner[] = []
+    const owners: ActorRef[] = []
     const records = fakeRecords()
-    const append = async (owner: RecordOwner, line: RecordLine) => {
+    const append = async (owner: ActorRef, line: RecordLine) => {
       owners.push(owner)
       await records.append(owner, line)
     }
@@ -147,7 +147,7 @@ describe('writing a feature’s record', () => {
       upstream: aLinearUpstream('plan'),
     })
     const records = fakeRecords()
-    const append = async (owner: RecordOwner, line: RecordLine) => {
+    const append = async (owner: ActorRef, line: RecordLine) => {
       if (line.kind === 'result' && line.step === 'plan') {
         throw new Error('ssh: handshake failed')
       }
@@ -340,7 +340,7 @@ describe('resuming a feature', () => {
     const again = resumed(runner, { records })
     const ticket = await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     // The steps before it are replayed: only it and the ones after run.
-    expect(calls.map((call) => `${call.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:validate #2',
       '01:code-review #1',
       '01:pull-request #1',
@@ -375,8 +375,8 @@ describe('resuming a feature', () => {
     await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
-    expect(rejoined.map((call) => `${call.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual(['01:validate #1'])
-    expect(calls.map((call) => `${call.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(rejoined.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual(['01:validate #1'])
+    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:code-review #1',
       '01:pull-request #1',
     ])
@@ -467,7 +467,7 @@ describe('resuming a feature', () => {
       attempt: 1,
       error: 'the run stopped while the step ran',
     })
-    expect(calls.map((call) => `${call.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:validate #2',
       '01:code-review #1',
       '01:pull-request #1',
@@ -494,7 +494,7 @@ describe('resuming a feature', () => {
       attempt: 1,
       error: 'no outcome (exit 1)',
     })
-    expect(calls.map((call) => `${call.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:validate #2',
       '01:code-review #1',
       '01:pull-request #1',
@@ -554,15 +554,15 @@ describe('resuming a feature', () => {
       pipeline: recordedPipeline(pipeline),
       slug: 'old',
     })
-    expect(calls.find((call) => call.ticket === '01')?.baseBranch).toBe('feat/invoices-old')
+    expect(calls.find((call) => call.ref.ticket === '01')?.baseBranch).toBe('feat/invoices-old')
 
     const again = fakeRunner()
     const resumedRun = resumed(again.runner, { records })
     await waitFor(resumedRun.actor, (s) => s.status === 'done', { timeout: 2000 })
     expect(
       again.calls
-        .filter((call) => call.ticket !== undefined && call.step !== 'report')
-        .map((call) => [call.ticket, call.baseBranch]),
+        .filter((call) => call.ref.ticket !== undefined && call.step !== 'report')
+        .map((call) => [call.ref.ticket, call.baseBranch]),
     ).toEqual([['01', 'feat/invoices-old']])
   })
 
@@ -770,7 +770,7 @@ describe('observing a feature', () => {
     run.actor.start()
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'validate.running' })
     run.actor.stop()
-    expect(new Set(calls.filter((call) => call.ticket === id.FIRST_TICKET).map((call) => call.branch))).toEqual(
+    expect(new Set(calls.filter((call) => call.ref.ticket === id.FIRST_TICKET).map((call) => call.branch))).toEqual(
       new Set(['feat/invoices.01']),
     )
 
@@ -1190,9 +1190,9 @@ describe('what an actor’s snapshot waits on', () => {
       runner: fakeRunner(oneTicket).runner,
       append: fakeRecords().append,
       inspect: (event) => {
-        const inspected = pipelineSnapshot(event)
-        if (inspected !== undefined) {
-          waits.set(inspected.actor, waitingOf(inspected.actor, inspected.snapshot))
+        const snapshot = pipelineSnapshot(event)
+        if (snapshot !== undefined) {
+          waits.set(snapshot.context.ref.actorId, waitingOf(snapshot))
         }
       },
     })
@@ -1220,9 +1220,9 @@ describe('what an actor’s snapshot waits on', () => {
       runner: fakeRunner().runner,
       append: fakeRecords().append,
       inspect: (event) => {
-        const inspected = pipelineSnapshot(event)
-        if (inspected !== undefined) {
-          waits.set(inspected.actor, waitingOf(inspected.actor, inspected.snapshot))
+        const snapshot = pipelineSnapshot(event)
+        if (snapshot !== undefined) {
+          waits.set(snapshot.context.ref.actorId, waitingOf(snapshot))
         }
       },
     })
@@ -1285,7 +1285,7 @@ describe('a feature started from a tracker issue', () => {
     await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     const of = (ticket: TicketId | undefined, step: string) =>
-      calls.find((call) => call.ticket === ticket && call.step === step)
+      calls.find((call) => call.ref.ticket === ticket && call.step === step)
     expect(of(undefined, 'plan')).toMatchObject({
       trackerKey: 'DATA-12',
       input: '# Export invoices\n\nAs CSV.',

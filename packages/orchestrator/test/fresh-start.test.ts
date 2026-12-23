@@ -157,7 +157,7 @@ describe('starting a ticket afresh', () => {
     await ticketAt(replay.actor, { ticket, path: 'human-review' })
 
     expect(records.lines(ticket).some((line) => line.kind === 'crash')).toBe(false)
-    expect(second.calls.filter((call) => call.ticket === ticket)).toEqual([])
+    expect(second.calls.filter((call) => call.ref.ticket === ticket)).toEqual([])
   })
 
   describe('while the lanes of a parallel step run', () => {
@@ -208,7 +208,7 @@ describe('starting a ticket afresh', () => {
       await ticketAt(replay.actor, { ticket, path: 'human-review' })
 
       expect(records.lines(ticket).some((line) => line.kind === 'crash')).toBe(false)
-      expect(second.calls.filter((call) => call.ticket === ticket)).toEqual([])
+      expect(second.calls.filter((call) => call.ref.ticket === ticket)).toEqual([])
     })
   })
 
@@ -255,7 +255,10 @@ describe('starting a ticket afresh', () => {
         done,
       }
       return (target: TicketId) =>
-        freshStartOf(context, { ticket: target, baseBranchOf: (t) => (started.includes(t) ? base(t) : undefined) })
+        freshStartOf(context, {
+          ref: ActorRef.forTicket(id.FEATURE, target),
+          baseBranchOf: ({ ticket: t }) => (started.includes(t) ? base(t) : undefined),
+        })
     }
 
     it('lists the dependents, direct or not, each with its own base branch', () => {
@@ -263,9 +266,9 @@ describe('starting a ticket afresh', () => {
 
       expect(startAfresh(a)).toEqual({
         resets: [
-          { ticket: a, baseBranch: `feat/${id.FEATURE}` },
-          { ticket: b, baseBranch: `ticket/${id.FEATURE}-${a}` },
-          { ticket: c, baseBranch: `feat/${id.FEATURE}` },
+          { ref: ActorRef.forTicket(id.FEATURE, a), baseBranch: `feat/${id.FEATURE}` },
+          { ref: ActorRef.forTicket(id.FEATURE, b), baseBranch: `ticket/${id.FEATURE}-${a}` },
+          { ref: ActorRef.forTicket(id.FEATURE, c), baseBranch: `feat/${id.FEATURE}` },
         ],
       })
     })
@@ -273,8 +276,8 @@ describe('starting a ticket afresh', () => {
     it('leaves out a dependent that has not started', () => {
       expect(holding({ started: [a, b] })(a)).toEqual({
         resets: [
-          { ticket: a, baseBranch: `feat/${id.FEATURE}` },
-          { ticket: b, baseBranch: `feat/${id.FEATURE}` },
+          { ref: ActorRef.forTicket(id.FEATURE, a), baseBranch: `feat/${id.FEATURE}` },
+          { ref: ActorRef.forTicket(id.FEATURE, b), baseBranch: `feat/${id.FEATURE}` },
         ],
       })
     })
@@ -298,20 +301,21 @@ describe('starting a ticket afresh', () => {
       await settle()
       run.actor.stop()
       return observeFreshStart({
-        feature: id.FEATURE,
+        ref: ActorRef.forTicket(id.FEATURE, target),
         naming: DEFAULT_BRANCH_NAMING,
         records: records.records(),
-        ticket: target,
       })
     }
 
     it('resets a started ticket to its own base branch', async () => {
-      expect(await observed(ticket)).toEqual({ resets: [{ ticket, baseBranch: `feat/${id.FEATURE}` }] })
+      expect(await observed(ticket)).toEqual({
+        resets: [{ ref: ActorRef.forTicket(id.FEATURE, ticket), baseBranch: `feat/${id.FEATURE}` }],
+      })
     })
 
     it.for(['main', 'develop'])('resets a ticket to the pipeline base %s under per-ticket', async (baseBranch) => {
       const start = await observed(ticket, { baseBranch, delivery: { pullRequests: 'per-ticket' } })
-      expect(start).toEqual({ resets: [{ ticket, baseBranch }] })
+      expect(start).toEqual({ resets: [{ ref: ActorRef.forTicket(id.FEATURE, ticket), baseBranch }] })
     })
 
     it('resets a ticket stacked on an approved ticket to that ticket’s branch', async () => {
@@ -328,13 +332,14 @@ describe('starting a ticket afresh', () => {
       run.actor.stop()
 
       const start = await observeFreshStart({
-        feature: id.FEATURE,
+        ref: ActorRef.forTicket(id.FEATURE, second),
         naming: DEFAULT_BRANCH_NAMING,
         records: records.records(),
-        ticket: second,
       })
 
-      expect(start).toEqual({ resets: [{ ticket: second, baseBranch: `ticket/${id.FEATURE}-${ticket}` }] })
+      expect(start).toEqual({
+        resets: [{ ref: ActorRef.forTicket(id.FEATURE, second), baseBranch: `ticket/${id.FEATURE}-${ticket}` }],
+      })
     })
 
     it('refuses a ticket that is done, naming it', async () => {
@@ -350,10 +355,9 @@ describe('starting a ticket afresh', () => {
       run.actor.stop()
 
       const start = await observeFreshStart({
-        feature: id.FEATURE,
+        ref: ActorRef.forTicket(id.FEATURE, ticket),
         naming: DEFAULT_BRANCH_NAMING,
         records: records.records(),
-        ticket,
       })
 
       expect(start).toEqual({ refused: `ticket ${ticket} is DONE: a done ticket cannot start afresh` })

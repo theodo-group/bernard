@@ -1,25 +1,27 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import { block } from '#cli/answers/block.ts'
 import { ask, interactive } from '#cli/terminal/pick.ts'
 import type { Cli } from './cli.ts'
 import { usage } from './usage.ts'
 
-export async function runBlock({ values, cwd, cwdFlags, wiring }: Cli, feature: FeatureName | undefined) {
-  const { reason } = values
+export async function runBlock(
+  { values: { reason, ticket: givenTicket, yes }, cwd, cwdFlags, wiring }: Cli,
+  feature: FeatureName | undefined,
+) {
   if (feature === undefined) {
     usage('bernard block needs a feature')
   }
   if (reason === undefined || reason.trim() === '') {
     usage('bernard block needs --reason, the why of the block')
   }
+  const ticket = givenTicket === undefined ? undefined : TicketId.parse(givenTicket)
   const blocked = await block({
     cwd,
     feature,
     reason,
-    ...(values.ticket !== undefined && { ticket: TicketId.parse(values.ticket) }),
+    ticket,
     resumeFlags: cwdFlags,
-    yes: values.yes,
+    yes,
     ask: interactive() ? ask : undefined,
     env: process.env,
     adapterEnvs: wiring.adapterEnvs,
@@ -31,6 +33,6 @@ export async function runBlock({ values, cwd, cwdFlags, wiring }: Cli, feature: 
     log: (line: string) => console.log(line),
   })
   console.log(
-    `✓ ${values.ticket === undefined ? `feature ${blocked}` : new ActorRef(blocked, TicketId.parse(values.ticket)).label} blocked: \`bernard status ${blocked}\` shows it`,
+    `✓ ${blocked.ticket === undefined ? `feature ${blocked.feature}` : blocked.label} blocked: \`bernard status ${blocked.feature}\` shows it`,
   )
 }

@@ -43,7 +43,7 @@ export interface FeatureRun {
   pipeline: Pipeline
   /** The feature's actor, not started yet. */
   actor: Actor<ReturnType<typeof createFeatureMachine>>
-  /** Records the event in its owner's record, then sends it. Refused while that record is still replayed. */
+  /** Records the event in its actor's record, then sends it. Refused while that record is still replayed. */
   send: (command: FeatureCommand) => Promise<void>
   land: (ticket: TicketId) => Promise<void>
   /** The records that still have lines to replay: `feature`, or a ticket's id. */
@@ -88,7 +88,7 @@ export async function startFeature(
     ...(options.input !== undefined && { input: options.input }),
     ...(options.factory !== undefined && { factory: options.factory }),
   }
-  await options.append({ feature: options.feature }, { kind: 'start', ...start })
+  await options.append(new ActorRef(options.feature), { kind: 'start', ...start })
   return launch(options, { start, records: undefined })
 }
 
@@ -123,9 +123,9 @@ export function launch(
     createsIssues = false,
   }: { start: Start; records: Records | undefined; observing?: boolean; createsIssues?: boolean },
 ): FeatureRun {
-  const { feature } = options
+  const ref = new ActorRef(options.feature)
   const { name: pipelineName, pipeline, factory: _factory, ...input } = start
-  const replay = recordReplay(records, { feature, pipeline, observing, append: options.append, actor: () => actor })
+  const replay = recordReplay(records, { ref, pipeline, observing, append: options.append, actor: () => actor })
   const inspectReplay = replayedEvents(replay)
   const actor = createActor(
     createFeatureMachine(pipeline, {
@@ -135,8 +135,8 @@ export function launch(
       tracks: trackRecorder(replay, { live: options.track, createsIssues }),
     }),
     {
-      id: new ActorRef(feature).actorId,
-      input: { feature, pipeline, naming: options.naming, ...input },
+      id: ref.actorId,
+      input: { ref, pipeline, naming: options.naming, ...input },
       inspect: (event) => {
         options.inspect?.(event)
         inspectReplay(event)
@@ -150,12 +150,11 @@ export function launch(
     actor,
     send: (command) => sendCommand(replay, command),
     async land(ticket) {
-      const { name } = new ActorRef(feature)
-      const pending = replay.queue(name).some((line) => line.kind === 'landed' && line.ticket === ticket)
+      const pending = replay.queue(ref.name).some((line) => line.kind === 'landed' && line.ticket === ticket)
       if (pending || actor.getSnapshot().context.landed.includes(ticket)) {
         return
       }
-      const written = replay.append(name, { kind: 'landed', ticket })
+      const written = replay.append(ref, { kind: 'landed', ticket })
       actor.send({ type: 'ticket.landed', ticket })
       await written
     },
@@ -170,9 +169,10 @@ export function launch(
 
 function stepRecorder(replay: RecordReplay): StepRecorder {
   return {
-    replaying: (request) => replay.observing || replay.queue(ActorRef.of(request).name).length > 0,
+    replaying: (request) => replay.observing || replay.queue(request.ref.name).length > 0,
     async run(request, { live: runLive, rejoin, ...options }) {
-      const { name } = ActorRef.of(request)
+      const { ref } = request
+      const { name } = ref
       const at = { step: request.step, attempt: request.attempt }
       while (waitsForEvent(replay.queue(name), { at, request, kinds: ['result', 'crash'] })) {
         await replay.eventTaken(name)
@@ -186,7 +186,7 @@ function stepRecorder(replay: RecordReplay): StepRecorder {
         return parked()
       }
       if (next !== undefined) {
-        return replayStep(replay, { name, at, next })
+        return replayStep(replay, { ref, at, next })
       }
       if (replay.observing) {
         return parked()
@@ -194,10 +194,11 @@ function stepRecorder(replay: RecordReplay): StepRecorder {
       const key = replayKey(request, name)
       const stopped = !replay.progressed && !replay.live.has(key)
       replay.live.add(key)
-      return runStep(replay, { name, at, work: stopped ? rejoin : runLive, signal: options?.signal })
+      return runStep(replay, { ref, at, work: stopped ? rejoin : runLive, signal: options?.signal })
     },
     async check(request, { live: runLive, ...options }) {
-      const { name } = ActorRef.of(request)
+      const { ref } = request
+      const { name } = ref
       const at = { step: request.step, attempt: request.attempt }
       while (waitsForEvent(replay.queue(name), { at, request, kinds: ['scope'] })) {
         await replay.eventTaken(name)
@@ -210,31 +211,28 @@ function stepRecorder(replay: RecordReplay): StepRecorder {
         return parked()
       }
       if (next !== undefined) {
-        return replayScope(replay, { name, at, next })
+        return replayScope(replay, { ref, at, next })
       }
       if (replay.observing) {
         return parked()
       }
       replay.live.add(replayKey(request, name))
-      return checkStep(replay, { name, at, check: runLive, signal: options?.signal })
+      return checkStep(replay, { ref, at, check: runLive, signal: options?.signal })
     },
   }
 }
 
 interface Replayed {
-  name: string
+  ref: ActorRef
   at: StepAt
   next: RecordLine
 }
 
-function replayStep(replay: RecordReplay, { name, at, next }: Replayed) {
+function replayStep(replay: RecordReplay, { ref, at, next }: Replayed) {
   if ((next.kind === 'result' || next.kind === 'crash') && next.step === at.step && next.attempt === at.attempt) {
-    takeLine(replay.queue(name), next)
+    takeLine(replay.queue(ref.name), next)
     if (next.kind === 'result') {
-      replay.replayedResults.set(
-        replay.ownerOf(name).attemptKey(next.step, next.attempt),
-        replay.lineNumbers.get(next) ?? 0,
-      )
+      replay.replayedResults.set(ref.attemptKey(next.step, next.attempt), replay.lineNumbers.get(next) ?? 0)
     }
     if (next.kind === 'crash') {
       throw new ReplayedCrash(next.error)
@@ -244,33 +242,33 @@ function replayStep(replay: RecordReplay, { name, at, next }: Replayed) {
       ...(next.scopeCheck !== undefined && { scopeCheck: next.scopeCheck }),
     }
   }
-  throw divergedFromStep(replay, { name, at, next })
+  throw divergedFromStep(replay, { ref, at, next })
 }
 
-function divergedFromStep(replay: RecordReplay, { name, at, next }: Replayed) {
+function divergedFromStep(replay: RecordReplay, { ref, at, next }: Replayed) {
   const line = replay.lineNumbers.get(next) ?? 0
-  const holds = `the record of ${name} diverges from the pipeline: its line ${line} holds ${describeLine(next)} where the machine runs ${at.step} #${at.attempt}`
+  const holds = `the record of ${ref.name} diverges from the pipeline: its line ${line} holds ${describeLine(next)} where the machine runs ${at.step} #${at.attempt}`
   const settled =
     next.kind === 'result' || next.kind === 'crash'
       ? {
           step: next.step,
           attempt: next.attempt,
-          line: replay.replayedResults.get(replay.ownerOf(name).attemptKey(next.step, next.attempt)),
+          line: replay.replayedResults.get(ref.attemptKey(next.step, next.attempt)),
         }
       : undefined
   return replay.diverge(
     settled?.line === undefined
-      ? new RecordDivergence(holds, { record: name, line, remove: false })
+      ? new RecordDivergence(holds, { record: ref.name, line, remove: false })
       : new RecordDivergence(
           `${holds}, and its line ${settled.line} already holds the result of ${settled.step} #${settled.attempt}: a resume that had not read line ${settled.line} ran the step again`,
-          { record: name, line: settled.line, remove: true },
+          { record: ref.name, line: settled.line, remove: true },
         ),
   )
 }
 
-function replayScope(replay: RecordReplay, { name, at, next }: Replayed): ScopeVerdict {
+function replayScope(replay: RecordReplay, { ref, at, next }: Replayed): ScopeVerdict {
   if (next.kind === 'scope' && next.step === at.step && next.attempt === at.attempt) {
-    takeLine(replay.queue(name), next)
+    takeLine(replay.queue(ref.name), next)
     if (next.error !== undefined) {
       throw new Error(next.error)
     }
@@ -282,8 +280,8 @@ function replayScope(replay: RecordReplay, { name, at, next }: Replayed): ScopeV
   const line = replay.lineNumbers.get(next) ?? 0
   throw replay.diverge(
     new RecordDivergence(
-      `the record of ${name} diverges from the pipeline: its line ${line} holds ${describeLine(next)} where the machine checks the write scope of ${at.step} #${at.attempt}`,
-      { record: name, line, remove: false },
+      `the record of ${ref.name} diverges from the pipeline: its line ${line} holds ${describeLine(next)} where the machine checks the write scope of ${at.step} #${at.attempt}`,
+      { record: ref.name, line, remove: false },
     ),
   )
 }

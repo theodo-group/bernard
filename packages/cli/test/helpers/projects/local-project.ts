@@ -1,9 +1,9 @@
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { type BranchNaming, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { type AttemptId, BranchName, HandoffName, StepId, type TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
-import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
@@ -116,17 +116,16 @@ export function localRunner(
 
 /** A ticket's step, on the ticket's branch from `main`, as the orchestrator names them. */
 export const step = (request: Partial<StepRequest> = {}): StepRequest => {
-  const ticket = request.ticket ?? id.FIRST_TICKET
+  const ref = request.ref ?? new ActorRef(id.FEATURE, id.FIRST_TICKET)
   return {
-    feature: id.FEATURE,
-    ticket,
+    ref,
     step: id.defaultStep('implement'),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,
-    branch: BranchName.parse(`ticket/invoices-${ticket}`),
+    branch: BranchName.parse(`ticket/invoices-${ref.ticket}`),
     baseBranch: id.MAIN_BRANCH,
     ...request,
   }
@@ -137,7 +136,7 @@ export const worktree = (root: string, ticket?: TicketId) =>
 
 /** The feature's step, on its unnamed branch until a step names it. */
 export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => ({
-  feature: id.FEATURE,
+  ref: new ActorRef(id.FEATURE),
   step: StepId.parse('plan'),
   prompt: { params: {} },
   subagents: [],
@@ -149,27 +148,23 @@ export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => 
   ...request,
 })
 
-/** Starts the owner's working copy, as the first step of a run does, from `main`: a record needs one. */
+/** Starts the actor's working copy, as the first step of a run does, from `main`: a record needs one. */
 export const began = (
   runner: Runner,
   {
+    ref,
     baseBranch = id.MAIN_BRANCH,
     naming = DEFAULT_BRANCH_NAMING,
-    ...owner
-  }: RecordOwner & { baseBranch?: BranchName; naming?: BranchNaming },
+  }: { ref: ActorRef; baseBranch?: BranchName; naming?: BranchNaming },
 ) =>
   runner.workingCopy?.checkpoint({
-    feature: owner.feature,
-    ...(owner.ticket !== undefined && { ticket: owner.ticket }),
+    ref,
     step: id.defaultStep('implement'),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,
-    branch:
-      owner.ticket === undefined
-        ? naming.featureBranch(owner.feature)
-        : naming.ticketBranch(owner.feature, owner.ticket),
+    branch: ref.ticket === undefined ? naming.featureBranch(ref.feature) : naming.ticketBranch(ref.feature, ref.ticket),
     baseBranch,
   })

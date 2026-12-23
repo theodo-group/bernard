@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -8,7 +9,7 @@ describe('a step a stopped run started, that the runner cannot rejoin', () => {
   it('settles its record until its crash is written, then throws', async () => {
     let write = () => {}
     const replay = recordReplay(undefined, {
-      feature: id.FEATURE,
+      ref: new ActorRef(id.FEATURE),
       pipeline: aPipeline(),
       observing: false,
       actor: () => {
@@ -21,7 +22,7 @@ describe('a step a stopped run started, that the runner cannot rejoin', () => {
     })
 
     const crashed = runStep(replay, {
-      name: '01',
+      ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
       at: { step: id.defaultStep('implement'), attempt: 1 },
       work: undefined,
       signal: undefined,

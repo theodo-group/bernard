@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
 import { causeKey, causesOf, type Occurrence, reviewOccurrences } from './causes.ts'
@@ -20,9 +21,8 @@ const finding = (overrides: Partial<KeptFinding> = {}): KeptFinding => ({
 const comments = finding({ reviewer: 'review-quality', category: 'standards', rule: 'CLAUDE.md § Comments' })
 
 const attempt = (number: number, at = '2026-11-01T10:00:00.000Z') => ({
+  ref: ActorRef.forTicket(feature, TicketId.parse('01')),
   step: 'code-review',
-  feature,
-  ticket: TicketId.parse('01'),
   attempt: number,
   at,
   record: `docs/features/alpha/.pipeline/01/code-review-${number}/handoff.json`,

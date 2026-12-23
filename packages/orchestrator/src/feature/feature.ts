@@ -1,6 +1,6 @@
 import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { StepId, type TicketId } from '@bernard/contracts/ids'
 import {
   deliversTickets,
   deliveryGraphs,
@@ -33,7 +33,6 @@ import { parkedNode } from '#orchestrator/step/node.ts'
 import { stepStateOf, withStepState } from '#orchestrator/step/state.ts'
 import { createTicketMachine, type TicketOutput } from '#orchestrator/ticket/ticket.ts'
 import { type DeliveredTicket, INVALID_TICKETS, type TicketRef, validTickets } from '#orchestrator/ticket/ticket-ref.ts'
-import { actorOwner } from './actor-owner.ts'
 import { Delivery } from './delivery.ts'
 
 export interface FeatureContext extends FailureBudgetContext, LanesContext {
@@ -49,7 +48,7 @@ export interface FeatureContext extends FailureBudgetContext, LanesContext {
 }
 
 export interface FeatureInput {
-  feature: FeatureName
+  ref: ActorRef
   pipeline: Pipeline
   naming: BranchNaming
   /** The slug of a feature branch named before the run: the branch keeps it (ADR-0029). */
@@ -140,7 +139,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         }
       }),
       markDone: assign(({ context, event }) => {
-        if (!isTicketDone(context.feature, event)) {
+        if (!isTicketDone(context.ref, event)) {
           throw new Error(`expected a ticket's done event, got ${event.type}`)
         }
         const { ticket, merged } = event.output
@@ -167,11 +166,11 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         const starting = delivery.startable()
         for (const t of starting) {
           const stackOn = delivery.stackOn(t)
+          const ref = ActorRef.forTicket(context.ref.feature, t.id)
           enqueue.spawnChild('ticket', {
-            id: new ActorRef(context.feature, t.id).actorId,
+            id: ref.actorId,
             input: {
-              feature: context.feature,
-              ticket: t.id,
+              ref,
               graph: t.graph,
               pipeline: context.pipeline,
               naming: context.naming,
@@ -193,7 +192,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
       forwardToTicket: sendTo(
         ({ context, event }) => {
           assertEvent(event, 'ticket')
-          return new ActorRef(context.feature, event.ticket).actorId
+          return ActorRef.forTicket(context.ref.feature, event.ticket).actorId
         },
         ({ event }) => {
           assertEvent(event, 'ticket')
@@ -270,12 +269,12 @@ export const TRACKING = StepId.parse('tracking')
 
 const TRACK_ACTOR_ID = 'track'
 
-/** The id the feature's actor runs under. */
-export const FEATURE_ACTOR_ID = 'feature'
+const FEATURE_ACTOR_ID = 'feature'
 
 const DONE_ACTOR = 'xstate.done.actor.'
 
-const isTicketDone = (feature: FeatureName, event: FeatureEvent): event is TicketDone =>
-  event.type.startsWith(DONE_ACTOR) && actorOwner(feature, event.type.slice(DONE_ACTOR.length))?.ticket !== undefined
+const isTicketDone = ({ feature }: ActorRef, event: FeatureEvent): event is TicketDone =>
+  event.type.startsWith(DONE_ACTOR) &&
+  ActorRef.ofActor(event.type.slice(DONE_ACTOR.length), feature)?.ticket !== undefined
 
 const PARKED = `#${FEATURE_ACTOR_ID}.${BLOCK}`

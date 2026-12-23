@@ -7,7 +7,7 @@ import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { readHistory } from '@bernard/orchestrator/history/history'
-import { featureFile, type ReadLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { featureFile, type ReadLine } from '@bernard/orchestrator/record/layout'
 import { observeFeature } from '@bernard/orchestrator/record/observe'
 import { RecordDivergence } from '@bernard/orchestrator/record/record'
 import type { ReadRecords, Records } from '@bernard/orchestrator/record/records'
@@ -43,7 +43,7 @@ function fixOf(
   const edit = divergence.remove
     ? `Remove line ${divergence.line}${where}`
     : `Make line ${divergence.line}${where} follow the pipeline, or remove it`
-  return `${edit}, ${copy === undefined ? '' : 'push, '}then \`${resumeCommand({ feature, ticket: undefined, flags: [] })}\` carries the run on`
+  return `${edit}, ${copy === undefined ? '' : 'push, '}then \`${resumeCommand({ ref: new ActorRef(feature), flags: [] })}\` carries the run on`
 }
 
 type RecordCopies = Record<string, RecordCopy>
@@ -133,8 +133,8 @@ export async function openRecords({
       return last
     },
 
-    handoff: ({ owner, step, attempt }: { owner: RecordOwner; step: string; attempt: number }): Promise<string> =>
-      reads.readAttempt(owner, { step, attempt }),
+    handoff: ({ ref, step, attempt }: { ref: ActorRef; step: string; attempt: number }): Promise<string> =>
+      reads.readAttempt(ref, { step, attempt }),
 
     features: reads.features,
 
@@ -142,18 +142,18 @@ export async function openRecords({
 
     async read(feature: FeatureName): Promise<FeatureRecords> {
       const copies: RecordCopies = {}
-      const records = await readReplayable(feature, async (owner) => {
-        const text = (await reads.read(owner)) ?? ''
+      const records = await readReplayable(feature, async (ref) => {
+        const text = (await reads.read(ref)) ?? ''
         if (text.trim() !== '') {
-          const copy = reads.copyOf(owner)
+          const copy = reads.copyOf(ref)
           if (copy !== undefined) {
-            copies[ActorRef.of(owner).name] = copy
+            copies[ref.name] = copy
           }
         }
         return text
       })
       if (records === undefined) {
-        const refs = reads.copyOf({ feature })?.refs ?? []
+        const refs = reads.copyOf(new ActorRef(feature))?.refs ?? []
         throw new NoRecordError(
           `feature ${feature} has no record${refs.length === 0 ? '' : ` on ${refs.join(' and ')}`}`,
         )

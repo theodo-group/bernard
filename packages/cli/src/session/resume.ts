@@ -1,10 +1,12 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { FeatureName } from '@bernard/contracts/ids'
 import { parkedAttempt } from '@bernard/orchestrator/feature/stopped-feature'
 import { observeFeature } from '@bernard/orchestrator/record/observe'
 import { resumeFeature } from '@bernard/orchestrator/record/record'
 import { type Records, type Start, startOf } from '@bernard/orchestrator/record/records'
 import { inScope } from '@bernard/orchestrator/session/write-scope'
+import type { HumanEvent } from '@bernard/orchestrator/status/answer'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
 import type { CommandLineEvent } from '#cli/answers/command-line-event.ts'
 import { inboxOf } from '#cli/answers/inbox.ts'
@@ -55,11 +57,11 @@ async function resumeIn(
   { options, project }: { options: RunOptions & { event?: CommandLineEvent | undefined }; project: Project },
 ): Promise<RunReport> {
   const { runner } = session
-  const target = options.event?.ticket
-  if (target !== undefined && options.freshTicket === undefined) {
+  const target = new ActorRef(options.feature, options.event?.ticket)
+  if (target.ticket !== undefined && options.freshTicket === undefined) {
     // Warning: readied while the records are read, so that the event's line and the step it starts find it ready.
     // A failure is left to that work, which meets it again and stops the run with it.
-    void runner.readyWorkingCopy({ feature: options.feature, ticket: target }).catch(() => undefined)
+    void runner.readyWorkingCopy({ ref: target }).catch(() => undefined)
   }
   const records = await readFeatureRecords(session.records, options.feature)
   if (records === undefined) {
@@ -83,17 +85,23 @@ async function resumeIn(
   const fresh =
     freshTicket === undefined
       ? undefined
-      : await freshStartEvent(session, { options, naming: project.naming, records, ticket: freshTicket })
+      : await freshStartEvent(session, {
+          options,
+          naming: project.naming,
+          records,
+          ref: ActorRef.forTicket(options.feature, freshTicket),
+        })
   const event = await checkedEvent(view, options)
-  const sent = fresh ?? (event === undefined ? undefined : await withAuthor(event, { project, env: options.env }))
-  if (sent?.ticket !== undefined && sent.event.type === 'allow') {
+  const sent: SentEvent | undefined =
+    fresh ??
+    (event === undefined ? undefined : { ref: target, event: await withAuthor(event, { project, env: options.env }) })
+  if (sent?.ref.ticket !== undefined && sent.event.type === 'allow') {
     sent.beforeSend = await putBack({
       runner,
       features: project.config.paths.features,
-      feature: options.feature,
+      ref: sent.ref,
       naming: project.naming,
       records,
-      ticket: sent.ticket,
       paths: sent.event.paths,
     })
   }
@@ -148,14 +156,10 @@ async function checkedEvent(
 }
 
 async function withAuthor(
-  { ticket, event }: CommandLineEvent,
+  { event }: CommandLineEvent,
   { project: { root }, env }: { project: Project; env: RunOptions['env'] },
-): Promise<SentEvent> {
-  const to = ticket === undefined ? {} : { ticket }
-  if (event.type !== 'allow') {
-    return { ...to, event }
-  }
-  return { ...to, event: { type: 'allow', paths: event.paths, by: await authorOf(root, env) } }
+): Promise<HumanEvent> {
+  return event.type === 'allow' ? { ...event, by: await authorOf(root, env) } : event
 }
 
 /**
@@ -167,15 +171,14 @@ async function withAuthor(
 async function putBack(options: {
   runner: Runner
   features: string
-  feature: FeatureName
+  ref: ActorRef
   naming: BranchNaming
   records: Records
-  ticket: TicketId
   paths: string[]
 }): Promise<(() => Promise<void>) | undefined> {
-  const { runner, features, records, ticket, paths } = options
+  const { runner, features, ref, naming, records, paths } = options
   const { workingCopy } = runner
-  const parked = await parkedAttempt({ feature: options.feature, naming: options.naming, records, ticket })
+  const parked = await parkedAttempt({ ref, naming, records })
   if (parked === undefined || !parked.outOfScope || workingCopy === undefined) {
     return undefined
   }
