@@ -1,0 +1,475 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-74",
+    "ticket": "03",
+    "graph": "viewer",
+    "naming": {},
+    "slug": "generated-feature-name",
+    "featureTrackerKey": "#74",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does this feature need an ADR?",
+        "choice": "No ADR",
+        "why": "The ticket already settles each decision with its reason.",
+        "status": "taken-alone",
+        "detail": "Does this feature need an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "schema-default",
+        "question": "How is `feature` stored on a pipeline?",
+        "choice": "Schema default 'required'",
+        "why": "Old records parse unchanged (ADR-0075) and readers need no fallback.",
+        "status": "taken-alone",
+        "detail": "How is `feature` stored on a pipeline? Schema default 'required'"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-pipeline-no-tty",
+        "question": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared?",
+        "choice": "Error naming --pipeline, no guess",
+        "why": "This is what the ticket's table says.",
+        "status": "taken-alone",
+        "detail": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared? Error naming --pipeline, no guess"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "server-side-name",
+        "question": "Where does the viewer's generated name come from?",
+        "choice": "The server, with the CLI's function",
+        "why": "The two cannot diverge, and the client's flag is not trusted.",
+        "status": "taken-alone",
+        "detail": "Where does the viewer's generated name come from? The server, with the CLI's function"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "ticket-records-taken",
+        "question": "Does a name taken by ticket records alone bump the suffix?",
+        "choice": "Yes",
+        "why": "This matches the two cases clearRecords refuses.",
+        "status": "taken-alone",
+        "detail": "Does a name taken by ticket records alone bump the suffix? Yes"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split-four",
+        "question": "How is the feature split?",
+        "choice": "Four tickets: contract, CLI name and flow, viewer, demo and docs",
+        "why": "It follows the plan's suggested split: the viewer needs its own graph, and docs and demo belong to a dedicated ticket.",
+        "status": "taken-alone",
+        "detail": "How is the feature split? Four tickets: contract, CLI name and flow, viewer, demo and docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "graphs",
+        "question": "Which graph does each ticket go through?",
+        "choice": "1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`",
+        "why": "Ticket 3 changes what the viewer shows. Ticket 4 writes only docs and demo scripts, all inside the `docs-demo` scope.",
+        "status": "taken-alone",
+        "detail": "Which graph does each ticket go through? 1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "no-tracker-keys",
+        "question": "Which tracker key does each ticket carry?",
+        "choice": "None: trackerKey omitted",
+        "why": "The plan names no per-ticket issue; #74 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key does each ticket carry? None: trackerKey omitted"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "launch-label-pipeline",
+        "question": "What does the client show for a launch with no feature, before the server lists it under the name it generated?",
+        "choice": "The pipeline's name, until the server's launch list, which carries the generated name, replaces it. `run/launch.tsx` is unchanged.",
+        "why": "The server begins its launch under the generated name before preflight, and the client stops showing its own entry as soon as the server lists that id. The started toast and the link both use the server's name, so nothing else would read a renamed client entry.",
+        "options": [
+          "Change `launch()` in run/launch.tsx to rename the asked launch from the `started` result"
+        ],
+        "status": "taken-alone",
+        "detail": "What does the client show for a launch with no feature, before the server lists it under the name it generated? The pipeline's name, until the server's launch list, which carries the generated name, replaces it. `run/launch.tsx` is unchanged.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "switch-clears-feature",
+        "question": "What happens to a feature already typed when a `generated` pipeline is picked?",
+        "choice": "It is cleared along with 'Repartir de zéro', so the disabled field shows the 'généré par Bernard' placeholder and switching back starts empty",
+        "why": "The criterion says nothing is typed in the generated field and fresh is reset. Clearing both keeps the form's state the same as what it shows.",
+        "options": [
+          "Keep the typed text, hidden behind the disabled field, and restore it on switching back"
+        ],
+        "status": "taken-alone",
+        "detail": "What happens to a feature already typed when a `generated` pipeline is picked? It is cleared along with 'Repartir de zéro', so the disabled field shows the 'généré par Bernard' placeholder and switching back starts empty",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-pipeline-refusal-text",
+        "question": "What does the server answer to a request with no feature whose pipeline cannot be resolved (no pipeline sent, none by default, or not declared)?",
+        "choice": "A refusal carrying the `resolvePipeline` error text, `why: 'refused'`",
+        "why": "This is the same rule and message as the CLI. The form always sends a pipeline when the project declares one, so only a hand-made request gets here.",
+        "options": [
+          "A dedicated viewer-worded message"
+        ],
+        "status": "taken-alone",
+        "detail": "What does the server answer to a request with no feature whose pipeline cannot be resolved (no pipeline sent, none by default, or not declared)? A refusal carrying the `resolvePipeline` error text, `why: 'refused'`",
+        "ticket": "03"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "resume-collision",
+        "question": "review-quality names a collision at new-run-card.tsx:158 (resume would send the pipeline name as the feature): does it need its own finding or arbitration?",
+        "choice": "Covered by the kept quality finding at new-run-card.tsx:138, whose fix sends `asked.feature` to resumeRun; no extra finding added",
+        "why": "The merge adds no finding, and the kept finding's fix already removes the pipeline name from the resume path.",
+        "options": [
+          "Leave the collision unaddressed until a correctness reviewer reports it"
+        ],
+        "status": "taken-alone",
+        "detail": "review-quality names a collision at new-run-card.tsx:158 (resume would send the pipeline name as the feature): does it need its own finding or arbitration? Covered by the kept quality finding at new-run-card.tsx:138, whose fix sends `asked.feature` to resumeRun; no extra finding added",
+        "ticket": "03"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "fixture-state-in-server",
+        "question": "The missing state lives in the screenshot server's actions, not in fixtures/viewer-run/: where does the finding ask for it?",
+        "choice": "Ask the ticket to give the screenshot server's actions declared pipelines with a generated one (REFUSING_ACTIONS or its own fixture), and to add a shot that picks it",
+        "why": "Pipelines come from the actions in fixture-server.ts, not from the recorded run. A shot file cannot pass actions, so the run fixture alone cannot show this state.",
+        "status": "taken-alone",
+        "detail": "The missing state lives in the screenshot server's actions, not in fixtures/viewer-run/: where does the finding ask for it? Ask the ticket to give the screenshot server's actions declared pipelines with a generated one (REFUSING_ACTIONS or its own fixture), and to add a shot that picks it",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "reserve-generated-names",
+        "question": "How are two launches of one generated pipeline kept off the same name before either has a record?",
+        "choice": "Names are generated one at a time through a promise chain, held in an in-process reserved Set until the launch settles, and a name held by a lock also counts as taken",
+        "why": "The review asked for both the lock check and an in-process reservation; serialising the naming is what makes the check-then-reserve atomic.",
+        "status": "taken-alone",
+        "detail": "How are two launches of one generated pipeline kept off the same name before either has a record? Names are generated one at a time through a promise chain, held in an in-process reserved Set until the launch settles, and a name held by a lock also counts as taken",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "label-kept-in-launch",
+        "question": "Does the pending launch keep receiving the pipeline name as its `feature` label for a generated run?",
+        "choice": "Yes; only the resume path was changed to send asked.feature",
+        "why": "run/launch.tsx names the field feature and is out of this finding's reach; the substantive defect, a pipeline name sent to resume, is fixed.",
+        "status": "taken-alone",
+        "detail": "Does the pending launch keep receiving the pipeline name as its `feature` label for a generated run? Yes; only the resume path was changed to send asked.feature",
+        "ticket": "03"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "generated-name-taken-fix",
+        "question": "review-quality (actions.ts:182, shared record-or-lock helper for CLI and viewer) and review-security-bugs (actions.ts:322, keep the name reserved or check the run host's driver) fix the generated-name collisions differently, and the quality recap names the collision: which fix does apply-review follow?",
+        "choice": "Apply both: one shared helper for the record-or-lock rule used by the CLI's generatedName and the viewer's featureToRun, plus in the viewer keep a generated name in `reserved` once its launch starts, releasing it only when start refuses or throws",
+        "why": "They close different windows: the helper stops the CLI from ignoring a lock, and the longer reservation covers a launch that has neither a lock in this checkout nor a record yet. The reservation keeps the fix in the viewer process without reaching into the run host's driver. The review-tests minor at line 321 still holds: a refused launch must free its name.",
+        "options": [
+          "Only the shared helper (leaves the Coder/boot-deadline window open)",
+          "Add runSessionDriver to the taken check instead of extending the reservation"
+        ],
+        "status": "taken-alone",
+        "detail": "review-quality (actions.ts:182, shared record-or-lock helper for CLI and viewer) and review-security-bugs (actions.ts:322, keep the name reserved or check the run host's driver) fix the generated-name collisions differently, and the quality recap names the collision: which fix does apply-review follow? Apply both: one shared helper for the record-or-lock rule used by the CLI's generatedName and the viewer's featureToRun, plus in the viewer keep a generated name in `reserved` once its launch starts, releasing it only when start refuses or throws",
+        "ticket": "03"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-combobox-unshot",
+        "question": "The screenshot server declares no tracker, so no shot shows the generated state of the tracker combobox (TrackerIssuesField). Is that a major 'state the fixture lacks' finding?",
+        "choice": "Minor finding, not major",
+        "why": "The generated state the ticket claims (Pipeline before Feature, Feature and Repartir de zéro disabled, the 'généré par Bernard' placeholder, Lancer enabled) is on new-run-generated.png through the plain text field. The combobox gets the same isDisabled and placeholder props. The screenshot server could never show a tracker, before this ticket too, and the first ui-review did not ask for one.",
+        "options": [
+          "Major finding asking the screenshot server to declare a tracker and serve its issues"
+        ],
+        "status": "taken-alone",
+        "detail": "The screenshot server declares no tracker, so no shot shows the generated state of the tracker combobox (TrackerIssuesField). Is that a major 'state the fixture lacks' finding? Minor finding, not major",
+        "ticket": "03"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 5,
+        "id": "generated-label-feature-field",
+        "question": "The review-quality recap names a collision at new-run-card.tsx:100: on a generated pipeline the pipeline's name rides in `LaunchRequest.feature`/`Launch.feature`, so `useAct` on a feature of that name matches the pending launch. The earlier apply-review decision `label-kept-in-launch` kept that label in `feature`. Which way does apply-review go?",
+        "choice": "Follow the kept review-quality minor at new-run-card.tsx:100: give the launch request and RefusalAlert a separate display label, and leave `feature` undefined until the server's `started` result names it",
+        "why": "The finding shows a concrete mis-match in useAct (launch.tsx matches one.feature === feature), which the earlier decision did not weigh; a separate label removes it without changing what the user sees.",
+        "options": [
+          "Keep the pipeline name in `feature` as `label-kept-in-launch` decided"
+        ],
+        "status": "taken-alone",
+        "detail": "The review-quality recap names a collision at new-run-card.tsx:100: on a generated pipeline the pipeline's name rides in `LaunchRequest.feature`/`Launch.feature`, so `useAct` on a feature of that name matches the pending launch. The earlier apply-review decision `label-kept-in-launch` kept that label in `feature`. Which way does apply-review go? Follow the kept review-quality minor at new-run-card.tsx:100: give the launch request and RefusalAlert a separate display label, and leave `feature` undefined until the server's `started` result names it",
+        "ticket": "03"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ui-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 4,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 4,
+        "result": "passed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 4,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 5,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 5,
+        "result": "passed"
+      },
+      {
+        "step": "screenshots",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "review",
+      "review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "launch-label-pipeline",
+              "question": "What does the client show for a launch with no feature, before the server lists it under the name it generated?",
+              "choice": "The pipeline's name, until the server's launch list, which carries the generated name, replaces it. `run/launch.tsx` is unchanged.",
+              "why": "The server begins its launch under the generated name before preflight, and the client stops showing its own entry as soon as the server lists that id. The started toast and the link both use the server's name, so nothing else would read a renamed client entry.",
+              "options": [
+                "Change `launch()` in run/launch.tsx to rename the asked launch from the `started` result"
+              ]
+            },
+            {
+              "id": "switch-clears-feature",
+              "question": "What happens to a feature already typed when a `generated` pipeline is picked?",
+              "choice": "It is cleared along with 'Repartir de zéro', so the disabled field shows the 'généré par Bernard' placeholder and switching back starts empty",
+              "why": "The criterion says nothing is typed in the generated field and fresh is reset. Clearing both keeps the form's state the same as what it shows.",
+              "options": [
+                "Keep the typed text, hidden behind the disabled field, and restore it on switching back"
+              ]
+            },
+            {
+              "id": "no-pipeline-refusal-text",
+              "question": "What does the server answer to a request with no feature whose pipeline cannot be resolved (no pipeline sent, none by default, or not declared)?",
+              "choice": "A refusal carrying the `resolvePipeline` error text, `why: 'refused'`",
+              "why": "This is the same rule and message as the CLI. The form always sends a pipeline when the project declares one, so only a hand-made request gets here.",
+              "options": [
+                "A dedicated viewer-worded message"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "generated-label-feature-field",
+              "question": "The review-quality recap names a collision at new-run-card.tsx:100: on a generated pipeline the pipeline's name rides in `LaunchRequest.feature`/`Launch.feature`, so `useAct` on a feature of that name matches the pending launch. The earlier apply-review decision `label-kept-in-launch` kept that label in `feature`. Which way does apply-review go?",
+              "choice": "Follow the kept review-quality minor at new-run-card.tsx:100: give the launch request and RefusalAlert a separate display label, and leave `feature` undefined until the server's `started` result names it",
+              "why": "The finding shows a concrete mis-match in useAct (launch.tsx matches one.feature === feature), which the earlier decision did not weigh; a separate label removes it without changing what the user sees.",
+              "options": [
+                "Keep the pipeline name in `feature` as `label-kept-in-launch` decided"
+              ]
+            }
+          ]
+        },
+        "laneEnd": "passed"
+      },
+      "ui-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      },
+      "screenshots": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

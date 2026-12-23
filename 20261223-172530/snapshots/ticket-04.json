@@ -1,0 +1,269 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-74",
+    "ticket": "04",
+    "graph": "docs-demo",
+    "naming": {},
+    "slug": "generated-feature-name",
+    "featureTrackerKey": "#74",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does this feature need an ADR?",
+        "choice": "No ADR",
+        "why": "The ticket already settles each decision with its reason.",
+        "status": "taken-alone",
+        "detail": "Does this feature need an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "schema-default",
+        "question": "How is `feature` stored on a pipeline?",
+        "choice": "Schema default 'required'",
+        "why": "Old records parse unchanged (ADR-0075) and readers need no fallback.",
+        "status": "taken-alone",
+        "detail": "How is `feature` stored on a pipeline? Schema default 'required'"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-pipeline-no-tty",
+        "question": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared?",
+        "choice": "Error naming --pipeline, no guess",
+        "why": "This is what the ticket's table says.",
+        "status": "taken-alone",
+        "detail": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared? Error naming --pipeline, no guess"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "server-side-name",
+        "question": "Where does the viewer's generated name come from?",
+        "choice": "The server, with the CLI's function",
+        "why": "The two cannot diverge, and the client's flag is not trusted.",
+        "status": "taken-alone",
+        "detail": "Where does the viewer's generated name come from? The server, with the CLI's function"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "ticket-records-taken",
+        "question": "Does a name taken by ticket records alone bump the suffix?",
+        "choice": "Yes",
+        "why": "This matches the two cases clearRecords refuses.",
+        "status": "taken-alone",
+        "detail": "Does a name taken by ticket records alone bump the suffix? Yes"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split-four",
+        "question": "How is the feature split?",
+        "choice": "Four tickets: contract, CLI name and flow, viewer, demo and docs",
+        "why": "It follows the plan's suggested split: the viewer needs its own graph, and docs and demo belong to a dedicated ticket.",
+        "status": "taken-alone",
+        "detail": "How is the feature split? Four tickets: contract, CLI name and flow, viewer, demo and docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "graphs",
+        "question": "Which graph does each ticket go through?",
+        "choice": "1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`",
+        "why": "Ticket 3 changes what the viewer shows. Ticket 4 writes only docs and demo scripts, all inside the `docs-demo` scope.",
+        "status": "taken-alone",
+        "detail": "Which graph does each ticket go through? 1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "no-tracker-keys",
+        "question": "Which tracker key does each ticket carry?",
+        "choice": "None: trackerKey omitted",
+        "why": "The plan names no per-ticket issue; #74 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key does each ticket carry? None: trackerKey omitted"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "write",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "viewer-demo-script",
+        "question": "Where does the viewer demo assert the disabled Feature field on `maintenance`?",
+        "choice": "A new script, `demo/scripts/viewer-generated.sh` (with its `.ts`), run by its path. It serves the viewer fixture, whose actions declare `maintenance` as generated, picks `maintenance` in Chromium, checks the field and saves a screenshot. `viewer.sh` only gains a header line pointing to it.",
+        "why": "`viewer.sh` is a long-running server on a replayed app, so it cannot assert anything and exit. A `demo:*` entry in package.json belongs to a `ticket` graph, so it is outside this scope.",
+        "options": [
+          "Add the assertion to `demo/scripts/viewer.sh`",
+          "Add a `demo:*` entry in package.json"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the viewer demo assert the disabled Feature field on `maintenance`? A new script, `demo/scripts/viewer-generated.sh` (with its `.ts`), run by its path. It serves the viewer fixture, whose actions declare `maintenance` as generated, picks `maintenance` in Chromium, checks the field and saves a screenshot. `viewer.sh` only gains a header line pointing to it.",
+        "ticket": "04"
+      },
+      {
+        "step": "write",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "generated-pipeline-guide-place",
+        "question": "Where does the guide to `feature: 'generated'` go?",
+        "choice": "A recipe, `docs/recipes/graphs.md#run-a-pipeline-with-no-feature-to-name`. `docs/overlay/pipeline.md` gets a `feature` row in its table and links to it.",
+        "why": "`docs/overlay/pipeline.md` was already at the 300-line limit that `check-guides` enforces.",
+        "options": [
+          "A section in `docs/overlay/pipeline.md`, which would split that page into a folder"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the guide to `feature: 'generated'` go? A recipe, `docs/recipes/graphs.md#run-a-pipeline-with-no-feature-to-name`. `docs/overlay/pipeline.md` gets a `feature` row in its table and links to it.",
+        "ticket": "04"
+      },
+      {
+        "step": "write",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "workflow-second-run-doc",
+        "question": "The `maintenance.yml` workflow still names its own feature. What does the recipe say about running it twice in one day?",
+        "choice": "It says a second `bernard run --pipeline maintenance` gets `-2`, and that the workflow, which names `maintenance-<date>` itself, has its second job of the day refused.",
+        "why": "The ticket leaves the workflow unchanged, so a blanket 'the second run gets -2' would be false for the workflow.",
+        "status": "taken-alone",
+        "detail": "The `maintenance.yml` workflow still names its own feature. What does the recipe say about running it twice in one day? It says a second `bernard run --pipeline maintenance` gets `-2`, and that the workflow, which names `maintenance-<date>` itself, has its second job of the day refused.",
+        "ticket": "04"
+      },
+      {
+        "step": "write",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-idr-change",
+        "question": "Does an IDR change?",
+        "choice": "No IDR edit",
+        "why": "The two IDRs, `decisions.md` and `steps-and-endings.md`, state no rule about `bernard run` or the CLI.",
+        "status": "taken-alone",
+        "detail": "Does an IDR change? No IDR edit",
+        "ticket": "04"
+      }
+    ],
+    "history": [
+      {
+        "step": "write",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "proofread",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "write": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "viewer-demo-script",
+              "question": "Where does the viewer demo assert the disabled Feature field on `maintenance`?",
+              "choice": "A new script, `demo/scripts/viewer-generated.sh` (with its `.ts`), run by its path. It serves the viewer fixture, whose actions declare `maintenance` as generated, picks `maintenance` in Chromium, checks the field and saves a screenshot. `viewer.sh` only gains a header line pointing to it.",
+              "why": "`viewer.sh` is a long-running server on a replayed app, so it cannot assert anything and exit. A `demo:*` entry in package.json belongs to a `ticket` graph, so it is outside this scope.",
+              "options": [
+                "Add the assertion to `demo/scripts/viewer.sh`",
+                "Add a `demo:*` entry in package.json"
+              ]
+            },
+            {
+              "id": "generated-pipeline-guide-place",
+              "question": "Where does the guide to `feature: 'generated'` go?",
+              "choice": "A recipe, `docs/recipes/graphs.md#run-a-pipeline-with-no-feature-to-name`. `docs/overlay/pipeline.md` gets a `feature` row in its table and links to it.",
+              "why": "`docs/overlay/pipeline.md` was already at the 300-line limit that `check-guides` enforces.",
+              "options": [
+                "A section in `docs/overlay/pipeline.md`, which would split that page into a folder"
+              ]
+            },
+            {
+              "id": "workflow-second-run-doc",
+              "question": "The `maintenance.yml` workflow still names its own feature. What does the recipe say about running it twice in one day?",
+              "choice": "It says a second `bernard run --pipeline maintenance` gets `-2`, and that the workflow, which names `maintenance-<date>` itself, has its second job of the day refused.",
+              "why": "The ticket leaves the workflow unchanged, so a blanket 'the second run gets -2' would be false for the workflow."
+            },
+            {
+              "id": "no-idr-change",
+              "question": "Does an IDR change?",
+              "choice": "No IDR edit",
+              "why": "The two IDRs, `decisions.md` and `steps-and-endings.md`, state no rule about `bernard run` or the CLI."
+            }
+          ]
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "verify": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      },
+      "proofread": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

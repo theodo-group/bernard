@@ -1,0 +1,311 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-74",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "generated-feature-name",
+    "featureTrackerKey": "#74",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does this feature need an ADR?",
+        "choice": "No ADR",
+        "why": "The ticket already settles each decision with its reason.",
+        "status": "taken-alone",
+        "detail": "Does this feature need an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "schema-default",
+        "question": "How is `feature` stored on a pipeline?",
+        "choice": "Schema default 'required'",
+        "why": "Old records parse unchanged (ADR-0075) and readers need no fallback.",
+        "status": "taken-alone",
+        "detail": "How is `feature` stored on a pipeline? Schema default 'required'"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-pipeline-no-tty",
+        "question": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared?",
+        "choice": "Error naming --pipeline, no guess",
+        "why": "This is what the ticket's table says.",
+        "status": "taken-alone",
+        "detail": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared? Error naming --pipeline, no guess"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "server-side-name",
+        "question": "Where does the viewer's generated name come from?",
+        "choice": "The server, with the CLI's function",
+        "why": "The two cannot diverge, and the client's flag is not trusted.",
+        "status": "taken-alone",
+        "detail": "Where does the viewer's generated name come from? The server, with the CLI's function"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "ticket-records-taken",
+        "question": "Does a name taken by ticket records alone bump the suffix?",
+        "choice": "Yes",
+        "why": "This matches the two cases clearRecords refuses.",
+        "status": "taken-alone",
+        "detail": "Does a name taken by ticket records alone bump the suffix? Yes"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split-four",
+        "question": "How is the feature split?",
+        "choice": "Four tickets: contract, CLI name and flow, viewer, demo and docs",
+        "why": "It follows the plan's suggested split: the viewer needs its own graph, and docs and demo belong to a dedicated ticket.",
+        "status": "taken-alone",
+        "detail": "How is the feature split? Four tickets: contract, CLI name and flow, viewer, demo and docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "graphs",
+        "question": "Which graph does each ticket go through?",
+        "choice": "1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`",
+        "why": "Ticket 3 changes what the viewer shows. Ticket 4 writes only docs and demo scripts, all inside the `docs-demo` scope.",
+        "status": "taken-alone",
+        "detail": "Which graph does each ticket go through? 1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "no-tracker-keys",
+        "question": "Which tracker key does each ticket carry?",
+        "choice": "None: trackerKey omitted",
+        "why": "The plan names no per-ticket issue; #74 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key does each ticket carry? None: trackerKey omitted"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "tty-tests-through-tmux",
+        "question": "How are the table's rows that need a terminal proven through `bernard run`, when no test drove a terminal before?",
+        "choice": "A new test helper, `test/helpers/terminal.ts` (exposed as `cliProject().terminal`), runs `bernard run` in a tmux pane on its own socket. It reads the screen with capture-pane and types with send-keys.",
+        "why": "CONTRIBUTING asks that a criterion about `bernard run` be proven through `bernard run`. The tests already require tmux, while `script` takes different flags on macOS and Linux.",
+        "options": [
+          "Unit-test runFeature with the interactive prompts mocked",
+          "Use `script` to get a pty"
+        ],
+        "status": "taken-alone",
+        "detail": "How are the table's rows that need a terminal proven through `bernard run`, when no test drove a terminal before? A new test helper, `test/helpers/terminal.ts` (exposed as `cliProject().terminal`), runs `bernard run` in a tmux pane on its own socket. It reads the screen with capture-pane and types with send-keys.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "session-args-proof",
+        "question": "How is it shown that the detached run session gets the generated name as a plain argument, when a session that generated the name again would get the same one?",
+        "choice": "Hang the first step, then read the session process's command line with `ps -o args=` (it holds `run maintenance-<date> -p maintenance`). Then check that the session's own output never prints a generated-name line.",
+        "why": "Only reading the process's arguments tells passing the name apart from generating it a second time.",
+        "options": [
+          "Only check that the feature's record exists under the name"
+        ],
+        "status": "taken-alone",
+        "detail": "How is it shown that the detached run session gets the generated name as a plain argument, when a session that generated the name again would get the same one? Hang the first step, then read the session process's command line with `ps -o args=` (it holds `run maintenance-<date> -p maintenance`). Then check that the session's own output never prints a generated-name line.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "pipeline-arg-unchanged",
+        "question": "When the pipeline comes from defaultPipeline, does the CLI now pass `-p <name>` to the run session explicitly?",
+        "choice": "No. As before, `-p` is passed only when --pipeline gave the pipeline or the terminal picked it. The CLI resolves the pipeline only to read its `feature` mode and to refuse early.",
+        "why": "This keeps the session's command line and every existing run test as they were.",
+        "options": [
+          "Always pass the resolved pipeline name"
+        ],
+        "status": "taken-alone",
+        "detail": "When the pipeline comes from defaultPipeline, does the CLI now pass `-p <name>` to the run session explicitly? No. As before, `-p` is passed only when --pipeline gave the pipeline or the terminal picked it. The CLI resolves the pipeline only to read its `feature` mode and to refuse early.",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "flaky-unit-tests-not-red",
+        "question": "Does `pnpm test` count as red when it fails some runs, only on timeouts in packages the change does not touch?",
+        "choice": "Not red: the review went ahead",
+        "why": "Out of 5 runs, 2 were fully green. The failures moved between runs (telemetry jsonl timeout, docs glossary) and sit outside packages/cli, which is the whole diff.",
+        "options": [
+          "Stop the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "Does `pnpm test` count as red when it fails some runs, only on timeouts in packages the change does not touch? Not red: the review went ahead",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "utc-midnight-flake-owner",
+        "question": "review-security-bugs (minor, generated-feature-name.int.test.ts:31) and review-tests (nit, :52) report the same defect: the tests read the UTC day before the run, so a run that crosses midnight fails on correct code. Which finding is kept?",
+        "choice": "Keep the review-tests finding; merge the review-security-bugs one as its duplicate",
+        "why": "The defect is a false failure in test code, which is the reliability of a test, the dimension review-tests owns. The product code is correct, so it is not a bug in the CLI.",
+        "options": [
+          "Keep the review-security-bugs minor finding"
+        ],
+        "status": "taken-alone",
+        "detail": "review-security-bugs (minor, generated-feature-name.int.test.ts:31) and review-tests (nit, :52) report the same defect: the tests read the UTC day before the run, so a run that crosses midnight fails on correct code. Which finding is kept? Keep the review-tests finding; merge the review-security-bugs one as its duplicate",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "tty-tests-through-tmux",
+              "question": "How are the table's rows that need a terminal proven through `bernard run`, when no test drove a terminal before?",
+              "choice": "A new test helper, `test/helpers/terminal.ts` (exposed as `cliProject().terminal`), runs `bernard run` in a tmux pane on its own socket. It reads the screen with capture-pane and types with send-keys.",
+              "why": "CONTRIBUTING asks that a criterion about `bernard run` be proven through `bernard run`. The tests already require tmux, while `script` takes different flags on macOS and Linux.",
+              "options": [
+                "Unit-test runFeature with the interactive prompts mocked",
+                "Use `script` to get a pty"
+              ]
+            },
+            {
+              "id": "session-args-proof",
+              "question": "How is it shown that the detached run session gets the generated name as a plain argument, when a session that generated the name again would get the same one?",
+              "choice": "Hang the first step, then read the session process's command line with `ps -o args=` (it holds `run maintenance-<date> -p maintenance`). Then check that the session's own output never prints a generated-name line.",
+              "why": "Only reading the process's arguments tells passing the name apart from generating it a second time.",
+              "options": [
+                "Only check that the feature's record exists under the name"
+              ]
+            },
+            {
+              "id": "pipeline-arg-unchanged",
+              "question": "When the pipeline comes from defaultPipeline, does the CLI now pass `-p <name>` to the run session explicitly?",
+              "choice": "No. As before, `-p` is passed only when --pipeline gave the pipeline or the terminal picked it. The CLI resolves the pipeline only to read its `feature` mode and to refuse early.",
+              "why": "This keeps the session's command line and every existing run test as they were.",
+              "options": [
+                "Always pass the resolved pipeline name"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "utc-midnight-flake-owner",
+              "question": "review-security-bugs (minor, generated-feature-name.int.test.ts:31) and review-tests (nit, :52) report the same defect: the tests read the UTC day before the run, so a run that crosses midnight fails on correct code. Which finding is kept?",
+              "choice": "Keep the review-tests finding; merge the review-security-bugs one as its duplicate",
+              "why": "The defect is a false failure in test code, which is the reliability of a test, the dimension review-tests owns. The product code is correct, so it is not a bug in the CLI.",
+              "options": [
+                "Keep the review-security-bugs minor finding"
+              ]
+            }
+          ]
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
