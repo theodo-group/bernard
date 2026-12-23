@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { AppendRecord, CrashListener, TrackLive } from '@bernard/orchestrator/ports'
@@ -288,7 +288,7 @@ async function assemble(
       const event: RunnerEvent = ended.has(attemptKey(request))
         ? {
             type: 'warning',
-            message: `${request.ticket === undefined ? 'feature' : Owner.of(request).label}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
+            message: `${request.ticket === undefined ? 'feature' : ActorRef.of(request).label}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
           }
         : { type: 'step.end', request, error: error.message }
       trace(serialize(event))

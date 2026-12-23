@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DecisionId, FeatureName, type StepId, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { insideBase } from '@bernard/contracts/path'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import {
@@ -76,7 +76,7 @@ export interface RecordOwner {
 
 /** Where an owner's record lives in the project's repo: `<features>/<feature>/.pipeline/<ticket>/` (ADR-0017). */
 export function recordDir(features: string, owner: RecordOwner): string {
-  return dirOf(features, { feature: owner.feature, record: Owner.of(owner).name })
+  return dirOf(features, { feature: owner.feature, record: ActorRef.of(owner).name })
 }
 
 export function attemptDir(
@@ -136,7 +136,7 @@ function dirOf(features: string, { feature, record }: { feature: string; record:
 
 /** The record's log, one JSON line per event: `<record>/log.jsonl`. */
 export function recordLog(features: string, owner: RecordOwner): string {
-  return logOf(features, { feature: owner.feature, record: Owner.of(owner).name })
+  return logOf(features, { feature: owner.feature, record: ActorRef.of(owner).name })
 }
 
 function logOf(features: string, { feature, record }: { feature: string; record: string }): string {
@@ -165,7 +165,7 @@ export function ticketOfRecordLog(
     return undefined
   }
   const ticket = path.slice(prefix.length, path.length - suffix.length)
-  return ticket === '' || ticket === new Owner(feature).name || ticket.includes('/')
+  return ticket === '' || ticket === new ActorRef(feature).name || ticket.includes('/')
     ? undefined
     : TicketId.parse(ticket)
 }
@@ -177,7 +177,8 @@ export function parseRecord(text: string, owner: RecordOwner): RecordLine[] {
   return parseRecordLines(text, logNameOf(owner))
 }
 
-const logNameOf = (owner: RecordOwner) => logOf('<features>', { feature: owner.feature, record: Owner.of(owner).name })
+const logNameOf = (owner: RecordOwner) =>
+  logOf('<features>', { feature: owner.feature, record: ActorRef.of(owner).name })
 
 export function parsePast(text: string, owner: RecordOwner): { start: PastStart; lines: PastProgressLine[] } {
   return parsePastLog(text, logNameOf(owner))

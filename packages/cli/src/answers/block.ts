@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { blockFeature } from '@bernard/orchestrator/feature/stopped-feature'
 import type { AppendRecord } from '@bernard/orchestrator/ports'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
@@ -74,7 +74,7 @@ async function blockRun(options: BlockOptions, project: Project): Promise<void> 
       const unwritten: string[] = []
       const append: AppendRecord = (owner, line) =>
         session.append(owner, line).catch((error: unknown) => {
-          const of = Owner.of(owner).label
+          const of = ActorRef.of(owner).label
           unwritten.push(`a ${line.kind} line of ${of}'s record was not written: ${String(error)}`)
         })
       const { run: featureRun, step } = await blockFeature({
@@ -91,7 +91,7 @@ async function blockRun(options: BlockOptions, project: Project): Promise<void> 
         throw new RecordError(messageOf(error))
       })
       try {
-        const to = ticket === undefined ? 'feature' : new Owner(options.feature, ticket).label
+        const to = ticket === undefined ? 'feature' : new ActorRef(options.feature, ticket).label
         session.say(`${to}: block recorded: ${reason}`)
         session.trace({
           type: 'human',

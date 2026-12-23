@@ -1,7 +1,7 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { tickets } from '@bernard/contracts/core/prompts/tickets'
 import { DecisionId, StepId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { defineAgent } from '@bernard/contracts/prompt/subagent'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
@@ -36,7 +36,7 @@ describe('feature pipeline', () => {
     actor.send({ type: 'step.completed', outcome: anOutcome() })
 
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(actor.getSnapshot().children[new Owner(id.FEATURE, id.SECOND_TICKET).actorId]).toBeUndefined()
+    expect(actor.getSnapshot().children[new ActorRef(id.FEATURE, id.SECOND_TICKET).actorId]).toBeUndefined()
     expect(steps(id.FIRST_TICKET)).toEqual([
       'implement',
       'validate',

@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
@@ -19,7 +19,7 @@ async function ticketsHandoffOf(
   { features, request }: { features: string; request: StepRequest },
 ): Promise<{ dir: string; content: string } | { error: string }> {
   const { feature } = request
-  const cannotStart = `${Owner.of(request).label} of ${feature} cannot start`
+  const cannotStart = `${ActorRef.of(request).label} of ${feature} cannot start`
   const record = await records.read({ feature })
   const passed = lastPassedTicketsAttempt(record === undefined ? [] : parsePast(record, { feature }).lines)
   if (passed === undefined) {

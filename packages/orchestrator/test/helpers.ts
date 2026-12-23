@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, type TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
@@ -42,7 +42,7 @@ export async function ticketAt(
   actor: FeatureActor | FeatureRun['actor'],
   { ticket, path }: { ticket: TicketId; path: string },
 ): Promise<{ context: TicketContext }> {
-  const { actorId } = new Owner(id.FEATURE, ticket)
+  const { actorId } = new ActorRef(id.FEATURE, ticket)
   const parent = await waitFor(actor, (s) => actorId in s.children, { timeout: 2000 })
   const child = parent.children[actorId]
   if (!child) {

@@ -1,4 +1,4 @@
-import { Owner } from '@bernard/contracts/owner'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { exec } from '#cli/processes/process.ts'
 import { RecordError } from '#cli/records/records.ts'
 import type { Choose } from '#cli/terminal/pick.ts'
@@ -54,7 +54,7 @@ const describe = (stranded: Stranded[]) =>
   stranded
     .map(
       ({ step, attempt, package: name, ...owner }) =>
-        `${Owner.of(owner).label}: ${step} #${attempt} ran in ${name}, which this machine lacks now`,
+        `${ActorRef.of(owner).label}: ${step} #${attempt} ran in ${name}, which this machine lacks now`,
     )
     .join('\n')
 

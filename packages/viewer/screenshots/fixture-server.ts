@@ -2,8 +2,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { stampLine } from '@bernard/telemetry/log-stamp'
@@ -96,8 +96,8 @@ const LIVE_SINCE_MS = 25 * 60_000
 const stepEvent = (type: 'step.start' | 'step.end', { ticket, at }: { ticket: string; at: string }) => ({
   at,
   type,
-  where: Owner.actorIdOf(ticket),
-  ...(type === 'step.start' ? { attemptId: `${Owner.actorIdOf(ticket)}/implement-1`, supervisor: 'none' } : {}),
+  where: ActorRef.actorIdOf(ticket),
+  ...(type === 'step.start' ? { attemptId: `${ActorRef.actorIdOf(ticket)}/implement-1`, supervisor: 'none' } : {}),
   step: 'implement',
   ticket,
   attempt: 1,
@@ -144,7 +144,7 @@ function writeLiveAttempt(writer: RunWriter) {
     '←#r0 (80 lines)',
     '→ Bash#b1 pnpm test',
   ]
-  const folder = join(writer.location, 'attempts', Owner.actorIdOf(ticket))
+  const folder = join(writer.location, 'attempts', ActorRef.actorIdOf(ticket))
   mkdirSync(folder, { recursive: true })
   const stamped = lines.map((line, minute) => stampLine(line, new Date(startedAt.getTime() + (minute + 1) * 60_000)))
   writeFileSync(join(folder, 'implement-1.log'), `${stamped.join('\n')}\n`)

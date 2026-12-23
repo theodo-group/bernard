@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import {
   deliversTickets,
   deliveryGraphs,
@@ -168,7 +168,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         for (const t of starting) {
           const stackOn = delivery.stackOn(t)
           enqueue.spawnChild('ticket', {
-            id: new Owner(context.feature, t.id).actorId,
+            id: new ActorRef(context.feature, t.id).actorId,
             input: {
               feature: context.feature,
               ticket: t.id,
@@ -193,7 +193,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
       forwardToTicket: sendTo(
         ({ context, event }) => {
           assertEvent(event, 'ticket')
-          return new Owner(context.feature, event.ticket).actorId
+          return new ActorRef(context.feature, event.ticket).actorId
         },
         ({ event }) => {
           assertEvent(event, 'ticket')

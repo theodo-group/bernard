@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { AttemptId, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { type LogLine, parseLogLine } from '#telemetry/log-line.ts'
 import type { Telemetry } from '#telemetry/telemetry.ts'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
@@ -8,7 +8,7 @@ import type { ActorSummary, PendingCall } from './summary.ts'
 type StateEvent = Extract<PastTraceEvent, { type: 'state' }>
 type StepStart = Extract<PastTraceEvent, { type: 'step.start' }>
 
-const actorOf = (step: { ticket?: TicketId | undefined }): string => Owner.actorIdOf(step.ticket)
+const actorOf = (step: { ticket?: TicketId | undefined }): string => ActorRef.actorIdOf(step.ticket)
 
 const attemptOf = (start: StepStart) => ({
   step: start.step,
@@ -36,9 +36,9 @@ function trackEvent(tracking: ActorTracking, event: PastTraceEvent) {
     states.set(event.actor, event)
   } else if (event.type === 'step.start') {
     appeared.add(actorOf(event))
-    open.set(Owner.attemptKeyOf(event), event)
+    open.set(ActorRef.attemptKeyOf(event), event)
   } else if (event.type === 'step.end') {
-    open.delete(Owner.attemptKeyOf(event))
+    open.delete(ActorRef.attemptKeyOf(event))
   }
 }
 
@@ -70,7 +70,7 @@ function summaryOf(actor: string, tracking: ActorTracking): ActorSummary | undef
 
 export function actorsOf(events: PastTraceEvent[]): ActorSummary[] {
   const tracking: ActorTracking = {
-    appeared: new Set([Owner.actorIdOf(undefined)]),
+    appeared: new Set([ActorRef.actorIdOf(undefined)]),
     states: new Map(),
     open: new Map(),
     titles: new Map(),

@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { StepId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { TrackedKeys, TrackLive, TrackRecorder } from '#orchestrator/ports.ts'
 import type { TicketRef } from '#orchestrator/ticket/ticket-ref.ts'
@@ -12,7 +12,7 @@ export function trackRecorder(
   replay: RecordReplay,
   { live = async () => {}, createsIssues }: { live?: TrackLive | undefined; createsIssues: boolean },
 ): TrackRecorder {
-  const { name } = new Owner(replay.feature)
+  const { name } = new ActorRef(replay.feature)
   const keys: TrackedKeys = {}
   let failures = 0
   const consumeReplayed = (queue: RecordLine[]) => {

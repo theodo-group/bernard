@@ -1,4 +1,4 @@
-import { Owner } from '@bernard/contracts/owner'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 
 type At = Pick<StepRequest, 'feature' | 'ticket' | 'step' | 'attempt'>
@@ -17,7 +17,7 @@ const attemptName = ({ step, attempt }: Pick<At, 'step' | 'attempt'>) => `${step
 export function liveAttempts(): LiveAttempts {
   const copies = new Map<string, Set<string>>()
   const copyOf = (at: At) => {
-    const key = Owner.of(at).workingCopyKey
+    const key = ActorRef.of(at).workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
       return known

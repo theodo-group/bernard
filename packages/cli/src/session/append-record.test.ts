@@ -1,4 +1,4 @@
-import { Owner } from '@bernard/contracts/owner'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { RecordLine, RecordOwner } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -19,7 +19,7 @@ function wired({ packing = async () => 'dGFy', publishing = async () => {} } = {
         calls.push(`ready ${owner.feature} from ${owner.baseBranch}`)
       },
       packFiles: async (owner, dir) => {
-        calls.push(`pack ${Owner.of(owner).name} ${dir}`)
+        calls.push(`pack ${ActorRef.of(owner).name} ${dir}`)
         return packing()
       },
       publishDocuments: async (feature) => {
@@ -29,7 +29,7 @@ function wired({ packing = async () => 'dGFy', publishing = async () => {} } = {
     },
     records: {
       append: async (owner, { line, files }) => {
-        calls.push(`append ${Owner.of(owner).name} ${line.kind} ${files ?? 'no files'}`)
+        calls.push(`append ${ActorRef.of(owner).name} ${line.kind} ${files ?? 'no files'}`)
       },
     },
     features: 'docs/features',

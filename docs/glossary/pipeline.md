@@ -179,6 +179,9 @@ _Avoid_: journal, record, run log
 **Actor**:
 A running pipeline machine, named `feature` for the feature's upstream steps or `ticket-<id>` for one ticket in its ticket graph. `bernard run` traces each actor's states and decisions, and keeps its latest snapshot in the telemetry.
 
+**Actor ref**:
+The plain name of an actor, whether it runs or not: the feature, or one of its tickets. A record, an attempt and a message belong to the actor it names. `ActorRef` of `packages/contracts/src/actor-ref.ts` holds it as a value, and writes each of its names: the record's, the actor's id, the label a message prints. Every request, port and context carries one, made once where the feature or the ticket enters.
+
 **Finding**:
 A defect a controller step reports in its handoff: a validation finding from `validate`, a review finding from `code-review`. The fixing step answers each one with a verdict.
 _Avoid_: issue, comment, remark

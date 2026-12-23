@@ -1,4 +1,4 @@
-import { Owner } from '@bernard/contracts/owner'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { requestJson, type StepRequest } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
@@ -20,7 +20,7 @@ export function traceWriter(telemetry: RunWriter, say: (line: string) => void): 
 }
 
 export function attemptKey({ step, attempt, ...owner }: StepRequest): string {
-  return Owner.of(owner).traceKey(step, attempt)
+  return ActorRef.of(owner).traceKey(step, attempt)
 }
 
 export function serialize(event: RunnerEvent): TraceEntry {

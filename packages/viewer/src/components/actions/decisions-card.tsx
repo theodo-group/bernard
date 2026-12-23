@@ -1,4 +1,4 @@
-import { Owner } from '@bernard/contracts/owner'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { Card, Chip } from '@heroui/react'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
@@ -19,7 +19,7 @@ const badgeOf = (decision: RunDecision): Badge => (decision.kind === 'agent' ? d
 
 const placeOf = ({ ticket, step, attempt }: DecisionGroup) =>
   [
-    ticket === undefined ? Owner.nameOf(ticket) : Owner.labelOf(ticket),
+    ticket === undefined ? ActorRef.nameOf(ticket) : ActorRef.labelOf(ticket),
     step,
     attempt !== undefined && `tentative ${attempt}`,
   ]

@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
@@ -70,7 +70,7 @@ export interface ActorSnapshot {
 
 export interface FeatureSnapshot extends ActorSnapshot {
   context: FeatureContext
-  /** The ticket machines under their {@link Owner.actorId}, beside the actors that run the feature's own steps. */
+  /** The ticket machines under their {@link ActorRef.actorId}, beside the actors that run the feature's own steps. */
   children: Record<string, { getSnapshot: () => ActorSnapshot | { status: string } } | undefined>
 }
 
@@ -174,7 +174,7 @@ function upstreamView(snapshot: ActorSnapshot & { context: Pick<FeatureContext, 
 }
 
 export function viewOf(actor: string, snapshot: ActorSnapshot): ActorView {
-  return actor === new Owner(snapshot.context.feature).actorId
+  return actor === new ActorRef(snapshot.context.feature).actorId
     ? upstreamView(snapshot)
     : actorView(snapshot, insideGraph(snapshot.value))
 }
@@ -247,7 +247,7 @@ function trackerEventOf(view: ActorView): TrackerEvent | undefined {
 
 /** The snapshot of a ticket's machine, once the feature has started it. */
 export function ticketSnapshot(snapshot: FeatureSnapshot, ticket: TicketId): ActorSnapshot | undefined {
-  const child = snapshot.children[new Owner(snapshot.context.feature, ticket).actorId]?.getSnapshot()
+  const child = snapshot.children[new ActorRef(snapshot.context.feature, ticket).actorId]?.getSnapshot()
   return child !== undefined && 'context' in child ? child : undefined
 }
 
@@ -256,7 +256,7 @@ export function stepOf(snapshot: FeatureSnapshot, ticket: TicketId | undefined):
   if (target === undefined) {
     return undefined
   }
-  const view = viewOf(new Owner(snapshot.context.feature, ticket).actorId, target)
+  const view = viewOf(new ActorRef(snapshot.context.feature, ticket).actorId, target)
   if (view.state !== 'running' && view.state !== 'left' && view.state !== 'waiting') {
     return undefined
   }
