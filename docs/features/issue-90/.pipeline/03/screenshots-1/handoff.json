@@ -1,0 +1,11 @@
+{
+  "branch": "assets/issue-90",
+  "folder": "03",
+  "files": [
+    "03/decisions-card.png",
+    "03/decisions-asked.png",
+    "03/decisions-empty.png",
+    "03/decisions-waiting.png",
+    "03/decisions-answers-dialog.png"
+  ]
+}
