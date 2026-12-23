@@ -1,0 +1,9 @@
+{
+  "summary": "Merged origin/main (one conflict in packages/cli/src/credentials.test.ts, resolved with tempFolder), committed the merge; lint, typecheck, test, check:consumers, check:sync and check:docs are green. Tree clean.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(claude-code): support Google Vertex AI as a credential mode",
+    "featureSection": "Bernard's `claude-code` harness now accepts Vertex settings (`CLAUDE_CODE_USE_VERTEX=1` with `ANTHROPIC_VERTEX_PROJECT_ID`) as the Claude Code credential on the local runner, with no token, API key or prompt. The step sessions get the Vertex settings, and the check before a run tries the project's own models instead of always `haiku`. Vertex wins over any token or key, and a refused model (403/404) stops the run without offering `claude setup-token`, while a 429 only warns. Tickets: `01` the Vertex driver, credentials and check; `02` the docs, IDR and demo script.\n\n**Tested:** unit tests of the driver's Vertex variables and of `claudeCodeCredentials` (missing project, precedence, non-`1` values); integration tests with the fake `claude` for the check (403/404 refuse, 429 warns, per-tier models); `pnpm lint`, `typecheck`, `test`, `check:consumers`, `check:sync` and `check:docs` after merging `main`.\n\n**Not run:** a real step through Vertex, which the requester confirms on their host with a pre-release.",
+    "featureCloses": "Closes #133"
+  }
+}
