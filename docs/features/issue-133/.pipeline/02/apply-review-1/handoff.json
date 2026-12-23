@@ -1,0 +1,21 @@
+{
+  "findingsFrom": "docs/features/issue-133/.pipeline/02/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
