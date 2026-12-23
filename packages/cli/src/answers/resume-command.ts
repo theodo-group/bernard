@@ -45,7 +45,7 @@ function allowWords(paths: string[]): string[] {
   return paths.map((path) => `--${EVENT_OPTIONS.allow.option}=${quoteValue(literalGlob(path))}`)
 }
 
-/** The `bernard resume` command that sends `event`, each word of it already as the shell reads it, to the feature or the ticket. */
+/** The `bernard resume` command that sends `event`, each word of it already as the shell reads it, to the ticket. */
 export function resumeCommand(
   { actorId: { feature, ticket }, flags }: { actorId: ActorId; flags: string[] },
   ...event: string[]

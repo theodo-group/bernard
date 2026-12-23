@@ -8,7 +8,7 @@ import type { WorkspaceBranches } from './workspace.ts'
 
 /**
  * The branch a workspace is on, and the one it starts from when the remote has none. A request names them. An
- * actor id alone does not: a ticket's workspace is on the ticket's branch, and a feature's on its unnamed one.
+ * actor id does not: a ticket's workspace is on the ticket's branch, and a feature's on its unnamed one.
  */
 export function branchesOf(naming: BranchNaming, checkout: WorkingCopyRef): WorkspaceBranches {
   const { branch, baseBranch } = checkout

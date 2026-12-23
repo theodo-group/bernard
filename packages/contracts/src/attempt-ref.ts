@@ -14,6 +14,7 @@ export class AttemptRef {
     this.attempt = attempt
   }
 
+  /** The name of an attempt's folder in its record: `<step>-<attempt>`. */
   static folderOf({ step, attempt }: StoredAttempt): string {
     return `${step}-${attempt}`
   }

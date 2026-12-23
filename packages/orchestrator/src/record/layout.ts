@@ -138,7 +138,7 @@ export function featureOfRecordLog(features: string, path: string): FeatureName 
 
 const FEATURE_PLACEHOLDER = FeatureName.parse('<feature>')
 
-/** The ticket whose record's log `path` is, in the folder of the feature `actorId` names, or undefined for any other path, the feature's own log included. */
+/** The ticket whose record's log `path` is, in the feature's folder, or undefined for any other path, the feature's own log included. */
 export function ticketOfRecordLog(
   features: string,
   { actorId, path }: { actorId: ActorId; path: string },

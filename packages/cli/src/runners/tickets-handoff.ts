@@ -24,6 +24,8 @@ async function ticketsHandoffOf(
   }
   const { attempt } = passed
   const ref = new AttemptRef(featureActorId, { step: TICKETS_STEP, attempt })
+  // Where a ticket's working copy holds the copy of the `tickets` attempt's handoff: that attempt's folder in the
+  // feature's record.
   const dir = attemptDir(features, ref)
   const content = await records.readAttempt(ref)
   if (content === '') {
@@ -36,7 +38,7 @@ async function ticketsHandoffOf(
 
 /**
  * Gives each step of a ticket the handoff of the `tickets` attempt that created the ticket: copied unchanged into the
- * ticket's working copy before the step runs or is rejoined, its folder in `ticketsHandoffDir`. A handoff missing from
+ * ticket's working copy before the step runs or is rejoined, its folder in `attemptDir`. A handoff missing from
  * the records blocks the step before it starts. A feature's own steps pass untouched.
  */
 export function withTicketsHandoff(
