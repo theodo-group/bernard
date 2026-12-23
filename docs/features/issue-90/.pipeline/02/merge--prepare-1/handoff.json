@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as two commits: 32f918b feat(contracts) (contracts, cli, harness drivers, orchestrator ports, testing) and e3e626a chore(factory) (overlay prompts, docs, rendered skills, fixtures, lock files). Tree is clean. No conflict failure, so no merge or checks were run. The code-review failure is exhausted: its finding stands unfixed. packages/contracts/test/core-prompts.test.ts:58 asserts the headless sentence on 8 of 19 prompts, leaving 8 agent steps unchecked. The handoff schema has no description field, so none was written."
+}
