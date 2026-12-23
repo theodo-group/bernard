@@ -61,5 +61,4 @@ Its `model` is a tier. On Claude Code, the tiers map to `haiku`, `sonnet` and `o
 ## Writing rules
 
 - Write in English. Text meant for deliverables is written in `project.language`.
-- Name no client, no project and no external tool. Tools go behind ports (ADR-0004), and project specifics go into slots.
-- Read the harness from the context, never by name: `harness.contextFile`, `harness.subagentTool`. Use no harness-specific syntax: no `$ARGUMENTS`, no `` !`cmd` `` injection, no `${CLAUDE_*}` variables.
+- Name no client and no project: what is specific to one goes into slots.
