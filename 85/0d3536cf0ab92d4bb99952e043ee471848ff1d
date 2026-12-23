@@ -1,0 +1,42 @@
+packages/cli/test/coder/release-host.int.test.ts
+  s_a3938ef9069104::t_13eaf2acc0f97d 70,210,212,219-221,266,294-297,366-378
+  s_a3938ef9069104::t_f4013130205982 379-382
+demo/README.md
+  s_a3938ef9069104::t_b5f29fadc92a5b 77
+demo/scripts/replay.sh
+  s_a3938ef9069104::t_2f9ad26cef8505 15-17,324-325,327-332,334-336,339
+docs/adr/0082-what-a-run-that-ends-undone-leaves-running.md
+  s_a3938ef9069104::t_5cfa3a52ca7a40 11,13,19-20,25,28-29,36,40-41
+docs/idr/steps-and-endings.md
+  s_a3938ef9069104::t_eacb3c87f5fd12 44-45,51,82,90
+docs/observability.md
+  s_a3938ef9069104::t_2e09c2e9c876d4 47
+docs/overlay/coder.md
+  s_a3938ef9069104::t_b48243b85933f9 63-64
+docs/overlay/runner.md
+  s_a3938ef9069104::t_e3324c1505baa0 121,147,149-150,152
+packages/cli/src/adapters/coder/host-release.ts
+  s_a3938ef9069104::t_1712131ddb4218 12,18-19,22,25-26,42-45,64,126,130-134
+packages/cli/src/adapters/coder/run/mirror.ts
+  s_a3938ef9069104::t_97aa357b53b9fa 14
+packages/cli/src/adapters/coder/runner.ts
+  s_a3938ef9069104::t_eb5e89f68fb16c 222
+packages/cli/src/runners/run-mirror.ts
+  s_a3938ef9069104::t_26c188dcdf093d 29,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "850d3536cf0ab92d4bb99952e043ee471848ff1d",
+  "prompts": {},
+  "sessions": {
+    "s_a3938ef9069104": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98b6c34a-85b2-4287-b0cf-109ebce4d705",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
