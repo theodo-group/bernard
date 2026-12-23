@@ -1,3 +1,4 @@
+import { Owner } from '@bernard/contracts/owner'
 import { shownProse, spelledOut } from '@bernard/orchestrator/shown-text'
 import type { RunnerEvent, WorkEvent } from '#cli/runners/runner.ts'
 
@@ -42,7 +43,7 @@ function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string 
 }
 
 function whoOf(event: StepEvent): string {
-  return event.request.ticket ? `ticket ${event.request.ticket}` : `feature`
+  return event.request.ticket === undefined ? 'feature' : Owner.of(event.request).label
 }
 
 function usageOf(event: StepEnd): string {

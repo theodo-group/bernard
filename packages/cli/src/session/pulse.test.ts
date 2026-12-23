@@ -71,7 +71,11 @@ describe('the landing of a done ticket', () => {
 })
 
 describe('the lines of a stalled run', () => {
-  const pulse = { unsent: undefined, featureRun: { replaying: () => [] }, options: { resumeFlags: [] } }
+  const pulse = {
+    unsent: undefined,
+    featureRun: { replaying: () => [] },
+    options: { feature: id.FEATURE, resumeFlags: [] },
+  }
   const view = { feature: id.FEATURE, upstream: { state: 'done' as const }, tickets: [] }
 
   it("prints the feature's error on one line, its control characters spelled out", () => {

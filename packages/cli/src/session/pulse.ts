@@ -1,4 +1,5 @@
 import type { StepId, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { ticketLands } from '@bernard/contracts/pipeline/pipeline'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
 import { shownProse } from '@bernard/orchestrator/shown-text'
@@ -128,7 +129,7 @@ function takeAnswer(pulse: Pulse, snapshot: FeatureState): boolean {
 function prepareThenSend(pulse: Pulse, { ticket, event, beforeSend, afterSend, holding = [] }: SentEvent) {
   const { featureRun, session } = pulse
   const { say, trace } = session
-  const to = ticket === undefined ? 'feature' : `ticket ${ticket}`
+  const to = ticket === undefined ? 'feature' : new Owner(pulse.options.feature, ticket).label
   // Warning: the actor takes the event as `send` is called; only its record line is written later, often
   // seconds later on a workspace first touched by this run. It is told now, and a line not written is warned.
   pulse.putting += 1
@@ -196,7 +197,7 @@ export function releaseDone(pulse: Landing, snapshot: Done) {
       continue
     }
     pulse.released.add(ticket)
-    pulse.session.say(`ticket ${ticket}: DONE`)
+    pulse.session.say(`${new Owner(pulse.options.feature, ticket).label}: DONE`)
     pulse.session.trace({ type: 'ticket.done', ticket })
     land(pulse, { ticket, snapshot })
   }
@@ -247,7 +248,7 @@ function parkIdle(pulse: Pulse, snapshot: FeatureState) {
 
 type Stall = Pick<Pulse, 'unsent'> & {
   featureRun: Pick<FeatureRun, 'replaying'>
-  options: Pick<PulseOptions, 'resumeFlags'>
+  options: Pick<PulseOptions, 'feature' | 'resumeFlags'>
 }
 
 export function stalledWaiting(
@@ -259,9 +260,7 @@ export function stalledWaiting(
   const waiting = [
     ...(unsent === undefined
       ? []
-      : [
-          `${unsent.event.type} not sent: ${unsent.ticket === undefined ? 'the feature' : `ticket ${unsent.ticket}`} never took it`,
-        ]),
+      : [`${unsent.event.type} not sent: ${new Owner(options.feature, unsent.ticket).label} never took it`]),
     ...waitLines(view, options.resumeFlags),
     ...(error === undefined ? [] : [shownProse(error)]),
     ...(replaying.length === 0 ? [] : [`records not replayed to the end: ${replaying.join(', ')}`]),

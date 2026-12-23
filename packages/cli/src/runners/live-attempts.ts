@@ -1,3 +1,4 @@
+import { Owner } from '@bernard/contracts/owner'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 
 type At = Pick<StepRequest, 'feature' | 'ticket' | 'step' | 'attempt'>
@@ -15,8 +16,8 @@ const attemptName = ({ step, attempt }: Pick<At, 'step' | 'attempt'>) => `${step
 // a stopped run left, never the ones this run follows.
 export function liveAttempts(): LiveAttempts {
   const copies = new Map<string, Set<string>>()
-  const copyOf = ({ feature, ticket }: At) => {
-    const key = `${feature}/${ticket ?? ''}`
+  const copyOf = (at: At) => {
+    const key = Owner.of(at).workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
       return known
