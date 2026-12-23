@@ -5,7 +5,7 @@ import type { RecordedPipeline } from '@bernard/contracts/record/recorded-pipeli
 import { expandRecorded } from '@bernard/orchestrator/history/graph'
 import type { ActorView } from '@bernard/orchestrator/status/standing'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
-import type { AttemptRef, RunSummary, StepStatus } from './summary.ts'
+import type { RunSummary, StepStatus, TracedAttempt } from './summary.ts'
 
 const declaredStep = (step: StepId) => StepId.parse(step.split(CALL_SEPARATOR)[0])
 
@@ -31,7 +31,7 @@ export function stepsOf(
   events: PastTraceEvent[],
 ) {
   const last = new Map<StepId, StepStatus>()
-  const attempts = new Map<StepId, AttemptRef>()
+  const attempts = new Map<StepId, TracedAttempt>()
   const ran = new Set<StepId>()
   for (const event of events) {
     const gate = gateOf(event)
@@ -68,7 +68,7 @@ function passPathOf(pipeline: RecordedPipeline): StepId[] {
 }
 
 export function ticketsOf(run: string, events: PastTraceEvent[]): RunSummary['tickets'] {
-  const attempts = new Map<TicketId, AttemptRef>()
+  const attempts = new Map<TicketId, TracedAttempt>()
   for (const event of events) {
     if (event.type === 'step.start' && event.ticket !== undefined) {
       attempts.set(event.ticket, { run, id: event.attemptId })

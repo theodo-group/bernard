@@ -5,7 +5,7 @@ import { standing } from '@bernard/orchestrator/status/standing'
 import { isIn, type LaneTone, laneOf } from './lanes.ts'
 import { earlierRuns } from './resumes.ts'
 import { gateWaitedAt, withDetours } from './steps.ts'
-import { type AttemptRef, isFeatureRun, isLive, type RunSummary, type StepStatus } from './summary.ts'
+import { isFeatureRun, isLive, type RunSummary, type StepStatus, type TracedAttempt } from './summary.ts'
 
 export type TicketState = LaneTone | 'done' | 'idle'
 
@@ -19,14 +19,14 @@ export interface FeatureSummary {
     step: StepId
     status?: StepStatus | 'waiting' | undefined
     current: boolean
-    lastAttempt?: AttemptRef | undefined
+    lastAttempt?: TracedAttempt | undefined
   }[]
   tickets: {
     id: TicketId
     title?: string | undefined
     state: TicketState
     step?: string | undefined
-    lastAttempt?: AttemptRef | undefined
+    lastAttempt?: TracedAttempt | undefined
   }[]
 }
 
