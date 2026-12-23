@@ -7,8 +7,8 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RENDERED_FOLDERS } from '#cli/targets.ts'
 import { startRunWriter } from '#cli/telemetry.ts'
-import { endpoint, names } from './helpers/otel-backend.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { endpoint, names } from './helpers/fakes/otel-backend.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
 
 const IDENTITY = aRunIdentity()
 

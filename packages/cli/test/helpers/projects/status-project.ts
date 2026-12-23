@@ -12,7 +12,7 @@ import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { waitFor } from 'xstate'
-import { commitRecordsOnRemote } from './records-on-remote.ts'
+import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 import type { Overlay } from './scratch-project.ts'
 
 const CONFIG = `export default {

@@ -4,10 +4,10 @@ import { loadConfig } from '#cli/config.ts'
 import { digest } from '#cli/digest.ts'
 import { projectPage } from '#cli/project-page.ts'
 import { featureStatuses, pastLines } from '#cli/status.ts'
-import { bernardCli } from './helpers/bernard-cli.ts'
-import { branchRecordReads } from './helpers/branch-records.ts'
-import { pastProject } from './helpers/past-records.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
+import { branchRecordReads } from './helpers/records/branch-records.ts'
+import { pastProject } from './helpers/records/past-records.ts'
+import { bernardCli } from './helpers/runs/bernard-cli.ts'
 
 const FEATURES = Object.keys(PAST_PIPELINES)
 

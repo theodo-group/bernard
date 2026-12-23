@@ -6,10 +6,10 @@ import { createApi } from '@bernard/viewer/server/api'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { loadConfig } from '#cli/config.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
-import { branchRecordReads, branchRecords } from './helpers/branch-records.ts'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { checkoutHost, killRunServer } from './helpers/run-sessions.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { branchRecordReads, branchRecords } from './helpers/records/branch-records.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
+import { checkoutHost, killRunServer } from './helpers/runs/run-sessions.ts'
 
 const CONFIG = {
   config: `export default {

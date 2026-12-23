@@ -3,8 +3,8 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { expect, it } from 'vitest'
-import { BLOCKED_TOOLS, blockedTools, blockTools } from './helpers/blocked-tools.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { BLOCKED_TOOLS, blockedTools, blockTools } from './helpers/machine/blocked-tools.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
 
 const found = (tool: string, env?: { PATH: string }) =>
   spawnSync('bash', ['-c', `command -v ${tool}`], { encoding: 'utf8', ...(env && { env }) }).stdout.trim()

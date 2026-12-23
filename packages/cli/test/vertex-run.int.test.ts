@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cliProject } from './helpers/cli-project.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
 
 const CONFIG = `export default {
   harness: 'claude-code',

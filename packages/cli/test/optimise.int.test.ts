@@ -2,9 +2,9 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { bernardCli } from './helpers/bernard-cli.ts'
-import { CONFIG, mergedProject, plain } from './helpers/merged-records.ts'
-import { type ScratchProject, scratchProject } from './helpers/scratch-project.ts'
+import { type ScratchProject, scratchProject } from './helpers/projects/scratch-project.ts'
+import { CONFIG, mergedProject, plain } from './helpers/records/merged-records.ts'
+import { bernardCli } from './helpers/runs/bernard-cli.ts'
 
 const REQUEST = {
   feature: 'optimise-2026-11-17',

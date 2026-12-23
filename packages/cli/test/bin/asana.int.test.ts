@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { asanaGitProject, runOnAsana } from '#cli-test/helpers/bin-fixtures.ts'
-import { recordFile } from '#cli-test/helpers/records-on-remote.ts'
+import { asanaGitProject, runOnAsana } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
 const PROJECT = '1200000000000001'
 const TASK = {

@@ -10,7 +10,7 @@ import {
   copilotCredentials,
   harnessCredentials,
 } from '#cli/credentials.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
 
 // A fake `gh` and `claude` on PATH: they log their calls, and `gh` serves a token once logged in. A probe of `claude`
 // logs its model and the credentials it sees, answers `answers/<model>` when it exists, and, while `slow` exists,

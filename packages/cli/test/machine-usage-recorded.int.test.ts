@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { cliProject } from './helpers/cli-project.ts'
-import { recordFile } from './helpers/records-on-remote.ts'
-import { stepEnds } from './helpers/trace.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { recordFile } from './helpers/records/records-on-remote.ts'
+import { stepEnds } from './helpers/records/trace.ts'
 
 const CONFIG = {
   config: `export default {

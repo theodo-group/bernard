@@ -2,9 +2,9 @@ import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
-import type { Started } from './helpers/bernard-cli.ts'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { recordFile } from './helpers/records-on-remote.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { recordFile } from './helpers/records/records-on-remote.ts'
+import type { Started } from './helpers/runs/bernard-cli.ts'
 
 const GATED = {
   config: `export default {

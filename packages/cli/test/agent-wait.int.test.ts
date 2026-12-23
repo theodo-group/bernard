@@ -4,7 +4,7 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { waitForAgent } from '#cli/adapters/coder/agent.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
 
 // A fake `coder list`: the agent of demo-plan has the status and lifecycle in the file `agent`.
 const FAKE_CODER = `#!/bin/sh

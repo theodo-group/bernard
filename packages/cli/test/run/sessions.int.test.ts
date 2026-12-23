@@ -11,9 +11,9 @@ import { RunnerError } from '#cli/records.ts'
 import { attach, runSessionOf, startRunSession } from '#cli/run/session.ts'
 import type { RunSession } from '#cli/runners/run-host.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
-import { checkoutHost, checkoutShellHost, killRunServer, runServerOf } from '#cli-test/helpers/run-sessions.ts'
-import { testEnv, tmuxDir } from '#cli-test/helpers/test-env.ts'
+import { testEnv, tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { checkoutHost, checkoutShellHost, killRunServer, runServerOf } from '#cli-test/helpers/runs/run-sessions.ts'
 
 // The process a run session starts, played by a script: it takes the feature's lock unless told not to, writes its
 // lines, prints the variable FAKE_ECHO names, waits while the file hold exists, then lets the lock go.

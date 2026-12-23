@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { testEnv } from './helpers/test-env.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
 
 const bin = fileURLToPath(new URL('../../../dist/bin.mjs', import.meta.url))
 

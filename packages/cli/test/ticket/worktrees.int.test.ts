@@ -15,7 +15,7 @@ import {
   project,
   step,
   worktree,
-} from '#cli-test/helpers/local-project.ts'
+} from '#cli-test/helpers/projects/local-project.ts'
 
 describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
   it('runs a ticket step in a worktree on the ticket’s branch, from the base branch', async () => {

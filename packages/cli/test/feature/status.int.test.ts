@@ -20,10 +20,10 @@ import {
   recordlessLines,
   unreadableLines,
 } from '#cli/status.ts'
-import { bin } from '#cli-test/helpers/bin-fixtures.ts'
-import { branchRecordReads } from '#cli-test/helpers/branch-records.ts'
-import { commitRecordsOnRemote } from '#cli-test/helpers/records-on-remote.ts'
-import { git, project } from '#cli-test/helpers/status-project.ts'
+import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { git, project } from '#cli-test/helpers/projects/status-project.ts'
+import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
+import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 
 describe.concurrent('the status of a feature', () => {
   let cwd: string

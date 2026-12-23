@@ -1,6 +1,6 @@
 import { describe, expect, it, type TestContext } from 'vitest'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { recordFile } from './helpers/records-on-remote.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { recordFile } from './helpers/records/records-on-remote.ts'
 
 const CONFIG = {
   config: `export default {

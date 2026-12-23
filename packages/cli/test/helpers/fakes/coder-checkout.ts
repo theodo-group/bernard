@@ -15,8 +15,8 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { Runner } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { SUPERVISORS } from './supervisors.ts'
-import { testEnv } from './test-env.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 
 const RUN_IDENTITY = aRunIdentity()
 

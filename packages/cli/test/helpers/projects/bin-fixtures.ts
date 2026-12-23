@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { expect, vi } from 'vitest'
 
-export const bin = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
+export const bin = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 export const VERSION: string = JSON.parse(
-  readFileSync(new URL('../../../../package.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'),
 ).version
 
 export function factory(...args: string[]) {
@@ -397,4 +397,4 @@ async function untilMoved(url: string) {
   )
 }
 
-const stubScript = fileURLToPath(new URL('../../../../demo/scripts/github-stub.mjs', import.meta.url))
+const stubScript = fileURLToPath(new URL('../../../../../demo/scripts/github-stub.mjs', import.meta.url))

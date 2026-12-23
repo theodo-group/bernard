@@ -2,9 +2,9 @@ import { chmodSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { calls, installFake, type Scenario, writeScenario } from '#cli-test/fake-forges.ts'
-import type { FakeClaude } from './fake-claude.ts'
+import type { FakeClaude } from './claude.ts'
 
-const BIN = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
+const BIN = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 
 const IMPLEMENTED = {
   criteria: [{ criterion: 'It is fixed.', tests: [] }],

@@ -2,7 +2,7 @@ import { readEnv } from '@bernard/contracts/env'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { GITHUB_TRACKER_ENV } from '#cli/adapters/github/env.ts'
 import { createGithubTracker } from '#cli/adapters/github/tracker.ts'
-import { startDemoStub } from '#cli-test/helpers/demo-stubs.ts'
+import { startDemoStub } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const TOKEN = 'secret'
 const STATUSES = {

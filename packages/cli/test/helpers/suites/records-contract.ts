@@ -3,7 +3,7 @@ import type { RecordLine, RecordOwner } from '@bernard/orchestrator/record/layou
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it, vi } from 'vitest'
 import type { RecordsPort } from '#cli/records/port.ts'
-import { filesOf } from './record-files.ts'
+import { filesOf } from '#cli-test/helpers/records/record-files.ts'
 
 export const SECRET = 'a-very-long-token-value'
 export const feature = FeatureName.parse('demo')

@@ -10,12 +10,12 @@ import { startedByOf } from '#cli/author.ts'
 import type { Cli } from '#cli/commands/cli.ts'
 import { parseCommandLine } from '#cli/commands/command-line.ts'
 import { runFeature } from '#cli/commands/feature.ts'
-import { branchRecordReads } from './helpers/branch-records.ts'
-import { cliProject } from './helpers/cli-project.ts'
-import { fakeCoder, refusingCoder, remoteOf, workspace } from './helpers/fake-coder.ts'
-import { killRunServer } from './helpers/run-sessions.ts'
-import { scratchProject } from './helpers/scratch-project.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { fakeCoder, refusingCoder, remoteOf, workspace } from './helpers/fakes/coder.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { scratchProject } from './helpers/projects/scratch-project.ts'
+import { branchRecordReads } from './helpers/records/branch-records.ts'
+import { killRunServer } from './helpers/runs/run-sessions.ts'
 
 const BIN = fileURLToPath(new URL('../../../dist/bin.mjs', import.meta.url))
 

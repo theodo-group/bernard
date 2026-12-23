@@ -5,10 +5,10 @@ import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { loadConfig } from '../../packages/cli/src/config.ts'
 import { runSessionOf, startRunSession } from '../../packages/cli/src/run/session.ts'
-import { bernardCli } from '../../packages/cli/test/helpers/bernard-cli.ts'
-import { fakeClaude } from '../../packages/cli/test/helpers/fake-claude.ts'
-import { alive } from '../../packages/cli/test/helpers/processes.ts'
-import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.ts'
+import { fakeClaude } from '../../packages/cli/test/helpers/fakes/claude.ts'
+import { alive } from '../../packages/cli/test/helpers/machine/processes.ts'
+import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
+import { bernardCli } from '../../packages/cli/test/helpers/runs/bernard-cli.ts'
 import { FeatureName } from '../../packages/contracts/src/ids.ts'
 import { jsonlTelemetry } from '../../packages/telemetry/src/jsonl.ts'
 import { createApi } from '../../packages/viewer/server/api.ts'
@@ -95,8 +95,8 @@ exec sleep 600
 `
 
 async function stopRunSession() {
-  const { checkoutHost, killRunServer } = await import('../../packages/cli/test/helpers/run-sessions.ts')
-  const { actionsOn } = await import('../../packages/cli/test/helpers/viewer-actions.ts')
+  const { checkoutHost, killRunServer } = await import('../../packages/cli/test/helpers/runs/run-sessions.ts')
+  const { actionsOn } = await import('../../packages/cli/test/helpers/runs/viewer-actions.ts')
   const payroll = FeatureName.parse('payroll')
   const runHost = join(project.root, 'run-host')
   mkdirSync(runHost)

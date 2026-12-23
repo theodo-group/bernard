@@ -3,10 +3,10 @@ import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSyn
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { templateFolder } from '../../packages/cli/src/adapters/coder/template-folder.ts'
-import { bernardCli } from '../../packages/cli/test/helpers/bernard-cli.ts'
-import { fakeClaude } from '../../packages/cli/test/helpers/fake-claude.ts'
-import { coderEnv, fakeCoder } from '../../packages/cli/test/helpers/fake-coder.ts'
-import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.ts'
+import { fakeClaude } from '../../packages/cli/test/helpers/fakes/claude.ts'
+import { coderEnv, fakeCoder } from '../../packages/cli/test/helpers/fakes/coder.ts'
+import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
+import { bernardCli } from '../../packages/cli/test/helpers/runs/bernard-cli.ts'
 
 const FEATURE = 'invoices'
 const HOST = `${FEATURE}-plan`

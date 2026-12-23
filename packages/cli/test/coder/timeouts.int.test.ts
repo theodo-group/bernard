@@ -10,8 +10,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/process.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
+import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 
 vi.mock('#cli/process.ts', async (original) => {
   const module = await original<typeof import('#cli/process.ts')>()

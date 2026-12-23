@@ -3,7 +3,7 @@ import { BranchName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
-import { done, gitRunnerSetup } from '#cli-test/helpers/git-runner.ts'
+import { done, gitRunnerSetup } from '#cli-test/helpers/suites/git-runner.ts'
 import { createGitRunner } from './git.ts'
 
 function runnerOn(...given: Parameters<typeof gitRunnerSetup>) {

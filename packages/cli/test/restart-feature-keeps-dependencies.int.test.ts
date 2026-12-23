@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { featureStep, git, localRunner, project, worktree } from './helpers/local-project.ts'
+import { featureStep, git, localRunner, project, worktree } from './helpers/projects/local-project.ts'
 
 const write = (path: string) => {
   mkdirSync(dirname(path), { recursive: true })

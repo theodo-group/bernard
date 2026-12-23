@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
-import type { Finished } from './helpers/bernard-cli.ts'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { git, remoteOf } from './helpers/local-project.ts'
-import { recordFile } from './helpers/records-on-remote.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { git, remoteOf } from './helpers/projects/local-project.ts'
+import { recordFile } from './helpers/records/records-on-remote.ts'
+import type { Finished } from './helpers/runs/bernard-cli.ts'
 
 const CONFIG = {
   config: `export default {

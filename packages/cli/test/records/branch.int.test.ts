@@ -9,8 +9,8 @@ import { createBranchRecordReads } from '#cli/adapters/git/record-reads.ts'
 import { createBranchRecords } from '#cli/adapters/git/records.ts'
 import { RecordError } from '#cli/records.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { git, project } from '#cli-test/helpers/local-project.ts'
-import { filesOf } from '#cli-test/helpers/record-files.ts'
+import { git, project } from '#cli-test/helpers/projects/local-project.ts'
+import { filesOf } from '#cli-test/helpers/records/record-files.ts'
 import {
   attemptsOf,
   describeRecordsPort,
@@ -23,7 +23,7 @@ import {
   SECRET,
   second,
   step,
-} from '#cli-test/helpers/records-contract.ts'
+} from '#cli-test/helpers/suites/records-contract.ts'
 
 const BRANCH = 'bernard/records'
 function adapterOn(

@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { fakeSteps } from './helpers/faked-steps.ts'
-import { recordFile } from './helpers/records-on-remote.ts'
+import { fakeSteps } from './helpers/fakes/steps.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { recordFile } from './helpers/records/records-on-remote.ts'
 
 const FACTORY = join(import.meta.dirname, '../../../.factory')
 const BRANCH = 'feat/invoices'

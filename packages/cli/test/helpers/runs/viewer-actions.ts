@@ -5,10 +5,10 @@ import { createApi } from '@bernard/viewer/server/api'
 import { loadConfig } from '#cli/config.ts'
 import type { CreateRunHost } from '#cli/runners/run-host.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
-import { branchRecordReads, branchRecords } from './branch-records.ts'
-import type { CliProject } from './cli-project.ts'
+import type { CliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
+import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { checkoutHost } from './run-sessions.ts'
-import { createJsonlTelemetry } from './telemetry.ts'
 
 export async function actionsOn(
   project: Pick<CliProject, 'cwd'>,

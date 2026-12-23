@@ -19,7 +19,7 @@ import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
 import type { MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { runsDir } from '#cli/telemetry.ts'
-import { testEnv } from '#cli-test/helpers/test-env.ts'
+import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 
 // A fake `coder`: each folder of `workspaces` is a workspace, its `state` file holds its build status, its agent's
 // status and lifecycle. Every call is logged in `calls`. `ssh` logs the workspace it reaches, prints the notice of a

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { clearRecords } from '#cli/records.ts'
-import { began, git, localRunner, project, remoteOf, step, worktree } from './helpers/local-project.ts'
+import { began, git, localRunner, project, remoteOf, step, worktree } from './helpers/projects/local-project.ts'
 
 /** Commits something in the ticket's worktree and pushes it, as a step's work would be: returns its commit. */
 function pushCommit(where: string, work: string): string {

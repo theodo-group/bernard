@@ -13,7 +13,7 @@ import {
   project,
   remoteOf,
   worktree,
-} from './helpers/local-project.ts'
+} from './helpers/projects/local-project.ts'
 
 const planned: RecordLine = {
   kind: 'result',

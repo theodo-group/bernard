@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { bernardCli } from '../../packages/cli/test/helpers/bernard-cli.ts'
-import { fakeClaude } from '../../packages/cli/test/helpers/fake-claude.ts'
-import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.ts'
+import { fakeClaude } from '../../packages/cli/test/helpers/fakes/claude.ts'
+import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
+import { bernardCli } from '../../packages/cli/test/helpers/runs/bernard-cli.ts'
 
 const project = scratchProject({
   config: `export default {

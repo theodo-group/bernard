@@ -6,7 +6,7 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { readTar } from '#cli/records/tar.ts'
 import { createGitRunner } from '#cli/runners/git/git.ts'
-import { done, gitRunnerSetup } from '#cli-test/helpers/git-runner.ts'
+import { done, gitRunnerSetup } from './helpers/suites/git-runner.ts'
 
 describe('the files of an attempt', () => {
   it.runIf(process.platform === 'darwin')(

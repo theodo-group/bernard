@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { exec } from '#cli/process.ts'
 import type { RunHost } from '#cli/runners/run-host.ts'
 import { type ShellHost, tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
-import { testEnv, tmuxDir } from './test-env.ts'
+import { testEnv, tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
 
 export function runServerOf(root: string): string {
   return execFileSync('bash', ['-c', `echo "bernard-run-$(pwd -P | cksum | cut -d' ' -f1)"`], {

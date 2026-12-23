@@ -3,8 +3,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { dirname, join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { gitDir } from './helpers/git.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { gitDir } from './helpers/machine/git.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
 
 const SCREENSHOTS = join(import.meta.dirname, '../../../.factory/scripts/screenshots')
 const REAL_GIT = join(gitDir, 'git')

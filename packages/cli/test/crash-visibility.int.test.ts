@@ -1,8 +1,8 @@
 import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { cliProject } from './helpers/cli-project.ts'
-import { stepEnds } from './helpers/trace.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { stepEnds } from './helpers/records/trace.ts'
 
 const CONFIG = {
   config: `export default {

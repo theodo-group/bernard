@@ -2,7 +2,7 @@ import { type ChildProcessByStdio, spawn } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 
-const BIN = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
+const BIN = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 
 export interface Finished {
   status: number | null

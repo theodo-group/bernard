@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { featureStep, localRunner, project, worktree } from '#cli-test/helpers/local-project.ts'
+import { featureStep, localRunner, project, worktree } from '#cli-test/helpers/projects/local-project.ts'
 
 describe.concurrent('the file of a ticket', { timeout: 60_000 }, () => {
   async function featureWith(files: Record<string, string>) {

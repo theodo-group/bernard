@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { cliProject } from './helpers/cli-project.ts'
-import { traceOf } from './helpers/trace.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { traceOf } from './helpers/records/trace.ts'
 
 const CONFIG = {
   config: `export default {

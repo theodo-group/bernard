@@ -1,9 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { commitRecordsOnRemote } from './helpers/records-on-remote.ts'
-import { viewerOn } from './helpers/viewer-actions.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { commitRecordsOnRemote } from './helpers/records/records-on-remote.ts'
+import { viewerOn } from './helpers/runs/viewer-actions.ts'
 
 const CONFIG = {
   config: `export default {

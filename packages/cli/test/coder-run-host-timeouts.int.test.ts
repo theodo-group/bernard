@@ -9,8 +9,8 @@ import { HolderUnknownError } from '#cli/lock.ts'
 import { exec } from '#cli/process.ts'
 import { RunnerError } from '#cli/records.ts'
 import type { RunHost, RunSession } from '#cli/runners/run-host.ts'
-import { coderEnv, fakeCoder, remoteOf, workspace } from './helpers/fake-coder.ts'
-import { killRunServer } from './helpers/run-sessions.ts'
+import { coderEnv, fakeCoder, remoteOf, workspace } from './helpers/fakes/coder.ts'
+import { killRunServer } from './helpers/runs/run-sessions.ts'
 
 vi.mock('#cli/process.ts', async (original) => {
   const module = await original<typeof import('#cli/process.ts')>()

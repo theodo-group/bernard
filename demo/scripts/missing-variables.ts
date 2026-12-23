@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.ts'
+import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
 
 const port = process.argv[2] ?? '4322'
 const project = scratchProject({

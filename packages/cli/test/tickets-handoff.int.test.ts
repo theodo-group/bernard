@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
 
 const TICKETS_HANDOFF = { risk: 'the export of a year of invoices is slow' }
 const COPY = 'docs/features/invoices/.pipeline/feature/tickets-1/handoff.json'

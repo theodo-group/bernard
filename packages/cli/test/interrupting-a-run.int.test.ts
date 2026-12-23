@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { cliProject } from './helpers/cli-project.ts'
-import { alive } from './helpers/processes.ts'
-import { viewerOn } from './helpers/viewer-actions.ts'
+import { alive } from './helpers/machine/processes.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { viewerOn } from './helpers/runs/viewer-actions.ts'
 
 const config = (command: string) => ({
   config: `export default {

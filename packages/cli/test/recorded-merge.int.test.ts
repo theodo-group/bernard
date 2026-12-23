@@ -1,7 +1,7 @@
 import { describe, expect, it, type TestContext } from 'vitest'
-import type { Finished } from './helpers/bernard-cli.ts'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { recordFile } from './helpers/records-on-remote.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { recordFile } from './helpers/records/records-on-remote.ts'
+import type { Finished } from './helpers/runs/bernard-cli.ts'
 
 const config = ({ upstream, graph }: { upstream: string; graph: string }) => ({
   config: `export default {

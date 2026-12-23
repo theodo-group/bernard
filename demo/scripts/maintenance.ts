@@ -1,10 +1,10 @@
 import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { init } from '../../packages/cli/src/init.ts'
-import { bernardCli } from '../../packages/cli/test/helpers/bernard-cli.ts'
-import { fakeClaude } from '../../packages/cli/test/helpers/fake-claude.ts'
-import { fakeSteps } from '../../packages/cli/test/helpers/faked-steps.ts'
-import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.ts'
+import { fakeClaude } from '../../packages/cli/test/helpers/fakes/claude.ts'
+import { fakeSteps } from '../../packages/cli/test/helpers/fakes/steps.ts'
+import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
+import { bernardCli } from '../../packages/cli/test/helpers/runs/bernard-cli.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const COMMENTED = 'src/main.ts'

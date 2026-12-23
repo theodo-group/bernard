@@ -11,10 +11,10 @@ import { describe, expect, it, type TestContext } from 'vitest'
 import { maintenanceScope } from '#cli/maintenance/scope.ts'
 import type { RecordReads } from '#cli/records/port.ts'
 import type { Scenario } from './fake-forges.ts'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { fakeSteps } from './helpers/faked-steps.ts'
-import { plain, recordsOf, type Script } from './helpers/merged-records.ts'
-import { commitRecordsOnRemote } from './helpers/records-on-remote.ts'
+import { fakeSteps } from './helpers/fakes/steps.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { plain, recordsOf, type Script } from './helpers/records/merged-records.ts'
+import { commitRecordsOnRemote } from './helpers/records/records-on-remote.ts'
 
 const CONFIG = `export default {
   harness: 'claude-code',

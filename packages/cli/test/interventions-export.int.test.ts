@@ -3,12 +3,12 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { view } from '#cli/view.ts'
-import { bernardCli } from './helpers/bernard-cli.ts'
-import { branchRecordReads, branchRecords } from './helpers/branch-records.ts'
-import { failed, mergedProject, parking, plain, reviewed } from './helpers/merged-records.ts'
-import type { ScratchProject } from './helpers/scratch-project.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
+import type { ScratchProject } from './helpers/projects/scratch-project.ts'
+import { branchRecordReads, branchRecords } from './helpers/records/branch-records.ts'
+import { failed, mergedProject, parking, plain, reviewed } from './helpers/records/merged-records.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
+import { bernardCli } from './helpers/runs/bernard-cli.ts'
 
 const ENV = testEnv()
 

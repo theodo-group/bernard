@@ -15,9 +15,9 @@ import { pssSmaps } from '#cli/runners/meter/pss-smaps.ts'
 import { windowsPrivate } from '#cli/runners/meter/windows-private.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
-import { driver, localRunner, project, step, worktree } from './helpers/local-project.ts'
-import { alive } from './helpers/processes.ts'
-import { SUPERVISORS } from './helpers/supervisors.ts'
+import { alive } from './helpers/machine/processes.ts'
+import { SUPERVISORS } from './helpers/machine/supervisors.ts'
+import { driver, localRunner, project, step, worktree } from './helpers/projects/local-project.ts'
 
 const MB = 1024 * 1024
 const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'

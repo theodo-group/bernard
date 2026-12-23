@@ -7,8 +7,8 @@ import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch } from '@bernard/testing/step'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderEnv, remoteOf } from './fake-coder.ts'
-import { SUPERVISORS } from './supervisors.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { coderEnv, remoteOf } from './coder.ts'
 
 export const IDENTITY = aRunIdentity()
 export const outcome: StepOutcome = { result: 'passed', decisions: [] }

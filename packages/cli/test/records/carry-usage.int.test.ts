@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseRecordLines } from '@bernard/contracts/record'
 import { describe, expect, it } from 'vitest'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
-import { recordFile } from '#cli-test/helpers/records-on-remote.ts'
-import { traceOf } from '#cli-test/helpers/trace.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
+import { traceOf } from '#cli-test/helpers/records/trace.ts'
 
 const config = {
   config: `export default {

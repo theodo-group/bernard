@@ -4,7 +4,7 @@ import { BranchName, HandoffName, type TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { clearRecords } from '#cli/records.ts'
-import { fake, git, result } from '#cli-test/helpers/coder-checkout.ts'
+import { fake, git, result } from '#cli-test/helpers/fakes/coder-checkout.ts'
 
 const recordsOf = (tickets: TicketId[]) => ({
   read: async () => undefined,

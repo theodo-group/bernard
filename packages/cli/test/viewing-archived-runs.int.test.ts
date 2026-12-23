@@ -7,7 +7,7 @@ import { createBranchTelemetry } from '#cli/adapters/git/run-archive.ts'
 import { findBranchRunArchive } from '#cli/adapters/git/run-archive-reads.ts'
 import { followArchive } from '#cli/run/archive.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { git, project, remoteOf } from './helpers/local-project.ts'
+import { git, project, remoteOf } from './helpers/projects/local-project.ts'
 
 const BRANCH = 'bernard/runs'
 const SCRATCH = 'tmp/factory'

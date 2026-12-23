@@ -1,8 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { fakeClaude } from '../../packages/cli/test/helpers/fake-claude.ts'
-import { scratchProject } from '../../packages/cli/test/helpers/scratch-project.ts'
+import { fakeClaude } from '../../packages/cli/test/helpers/fakes/claude.ts'
+import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
 
 const PIPELINES = `import { agent, definePipelines, definePrompt, z } from '@theodo/bernard/config'
 

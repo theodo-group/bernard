@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { localRunHost } from '#cli/adapters/local/run-host.ts'
 import { loadConfig } from '#cli/config.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
-import { branchRecordReads, branchRecords } from './helpers/branch-records.ts'
-import { cliProject } from './helpers/cli-project.ts'
-import { gated } from './helpers/stopped-run.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { branchRecordReads, branchRecords } from './helpers/records/branch-records.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
+import { gated } from './helpers/runs/stopped-run.ts'
 
 describe('the viewer on a machine without tmux, with the local runner kept by no supervisor', {
   timeout: 60_000,

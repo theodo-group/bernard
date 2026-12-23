@@ -4,11 +4,11 @@ import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { loadConfig } from '#cli/config.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
-import { branchRecordReads, branchRecords } from './helpers/branch-records.ts'
-import { cliProject } from './helpers/cli-project.ts'
-import { checkoutHost, killRunServer } from './helpers/run-sessions.ts'
-import { gated } from './helpers/stopped-run.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { branchRecordReads, branchRecords } from './helpers/records/branch-records.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
+import { checkoutHost, killRunServer } from './helpers/runs/run-sessions.ts'
+import { gated } from './helpers/runs/stopped-run.ts'
 
 const invoices = FeatureName.parse('invoices')
 

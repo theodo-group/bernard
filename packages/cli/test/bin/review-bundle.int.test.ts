@@ -3,7 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { bin } from '#cli-test/helpers/bin-fixtures.ts'
+import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
 
 function repoWithAChange(): string {
   const repo = tempFolder('factory-review-bundle-')

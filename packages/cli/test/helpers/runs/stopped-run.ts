@@ -1,6 +1,6 @@
 import type { SupervisorKind } from '@bernard/contracts/config'
 import type { TestContext } from 'vitest'
-import { type CliProject, cliProject } from './cli-project.ts'
+import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 
 export const gated = (supervisor: SupervisorKind, setupLog?: string) => ({
   config: `export default {

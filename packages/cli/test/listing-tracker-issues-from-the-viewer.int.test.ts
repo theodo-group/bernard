@@ -7,8 +7,8 @@ import { ConfigError, loadConfig } from '#cli/config.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
 import type { CreateTracker } from '#cli/trackers/tracker.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
-import { type ScratchProject, scratchProject } from './helpers/scratch-project.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { type ScratchProject, scratchProject } from './helpers/projects/scratch-project.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
 
 const JIRA = "{ type: 'jira', statuses: {} }"
 

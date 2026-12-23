@@ -3,7 +3,7 @@ import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { splitStamp } from '@bernard/telemetry/log-stamp'
 import { describe, expect, it } from 'vitest'
 import { ReportedCrash } from '#cli/runners/runner.ts'
-import { driver, localRunner, project, step } from './helpers/local-project.ts'
+import { driver, localRunner, project, step } from './helpers/projects/local-project.ts'
 
 const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'
 

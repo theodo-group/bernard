@@ -11,11 +11,11 @@ import { aLaunch } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { driver, IDENTITY, outcome } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
-import { alive } from '#cli-test/helpers/processes.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { driver, IDENTITY, outcome } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { alive } from '#cli-test/helpers/machine/processes.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 
 let dir: string
 

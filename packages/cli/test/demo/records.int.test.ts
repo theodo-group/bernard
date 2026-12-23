@@ -3,10 +3,10 @@ import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
-import { git, otherCheckout, remoteOf } from '#cli-test/helpers/local-project.ts'
-import { commitRecordsOnRemote } from '#cli-test/helpers/records-on-remote.ts'
-import { testEnv } from '#cli-test/helpers/test-env.ts'
+import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { git, otherCheckout, remoteOf } from '#cli-test/helpers/projects/local-project.ts'
+import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 
 const CHECK = join(import.meta.dirname, '../../../../demo/scripts/check-records.sh')
 

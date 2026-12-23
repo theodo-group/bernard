@@ -12,10 +12,10 @@ import { exec } from '#cli/process.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderRunnerOf, driver, IDENTITY } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { coderRunnerOf, driver, IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 
 let dir: string
 

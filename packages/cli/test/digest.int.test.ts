@@ -9,8 +9,9 @@ import { aLinearUpstream } from '@bernard/testing/feature'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Digest, digest } from '#cli/digest.ts'
-import { bernardCli } from './helpers/bernard-cli.ts'
-import { branchRecordReads } from './helpers/branch-records.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
+import type { ScratchProject } from './helpers/projects/scratch-project.ts'
+import { branchRecordReads } from './helpers/records/branch-records.ts'
 import {
   AT,
   FIRST,
@@ -23,10 +24,9 @@ import {
   SECOND,
   scopedCheck,
   unclassified,
-} from './helpers/merged-records.ts'
-import { recordFile } from './helpers/records-on-remote.ts'
-import type { ScratchProject } from './helpers/scratch-project.ts'
-import { testEnv } from './helpers/test-env.ts'
+} from './helpers/records/merged-records.ts'
+import { recordFile } from './helpers/records/records-on-remote.ts'
+import { bernardCli } from './helpers/runs/bernard-cli.ts'
 
 type Cause = Digest['causes'][number]
 

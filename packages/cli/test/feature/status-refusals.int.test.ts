@@ -4,9 +4,9 @@ import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { NoRecordError, ReplayError } from '#cli/records.ts'
 import { featureStatus } from '#cli/status.ts'
-import { branchRecordReads } from '#cli-test/helpers/branch-records.ts'
-import { commitRecordsOnRemote, recordFile } from '#cli-test/helpers/records-on-remote.ts'
-import { git, project } from '#cli-test/helpers/status-project.ts'
+import { git, project } from '#cli-test/helpers/projects/status-project.ts'
+import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
+import { commitRecordsOnRemote, recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
 describe.concurrent('a feature whose status cannot be read', () => {
   it('refuses a feature whose records do not replay, and says which record is left over', async () => {

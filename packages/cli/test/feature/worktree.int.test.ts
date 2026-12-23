@@ -13,7 +13,7 @@ import {
   project,
   remoteOf,
   worktree,
-} from '#cli-test/helpers/local-project.ts'
+} from '#cli-test/helpers/projects/local-project.ts'
 
 describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, () => {
   it('runs a feature step in a worktree on the feature’s branch, from the base branch, and leaves the checkout alone', async () => {

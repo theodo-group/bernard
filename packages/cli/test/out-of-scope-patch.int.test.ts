@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { describe, expect, it } from 'vitest'
-import { git, localRunner, project, step, worktree } from './helpers/local-project.ts'
+import { git, localRunner, project, step, worktree } from './helpers/projects/local-project.ts'
 
 const HANDOFF_DIR = 'docs/features/invoices/.pipeline/01/implement-1'
 const request = step({ handoffDir: HANDOFF_DIR })

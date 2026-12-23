@@ -1,9 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadConfig } from '#cli/config.ts'
 import { projectPage } from '#cli/project-page.ts'
-import { branchRecordReads } from './helpers/branch-records.ts'
-import { FIRST, type Fixture, failed, mergedProject, parking, plain, reviewed } from './helpers/merged-records.ts'
-import type { ScratchProject } from './helpers/scratch-project.ts'
+import type { ScratchProject } from './helpers/projects/scratch-project.ts'
+import { branchRecordReads } from './helpers/records/branch-records.ts'
+import {
+  FIRST,
+  type Fixture,
+  failed,
+  mergedProject,
+  parking,
+  plain,
+  reviewed,
+} from './helpers/records/merged-records.ts'
 
 const usage = (durationMs: number, extra: object = {}) => ({ usage: { durationMs, ...extra } })
 

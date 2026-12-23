@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
-import { cliProject } from './helpers/cli-project.ts'
-import { recordCommits, recordFile } from './helpers/records-on-remote.ts'
-import { killRunServer } from './helpers/run-sessions.ts'
-import { stoppedWhileBuilding } from './helpers/stopped-run.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { recordCommits, recordFile } from './helpers/records/records-on-remote.ts'
+import { killRunServer } from './helpers/runs/run-sessions.ts'
+import { stoppedWhileBuilding } from './helpers/runs/stopped-run.ts'
 
 const CONFIG = {
   config: `export default {

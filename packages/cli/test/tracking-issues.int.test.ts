@@ -10,8 +10,8 @@ import type { RecordsPort } from '#cli/records/port.ts'
 import { resume } from '#cli/resume.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
 import type { Runner } from '#cli/runners/runner.ts'
-import { type ScratchProject, scratchProject } from './helpers/scratch-project.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { type ScratchProject, scratchProject } from './helpers/projects/scratch-project.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
 
 const overlay = (trackerConfig: string) => ({
   config: `export default {

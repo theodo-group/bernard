@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { began, fake } from '#cli-test/helpers/coder-checkout.ts'
+import { began, fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
 
 const DIR = 'docs/features/invoices/.pipeline/01/implement-1'
 

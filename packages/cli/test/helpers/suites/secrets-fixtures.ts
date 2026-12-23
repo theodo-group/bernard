@@ -15,8 +15,8 @@ import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
 import type { Runner, RunnerContext } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderEnv, fakeCoder, remoteOf, run, workspace } from './fake-coder.ts'
-import { SUPERVISORS } from './supervisors.ts'
+import { coderEnv, fakeCoder, remoteOf, run, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 
 const IDENTITY = aRunIdentity()
 

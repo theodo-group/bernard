@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 
-const SCRIPTS = join(import.meta.dirname, '../../../../demo/scripts')
+const SCRIPTS = join(import.meta.dirname, '../../../../../demo/scripts')
 
 const STUBS = {
   jira: { prefix: 'JIRA', ready: '/__issues' },

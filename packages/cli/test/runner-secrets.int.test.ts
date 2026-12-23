@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { expect, it, vi } from 'vitest'
-import { run } from './helpers/fake-coder.ts'
+import { run } from './helpers/fakes/coder.ts'
 import {
   AWS_KEY,
   BRANCH,
@@ -15,7 +15,7 @@ import {
   outcome,
   resultLine,
   SECRET,
-} from './helpers/secrets-fixtures.ts'
+} from './helpers/suites/secrets-fixtures.ts'
 
 const feature = FeatureName.parse('demo')
 const DIR = 'docs/features/demo/.pipeline/01/implement-1'

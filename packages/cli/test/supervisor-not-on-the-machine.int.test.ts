@@ -9,7 +9,7 @@ import { loadConfig } from '#cli/config.ts'
 import type { Choose } from '#cli/pick.ts'
 import { StrandedError, settleStranded } from '#cli/runners/missing-supervisor.ts'
 import type { Stranded } from '#cli/runners/runner.ts'
-import { SUPERVISORS } from './helpers/supervisors.ts'
+import { SUPERVISORS } from './helpers/machine/supervisors.ts'
 
 const ATTACHED_LINE = "adapters: { runner: { type: 'local', supervisor: 'none' } }"
 

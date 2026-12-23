@@ -17,7 +17,7 @@ import type { Choose } from '#cli/pick.ts'
 import type { Runner, RunnerEvent } from '#cli/runners/runner.ts'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { SUPERVISORS } from './supervisors.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 
 const IDENTITY = aRunIdentity()
 

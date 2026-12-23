@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { type Holder, HolderUnknownError } from '#cli/lock.ts'
 import { RecordError } from '#cli/records.ts'
 import type { CreateRunHost, RunSession } from '#cli/runners/run-host.ts'
-import { cliProject } from './helpers/cli-project.ts'
-import { actionsOn } from './helpers/viewer-actions.ts'
+import { cliProject } from './helpers/projects/cli-project.ts'
+import { actionsOn } from './helpers/runs/viewer-actions.ts'
 
 const CONFIG = {
   config: `export default {

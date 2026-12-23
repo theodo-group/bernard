@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { testEnv } from './test-env.ts'
+import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 
 // A \`drop\` file in the fake's folder makes its next \`ssh\` drop its connection after a second, exit 255, and
 // leave the script running in the workspace, as a dropped \`coder ssh\` leaves it. A \`drop\` file that holds text drops

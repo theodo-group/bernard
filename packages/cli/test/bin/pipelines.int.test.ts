@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { jiraGitProject, runOnJira } from '#cli-test/helpers/bin-fixtures.ts'
-import { recordFile } from '#cli-test/helpers/records-on-remote.ts'
+import { jiraGitProject, runOnJira } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
 describe('bernard', () => {
   describe('named pipelines', () => {

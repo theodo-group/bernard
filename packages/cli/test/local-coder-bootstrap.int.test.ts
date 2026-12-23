@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ensureLocalCoder } from '#cli/adapters/coder/local-server.ts'
-import { testEnv } from './helpers/test-env.ts'
+import { testEnv } from './helpers/machine/test-env.ts'
 
 // A fake `docker` and `coder` on PATH: they log their calls. `docker run` brings the fake Coder API up.
 const FAKE_DOCKER = `#!/bin/sh

@@ -13,8 +13,8 @@ import type { Session, StepOutcome, StepRequest, StepRun } from '@bernard/orches
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { expect, vi } from 'vitest'
 import { waitFor } from 'xstate'
+import { type ScratchProject, scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { commitRecordsOnRemote } from './records-on-remote.ts'
-import { type ScratchProject, scratchProject } from './scratch-project.ts'
 
 export const CONFIG = `export default {
   harness: 'claude-code',

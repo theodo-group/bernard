@@ -12,9 +12,9 @@ import { id } from '@bernard/testing/ids'
 import { describe, expect, it, vi } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
-import { git, project as localProject, localRunner, worktree as worktreeOf } from './helpers/local-project.ts'
-import { SUPERVISORS } from './helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from './helpers/tmux.ts'
+import { SUPERVISORS } from './helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from './helpers/machine/tmux.ts'
+import { git, project as localProject, localRunner, worktree as worktreeOf } from './helpers/projects/local-project.ts'
 
 const HANDOFF_DIR = 'docs/features/invoices/.pipeline/01/lint-1'
 

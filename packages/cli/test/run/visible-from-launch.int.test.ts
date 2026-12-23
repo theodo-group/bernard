@@ -10,8 +10,8 @@ import type { RecordsPort } from '#cli/records/port.ts'
 import { resume } from '#cli/resume.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
 import type { Runner } from '#cli/runners/runner.ts'
-import { type ScratchProject, scratchProject } from '#cli-test/helpers/scratch-project.ts'
-import { createJsonlTelemetry } from '#cli-test/helpers/telemetry.ts'
+import { type ScratchProject, scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
+import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 
 vi.mock('#cli/credentials.ts', async (importOriginal) => {
   const credentials = await importOriginal<typeof import('#cli/credentials.ts')>()

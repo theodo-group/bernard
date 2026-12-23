@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext, vi } from 'vitest'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { attribute, ended, endpoint, leftOpen, names } from './helpers/otel-backend.ts'
+import { attribute, ended, endpoint, leftOpen, names } from './helpers/fakes/otel-backend.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
 
 const config = (graph: string) => ({
   config: `export default {

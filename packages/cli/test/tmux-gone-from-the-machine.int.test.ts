@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { strandedAttempts } from '#cli/adapters/local/supervisor-here.ts'
 import { loadConfig } from '#cli/config.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
-import { branchRecordReads } from './helpers/branch-records.ts'
-import { type CliProject, cliProject } from './helpers/cli-project.ts'
-import { checkoutHost, killRunServer } from './helpers/run-sessions.ts'
-import { gated, stoppedWhileBuilding } from './helpers/stopped-run.ts'
-import { SUPERVISORS } from './helpers/supervisors.ts'
-import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { SUPERVISORS } from './helpers/machine/supervisors.ts'
+import { type CliProject, cliProject } from './helpers/projects/cli-project.ts'
+import { branchRecordReads } from './helpers/records/branch-records.ts'
+import { createJsonlTelemetry } from './helpers/records/telemetry.ts'
+import { checkoutHost, killRunServer } from './helpers/runs/run-sessions.ts'
+import { gated, stoppedWhileBuilding } from './helpers/runs/stopped-run.ts'
 
 describe('a run set to tmux on a machine without it, and no terminal', { timeout: 120_000 }, () => {
   it('runs its steps attached, with one warning in its progress', async ({ onTestFinished }) => {
