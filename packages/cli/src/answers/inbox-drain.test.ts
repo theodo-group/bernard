@@ -36,7 +36,7 @@ async function atItsGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(gateStep(featureView(id.FEATURE, run.actor.getSnapshot()), id.FIRST_TICKET)).toBe(humanReview)
+    expect(gateStep(featureView(run.actor.getSnapshot()), id.FIRST_TICKET)).toBe(humanReview)
   })
   return run
 }
@@ -62,7 +62,7 @@ async function atItsUpstreamGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(gateStep(featureView(id.FEATURE, run.actor.getSnapshot()), undefined)).toBe('spec')
+    expect(gateStep(featureView(run.actor.getSnapshot()), undefined)).toBe('spec')
   })
   return run
 }

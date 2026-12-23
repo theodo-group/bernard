@@ -1,4 +1,3 @@
-import type { FeatureName } from '@bernard/contracts/ids'
 import type { Tracker, TrackerEvent } from '@bernard/contracts/tracker'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
 import { type FeatureView, featureView, trackerEvents } from '@bernard/orchestrator/status/status'
@@ -52,8 +51,8 @@ export function trackerMirror(tracker: Tracker, { report }: { report: (move: Tra
   return {
     update,
     /** The run's tracker step, at each tick of its loop: the feature's run as it stands, seen by `update`. */
-    follow: (feature: FeatureName, run: Pick<FeatureRun, 'actor' | 'replaying'>) =>
-      update(featureView(feature, run.actor.getSnapshot()), { replaying: run.replaying().length > 0 }),
+    follow: (run: Pick<FeatureRun, 'actor' | 'replaying'>) =>
+      update(featureView(run.actor.getSnapshot()), { replaying: run.replaying().length > 0 }),
     /** Settles once every move started so far is done. */
     settled: async () => {
       await Promise.all(chains.values())

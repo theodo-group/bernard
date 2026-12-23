@@ -110,7 +110,7 @@ function randomRunner(random: () => number) {
 }
 
 function standingOf(snapshot: FeatureSnapshot) {
-  const view = featureView(id.FEATURE, snapshot)
+  const view = featureView(snapshot)
   const context = snapshotOf(snapshot, FIRST)?.context
   const exhausted =
     context !== undefined && 'exhausted' in context && Array.isArray(context.exhausted) ? context.exhausted : []

@@ -1,5 +1,6 @@
 import type { TicketId } from '@bernard/contracts/ids'
 import { type Pipeline, ticketLands } from '@bernard/contracts/pipeline/pipeline'
+import type { ActorView } from '#orchestrator/status/standing.ts'
 import type { DeliveredTicket } from '#orchestrator/ticket/ticket-ref.ts'
 
 export interface DeliveryState {
@@ -14,6 +15,8 @@ export interface DeliveryState {
 }
 
 export type DeliveryContext = DeliveryState & { pipeline: Pipeline }
+
+export type TicketView = ActorView & { ticket: TicketId; trackerKey?: string }
 
 export class Delivery {
   readonly #context: DeliveryContext
@@ -106,6 +109,14 @@ export class Delivery {
     return this.dependents(id).filter((dependent) => this.isStarted(dependent))
   }
 
+  ticketViews(standing: (id: TicketId) => ActorView | undefined): TicketView[] {
+    return this.#context.tickets.map((ticket) => ({
+      ticket: ticket.id,
+      ...(ticket.trackerKey !== undefined && { trackerKey: ticket.trackerKey }),
+      ...this.#viewOf(ticket, standing),
+    }))
+  }
+
   withStarted(tickets: TicketId[]): Pick<DeliveryState, 'started'> {
     return { started: [...this.#context.started, ...tickets] }
   }
@@ -127,6 +138,13 @@ export class Delivery {
 
   withRelease(): Pick<DeliveryState, 'held'> {
     return { held: undefined }
+  }
+
+  #viewOf(ticket: DeliveredTicket, standing: (id: TicketId) => ActorView | undefined): ActorView {
+    if (this.isDone(ticket.id)) {
+      return { state: 'done' }
+    }
+    return standing(ticket.id) ?? { state: 'not started', after: this.waitingFor(ticket) }
   }
 
   #lands(ticket: DeliveredTicket): boolean {

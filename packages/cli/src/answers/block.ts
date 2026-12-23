@@ -101,7 +101,7 @@ async function blockRun(
           event: 'block',
         })
         const mirror = mirrorOf(session)
-        mirror?.follow(feature, featureRun)
+        mirror?.follow(featureRun)
         await featureRun.settled()
         await session.records.settled().catch((error: unknown) => {
           unwritten.push(String(error))

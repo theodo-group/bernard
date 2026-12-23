@@ -54,7 +54,7 @@ type Landing = Pick<Pulse, 'released' | 'releasing' | 'landing'> & {
 type Done = { context: Pick<FeatureState['context'], 'done' | 'tickets'> }
 
 export function advance(pulse: Pulse) {
-  const { featureRun, session, options } = pulse
+  const { featureRun, session } = pulse
   if (stopRun(pulse)) {
     return
   }
@@ -73,7 +73,7 @@ export function advance(pulse: Pulse) {
   }
   releaseDone(pulse, snapshot)
   parkIdle(pulse, snapshot)
-  pulse.mirror?.follow(options.feature, featureRun)
+  pulse.mirror?.follow(featureRun)
   if (snapshot.status === 'done') {
     return void pulse.finish({ status: 'done', waiting: [] })
   }
@@ -230,7 +230,7 @@ function parkIdle(pulse: Pulse, snapshot: FeatureState) {
     ...(unsent?.actorId.ticket === undefined ? [] : [unsent.actorId.ticket]),
   ])
   const { parked } = pulse
-  for (const ticket of ticketsToPark(featureView(options.feature, snapshot), { parked, busy })) {
+  for (const ticket of ticketsToPark(featureView(snapshot), { parked, busy })) {
     // Warning: the ticket's last lines are committed in its workspace before it stops, or the commit would start it again.
     pulse.parking += 1
     pulse.releasing.push(
@@ -251,7 +251,7 @@ function stalledWaiting(pulse: Pulse, snapshot: FeatureState): string[] {
   // The human waits first, each with the command that answers it, then what no human answers.
   const waiting = [
     ...(unsent === undefined ? [] : [`${unsent.event.type} not sent: ${unsent.actorId.label} never took it`]),
-    ...waitLines(featureView(options.feature, snapshot), options.resumeFlags),
+    ...waitLines(featureView(snapshot), options.resumeFlags),
     ...(snapshot.context.error === undefined ? [] : [snapshot.context.error]),
     ...(replaying.length === 0 ? [] : [`records not replayed to the end: ${replaying.join(', ')}`]),
   ]

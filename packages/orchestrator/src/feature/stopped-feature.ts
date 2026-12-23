@@ -31,7 +31,7 @@ export async function blockFeature(
   run.actor.start()
   try {
     await replayed(run)
-    const refused = refuse(featureView(actorId.feature, run.actor.getSnapshot()))
+    const refused = refuse(featureView(run.actor.getSnapshot()))
     if (refused !== undefined) {
       throw new Error(refused)
     }

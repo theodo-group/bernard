@@ -17,7 +17,7 @@ describe('the view of a feature', () => {
     const run = await startRecorded(pipeline, { runner, records: fakeRecords() })
     await at(run.actor, 'plan')
 
-    expect(featureView(id.FEATURE, run.actor.getSnapshot()).upstream).toMatchObject({
+    expect(featureView(run.actor.getSnapshot()).upstream).toMatchObject({
       state: 'running',
       step: 'plan',
     })
@@ -29,7 +29,7 @@ describe('the view of a feature', () => {
     const run = await startRecorded(pipeline, { runner, records: fakeRecords() })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement' })
 
-    const view = featureView(id.FEATURE, run.actor.getSnapshot())
+    const view = featureView(run.actor.getSnapshot())
     expect(view.tickets).toHaveLength(1)
     expect(view.tickets[0]).toMatchObject({ ticket: id.FIRST_TICKET, state: 'running', step: 'implement' })
     run.actor.stop()
@@ -56,7 +56,7 @@ describe('the view of a feature', () => {
     }).start()
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    const view = featureView(id.FEATURE, actor.getSnapshot())
+    const view = featureView(actor.getSnapshot())
     expect(view).toEqual({ feature: id.FEATURE, trackerKey: 'DATA-12', upstream: { state: 'done' }, tickets: [] })
     expect(trackerEvents(view)).toEqual([{ trackerKey: 'DATA-12', event: 'done' }])
   })

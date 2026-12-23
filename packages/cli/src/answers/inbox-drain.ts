@@ -59,7 +59,7 @@ function staleness(
 ): string | undefined {
   const { step, event } = answer
   const { feature, ticket } = actorId
-  const view = featureView(feature, snapshot)
+  const view = featureView(snapshot)
   const named = actorsOf(view).find((actor) => actor.actorId.ticket === ticket)
   if (named === undefined) {
     return `feature ${feature} has no ticket ${ticket}`

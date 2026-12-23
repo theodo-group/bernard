@@ -229,7 +229,7 @@ describe('a ticket that waits on a human', () => {
       input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
     }).start()
     // Warning: polled, as the feature's actor emits no snapshot when only its ticket's actor moves.
-    const view = () => featureView(id.FEATURE, actor.getSnapshot())
+    const view = () => featureView(actor.getSnapshot())
     for (let tick = 0; !view().tickets.some(settled); tick += 1) {
       if (tick > 200) {
         throw new Error(`ticket 01 never settled: ${JSON.stringify(view().tickets)}`)

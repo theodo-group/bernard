@@ -235,7 +235,7 @@ describe('the view of a snapshot', () => {
 describe('the view of a ticket not started', () => {
   const [first, second] = [id.FIRST_TICKET, id.SECOND_TICKET]
   const delivering = (context: Pick<FeatureContext, 'merged' | 'landed'>) =>
-    featureView(id.FEATURE, {
+    featureView({
       status: 'active',
       value: 'delivering',
       context: {

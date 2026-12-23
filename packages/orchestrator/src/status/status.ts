@@ -4,7 +4,7 @@ import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
-import { Delivery, type DeliveryState } from '#orchestrator/feature/delivery.ts'
+import { Delivery, type DeliveryState, type TicketView } from '#orchestrator/feature/delivery.ts'
 import { type FeatureContext, TRACKING } from '#orchestrator/feature/feature.ts'
 import { retrySteps } from '#orchestrator/graph/retry-steps.ts'
 import { nextAttempt } from '#orchestrator/step/history.ts'
@@ -54,7 +54,7 @@ export interface FeatureView {
   trackerKey?: string
   upstream: ActorView
   delivering?: true
-  tickets: (ActorView & { ticket: TicketId; trackerKey?: string })[]
+  tickets: TicketView[]
 }
 
 /** The snapshot of a pipeline actor as the views read it: a ticket's, or the feature's with its tickets. */
@@ -182,26 +182,19 @@ export function waitingOf(snapshot: ActorSnapshot): WaitingView | undefined {
 }
 
 /** The feature's actor, and each of its tickets: done, not started yet, or where its own actor stands. */
-export function featureView(feature: FeatureName, snapshot: FeatureSnapshot): FeatureView {
+export function featureView(snapshot: FeatureSnapshot): FeatureView {
   const { context } = snapshot
-  const delivery = new Delivery(context)
+  const { feature } = context.actorId
+  const standing = (ticket: TicketId) => {
+    const child = snapshotOf(snapshot, ActorId.forTicket(feature, ticket))
+    return child === undefined ? undefined : viewOf(child)
+  }
   return {
     feature,
     ...(context.trackerKey !== undefined && { trackerKey: context.trackerKey }),
-    upstream: upstreamView(snapshot),
+    upstream: viewOf(snapshot),
     ...(isAt(snapshot, 'delivering') && { delivering: true as const }),
-    tickets: context.tickets.map((delivered) => {
-      const { id, trackerKey } = delivered
-      const ticket = { ticket: id, ...(trackerKey !== undefined && { trackerKey }) }
-      const child = snapshotOf(snapshot, ActorId.forTicket(feature, id))
-      if (delivery.isDone(id)) {
-        return { ...ticket, state: 'done' }
-      }
-      if (child === undefined) {
-        return { ...ticket, state: 'not started', after: delivery.waitingFor(delivered) }
-      }
-      return { ...ticket, ...viewOf(child) }
-    }),
+    tickets: new Delivery(context).ticketViews(standing),
   }
 }
 

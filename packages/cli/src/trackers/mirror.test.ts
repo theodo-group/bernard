@@ -193,10 +193,10 @@ describe('the tracker mirror', () => {
     const mirror = trackerMirror(tracker, { report: () => {} })
     run.actor.start()
     await waitFor(run.actor, (s) => s.status === 'done', { timeout: 2000 })
-    mirror.follow(FeatureName.parse('data-12'), run)
+    mirror.follow(run)
     await mirror.settled()
     run.actor.stop()
-    expect(featureView(FeatureName.parse('data-12'), run.actor.getSnapshot()).tickets).toEqual([])
+    expect(featureView(run.actor.getSnapshot()).tickets).toEqual([])
     expect(moves).toEqual(['DATA-12 → Done'])
   })
 
@@ -246,7 +246,7 @@ describe('the tracker mirror', () => {
     run.actor.start()
     await waitFor(run.actor, (s) => s.context.started.length === 1, { timeout: 2000 })
     const atItsGate = () => {
-      const [ticket] = featureView(FeatureName.parse('data-12'), run.actor.getSnapshot()).tickets
+      const [ticket] = featureView(run.actor.getSnapshot()).tickets
       return ticket?.state === 'waiting' && ticket.step === 'human-review'
     }
     for (let tries = 0; tries < 100 && !atItsGate(); tries += 1) {
@@ -274,7 +274,7 @@ describe('the tracker mirror', () => {
     })
     resumed.actor.start()
     for (let tries = 0; tries < 100; tries += 1) {
-      mirror.follow(FeatureName.parse('data-12'), resumed)
+      mirror.follow(resumed)
       await new Promise((resolve) => setTimeout(resolve, 0))
     }
     await mirror.settled()

@@ -48,7 +48,7 @@ describe('the tracking state', () => {
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
 
     expect(calls.find((call) => call.ref.actorId.ticket === id.FIRST_TICKET)?.trackerKey).toBe('EXP-5')
-    expect(trackerEvents(featureView(id.FEATURE, run.actor.getSnapshot()))).toContainEqual({
+    expect(trackerEvents(featureView(run.actor.getSnapshot()))).toContainEqual({
       trackerKey: 'EXP-5',
       event: 'inReview',
     })
@@ -72,7 +72,7 @@ describe('the tracking state', () => {
       runner,
       append: fakeRecords().append,
     })
-    const events = () => trackerEvents(featureView(id.FEATURE, run.actor.getSnapshot()))
+    const events = () => trackerEvents(featureView(run.actor.getSnapshot()))
     run.actor.start()
     await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
     expect(events()).toEqual([{ trackerKey: 'EXP-1', event: 'started' }])
@@ -258,7 +258,7 @@ describe('a tracker failure', () => {
     await at(run.actor, BLOCK)
 
     expect(run.actor.getSnapshot().status).toBe('active')
-    expect(featureView(id.FEATURE, run.actor.getSnapshot()).upstream).toEqual({
+    expect(featureView(run.actor.getSnapshot()).upstream).toEqual({
       state: 'waiting',
       step: 'tracking',
       on: 'retry',
