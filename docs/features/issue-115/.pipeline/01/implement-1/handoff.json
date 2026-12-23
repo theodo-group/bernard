@@ -1,0 +1,92 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. A Coder run ending stalled or failed calls coder stop on <feature>-plan and leaves no workspace running; the order is run.end < archive < stop (integration test with the fake coder).",
+      "tests": [
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > a run on Coder that ends undone > stops its feature’s workspace once it has written its stall and archived it",
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > a run on Coder that ends undone > stops its feature’s workspace once it has written its failure and archived it",
+        "packages/cli/src/drive.test.ts > the working copies of the feature at the end of a run > parks them once the run that stalled has written its end and archived it, and releases nothing",
+        "packages/cli/src/drive.test.ts > the working copies of the feature at the end of a run > parks them once the run that a fatal error stopped has written its end and archived it",
+        "packages/cli/test/coder/release-host.int.test.ts > the Coder runner parks the workspaces of a feature over undone > stops the feature’s workspace at once, and the running ticket workspaces it holds, when the run is not driven from it",
+        "packages/cli/test/coder/release-host.int.test.ts > the Coder runner parks the workspaces of a feature over undone > stops the running ticket workspaces it holds at once, and its own once the run has exited, when it is driven from it",
+        "packages/cli/test/coder/release-host.int.test.ts > the detached waiter of a parked feature > stops the workspace only after the process it waits for has exited, and the grace, and deletes nothing"
+      ]
+    },
+    {
+      "criterion": "2. trapSignals/session runs the park callback after the archive on SIGINT and SIGTERM; an end-to-end signal test with the fake coder ends with the workspace stopped.",
+      "tests": [
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > a run on Coder that ends undone > stops its feature’s workspace once it has archived its interruption by SIGINT",
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > a run on Coder that ends undone > stops its feature’s workspace once it has archived its interruption by SIGTERM"
+      ]
+    },
+    {
+      "criterion": "3. With a failed archive, and with the jsonl telemetry only, stopped holds the workspace and deleted is empty.",
+      "tests": [
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > a run on Coder that ends undone with its trace not archived > stops, never deletes, its feature’s workspace when the remote refuses the archive",
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > a run on Coder that ends undone with its trace not archived > stops, never deletes, its feature’s workspace with the jsonl telemetry",
+        "packages/cli/test/coder/release-host.int.test.ts > the Coder runner parks the workspaces of a feature over undone > stops, never deletes, its own workspace when the run’s trace is not archived, saying it keeps the trace"
+      ]
+    },
+    {
+      "criterion": "4. When the lock holds a live pid as the waiter wakes, no stop is issued.",
+      "tests": [
+        "packages/cli/test/coder/release-host.int.test.ts > the detached waiter of a parked feature > leaves the workspace running when a live process holds the feature’s lock as it wakes",
+        "packages/cli/test/coder/release-host.int.test.ts > the detached waiter of a parked feature > stops the workspace when the feature’s lock names a process that is gone"
+      ]
+    },
+    {
+      "criterion": "5. A stalled run that then throws, or a signal after a stall, spawns one waiter.",
+      "tests": [
+        "packages/cli/test/coder/release-host.int.test.ts > the Coder runner parks the workspaces of a feature over undone > spawns one waiter when the run parks it again, as a stalled run that then throws or is signalled does",
+        "packages/cli/test/coder/release-host.int.test.ts > the Coder runner parks the workspaces of a feature over undone > spawns no stop once the run released the delivered feature"
+      ]
+    },
+    {
+      "criterion": "6. With the fake list showing the workspace stopped, bernard resume builds it again with start; the viewer's answer path starts a stopped workspace.",
+      "tests": [
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > the stopped workspace of a run that ended undone > is started again by `bernard resume`, which carries the run on in it",
+        "packages/cli/test/coder/stopping-an-undone-run.int.test.ts > the stopped workspace of a run that ended undone > is started again by an answer given in the viewer"
+      ]
+    },
+    {
+      "criterion": "7. A mirror test: a stopped workspace's last copy holds run.end, is kept, and is listed stalled with the steps it waits on.",
+      "tests": [
+        "packages/cli/test/coder/run-mirror.int.test.ts > the copy of a feature’s workspace stopped once its run stalled > keeps the last copy, which holds the run’s end, and lists the run stalled with the step it waits on"
+      ]
+    },
+    {
+      "criterion": "8. A run ending done behaves as before: the existing release tests stay green, parkFeature is not called.",
+      "tests": [
+        "packages/cli/src/drive.test.ts > the working copies of the feature at the end of a run > releases them once the delivered run has written its end and archived it, and parks nothing",
+        "packages/cli/test/coder/release-host.int.test.ts > the Coder runner releases the feature’s workspace (existing tests, unchanged and green)",
+        "packages/cli/test/coder/release-host.int.test.ts > the detached waiter > deletes the workspace only after the process it waits for has exited, and the grace",
+        "packages/cli/test/worktree-release.int.test.ts > releases a delivered feature’s worktree and keeps its branch",
+        "packages/cli/test/block.int.test.ts > bernard block > parks none of the feature’s working copies when it refuses a feature that was never run"
+      ]
+    },
+    {
+      "criterion": "9. On the local runner, parkFeature does nothing.",
+      "tests": [
+        "packages/cli/test/worktree-release.int.test.ts > the release and reset of a worktree > keeps the worktrees of a feature over undone as they are when it parks them"
+      ]
+    },
+    {
+      "criterion": "10. pnpm checks of CONTRIBUTING.md (lint, types, knip, tests) pass.",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:consumers",
+        "pnpm check:sync",
+        "pnpm check:docs"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/coder packages/cli/test/coder-run-host-timeouts.int.test.ts packages/cli/test/runner-secrets.int.test.ts packages/cli/test/who-started-a-run.int.test.ts packages/cli/test/worktree-release.int.test.ts packages/cli/test/run/visible-from-launch.int.test.ts packages/cli/test/tracking-issues.int.test.ts packages/cli/test/block.int.test.ts packages/cli/test/interrupting-a-run.int.test.ts packages/cli/test/run/archives-its-trace.int.test.ts packages/cli/test/stall.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
