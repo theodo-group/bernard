@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 9,
+      "reviewed": 9
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/step-profile.ts",
+      "line": 130,
+      "rule": null,
+      "finding": "The `Map<StepId, StepDecisions>` that `decisionsByStep` returns is copied into a new `Map<string, StepDecisions>` only to widen its key type for `decisions.get(step)`.",
+      "fix": "Key the tallies by `StepId` (the record lines already carry one), or look the step up without copying the map.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/helpers/merged-records.ts",
+      "line": 98,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc is added on the `settles` field of the test helper's `Script`; it is neither a warning, an unusual pattern, a TODO nor the JSDoc of `@theodo/bernard/config`. Other fields of `Script` carry one, which is why it reads as the file's pattern.",
+      "fix": "Remove the comment and let the name carry it, for instance `decisionAnswers?: HumanEvent[]`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/telemetry/src/runs/step-baselines.test.ts",
+      "line": 220,
+      "rule": null,
+      "finding": "The title promises that every line of each past trace is read, but the row only asserts that no decision is counted; the fixtures straight, retry and resumed hold no `decision` line at all, and `traceOf` silently drops a line `parseTraceLine` rejects. If `parseTraceLine` started rejecting the `step.end` lines whose outcome carries `openQuestions`, `traceOf` would return a shorter or empty trace and all five rows would stay green, so the test reports a compatibility with past traces that it does not check.",
+      "fix": "In each row, assert what the title promises: `const events = traceOf(name); expect(events).toHaveLength(fixture(name).length); expect(decisionsByStep(decisionsIn(events)).size).toBe(0)`. Or drop the `it.each` and keep the dedicated `questions` and `gates` tests, which already pin their fixtures.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/telemetry/src/runs/step-baselines.ts",
+      "line": 59,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`decisionsByStep` and `StepDecisions` are exported from `step-baselines.ts`, a file named for the duration baselines of the run list; the decisions aggregate is another concept, and no caller of the baselines uses it (only `packages/cli/src/step-profile.ts` imports it). The ticket pins the test in `step-baselines.test.ts`, which explains the placement.",
+      "fix": "Move `StepDecisions`, `decisionsByStep` and their tests to `packages/telemetry/src/runs/step-decisions.ts` (and `step-decisions.test.ts`), and import from there in `step-profile.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/telemetry/src/runs/step-baselines.ts",
+      "line": 55,
+      "rule": null,
+      "finding": "The input type `PastDecision` is derived from the trace event `PastTraceEvent`, while the only caller feeds it the decisions of record lines; it compiles only because both are built from the contracts' `PastDecisionSchema`. A reader of the signature believes the aggregate reads traces, and a future divergence of the trace's decision shape would break the records caller.",
+      "fix": "Type the parameter on the contract: `z.output<typeof PastDecisionSchema>` exported from `packages/contracts/src/record.ts` (as `PastDecision`), and drop the local derivation.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/shared/project.ts",
+      "line": 105,
+      "rule": null,
+      "finding": "The shape `{ count: number; keptShare?: number }` is spelled out here while `StepDecisions` in `packages/telemetry/src/runs/step-baselines.ts` defines the same concept, and `step-profile.ts` imports the latter to fill this field: one concept, two definitions that can drift apart. The viewer already depends on `@bernard/telemetry`.",
+      "fix": "Declare `decisions?: StepDecisions`, importing the type from the telemetry module that defines it.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 5
+  }
+}
