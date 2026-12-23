@@ -1,0 +1,60 @@
+{
+  "criteria": [
+    {
+      "criterion": "Owner of a feature alone gives name `feature`, label `the feature`, actorId `feature`; with ticket 01 gives `01`, `ticket 01`, `ticket-01`",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > the owner of a feature alone > is named feature, labelled the feature, and run by the actor feature",
+        "packages/contracts/src/owner.test.ts > the owner of a ticket > is named after the ticket's id, labelled ticket <id>, and run by the actor ticket-<id>"
+      ]
+    },
+    {
+      "criterion": "Owner.ofActor(owner.actorId, feature) equals the owner it was built from, for a feature and for a ticket",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > equals the owner of the feature it was built from",
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > equals the owner of a ticket it was built from"
+      ]
+    },
+    {
+      "criterion": "Owner.ofActor reads the past actor ids `feature` and `ticket-<id>`, and returns no ticket for an id that is not a ticket's actor",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > reads the ticket of the past actor id feature / ticket-01 / ticket-add-login",
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > reads no ticket from \"runStep\" / \"feature-01\" / \"ticket\" / \"ticket-\" / \"ticket-Not Kebab\", which no ticket runs"
+      ]
+    },
+    {
+      "criterion": "workingCopyKey and each attempt key equal the strings the code writes today, for a feature and a ticket. Formats today: `<name> <step> #<n>` (orchestrator record/replay.ts:127) -> attemptKey; `<ticket>/<step>/<n>` (cli run/trace.ts:22, orchestrator step/implementations.ts:76 runKey, telemetry runs/step-baselines.ts:11) -> traceKey; telemetry runs/actors.ts:12 `<actorId>/<step>/<n>` is an in-memory Map key only, so per plan decision 3 it takes the replay format",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > the owner of a feature alone > keys its working copy and its attempts as the records and replay do",
+        "packages/contracts/src/owner.test.ts > the owner of a feature alone > keys its attempts in the run's trace with no ticket before the step",
+        "packages/contracts/src/owner.test.ts > the owner of a ticket > keys its working copy and its attempts as the records and replay do",
+        "packages/contracts/src/owner.test.ts > the owner of a ticket > keys its attempts in the run's trace by the ticket's id, the step and the attempt"
+      ]
+    },
+    {
+      "criterion": "Owner holds no zod schema and no stored shape changes: contracts' existing tests pass unmodified",
+      "tests": [
+        "pnpm test (217 files, 2863 tests passed; no existing test modified)"
+      ]
+    },
+    {
+      "criterion": "Typecheck, lint and the tests of packages/contracts pass; CONTEXT.md states Owner once",
+      "tests": [
+        "pnpm typecheck",
+        "pnpm lint",
+        "packages/contracts/src/owner.test.ts"
+      ]
+    }
+  ],
+  "findingsFrom": "docs/features/issue-107/.pipeline/01/validate-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
