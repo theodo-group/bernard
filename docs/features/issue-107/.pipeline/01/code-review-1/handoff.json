@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-107-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 4,
+      "reviewed": 4
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 4,
+      "reviewed": 4
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/contracts/src/owner.test.ts",
+      "line": 19,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The tests at lines 19 and 40 each check two behaviours, the working copy's key and the attempt key. Those keys follow two different persisted formats, so a failure does not show which one broke. Both titles name both behaviours, so the grade stays nit.",
+      "fix": "Split each into `keys its working copy as <feature>/<ticket>` and `keys its attempts as the replay does, <name> <step> #<n>`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/contracts/src/owner.ts",
+      "line": 48,
+      "rule": null,
+      "finding": "Owner has two attempt keys, but only the replay format is called `attemptKey`; the trace format is called `traceKey`. The CLI function this replaces, `attemptKey` in packages/cli/src/run/trace.ts:21, writes the trace format, so when ticket 03 moves it, the obvious name-for-name swap to `owner.attemptKey` makes session.ts key ended attempts as `01 implement #3` instead of `01/implement/3`, and those keys no longer match the attempt keys the trace wrote.",
+      "fix": "Name both keys after the attempt and the store they key: `replayAttemptKey(step, attempt)` (or `recordAttemptKey`) and `traceAttemptKey(step, attempt)`, so no method claims to be the only attempt key.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/contracts/src/owner.ts",
+      "line": 48,
+      "rule": "docs/glossary/work-units.md § Identifier",
+      "finding": "`attemptKey` and `traceKey` (line 52) take `step: string`, so a ticket id or a handoff name passes as a step. The class is meant to be the one place these keys get written, so it should demand the branded `StepId` from ids.ts, which it already imports from.",
+      "fix": "Type the parameter as `step: StepId` in both methods, importing the type from './ids.ts'.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/contracts/src/owner.ts",
+      "line": 6,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The class JSDoc is none of the allowed comments: it is not a warning, an unusual pattern or a TODO, and `Owner` is not exposed through `@theodo/bernard/config`. It repeats the glossary's `Owner` entry, which the plan asked for, but the rule still binds the code.",
+      "fix": "Drop the JSDoc and leave the definition to docs/glossary/work-units.md § Owner.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/contracts/src/owner.ts",
+      "line": 32,
+      "rule": null,
+      "finding": "`label` and `actorId` are names too, and the glossary entry calls this one \"the record's\" name, so the bare `name` getter does not say which of the owner's three names it is. A reader has to open the class to learn that `name` is the record's and replay's name.",
+      "fix": "Rename `name` to `recordName`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 4
+  }
+}
