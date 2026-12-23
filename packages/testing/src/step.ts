@@ -21,7 +21,6 @@ export function anOutcome(override: Partial<StepOutcome> = {}): StepOutcome {
   return { result: 'passed', decisions: [], ...override }
 }
 
-/** A first attempt at the `review--validate` step of the first ticket. */
 export function anAttemptRef({
   actorId = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
   step = StepId.parse('review--validate'),

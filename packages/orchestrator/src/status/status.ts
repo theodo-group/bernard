@@ -83,8 +83,8 @@ export function pipelineSnapshot(event: InspectionEvent): ActorSnapshot | undefi
   return isActorSnapshot(snapshot) && snapshot.context.actorId.machineId === machineId ? snapshot : undefined
 }
 
-// WARNING: inspection events are untyped; the context is trusted once the snapshot is a machine's and its actor runs
-// under the id of the feature or a ticket, since those ids are only given to the pipeline's machines.
+// WARNING: inspection events are untyped; the context is trusted once the snapshot is a machine's, since the
+// feature and ticket ids are only given to the pipeline's machines.
 function isActorSnapshot(snapshot: object): snapshot is ActorSnapshot {
   return 'value' in snapshot && 'context' in snapshot && 'getMeta' in snapshot && 'can' in snapshot
 }
@@ -235,7 +235,7 @@ function trackerEventOf(view: ActorView): TrackerEvent | undefined {
   return undefined
 }
 
-/** The snapshot of an actor of the feature: the feature's own, or a ticket's once the feature has started it. */
+/** The snapshot of the feature's machine, or of a ticket's, once the feature has started it. */
 export function snapshotOf(snapshot: FeatureSnapshot, actorId: ActorId): ActorSnapshot | undefined {
   if (actorId.ticket === undefined) {
     return snapshot

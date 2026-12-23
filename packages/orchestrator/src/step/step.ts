@@ -142,7 +142,7 @@ export type StepRequest = AgentRequest | CommandRequest
 export const isCommandRequest = (request: StepRequest): request is CommandRequest =>
   'command' in request || 'script' in request
 
-/** A request as JSON carries it, to a session or to the trace: its feature and ticket by name, its answers as an object. */
+/** A request as JSON carries it, to a session or to the trace: its answers as an object. */
 type RequestJson<R> = R extends R
   ? Omit<R, 'ref' | 'answers'> & {
       feature: FeatureName

@@ -17,7 +17,7 @@ export class PersistentActor {
   // queued: only its count is kept, so that it is not recorded twice.
   readonly #pending: RecordLine[]
   #decisionsLogged: number
-  // The steps this run started on the runner: one asked for again is not rejoined.
+  // The steps this run started on the runner.
   // Unusual pattern: a lane is kept by its step, and any plain step, which runs alone, as undefined.
   readonly #live = new Set<StepId | undefined>()
   #waiting: (() => void)[] = []

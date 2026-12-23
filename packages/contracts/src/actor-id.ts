@@ -3,10 +3,6 @@ import { type FeatureName, TicketId } from './ids.ts'
 const FEATURE = 'feature'
 const TICKET_ACTOR_PREFIX = 'ticket-'
 
-/**
- * The identity of an actor: the feature, or one of its tickets, whose record, attempts and messages it names.
- * Each name the factory writes for it, in a path, a machine's id, a key or a message, is built here.
- */
 export class ActorId {
   readonly feature: FeatureName
   readonly ticket?: TicketId
@@ -23,7 +19,6 @@ export class ActorId {
     return new TicketActorId(feature, ticket)
   }
 
-  /** The feature or the ticket whose machine runs under `machineId`, or undefined for an actor that runs a step. */
   static ofMachine(machineId: string, feature: FeatureName): ActorId | undefined {
     if (machineId === FEATURE) {
       return new ActorId(feature)
