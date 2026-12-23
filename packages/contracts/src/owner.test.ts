@@ -85,3 +85,35 @@ describe("an owner read back from its actor's id", () => {
     },
   )
 })
+
+describe("an owner's names, for a reader that does not know the feature's name", () => {
+  it.each([
+    {
+      owner: 'the feature',
+      of: undefined,
+      names: { name: 'feature', label: 'the feature', actorId: 'feature', key: 'feature plan #2' },
+    },
+    {
+      owner: 'a ticket',
+      of: ticket,
+      names: { name: '01', label: 'ticket 01', actorId: 'ticket-01', key: '01 plan #2' },
+    },
+  ])('are those of the owner of $owner', ({ of, names }) => {
+    expect({
+      name: Owner.nameOf(of),
+      label: Owner.labelOf(of),
+      actorId: Owner.actorIdOf(of),
+      key: Owner.attemptKeyOf({ ticket: of, step: 'plan', attempt: 2 }),
+    }).toEqual(names)
+  })
+
+  it.each([
+    ['feature', undefined],
+    ['ticket-01', '01'],
+    ['runStep', undefined],
+    ['ticket-', ''],
+    ['ticket-Not Kebab', 'Not Kebab'],
+  ])("reads from the actor's id %j the ticket %j, unchecked as past traces were read", (actorId, expected) => {
+    expect(Owner.ticketOfActor(actorId)).toBe(expected)
+  })
+})
