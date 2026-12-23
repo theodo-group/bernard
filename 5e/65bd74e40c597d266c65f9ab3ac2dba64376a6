@@ -1,0 +1,38 @@
+CLAUDE.md
+  s_d154c80d1252fb::t_22050e43f33c6e 9,18
+packages/viewer/README.md
+  s_d154c80d1252fb::t_22050e43f33c6e 131,197
+.claude/agents/review-quality.md
+  s_d154c80d1252fb::t_22050e43f33c6e 110
+.factory/slots.ts
+  s_d154c80d1252fb::t_22050e43f33c6e 14
+core/README.md
+  s_d154c80d1252fb::t_22050e43f33c6e 64
+.factory/factory.lock.json
+  s_d154c80d1252fb::t_2b0400568a2bd7 5-7
+  s_d154c80d1252fb::t_22050e43f33c6e 9
+.claude/agents/review-security-bugs.md
+  s_d154c80d1252fb::t_22050e43f33c6e 112
+.claude/agents/review-tests.md
+  s_d154c80d1252fb::t_22050e43f33c6e 87
+CONTRIBUTING.md
+  s_d154c80d1252fb::t_22050e43f33c6e 7,22,24,27-28,39,55,57-61,63,69,71,75,133
+  s_d154c80d1252fb::t_2b0400568a2bd7 65
+  s_d154c80d1252fb::t_d8494c93bae44f 135,181,185-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5e65bd74e40c597d266c65f9ab3ac2dba64376a6",
+  "prompts": {},
+  "sessions": {
+    "s_d154c80d1252fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34168b1c-4e5d-4107-a349-9416628586e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
