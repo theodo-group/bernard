@@ -1,0 +1,99 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 10,
+      "reviewed": 10
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 10,
+      "reviewed": 10
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 10,
+      "reviewed": 10
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/commands/feature.ts",
+      "line": 91,
+      "rule": null,
+      "finding": "The change carries the generated feature name under three names: `generatedFeature` exported from `feature-name.ts`, the wrapper `generatedName` in `feature.ts`, and the flag `generated`. The wrapper and the function it calls do the same job under different nouns, and neither matches its file's noun, `feature-name`. The names are accurate; one shared name would read better.",
+      "fix": "Pick one name, for example `generatedFeatureName`, matching the file and the integration test `generated-feature-name.int.test.ts`. Use it for the export, and rename the local wrapper to something that says what it adds, such as `generatedFeatureNameOnRecords`, or inline it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/commands/feature.ts",
+      "line": 49,
+      "rule": null,
+      "finding": "The local type `ChosenPipeline` (`{ name, given, feature }`) sits next to the imported `chosenPipeline()` from project.ts, which returns a different shape (`{ name, pipeline }`). The wrapper type `{ config: FactoryConfig; pipeline: ChosenPipeline }` is also written out three times, at lines 51, 68 and 93. A reader expects `ChosenPipeline` to be what `chosenPipeline` returns.",
+      "fix": "Name the wrapper once, for example `type PipelineChoice = { config: FactoryConfig; pipeline: { name: string; given: string | undefined; feature: PipelineDefinition['feature'] } }`, and use it in `pipelineOf`, `chooseFeature` and `generatedName`. This drops the name that collides with `chosenPipeline`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/commands/usage.test.ts",
+      "line": 40,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises that the guide says a generated pipeline names the feature left out `<pipeline>-<YYYY-MM-DD>`, but the assertion only checks that the placeholder `<pipeline>-<YYYY-MM-DD>` appears somewhere in the run guide. A guide that used the placeholder in any other sentence, or dropped 'on the UTC date' and the -2, -3 rule, would stay green.",
+      "fix": "Assert the sentence the title states, e.g. `expect(commandGuide('run').replace(/\\s+/g, ' ')).toContain('names a feature left out <pipeline>-<YYYY-MM-DD>, on the UTC date, then -2, -3')`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/records.ts",
+      "line": 62,
+      "rule": null,
+      "finding": "Now that `clearRecords` starts with `featureTaken`, it makes the same reads twice. A feature with a record reads that record in `featureTaken` and again at line 65. A feature with ticket records only lists its tickets in `featureTaken` and again at line 73. With the `branch` adapter, each read is a git read of the records clone. The behaviour is correct.",
+      "fix": "Read `record` and the ticket list once at the top of `clearRecords`, and derive 'taken' from them. Or have `featureTaken` return what it read so that `clearRecords` can reuse it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/generated-feature-name.int.test.ts",
+      "line": 28,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "This new comment explains the constant `AHEAD`. That is none of the exceptions CLAUDE.md § Comments allows: a warning, an unusual pattern, a TODO, or the JSDoc of the public config.",
+      "fix": "Delete the comment and let the name say it, for example `const UTC_PLUS_14 = { TZ: 'Pacific/Kiritimati' }`.",
+      "automatable": "advise-edit.ts comment advice, promoted to a Biome plugin that flags a new `//` comment in packages/**/*.ts other than biome-ignore, TODO or a warning",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/generated-feature-name.int.test.ts",
+      "line": 52,
+      "rule": null,
+      "finding": "Each test reads `utcDay()` before it starts `bernard run`. If a test starts at 23:59:55 UTC and the run reaches its name after midnight, bernard names `maintenance-<next day>` and the test fails on a correct implementation. This is a rare false red, not a false green.",
+      "fix": "Read the day after the run as well, and accept either value, e.g. by matching `/✓ feature maintenance-(\\d{4}-\\d{2}-\\d{2})\\n/` and checking the captured day is in `[before, after]`. Or inject a fixed clock through the environment if the CLI exposes one.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/generated-feature-name.int.test.ts",
+      "line": 100,
+      "rule": null,
+      "finding": "The negative assertion only rules out a generated `maintenance-` name. If a regression flagged a given name as generated, `bernard run nightly-fixes --pipeline maintenance` would print `✓ feature nightly-fixes` and this test would stay green, though a given name should be used as is, with no announcement.",
+      "fix": "Assert that no generated name is printed at all: `expect(output).not.toContain('✓ feature nightly-fixes\\n')`, or `not.toMatch(/^✓ feature /m)`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 6
+  }
+}
