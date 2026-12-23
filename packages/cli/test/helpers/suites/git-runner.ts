@@ -1,7 +1,6 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type BranchNaming, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
-import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch } from '@bernard/testing/step'
@@ -12,15 +11,7 @@ import { none } from '#cli/runners/none.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import type { ShellOptions } from '#cli/runners/shell.ts'
 import { createSecrets } from '#cli/secrets.ts'
-
-const driver: HarnessDriver = {
-  command: () => [],
-  model: () => undefined,
-  effort: () => undefined,
-  environment: () => ({}),
-  answer: () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} }),
-  readable: () => ({}),
-}
+import { driver } from '#cli-test/helpers/fakes/driver.ts'
 
 export const done = (override: Partial<Exec> = {}): Exec => ({
   code: 0,

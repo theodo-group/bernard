@@ -1,7 +1,4 @@
-import { execFile } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
@@ -13,7 +10,7 @@ import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { waitFor } from 'xstate'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
-import type { Overlay } from './scratch-project.ts'
+import { initRepo, type Overlay, overlayFiles, pushToNewRemote } from './git-project.ts'
 
 const CONFIG = `export default {
   harness: 'claude-code',
@@ -84,10 +81,6 @@ export async function recordFeature(
   run.actor.stop()
 }
 
-export const git = async (cwd: string, ...args: string[]) =>
-  (await promisify(execFile)('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { cwd }))
-    .stdout
-
 /** A project and its remote, with each feature's records on the records branch. */
 export async function project(
   features: Record<string, string>,
@@ -95,22 +88,13 @@ export async function project(
 ): Promise<string> {
   const root = tempFolder('bernard-status-')
   const cwd = join(root, 'project')
-  mkdirSync(join(cwd, '.factory'), { recursive: true })
-  writeFileSync(join(cwd, '.factory/factory.config.ts'), overlay.config)
-  if (overlay.pipelines !== undefined) {
-    writeFileSync(join(cwd, '.factory/pipelines.ts'), overlay.pipelines)
-  }
-  await git(root, 'init', '-q', '--bare', '-b', 'main', 'remote.git')
-  await git(cwd, 'init', '-q', '-b', 'main')
-  await git(cwd, 'remote', 'add', 'origin', join(root, 'remote.git'))
-  await git(cwd, 'add', '-A')
-  await git(cwd, 'commit', '-qm', 'project')
+  initRepo(cwd, overlayFiles(overlay))
+  pushToNewRemote(cwd, join(root, 'origin.git'))
   for (const [feature, at] of Object.entries(features)) {
     commitRecordsOnRemote(cwd, {
       files: Object.fromEntries(await recordsOf(FeatureName.parse(feature), at)),
       message: `records of ${feature}`,
     })
   }
-  await git(cwd, 'push', '-q', '--all', 'origin')
   return cwd
 }

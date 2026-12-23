@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
-import { git, remoteOf } from '#cli-test/helpers/projects/local-project.ts'
+import { remoteOf } from '#cli-test/helpers/projects/local-project.ts'
 import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 import type { Finished } from '#cli-test/helpers/runs/bernard-cli.ts'
 

@@ -1,10 +1,8 @@
-import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, type FeatureName, HandoffName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
-import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -15,8 +13,11 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { Runner } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
+import { initRepo, pushToNewRemote } from '#cli-test/helpers/projects/git-project.ts'
+import { driver, outcome as passed } from './driver.ts'
 
 const RUN_IDENTITY = aRunIdentity()
 
@@ -50,6 +51,7 @@ case $cmd in
     mkdir -p "$home"
     git clone --quiet "$FAKE_REMOTE" "$work"
     cd "$work"
+    git config user.name Test; git config user.email test@example.com
     if git rev-parse --verify --quiet "origin/$branch" >/dev/null; then
       git checkout --quiet "$branch"
     else
@@ -62,28 +64,17 @@ case $cmd in
 esac
 `
 
-const driver: HarnessDriver = {
-  model: () => undefined,
-  effort: () => undefined,
-  command: () => ['true'],
-  environment: () => ({}),
-  answer: () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} }),
-  readable: () => ({}),
-}
-
 const IDENTITY = {
   GIT_AUTHOR_NAME: 'Test',
   GIT_AUTHOR_EMAIL: 'test@example.com',
   GIT_COMMITTER_NAME: 'Test',
   GIT_COMMITTER_EMAIL: 'test@example.com',
 }
-export const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...testEnv(), ...IDENTITY } }).trim()
 export const result = (step: string, outcome: Partial<StepOutcome>): RecordLine => ({
   kind: 'result',
   step: StepId.parse(step),
   attempt: 1,
-  outcome: { result: 'passed', decisions: [], ...outcome },
+  outcome: { ...passed, ...outcome },
 })
 export const START: RecordLine = { kind: 'start', name: 'default', pipeline: PipelineSchema.parse({}) }
 
@@ -123,7 +114,7 @@ export function fake() {
       {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
-          driver,
+          driver: { ...driver, command: () => ['true'] },
           launchOf: () => aLaunch(),
           telemetry: jsonlTelemetry(join(root, 'runs')).start(RUN_IDENTITY),
           features: 'docs/features',
@@ -153,13 +144,8 @@ function seeded(prefix: string): string {
   mkdirSync(join(dir, 'bin'))
   writeFileSync(join(dir, 'bin', 'coder'), FAKE_CODER)
   chmodSync(join(dir, 'bin', 'coder'), 0o755)
-  const origin = join(dir, 'remote.git')
-  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin])
   const seed = join(dir, 'seed')
-  execFileSync('git', ['init', '-q', '-b', 'main', seed])
-  writeFileSync(join(seed, 'README.md'), 'project\n')
-  git(seed, 'add', '-A')
-  git(seed, 'commit', '-qm', 'project')
-  git(seed, 'push', '-q', origin, 'main')
+  initRepo(seed, { 'README.md': 'project\n' })
+  pushToNewRemote(seed, join(dir, 'remote.git'))
   return dir
 }

@@ -12,10 +12,10 @@ import { id } from '@bernard/testing/ids'
 import { describe, expect, it, vi } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import {
-  git,
   project as localProject,
   localRunner,
   worktree as worktreeOf,

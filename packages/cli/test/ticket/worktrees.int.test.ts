@@ -5,11 +5,11 @@ import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import {
   began,
   driver,
   featureStep,
-  git,
   localRunner,
   machine,
   project,

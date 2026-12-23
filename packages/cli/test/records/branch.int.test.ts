@@ -9,7 +9,9 @@ import { createBranchRecordReads } from '#cli/adapters/git/record-reads.ts'
 import { createBranchRecords } from '#cli/adapters/git/records.ts'
 import { RecordError } from '#cli/records/records.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { git, project } from '#cli-test/helpers/projects/local-project.ts'
+import { SECRET } from '#cli-test/helpers/fakes/secrets.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { project } from '#cli-test/helpers/projects/local-project.ts'
 import { filesOf } from '#cli-test/helpers/records/record-files.ts'
 import {
   attemptsOf,
@@ -20,7 +22,6 @@ import {
   other,
   type RecordsPortSetup,
   result,
-  SECRET,
   second,
   step,
 } from '#cli-test/helpers/suites/records-contract.ts'

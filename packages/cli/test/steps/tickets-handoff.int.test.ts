@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 
 const TICKETS_HANDOFF = { risk: 'the export of a year of invoices is slow' }
@@ -115,8 +115,6 @@ describe.concurrent('the tickets handoff a ticket’s first step reads', { timeo
     },
   )
 })
-
-const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 
 /** The run's clone of the feature's records, on the records branch. */
 const recordsClone = (project: CliProject) => join(project.cwd, 'tmp/factory/records/invoices')

@@ -4,18 +4,10 @@ import { join } from 'node:path'
 import { FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { expect, it, vi } from 'vitest'
-import { run } from '#cli-test/helpers/fakes/coder.ts'
-import {
-  AWS_KEY,
-  BRANCH,
-  coder,
-  describeSecrets,
-  GITHUB_SECRET,
-  local,
-  outcome,
-  resultLine,
-  SECRET,
-} from '#cli-test/helpers/suites/secrets-fixtures.ts'
+import { outcome } from '#cli-test/helpers/fakes/driver.ts'
+import { AWS_KEY, GITHUB_SECRET, SECRET } from '#cli-test/helpers/fakes/secrets.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { BRANCH, coder, describeSecrets, local, resultLine } from '#cli-test/helpers/suites/secrets-fixtures.ts'
 
 const feature = FeatureName.parse('demo')
 const DIR = 'docs/features/demo/.pipeline/01/implement-1'
@@ -59,7 +51,7 @@ for (const [name, make] of [
       const onFatal = vi.fn()
       const runner = await fixture.runner(onFatal)
       await runner.readyWorkingCopy({ feature, baseBranch: id.MAIN_BRANCH })
-      const before = run(fixture.featureWork(), 'rev-parse', 'HEAD')
+      const before = git(fixture.featureWork(), 'rev-parse', 'HEAD')
 
       const failure = await runner
         .publishDocuments(feature, {
@@ -75,7 +67,7 @@ for (const [name, make] of [
       expect(message).toContain('DEMO_SECRET')
       expect(message).not.toContain(SECRET)
       expect(onFatal).toHaveBeenCalledWith(failure)
-      expect(run(fixture.featureWork(), 'rev-parse', 'HEAD')).toBe(before)
+      expect(git(fixture.featureWork(), 'rev-parse', 'HEAD')).toBe(before)
       expect(fixture.branches()).not.toContain(SECRET)
     })
 
@@ -85,7 +77,7 @@ for (const [name, make] of [
       const runner = await fixture.runner(onFatal)
       await runner.readyWorkingCopy({ feature, baseBranch: id.MAIN_BRANCH })
       const work = fixture.featureWork()
-      const before = run(work, 'rev-parse', 'HEAD')
+      const before = git(work, 'rev-parse', 'HEAD')
       mkdirSync(join(work, 'docs/features/demo'), { recursive: true })
       writeFileSync(join(work, 'docs/features/demo/spec.md'), `the key is ${AWS_KEY}\n`)
 
@@ -96,8 +88,8 @@ for (const [name, make] of [
       expect(failure instanceof Error ? failure.message : '').toContain('docs/features/demo/spec.md')
       expect(failure instanceof Error ? failure.message : '').toContain('aws-access-key')
       expect(onFatal).toHaveBeenCalledWith(failure)
-      expect(run(work, 'rev-parse', 'HEAD')).toBe(before)
-      expect(run(work, 'diff', '--cached', '--name-only')).toBe('')
+      expect(git(work, 'rev-parse', 'HEAD')).toBe(before)
+      expect(git(work, 'diff', '--cached', '--name-only')).toBe('')
     })
 
     it('commits only the documents of the feature, not a file a session staged outside them', async () => {
@@ -108,12 +100,12 @@ for (const [name, make] of [
       mkdirSync(join(work, 'docs/features/demo'), { recursive: true })
       writeFileSync(join(work, 'docs/features/demo/spec.md'), 'the spec\n')
       writeFileSync(join(work, 'staged.txt'), 'work in progress\n')
-      run(work, 'add', 'staged.txt')
+      git(work, 'add', 'staged.txt')
 
       await runner.publishDocuments(feature, { ...resultLine, step: id.defaultStep('spec') })
 
-      expect(run(work, 'show', '--name-only', '--format=', 'HEAD')).toBe('docs/features/demo/spec.md')
-      expect(run(work, 'diff', '--cached', '--name-only')).toBe('staged.txt')
+      expect(git(work, 'show', '--name-only', '--format=', 'HEAD')).toBe('docs/features/demo/spec.md')
+      expect(git(work, 'diff', '--cached', '--name-only')).toBe('staged.txt')
     })
 
     it('scans only the lines the documents add: a secret an older version committed does not block them', async () => {
@@ -124,14 +116,14 @@ for (const [name, make] of [
       const file = join(work, 'docs/features/demo/spec.md')
       mkdirSync(join(file, '..'), { recursive: true })
       writeFileSync(file, `the key is ${AWS_KEY}\n`)
-      run(work, 'add', '-A')
-      run(work, 'commit', '-q', '-m', 'an older version missed it')
+      git(work, 'add', '-A')
+      git(work, 'commit', '-q', '-m', 'an older version missed it')
       appendFileSync(file, 'a clean line\n')
 
       await runner.publishDocuments(feature, { ...resultLine, step: id.defaultStep('spec') })
 
-      expect(run(work, 'log', '-1', '--format=%s')).toContain('spec #1')
-      expect(run(work, 'diff', '--name-only', 'HEAD~1', 'HEAD')).toBe('docs/features/demo/spec.md')
+      expect(git(work, 'log', '-1', '--format=%s')).toContain('spec #1')
+      expect(git(work, 'diff', '--name-only', 'HEAD~1', 'HEAD')).toBe('docs/features/demo/spec.md')
     })
   })
 }

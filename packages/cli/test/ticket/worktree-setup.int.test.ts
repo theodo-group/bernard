@@ -5,8 +5,9 @@ import { HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
-import { git, localRunner, machine, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
+import { localRunner, machine, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
 
 describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
   it('sets up a new worktree once, before its first step', async () => {

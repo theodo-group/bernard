@@ -6,8 +6,9 @@ import { aRunIdentity } from '@bernard/testing/run-identity'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createBranchTelemetry } from '#cli/adapters/git/run-archive.ts'
 import { createSecrets, SecretLeakError } from '#cli/secrets.ts'
-import { git, project, remoteOf } from '#cli-test/helpers/projects/local-project.ts'
-import { GITHUB_SECRET, SECRET } from '#cli-test/helpers/suites/secrets-fixtures.ts'
+import { GITHUB_SECRET, SECRET } from '#cli-test/helpers/fakes/secrets.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { project, remoteOf } from '#cli-test/helpers/projects/local-project.ts'
 
 const BRANCH = 'bernard/runs'
 const END = JSON.stringify({

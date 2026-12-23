@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +10,7 @@ import type { Cli } from '#cli/commands/cli.ts'
 import { parseCommandLine } from '#cli/commands/command-line.ts'
 import { runFeature } from '#cli/commands/feature.ts'
 import { fakeCoder, refusingCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
@@ -20,8 +20,6 @@ import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 const BIN = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
 
 const invoices = FeatureName.parse('invoices')
-
-const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 
 function identitiesIn(cwd: string): { command: string; startedBy?: string }[] {
   const runs = join(cwd, 'tmp/factory/runs')

@@ -69,7 +69,7 @@ A new rule goes in a check rather than in prose. A Biome plugin comes with a cas
 
 A test in a package's `test/` is named after the behaviour (`feature-run.test.ts`), never after a file. Types-only files, schemas-only files and the viewer's `.tsx` components have no test of their own. A new test goes beside its source unless it spans several files.
 
-The builders and doubles several packages need live in `@bernard/testing` ([packages/testing/](packages/testing/)), a private devDependency of `render`, `orchestrator`, the harnesses, `telemetry`, `viewer` and `cli`: `aBlockedTicket()`, `aStepRequest()`, `aPipeline()`, `fakeRunner()`, `tempFolder()`. A factory takes a partial override, so a test spells out only what its rule is about. Helpers only the CLI needs stay in `packages/cli/test/helpers/`, one folder per kind: `projects/`, `fakes/`, `records/`, `runs/`, `machine/`, and `suites/` for the tests several adapters share.
+The builders and doubles several packages need live in `@bernard/testing` ([packages/testing/](packages/testing/)), a private devDependency of `render`, `orchestrator`, the harnesses, `telemetry`, `viewer` and `cli`: `aBlockedTicket()`, `aStepRequest()`, `aPipeline()`, `fakeRunner()`, `tempFolder()`. A factory takes a partial override, so a test spells out only what its rule is about. Helpers only the CLI needs stay in `packages/cli/test/helpers/`, one folder per kind: `projects/`, all built on `git-project.ts`, `fakes/`, `records/`, `runs/`, `machine/`, and `suites/` for the tests several adapters share.
 
 ### Demo scripts
 

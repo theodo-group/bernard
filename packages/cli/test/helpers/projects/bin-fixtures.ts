@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { expect, vi } from 'vitest'
+import { initRepo, overlayFiles, writeFiles } from './git-project.ts'
 
 export const bin = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 export const VERSION: string = JSON.parse(
@@ -18,15 +19,13 @@ export function factory(...args: string[]) {
 /** A project with an overlay and no lock. */
 export function project() {
   const cwd = tempFolder('factory-project-')
-  mkdirSync(join(cwd, '.factory'))
-  writeFileSync(
-    join(cwd, '.factory/factory.config.ts'),
-    // One core step is enough here.
-    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, defaultPipeline: 'main' }\n`,
-  )
-  writeFileSync(
-    join(cwd, '.factory/pipelines.ts'),
-    `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } } }\n`,
+  writeFiles(
+    cwd,
+    overlayFiles({
+      // One core step is enough here.
+      config: `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, defaultPipeline: 'main' }\n`,
+      pipelines: `export default { pipelines: { main: { upstream: { start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan.', description: 'Plans the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } }, downstream: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } } } } }\n`,
+    }),
   )
   return cwd
 }
@@ -34,10 +33,11 @@ export function project() {
 /** A project on a self-managed GitLab. */
 export function gitlabProject() {
   const cwd = tempFolder('factory-gitlab-')
-  mkdirSync(join(cwd, '.factory'))
-  writeFileSync(
-    join(cwd, '.factory/factory.config.ts'),
-    `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'gitlab', host: 'gitlab.example.test' } } }\n`,
+  writeFiles(
+    cwd,
+    overlayFiles({
+      config: `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'gitlab', host: 'gitlab.example.test' } } }\n`,
+    }),
   )
   return cwd
 }
@@ -88,23 +88,13 @@ function trackerGitProject({
   records?: string | undefined
 }) {
   const cwd = tempFolder('factory-tracker-git-')
-  mkdirSync(join(cwd, '.factory'))
-  writeFileSync(
-    join(cwd, '.factory/factory.config.ts'),
-    `export default { harness: 'copilot', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'local' }, tracker: ${tracker}${records === undefined ? '' : `, records: ${records}`} }${defaultPipeline === null ? '' : `, defaultPipeline: '${defaultPipeline}'`} }\n`,
-  )
-  writeFileSync(
-    join(cwd, '.factory/pipelines.ts'),
-    `export default { pipelines: { main: ${MANUAL_PIPELINE}, other: ${OTHER_PIPELINE} } }\n`,
-  )
-  writeFileSync(join(cwd, '.gitignore'), 'tmp/\n')
-  const git = (...args: string[]) => spawnSync('git', args, { cwd, encoding: 'utf8' })
-  git('init', '-q', '-b', 'main')
-  // The run commits its records in this repository: a machine without a git identity, such as the CI, needs one here.
-  git('config', 'user.name', 'Bernard')
-  git('config', 'user.email', 'bernard@example.com')
-  git('add', '-A')
-  git('commit', '-q', '-m', 'init')
+  initRepo(cwd, {
+    ...overlayFiles({
+      config: `export default { harness: 'copilot', project: { name: 'Acme' }, adapters: { forge: { type: 'github' }, runner: { type: 'local' }, tracker: ${tracker}${records === undefined ? '' : `, records: ${records}`} }${defaultPipeline === null ? '' : `, defaultPipeline: '${defaultPipeline}'`} }\n`,
+      pipelines: `export default { pipelines: { main: ${MANUAL_PIPELINE}, other: ${OTHER_PIPELINE} } }\n`,
+    }),
+    '.gitignore': 'tmp/\n',
+  })
   return cwd
 }
 

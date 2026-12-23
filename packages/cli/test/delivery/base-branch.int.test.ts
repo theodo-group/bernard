@@ -4,10 +4,10 @@ import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import {
   began,
   featureStep,
-  git,
   localRunner,
   otherCheckout,
   project,

@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { initRepo, type Overlay, overlayFiles, pushToNewRemote } from './git-project.ts'
 
 export interface ScratchProject {
   root: string
@@ -10,36 +11,15 @@ export interface ScratchProject {
   remove: () => void
 }
 
-export interface Overlay {
-  config: string
-  pipelines?: string
-}
-
 export function scratchProject(overlay: Overlay): ScratchProject {
   const root = tempFolder('factory-scratch-')
   const cwd = join(root, 'project')
-  seed(overlay, root)
-  const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
-  return { root, cwd, git, remove: () => rmSync(root, { recursive: true, force: true, maxRetries: 3 }) }
-}
-
-function seed(overlay: Overlay, root: string): void {
-  const cwd = join(root, 'project')
-  const origin = join(root, 'origin.git')
-  mkdirSync(join(cwd, '.factory'), { recursive: true })
-  writeFileSync(join(cwd, '.factory/factory.config.ts'), overlay.config)
-  if (overlay.pipelines !== undefined) {
-    writeFileSync(join(cwd, '.factory/pipelines.ts'), overlay.pipelines)
+  initRepo(cwd, { ...overlayFiles(overlay), '.gitignore': 'tmp/\n' })
+  pushToNewRemote(cwd, join(root, 'origin.git'))
+  return {
+    root,
+    cwd,
+    git: (...args) => git(cwd, ...args),
+    remove: () => rmSync(root, { recursive: true, force: true, maxRetries: 3 }),
   }
-  writeFileSync(join(cwd, '.gitignore'), 'tmp/\n')
-  const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
-  git('init', '-q', '-b', 'main')
-  // The run commits its records in this repository: a machine without a git identity, such as the CI, needs one here.
-  git('config', 'user.name', 'Bernard')
-  git('config', 'user.email', 'bernard@example.com')
-  git('add', '-A')
-  git('commit', '-q', '-m', 'init')
-  git('init', '-q', '--bare', origin)
-  git('remote', 'add', 'origin', origin)
-  git('push', '-q', 'origin', 'main')
 }

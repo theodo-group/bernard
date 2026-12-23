@@ -1,12 +1,9 @@
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { git } from '#cli-test/helpers/machine/git.ts'
 
 const BRANCH = 'bernard/records'
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
 
 const orEmpty = (read: () => string): string => {
   try {
@@ -15,6 +12,11 @@ const orEmpty = (read: () => string): string => {
     return ''
   }
 }
+
+const lineCount = (text: string) => (text === '' ? 0 : text.split('\n').length)
+
+const furthest = ({ local, remote }: { local: string; remote: string }) =>
+  lineCount(local) > lineCount(remote) ? local : remote
 
 /**
  * A file of the records of the project's feature: the furthest of the records branch of the project's remote and of the
@@ -27,8 +29,7 @@ export function recordFile(cwd: string, path: string): string | undefined {
     return git(cwd, 'show', `origin/${BRANCH}:${path}`)
   })
   const local = orEmpty(() => git(join(cwd, 'tmp/factory/records', feature), 'show', `${BRANCH}:${path}`))
-  const furthest = local.split('\n').length > remote.split('\n').length ? local : remote
-  return furthest === '' ? undefined : furthest.trim()
+  return furthest({ local, remote }) || undefined
 }
 
 /**
@@ -68,5 +69,5 @@ export function recordCommits(cwd: string, feature: string): string {
     return git(cwd, 'log', '--format=%s', `origin/${BRANCH}`)
   })
   const local = orEmpty(() => git(join(cwd, 'tmp/factory/records', feature), 'log', '--format=%s', BRANCH))
-  return (local.split('\n').length > remote.split('\n').length ? local : remote).trim()
+  return furthest({ local, remote })
 }

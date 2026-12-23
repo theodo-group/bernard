@@ -1,39 +1,33 @@
-import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
-import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch } from '@bernard/testing/step'
-import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
 import type { Runner, RunnerContext } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderEnv, fakeCoder, remoteOf, run, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { driver, outcome } from '#cli-test/helpers/fakes/driver.ts'
+import { GITHUB_SECRET, SECRET } from '#cli-test/helpers/fakes/secrets.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { remoteOf as localRemoteOf, project } from '#cli-test/helpers/projects/local-project.ts'
 
 const IDENTITY = aRunIdentity()
 
-export const outcome: StepOutcome = { result: 'passed', decisions: [] }
-export const SECRET = 'a-very-long-token-value'
-export const GITHUB_SECRET = `ghp_${'a1B2'.repeat(6)}`
-export const AWS_KEY = `AKIA${'IOSFODNN7EXAMPLE'}`
 export const BRANCH = BranchName.parse('ticket/demo-01')
 
 /** A session that answers with a handoff that leaks both kinds of secret. */
 const leaking: HarnessDriver = {
-  model: () => undefined,
-  effort: () => undefined,
+  ...driver,
   command: () => ['true'],
-  environment: () => ({}),
   answer: () => ({ outcome, handoff: { summary: `used ${SECRET} and ${GITHUB_SECRET}` } }),
-  readable: () => ({}),
 }
 
 /** A runner of one adapter, on a ticket's branch, and how to look at what it committed and pushed. */
@@ -73,26 +67,8 @@ const context = (
   onFatal,
 })
 
-function localSeeded(): { root: string; remote: string } {
-  const root = tempFolder('bernard-secrets-')
-  const git = (...args: string[]) => run(root, ...args)
-  git('init', '-q', '-b', 'main')
-  git('config', 'user.name', 'Bernard')
-  git('config', 'user.email', 'bernard@example.com')
-  writeFileSync(join(root, '.gitignore'), 'tmp/\n')
-  writeFileSync(join(root, 'README.md'), 'hello\n')
-  git('add', '-A')
-  git('commit', '-q', '-m', 'init')
-  const remote = tempFolder('bernard-secrets-remote-')
-  run(remote, 'init', '-q', '--bare', '-b', 'main')
-  git('remote', 'add', 'origin', remote)
-  git('push', '-q', '-u', 'origin', 'main')
-  return { root, remote }
-}
-
 export function local(): Fixture {
-  const { root, remote } = localSeeded()
-  run(root, 'remote', 'set-url', 'origin', remote)
+  const root = project()
   return {
     runner: async (onFatal) => {
       const runner = createLocalRunner(
@@ -124,7 +100,7 @@ export function local(): Fixture {
       return runner
     },
     featureWork: () => join(root, 'tmp/factory/worktrees/demo'),
-    branches: () => [run(root, 'branch', '--list'), run(remote, 'branch', '--list')].join('\n'),
+    branches: () => [git(root, 'branch', '--list'), git(localRemoteOf(root), 'branch', '--list')].join('\n'),
   }
 }
 
@@ -143,7 +119,7 @@ export function coder(): Fixture {
         },
       ),
     featureWork: () => featureWork,
-    branches: () => [run(featureWork, 'branch', '--list'), run(remoteOf(dir), 'branch', '--list')].join('\n'),
+    branches: () => [git(featureWork, 'branch', '--list'), git(remoteOf(dir), 'branch', '--list')].join('\n'),
   }
 }
 

@@ -5,7 +5,8 @@ import { type FakeClaude, fakeClaude } from '#cli-test/helpers/fakes/claude.ts'
 import { testEnv, tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import { type BernardCli, bernardCli } from '#cli-test/helpers/runs/bernard-cli.ts'
-import { type Overlay, type ScratchProject, scratchProject } from './scratch-project.ts'
+import type { Overlay } from './git-project.ts'
+import { type ScratchProject, scratchProject } from './scratch-project.ts'
 
 export interface CliProject extends ScratchProject, Omit<BernardCli, 'stopAll'> {
   claude: FakeClaude

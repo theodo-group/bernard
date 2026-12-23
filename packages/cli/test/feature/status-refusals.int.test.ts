@@ -4,7 +4,8 @@ import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { NoRecordError, ReplayError } from '#cli/records/records.ts'
 import { featureStatus } from '#cli/status.ts'
-import { git, project } from '#cli-test/helpers/projects/status-project.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { project } from '#cli-test/helpers/projects/status-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
 import { commitRecordsOnRemote, recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
@@ -44,7 +45,7 @@ describe.concurrent('a feature whose status cannot be read', () => {
 
   it('refuses a feature whose records cannot be fetched, not as one that has no record', async () => {
     const cwd = await project({})
-    await git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'no-such-remote.git'))
+    git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'no-such-remote.git'))
 
     const refused = featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} })
     await expect(refused).rejects.toThrow("the records cannot be fetched from the project's remote `origin`")

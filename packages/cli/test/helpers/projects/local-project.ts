@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { type BranchNaming, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
@@ -17,33 +15,18 @@ import type { Runner, RunnerEvent } from '#cli/runners/runner.ts'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import type { Choose } from '#cli/terminal/pick.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { initRepo, pushToNewRemote } from './git-project.ts'
 
 const IDENTITY = aRunIdentity()
 
-export const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
-
 /** A project's checkout on `main`, with its scratch folder git-ignored, and `main` pushed to its remote. */
 export function project(): string {
-  const { root, remote } = seeded()
-  git(root, 'remote', 'set-url', 'origin', remote)
-  return root
-}
-
-function seeded(): { root: string; remote: string } {
   const root = tempFolder('bernard-local-')
-  git(root, 'init', '-q', '-b', 'main')
-  git(root, 'config', 'user.name', 'Bernard')
-  git(root, 'config', 'user.email', 'bernard@example.com')
-  writeFileSync(join(root, '.gitignore'), 'tmp/\n')
-  writeFileSync(join(root, 'README.md'), 'hello\n')
-  git(root, 'add', '-A')
-  git(root, 'commit', '-q', '-m', 'init')
-  const remote = tempFolder('bernard-remote-')
-  git(remote, 'init', '-q', '--bare', '-b', 'main')
-  git(root, 'remote', 'add', 'origin', remote)
-  git(root, 'push', '-q', '-u', 'origin', 'main')
-  return { root, remote }
+  initRepo(root, { '.gitignore': 'tmp/\n', 'README.md': 'hello\n' })
+  pushToNewRemote(root, tempFolder('bernard-remote-'))
+  return root
 }
 
 /** The remote of a project's checkout. */

@@ -20,8 +20,9 @@ import {
   recordlessLines,
   unreadableLines,
 } from '#cli/status.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
-import { git, project } from '#cli-test/helpers/projects/status-project.ts'
+import { project } from '#cli-test/helpers/projects/status-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 
@@ -130,7 +131,7 @@ describe.concurrent('the status of a feature', () => {
   it('reads the records alone: no code branch of the feature holds them, and none is needed', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
 
-    expect(await git(cwd, 'branch', '-a', '--list', '*invoices*')).toBe('')
+    expect(git(cwd, 'branch', '-a', '--list', '*invoices*')).toBe('')
     expect(
       (await featureStatuses({ cwd, limit: 5, createRecordReads: branchRecordReads, env: {} })).statuses.map(
         ({ view }) => view.feature,
@@ -365,7 +366,7 @@ describe.concurrent('the status of a feature', () => {
 
   it('surfaces a remote that cannot be fetched as a RecordError', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
-    await git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'gone.git'))
+    git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'gone.git'))
     await expect(
       recordedStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
     ).rejects.toBeInstanceOf(RecordError)

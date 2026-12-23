@@ -1,8 +1,9 @@
-import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
+import { initRepo, pushToNewRemote } from '#cli-test/helpers/projects/git-project.ts'
 
 // A \`drop\` file in the fake's folder makes its next \`ssh\` drop its connection after a second, exit 255, and
 // leave the script running in the workspace, as a dropped \`coder ssh\` leaves it. A \`drop\` file that holds text drops
@@ -61,17 +62,16 @@ esac
 `
 
 export const remoteOf = (dir: string) => join(dir, 'remote.git')
-export const run = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 
 export const workspace = (dir: string, { name, branch }: { name: string; branch?: string | undefined }) => {
   const home = join(dir, 'workspaces', name)
   mkdirSync(home, { recursive: true })
-  run(home, 'clone', '-q', remoteOf(dir), 'work')
+  git(home, 'clone', '-q', remoteOf(dir), 'work')
   const work = join(home, 'work')
-  run(work, 'config', 'user.email', 'factory@example.com')
-  run(work, 'config', 'user.name', 'factory')
+  git(work, 'config', 'user.email', 'factory@example.com')
+  git(work, 'config', 'user.name', 'factory')
   if (branch !== undefined) {
-    run(work, 'checkout', '-q', '--no-track', '-b', branch)
+    git(work, 'checkout', '-q', '--no-track', '-b', branch)
   }
   return work
 }
@@ -100,12 +100,8 @@ function seeded(prefix: string): string {
   mkdirSync(join(dir, 'agents'))
   writeFileSync(join(dir, 'bin', 'coder'), FAKE_CODER)
   chmodSync(join(dir, 'bin', 'coder'), 0o755)
-  run(dir, 'init', '-q', '--bare', '-b', 'main', remoteOf(dir))
   const seed = join(dir, 'seed')
-  run(dir, 'init', '-q', '-b', 'main', seed)
-  writeFileSync(join(seed, 'README.md'), 'demo\n')
-  run(seed, 'add', '.')
-  run(seed, '-c', 'user.email=a@b.c', '-c', 'user.name=a', 'commit', '-q', '-m', 'init')
-  run(seed, 'push', '-q', remoteOf(dir), 'HEAD:main')
+  initRepo(seed, { 'README.md': 'demo\n' })
+  pushToNewRemote(seed, remoteOf(dir))
   return dir
 }

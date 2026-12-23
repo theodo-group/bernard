@@ -11,10 +11,11 @@ import { none } from '#cli/runners/none.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import { alive } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
-import { driver, git, localRunner, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
+import { driver, localRunner, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
 
 const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'
 
