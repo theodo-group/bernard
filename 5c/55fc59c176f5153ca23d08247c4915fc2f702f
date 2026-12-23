@@ -1,0 +1,19 @@
+docs/glossary/pipeline.md
+  s_cc4a94d243c930::t_9489394836501e 180-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c55fc59c176f5153ca23d08247c4915fc2f702f",
+  "prompts": {},
+  "sessions": {
+    "s_cc4a94d243c930": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-abec77187a7a97bea",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
