@@ -1,0 +1,224 @@
+{
+  "status": "active",
+  "value": {
+    "ci-fix": "blocked"
+  },
+  "context": {
+    "feature": "issue-107",
+    "naming": {},
+    "trackerKey": "#107",
+    "input": "# One Owner class names a feature or one of its tickets\n\n### Why\n\nMuch of the code works for \"the feature, or one of its tickets\". `RecordOwner` types that pair (`feature`, and `ticket` when there is one), but holds no rule, so each caller works out its names again:\n\n- the record's name, `ticket ?? 'feature'`: `record/layout.ts`, `remote-records.ts`, `tracked.ts`;\n- the label a human reads, `the feature` or `ticket <id>`: `block.ts`, `inbox.ts`, `progress.ts`, `pulse.ts`, `session.ts`, `missing-supervisor.ts`;\n- the actor's id, `feature` or `ticket-<id>`, built or parsed: `feature.ts`, `status.ts` and `replayed-events.ts` in the orchestrator, `span-attributes.ts`, `runs/actors.ts` and `runs/features.ts` in telemetry, and several files of the viewer;\n- the working copy's key: `live-sessions.ts`, `live-attempts.ts`;\n- the key of an attempt: `step/implementations.ts` and `record/replay.ts` in the orchestrator, `run/trace.ts` in the CLI, `runs/actors.ts` and `runs/step-baselines.ts` in telemetry.\n\nNothing makes the code that writes a name and the code that parses it share one rule.\n\n### What\n\nAn `Owner` class that owns these names: the record's name, the label, the actor's id and back, the working copy's key, and the key of one of its attempts. It is built from the plain pair where a name is needed. Requests, records, traces and snapshots keep holding the plain `feature` and `ticket`.\n\n### Expected output\n\n- Each name is written once, in `Owner`, and the files above use it.\n- The names stored or shown do not change: record paths, actor ids in the traces, messages. Past records and traces stay readable (ADR-0075).\n- Unit tests of `Owner`, one of them reading back the actor's id it builds.\n\n### Macro-strategy\n\n1. Settle where it lives. Proposed: `packages/contracts`, beside the ids, if the orchestrator, the CLI, telemetry and the viewer's page can all import it from there.\n2. Write `Owner` with its tests.\n3. Move the callers one package at a time: orchestrator, CLI, telemetry, viewer.\n\nNo ADR: this is an implementation detail. If a rule is worth stating, it goes in the IDR of its subject.\n\nComes from #23.",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 2,
+        "result": "blocked",
+        "failureClass": "environment-missing-tool"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "`Owner` in contracts",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "orchestrator uses `Owner`",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "CLI uses `Owner`",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "04",
+        "title": "telemetry and viewer use `Owner`, IDR follows",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "done": [
+      "01",
+      "03",
+      "02",
+      "04"
+    ],
+    "merged": [
+      "01",
+      "03",
+      "02",
+      "04"
+    ],
+    "landed": [
+      "01",
+      "03",
+      "02",
+      "04"
+    ],
+    "failureCounts": {
+      "int-tests": 2
+    },
+    "exhausted": [],
+    "slug": "owner-class-names",
+    "failures": [
+      {
+        "step": {
+          "id": "int-tests",
+          "attempt": 2
+        },
+        "class": "ci-red",
+        "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+      }
+    ],
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "owner-class-names"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "tickets": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "`Owner` in contracts",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "orchestrator uses `Owner`",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "CLI uses `Owner`",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "04",
+              "title": "telemetry and viewer use `Owner`, IDR follows",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "ci-red",
+          "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log",
+          "openQuestions": []
+        },
+        "error": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "blocked",
+          "failureClass": "environment-missing-tool",
+          "error": "pnpm test:int: adr-detour.int.test.ts needs jq on /usr/bin:/bin, the test PATH; jq is only in ~/.local/bin here, so proposed-adrs.sh exits 127",
+          "openQuestions": []
+        },
+        "error": "pnpm test:int: adr-detour.int.test.ts needs jq on /usr/bin:/bin, the test PATH; jq is only in ~/.local/bin here, so proposed-adrs.sh exits 127"
+      }
+    }
+  },
+  "waiting": {
+    "step": "ci-fix",
+    "on": "retry",
+    "error": "pnpm test:int: adr-detour.int.test.ts needs jq on /usr/bin:/bin, the test PATH; jq is only in ~/.local/bin here, so proposed-adrs.sh exits 127"
+  }
+}
