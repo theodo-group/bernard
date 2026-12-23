@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 12,
+      "reviewed": 12
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 12,
+      "reviewed": 12
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 12,
+      "reviewed": 12
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 277,
+      "rule": null,
+      "finding": "featureToRun runs before start's try/catch, so any error from naming a generated run skips refusalResult. Take a project whose records adapter is mongodb on a standalone mongod: featureTaken throws the RecordError 'the records adapter `mongodb` needs a replica set…', a records refusal (isRecordsRefusal). A named run shows that message as a refusal, but a run on a generated pipeline gets HTTP 500 'the run could not be read' from the API, and the user never sees why. A ConfigError from createRecordReads when the MongoDB URI is missing, or a failed records fetch on the branch adapter, goes the same way.",
+      "fix": "Route the name generation through the same refusal handling, for example by catching around `featureToRun` with `refusalResult(error, options.isRefusal)` and rethrowing only when it returns undefined, or by moving the generation into `start`'s `try` (e.g. as a `before`-like hook that yields the feature).",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 180,
+      "rule": null,
+      "finding": "A name counts as taken only once it has a record (featureTaken). Launch `nightly` from the viewer, then launch it again while the first run is still preparing or in its first step and has written no record yet. The second launch generates the same `nightly-2026-12-23` again, and preflight refuses it as driven ('feature nightly-2026-12-23 is driven by process N') instead of giving `-2`, the name the plan promises to a second run of the day. Two launches sent within the same moment both pass preflight's holderOf check before either spawned process takes the lock, so two `bernard run nightly-2026-12-23` sessions are spawned and one of them fails at boot.",
+      "fix": "Also count a held feature as taken when naming: `taken: async (name) => holderOf(featureLock(project, name)) !== undefined || (await featureTaken(records, name))`. Also reserve the generated name in-process (e.g. a Set of names handed out by pending launches in `viewerActions`) until its session has started or been refused.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 171,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Lines 171-184 repeat, step for step, `generatedName` in `packages/cli/src/commands/feature.ts`: open `createRecordReads(config.adapters.records, { root, features, env })`, call `generatedFeature` with `taken: featureTaken(records, …)`, then close the reads in `finally`. `generatedFeature` is a shallow module (Ousterhout, ch. 4-5). Each caller has to know that a name is taken when the records port has it, and has to manage the port's lifetime too. So a third caller would copy the same block.",
+      "fix": "Make the module deeper: have `feature-name.ts` export a function that takes `(config, pipelineName, { root, env, createRecordReads, now })`, opens and closes the reads itself and returns the free name. Call it from both `featureToRun` and `generatedName`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 138,
+      "rule": "docs/glossary/work-units.md § Feature",
+      "finding": "`labelOf(asked)` falls back to the pipeline name, and the change passes it as `feature` to `launch` (138), to `resumeRun` (158) and to `RefusalAlert` (254). On a generated pipeline, the pending launch's `feature` field and the refusal's `feature` prop hold `maintenance`, a pipeline name and not a feature. Anyone who reads the `feature` identifiers in `run/launch.tsx` will take that value for a feature.",
+      "fix": "Keep `feature` for a feature only: give the pending launch and the refusal alert a separately named display label (e.g. `label`, set from `asked.feature ?? asked.pipeline`). For resume, send `asked.feature`, typed as defined, because the server never returns a `recorded` refusal for a feature it generated.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 97,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`labelOf` falls back to the pipeline name when no feature is asked. That fallback labels the pending launch (line 138) and the refusal alert (line 254) of a run on a generated pipeline, and no scenario reaches it: the generated-pipeline tests' `run` double never refuses, and no test reads the label of the checking launch. If the fallback broke, a refused launch on `maintenance` would show an alert under an empty name and every test would stay green.",
+      "fix": "Add a scenario in packages/viewer/test/new-run-card.int.test.ts where `run` refuses a launch on the generated `maintenance` pipeline (`why: 'refused'`), then assert the alert reads `maintenance : Action refusée`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/server/launches.int.test.ts",
+      "line": 47,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says the server names a run request that has no feature, but `bugfix-2026-10-28` comes from the `recorded()` double (packages/viewer/test/helpers.ts:173), which builds that string itself. The `started` assertion just checks the double's own value, so the test only proves that the API forwards a request with no feature and relays the result. A reader trusting the title would think naming is covered here, but that is only tested in packages/cli/test/generated-feature-from-the-viewer.int.test.ts.",
+      "fix": "Retitle the test to what it proves, e.g. `hands the actions a run request with no feature, and answers what they started`, and keep the `runs` assertion as the point of the test.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 3,
+    "nit": 1
+  }
+}
