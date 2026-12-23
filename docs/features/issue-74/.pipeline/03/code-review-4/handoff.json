@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/commands/feature-flags.ts",
+      "line": 4,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`FeatureCommand`, the type of the `run`/`resume` command that feature.ts implements, is exported from feature-flags.ts, whose concept is the check of the command's flags; feature.ts imports its own command's type from its flags file.",
+      "fix": "Accept it as the parameter type of `checkFeatureFlags` only, or move `FeatureCommand` to a file of the command it names (e.g. beside `Cli` in cli.ts) and import it in both.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/feature-name.ts",
+      "line": 11,
+      "rule": null,
+      "finding": "generatedNameTaken checks only the local lock (holderOf(lockOf({ root, scratch }, feature)) on this machine), while a run session on the Coder runner takes its lock in its workspace (runSessionOf sets lock to lockOf({ root: '' }, ...) on the run host), which only runSessionDriver sees. On a project with `runner: { type: 'coder' }`, `bernard run --pipeline maintenance` starts maintenance-2026-12-23 in a Coder workspace that is still being created and has written no record; a second `bernard run --pipeline maintenance` from another terminal, or a launch from a `bernard view` restarted in the meantime, finds no local lock and no record, takes maintenance-2026-12-23 again and collides with the running feature instead of being named -2.",
+      "fix": "Make the naming see the run host's holder too: in generatedNameTaken, after the local lock and the records, ask `runSessionDriver(feature, { root, config, env, createRunHost })` (so generatedName takes `createRunHost`), or state explicitly, in the ticket and the test titles, that the -2 past a running process holds only for the local runner.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/feature-name.ts",
+      "line": 27,
+      "rule": null,
+      "finding": "The file now exports two functions that both return a generated FeatureName, `generatedFeature` (pure: a clock and a `taken` predicate) and `generatedName` (opens the records, checks the lock), named by two synonyms. A caller reading `generatedName(...)` next to `generatedFeature(...)` cannot tell which one reads the records and the locks.",
+      "fix": "Name the difference: keep `generatedFeature` for the pure suffix search and call the record-reading one `freeGeneratedFeature` (or `generatedFeatureOf(config, ...)`), so one concept travels under one name and the qualifier says what the second adds.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/feature-name.ts",
+      "line": 35,
+      "rule": null,
+      "finding": "The option `also` says only that something is added, not what: it is a predicate of names the caller holds as taken beyond the records and the locks (the viewer's reserved names).",
+      "fix": "Rename it `alsoTaken` (or `reserved`), and its type `(feature: FeatureName) => boolean` stays.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 222,
+      "rule": null,
+      "finding": "`generatedNames` reserves a name and leaves its release to the caller, which must know to call `release()` both on a refused result and on a thrown error (lines 252-258), and duplicates the refusal mapping of `start`'s catch (lines 226-231 vs 187-193). The reservation protocol leaks out of the module that owns it (Ousterhout, information leakage).",
+      "fix": "Let `generatedNames` own the protocol, e.g. `names.launch(request, (feature) => start(...))`, which reserves, runs the launch, and releases when the result is a refusal or the launch throws; `run` then keeps a single catch through `refusalResult`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/components/tracker-issues-field.tsx",
+      "line": 5,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`GENERATED_PLACEHOLDER` and `FEATURE_PLACEHOLDER` are the placeholders of the Feature field in both its forms, yet they are exported from the tracker combobox's file, so the plain `TextField` of new-run-card.tsx (line 159) imports its placeholder from the tracker field; both forms also repeat the same `generated ? ... : ...`, `isDisabled`, `isRequired` wiring.",
+      "fix": "Keep the placeholders in new-run-card.tsx (or a small feature-field module) and pass `placeholder`, `isDisabled` and `isRequired` to `TrackerIssuesField`, so the combobox knows nothing of generated pipelines.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/new-run-card.int.test.ts",
+      "line": 411,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises only that Feature and Repartir de zéro come back enabled and unticked, but the test also asserts that picking a generated pipeline empties the typed feature ('invoices' becomes '', line 424) and that Lancer is disabled afterwards (line 425). Emptying the feature is its own branch (`choosePipeline`, new-run-card.tsx lines 49-51), and no other test covers it. If that assertion fails, the title points the reader at the wrong behaviour.",
+      "fix": "Move the emptying into its own test, e.g. `it('empties a typed feature when a generated pipeline is picked', ...)`, which fills 'invoices', picks 'maintenance', then picks 'feature' and asserts `featureField(page).inputValue()` is ''. Keep this test on the re-enabled, unticked fields, or rename it to name every behaviour it asserts.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 1,
+    "nit": 5
+  }
+}
