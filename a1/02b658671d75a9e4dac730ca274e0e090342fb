@@ -1,0 +1,434 @@
+CONTRIBUTING.md
+  h_18684401eb9aa1 65
+biome.json
+  h_18684401eb9aa1 760
+demo/scripts/adr-review.sh
+  h_18684401eb9aa1 25
+demo/scripts/docs-demo.sh
+  h_18684401eb9aa1 34
+demo/scripts/viewer-graph.sh
+  h_18684401eb9aa1 53
+packages/cli/test/answers/allow.int.test.ts
+  h_18684401eb9aa1 4-7
+packages/cli/test/answers/block.int.test.ts
+  h_18684401eb9aa1 8-10,13-19
+packages/cli/test/answers/inbox.int.test.ts
+  h_18684401eb9aa1 5-7
+packages/cli/test/bin/bin.int.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/coder/agent-wait.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/coder/coder-run-host-timeouts.int.test.ts
+  h_18684401eb9aa1 8-10,12-13,15-16
+packages/cli/test/coder/local-coder-bootstrap.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/credentials/harness-credentials.int.test.ts
+  h_18684401eb9aa1 12,13
+packages/cli/test/credentials/runner-secrets.int.test.ts
+  h_18684401eb9aa1 7,18
+packages/cli/test/credentials/vertex-run.int.test.ts
+  h_18684401eb9aa1 2
+packages/cli/test/delivery/base-branch.int.test.ts
+  h_18684401eb9aa1 16
+packages/cli/test/delivery/branch-names.int.test.ts
+  h_18684401eb9aa1 4
+packages/cli/test/delivery/delivery.int.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/delivery/forge-adapters.int.test.ts
+  h_18684401eb9aa1 10
+packages/cli/test/delivery/recorded-merge.int.test.ts
+  h_18684401eb9aa1 2-4
+packages/cli/test/delivery/suite.ts
+  h_18684401eb9aa1 8-11,22
+packages/cli/test/helpers/fakes/steps.ts
+  h_18684401eb9aa1 5
+packages/cli/test/optimise/auditors.int.test.ts
+  h_18684401eb9aa1 8
+packages/cli/test/optimise/digest.int.test.ts
+  h_18684401eb9aa1 11,12-14,27-29
+packages/cli/test/optimise/interventions-export.int.test.ts
+  h_18684401eb9aa1 5,6-11
+packages/cli/test/optimise/maintenance.int.test.ts
+  h_18684401eb9aa1 13-17
+packages/cli/test/optimise/optimise.int.test.ts
+  h_18684401eb9aa1 5-7
+packages/cli/test/records/archiving-a-run-on-a-branch.int.test.ts
+  h_18684401eb9aa1 9-10
+packages/cli/test/records/past-records.int.test.ts
+  h_18684401eb9aa1 4-5,7-10
+packages/cli/test/repo/adr-check.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/repo/adr-detour.int.test.ts
+  h_18684401eb9aa1 5-7,9
+packages/cli/test/repo/blocked-tools.int.test.ts
+  h_18684401eb9aa1 6-7
+packages/cli/test/repo/demo-overlay-handoffs.test.ts
+  h_18684401eb9aa1 8
+packages/cli/test/repo/docs-demo-graph.test.ts
+  h_18684401eb9aa1 27
+packages/cli/test/repo/feature-pipeline-config.test.ts
+  h_18684401eb9aa1 8,10
+packages/cli/test/repo/lint-rules.int.test.ts
+  h_18684401eb9aa1 8
+packages/cli/test/repo/screenshots-script.int.test.ts
+  h_18684401eb9aa1 6-7,9
+packages/cli/test/repo/session-and-git-hooks.int.test.ts
+  h_18684401eb9aa1 7,88,98,128
+packages/cli/test/repo/ui-review-graph.test.ts
+  h_18684401eb9aa1 10-11,15-16,55
+packages/cli/test/repo/verify-script.int.test.ts
+  h_18684401eb9aa1 16
+packages/cli/test/resume/crash-visibility.int.test.ts
+  h_18684401eb9aa1 4-5
+packages/cli/test/resume/fresh-ticket.int.test.ts
+  h_18684401eb9aa1 4-7
+packages/cli/test/resume/interrupting-a-run.int.test.ts
+  h_18684401eb9aa1 5-7
+packages/cli/test/resume/restart-feature-keeps-dependencies.int.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/resume/resuming-a-run-of-skills.int.test.ts
+  h_18684401eb9aa1 4-6
+packages/cli/test/resume/resuming-a-running-step.int.test.ts
+  h_18684401eb9aa1 6-9
+packages/cli/test/resume/retry-from.int.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/test/resume/stall.int.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/test/resume/upstream-done.int.test.ts
+  h_18684401eb9aa1 2
+packages/cli/test/run/who-started-a-run.int.test.ts
+  h_18684401eb9aa1 13-18,20
+packages/cli/test/steps/agent-step-prompts.int.test.ts
+  h_18684401eb9aa1 4-6
+packages/cli/test/steps/command-step.int.test.ts
+  h_18684401eb9aa1 15-22
+packages/cli/test/steps/out-of-scope-patch.int.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/steps/packing-an-attempt.int.test.ts
+  h_18684401eb9aa1 9
+packages/cli/test/steps/parallel-step.int.test.ts
+  h_18684401eb9aa1 4-5
+packages/cli/test/steps/scope-check.int.test.ts
+  h_18684401eb9aa1 4
+packages/cli/test/steps/skill-step.int.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/steps/supervised-steps.int.test.ts
+  h_18684401eb9aa1 9,14-17
+packages/cli/test/steps/supervisor-not-on-the-machine.int.test.ts
+  h_18684401eb9aa1 11,12
+packages/cli/test/steps/tickets-handoff.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/sync/sync-hook.int.test.ts
+  h_18684401eb9aa1 7,9
+packages/cli/test/telemetry/machine-usage-recorded.int.test.ts
+  h_18684401eb9aa1 2-4
+packages/cli/test/telemetry/machine-usage.int.test.ts
+  h_18684401eb9aa1 10,18-20
+packages/cli/test/telemetry/otel-writer.int.test.ts
+  h_18684401eb9aa1 8,10-11
+packages/cli/test/telemetry/otel.int.test.ts
+  h_18684401eb9aa1 4-5
+packages/cli/test/ticket/worktree-release.int.test.ts
+  h_18684401eb9aa1 5,6
+packages/cli/test/ticket/worktree-setup.int.test.ts
+  h_18684401eb9aa1 8-9
+packages/cli/test/trackers/github-tracker.int.test.ts
+  h_18684401eb9aa1 13
+packages/cli/test/trackers/tracking-issues.int.test.ts
+  h_18684401eb9aa1 12,13-14
+packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts
+  h_18684401eb9aa1 8-11
+packages/cli/test/viewer/launch-ended-at-once.int.test.ts
+  h_18684401eb9aa1 7-11
+packages/cli/test/viewer/listing-tracker-issues-from-the-viewer.int.test.ts
+  h_18684401eb9aa1 10-11
+packages/cli/test/viewer/project-page.int.test.ts
+  h_18684401eb9aa1 3,4-5,14
+packages/cli/test/viewer/stopping-a-run-from-the-viewer.int.test.ts
+  h_18684401eb9aa1 6-7,9-10
+packages/cli/test/viewer/tmux-gone-from-the-machine.int.test.ts
+  h_18684401eb9aa1 8-13
+packages/cli/test/viewer/view-serves-project-page.int.test.ts
+  h_18684401eb9aa1 6,7-10
+packages/cli/test/viewer/viewer-answers-against-records.int.test.ts
+  h_18684401eb9aa1 9-12
+packages/cli/test/viewer/viewer-without-tmux.int.test.ts
+  h_18684401eb9aa1 8-11
+packages/cli/test/viewer/viewing-archived-runs.int.test.ts
+  h_18684401eb9aa1 10
+demo/scripts/maintenance.ts
+  h_18684401eb9aa1 3
+demo/scripts/preparing.ts
+  h_18684401eb9aa1 4
+demo/scripts/vertex.ts
+  h_18684401eb9aa1 4
+docs/idr/decisions.md
+  h_18684401eb9aa1 56
+docs/idr/harness-credentials.md
+  h_18684401eb9aa1 34-36
+docs/idr/steps-and-endings.md
+  h_18684401eb9aa1 81-82
+packages/cli/src/adapters/azure-devops/forge.ts
+  h_18684401eb9aa1 13
+packages/cli/src/adapters/coder/cli.ts
+  h_18684401eb9aa1 1
+packages/cli/src/adapters/coder/host-release.ts
+  h_18684401eb9aa1 5
+packages/cli/src/adapters/coder/local-server.ts
+  h_18684401eb9aa1 8
+packages/cli/src/adapters/coder/run/host.ts
+  h_18684401eb9aa1 1
+packages/cli/src/adapters/coder/run/mirror.ts
+  h_18684401eb9aa1 6
+packages/cli/src/adapters/coder/run/shell.ts
+  h_18684401eb9aa1 1
+packages/cli/src/adapters/coder/runner.ts
+  h_18684401eb9aa1 5
+packages/cli/src/adapters/coder/setup.ts
+  h_18684401eb9aa1 7-8
+packages/cli/src/adapters/coder/ssh.ts
+  h_18684401eb9aa1 1
+packages/cli/src/adapters/coder/workspace.ts
+  h_18684401eb9aa1 2
+packages/cli/src/adapters/git/clone.ts
+  h_18684401eb9aa1 4
+packages/cli/src/adapters/git/git-exec.ts
+  h_18684401eb9aa1 1
+packages/cli/src/adapters/git/remote.ts
+  h_18684401eb9aa1 2
+packages/cli/src/adapters/github/gh.ts
+  h_18684401eb9aa1 4
+packages/cli/src/adapters/github/token.ts
+  h_18684401eb9aa1 1
+packages/cli/src/adapters/gitlab/forge.ts
+  h_18684401eb9aa1 13
+packages/cli/src/adapters/local/branches.ts
+  h_18684401eb9aa1 4
+packages/cli/src/adapters/local/missing-supervisor.ts
+  h_18684401eb9aa1 4,7
+packages/cli/src/adapters/local/process-run-host.ts
+  h_18684401eb9aa1 5-6
+packages/cli/src/adapters/local/run-host.ts
+  h_18684401eb9aa1 2
+packages/cli/src/adapters/local/runner.ts
+  h_18684401eb9aa1 6
+packages/cli/src/adapters/local/supervisor-here.ts
+  h_18684401eb9aa1 2
+packages/cli/src/adapters/local/worktrees.ts
+  h_18684401eb9aa1 5
+packages/cli/src/adapters/mongodb/connection.ts
+  h_18684401eb9aa1 4
+packages/cli/src/adapters/mongodb/records.ts
+  h_18684401eb9aa1 6
+packages/cli/src/adapters/npm/audit.ts
+  h_18684401eb9aa1 4
+packages/cli/src/adapters/pnpm/audit.ts
+  h_18684401eb9aa1 6
+packages/cli/src/answers/block.ts
+  h_18684401eb9aa1 5-14
+packages/cli/src/answers/inbox-drain.test.ts
+  h_18684401eb9aa1 13
+packages/cli/src/answers/inbox-drain.ts
+  h_18684401eb9aa1 5
+packages/cli/src/answers/inbox.ts
+  h_18684401eb9aa1 7-11
+packages/cli/src/answers/resume-command.ts
+  h_18684401eb9aa1 4
+packages/cli/src/author.ts
+  h_18684401eb9aa1 1
+packages/cli/src/bin.ts
+  h_18684401eb9aa1 36,58,60,67,69
+packages/cli/src/commands/block.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/commands/delivery.ts
+  h_18684401eb9aa1 4-7
+packages/cli/src/commands/feature-picks.ts
+  h_18684401eb9aa1 2-3,5,15
+packages/cli/src/commands/feature.ts
+  h_18684401eb9aa1 3-4,8,11-12,14-15
+packages/cli/src/commands/init.ts
+  h_18684401eb9aa1 3,5
+packages/cli/src/commands/interventions.ts
+  h_18684401eb9aa1 5-6
+packages/cli/src/commands/maintenance.ts
+  h_18684401eb9aa1 6
+packages/cli/src/commands/menu.ts
+  h_18684401eb9aa1 2
+packages/cli/src/commands/optimise.ts
+  h_18684401eb9aa1 3-4
+packages/cli/src/commands/pipeline.ts
+  h_18684401eb9aa1 1
+packages/cli/src/commands/slots.ts
+  h_18684401eb9aa1 3
+packages/cli/src/commands/status.ts
+  h_18684401eb9aa1 5,19
+packages/cli/src/commands/usage.ts
+  h_18684401eb9aa1 2
+packages/cli/src/commands/view.ts
+  h_18684401eb9aa1 2-4
+packages/cli/src/config.ts
+  h_18684401eb9aa1 12-13
+packages/cli/src/credentials/claude-probe.ts
+  h_18684401eb9aa1 9
+packages/cli/src/credentials/credentials.ts
+  h_18684401eb9aa1 14-15
+packages/cli/src/credentials/harness.ts
+  h_18684401eb9aa1 8
+packages/cli/src/delivery/delivery-git.ts
+  h_18684401eb9aa1 2
+packages/cli/src/delivery/delivery.ts
+  h_18684401eb9aa1 13,15-16
+packages/cli/src/delivery/green-checks.ts
+  h_18684401eb9aa1 1,3-4
+packages/cli/src/maintenance/audit.ts
+  h_18684401eb9aa1 5
+packages/cli/src/maintenance/git.ts
+  h_18684401eb9aa1 1
+packages/cli/src/optimise/digest.ts
+  h_18684401eb9aa1 5-7
+packages/cli/src/optimise/optimise.ts
+  h_18684401eb9aa1 5
+packages/cli/src/optimise/step-profile.ts
+  h_18684401eb9aa1 6-7
+packages/cli/src/overlay/factory-version.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/overlay/init.test.ts
+  h_18684401eb9aa1 11
+packages/cli/src/overlay/init.ts
+  h_18684401eb9aa1 6-7
+packages/cli/src/overlay/pipeline.ts
+  h_18684401eb9aa1 6-7
+packages/cli/src/project-page/intervention-report.ts
+  h_18684401eb9aa1 14
+packages/cli/src/project-page/project-config.test.ts
+  h_18684401eb9aa1 3
+packages/cli/src/project-page/project-config.ts
+  h_18684401eb9aa1 8
+packages/cli/src/project-page/project-page.ts
+  h_18684401eb9aa1 17-24
+packages/cli/src/project.ts
+  h_18684401eb9aa1 8
+packages/cli/src/records/records.ts
+  h_18684401eb9aa1 7-8
+packages/cli/src/records/remote-records.ts
+  h_18684401eb9aa1 14-18
+packages/cli/src/run/run.ts
+  h_18684401eb9aa1 4-6,9,11-13,15
+packages/cli/src/run/session.ts
+  h_18684401eb9aa1 5-6
+packages/cli/src/runners/git/git.ts
+  h_18684401eb9aa1 5
+packages/cli/src/runners/git/turns.test.ts
+  h_18684401eb9aa1 4
+packages/cli/src/runners/missing-supervisor.ts
+  h_18684401eb9aa1 1-3
+packages/cli/src/runners/run-host.ts
+  h_18684401eb9aa1 4
+packages/cli/src/runners/runner.ts
+  h_18684401eb9aa1 12
+packages/cli/src/runners/shell.ts
+  h_18684401eb9aa1 1
+packages/cli/src/runners/step-run.test.ts
+  h_18684401eb9aa1 10
+packages/cli/src/runners/supervised-attempt.ts
+  h_18684401eb9aa1 4
+packages/cli/src/runners/tmux-run-host.ts
+  h_18684401eb9aa1 3-4
+packages/cli/src/session/append-record.ts
+  h_18684401eb9aa1 3-5
+packages/cli/src/session/drive.test.ts
+  h_18684401eb9aa1 11-12
+packages/cli/src/session/drive.ts
+  h_18684401eb9aa1 5-8
+packages/cli/src/session/fresh-start.test.ts
+  h_18684401eb9aa1 4
+packages/cli/src/session/fresh-start.ts
+  h_18684401eb9aa1 6-9
+packages/cli/src/session/left-attempts.ts
+  h_18684401eb9aa1 4-8
+packages/cli/src/session/preflight.ts
+  h_18684401eb9aa1 2-12
+packages/cli/src/session/progress.ts
+  h_18684401eb9aa1 1
+packages/cli/src/session/pulse.ts
+  h_18684401eb9aa1 6-11
+packages/cli/src/session/resume.ts
+  h_18684401eb9aa1 9-21
+packages/cli/src/session/session.ts
+  h_18684401eb9aa1 8-25
+packages/cli/src/status.ts
+  h_18684401eb9aa1 6-7,10,12-13
+packages/cli/src/sync/hook.ts
+  h_18684401eb9aa1 4
+packages/cli/src/sync/sync.ts
+  h_18684401eb9aa1 7-11
+packages/cli/src/sync/warnings.ts
+  h_18684401eb9aa1 4
+packages/cli/src/trackers/mirror.ts
+  h_18684401eb9aa1 6
+packages/cli/src/viewer/actions.ts
+  h_18684401eb9aa1 6-7,14-15
+packages/cli/src/viewer/drivers.ts
+  h_18684401eb9aa1 5
+packages/cli/src/viewer/resume.ts
+  h_18684401eb9aa1 4-6,8
+packages/cli/src/viewer/view.ts
+  h_18684401eb9aa1 6-17
+packages/cli/test/answers/standing-agreement.test.ts
+  h_18684401eb9aa1 8
+packages/cli/test/bin/malformed-command-line.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  h_18684401eb9aa1 11
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  h_18684401eb9aa1 12
+packages/cli/test/coder/timeouts.int.test.ts
+  h_18684401eb9aa1 11,16-17
+packages/cli/test/feature/status-refusals.int.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/feature/status.int.test.ts
+  h_18684401eb9aa1 11
+packages/cli/test/helpers/projects/local-project.ts
+  h_18684401eb9aa1 19
+packages/cli/test/helpers/runs/run-sessions.ts
+  h_18684401eb9aa1 3
+packages/cli/test/helpers/suites/git-runner.ts
+  h_18684401eb9aa1 9
+packages/cli/test/records/branch.int.test.ts
+  h_18684401eb9aa1 10
+packages/cli/test/records/mongodb.int.test.ts
+  h_18684401eb9aa1 13,15
+packages/cli/test/records/writers.int.test.ts
+  h_18684401eb9aa1 12
+packages/cli/test/resume/lock-holder-stopped.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/run/records-its-factory.int.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/run/refusals.test.ts
+  h_18684401eb9aa1 9-10
+packages/cli/test/run/session-credentials.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/run/sessions.int.test.ts
+  h_18684401eb9aa1 9-10
+packages/cli/test/run/visible-from-launch.int.test.ts
+  h_18684401eb9aa1 7-8,12,16-17
+packages/cli/test/steps/stopping-a-command.int.test.ts
+  h_18684401eb9aa1 4
+packages/docs/diagrams/pipeline-page.ts
+  h_18684401eb9aa1 3
+packages/docs/diagrams/state-diagrams.test.ts
+  h_18684401eb9aa1 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a102b658671d75a9e4dac730ca274e0e090342fb",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
