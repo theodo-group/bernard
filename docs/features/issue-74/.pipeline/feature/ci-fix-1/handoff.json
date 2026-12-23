@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check: `pnpm test:int` (no log link). 7 tests in 3 files fail because the credential check runs the real `claude` found in /usr/local/bin, which rejects the fake test token with a 401. The branch's diff does not touch those tests or credentials.ts, so I made no change and no commit. I reproduced the failure locally. I did not run the same tests on main, so the 'not caused by the branch' conclusion rests on the diff alone. The int-tests step decides."
+}
