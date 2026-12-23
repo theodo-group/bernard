@@ -1,0 +1,28 @@
+{
+  "demos": [
+    {
+      "command": "demo/scripts/stopped-workspace.sh",
+      "proves": "Against a fake coder: a Coder run ending stalled, failed, or by SIGINT/SIGTERM stops <feature>-plan after run.end and the archive. A failed archive or jsonl telemetry stops and deletes nothing. A live lock holder or a running tmux step keeps the workspace running. The viewer keeps a stopped workspace's last copy, holding run.end. bernard resume and a viewer answer start it again. vitest exits non-zero when any of this is false.",
+      "needs": []
+    },
+    {
+      "command": "demo/scripts/replay.sh --gates",
+      "proves": "On a real Coder, after the stall at ticket 02's gate the replay prints expense-reports-plan stopped with its build number. It prints FAIL and sets a non-zero status when the workspace still runs.",
+      "needs": [
+        "docker",
+        "coder",
+        "claude-token"
+      ]
+    },
+    {
+      "command": "demo/scripts/replay.sh --resume --ticket 02 --approve",
+      "proves": "After a --gates stall, the replay prints expense-reports-plan stopped before the resume, then started again by it. It prints FAIL and sets a non-zero status when the workspace's latest build number did not move.",
+      "needs": [
+        "docker",
+        "coder",
+        "claude-token"
+      ]
+    }
+  ],
+  "verdicts": []
+}
