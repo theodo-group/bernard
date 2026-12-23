@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import type { RunIdentity } from '@bernard/contracts/run-identity'
+import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { expect } from 'vitest'
 import { exportOpenSpans } from '#telemetry/span-export.ts'

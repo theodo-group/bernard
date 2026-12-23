@@ -1,5 +1,5 @@
 import { AttemptId, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { ActorView } from '@bernard/orchestrator/standing'
+import type { ActorView } from '@bernard/orchestrator/status/standing'
 import { describe, expect, it } from 'vitest'
 import { featureSummaries, latestRun, runsOfFeature } from './features.ts'
 import type { ActorSummary, RunSummary } from './summary.ts'

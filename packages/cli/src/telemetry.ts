@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName } from '@bernard/contracts/ids'
-import type { RunIdentity } from '@bernard/contracts/run-identity'
+import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import { otlpTracer, withSpans } from '@bernard/telemetry/otlp'
 import { type SpanBuilder, spanBuilder } from '@bernard/telemetry/spans/spans'
 import type { RunWriter, Telemetry } from '@bernard/telemetry/telemetry'

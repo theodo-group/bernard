@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/report.mjs')
+const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/checks/report.mjs')
 
 const START = {
   at: '2026-11-26T11:26:40.151Z',

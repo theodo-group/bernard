@@ -6,7 +6,8 @@ import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSecrets } from '#cli/secrets.ts'
-import { git, project } from '#cli-test/helpers/local-project.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { project } from '#cli-test/helpers/projects/local-project.ts'
 
 const BRANCH = 'bernard/records'
 const owner = { feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET }

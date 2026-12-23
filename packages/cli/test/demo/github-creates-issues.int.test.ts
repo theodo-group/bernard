@@ -9,7 +9,7 @@ const GAP_PORT = 7293
 const RESTART_PORT = 7294
 const BROKEN_PORT = 7295
 const TOKEN = 'secret'
-const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/github-stub.mjs')
+const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/stubs/github-stub.mjs')
 
 type Item = {
   id: string

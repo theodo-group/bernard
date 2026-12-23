@@ -1,6 +1,6 @@
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
-import { block } from '#cli/block.ts'
-import { ask, interactive } from '#cli/pick.ts'
+import { block } from '#cli/answers/block.ts'
+import { ask, interactive } from '#cli/terminal/pick.ts'
 import type { Cli } from './cli.ts'
 import { usage } from './usage.ts'
 

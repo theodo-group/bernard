@@ -1,4 +1,4 @@
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 
 export async function git(cwd: string, ...args: string[]): Promise<string> {
   const { code, stdout, stderr } = await exec('git', { args, cwd })

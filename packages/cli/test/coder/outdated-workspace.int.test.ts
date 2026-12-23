@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
@@ -9,10 +9,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { driver, IDENTITY } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { driver } from '#cli-test/helpers/fakes/driver.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 
 let dir: string
 

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -8,13 +8,13 @@ import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
+import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 
-vi.mock('#cli/process.ts', async (original) => {
-  const module = await original<typeof import('#cli/process.ts')>()
+vi.mock('#cli/processes/process.ts', async (original) => {
+  const module = await original<typeof import('#cli/processes/process.ts')>()
   return { ...module, exec: vi.fn(module.exec) }
 })
 

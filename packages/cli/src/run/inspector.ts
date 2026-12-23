@@ -1,6 +1,6 @@
-import type { Waiting } from '@bernard/contracts/snapshot'
-import { FEATURE_ACTOR_ID } from '@bernard/orchestrator/feature'
-import type { WaitingView } from '@bernard/orchestrator/standing'
+import type { Waiting } from '@bernard/contracts/record/snapshot'
+import { FEATURE_ACTOR_ID } from '@bernard/orchestrator/feature/feature'
+import type { WaitingView } from '@bernard/orchestrator/status/standing'
 import {
   type ActorSnapshot,
   activePaths,
@@ -8,7 +8,7 @@ import {
   pipelineSnapshot,
   viewOf,
   waitingOf,
-} from '@bernard/orchestrator/status'
+} from '@bernard/orchestrator/status/status'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { InspectionEvent } from 'xstate'

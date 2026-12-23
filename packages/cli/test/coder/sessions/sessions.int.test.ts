@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { AttemptId, BranchName, FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
@@ -12,10 +12,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderRunnerOf, driver, IDENTITY, outcome } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf, run } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { coderRunnerOf, IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { driver, outcome } from '#cli-test/helpers/fakes/driver.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 
 let dir: string
 
@@ -30,7 +32,7 @@ const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, 
 
 const runner = () => coderRunnerOf(dir)
 
-const remoteLog = (branch: string) => run(remote(), 'log', '--format=%s', branch).split('\n')
+const remoteLog = (branch: string) => git(remote(), 'log', '--format=%s', branch).split('\n')
 const planned = {
   kind: 'result',
   step: id.defaultStep('plan'),
@@ -71,7 +73,7 @@ describe('the Coder runner’s working copies', () => {
     const work = workspace('demo-plan', 'feat/demo')
     const coder = runner()
     await coder.publishDocuments(demoTicket.feature, planned)
-    run(work, 'checkout', '-q', 'main')
+    git(work, 'checkout', '-q', 'main')
 
     await expect(coder.publishDocuments(demoTicket.feature, planned)).rejects.toThrow(
       'only the feature branch or one of its tickets is pushed from this working copy',

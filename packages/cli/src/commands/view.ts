@@ -1,7 +1,7 @@
 import { DOCS_DIR, VIEWER_BUILD, VIEWER_DIR } from '#cli/package.ts'
-import { askPasting } from '#cli/paste.ts'
-import { interactive } from '#cli/pick.ts'
-import { view } from '#cli/view.ts'
+import { askPasting } from '#cli/terminal/paste.ts'
+import { interactive } from '#cli/terminal/pick.ts'
+import { view } from '#cli/viewer/view.ts'
 import type { Cli } from './cli.ts'
 import { usage } from './usage.ts'
 

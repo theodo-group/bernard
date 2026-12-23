@@ -1,4 +1,4 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { quote } from './shell.ts'
 

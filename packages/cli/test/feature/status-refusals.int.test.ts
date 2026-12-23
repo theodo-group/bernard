@@ -2,11 +2,12 @@ import { join } from 'node:path'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { NoRecordError, ReplayError } from '#cli/records.ts'
+import { NoRecordError, ReplayError } from '#cli/records/records.ts'
 import { featureStatus } from '#cli/status.ts'
-import { branchRecordReads } from '#cli-test/helpers/branch-records.ts'
-import { commitRecordsOnRemote, recordFile } from '#cli-test/helpers/records-on-remote.ts'
-import { git, project } from '#cli-test/helpers/status-project.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { project } from '#cli-test/helpers/projects/status-project.ts'
+import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
+import { commitRecordsOnRemote, recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
 describe.concurrent('a feature whose status cannot be read', () => {
   it('refuses a feature whose records do not replay, and says which record is left over', async () => {
@@ -44,7 +45,7 @@ describe.concurrent('a feature whose status cannot be read', () => {
 
   it('refuses a feature whose records cannot be fetched, not as one that has no record', async () => {
     const cwd = await project({})
-    await git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'no-such-remote.git'))
+    git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'no-such-remote.git'))
 
     const refused = featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} })
     await expect(refused).rejects.toThrow("the records cannot be fetched from the project's remote `origin`")

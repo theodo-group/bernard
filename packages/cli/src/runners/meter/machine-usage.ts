@@ -1,4 +1,4 @@
-import type { UsageRunner } from '@bernard/contracts/usage'
+import type { UsageRunner } from '@bernard/contracts/record/usage'
 import type { MachineUsage } from '@bernard/orchestrator/step/step'
 import { quote } from '#cli/runners/shell.ts'
 import { METERS } from './meters.ts'

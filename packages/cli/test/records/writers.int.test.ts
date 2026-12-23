@@ -1,17 +1,25 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createBranchRecords } from '#cli/adapters/git/records.ts'
-import { appendThroughRecords } from '#cli/append-record.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { git as coderGit, fake } from '#cli-test/helpers/coder-checkout.ts'
-import { featureStep, git, localRunner, project, remoteOf, step, worktree } from '#cli-test/helpers/local-project.ts'
+import { appendThroughRecords } from '#cli/session/append-record.ts'
+import { fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import {
+  featureStep,
+  localRunner,
+  project,
+  remoteOf,
+  step,
+  worktree,
+} from '#cli-test/helpers/projects/local-project.ts'
 
 const BRANCH = 'bernard/records'
 const FEATURE = FeatureName.parse('invoices')
@@ -35,8 +43,8 @@ const adapterOn = (root: string) =>
     { root, scratch: 'tmp/factory', features: 'docs/features', secrets: createSecrets([]), env: {}, onFatal: () => {} },
   )
 
-const subjects = (remote: string) => coderGit(remote, 'log', '--format=%s', BRANCH).split('\n')
-const filesOfLastCommit = (remote: string) => coderGit(remote, 'show', '--name-only', '--format=', BRANCH).split('\n')
+const subjects = (remote: string) => git(remote, 'log', '--format=%s', BRANCH).split('\n')
+const filesOfLastCommit = (remote: string) => git(remote, 'show', '--name-only', '--format=', BRANCH).split('\n')
 
 describe.each([
   ['a ticket cut from the feature’s branch, as under per-feature', 'feat/invoices'],
@@ -189,9 +197,9 @@ describe('the Coder runner, whose working copies are on workspaces', () => {
       `${ATTEMPT}/handoff.json`,
       'docs/features/invoices/.pipeline/01/log.jsonl',
     ])
-    expect(coderGit(remote, 'show', `${BRANCH}:${ATTEMPT}/handoff.json`)).toBe('{}')
+    expect(git(remote, 'show', `${BRANCH}:${ATTEMPT}/handoff.json`)).toBe('{}')
     expect(readFileSync(join(root, 'scripts.invoices-01'), 'utf8')).not.toContain(BRANCH)
-    expect(coderGit(workOf('invoices-01'), 'branch', '-a', '--list', `*${BRANCH}*`)).toBe('')
-    expect(coderGit(workOf('invoices-01'), 'status', '--porcelain')).toBe('')
+    expect(git(workOf('invoices-01'), 'branch', '-a', '--list', `*${BRANCH}*`)).toBe('')
+    expect(git(workOf('invoices-01'), 'status', '--porcelain')).toBe('')
   }, 60_000)
 })

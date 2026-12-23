@@ -1,10 +1,10 @@
 import { writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { localConfigFile } from '#cli/config.ts'
-import type { Choose } from '#cli/pick.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import { install, installCommand } from '#cli/runners/missing-supervisor.ts'
 import type { Supervisor } from '#cli/runners/supervisor.ts'
+import type { Choose } from '#cli/terminal/pick.ts'
 
 const LOCAL_FILE = '.factory/factory.local.ts'
 

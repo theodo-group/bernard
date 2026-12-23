@@ -1,8 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CommandAnswer } from '@bernard/contracts/command-answer'
 import { parseJson } from '@bernard/contracts/json'
-import { StepRequestJsonSchema } from '@bernard/contracts/step-request'
+import type { CommandAnswer } from '@bernard/contracts/step/command-answer'
+import { StepRequestJsonSchema } from '@bernard/contracts/step/step-request'
 import { usage } from './usage.ts'
 
 export function requestOf({ command, pipeline }: { command: string; pipeline: string }) {

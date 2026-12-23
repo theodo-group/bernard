@@ -1,4 +1,4 @@
-import { RunnerError } from '#cli/records.ts'
+import { RunnerError } from '#cli/records/records.ts'
 import type { Shell } from '#cli/runners/shell.ts'
 import { agentFix } from '../agent.ts'
 import { ssh } from '../ssh.ts'

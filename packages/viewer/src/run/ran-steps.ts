@@ -1,4 +1,4 @@
-import type { StepKind } from '@bernard/contracts/step'
+import type { StepKind } from '@bernard/contracts/step/step'
 import type { Attempt } from './derive.ts'
 
 /** The steps a lane ran, in the order of their first attempt: what it shows when the run's graph no longer reads. */

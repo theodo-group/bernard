@@ -1,6 +1,6 @@
 // A run's trace, as `bernard run` writes it to the telemetry port, one event per line, and the viewer reads it
 // (ADR-0031). The writer and the reader share these types, derived from its schema.
-import type { PastTraceEvent, TraceEvent } from '@bernard/contracts/trace'
+import type { PastTraceEvent, TraceEvent } from '@bernard/contracts/record/trace'
 
 export type { PastTraceEvent, TraceEvent }
 

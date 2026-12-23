@@ -1,6 +1,6 @@
-import { type DeliveryGraph, laneSteps } from '@bernard/contracts/graph'
 import { StepId } from '@bernard/contracts/ids'
-import { failureRoutes, isGate, isParallel } from '@bernard/contracts/step'
+import { type DeliveryGraph, laneSteps } from '@bernard/contracts/pipeline/graph'
+import { failureRoutes, isGate, isParallel } from '@bernard/contracts/step/step'
 
 export interface FailureRouter {
   steps: StepId[]

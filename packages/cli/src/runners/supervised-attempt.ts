@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { SupervisorKind } from '@bernard/contracts/config'
 import type { StepId } from '@bernard/contracts/ids'
-import type { Exec } from '#cli/process.ts'
+import type { Exec } from '#cli/processes/process.ts'
 import { type AwakeClock, awakeClock } from './awake-clock.ts'
 import { excludeFromGit, RECORDS_EXCLUDE } from './git/exclude.ts'
 import type { Meter } from './meter/meter.ts'

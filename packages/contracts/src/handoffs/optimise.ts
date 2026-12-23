@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DEFAULT_HANDOFF } from '#contracts/handoff.ts'
+import { DEFAULT_HANDOFF } from './handoff.ts'
 
 const MAX_CHANGES = 3
 

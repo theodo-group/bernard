@@ -5,9 +5,9 @@ import type { Tracker } from '@bernard/contracts/tracker'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
-import { preflight } from '#cli/preflight.ts'
-import { resume } from '#cli/resume.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
+import { preflight } from '#cli/session/preflight.ts'
+import { resume } from '#cli/session/resume.ts'
 
 const SINCE = new Date().toISOString()
 

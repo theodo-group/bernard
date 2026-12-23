@@ -1,4 +1,4 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
@@ -6,8 +6,8 @@ import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine } from '#orchestrator/feature.ts'
-import { activePaths, isAt } from '#orchestrator/status.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
+import { activePaths, isAt } from '#orchestrator/status/status.ts'
 import { at, oneTicket, settle, start, until } from './helpers.ts'
 
 const upstreamOf = (steps: Record<string, unknown>, first = 'spec') =>

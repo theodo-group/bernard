@@ -1,12 +1,12 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { ticketActorId } from '#orchestrator/feature.ts'
-import { freshStartOf } from '#orchestrator/fresh-start.ts'
-import { observeFeature, observeFreshStart } from '#orchestrator/observe.ts'
+import { ticketActorId } from '#orchestrator/feature/feature.ts'
+import { freshStartOf } from '#orchestrator/feature/fresh-start.ts'
+import { observeFeature, observeFreshStart } from '#orchestrator/record/observe.ts'
 import { oneTicket, resumed, settle, start, startRecorded, ticketAt, tickets, until } from './helpers.ts'
 
 const auto = aLinearUpstream('plan')

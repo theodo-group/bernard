@@ -1,5 +1,5 @@
 import { DecisionId, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import { AllowedPaths } from '@bernard/contracts/record'
+import { AllowedPaths } from '@bernard/contracts/record/record'
 import type { OpenIssues } from '@bernard/contracts/tracker'
 import type { DrivenFeature, RunSummary } from '@bernard/telemetry/runs/summary'
 import { z } from 'zod'

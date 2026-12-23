@@ -10,7 +10,7 @@ import {
   forgeError,
   type ReviewThread,
 } from '#cli/forges/forge.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 
 type GitlabConfig = Pick<Extract<FactoryConfig['adapters']['forge'], { type: 'gitlab' }>, 'type' | 'host'>
 

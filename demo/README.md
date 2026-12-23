@@ -48,7 +48,7 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 
 | Pipelines and prompts | |
 | --- | --- |
-| `demo/scripts/pipelines.sh` | Several named pipelines in one project |
+| `demo/scripts/pipelines/pipelines.sh` | Several named pipelines in one project |
 | `pnpm demo:graphs` | How the `tickets` step picks a graph for each ticket |
 | `pnpm demo:per-ticket` | A pull request per ticket or per feature |
 | `pnpm demo:analysis-only` | A pipeline that delivers no ticket |
@@ -74,7 +74,7 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | `pnpm demo:left` | A step that a stopped run left |
 | `pnpm demo:missing-variables` | A launch refused for missing tracker variables |
 | `pnpm demo:run-archive` | A trace that outlives its workspace |
-| `demo/scripts/stopped-workspace.sh` | The workspace of a run that ends undone, stopped and never deleted; on Coder, `pnpm demo:replay --gates` leaves it running for 30 min, and `--resume --ticket 02 --approve` goes on in it, or starts it again once stopped |
+| `demo/scripts/records/stopped-workspace.sh` | The workspace of a run that ends undone, stopped and never deleted; on Coder, `pnpm demo:replay --gates` leaves it running for 30 min, and `--resume --ticket 02 --approve` goes on in it, or starts it again once stopped |
 | `pnpm demo:old-records` | Records an older version wrote |
 | `pnpm demo:otel` | A run's spans in Jaeger |
 | `pnpm demo:machine-usage` | The CPU time and the peak memory of an attempt |
@@ -83,7 +83,7 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | Set up and maintain | |
 | --- | --- |
 | `pnpm demo:starters` | What `bernard init` writes for each forge |
-| `demo/scripts/sync-hook.sh` | The hook that syncs after an edit of the overlay |
+| `demo/scripts/maintain/sync-hook.sh` | The hook that syncs after an edit of the overlay |
 | `pnpm demo:scope-check` | The write scope check, and how it recovers from a git error |
 | `pnpm demo:maintenance` | The daily maintenance pipeline |
 | `pnpm demo:vertex` | Google Vertex AI as the Claude Code sessions' credential, and the check of each tier's model |

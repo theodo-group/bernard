@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { installFake, writeScenario } from '#cli-test/fake-forges.ts'
-import { bin, factory, gitlabProject, project, VERSION } from '#cli-test/helpers/bin-fixtures.ts'
+import { installFake, writeScenario } from '#cli-test/helpers/fakes/forges.ts'
+import { bin, factory, gitlabProject, project, VERSION } from '#cli-test/helpers/projects/bin-fixtures.ts'
 
 const SINCE = new Date().toISOString()
 

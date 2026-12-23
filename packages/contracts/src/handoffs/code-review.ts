@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ReviewFindingSchema } from '#contracts/review.ts'
+import { ReviewFindingSchema } from './review.ts'
 
 const REVIEWERS = ['review-quality', 'review-security-bugs', 'review-tests'] as const
 

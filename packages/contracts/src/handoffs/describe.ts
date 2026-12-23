@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DEFAULT_HANDOFF } from '#contracts/handoff.ts'
+import { DEFAULT_HANDOFF } from './handoff.ts'
 
 const TicketDescriptionSchema = z.strictObject({
   kind: z.literal('ticket').describe("A ticket's own pull request: the request names a `ticket`."),

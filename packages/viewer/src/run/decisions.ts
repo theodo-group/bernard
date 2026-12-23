@@ -1,4 +1,4 @@
-import type { RecordedDecision } from '@bernard/contracts/record'
+import type { RecordedDecision } from '@bernard/contracts/record/record'
 import type { Attempt, RunView } from './derive.ts'
 import type { DecisionEvent } from './trace.ts'
 

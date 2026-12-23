@@ -1,4 +1,4 @@
-import type { Exec } from '#cli/process.ts'
+import type { Exec } from '#cli/processes/process.ts'
 
 export interface ShellOptions {
   signal?: AbortSignal

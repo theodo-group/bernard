@@ -2,7 +2,7 @@ import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { pipelinePage } from '../../cli/src/pipeline.ts'
+import { pipelinePage } from '../../cli/src/overlay/pipeline.ts'
 import { DRAWING } from './pipeline-page.ts'
 import { staleImages, withImages } from './state-diagrams.ts'
 

@@ -1,5 +1,5 @@
 import { TicketId, WorkId } from '@bernard/contracts/ids'
-import type { TraceEvent, WorkKind } from '@bernard/contracts/trace'
+import type { TraceEvent, WorkKind } from '@bernard/contracts/record/trace'
 
 type WorkEvent = Extract<TraceEvent, { type: 'work.queued' | 'work.start' | 'work.end' }>
 

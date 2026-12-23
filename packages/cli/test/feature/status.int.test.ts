@@ -2,13 +2,13 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { pickResumable } from '#cli/commands/feature-picks.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
-import { NoRecordError, RecordError } from '#cli/records.ts'
+import { NoRecordError, RecordError } from '#cli/records/records.ts'
 import {
   drivenFeatures,
   featureDetail,
@@ -20,10 +20,11 @@ import {
   recordlessLines,
   unreadableLines,
 } from '#cli/status.ts'
-import { bin } from '#cli-test/helpers/bin-fixtures.ts'
-import { branchRecordReads } from '#cli-test/helpers/branch-records.ts'
-import { commitRecordsOnRemote } from '#cli-test/helpers/records-on-remote.ts'
-import { git, project } from '#cli-test/helpers/status-project.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { project } from '#cli-test/helpers/projects/status-project.ts'
+import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
+import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 
 describe.concurrent('the status of a feature', () => {
   let cwd: string
@@ -130,7 +131,7 @@ describe.concurrent('the status of a feature', () => {
   it('reads the records alone: no code branch of the feature holds them, and none is needed', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
 
-    expect(await git(cwd, 'branch', '-a', '--list', '*invoices*')).toBe('')
+    expect(git(cwd, 'branch', '-a', '--list', '*invoices*')).toBe('')
     expect(
       (await featureStatuses({ cwd, limit: 5, createRecordReads: branchRecordReads, env: {} })).statuses.map(
         ({ view }) => view.feature,
@@ -365,7 +366,7 @@ describe.concurrent('the status of a feature', () => {
 
   it('surfaces a remote that cannot be fetched as a RecordError', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
-    await git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'gone.git'))
+    git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'gone.git'))
     await expect(
       recordedStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
     ).rejects.toBeInstanceOf(RecordError)

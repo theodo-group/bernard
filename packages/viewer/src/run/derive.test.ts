@@ -1,6 +1,6 @@
 import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
-import { deliveryGraphs, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { deliveryGraphs, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline/pipeline'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { laneOf } from '@bernard/telemetry/runs/lanes'
 import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { PAST_TRACES } from '@bernard/testing/past-traces'

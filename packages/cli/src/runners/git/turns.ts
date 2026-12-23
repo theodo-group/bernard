@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { type TicketId, WorkId } from '@bernard/contracts/ids'
-import type { WorkKind } from '@bernard/contracts/trace'
+import type { WorkKind } from '@bernard/contracts/record/trace'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
 import type { WorkEvent } from '#cli/runners/runner.ts'

@@ -1,14 +1,14 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BLOCK } from '@bernard/contracts/step'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
+import { BLOCK } from '@bernard/contracts/step/step'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
-import { observeFeature } from '#orchestrator/observe.ts'
 import type { TrackLive } from '#orchestrator/ports.ts'
+import { observeFeature } from '#orchestrator/record/observe.ts'
 import { startFeature } from '#orchestrator/record/record.ts'
-import { featureView, trackerEvents } from '#orchestrator/status.ts'
+import { featureView, trackerEvents } from '#orchestrator/status/status.ts'
 import { at, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
 
 const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })

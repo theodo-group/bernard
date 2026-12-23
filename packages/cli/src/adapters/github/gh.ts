@@ -1,7 +1,7 @@
 import { parseJson } from '@bernard/contracts/json'
 import { z } from 'zod'
 import type { ForgeContext } from '#cli/forges/forge.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 
 const VIEWER = 'query { viewer { login } }'
 const Viewer = z.object({ data: z.object({ viewer: z.object({ login: z.string() }) }) })

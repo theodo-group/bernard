@@ -3,9 +3,9 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { factoryVersion } from '#cli/factory-version.ts'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
-import { recordFile } from '#cli-test/helpers/records-on-remote.ts'
+import { factoryVersion } from '#cli/overlay/factory-version.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
 const CONFIG = {
   config: `export default {

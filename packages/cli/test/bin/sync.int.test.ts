@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { factory, project, projectWithHandWrittenHook, VERSION } from '#cli-test/helpers/bin-fixtures.ts'
+import { factory, project, projectWithHandWrittenHook, VERSION } from '#cli-test/helpers/projects/bin-fixtures.ts'
 
 describe('bernard', () => {
   it('names an unknown option and prints the usage instead of a stack trace', () => {

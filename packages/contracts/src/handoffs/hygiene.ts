@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DEFAULT_HANDOFF } from '#contracts/handoff.ts'
+import { DEFAULT_HANDOFF } from './handoff.ts'
 
 export const HYGIENE_HANDOFF = {
   ...DEFAULT_HANDOFF,

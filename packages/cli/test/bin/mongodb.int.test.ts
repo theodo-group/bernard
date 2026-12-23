@@ -5,7 +5,7 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { bin, jiraGitProject, runOnJira } from '#cli-test/helpers/bin-fixtures.ts'
+import { bin, jiraGitProject, runOnJira } from '#cli-test/helpers/projects/bin-fixtures.ts'
 
 const issueWith = (text: string) => ({
   key: 'DATA-12',

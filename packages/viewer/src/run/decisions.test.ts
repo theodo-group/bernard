@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
 import { decisionGroups } from './decisions.ts'
 import { deriveRun } from './derive.ts'

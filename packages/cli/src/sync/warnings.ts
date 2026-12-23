@@ -1,7 +1,7 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
-import { CORE_PIPELINE_NAMES } from '@bernard/contracts/core-pipelines'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
-import type { Lock } from '#cli/factory-lock.ts'
+import { CORE_PIPELINE_NAMES } from '@bernard/contracts/pipeline/core-pipelines'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import type { Lock } from '#cli/overlay/factory-lock.ts'
 
 const DEFAULT_PIPELINE = PipelineSchema.parse({})
 

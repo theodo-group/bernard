@@ -1,4 +1,4 @@
-import { branchNamingOf, DEFAULT_BRANCH_TEMPLATES } from '@bernard/contracts/branch-naming'
+import { branchNamingOf, DEFAULT_BRANCH_TEMPLATES } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
 

@@ -1,6 +1,6 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import { readHistory } from '@bernard/orchestrator/history/history'
-import type { FeatureView } from '@bernard/orchestrator/status'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { aFeature } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aRunningTicket } from '@bernard/testing/ticket'

@@ -6,5 +6,5 @@ or {
 } as $path where {
   $path <: r"(?s).*/usr/bin:/bin.*",
   ! $path <: r"(?s)['\"`]#!.*",
-  register_diagnostic(span=$path, message="A PATH built by hand reaches the machine's own `claude`, `gh` or `docker`. Take it from `testEnv({ fakes: [dir] })` of packages/cli/test/helpers/test-env.ts, which blocks the tools the test does not fake.", severity="error")
+  register_diagnostic(span=$path, message="A PATH built by hand reaches the machine's own `claude`, `gh` or `docker`. Take it from `testEnv({ fakes: [dir] })` of packages/cli/test/helpers/machine/test-env.ts, which blocks the tools the test does not fake.", severity="error")
 }

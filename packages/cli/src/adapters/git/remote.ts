@@ -1,5 +1,5 @@
 import type { FeatureName } from '@bernard/contracts/ids'
-import { RecordError } from '#cli/records.ts'
+import { RecordError } from '#cli/records/records.ts'
 import { failureOf, git } from './git-exec.ts'
 
 export const REMOTE = 'origin'

@@ -9,7 +9,7 @@ const GAP_PORT = 7193
 const RESTART_PORT = 7194
 const base = (port = PORT) => `http://127.0.0.1:${port}/rest/api/3`
 const AUTH = `Basic ${Buffer.from('demo@factory-demo.local:secret').toString('base64')}`
-const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/jira-stub.mjs')
+const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/stubs/jira-stub.mjs')
 
 type Issue = {
   key: string

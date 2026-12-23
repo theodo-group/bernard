@@ -1,4 +1,4 @@
-import { branchNamingOf } from '@bernard/contracts/branch-naming'
+import { branchNamingOf } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
 import { adoptFeatureBranch, branchesOf } from './workspace-branch.ts'

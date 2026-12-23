@@ -73,13 +73,13 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 - `packages/orchestrator/src/step/history.ts`: the number of an attempt.
 - `packages/cli/src/runners/attempt.ts`: the runner's `Attempt`, its `CommandAttempt` and `AgentAttempt`.
-- `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/command-step.ts`: how a command runs, and what its result means.
-- `packages/orchestrator/src/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
-- `packages/contracts/src/lane-problems.ts` and `ending.ts`: what the config load refuses.
-- `packages/orchestrator/src/feature.ts`: when a dependent and the downstream start.
-- `packages/contracts/src/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
-- `packages/cli/src/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
-- `packages/cli/src/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
+- `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/session/command-step.ts`: how a command runs, and what its result means.
+- `packages/orchestrator/src/graph/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
+- `packages/contracts/src/pipeline/lane-problems.ts` and `ending.ts`: what the config load refuses.
+- `packages/orchestrator/src/feature/feature.ts`: when a dependent and the downstream start.
+- `packages/contracts/src/pipeline/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
+- `packages/cli/src/delivery/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
+- `packages/cli/src/session/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
 - `packages/cli/src/adapters/coder/runner.ts` and `host-release.ts`: the stops, and the detached waiter with its checks.
 
 ## Decisions

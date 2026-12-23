@@ -1,4 +1,4 @@
-import { branchNamingOf } from '@bernard/contracts/branch-naming'
+import { branchNamingOf } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
 import { isMovedBase, nameFeatureBranch, onAFeatureOrTicketBranch } from './push-scripts.ts'

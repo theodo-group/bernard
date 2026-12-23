@@ -1,7 +1,7 @@
 import { BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { Session, StepOutcome, StepRequest } from '@bernard/orchestrator/step/step'
-import type { TicketRef } from '@bernard/orchestrator/ticket-ref'
+import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { ConfigError } from '#cli/config.ts'

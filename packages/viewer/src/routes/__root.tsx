@@ -14,7 +14,7 @@ import { DevBar } from '#viewer/dev/bar.tsx'
 import { activeLaunch } from '#viewer/shared/actions.ts'
 import { factoryQuery, runsQuery } from '#viewer/src/api.ts'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
-import { StrandedDialog } from '#viewer/src/components/launch.tsx'
+import { StrandedDialog } from '#viewer/src/components/home/launch.tsx'
 import { LaunchesProvider, useLaunches } from '#viewer/src/run/launch.tsx'
 import { type Theme, useTheme } from '#viewer/src/theme.ts'
 

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import type { ArchiveGuard, Telemetry } from '@bernard/telemetry/telemetry'
 import { findLeak, stageAndShow } from '#cli/runners/leaks.ts'

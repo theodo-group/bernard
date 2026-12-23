@@ -1,13 +1,13 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
-import { deliveryGraphs } from '@bernard/contracts/pipeline'
+import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor } from 'xstate'
-import { isAt } from '#orchestrator/status.ts'
-import { createTicketMachine } from '#orchestrator/ticket.ts'
+import { isAt } from '#orchestrator/status/status.ts'
+import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
 import { oneTicket, resumed, settle, startRecorded, ticketAt, until } from './helpers.ts'
 
 const retryFrom = (step: string) => ({ type: 'retry' as const, from: StepId.parse(step) })

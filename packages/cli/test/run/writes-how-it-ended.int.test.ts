@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { describe, expect, it } from 'vitest'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 
 const CONFIG = {
   config: `export default {

@@ -1,4 +1,4 @@
-import type { MachinePlatform } from '@bernard/contracts/usage'
+import type { MachinePlatform } from '@bernard/contracts/record/usage'
 
 // Warning: `reading` runs in the meter's own process, with `$root`, the launch script's pid, `$skip`, the meter's pid,
 // and `$tag`, the value of BERNARD_ATTEMPT, set: it prints the memory of the attempt's processes, in bytes.

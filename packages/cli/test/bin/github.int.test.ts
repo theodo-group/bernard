@@ -2,8 +2,8 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { githubGitProject, runOnGithub } from '#cli-test/helpers/bin-fixtures.ts'
-import { recordFile } from '#cli-test/helpers/records-on-remote.ts'
+import { githubGitProject, runOnGithub } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
 const ENV = { GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: 'secret' }
 const TOKEN = 'ghp-not-a-known-shape'

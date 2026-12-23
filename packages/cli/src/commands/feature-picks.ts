@@ -1,8 +1,8 @@
 import type { DecisionId, FeatureName } from '@bernard/contracts/ids'
-import type { CommandLineEvent } from '#cli/command-line-event.ts'
-import { enter, pick } from '#cli/pick.ts'
+import type { CommandLineEvent } from '#cli/answers/command-line-event.ts'
+import { waitChoices } from '#cli/answers/waits.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
-import { RecordError } from '#cli/records.ts'
+import { RecordError } from '#cli/records/records.ts'
 import {
   drivenFeatures,
   type FeatureStatus,
@@ -12,7 +12,7 @@ import {
   pastLines,
   unreadableLines,
 } from '#cli/status.ts'
-import { waitChoices } from '#cli/waits.ts'
+import { enter, pick } from '#cli/terminal/pick.ts'
 import { usage } from './usage.ts'
 
 export async function pickStatus(

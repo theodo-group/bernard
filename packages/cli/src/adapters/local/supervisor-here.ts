@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import type { LeftAttempt, RunnerSetup, Stranded } from '#cli/runners/runner.ts'
 import { foundAttempt } from '#cli/runners/supervised-attempt.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'

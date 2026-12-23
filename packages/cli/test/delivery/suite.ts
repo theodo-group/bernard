@@ -1,15 +1,15 @@
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CommandAnswer } from '@bernard/contracts/command-answer'
 import { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { CommandAnswer } from '@bernard/contracts/step/command-answer'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { DeliveryOptions } from '#cli/delivery.ts'
+import type { DeliveryOptions } from '#cli/delivery/delivery.ts'
+import { merge } from '#cli/delivery/merge.ts'
+import { pull } from '#cli/delivery/pull.ts'
+import { readyForReview } from '#cli/delivery/ready-for-review.ts'
 import type { Forge } from '#cli/forges/forge.ts'
-import { merge } from '#cli/merge.ts'
-import { pull } from '#cli/pull.ts'
-import { readyForReview } from '#cli/ready-for-review.ts'
 import {
   calls,
   conflictReadCount,
@@ -19,7 +19,7 @@ import {
   readCount,
   type Scenario,
   writeScenario,
-} from '#cli-test/fake-forges.ts'
+} from '#cli-test/helpers/fakes/forges.ts'
 
 /** Each forge, with its fake tool, and the state it gives each neutral state of a check in. */
 export interface ForgeUnderTest {

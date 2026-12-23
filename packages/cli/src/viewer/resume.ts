@@ -1,11 +1,11 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { ActionResult, Actions } from '@bernard/viewer/shared/actions'
-import { answerRefusal } from '#cli/answer-refusal.ts'
-import { commandLineEvent, eventArgs } from '#cli/command-line-event.ts'
-import { answerDriven } from '#cli/inbox.ts'
-import { leftAttempts } from '#cli/left-attempts.ts'
+import { answerRefusal } from '#cli/answers/answer-refusal.ts'
+import { commandLineEvent, eventArgs } from '#cli/answers/command-line-event.ts'
+import { answerDriven } from '#cli/answers/inbox.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
+import { leftAttempts } from '#cli/session/left-attempts.ts'
 import { recordedStatus } from '#cli/status.ts'
 
 export async function resumeArguments(

@@ -1,7 +1,7 @@
 import { FeatureName } from '@bernard/contracts/ids'
-import { type Pipeline, PipelineSchema } from '@bernard/contracts/pipeline'
-import { DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step'
-import type { FeatureView } from '@bernard/orchestrator/status'
+import { type Pipeline, PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step/step'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 
 /**
  * The ticket graph of tests that park a ticket at a gate: the core's, with a gate in place of its ending, and `report`

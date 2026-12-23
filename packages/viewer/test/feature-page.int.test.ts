@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import type { Waiting } from '@bernard/contracts/snapshot'
+import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
 import { tempFolder } from '@bernard/testing/temp-folder'

@@ -1,4 +1,4 @@
-import { pipelinePage } from '#cli/pipeline.ts'
+import { pipelinePage } from '#cli/overlay/pipeline.ts'
 import type { Cli } from './cli.ts'
 import { usage } from './usage.ts'
 

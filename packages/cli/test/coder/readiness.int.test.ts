@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ensureLocalCoder } from '#cli/adapters/coder/local-server.ts'
 import { checkCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { CoderSetup } from '#cli/adapters/coder/setup.ts'
-import { testEnv } from '#cli-test/helpers/test-env.ts'
+import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 
 vi.mock('#cli/adapters/coder/local-server.ts', async (original) => ({
   ...(await original<typeof import('#cli/adapters/coder/local-server.ts')>()),
