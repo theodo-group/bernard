@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check `check` could not be diagnosed from its log: the forge said its run was still in progress. I ran lint, typecheck, test, check:consumers, check:sync and check:docs locally instead. All are green except one test that timed out once. That test is the jsonl telemetry test 'follows a line written in two parts, cut inside a character'. It timed out at 5 s in the full run and passed in 3 of 3 isolated reruns. The branch does not touch packages/telemetry, so I treat it as a load-related timeout and made no code change. I committed nothing. If `check` is red again, the cause is probably that timeout, and the next attempt should read the log once the run has finished."
+}
