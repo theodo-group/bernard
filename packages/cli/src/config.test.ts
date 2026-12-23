@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { isPrompt } from '@bernard/contracts/prompt/prompt'
@@ -417,5 +417,61 @@ export default {
     await expect(loadConfig(factory({ team }))).rejects.toThrow(
       /factory\.config\.ts: invalid config\n.*release\.notes: required, and not filled/,
     )
+  })
+})
+
+describe('loadConfig with the files of an overlay', () => {
+  const named = (name: string) => TEAM.replace("name: 'App'", `name: '${name}'`)
+
+  it('says where it looked when there is no config', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bernard-config-'))
+    await expect(loadConfig(dir)).rejects.toThrow(
+      new ConfigError(`no factory config found in ${dir} (expected factory.config.ts)`),
+    )
+  })
+
+  it('takes the config of the first extension it knows, TypeScript before JavaScript', async () => {
+    const dir = factory({ team: named('mjs') })
+    renameSync(join(dir, 'factory.config.ts'), join(dir, 'factory.config.mjs'))
+    expect((await loadConfig(dir)).project.name).toBe('mjs')
+    for (const ext of ['js', 'mts', 'ts']) {
+      writeFileSync(join(dir, `factory.config.${ext}`), named(ext))
+      expect((await loadConfig(dir)).project.name).toBe(ext)
+    }
+  })
+
+  it('imports a file of each extension that uses the factory, under its own name, a .js one or none', async () => {
+    const prompt = (name: string) =>
+      `import { definePrompt, z } from '@theodo/bernard/config'\nexport const ${name} = definePrompt(z.strictObject({}), () => 'From ${name}.')\n`
+    const dir = factory({
+      team: `import { ts } from './ts.js'
+import { mts } from './mts'
+import { js } from './js.js'
+import { mjs } from './mjs.mjs'
+${TEAM.replace('export default {', "export default {\n  skills: Object.fromEntries([['ts', ts], ['mts', mts], ['js', js], ['mjs', mjs]].map(([name, prompt]) => [name, { description: 'Runs.', prompt: prompt() }])),")}`,
+    })
+    for (const ext of ['ts', 'mts', 'js', 'mjs']) {
+      writeFileSync(join(dir, `${ext}.${ext}`), prompt(ext))
+    }
+    const { skills } = await loadConfig(dir)
+    expect(Object.values(skills).map((skill) => isPrompt(skill.prompt))).toEqual([true, true, true, true])
+  })
+
+  it('refuses a pipelines file that does not export an object, naming the file', async () => {
+    await expect(loadConfig(factory({ pipelines: `export default 'feature'` }))).rejects.toThrow(
+      /pipelines\.ts: export default definePipelines\(/,
+    )
+  })
+
+  it('refuses two skills that launch different subagents of one name', async () => {
+    const skill = (prompt: string) =>
+      `{ description: 'Reviews.', prompt: 'Review.', subagents: [defineAgent({ name: 'reviewer', description: 'Reviews.', model: 'fast', prompt: '${prompt}' })] }`
+    const team = TEAM.replace(
+      'export default {',
+      `import { defineAgent } from '@theodo/bernard/config'\nexport default {\n  skills: { a: ${skill('One.')}, b: ${skill('Two.')} },`,
+    )
+    const error = await loadConfig(factory({ team })).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ConfigError)
+    expect(error).toHaveProperty('message', expect.stringContaining('a different subagent named "reviewer"'))
   })
 })
