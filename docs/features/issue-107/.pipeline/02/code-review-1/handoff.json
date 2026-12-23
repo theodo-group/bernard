@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-107-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 17,
+      "reviewed": 17
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/orchestrator/src/feature.ts",
+      "line": 300,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on the internal `actorOwner`; it is neither a warning, an unusual pattern, a TODO, nor part of what `@theodo/bernard/config` exposes.",
+      "fix": "Drop the JSDoc line.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/src/record/layout.test.ts",
+      "line": 46,
+      "rule": null,
+      "finding": "The new 'names no ticket for %s' table reaches the prefix mismatch (another feature), the suffix mismatch (handoff.json), the feature's own record and the nested path, but not the `ticket === ''` guard on layout.ts:165. If that guard were deleted, `docs/features/login/.pipeline//log.jsonl` would reach `TicketId.parse('')` and throw out of `record-reads.ts`, and every test would stay green.",
+      "fix": "Add `'docs/features/login/.pipeline//log.jsonl'` to the `it.each` table of 'names no ticket for %s'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/record/replay.ts",
+      "line": 45,
+      "rule": "docs/glossary/work-units.md § Owner",
+      "finding": "Reading a record name back into its `Owner` (`name === featureOwner.name ? featureOwner : new Owner(feature, TicketId.parse(name))`) is written twice outside `Owner`: here and in `packages/testing/src/doubles.ts:139`. `Owner` is the one place that writes the record's name; its inverse lives in two copies.",
+      "fix": "Add the inverse to `Owner` (for instance `static ofName(name: string, feature: FeatureName): Owner`) and call it from `recordReplay` and `fakeRecords`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/src/replayed-events.ts",
+      "line": 14,
+      "rule": "docs/glossary/work-units.md § Owner",
+      "finding": "`featureName` holds the feature owner's record name (`new Owner(replay.feature).name`, the literal `feature`), not the feature's name (`replay.feature`, a `FeatureName` such as `login`). A reader who trusts the identifier compares a record name against a feature name.",
+      "fix": "Rename it after what it holds, the feature's record name: `const featureRecord = new Owner(replay.feature).name`, and `name !== featureRecord` at line 27.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 2
+  }
+}
