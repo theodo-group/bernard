@@ -1,0 +1,79 @@
+{
+  "checks": {
+    "command": "pnpm lint, typecheck, test, check:consumers, check:sync, check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Delivery is never stored in context/snapshots",
+      "tests": [
+        "delivery.test.ts: the context stays plain data"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Delivered when done and landed if graph ends on merge",
+      "tests": [
+        "delivery.test.ts: a delivered ticket"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Done-not-landed dependency is not delivered, blocks readiness, appears in waitingFor",
+      "tests": [
+        "delivery.test.ts: a dependency done but not landed"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "ready excludes started and undelivered-dependency tickets",
+      "tests": [
+        "delivery.test.ts: the tickets ready to start"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "stackOn and stuck rules unchanged, same error message",
+      "tests": [
+        "delivery.test.ts: stacking"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "allDelivered only when every ticket is delivered",
+      "tests": [
+        "delivery.test.ts: allDelivered"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "dependents transitive and cycle-safe",
+      "tests": [
+        "delivery.test.ts: the dependents of a ticket"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "feature/fresh-start/status read no done/merged/landed/ticketLands outside delivery.ts",
+      "tests": [
+        "grep: only markDone/markLanded assignments remain in feature.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "status lists a done-not-landed dependency in after",
+      "tests": [
+        "status.test.ts: the view of a ticket not started"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Everything else unchanged",
+      "tests": [
+        "full pnpm test: only load-related timeouts, which pass when rerun alone"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
