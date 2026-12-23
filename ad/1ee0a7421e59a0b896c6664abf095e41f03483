@@ -1,5 +1,16 @@
 packages/orchestrator/src/delivery.test.ts
   s_24ffcf16efad83::t_d6d81abca637ea 283-284,291
+  s_24ffcf16efad83::t_fd7e028f9da0c0 215-282,285-290,292-294
+packages/orchestrator/src/feature-command.ts
+  s_24ffcf16efad83::t_fd7e028f9da0c0 66,69,72,77
+packages/orchestrator/src/status.ts
+  s_24ffcf16efad83::t_fd7e028f9da0c0 8,156,162
+packages/orchestrator/src/feature.ts
+  s_24ffcf16efad83::t_fd7e028f9da0c0 23,36,38,102-103,137,141,143,145,147,149-150,174
+packages/orchestrator/src/record/record.ts
+  s_24ffcf16efad83::t_fd7e028f9da0c0 8,156
+packages/orchestrator/src/delivery.ts
+  s_24ffcf16efad83::t_fd7e028f9da0c0 2,5-16,37-52,57,109-130
 ---
 {
   "schema_version": "authorship/3.0.0",
