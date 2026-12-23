@@ -1,0 +1,58 @@
+{
+  "criteria": [
+    {
+      "criterion": "Record paths for a feature and a ticket are the same as before (existing record-layout tests pass unmodified).",
+      "tests": [
+        "packages/orchestrator/src/record/layout.test.ts > record folders > puts a ticket record inside its feature",
+        "packages/orchestrator/src/record/layout.test.ts > record logs > names the feature of a feature’s own record log",
+        "packages/orchestrator/src/record/layout.test.ts > record logs > names the ticket of a ticket’s record log",
+        "packages/orchestrator/src/record/layout.test.ts > record logs > names no ticket for docs/features/login/.pipeline/feature/log.jsonl"
+      ]
+    },
+    {
+      "criterion": "Actor ids in emitted events and traces are the same (existing status, replayed-events and feature tests pass unmodified).",
+      "tests": [
+        "packages/orchestrator/src/status.test.ts > tracker events > gives no event to a ticket not started yet",
+        "packages/orchestrator/test/replay-from-record.test.ts > what an actor’s snapshot waits on > reads the wait of a ticket at its gate, and none for the feature delivering it",
+        "packages/orchestrator/test/replay-from-record.test.ts > what an actor’s snapshot waits on > reads the wait of the feature at its own gate",
+        "packages/orchestrator/test/fresh-start.test.ts > refills the budgets of a ticket out of failures, and forgets its failures, resume point and step states"
+      ]
+    },
+    {
+      "criterion": "Replaying a past record and the past-trace fixtures in packages/testing/src/past-traces.ts still reads (ADR-0075); the fixtures are not edited.",
+      "tests": [
+        "packages/telemetry/test/past-traces.test.ts > the run list of a project that ran v0.1.0 to v0.1.4 > gives each actor its paths, with its view only where the trace wrote one",
+        "packages/orchestrator/test/parallel-records.test.ts > replays the lines of lanes that ended out of their order, with no divergence",
+        "packages/orchestrator/test/parallel-records.test.ts > resumes with a lane done, a lane running and a lane not started"
+      ]
+    },
+    {
+      "criterion": "git grep in packages/orchestrator/src and packages/testing/src finds no hand-written `ticket-${`, `'ticket-'`, `ticket ?? 'feature'` outside tests of past formats.",
+      "tests": [
+        "git grep -nE \"ticket \\?\\? 'feature'|ticket-\\$\\{|'ticket-'\" -- packages/orchestrator/src packages/testing/src finds nothing; layout.ts no longer spells 'feature' either: featureOfRecordLog splits recordLog of a placeholder feature, ticketOfRecordLog compares with new Owner(feature).name",
+        "packages/orchestrator/src/record/layout.test.ts > record logs > names no ticket for docs/features/login/.pipeline/feature/log.jsonl"
+      ]
+    },
+    {
+      "criterion": "Typecheck, lint, unit and integration tests of the orchestrator and testing packages pass.",
+      "tests": [
+        "pnpm typecheck",
+        "pnpm lint",
+        "pnpm test (217 files, 2868 tests)",
+        "pnpm test:int packages/cli/test/records (7 files, 106 tests)"
+      ]
+    }
+  ],
+  "findingsFrom": "docs/features/issue-107/.pipeline/02/validate-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
