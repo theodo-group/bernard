@@ -20,7 +20,7 @@ import {
 import { withTickets } from '#orchestrator/ticket-ref.ts'
 import { checkScope, runSession } from '#orchestrator/write-scope.ts'
 import { type Human, type On, type SessionDone, type StepDone, type StepParams, stepGuards } from './guards.ts'
-import { attemptsOf, failuresOf, retryFailureOf, withAttempt, withCrash } from './history.ts'
+import { currentAttempt, failuresOf, retryFailureOf, withAttempt, withCrash } from './history.ts'
 import type { StepState } from './state.ts'
 import { stepStateOf, withStepState } from './state.ts'
 import type { ScopeVerdict, SessionOutcome, StepContext, StepRequest, StepRun } from './step.ts'
@@ -268,7 +268,7 @@ function decisionsOf(
     answers?: ReadonlyMap<string, string> | undefined
   },
 ): Decision[] {
-  const attempt = attemptsOf(context, step).length
+  const attempt = currentAttempt(context, step)
   return (stepStateOf(context, step).last?.decisions ?? []).map(({ id, question, choice, why, options }) => {
     const given = answers?.get(id)
     const answer = given === choice ? undefined : given
