@@ -1,0 +1,61 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "nextAttempt returns 1 with no attempt and n + 1 after n",
+      "tests": [
+        "packages/orchestrator/src/step/history.test.ts: numbers the next attempt of a step nothing ran yet 1",
+        "packages/orchestrator/src/step/history.test.ts: numbers the next attempt of a step after n recorded attempts n + 1"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "currentAttempt returns 0 with none and n after n",
+      "tests": [
+        "packages/orchestrator/src/step/history.test.ts: numbers the current attempt of a step nothing ran yet 0",
+        "packages/orchestrator/src/step/history.test.ts: numbers the current attempt of a step after n recorded attempts n"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Two tickets that record the same step id count apart in both functions",
+      "tests": [
+        "packages/orchestrator/src/step/history.test.ts: counts apart the attempts two tickets record of the same step",
+        "packages/orchestrator/src/step/history.test.ts: counts apart the attempts of the feature and of a ticket at the same step"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "status.ts shows the number the orchestrator will use for a step recorded by two tickets",
+      "tests": [
+        "packages/orchestrator/src/status.test.ts: shows the number the orchestrator gives the next attempt of a step two tickets recorded"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "stopped-feature.ts gives the parked attempt the same number as before (existing test passes)",
+      "tests": [
+        "existing stopped-feature tests, green in packages/orchestrator"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "git grep of attemptsOf, attempt - 1 and history.filter in packages/orchestrator/src shows only history.ts",
+      "tests": [
+        "git grep run: matches only in step/history.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Request numbers, history, records and snapshots are unchanged; existing tests pass without edit",
+      "tests": [
+        "packages/orchestrator suite (591 tests) green; no existing test edited beyond the added snapshotAt context parameter"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
