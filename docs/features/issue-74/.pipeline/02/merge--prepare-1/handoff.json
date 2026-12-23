@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as two commits: records (ticket records count as taking a feature name) and the CLI feature-name generation with flow, tests and terminal helper. Tree is clean. No conflict failure, so no merge or checks were run. No description written: the ticket ends on merge."
+}
