@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with the change already committed in atomic commits (feat(cli), docs(cli), feat(demo), test(cli)); no conflict failure, so no merge or checks. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(cli): stop the workspaces of a run that ends undone",
+    "featureSection": "A run that ends `stalled`, `failed` or interrupted (SIGINT, SIGTERM) on Coder now stops every workspace it still holds, its feature's `<feature>-plan` included, after `run.end` is written, the records are pushed and the trace is archived (ADR-0081). The detached waiter of `host-release.ts` is reused with `coder stop` after a guard that no new run holds the feature; a failed archive or `jsonl` telemetry still stops, never deletes. The disk and branch stay, `bernard resume` or an answer in the viewer starts the workspace again, a run that ends `done` and the local runner behave as before. Tickets: `01-stop-undone-run-workspaces` Stop the workspaces of a run that ends undone; `02-document-and-demo-stopped-workspace` Document and demo the stopped workspace.\n\n**Tested:** unit and integration tests with the fake `coder` (next to `release-host.int.test.ts`) cover the stop at the end of a stalled or failed run, the signals, the archive failure and `jsonl` cases, the lock guard against a run that took the feature over, the start again on resume, and the viewer keeping a stopped run's copy; the `validate` step and the `int-tests` step ran on the branch.\n\n**Not run:** the demo `pnpm demo:replay --gates` against a real Coder, which needs a Coder deployment.",
+    "featureCloses": "Closes #115"
+  }
+}
