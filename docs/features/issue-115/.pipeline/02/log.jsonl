@@ -11,3 +11,4 @@
 {"at":"2026-12-23T09:02:51.293Z","kind":"scope","step":"proofread","attempt":2,"outcome":{"result":"passed","openQuestions":[]}}
 {"at":"2026-12-23T09:02:52.916Z","kind":"scope","step":"verify","attempt":2,"outcome":{"result":"passed","openQuestions":[]}}
 {"at":"2026-12-23T09:03:06.617Z","kind":"result","step":"merge--prepare","attempt":1,"outcome":{"result":"passed","openQuestions":[]},"usage":{"inputTokens":72063,"outputTokens":659,"costUsd":0.060670100000000005,"durationMs":11086,"cpuMs":2004,"peakMemoryBytes":261929984,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
+{"at":"2026-12-23T09:03:15.466Z","kind":"result","step":"merge--land","attempt":1,"outcome":{"result":"passed","openQuestions":[]},"usage":{"durationMs":6611,"cpuMs":846,"peakMemoryBytes":162929664,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
