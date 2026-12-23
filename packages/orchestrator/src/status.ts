@@ -7,6 +7,7 @@ import type { HumanEvent } from './answer.ts'
 import { FEATURE_ACTOR_ID, type FeatureContext, TICKET_ACTOR_PREFIX, TRACKING, ticketActorId } from './feature.ts'
 import { retrySteps } from './retry-steps.ts'
 import type { ActorView, GateEvent, WaitingView } from './standing.ts'
+import { nextAttempt } from './step/history.ts'
 import { stepStateOf } from './step/state.ts'
 import type { StepContext } from './step/step.ts'
 
@@ -125,7 +126,7 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
     const accepts = GATE_EVENTS.filter((event) => snapshot.can(event)).map((event) => event.type)
     return { state: 'waiting', step, on: 'human', accepts }
   }
-  const attempt = context.history.filter((done) => done.step === step).length + 1
+  const attempt = nextAttempt(context, step)
   return { state: 'running', step, attempt, crashes }
 }
 

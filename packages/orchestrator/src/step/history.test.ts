@@ -5,7 +5,7 @@ import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { stepStateOf, withStepState } from '#orchestrator/step/state.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
-import { withAttempt } from './history.ts'
+import { currentAttempt, nextAttempt, withAttempt } from './history.ts'
 
 const implement = id.defaultStep('implement')
 const validate = id.defaultStep('validate')
@@ -51,6 +51,58 @@ describe('the history of a step', () => {
     })
 
     expect(history.at(-1)).toEqual({ step: implement, attempt: 1, result: 'failed', failureClass: 'checks-red' })
+  })
+})
+
+describe('the number of an attempt', () => {
+  const implementFailedTwice = aContext({
+    history: [
+      { step: implement, attempt: 1, result: 'failed' },
+      { step: validate, attempt: 1, result: 'failed' },
+      { step: implement, attempt: 2, result: 'failed' },
+    ],
+  })
+
+  it('numbers the next attempt of a step nothing ran yet 1', () => {
+    expect(nextAttempt(implementFailedTwice, id.defaultStep('human-review'))).toBe(1)
+  })
+
+  it('numbers the next attempt of a step after n recorded attempts n + 1', () => {
+    expect(nextAttempt(implementFailedTwice, implement)).toBe(3)
+  })
+
+  it('numbers the current attempt of a step nothing ran yet 0', () => {
+    expect(currentAttempt(implementFailedTwice, id.defaultStep('human-review'))).toBe(0)
+  })
+
+  it('numbers the current attempt of a step after n recorded attempts n', () => {
+    expect(currentAttempt(implementFailedTwice, implement)).toBe(2)
+  })
+
+  it('counts apart the attempts two tickets record of the same step', () => {
+    const history: StepContext['history'] = [
+      { step: implement, ticket: id.FIRST_TICKET, attempt: 1, result: 'failed' },
+      { step: implement, ticket: id.SECOND_TICKET, attempt: 1, result: 'failed' },
+      { step: implement, ticket: id.SECOND_TICKET, attempt: 2, result: 'failed' },
+      { step: implement, ticket: id.SECOND_TICKET, attempt: 3, result: 'passed' },
+    ]
+    const first = aContext({ ticket: id.FIRST_TICKET, history })
+    const second = aContext({ ticket: id.SECOND_TICKET, history })
+
+    expect([currentAttempt(first, implement), nextAttempt(first, implement)]).toEqual([1, 2])
+    expect([currentAttempt(second, implement), nextAttempt(second, implement)]).toEqual([3, 4])
+  })
+
+  it('counts apart the attempts of the feature and of a ticket at the same step', () => {
+    const context = aContext({
+      history: [
+        { step: implement, attempt: 1, result: 'passed' },
+        { step: implement, ticket: id.FIRST_TICKET, attempt: 1, result: 'failed' },
+        { step: implement, ticket: id.FIRST_TICKET, attempt: 2, result: 'failed' },
+      ],
+    })
+
+    expect([currentAttempt(context, implement), nextAttempt(context, implement)]).toEqual([1, 2])
   })
 })
 

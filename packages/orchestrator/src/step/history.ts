@@ -12,7 +12,7 @@ export function withAttempt(
     {
       step,
       ...(context.ticket !== undefined && { ticket: context.ticket }),
-      attempt: attemptsOf(context, step).length + 1,
+      attempt: nextAttempt(context, step),
       result: outcome.result,
       ...(outcome.failureClass !== undefined && { failureClass: outcome.failureClass }),
     },
@@ -28,13 +28,21 @@ export function withCrash(context: StepContext, step: StepId): StepAttempt[] {
     {
       step,
       ...(context.ticket !== undefined && { ticket: context.ticket }),
-      attempt: attemptsOf(context, step).length + 1,
+      attempt: nextAttempt(context, step),
       result: 'crashed',
     },
   ]
 }
 
-export function attemptsOf(context: StepContext, step: StepId): StepAttempt[] {
+export function nextAttempt(context: StepContext, step: StepId): number {
+  return currentAttempt(context, step) + 1
+}
+
+export function currentAttempt(context: StepContext, step: StepId): number {
+  return attemptsOf(context, step).length
+}
+
+function attemptsOf(context: StepContext, step: StepId): StepAttempt[] {
   return context.history.filter((attempt) => attempt.step === step && attempt.ticket === context.ticket)
 }
 
@@ -51,7 +59,7 @@ export function failuresOf(
       step: {
         id: params.step,
         // The failed attempt is already in the history.
-        attempt: attemptsOf(context, params.step).length,
+        attempt: currentAttempt(context, params.step),
       },
       ...(last?.failureClass !== undefined && { class: last.failureClass }),
       ...(last?.error !== undefined && { error: last.error }),
@@ -77,7 +85,7 @@ export function retryFailureOf(
     return undefined
   }
   const { last } = stepStateOf(context, failed.step)
-  const isLatest = attemptsOf(context, failed.step).length === failed.attempt
+  const isLatest = currentAttempt(context, failed.step) === failed.attempt
   const error = isLatest && last?.result === 'failed' ? last.error : undefined
   return [
     {

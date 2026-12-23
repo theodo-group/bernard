@@ -6,6 +6,7 @@ import { idleRunner } from './ports.ts'
 import { type FeatureRun, type LaunchOptions, launch, replayed } from './record/record.ts'
 import { type Records, startOf } from './records.ts'
 import { actorView, type FeatureView, featureView, insideGraph, stepOf, ticketSnapshot } from './status.ts'
+import { currentAttempt } from './step/history.ts'
 import { ticketRequest } from './step/request.ts'
 import { stepStateOf } from './step/state.ts'
 import type { StepRequest } from './step/step.ts'
@@ -71,7 +72,7 @@ export async function parkedAttempt(options: {
     const request = ticketRequest(snapshot.context, step)
     const { last } = stepStateOf(snapshot.context, step)
     return {
-      request: { ...request, attempt: request.attempt - 1 },
+      request: { ...request, attempt: currentAttempt(snapshot.context, step) },
       outOfScope: last?.restored !== undefined,
       restored: last?.restored ?? [],
     }
