@@ -1,0 +1,31 @@
+{
+  "findingsFrom": "docs/features/issue-26/.pipeline/01/code-review-1/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/coder/run-mirror.int.test.ts",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
