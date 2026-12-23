@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-108-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 8,
+      "reviewed": 8
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/attempt.ts",
+      "line": 59,
+      "rule": "docs/glossary/pipeline.md § Outcome",
+      "finding": "The abstract `outcome()` (overridden in agent-attempt.ts:54 and command-attempt.ts:86) returns a whole `StepAnswer` (outcome and handoff) or a crash, not the glossary's Outcome; `run()` itself stores its result as `answer` (attempt.ts:68), so one value travels under two names. A reader who trusts the name expects the step result only and misses that the handoff comes from it too.",
+      "fix": "Rename the method `answer()` in `Attempt`, `AgentAttempt` and `CommandAttempt`, matching the `StepAnswer` it returns and the `answer` local of `run()`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/runners/attempt.ts",
+      "line": 40,
+      "rule": null,
+      "finding": "Every step of the sequence (`begin`, `follow`, `measure`, `writeHandoff`, `crash`, `end`) is public, and so are the mutable `reported`, `reportedModel`, `exitCode` and `measured`, while `steps.ts` only calls `run()`: the interface is as wide as the implementation (Ousterhout, shallow module). A caller that calls `attempt.end(answer, session)` or `attempt.crash(msg)` directly emits a `step.end` with no `step.start` before it, and anything can overwrite `exitCode` that the `step.end` event reports.",
+      "fix": "Keep `run()` as the only public member; make the sequence methods and the accumulated fields `protected` (or `private` where no subclass touches them).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/runners/git/steps.ts",
+      "line": 32,
+      "rule": null,
+      "finding": "`attemptFor` (returns an `Attempt`) now sits next to `attemptOf` (line 23, returns a `SupervisedAttempt`) in the same closure: two names one preposition apart for two different objects, so a reader of `runStep` at line 41 versus line 55 must look both up to tell the process from the runner's attempt.",
+      "fix": "Name the new factory after what it builds, e.g. keep `attemptFor` and rename the supervised one `supervisedOf`, or name the new one `runnerAttemptFor`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 2
+  }
+}
