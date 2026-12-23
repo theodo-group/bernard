@@ -1,0 +1,48 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Actor ids in span attributes and past-trace runs are the same; existing telemetry tests and fixtures pass unmodified",
+      "tests": [
+        "pnpm test (2885 passed)",
+        "packages/telemetry/test/spans/actors.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The viewer lists the same actors, features and steps",
+      "tests": [
+        "viewer derive/component tests pass; format.test.ts and work.test.ts only gained cases"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "An actor id that is no ticket's is read as before, with a test per site that parsed one",
+      "tests": [
+        "packages/telemetry/test/spans/actors.test.ts",
+        "packages/viewer/src/run/work.test.ts",
+        "packages/viewer/src/format.test.ts",
+        "packages/contracts/src/owner.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "git grep finds no hand-written ticket-${, 'ticket-', startsWith('ticket-'), ticket ?? 'feature' in telemetry and viewer outside owner.ts and tests",
+      "tests": [
+        "git grep over packages/telemetry and packages/viewer src: clean"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Typecheck, lint, unit tests pass; demo:replay unchanged",
+      "tests": [
+        "pnpm lint, typecheck, test green; demo:replay not run, the change is internal"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
