@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-133-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 9,
+      "reviewed": 9
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "demo/scripts/vertex.ts",
+      "line": 115,
+      "rule": "CONTRIBUTING.md § Demo scripts",
+      "finding": "The demo rebuilds by hand what `harnessOf` (packages/cli/src/harness.ts) wires: its own setup for `claudeCodeCredentials` (lines 66-83) and its own `claudeCodeDriver({ env: a.credential ?? {}, ... })` here. If `harnessOf` handed the driver `options.env` instead of the chosen credential, or stopped passing `claudeCodeModels(config)` to the check, `bernard run` sessions would get the OAuth token next to the Vertex variables, or the probe would try the wrong models, and the demo would still print every claim green, including \"the sessions' exports hold the Vertex variables and no token\".",
+      "fix": "Go through the real wiring: call `harnessOf(config, { options: { env, prompt, checked: false }, log: say })` and assert on `driver.environment()` and on what was said, rather than composing `claudeCodeCredentials` and `claudeCodeDriver` in the demo.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "demo/scripts/vertex.ts",
+      "line": 88,
+      "rule": null,
+      "finding": "`error instanceof Error ? error.message : String(error)` is computed twice in a row, on lines 87 and 88. The code is correct, but the duplicate adds noise.",
+      "fix": "Bind it once, `const message = error instanceof Error ? error.message : String(error)`, then log it and return it.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 1
+  }
+}
