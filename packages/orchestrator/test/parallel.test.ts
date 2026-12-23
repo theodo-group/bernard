@@ -64,7 +64,7 @@ function startTicket(pipeline: ReturnType<typeof parallelPipeline>, workingCopy?
     actor,
     done: () => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 }),
     blocked: () => waitFor(actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 }),
-    secondRun: (step: string) => double.calls.filter((call) => call.step === step)[1],
+    secondRun: (step: string) => double.calls.filter((call) => call.ref.step === step)[1],
   }
 }
 
@@ -73,7 +73,7 @@ function hangingScopeCheck(onlyStep?: string) {
   const workingCopy: WorkingCopy = {
     ...fakeWorkingCopy({}).workingCopy,
     changedSince: (request: StepRequest) => {
-      if (onlyStep !== undefined && request.step !== onlyStep) {
+      if (onlyStep !== undefined && request.ref.step !== onlyStep) {
         return Promise.resolve([])
       }
       checks += 1
@@ -258,7 +258,7 @@ describe('a parallel step in the ticket machine', () => {
 
     await until(() => ticket.started('review') === 2)
     expect(ticket.started('validate')).toBe(1)
-    const attempts = ticket.calls.filter((call) => call.step === 'review').map((call) => call.attempt)
+    const attempts = ticket.calls.filter((call) => call.ref.step === 'review').map((call) => call.ref.attempt)
     expect(attempts).toEqual([1, 2])
     ticket.pass('review')
     expect((await ticket.done()).status).toBe('done')
@@ -547,8 +547,10 @@ describe('a parallel step in the ticket machine', () => {
       ticket.pass('review--code-review')
       await until(() => ticket.started('review--apply-review') === 1)
 
-      expect(ticket.calls.find((call) => call.step === 'review--code-review')).toMatchObject({ checkpoint: 'start' })
-      expect(ticket.calls.find((call) => call.step === 'review--apply-review')).not.toHaveProperty('checkpoint')
+      expect(ticket.calls.find((call) => call.ref.step === 'review--code-review')).toMatchObject({
+        checkpoint: 'start',
+      })
+      expect(ticket.calls.find((call) => call.ref.step === 'review--apply-review')).not.toHaveProperty('checkpoint')
       expect(copy.checkpoints).toEqual([
         'checks',
         'validate (given)',
@@ -571,7 +573,9 @@ describe('a parallel step in the ticket machine', () => {
       const ticket = startTicket(pipeline, copy.workingCopy)
       await reachChecks(ticket, ['validate', 'review--code-review'])
 
-      expect(ticket.calls.find((call) => call.step === 'review--code-review')).toMatchObject({ checkpoint: 'start' })
+      expect(ticket.calls.find((call) => call.ref.step === 'review--code-review')).toMatchObject({
+        checkpoint: 'start',
+      })
       expect(copy.checkpoints).not.toContain('review--code-review')
     })
 
@@ -645,13 +649,13 @@ describe('a parallel step in the ticket machine', () => {
 
         await until(() => ticket.started('review--apply-review') === 1)
         expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
-        const fixing = ticket.calls.find((call) => call.step === 'review--apply-review')
+        const fixing = ticket.calls.find((call) => call.ref.step === 'review--apply-review')
         expect(fixing?.failures?.map((failure) => [failure.step.id, failure.error])).toEqual([
           ['review--code-review', 'rename it'],
         ])
         ticket.crash('validate')
         await until(() => ticket.started('validate') === 2)
-        expect(ticket.calls.filter((call) => call.step === 'validate').map((call) => call.failures)).toEqual([
+        expect(ticket.calls.filter((call) => call.ref.step === 'validate').map((call) => call.failures)).toEqual([
           undefined,
           undefined,
         ])
@@ -690,7 +694,9 @@ describe('a parallel step in the ticket machine', () => {
       await ticket.blocked()
       ticket.actor.send({ type: 'retry' })
       await until(() => ticket.started('validate') === 2)
-      expect(ticket.calls.filter((call) => call.step === 'validate').map((call) => call.attempt)).toEqual([1, 2])
+      expect(ticket.calls.filter((call) => call.ref.step === 'validate').map((call) => call.ref.attempt)).toEqual([
+        1, 2,
+      ])
     })
 
     it('refills the budget of a step of the segment on a retry, so it runs again on its next failure instead of blocking', async () => {
@@ -767,7 +773,7 @@ describe('the working copy of a parallel step', () => {
     const ticket = await runChecks({ scopes: scoped, changes: {} })
 
     expect(ticket.checkpoints).toEqual(['checks', 'validate (given)', 'review (given)'])
-    const requestOf = (step: string) => ticket.calls.find((call) => call.step === step)
+    const requestOf = (step: string) => ticket.calls.find((call) => call.ref.step === step)
     expect(requestOf('validate')).toMatchObject({
       checkpoint: 'start',
       writeScope: ['reports/**'],
@@ -795,7 +801,7 @@ describe('the working copy of a parallel step', () => {
       changes: { review: [['src/invoice.ts']] },
     })
 
-    expect(ticket.calls.find((call) => call.step === 'review')).toMatchObject({
+    expect(ticket.calls.find((call) => call.ref.step === 'review')).toMatchObject({
       writeScope: [],
       siblingScopes: ['reports/**'],
     })
@@ -819,7 +825,7 @@ describe('the working copy of a parallel step', () => {
     const entry = ['checks', 'validate (given)', 'review (given)']
     expect(ticket.checkpoints).toEqual([...entry, ...entry])
     for (const lane of ['validate', 'review']) {
-      expect(ticket.calls.filter((call) => call.step === lane)[1]).toMatchObject({ checkpoint: 'start' })
+      expect(ticket.calls.filter((call) => call.ref.step === lane)[1]).toMatchObject({ checkpoint: 'start' })
     }
   })
 
@@ -894,7 +900,7 @@ describe('the working copy of a parallel step', () => {
   it('takes no checkpoint and checks nothing when no lane has a write scope', async () => {
     const ticket = await runChecks({ scopes: {}, changes: { validate: [['src/invoice.ts']] } })
 
-    expect(ticket.calls.find((call) => call.step === 'validate')).not.toHaveProperty('writeScope')
+    expect(ticket.calls.find((call) => call.ref.step === 'validate')).not.toHaveProperty('writeScope')
     ticket.pass('validate')
     ticket.pass('review')
     await ticket.done()

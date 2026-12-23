@@ -212,7 +212,7 @@ describe('the dependents of a ticket', () => {
   })
 })
 
-const INPUTS = ['naming', 'pipeline', 'actorId']
+const INPUTS = ['naming', 'pipeline', 'actorId', 'ref']
 
 function nonPlainPaths(value: unknown, path = 'context'): string[] {
   if (typeof value !== 'object' || value === null) {

@@ -5,6 +5,7 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { git } from '#cli-test/helpers/machine/git.ts'
 import {
@@ -133,7 +134,7 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
 
     await (await localRunner(root, { worktree: setup, env }).ready).run(
       step({
-        step: id.defaultStep('validate'),
+        ref: anAttemptRef({ step: id.defaultStep('validate') }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('validate'),
@@ -151,7 +152,10 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
 
     await runner.run(
       step({
-        actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET),
+        ref: anAttemptRef({
+          actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET),
+          step: id.defaultStep('implement'),
+        }),
         baseBranch: BranchName.parse('ticket/invoices-01'),
       }),
     )
@@ -217,7 +221,14 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
 
     await Promise.all(
       ['02', '03', '04'].map((ticket) =>
-        runner.run(step({ actorId: ActorId.forTicket(id.FEATURE, TicketId.parse(ticket)) })),
+        runner.run(
+          step({
+            ref: anAttemptRef({
+              actorId: ActorId.forTicket(id.FEATURE, TicketId.parse(ticket)),
+              step: id.defaultStep('implement'),
+            }),
+          }),
+        ),
       ),
     )
 

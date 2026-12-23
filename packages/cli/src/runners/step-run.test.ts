@@ -65,7 +65,7 @@ const request = aStepRequest()
 
 const attempt = supervisedAttempt(async () => ({ code: 0, stdout: '', stderr: '', timedOut: false }), {
   scratch: 'tmp/factory',
-  at: request,
+  ref: request.ref,
   supervisor: none,
   supervisors: [none],
 })

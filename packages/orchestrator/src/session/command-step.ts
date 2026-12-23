@@ -15,12 +15,15 @@ export type CommandResult =
 export function commandOutcome(input: {
   code: number
   text: string
-  request: Pick<CommandRequest, 'actorId' | 'step' | 'timeout'>
+  request: Pick<CommandRequest, 'ref' | 'timeout'>
   resultFile: string
 }): CommandResult {
   const { code, text, request, resultFile } = input
-  const { step, timeout } = request
-  const readsTickets = step === TICKETS_STEP && request.actorId.ticket === undefined
+  const {
+    ref: { actorId, step },
+    timeout,
+  } = request
+  const readsTickets = step === TICKETS_STEP && actorId.ticket === undefined
   const crash = exitCrash(code, timeout)
   if (crash !== undefined) {
     return { crash }

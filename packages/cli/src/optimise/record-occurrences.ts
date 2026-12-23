@@ -86,7 +86,7 @@ function addFailure(
   if (failure === undefined) {
     return
   }
-  if (reviewSteps.has(failure.step)) {
+  if (reviewSteps.has(failure.ref.step)) {
     failed.push(failure)
   } else {
     occurrences.push(failureOccurrence(failure))

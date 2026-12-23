@@ -16,13 +16,8 @@ describe('the id of a feature alone', () => {
     })
   })
 
-  it('keys its working copy and its attempts as the records and replay do', () => {
+  it('keys its working copy by the feature with no ticket', () => {
     expect(actorId.workingCopyKey).toBe('invoices/')
-    expect(actorId.attemptKey('plan', 2)).toBe('feature plan #2')
-  })
-
-  it("keys its attempts in the run's trace with no ticket before the step", () => {
-    expect(actorId.traceKey('plan', 2)).toBe('/plan/2')
   })
 })
 
@@ -37,13 +32,8 @@ describe('the id of a ticket', () => {
     })
   })
 
-  it('keys its working copy and its attempts as the records and replay do', () => {
+  it('keys its working copy by the feature and the ticket', () => {
     expect(actorId.workingCopyKey).toBe('invoices/01')
-    expect(actorId.attemptKey('implement', 3)).toBe('01 implement #3')
-  })
-
-  it("keys its attempts in the run's trace by the ticket's id, the step and the attempt", () => {
-    expect(actorId.traceKey('implement', 3)).toBe('01/implement/3')
   })
 })
 

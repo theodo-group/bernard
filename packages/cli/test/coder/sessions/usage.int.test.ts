@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -59,9 +60,11 @@ describe('the Coder runner’s usage', () => {
       },
     )
     const request = aStepRequest({
-      actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+      ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+        step: id.defaultStep('implement'),
+        attempt: 1,
+      }),
       branch: BranchName.parse('ticket/demo-01'),
-      step: id.defaultStep('implement'),
       handoff: HandoffName.parse('implement'),
     })
     await settled(coder.run(request))
@@ -124,8 +127,10 @@ describe('the Coder runner’s usage', () => {
         throw new Error('the step did not settle')
       }
       await runStep(replay, {
-        actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
-        at: { step: id.defaultStep('implement'), attempt: 1 },
+        ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+          step: id.defaultStep('implement'),
+          attempt: 1,
+        }),
         work: async () => stepRun,
         signal: undefined,
       })

@@ -6,7 +6,7 @@ import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
-import { aLaunch, aStepRequest } from '@bernard/testing/step'
+import { aLaunch, anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/processes/process.ts'
@@ -38,7 +38,7 @@ const driver: HarnessDriver = {
 describe('the Coder runner’s working copy', () => {
   it('runs changedSince and restore under the timeout the caller passes, and the other scripts under five minutes', async () => {
     const request = aStepRequest({
-      actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+      ref: anAttemptRef({ actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET) }),
       branch: BranchName.parse('ticket/demo-01'),
     })
     workspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })

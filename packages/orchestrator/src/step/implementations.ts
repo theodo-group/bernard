@@ -68,7 +68,6 @@ export function stepImplementations(
   }
   const liveRuns = new Set<string>()
   const sessions = liveSessions()
-  const runKey = (request: StepRequest) => request.actorId.attemptKey(request.step, request.attempt)
   return {
     actors: {
       runStep: fromPromise<SessionOutcome, StepRequest>(({ input, signal }) => {
@@ -77,7 +76,7 @@ export function stepImplementations(
           const ran = await (workingCopy === undefined
             ? run(input, options)
             : runSession(input, { run, workingCopy, sessions, rejoin, ...options }))
-          liveRuns.add(runKey(input))
+          liveRuns.add(input.ref.key)
           return { ...ran, outcome: withTickets(pipeline, { request: input, outcome: ran.outcome }) }
         }
         const live = () => session((request, given) => runner.run(request, given), false)
@@ -110,7 +109,7 @@ export function stepImplementations(
           if (workingCopy === undefined) {
             throw new Error('the scope check needs a step runner that can read and restore the working copy')
           }
-          const verifyCheckpoint = session.afterFailedCheck === true || !liveRuns.has(runKey(request))
+          const verifyCheckpoint = session.afterFailedCheck === true || !liveRuns.has(request.ref.key)
           return checkScope(request, { workingCopy, sessions, session, verifyCheckpoint, signal })
         }
         return recorder === undefined ? live() : recorder.check(request, { live, ...options })

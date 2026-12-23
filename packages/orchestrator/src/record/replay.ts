@@ -4,13 +4,10 @@ import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { AppendRecord } from '#orchestrator/ports.ts'
-import type { StepRequest } from '#orchestrator/step/step.ts'
 import type { RecordLine } from './layout.ts'
 import type { Records } from './records.ts'
 
 export const parked = () => new Promise<never>(() => {})
-
-export type StepAt = Pick<StepRequest, 'step' | 'attempt'>
 
 export interface RecordReplay {
   actorId: ActorId

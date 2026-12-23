@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
-import { type FeatureName, TicketId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { type FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
 import { HYGIENE_STEPS, NOTHING_TO_FIX } from '@bernard/contracts/pipeline/core-pipelines'
 import { parseProgress, type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
@@ -63,8 +64,9 @@ export async function leftUnread(
   records: Pick<RecordReads, 'read' | 'readAttempt'>,
 ): Promise<string[]> {
   const attempt = lastPassedAttempt(lines, 'scope')?.attempt ?? 1
-  const text = await records.readAttempt(new ActorId(feature), { step: 'scope', attempt })
-  const { hygiene } = parseJson(ScopeHandoffSchema, { text, file: `the handoff of scope #${attempt} of ${feature}` })
+  const ref = new AttemptRef(new ActorId(feature), { step: StepId.parse('scope'), attempt })
+  const text = await records.readAttempt(ref)
+  const { hygiene } = parseJson(ScopeHandoffSchema, { text, file: `the handoff of ${ref.label} of ${feature}` })
   const left = await Promise.all(
     hygiene.map(async ({ id, graph, files }) => {
       const actorId = ActorId.forTicket(feature, id)

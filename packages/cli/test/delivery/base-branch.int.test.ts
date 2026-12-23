@@ -1,9 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
-import { BranchName, FeatureName } from '@bernard/contracts/ids'
+import { BranchName, FeatureName, StepId } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { git } from '#cli-test/helpers/machine/git.ts'
 import {
@@ -70,7 +71,10 @@ describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {
       /feature invoices starts from develop, which .* has no branch of/,
     )
     await runner.run(
-      featureStep({ actorId: new ActorId(FeatureName.parse('payments')), branch: BranchName.parse('feat/payments') }),
+      featureStep({
+        ref: anAttemptRef({ actorId: new ActorId(FeatureName.parse('payments')), step: StepId.parse('plan') }),
+        branch: BranchName.parse('feat/payments'),
+      }),
     )
     expect(existsSync(worktree(root))).toBe(false)
   })

@@ -1,7 +1,7 @@
 import { StepId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
 import { fakeRunner, fakeWorkingCopy, pendingRunner } from './doubles.ts'
-import { aStepRequest } from './step.ts'
+import { anAttemptRef, aStepRequest } from './step.ts'
 
 describe('fakeRunner', () => {
   const resultOf = async (script: Parameters<typeof fakeRunner>[0], request = aStepRequest()) =>
@@ -26,7 +26,9 @@ describe('pendingRunner', () => {
   it('passes a report step at once, and keeps another step running', async () => {
     const { runner, started } = pendingRunner()
 
-    await expect(runner.run(aStepRequest({ step: StepId.parse('report') }))).resolves.toMatchObject({
+    await expect(
+      runner.run(aStepRequest({ ref: anAttemptRef({ step: StepId.parse('report') }) })),
+    ).resolves.toMatchObject({
       outcome: { result: 'passed' },
     })
     void runner.run(aStepRequest())
@@ -38,7 +40,7 @@ describe('fakeWorkingCopy', () => {
   const request = aStepRequest()
 
   it('throws on the first changedSince calls it is scripted to, then answers', async () => {
-    const { workingCopy } = fakeWorkingCopy({ [request.step]: [['a.ts']] }, { changedSinceThrows: 2 })
+    const { workingCopy } = fakeWorkingCopy({ [request.ref.step]: [['a.ts']] }, { changedSinceThrows: 2 })
 
     await expect(workingCopy.changedSince(request, { checkpoint: 'start' })).rejects.toThrow('git failed')
     await expect(workingCopy.changedSince(request, { checkpoint: 'start' })).rejects.toThrow('git failed')

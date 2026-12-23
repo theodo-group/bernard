@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -109,9 +110,9 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
       await records.append(first, { line: result(1), files: handoff('{"a":1}') })
       await records.settled()
 
-      expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('{"a":1}')
-      expect(await records.readAttempt(first, { step, attempt: 2 })).toBe('')
-      expect(await records.readAttempt(second, { step, attempt: 1 })).toBe('')
+      expect(await records.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('{"a":1}')
+      expect(await records.readAttempt(new AttemptRef(first, { step, attempt: 2 }))).toBe('')
+      expect(await records.readAttempt(new AttemptRef(second, { step, attempt: 1 }))).toBe('')
     })
 
     it('replaces the files of a resumed attempt with the files of its new run', async () => {
@@ -122,7 +123,7 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
       await records.append(first, { line: result(1), files: handoff('{"run":2}') })
       await records.settled()
 
-      expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('{"run":2}')
+      expect(await records.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('{"run":2}')
     })
 
     it('clears the records of one feature and leaves another’s', async () => {
@@ -137,7 +138,7 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
 
       expect(await records.read(first)).toBeUndefined()
       expect(await records.read(featureActorId)).toBeUndefined()
-      expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('')
+      expect(await records.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('')
       expect(await records.tickets(feature)).toEqual([])
       expect(await records.features()).toEqual([other])
       expect(attemptsOf(await records.read(new ActorId(other)))).toEqual([1])
@@ -156,7 +157,7 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
 
       expect(await records.read(first)).toBeUndefined()
       expect(await records.read(featureActorId)).toBeUndefined()
-      expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('')
+      expect(await records.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('')
       expect(await records.tickets(feature)).toEqual([])
     })
 
@@ -187,7 +188,7 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
       expect(onFatal).toHaveBeenCalledTimes(1)
       expect(await records.read(first)).toBeUndefined()
       expect(await records.tickets(feature)).toEqual([])
-      expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('')
+      expect(await records.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('')
       expect(await paths()).toEqual([])
       await records.append(first, { line: result(1) })
       await records.settled()

@@ -68,14 +68,6 @@ export class ActorId {
   get workingCopyKey(): string {
     return `${this.feature}/${this.ticket ?? ''}`
   }
-
-  attemptKey(step: string, attempt: number): string {
-    return `${this.name} ${step} #${attempt}`
-  }
-
-  traceKey(step: string, attempt: number): string {
-    return `${this.ticket ?? ''}/${step}/${attempt}`
-  }
 }
 
 export class TicketActorId extends ActorId {

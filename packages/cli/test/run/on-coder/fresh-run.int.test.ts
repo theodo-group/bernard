@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { BranchName, HandoffName, type TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -24,13 +25,14 @@ describe.concurrent('a fresh run on Coder', () => {
     writeFileSync(join(plan, 'docs/features/invoices/plan.md'), 'the old plan\n')
     await coder.publishDocuments(id.FEATURE, result('plan', { slug: 'named' }))
     const ticket = {
-      actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
-      step: id.defaultStep('implement'),
+      ref: new AttemptRef(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), {
+        step: id.defaultStep('implement'),
+        attempt: 1,
+      }),
       prompt: { params: {} },
       subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
-      attempt: 1,
       branch: BranchName.parse('ticket/invoices-01'),
       baseBranch: BranchName.parse('feat/invoices-named'),
     }

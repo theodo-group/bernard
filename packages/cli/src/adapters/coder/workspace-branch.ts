@@ -1,6 +1,7 @@
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { type Checkout, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
+import type { Checkout } from '#cli/runners/git/checkout.ts'
+import { GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
 import { quote } from '#cli/runners/shell.ts'
 import { ssh } from './ssh.ts'
 import type { WorkspaceBranches } from './workspace.ts'

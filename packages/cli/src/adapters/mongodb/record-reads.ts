@@ -43,14 +43,15 @@ export function readsOver(
       return reads.flatMap(({ feature, record }) => (record === undefined ? [] : [{ feature, record }]))
     },
 
-    async readAttempt(actorId, attempt) {
+    async readAttempt(ref) {
+      const { actorId, step, attempt } = ref
       const { files } = await open()
       const found = await files.findOne({
         feature: actorId.feature,
         ticket: actorId.ticket ?? null,
-        step: attempt.step,
-        attempt: attempt.attempt,
-        path: `${attemptDir(features, { actorId, ...attempt })}/handoff.json`,
+        step,
+        attempt,
+        path: `${attemptDir(features, ref)}/handoff.json`,
       })
       return found?.content ?? ''
     },

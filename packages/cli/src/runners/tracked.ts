@@ -19,7 +19,7 @@ export function tracked(runner: Runner): Runner & {
     <Params extends [StepRequest, ...unknown[]], Result>(work: (...params: Params) => Promise<Result>) =>
     async (...params: Params): Promise<Result> => {
       const [request] = params
-      const { name } = request.actorId
+      const { name } = request.ref.actorId
       steps.set(name, (steps.get(name) ?? 0) + 1)
       try {
         await held.get(name)

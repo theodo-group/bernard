@@ -143,7 +143,7 @@ export function launchOf(
   config: FactoryConfig,
   { pipeline, request, ctx }: { pipeline: string; request: AgentRequest; ctx: PromptContext },
 ): Launch {
-  const at = { pipeline, graph: request.graph, step: request.step }
+  const at = { pipeline, graph: request.graph, step: request.ref.step }
   const problems = stepProblems(config, { at, recorded: { prompt: request.prompt, subagents: request.subagents } })
   if (problems.length > 0) {
     throw new PromptError(`${problems.join('; ')}: the session cannot start from it`)

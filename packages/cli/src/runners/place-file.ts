@@ -1,4 +1,5 @@
-import type { Checkout, GitWork } from './git/git.ts'
+import type { Checkout } from './git/checkout.ts'
+import type { GitWork } from './git/git.ts'
 import { quote } from './shell.ts'
 
 export async function placeFile(

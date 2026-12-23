@@ -1,4 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { AppendRecord } from '@bernard/orchestrator/ports'
 import { attemptDir, type RecordLine } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
@@ -20,7 +21,7 @@ export function appendThroughRecords({
     if (line.kind !== 'result' && line.kind !== 'scope' && line.kind !== 'crash') {
       return undefined
     }
-    const dir = attemptDir(features, { actorId, step: line.step, attempt: line.attempt })
+    const dir = attemptDir(features, new AttemptRef(actorId, line))
     // Warning: a working copy that cannot be reached, which may be why the attempt crashed, must not lose its line.
     return runner.packFiles(actorId, dir).catch((error: unknown) => {
       warn(`${dir}: the files of the attempt are not recorded: ${messageOf(error)}`)

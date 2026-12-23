@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
@@ -34,9 +35,11 @@ const runner = () => coderRunnerOf(dir)
 
 describe('the Coder runner’s step folders', () => {
   const request = aStepRequest({
-    actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+    ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+      step: id.defaultStep('implement'),
+      attempt: 1,
+    }),
     branch: BranchName.parse('ticket/demo-01'),
-    step: id.defaultStep('implement'),
     handoff: HandoffName.parse('implement'),
   })
   const coderRunner = (events: RunnerEvent[], talking = driver) =>
@@ -76,7 +79,7 @@ describe('the Coder runner’s step folders', () => {
     const work = workspace('demo-01', 'ticket/demo-01')
     await supervisedAttempt((script, options) => exec('bash', { args: ['-s'], ...options, stdin: script, cwd: work }), {
       scratch: 'tmp/factory',
-      at: request,
+      ref: request.ref,
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
     }).start({ exports: {}, command: 'echo done', merged: false })

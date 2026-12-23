@@ -47,9 +47,10 @@ export function fakeRunner(
     return Promise.resolve({ outcome: anOutcome(next) })
   }
   const nextOf = <T>(scripted: Record<string, T[]>, request: AgentRequest | CommandRequest) => {
-    for (const key of keysOf(request.step)) {
+    for (const key of keysOf(request.ref.step)) {
       const next =
-        (request.actorId.ticket && scripted[`${request.actorId.ticket}:${key}`]?.shift()) || scripted[key]?.shift()
+        (request.ref.actorId.ticket && scripted[`${request.ref.actorId.ticket}:${key}`]?.shift()) ||
+        scripted[key]?.shift()
       if (next !== undefined) {
         return next
       }
@@ -77,10 +78,10 @@ export function fakeRunner(
   }
   const steps = (ticket?: TicketId) =>
     calls
-      .filter((c) => c.actorId.ticket === ticket)
-      .map((c) => (c.feedback !== undefined ? `${c.step} (revise)` : c.step))
+      .filter((c) => c.ref.actorId.ticket === ticket)
+      .map((c) => (c.feedback !== undefined ? `${c.ref.step} (revise)` : c.ref.step))
   const attempts = (ticket: TicketId, step: string) =>
-    calls.filter((call) => call.actorId.ticket === ticket && call.step === step).map((call) => call.attempt)
+    calls.filter((call) => call.ref.actorId.ticket === ticket && call.ref.step === step).map((call) => call.ref.attempt)
   return { runner, calls, commands, rejoined, steps, attempts }
 }
 
@@ -94,15 +95,15 @@ export function pendingRunner() {
   const running = new Map<string, { settle: (run: Promise<StepRun>) => void }[]>()
   const runner: StepRunner = {
     run: (request, options) => {
-      if (isCommandRequest(request) || keysOf(request.step).includes('report')) {
+      if (isCommandRequest(request) || keysOf(request.ref.step).includes('report')) {
         return Promise.resolve({ outcome: anOutcome() })
       }
       calls.push(request)
       return new Promise<StepRun>((resolve, reject) => {
-        const queue = running.get(request.step) ?? []
+        const queue = running.get(request.ref.step) ?? []
         const run = { settle: (settled: Promise<StepRun>) => settled.then(resolve, reject) }
         queue.push(run)
-        running.set(request.step, queue)
+        running.set(request.ref.step, queue)
         options?.signal?.addEventListener('abort', () => queue.splice(queue.indexOf(run), 1))
       })
     },
@@ -114,7 +115,7 @@ export function pendingRunner() {
     }
     return one
   }
-  const started = (step: string) => calls.filter((call) => call.step === step).length
+  const started = (step: string) => calls.filter((call) => call.ref.step === step).length
   const finish = (step: string, outcome: Partial<StepOutcome>) =>
     next(step).settle(Promise.resolve({ outcome: anOutcome(outcome) }))
   return {
@@ -167,7 +168,7 @@ export function fakeWorkingCopy(
     checkpoint: async (request, options) => {
       const rejoined = options?.rejoin === true
       const given = rejoined ? undefined : options?.given
-      checkpoints.push(`${request.step}${rejoined ? ' (rejoined)' : ''}${given === undefined ? '' : ' (given)'}`)
+      checkpoints.push(`${request.ref.step}${rejoined ? ' (rejoined)' : ''}${given === undefined ? '' : ' (given)'}`)
       return given ?? 'start'
     },
     holdsCheckpoint: async () => holdsCheckpoint,
@@ -177,8 +178,8 @@ export function fakeWorkingCopy(
         throw new Error('git failed')
       }
       return (
-        (request.actorId.ticket && changes[`${request.actorId.ticket}:${request.step}`]?.shift()) ||
-        changes[request.step]?.shift() ||
+        (request.ref.actorId.ticket && changes[`${request.ref.actorId.ticket}:${request.ref.step}`]?.shift()) ||
+        changes[request.ref.step]?.shift() ||
         []
       )
     },

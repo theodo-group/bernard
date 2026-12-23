@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -378,7 +379,7 @@ describe('the records on a branch', () => {
       expect(await reads.tickets(feature)).toEqual([])
       expect(await reads.features()).toEqual([])
       expect(await reads.all()).toEqual([])
-      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('')
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('')
     })
 
     it('reads what a clone here pushed after the remote was fetched, as no one cleared it', async () => {
@@ -405,7 +406,7 @@ describe('the records on a branch', () => {
         },
       )
 
-      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('{"a":1}')
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('{"a":1}')
       expect(attemptsOf(await reads.read(first))).toEqual([1])
     })
 
@@ -482,8 +483,8 @@ describe('the records on a branch', () => {
         [feature, 1],
         [other, 1],
       ])
-      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('{"a":1}')
-      expect(await reads.readAttempt(first, { step, attempt: 2 })).toBe('')
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('{"a":1}')
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 2 }))).toBe('')
       expect(await reads.read(new ActorId(FeatureName.parse('nothing')))).toBeUndefined()
     })
 

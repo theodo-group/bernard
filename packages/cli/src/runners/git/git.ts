@@ -1,7 +1,6 @@
 import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { UsageRunner } from '@bernard/contracts/record/usage'
-import type { StepRequest } from '@bernard/orchestrator/step/step'
 import type { Exec } from '#cli/processes/process.ts'
 import { currentSlug, discardTicket, releaseTicket, restartFeature } from '#cli/runners/branches.ts'
 import { publishDocuments } from '#cli/runners/feature-documents.ts'
@@ -13,16 +12,11 @@ import type { ShellOptions } from '#cli/runners/shell.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
 import { readTicketFileOf } from '#cli/runners/ticket-files.ts'
 import { gitWorkingCopy } from '#cli/runners/working-copy.ts'
+import type { Checkout } from './checkout.ts'
 import { gitSteps } from './steps.ts'
 import { type GitTurns, gitTurns, NoBranchError } from './turns.ts'
 
 export { NoBranchError }
-
-/**
- * What picks a working copy and its branches: a step's request, or an actor's id alone. A request names the
- * branches. An id does not: a ticket's working copy is on the ticket's branch, and a feature's on its own.
- */
-export type Checkout = { actorId: ActorId } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
 
 export type Purpose = 'step' | 'rejoin' | 'script'
 

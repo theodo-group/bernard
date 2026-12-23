@@ -154,7 +154,7 @@ describe('starting a ticket afresh', () => {
     await ticketAt(replay.actor, { ticket, path: 'human-review' })
 
     expect(records.lines(ticket).some((line) => line.kind === 'crash')).toBe(false)
-    expect(second.calls.filter((call) => call.actorId.ticket === ticket)).toEqual([])
+    expect(second.calls.filter((call) => call.ref.actorId.ticket === ticket)).toEqual([])
   })
 
   describe('while the lanes of a parallel step run', () => {
@@ -201,7 +201,7 @@ describe('starting a ticket afresh', () => {
       await ticketAt(replay.actor, { ticket, path: 'human-review' })
 
       expect(records.lines(ticket).some((line) => line.kind === 'crash')).toBe(false)
-      expect(second.calls.filter((call) => call.actorId.ticket === ticket)).toEqual([])
+      expect(second.calls.filter((call) => call.ref.actorId.ticket === ticket)).toEqual([])
     })
   })
 

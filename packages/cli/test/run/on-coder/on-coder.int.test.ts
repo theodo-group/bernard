@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { BranchName, HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -18,13 +19,14 @@ describe.concurrent('the feature branch on Coder', () => {
     expect(remoteBranches()).toEqual(['feat/invoices-second-guess', 'main'])
 
     const { outcome } = await coder.run({
-      actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
-      step: id.defaultStep('implement'),
+      ref: new AttemptRef(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), {
+        step: id.defaultStep('implement'),
+        attempt: 1,
+      }),
       prompt: { params: {} },
       subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
-      attempt: 1,
       branch: BranchName.parse('ticket/invoices-01'),
       baseBranch: BranchName.parse('feat/invoices-second-guess'),
     })

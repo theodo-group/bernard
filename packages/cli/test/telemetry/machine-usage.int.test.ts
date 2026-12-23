@@ -2,10 +2,12 @@ import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { BranchName, StepId } from '@bernard/contracts/ids'
 import { StepCrash } from '@bernard/orchestrator/ports'
 import type { CommandRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, type TestContext, vi } from 'vitest'
 import { exec } from '#cli/processes/process.ts'
@@ -54,10 +56,8 @@ const killingHeld = (where: string, onTestFinished: TestContext['onTestFinished'
 
 const answering = (script: string) => ({ ...driver, command: () => ['sh', '-c', `${script}\necho '${ANSWER}'`] })
 
-const lint = (command: string): CommandRequest => ({
-  actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
-  step: StepId.parse('lint'),
-  attempt: 1,
+const lint = (command: string, attempt = 1): CommandRequest => ({
+  ref: new AttemptRef(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), { step: StepId.parse('lint'), attempt }),
   branch: BranchName.parse('ticket/invoices-01'),
   baseBranch: id.MAIN_BRANCH,
   timeout: 30_000,
@@ -194,7 +194,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
     const runner = await ready
 
     const passed = await runner.run(lint('sleep 2.5'))
-    const crash = await runner.run({ ...lint('sleep 2.5; exit 127'), attempt: 2 }).catch((error: unknown) => error)
+    const crash = await runner.run(lint('sleep 2.5; exit 127', 2)).catch((error: unknown) => error)
 
     const ends = events.flatMap((event) => (event.type === 'step.end' ? [event.usage] : []))
     expect(passed.session?.usage.machine).toEqual(PSS_SMAPS)
@@ -229,7 +229,7 @@ describe('an attempt whose meter cannot measure', { timeout: 30_000 }, () => {
     const root = project()
     const attempt = supervisedAttempt(shellIn(root), {
       scratch: 'tmp/factory',
-      at: { step: StepId.parse('lint'), attempt: 1 },
+      ref: anAttemptRef({ step: StepId.parse('lint') }),
       supervisor: SUPERVISORS.none,
       supervisors: Object.values(SUPERVISORS),
       meters,

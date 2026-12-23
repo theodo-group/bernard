@@ -63,7 +63,7 @@ export async function recordFeature(
     append,
     runner: {
       run: (request: StepRequest): Promise<StepRun> => {
-        if (request.actorId.ticket === '02') {
+        if (request.ref.actorId.ticket === '02') {
           return new Promise(() => {})
         }
         const tickets = [
@@ -71,7 +71,7 @@ export async function recordFeature(
           { id: id.SECOND_TICKET, dependsOn: [id.FIRST_TICKET] },
         ]
         return Promise.resolve({
-          outcome: { result: 'passed', decisions: [], ...(request.step === 'tickets' && { tickets }) },
+          outcome: { result: 'passed', decisions: [], ...(request.ref.step === 'tickets' && { tickets }) },
         })
       },
     },
