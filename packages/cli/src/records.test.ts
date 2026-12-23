@@ -1,7 +1,7 @@
 import { TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { clearRecords, PastRecordError, RecordError, readFeatureRecords } from './records.ts'
+import { clearRecords, featureTaken, PastRecordError, RecordError, readFeatureRecords } from './records.ts'
 
 const START = JSON.stringify({ kind: 'start', name: 'default', pipeline: {} })
 const PAST_START = JSON.stringify({
@@ -97,6 +97,25 @@ describe('a run on a feature that may have records', () => {
     await clearing(true)
 
     expect(calls).toEqual([])
+  })
+})
+
+describe('a feature name taken by records', () => {
+  const reads = ({ feature, tickets = [] }: { feature?: string; tickets?: string[] }) => ({
+    read: async () => feature,
+    tickets: async () => tickets.map((ticket) => TicketId.parse(ticket)),
+  })
+
+  it('is taken when the feature has a record', async () => {
+    expect(await featureTaken(reads({ feature: `${START}\n` }), id.FEATURE)).toBe(true)
+  })
+
+  it('is taken when only records of its tickets hold it', async () => {
+    expect(await featureTaken(reads({ tickets: ['01'] }), id.FEATURE)).toBe(true)
+  })
+
+  it('is free when neither the feature nor a ticket has a record', async () => {
+    expect(await featureTaken(reads({}), id.FEATURE)).toBe(false)
   })
 })
 
