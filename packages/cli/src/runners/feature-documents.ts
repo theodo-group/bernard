@@ -1,4 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { slugOf } from '@bernard/orchestrator/feature/branch'
 import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { GitWork } from './git/git.ts'
@@ -41,7 +42,7 @@ export async function publishDocuments(work: GitWork, { actorId, line }: { actor
         }
         // The tree that was scanned is committed, not the working tree, which a session may still be writing in.
         const message = quote(
-          `chore(pipeline): publish the documents of ${settled === undefined ? feature : `${settled.step} #${settled.attempt}`}`,
+          `chore(pipeline): publish the documents of ${settled === undefined ? feature : AttemptRef.labelOf(settled)}`,
         )
         // An unset key makes git exit 1.
         const signs = (await shell('git config --bool commit.gpgsign || true')).trim() === 'true'

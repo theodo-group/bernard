@@ -49,18 +49,6 @@ export class ActorId {
     return ticket === undefined ? FEATURE : `${TICKET_ACTOR_PREFIX}${ticket}`
   }
 
-  static attemptKeyOf({
-    ticket,
-    step,
-    attempt,
-  }: {
-    ticket?: TicketId | undefined
-    step: string
-    attempt: number
-  }): string {
-    return `${ActorId.nameOf(ticket)} ${step} #${attempt}`
-  }
-
   get featureActorId(): ActorId {
     return new ActorId(this.feature)
   }
@@ -82,7 +70,7 @@ export class ActorId {
   }
 
   attemptKey(step: string, attempt: number): string {
-    return ActorId.attemptKeyOf({ ticket: this.ticket, step, attempt })
+    return `${this.name} ${step} #${attempt}`
   }
 
   traceKey(step: string, attempt: number): string {

@@ -1,3 +1,4 @@
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { Tooltip } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import type { ToOptions } from '@tanstack/react-router'
@@ -47,7 +48,7 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
     <>
       <Tooltip delay={150}>
         <TooltipLink
-          aria-label={`${attempt.step} #${attempt.attempt}, ${label}`}
+          aria-label={`${AttemptRef.labelOf(attempt)}, ${label}`}
           className="pointer-events-auto block cursor-pointer rounded-full p-0.5 focus-visible:outline-2 focus-visible:outline-accent"
           to={attemptHref(attempt)}
         >

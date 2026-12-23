@@ -1,3 +1,4 @@
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FeatureSummary, TicketState } from '@bernard/telemetry/runs/features'
 import type { ActorSummary, TracedAttempt } from '@bernard/telemetry/runs/summary'
 import { Card, Chip, Tooltip, tableVariants } from '@heroui/react'
@@ -118,7 +119,7 @@ function NowLine(props: {
         <LiveDot />
       </span>
       <span className="truncate">
-        {`${actorName(actor)} · ${attempt.step} #${attempt.attempt} · ${duration({ from: attempt.startedAt, to: undefined }, now)}`}
+        {`${actorName(actor)} · ${AttemptRef.labelOf(attempt)} · ${duration({ from: attempt.startedAt, to: undefined }, now)}`}
         {activity && <span className="text-muted"> · {activity}</span>}
       </span>
       <SlowBadge attempt={attempt} now={now} />
