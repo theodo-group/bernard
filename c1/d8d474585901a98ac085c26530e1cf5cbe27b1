@@ -1,0 +1,21 @@
+packages/orchestrator/src/delivery.test.ts
+  s_e7d18529703655::t_6537e659b92582 3,10,240
+packages/orchestrator/src/step/implementations.ts
+  s_e7d18529703655::t_f64111848e9ef3 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c1d8d474585901a98ac085c26530e1cf5cbe27b1",
+  "prompts": {},
+  "sessions": {
+    "s_e7d18529703655": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91ea210f-49ac-4401-8ba5-951bd8a644aa",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
