@@ -24,6 +24,7 @@ The drawer's *Handoff* tab shows what the step handed off, one card per field, h
 
 - a nested object shows as keys and values, and an array of objects as a table;
 - a boolean shows as a 🟢 *oui* or 🔴 *non* chip;
+- a string that is wholly an `http://` or `https://` URL shows as a link, opened in a new tab; any other text, a `javascript:` URL or a URL inside a sentence included, stays text;
 - anything nested below its own fields is folded, opened on click or with the keyboard;
 - the *JSON brut* switch shows the exact JSON instead.
 

@@ -237,6 +237,18 @@ export default definePipelines({
 
 `.describe()` tells the model what to put in the field. Here, `seed` runs the prompt `implement` but answers with the handoff `db-migration`.
 
+To make sure a field is a URL, declare it with `z.url({ protocol: /^https?$/ })`: the schema refuses anything but an `http://` or `https://` URL, `javascript:` included.
+
+```ts
+handoffs: {
+  'db-migration': {
+    mergeRequest: z.url({ protocol: /^https?$/ }).describe('The merge request the step opened.'),
+  },
+},
+```
+
+The viewer shows as a link any value of a handoff that is wholly an `http://` or `https://` URL, whatever its field: it reads the value, not the schema.
+
 <details>
 <summary>Which handoff a step answers with</summary>
 

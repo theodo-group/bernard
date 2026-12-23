@@ -228,3 +228,80 @@ describe('a handoff of an overlay', () => {
     })
   })
 })
+
+describe('a URL in a handoff', () => {
+  const longUrl = `https://github.com/theodo-group/bernard/pull/91/files#diff-${'a'.repeat(64)}`
+  const handoff = {
+    pullRequest: 'https://example.com/a',
+    page: 'http://example.com/a',
+    trace: longUrl,
+    sentence: 'see https://example.com now',
+    followed: 'https://example.com/a\nthen some text',
+    script: 'javascript:alert(1)',
+    ftp: 'ftp://example.com/a',
+    data: 'data:text/plain,hello',
+    scheme: 'https://',
+    sources: { issue: 'https://example.com/issues/91' },
+    tickets: [{ id: '01', pr: 'https://example.com/pull/1' }],
+    pages: ['https://example.com/docs', 'docs'],
+  }
+  const urls = handoffTree(handoff)
+
+  it('shows a string that is entirely an http or https URL as a link to it', () => {
+    expect([field(urls, 'pullRequest'), field(urls, 'page')]).toEqual([
+      { kind: 'link', url: 'https://example.com/a' },
+      { kind: 'link', url: 'http://example.com/a' },
+    ])
+  })
+
+  it('shows a URL over 80 characters as a link, not a text block', () => {
+    expect(longUrl.length).toBeGreaterThan(80)
+    expect(field(urls, 'trace')).toEqual({ kind: 'link', url: longUrl })
+  })
+
+  it('leaves a URL inside a sentence or followed by a line of text as text', () => {
+    expect([field(urls, 'sentence'), field(urls, 'followed')]).toEqual([
+      { kind: 'value', text: 'see https://example.com now' },
+      { kind: 'text', text: 'https://example.com/a\nthen some text' },
+    ])
+  })
+
+  it('leaves a javascript, ftp or data URL, and a scheme with no host, as text', () => {
+    expect(['script', 'ftp', 'data', 'scheme'].map((key) => field(urls, key))).toEqual([
+      { kind: 'value', text: 'javascript:alert(1)' },
+      { kind: 'value', text: 'ftp://example.com/a' },
+      { kind: 'value', text: 'data:text/plain,hello' },
+      { kind: 'value', text: 'https://' },
+    ])
+  })
+
+  it('shows a URL as a link in a nested object, a table cell and a list item', () => {
+    const sources = field(urls, 'sources')
+    const tickets = field(urls, 'tickets')
+    const pages = field(urls, 'pages')
+    expect([
+      sources?.kind === 'fields' && sources.fields[0]?.node,
+      tickets?.kind === 'table' && tickets.rows[0]?.[1],
+      pages?.kind === 'list' && pages.items,
+    ]).toEqual([
+      { kind: 'link', url: 'https://example.com/issues/91' },
+      { kind: 'link', url: 'https://example.com/pull/1' },
+      [
+        { kind: 'link', url: 'https://example.com/docs' },
+        { kind: 'value', text: 'docs' },
+      ],
+    ])
+  })
+
+  it('makes the same URL a link whatever the name of its field', () => {
+    expect(handoffTree({ anything: 'https://example.com/a', summary: 'https://example.com/a' })).toEqual({
+      kind: 'fields',
+      size: 2,
+      folded: false,
+      fields: [
+        { key: 'anything', node: { kind: 'link', url: 'https://example.com/a' } },
+        { key: 'summary', node: { kind: 'link', url: 'https://example.com/a' } },
+      ],
+    })
+  })
+})
