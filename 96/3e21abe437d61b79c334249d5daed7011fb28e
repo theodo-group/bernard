@@ -1,0 +1,170 @@
+CONTRIBUTING.md
+  h_18684401eb9aa1 65
+biome.json
+  h_18684401eb9aa1 760
+demo/scripts/adr-review.sh
+  h_18684401eb9aa1 25
+demo/scripts/docs-demo.sh
+  h_18684401eb9aa1 34
+demo/scripts/viewer-graph.sh
+  h_18684401eb9aa1 53
+packages/cli/test/answers/allow.int.test.ts
+  h_18684401eb9aa1 4-7
+packages/cli/test/answers/block.int.test.ts
+  h_18684401eb9aa1 13-19
+packages/cli/test/answers/inbox.int.test.ts
+  h_18684401eb9aa1 5-7
+packages/cli/test/bin/bin.int.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/coder/agent-wait.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/coder/coder-run-host-timeouts.int.test.ts
+  h_18684401eb9aa1 12-13
+packages/cli/test/coder/local-coder-bootstrap.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/credentials/harness-credentials.int.test.ts
+  h_18684401eb9aa1 13
+packages/cli/test/credentials/runner-secrets.int.test.ts
+  h_18684401eb9aa1 7,18
+packages/cli/test/credentials/vertex-run.int.test.ts
+  h_18684401eb9aa1 2
+packages/cli/test/delivery/base-branch.int.test.ts
+  h_18684401eb9aa1 16
+packages/cli/test/delivery/branch-names.int.test.ts
+  h_18684401eb9aa1 4
+packages/cli/test/delivery/delivery.int.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/delivery/forge-adapters.int.test.ts
+  h_18684401eb9aa1 10
+packages/cli/test/delivery/recorded-merge.int.test.ts
+  h_18684401eb9aa1 2-4
+packages/cli/test/delivery/suite.ts
+  h_18684401eb9aa1 22
+packages/cli/test/helpers/fakes/steps.ts
+  h_18684401eb9aa1 5
+packages/cli/test/optimise/auditors.int.test.ts
+  h_18684401eb9aa1 8
+packages/cli/test/optimise/digest.int.test.ts
+  h_18684401eb9aa1 12-14,27-29
+packages/cli/test/optimise/interventions-export.int.test.ts
+  h_18684401eb9aa1 6-11
+packages/cli/test/optimise/maintenance.int.test.ts
+  h_18684401eb9aa1 13-17
+packages/cli/test/optimise/optimise.int.test.ts
+  h_18684401eb9aa1 5-7
+packages/cli/test/records/archiving-a-run-on-a-branch.int.test.ts
+  h_18684401eb9aa1 9-10
+packages/cli/test/records/past-records.int.test.ts
+  h_18684401eb9aa1 7-10
+packages/cli/test/repo/adr-check.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/repo/adr-detour.int.test.ts
+  h_18684401eb9aa1 5-7,9
+packages/cli/test/repo/blocked-tools.int.test.ts
+  h_18684401eb9aa1 6-7
+packages/cli/test/repo/demo-overlay-handoffs.test.ts
+  h_18684401eb9aa1 8
+packages/cli/test/repo/docs-demo-graph.test.ts
+  h_18684401eb9aa1 27
+packages/cli/test/repo/feature-pipeline-config.test.ts
+  h_18684401eb9aa1 10
+packages/cli/test/repo/lint-rules.int.test.ts
+  h_18684401eb9aa1 8,168
+packages/cli/test/repo/screenshots-script.int.test.ts
+  h_18684401eb9aa1 6-7,9
+packages/cli/test/repo/session-and-git-hooks.int.test.ts
+  h_18684401eb9aa1 7,128
+packages/cli/test/repo/ui-review-graph.test.ts
+  h_18684401eb9aa1 15-16,55
+packages/cli/test/repo/verify-script.int.test.ts
+  h_18684401eb9aa1 16
+packages/cli/test/resume/crash-visibility.int.test.ts
+  h_18684401eb9aa1 4-5
+packages/cli/test/resume/fresh-ticket.int.test.ts
+  h_18684401eb9aa1 4-7
+packages/cli/test/resume/interrupting-a-run.int.test.ts
+  h_18684401eb9aa1 5-7
+packages/cli/test/resume/restart-feature-keeps-dependencies.int.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/resume/resuming-a-run-of-skills.int.test.ts
+  h_18684401eb9aa1 4-6
+packages/cli/test/resume/resuming-a-running-step.int.test.ts
+  h_18684401eb9aa1 6-9
+packages/cli/test/resume/retry-from.int.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/test/resume/stall.int.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/test/resume/upstream-done.int.test.ts
+  h_18684401eb9aa1 2
+packages/cli/test/run/who-started-a-run.int.test.ts
+  h_18684401eb9aa1 13-18,20
+packages/cli/test/steps/agent-step-prompts.int.test.ts
+  h_18684401eb9aa1 4-6
+packages/cli/test/steps/command-step.int.test.ts
+  h_18684401eb9aa1 15-22
+packages/cli/test/steps/out-of-scope-patch.int.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/steps/packing-an-attempt.int.test.ts
+  h_18684401eb9aa1 9
+packages/cli/test/steps/parallel-step.int.test.ts
+  h_18684401eb9aa1 4-5
+packages/cli/test/steps/scope-check.int.test.ts
+  h_18684401eb9aa1 4
+packages/cli/test/steps/skill-step.int.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/steps/supervised-steps.int.test.ts
+  h_18684401eb9aa1 14-17
+packages/cli/test/steps/supervisor-not-on-the-machine.int.test.ts
+  h_18684401eb9aa1 12
+packages/cli/test/steps/tickets-handoff.int.test.ts
+  h_18684401eb9aa1 7
+packages/cli/test/sync/sync-hook.int.test.ts
+  h_18684401eb9aa1 7,9
+packages/cli/test/telemetry/machine-usage-recorded.int.test.ts
+  h_18684401eb9aa1 2-4
+packages/cli/test/telemetry/machine-usage.int.test.ts
+  h_18684401eb9aa1 18-20
+packages/cli/test/telemetry/otel-writer.int.test.ts
+  h_18684401eb9aa1 10-11
+packages/cli/test/telemetry/otel.int.test.ts
+  h_18684401eb9aa1 4-5
+packages/cli/test/ticket/worktree-release.int.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/ticket/worktree-setup.int.test.ts
+  h_18684401eb9aa1 8-9
+packages/cli/test/trackers/github-tracker.int.test.ts
+  h_18684401eb9aa1 13
+packages/cli/test/trackers/tracking-issues.int.test.ts
+  h_18684401eb9aa1 13-14
+packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts
+  h_18684401eb9aa1 8-11
+packages/cli/test/viewer/launch-ended-at-once.int.test.ts
+  h_18684401eb9aa1 7-11
+packages/cli/test/viewer/listing-tracker-issues-from-the-viewer.int.test.ts
+  h_18684401eb9aa1 10-11
+packages/cli/test/viewer/project-page.int.test.ts
+  h_18684401eb9aa1 4-5,14
+packages/cli/test/viewer/stopping-a-run-from-the-viewer.int.test.ts
+  h_18684401eb9aa1 9-10
+packages/cli/test/viewer/tmux-gone-from-the-machine.int.test.ts
+  h_18684401eb9aa1 8-13
+packages/cli/test/viewer/view-serves-project-page.int.test.ts
+  h_18684401eb9aa1 7-10
+packages/cli/test/viewer/viewer-answers-against-records.int.test.ts
+  h_18684401eb9aa1 9-12
+packages/cli/test/viewer/viewer-without-tmux.int.test.ts
+  h_18684401eb9aa1 8-11
+packages/cli/test/viewer/viewing-archived-runs.int.test.ts
+  h_18684401eb9aa1 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "963e21abe437d61b79c334249d5daed7011fb28e",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
