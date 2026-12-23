@@ -135,6 +135,13 @@ jobs:
           path: node_modules/.vitest-cache
           key: vitest-${{ runner.os }}-int-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: vitest-${{ runner.os }}-int-${{ matrix.shard }}-
+      # Warning: a rejected credential on purpose, so that a test which reaches the system's `claude` instead of a fake fails here.
+      - if: steps.changes.outputs.code == 'true'
+        run: |
+          printf '%s\n' '#!/bin/sh' \
+            "echo '{\"type\":\"result\",\"is_error\":true,\"api_error_status\":401,\"result\":\"a test reached the system claude\"}'" \
+            'exit 1' | sudo tee /usr/bin/claude
+          sudo chmod 755 /usr/bin/claude
       - if: steps.changes.outputs.code == 'true'
         run: pnpm test:int ${{ matrix.tests }} --reporter=default --reporter=json --outputFile.json=tmp/vitest-int-${{ matrix.shard }}.json
         env:
