@@ -4,7 +4,7 @@ import { CORE_SLOT_DESCRIPTIONS } from '@bernard/contracts/core/slots/descriptio
 import { isLivePrompt, isSubagent, type Prompt, toPrompt } from '@bernard/contracts/prompt/prompt'
 import { type SlotView, slotViews } from '@bernard/contracts/prompt/slots'
 import { isAgent, isInteractive } from '@bernard/contracts/step'
-import { promptContext, slotsOf } from './prompts.ts'
+import { decisionThresholdPath, promptContext, slotsOf } from './prompts.ts'
 
 type ReaderKind = 'step' | 'subagent' | 'skill'
 
@@ -43,6 +43,16 @@ function slotsReadBy(config: FactoryConfig, prompt: Prompt): Set<string> {
   return read
 }
 
+function agentStepNames(config: FactoryConfig): string[] {
+  const names: string[] = []
+  forEachDeclaredStep(config, ({ name, step }) => {
+    if (isAgent(step)) {
+      names.push(name)
+    }
+  })
+  return names
+}
+
 const descriptionOf = (path: string): string | undefined =>
   Object.entries(CORE_SLOT_DESCRIPTIONS).find(([known]) => known === path)?.[1]
 
@@ -50,8 +60,15 @@ const descriptionOf = (path: string): string | undefined =>
 export function slotRows(config: FactoryConfig): SlotRow[] {
   const { ctx, values, declaration } = slotsOf(config)
   const reads = readersOf(config).map(({ kind, name, prompt }) => ({ kind, name, slots: slotsReadBy(config, prompt) }))
+  const launched = agentStepNames(config).map((name) => ({
+    kind: 'step' as const,
+    name,
+    slots: new Set([decisionThresholdPath]),
+  }))
   const namesOf = (path: string, kind: ReaderKind) => [
-    ...new Set(reads.filter((read) => read.kind === kind && read.slots.has(path)).map(({ name }) => name)),
+    ...new Set(
+      [...reads, ...launched].filter((read) => read.kind === kind && read.slots.has(path)).map(({ name }) => name),
+    ),
   ]
   return slotViews(declaration, { values, ctx }).map((view) => ({
     ...view,

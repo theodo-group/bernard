@@ -75,7 +75,7 @@ Work from the reports alone. You read no code, and you add, rewrite or regrade n
 2. **Deduplicate.**
    - The same defect reported by two reviewers: keep the one whose dimension owns it.
    - Different defects at the same anchor: keep both.
-3. **Raise the arbitrations.** When two kept findings call for contradictory fixes, or a recap names a collision, keep both findings and add an open question naming them, with each fix as an option.
+3. **Raise the arbitrations.** When two kept findings call for contradictory fixes, or a recap names a collision, keep both findings and log in `decisions` the fix you choose, naming both findings, with the other fix as an option and why.
 4. **Hand off** every kept finding, nits included, exactly as its reviewer wrote it, and every reviewer, a lost one included.
 
 Done when every finding of every report is accounted for: kept, merged as a duplicate, or dropped by the screen.
@@ -94,7 +94,7 @@ Print:
 - Findings: blocking <n> · major <n> · minor <n> · nit <n>
 - Accounting: <n> reported = <n> kept + <n> duplicates + <n> dropped for an unresolvable citation
 - Automation candidates: <rule> - <n> occurrences - <detector>, one line per family, or none
-- Open questions: <n>
+- Decisions: <n>
 ```
 
 An automation candidate is a family of 2 or more findings that share a `rule` and carry `automatable`. One occurrence is an accident; several are a missing rule.

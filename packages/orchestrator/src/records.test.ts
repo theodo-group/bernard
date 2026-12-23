@@ -15,7 +15,7 @@ describe('reading records', () => {
     attempt: 1,
     outcome: {
       result: 'passed',
-      openQuestions: [],
+      decisions: [],
       tickets: [
         { id: id.FIRST_TICKET, dependsOn: [] },
         { id: id.SECOND_TICKET, dependsOn: [] },
@@ -77,15 +77,15 @@ describe('the tickets a feature’s record lists', () => {
   it('reads the tickets of the last passed tickets step', () => {
     const passed = result({
       result: 'passed',
-      openQuestions: [],
+      decisions: [],
       tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }],
     })
-    const failed = result({ result: 'failed', openQuestions: [] })
+    const failed = result({ result: 'failed', decisions: [] })
     expect(ticketsOf([passed, failed])).toEqual(['01'])
   })
 
   it('refuses a passed tickets step without tickets', () => {
-    expect(() => ticketsOf([result({ result: 'passed', openQuestions: [] })])).toThrow('without tickets')
+    expect(() => ticketsOf([result({ result: 'passed', decisions: [] })])).toThrow('without tickets')
   })
 })
 
@@ -100,15 +100,15 @@ describe('the tickets attempt that created the tickets', () => {
 
   it('is the last passed tickets attempt, not a later one that failed', () => {
     const record = [
-      tickets(1, { result: 'failed', openQuestions: [] }),
-      tickets(2, { result: 'passed', openQuestions: [], tickets: created }),
-      tickets(3, { result: 'failed', openQuestions: [] }),
+      tickets(1, { result: 'failed', decisions: [] }),
+      tickets(2, { result: 'passed', decisions: [], tickets: created }),
+      tickets(3, { result: 'failed', decisions: [] }),
     ]
     expect(lastPassedTicketsAttempt(record)).toEqual({ attempt: 2, tickets: created })
   })
 
   it('is none when no tickets attempt passed', () => {
-    expect(lastPassedTicketsAttempt([tickets(1, { result: 'failed', openQuestions: [] })])).toBeUndefined()
+    expect(lastPassedTicketsAttempt([tickets(1, { result: 'failed', decisions: [] })])).toBeUndefined()
   })
 })
 

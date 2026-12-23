@@ -68,7 +68,7 @@ const driver: HarnessDriver = {
   effort: () => undefined,
   command: () => ['true'],
   environment: () => ({}),
-  answer: () => ({ outcome: { result: 'passed', openQuestions: [] }, handoff: {} }),
+  answer: () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} }),
   readable: () => ({}),
 }
 
@@ -84,7 +84,7 @@ export const result = (step: string, outcome: Partial<StepOutcome>): RecordLine 
   kind: 'result',
   step: StepId.parse(step),
   attempt: 1,
-  outcome: { result: 'passed', openQuestions: [], ...outcome },
+  outcome: { result: 'passed', decisions: [], ...outcome },
 })
 export const START: RecordLine = { kind: 'start', name: 'default', pipeline: PipelineSchema.parse({}) }
 

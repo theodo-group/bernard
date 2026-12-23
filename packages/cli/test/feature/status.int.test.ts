@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
+import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { pickResumable } from '#cli/commands/feature-picks.ts'
@@ -13,6 +15,7 @@ import {
   featureLines,
   featureStatus,
   featureStatuses,
+  pastLines,
   recordedStatus,
   recordlessLines,
   unreadableLines,
@@ -104,7 +107,7 @@ describe.concurrent('the status of a feature', () => {
       kind: 'result',
       step: 'implement',
       attempt: 1,
-      outcome: { result: 'blocked', openQuestions: [], error: 'git timed out' },
+      outcome: { result: 'blocked', decisions: [], error: 'git timed out' },
     })
     const retry = JSON.stringify({ at, kind: 'event', event: { type: 'retry' } })
     commitRecordsOnRemote(cwd, {
@@ -135,11 +138,72 @@ describe.concurrent('the status of a feature', () => {
     ).toEqual(['invoices'])
   })
 
+  it('lists as done a feature a run recorded with open questions, and their answers', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    const at = '2026-10-26T10:00:00.000Z'
+    const { decisions: _, ...pipeline } = PipelineSchema.parse({
+      upstream: aLinearUpstream('plan'),
+      downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+      delivery: {
+        graphs: {
+          ticket: {
+            start: 'implement',
+            steps: {
+              implement: { prompt: 'implement', onPass: 'report' },
+              report: { prompt: 'report', onPass: 'DONE' },
+            },
+          },
+        },
+      },
+    })
+    const asked = [{ id: 'currency', question: 'Which currency?' }]
+    const result = (
+      step: string,
+      { attempt = 1, ...outcome }: { attempt?: number; [field: string]: unknown } = {},
+    ) => ({
+      at,
+      kind: 'result',
+      step,
+      attempt,
+      outcome: { result: 'passed', openQuestions: [], ...outcome },
+    })
+    const log = (lines: object[]) => lines.map((line) => `${JSON.stringify(line)}\n`).join('')
+    commitRecordsOnRemote(cwd, {
+      files: {
+        'docs/features/payroll/.pipeline/feature/log.jsonl': log([
+          { at, kind: 'start', name: 'main', pipeline: { ...pipeline, openQuestions: 'block' } },
+          result('plan', { slug: 'payroll', openQuestions: asked }),
+          { at, kind: 'decision', decision: { step: 'plan', kind: 'open-questions', detail: 'Which currency?' } },
+          result('tickets', { tickets: [{ id: '01', dependsOn: [] }] }),
+          result('report'),
+        ]),
+        'docs/features/payroll/.pipeline/01/log.jsonl': log([
+          result('implement', { openQuestions: asked }),
+          { at, kind: 'event', event: { type: 'questions.answered', answers: { currency: 'EUR' }, step: 'implement' } },
+          result('implement', { attempt: 2 }),
+          result('report'),
+        ]),
+      },
+      message: 'the record of a run that asked open questions',
+    })
+
+    const { statuses, past, unreadable } = await featureStatuses({
+      cwd,
+      limit: 5,
+      createRecordReads: branchRecordReads,
+      env: {},
+    })
+
+    expect(unreadable).toEqual([])
+    expect(statuses.map(({ view }) => view.feature)).toEqual(['invoices'])
+    expect(pastLines(past)).toEqual([expect.stringMatching(/^payroll {2}DONE/)])
+  })
+
   it('lists apart, with why, a feature whose record does not parse and one whose record does not replay', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z', customers: '2026-10-25T10:00:00.000Z' })
     const at = '2026-10-26T10:00:00.000Z'
     const result = (step: string) =>
-      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', openQuestions: [] } })
+      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', decisions: [] } })
     commitRecordsOnRemote(cwd, {
       files: {
         'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n`,
@@ -168,7 +232,7 @@ describe.concurrent('the status of a feature', () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z', customers: '2026-10-10T10:00:00.000Z' })
     const at = '2026-10-11T10:00:00.000Z'
     const result = (step: string) =>
-      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', openQuestions: [] } })
+      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', decisions: [] } })
     commitRecordsOnRemote(cwd, {
       files: {
         'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n`,

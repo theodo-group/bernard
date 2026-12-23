@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { OutcomeSchema } from './handoff.ts'
 import { PipelineSchema } from './pipeline.ts'
-import { AllowedPaths, parseRecordLines } from './record.ts'
+import { AllowedPaths, parsePastLog, parsePastProgressLines, parseRecordLines } from './record.ts'
 
-const outcome = { result: 'passed', openQuestions: [] }
+const outcome = { result: 'passed', decisions: [] }
 
 const parsed = (line: object) => parseRecordLines(JSON.stringify(line), 'log.jsonl')
 
@@ -129,7 +129,7 @@ describe('the allow line of a record', () => {
       kind: 'result',
       step: 'implement',
       attempt: 1,
-      outcome: { result: 'failed', openQuestions: [], restored: ['a.yml'] },
+      outcome: { result: 'failed', decisions: [], restored: ['a.yml'] },
     })
 
     expect(parseRecordLines(line, 'log.jsonl')[0]).toMatchObject({ outcome: { restored: ['a.yml'] } })
@@ -156,7 +156,7 @@ describe('the paths a human allows', () => {
 
 describe('the outcome an agent answers with', () => {
   it('does not take the restored paths, which only the orchestrator sets', () => {
-    const outcome = { result: 'failed', openQuestions: [], restored: ['a.yml'] }
+    const outcome = { result: 'failed', decisions: [], restored: ['a.yml'] }
 
     expect(OutcomeSchema.safeParse(outcome).success).toBe(false)
   })
@@ -182,7 +182,8 @@ describe('the step of a human intervention', () => {
     { type: 'retry' },
     { type: 'allow', paths: ['.github/x.yml'], by: 'Ada' },
     { type: 'block', reason: 'wait for the API' },
-    { type: 'questions.answered', answers: { q1: 'yes' } },
+    { type: 'decisions.answered', answers: { q1: 'yes' } },
+    { type: 'decisions.confirmed' },
     { type: 'gate.changesRequested', feedback: 'rename it' },
   ])('parses a $type event with and without the step it landed on', (event) => {
     expect(parsed({ kind: 'event', event })).toEqual([{ kind: 'event', event }])
@@ -234,8 +235,98 @@ describe('the start line of a record', () => {
     })
   })
 
+  it('refuses a pipeline recorded with its open questions policy, which a resume cannot take', () => {
+    const { decisions: _, ...recorded } = PipelineSchema.parse({})
+    expect(() => parsed({ ...start, pipeline: { ...recorded, openQuestions: 'block' } })).toThrow(/openQuestions/)
+  })
+
   it('refuses a pipeline whose agent step names a skill, as a past run wrote it', () => {
     const steps = { implement: { skill: 'implement', onPass: 'DONE' } }
     expect(() => parsed({ ...start, pipeline: { delivery: { graphs: { ticket: { steps } } } } })).toThrow()
+  })
+})
+
+const decision = {
+  id: 'rounding',
+  question: 'Round the total per line or once?',
+  choice: 'Once, on the total',
+  why: 'The invoice spec sums before rounding.',
+}
+
+const pastParsed = (line: object) => parsePastProgressLines(JSON.stringify(line), 'log.jsonl')
+
+describe('the decisions of a record', () => {
+  it('keeps the decisions of a result line', () => {
+    const decided = { result: 'passed', decisions: [decision] }
+    expect(parsed({ kind: 'result', step: 'plan', attempt: 1, outcome: decided })).toEqual([
+      { kind: 'result', step: 'plan', attempt: 1, outcome: decided },
+    ])
+  })
+
+  it("keeps the human's answer beside the agent's choice on a changed decision", () => {
+    const changed = {
+      step: 'plan',
+      kind: 'agent',
+      attempt: 1,
+      ...decision,
+      answer: 'Per line',
+      status: 'changed',
+      detail: 'Round the total per line or once? Per line',
+    }
+    expect(parsed({ kind: 'decision', decision: changed })).toEqual([{ kind: 'decision', decision: changed }])
+  })
+
+  it.each(['taken-alone', 'confirmed'])('keeps a %s decision without an answer', (status) => {
+    const kept = { step: 'plan', kind: 'agent', attempt: 1, ...decision, status, detail: decision.question }
+    expect(parsed({ kind: 'decision', decision: kept })).toEqual([{ kind: 'decision', decision: kept }])
+  })
+
+  it('refuses a decision of no known status', () => {
+    const asked = { step: 'plan', kind: 'agent', attempt: 1, ...decision, status: 'asked', detail: 'x' }
+    expect(() => parsed({ kind: 'decision', decision: asked })).toThrow()
+  })
+})
+
+describe('a record a run wrote before decisions', () => {
+  const asked = { result: 'passed', openQuestions: [{ id: 'q1', question: 'Which currency?' }] }
+
+  it('refuses its open questions where a resume reads them', () => {
+    expect(() => parsed({ kind: 'result', step: 'plan', attempt: 1, outcome: asked })).toThrow(/decisions/)
+  })
+
+  it('refuses its answers to open questions where a resume reads them', () => {
+    expect(() => parsed({ kind: 'event', event: { type: 'questions.answered', answers: { q1: 'EUR' } } })).toThrow()
+  })
+
+  it('refuses its open questions logged as a decision where a resume reads them', () => {
+    const logged = { step: 'plan', kind: 'open-questions', detail: 'Which currency?' }
+    expect(() => parsed({ kind: 'decision', decision: logged })).toThrow()
+  })
+
+  it('reads a result line holding open questions, as no decision', () => {
+    expect(pastParsed({ kind: 'result', step: 'plan', attempt: 1, outcome: asked })).toEqual([
+      { kind: 'result', step: 'plan', attempt: 1, outcome: { ...asked, decisions: [] } },
+    ])
+  })
+
+  it('reads the answers a human gave to open questions', () => {
+    const event = { type: 'questions.answered', answers: { q1: 'EUR' }, step: 'plan' }
+    expect(pastParsed({ kind: 'event', event })).toEqual([{ kind: 'event', event }])
+  })
+
+  it('reads open questions logged as a decision under decide-and-log', () => {
+    const logged = { step: 'plan', kind: 'open-questions', detail: 'Which currency?' }
+    expect(pastParsed({ kind: 'decision', decision: logged })).toEqual([{ kind: 'decision', decision: logged }])
+  })
+
+  it('reads its start line, whose pipeline holds the open questions policy', () => {
+    const { decisions: _, ...recorded } = PipelineSchema.parse({})
+    const start = { kind: 'start', name: 'default', pipeline: { ...recorded, openQuestions: 'block' } }
+    const text = [start, { kind: 'result', step: 'plan', attempt: 1, outcome: asked }]
+      .map((line) => JSON.stringify(line))
+      .join('\n')
+    const { start: read, lines } = parsePastLog(text, 'log.jsonl')
+    expect(read.pipeline.upstream.start).toBe('tickets')
+    expect(lines).toEqual([{ kind: 'result', step: 'plan', attempt: 1, outcome: { ...asked, decisions: [] } }])
   })
 })

@@ -12,7 +12,7 @@ describe.concurrent('a feature whose status cannot be read', () => {
   it('refuses a feature whose records do not replay, and says which record is left over', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
     const log = recordLog('docs/features', { feature: id.FEATURE, ticket: id.FIRST_TICKET })
-    const extra = { kind: 'result', step: 'validate', attempt: 1, outcome: { result: 'passed', openQuestions: [] } }
+    const extra = { kind: 'result', step: 'validate', attempt: 1, outcome: { result: 'passed', decisions: [] } }
     commitRecordsOnRemote(cwd, {
       files: { [log]: `${recordFile(cwd, log)}\n${JSON.stringify(extra)}\n` },
       message: 'a line no machine replays',

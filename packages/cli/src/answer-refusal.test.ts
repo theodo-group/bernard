@@ -1,4 +1,4 @@
-import { OpenQuestionId, TicketId } from '@bernard/contracts/ids'
+import { DecisionId, TicketId } from '@bernard/contracts/ids'
 import type { FeatureView } from '@bernard/orchestrator/status'
 import { literalGlob } from '@bernard/orchestrator/write-scope'
 import { id } from '@bernard/testing/ids'
@@ -8,10 +8,10 @@ import { answerRefusal } from './answer-refusal.ts'
 const FLAGS = ['-C', '/acme']
 const RESTORED = TicketId.parse('04')
 
-function answersOf(given: Record<string, string>): Record<OpenQuestionId, string> {
-  const answers: Record<OpenQuestionId, string> = {}
+function answersOf(given: Record<string, string>): Record<DecisionId, string> {
+  const answers: Record<DecisionId, string> = {}
   for (const [question, text] of Object.entries(given)) {
-    answers[OpenQuestionId.parse(question)] = text
+    answers[DecisionId.parse(question)] = text
   }
   return answers
 }
@@ -32,9 +32,21 @@ const view: FeatureView = {
       state: 'waiting',
       step: id.defaultStep('implement'),
       on: 'answers',
-      questions: [
-        { id: OpenQuestionId.parse('currency'), question: 'Which currency?', options: ['EUR', 'USD'] },
-        { id: OpenQuestionId.parse('rounding'), question: 'Which rounding?', options: ['up', 'down'] },
+      decisions: [
+        {
+          id: DecisionId.parse('currency'),
+          question: 'Which currency?',
+          choice: 'EUR',
+          why: 'The spec says so.',
+          options: ['EUR', 'USD'],
+        },
+        {
+          id: DecisionId.parse('rounding'),
+          question: 'Which rounding?',
+          choice: 'up',
+          why: 'The spec says so.',
+          options: ['up', 'down'],
+        },
       ],
     },
     { ticket: id.THIRD_TICKET, state: 'waiting', step: id.defaultStep('validate'), on: 'retry', error: 'tests red' },
@@ -62,7 +74,7 @@ describe('checking a viewer’s answer against the records', () => {
     expect(
       answerRefusal(view, {
         ticket: id.SECOND_TICKET,
-        answer: { type: 'questions.answered', answers: answersOf({ currency: 'EUR', rounding: 'up' }) },
+        answer: { type: 'decisions.answered', answers: answersOf({ currency: 'EUR', rounding: 'up' }) },
         flags: FLAGS,
       }),
     ).toBeUndefined()
@@ -106,16 +118,16 @@ describe('checking a viewer’s answer against the records', () => {
     expect(
       answerRefusal(view, {
         ticket: id.SECOND_TICKET,
-        answer: { type: 'questions.answered', answers: answersOf({ currency: 'EUR' }) },
+        answer: { type: 'decisions.answered', answers: answersOf({ currency: 'EUR' }) },
         flags: FLAGS,
       }),
-    ).toMatch(/^ticket 02 leaves open questions unanswered: rounding/)
+    ).toMatch(/^ticket 02 leaves decisions unanswered: rounding/)
     expect(
       answerRefusal(view, {
         ticket: id.SECOND_TICKET,
-        answer: { type: 'questions.answered', answers: answersOf({ currency: 'EUR', vat: 'yes' }) },
+        answer: { type: 'decisions.answered', answers: answersOf({ currency: 'EUR', vat: 'yes' }) },
         flags: FLAGS,
       }),
-    ).toMatch(/^ticket 02 has no open question vat/)
+    ).toMatch(/^ticket 02 has no decision vat/)
   })
 })

@@ -37,7 +37,7 @@ const FEATURE = FeatureName.parse('invoices')
 
 const TICKETS_OUTCOME: StepOutcome = {
   result: 'passed',
-  openQuestions: [],
+  decisions: [],
   tickets: [
     { id: id.FIRST_TICKET, title: 'First slice', dependsOn: [] },
     { id: id.SECOND_TICKET, title: 'Second slice', dependsOn: [id.FIRST_TICKET] },
@@ -55,7 +55,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     run: async (request) => {
       requests.push(request)
       events.push(`${request.step} ${request.ticket ?? ''}`.trim())
-      return { outcome: request.step === 'tickets' ? TICKETS_OUTCOME : { result: 'passed', openQuestions: [] } }
+      return { outcome: request.step === 'tickets' ? TICKETS_OUTCOME : { result: 'passed', decisions: [] } }
     },
     rejoin: () => Promise.reject(new Error('nothing to rejoin')),
     release: done,

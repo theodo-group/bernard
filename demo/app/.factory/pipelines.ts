@@ -42,8 +42,8 @@ export default definePipelines({
           tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
-      // No one answers during the demo: the orchestrator logs the open questions and goes on.
-      openQuestions: 'decide-and-log',
+      // No one answers during the demo: the orchestrator logs the decisions as taken alone and goes on.
+      decisions: 'decide-and-log',
       scopes: {
         implement: { write: ['src/**', 'test/**', 'db/migrations/**'] },
         'apply-review': { write: ['src/**', 'test/**', 'db/migrations/**'] },
@@ -114,7 +114,7 @@ export default definePipelines({
           tickets: agent(bugfixTickets({ maxTickets: 4 }), { onPass: 'DELIVER' }),
         },
       },
-      openQuestions: 'decide-and-log',
+      decisions: 'decide-and-log',
       scopes: {
         implement: { write: ['src/**', 'test/**'] },
         'review--apply-review': { write: ['src/**', 'test/**'] },
@@ -174,7 +174,7 @@ export default definePipelines({
           report: agent(report(), { onPass: 'DONE' }),
         },
       },
-      openQuestions: 'decide-and-log',
+      decisions: 'decide-and-log',
     },
   },
   segments: {

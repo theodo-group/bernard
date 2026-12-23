@@ -12,7 +12,7 @@ type Config = Awaited<ReturnType<typeof loadTeamConfig>>
 const WRITE = HandoffName.parse('write')
 const PROOFREAD = HandoffName.parse('proofread')
 
-const passed = { result: 'passed', openQuestions: [] }
+const passed = { result: 'passed', decisions: [] }
 
 const writeAnswer = (handoff: Record<string, unknown>) => ({
   outcome: passed,

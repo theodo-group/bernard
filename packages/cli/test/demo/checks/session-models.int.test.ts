@@ -42,7 +42,7 @@ const checkModels = (name: string, { results, digest }: Replay) => {
     mkdirSync(folder, { recursive: true })
     const log = (lines ?? [])
       .map(({ record: _, ...line }) =>
-        JSON.stringify({ kind: 'result', attempt: 1, outcome: { result: 'passed', openQuestions: [] }, ...line }),
+        JSON.stringify({ kind: 'result', attempt: 1, outcome: { result: 'passed', decisions: [] }, ...line }),
       )
       .join('\n')
     writeFileSync(join(folder, 'log.jsonl'), `${log}\n`)

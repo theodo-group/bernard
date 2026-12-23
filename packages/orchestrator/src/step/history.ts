@@ -20,7 +20,7 @@ export function withAttempt(
 }
 
 export const interrupted = (context: StepContext, step: StepId) =>
-  withAttempt(context, { step, outcome: { result: 'blocked', openQuestions: [] } })
+  withAttempt(context, { step, outcome: { result: 'blocked', decisions: [] } })
 
 export function withCrash(context: StepContext, step: StepId): StepAttempt[] {
   return [

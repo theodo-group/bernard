@@ -31,7 +31,7 @@ describe('the label of a ticket lane', () => {
   })
 
   it('reads question ouverte for answers', () => {
-    expect(labelOf({ state: 'waiting', step, on: 'answers', questions: [] })).toBe('question ouverte')
+    expect(labelOf({ state: 'waiting', step, on: 'answers', decisions: [] })).toBe('question ouverte')
   })
 
   it('reads attend un humain at a gate', () => {

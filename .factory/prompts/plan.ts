@@ -8,7 +8,7 @@ export const plan = definePrompt(
     { paths }: CoreContext,
   ) => `The request's \`feature\` is named after the feature ticket, an issue of \`theodo-group/bernard\`: \`issue-331\` is the issue #331.
 
-You run headless: nobody answers a question. Decide, or return an open question.
+You run headless: nobody answers a question. Decide and log the decision, or return \`blocked\`.
 
 1. Read the ticket with \`gh issue view <number> --comments\`, then \`CLAUDE.md\`, \`CONTEXT.md\` then the section of \`docs/glossary/\` the ticket touches, and the IDRs, ADRs and code the ticket touches.
 2. Write \`${paths.features}/<feature>/plan.md\`: the approach, the files and modules it changes, the decisions you took and why, and how each acceptance criterion is checked. Use the terms of \`CONTEXT.md\` and its sections in \`docs/glossary/\`.

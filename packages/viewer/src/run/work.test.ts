@@ -45,7 +45,7 @@ function session(
       ticket,
       attempt,
       request: request(step, attempt),
-      outcome: { result: 'passed', openQuestions: [] },
+      outcome: { result: 'passed', decisions: [] },
     },
   ]
 }

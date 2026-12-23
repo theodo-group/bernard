@@ -112,19 +112,25 @@ describe('a malformed command line', () => {
       command: 'resume',
       options: ['--ticket', '01'],
       error:
-        '--ticket names whom an event goes to: add --approve, --request-changes, --merged, --retry, --allow or --answer',
+        '--ticket names whom an event goes to: add --approve, --request-changes, --merged, --retry, --allow, --answer or --keep',
     },
     {
-      title: 'an answer without its question on resume',
+      title: 'an answer without its decision on resume',
       command: 'resume',
       options: ['--answer', 'EUR'],
-      error: '--answer takes <questionId>=<text>: EUR',
+      error: '--answer takes <decisionId>=<text>: EUR',
     },
     {
-      title: 'two answers to one question on resume',
+      title: 'two answers to one decision on resume',
       command: 'resume',
       options: ['--answer', 'q1=EUR', '--answer', 'q1=USD'],
-      error: '--answer answers each question once: q1',
+      error: '--answer answers each decision once: q1',
+    },
+    {
+      title: 'answers and kept decisions at once on resume',
+      command: 'resume',
+      options: ['--answer', 'q1=EUR', '--keep'],
+      error: 'bernard resume sends one human event per call: --answer, --keep',
     },
     {
       title: 'an event on run: a run answers no human',

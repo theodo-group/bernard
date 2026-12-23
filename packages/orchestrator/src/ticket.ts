@@ -5,7 +5,7 @@ import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import { DONE } from '@bernard/contracts/step'
 import { assign, not, setup, stateIn } from 'xstate'
-import type { HumanEvent } from './answer.ts'
+import type { Decision, HumanEvent } from './answer.ts'
 import { type FailureBudgetContext, failureBudgetImplementations } from './failure/budget.ts'
 import { graphNode } from './graph-node.ts'
 import { type LanesContext, laneImplementations } from './lane-implementations.ts'
@@ -38,6 +38,7 @@ export interface TicketInput {
   trackerKey?: string
   /** The tracker issue the ticket's feature started from. */
   featureTrackerKey?: string
+  featureDecisions?: Decision[]
 }
 
 /**

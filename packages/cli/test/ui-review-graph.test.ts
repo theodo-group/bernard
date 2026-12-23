@@ -19,7 +19,7 @@ const IMPLEMENT = HandoffName.parse('implement')
 const UI_REVIEW = HandoffName.parse('ui-review')
 const APPLY_REVIEW = HandoffName.parse('apply-review')
 
-const passed = { result: 'passed', openQuestions: [] }
+const passed = { result: 'passed', decisions: [] }
 const checks = { command: 'pnpm test', green: true }
 
 const implementAnswer = (shots: unknown) => ({
@@ -169,7 +169,7 @@ describe("this repo's viewer graph", () => {
 
   it('accepts a ui-review handoff with its shots, screenshots and findings', () => {
     const answer = {
-      outcome: { result: 'failed', failureClass: 'ui-findings', error: 'one major finding', openQuestions: [] },
+      outcome: { result: 'failed', failureClass: 'ui-findings', error: 'one major finding', decisions: [] },
       handoff: { shots: ['handoff'], screenshots: ['tmp/ui-review/handoff.png'], findings: [uiFinding] },
     }
 

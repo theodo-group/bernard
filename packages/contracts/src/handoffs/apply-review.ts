@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ChecksSchema, FINDING_REF, OpenQuestionRefSchema, ProofSchema } from '#contracts/handoff.ts'
+import { ChecksSchema, DecisionRefSchema, FINDING_REF, ProofSchema } from '#contracts/handoff.ts'
 import { Severity } from '#contracts/review.ts'
 
 const copied = <S extends z.ZodType>(severity: S) =>
@@ -26,7 +26,7 @@ export const APPLY_REVIEW_HANDOFF = {
           ...FINDING_REF,
           severity: copied(Severity),
           verdict: z.literal('questioned'),
-          question: OpenQuestionRefSchema,
+          decision: DecisionRefSchema,
         }),
       ]),
     )

@@ -57,7 +57,7 @@ adapters: {
 
 - `coder create` times out after 10 minutes: the run stops with an error naming the workspace.
 - Its build output goes to the run's telemetry, as the attempt `<workspace>/create` (`attempts/<workspace>/create.log` in the run's folder, with the default telemetry).
-- A ticket that waits on a human has its workspace stopped once its record is committed: at a gate that blocks, on its open questions or for a retry. It frees its CPU and memory, and keeps its disk, its branch and its database. The ticket's next step or record line starts it again.
+- A ticket that waits on a human has its workspace stopped once its record is committed: at a gate that blocks, on its decisions or for a retry. It frees its CPU and memory, and keeps its disk, its branch and its database. The ticket's next step or record line starts it again.
 - A failed step the run tries again keeps its workspace running.
 - A `DONE` ticket's workspace is deleted ([ADR-0024](../adr/0024-what-a-delivered-workspace-leaves-behind.md)). The feature's own is deleted [at the end of the run](runner.md#where-a-run-goes-on).
 

@@ -7,7 +7,7 @@ import { appendThroughRecords } from './append-record.ts'
 const FEATURE: RecordOwner = { feature: id.FEATURE }
 const TICKET: RecordOwner = { feature: id.FEATURE, ticket: id.FIRST_TICKET }
 const step = id.defaultStep('implement')
-const passed = { result: 'passed' as const, openQuestions: [] }
+const passed = { result: 'passed' as const, decisions: [] }
 
 function wired({ packing = async () => 'dGFy', publishing = async () => {} } = {}) {
   const calls: string[] = []

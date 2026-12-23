@@ -17,7 +17,7 @@ describe('interventionsOf', () => {
   it('keeps the retries, allowances, blocks, answers and requested changes, with their ticket and date', () => {
     const records = {
       feature: [
-        event({ type: 'questions.answered', answers: { q1: 'yes' } }, '2026-11-02T10:00:00.000Z'),
+        event({ type: 'decisions.answered', answers: { q1: 'yes' } }, '2026-11-02T10:00:00.000Z'),
         event({ type: 'gate.approved' }),
       ],
       tickets: {
@@ -33,7 +33,7 @@ describe('interventionsOf', () => {
       },
     }
     expect(interventionsOf(records, STARTED)).toEqual([
-      { event: 'questions.answered', at: '2026-11-02T10:00:00.000Z' },
+      { event: 'decisions.answered', at: '2026-11-02T10:00:00.000Z' },
       { event: 'gate.changesRequested', ticket: T01, at: STARTED },
       { event: 'allow', ticket: T01, at: STARTED },
       { event: 'block', ticket: T02, at: STARTED },
@@ -76,7 +76,7 @@ describe('interventionsOf', () => {
     const implement = StepId.parse('implement')
     const validate = StepId.parse('validate')
     const records = {
-      feature: [event({ type: 'questions.answered', answers: { q1: 'yes' }, step: StepId.parse('plan') })],
+      feature: [event({ type: 'decisions.answered', answers: { q1: 'yes' }, step: StepId.parse('plan') })],
       tickets: {
         [T01]: [
           event({ type: 'gate.changesRequested', feedback: 'rename it', step: validate }),
@@ -87,7 +87,7 @@ describe('interventionsOf', () => {
       },
     }
     expect(interventionsOf(records, STARTED)).toEqual([
-      { event: 'questions.answered', step: 'plan', at: STARTED },
+      { event: 'decisions.answered', step: 'plan', at: STARTED },
       { event: 'gate.changesRequested', ticket: T01, step: 'validate', at: STARTED },
       { event: 'allow', ticket: T01, step: 'implement', at: STARTED },
       { event: 'retry', ticket: T01, step: 'implement', at: STARTED },
@@ -99,7 +99,7 @@ describe('interventionsOf', () => {
     const records = {
       feature: [
         event({ type: 'gate.approved' }),
-        event({ type: 'step.completed', outcome: { result: 'passed', openQuestions: [] } }),
+        event({ type: 'step.completed', outcome: { result: 'passed', decisions: [] } }),
       ],
       tickets: { [T01]: [event({ type: 'pr.merged' }), event({ type: 'fresh' })] },
     }

@@ -57,7 +57,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 | `downstream` | `sync → ready-for-review → DONE` | The graph that ends the feature: [below](#the-downstream). |
 | `baseBranch` | `main` | The branch the feature branches start from and merge into. |
 | `scopes` | none | The paths each step may write, as globs: `{ implement: { write: ['src/**'] } }`. |
-| `openQuestions` | `block` | What open questions do: `block` waits for a human, `decide-and-log` goes on and logs the decision. |
+| `decisions` | `block` | What an agent step's [decisions](../recipes/operate.md#confirm-or-change-the-decisions-of-a-step) do: `block` waits for a human, `decide-and-log` logs them and goes on. |
 | `maxCrashes` | `2` | How many times a crashed step is rerun. |
 | `maxSilence` | `15m` | How long a session may write nothing before the run stops it, such as `90s`, `20m` or `1h`. |
 | `commandTimeout` | `10m` | How long a [command step](steps.md#run-a-command) may run, unless it sets its own `timeout`. |

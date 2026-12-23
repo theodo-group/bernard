@@ -8,6 +8,7 @@ Step in on a feature that is under way, or learn from the ones already merged.
 - [run a ticket again from another step](#retry-from-another-step)
 - [start a ticket afresh](#start-a-ticket-afresh), without wiping the feature
 - [let a step write outside its scope](#let-a-step-write-outside-its-scope), for one ticket
+- [confirm or change what an agent decided](#confirm-or-change-the-decisions-of-a-step), or let a run go on without waiting
 - [improve my overlay from past runs](#suggest-improvements-to-your-overlay-from-past-runs)
 
 ## Block a ticket by hand
@@ -144,6 +145,56 @@ bernard resume my-feature -t 02 --allow .github/workflows/ci.yml
 
 - Before anything is recorded, the patch must still apply. If the file changed in the working copy since, the resume stops naming the conflicting files. If the patch is missing, it stops too.
 - A run that dies after the line is recorded and before the files are put back leaves an allowance whose files are missing. Apply the latest saved patch by hand in the ticket's working copy, unless it is empty: `git apply .pipeline/<ticket>/<step>-<n>/out-of-scope.patch`.
+
+</details>
+
+## Confirm or change the decisions of a step
+
+Every agent step logs the decisions the request and the documents did not settle: the question, its choice, why, and the other options. Under the pipeline's default `decisions: 'block'`, a step that logs one waits, so each agent step of a graph with no gate can stop the run ([ADR-0081](../adr/0081-how-an-agents-decisions-are-recorded-and-confirmed.md)).
+
+```sh
+bernard resume <feature> -t <id> --keep                    # keeps every choice: the step goes on by its own result
+bernard resume <feature> -t <id> --answer vat=included     # once per decision: the step runs again with the answers
+```
+
+**Check it worked:** the run prints `decision kept by a human` for each one kept, or `decision changed by a human` and the step's next attempt. The viewer's dialog of a waiting step offers the same two.
+
+- Drop `-t <id>` for a step of the feature's upstream or downstream.
+- A step that kept its choices leaves by its own result: one that also failed still takes its failure route.
+- A later step's request holds the decisions already taken for its feature and its ticket, with the human's answer.
+
+<details>
+<summary>Let a run go on without waiting</summary>
+
+In `.factory/pipelines.ts`, `decide-and-log` logs the decisions as taken alone and goes on, as the core's `optimise` and `maintenance` pipelines do:
+
+```ts
+export default definePipelines({
+  pipelines: {
+    feature: { decisions: 'decide-and-log' },
+  },
+})
+```
+
+**Check it worked:** `bernard pipeline` says, under _Inside a step_, that an agent step that logs decisions goes on.
+
+</details>
+
+<details>
+<summary>Tune which decisions a step logs</summary>
+
+The [slot](../overlay/prompts.md#slots) `decisionThreshold` says which choices are worth logging. Extend it in `.factory/slots.ts`:
+
+```ts
+import { fillSlots } from '@theodo/bernard/config'
+import { coreSlots } from '@theodo/bernard/prompts'
+
+export const slots = fillSlots({
+  decisionThreshold: `${coreSlots.decisionThreshold} Always log a new dependency.`,
+})
+```
+
+The digest's [profile of a step](../observability.md#what-the-records-hold) says how often a human keeps its choices: a step whose choices are mostly kept logs more than it needs.
 
 </details>
 

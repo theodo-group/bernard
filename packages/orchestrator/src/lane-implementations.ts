@@ -77,7 +77,7 @@ export const laneImplementations: {
         steps: withStepState(context, {
           step: params.step,
           error,
-          last: { result: 'failed' as const, error, openQuestions: [] },
+          last: { result: 'failed' as const, error, decisions: [] },
         }),
         history: withCrash(context, params.step),
       }
@@ -88,7 +88,7 @@ export const laneImplementations: {
         ? {}
         : {
             steps: withStepState(context, { step: params.step, last: undefined, session: undefined }),
-            history: withAttempt(context, { step: params.step, outcome: { result: 'blocked', openQuestions: [] } }),
+            history: withAttempt(context, { step: params.step, outcome: { result: 'blocked', decisions: [] } }),
           },
     ),
     markUnverifiedOnBlock: assign(({ context, event }: LaneArgs & Leaving, params: LaneParams) => {
@@ -116,13 +116,13 @@ export const laneImplementations: {
       const error = event.type === 'gate.changesRequested' ? event.feedback : undefined
       const history = withAttempt(context, {
         step: params.step,
-        outcome: { result: 'failed', openQuestions: [] },
+        outcome: { result: 'failed', decisions: [] },
       })
       return {
         history,
         steps: withStepState(context, {
           step: params.step,
-          last: { result: 'failed' as const, openQuestions: [], ...(error !== undefined && { error }) },
+          last: { result: 'failed' as const, decisions: [], ...(error !== undefined && { error }) },
           failures: [
             {
               step: { id: params.step, attempt: attemptsOf(context, params.step).length + 1 },

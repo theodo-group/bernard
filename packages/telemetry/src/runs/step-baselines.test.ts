@@ -1,8 +1,9 @@
-import { StepId } from '@bernard/contracts/ids'
+import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import { parseTraceLine } from '@bernard/contracts/trace'
 import { describe, expect, it } from 'vitest'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
-import { baselinesOf, durationsOf } from './step-baselines.ts'
+import { fixture } from '#telemetry-test/spans/fixtures.ts'
+import { baselinesOf, decisionsByStep, durationsOf } from './step-baselines.ts'
 
 const IMPLEMENT = StepId.parse('implement')
 const VALIDATE = StepId.parse('validate')
@@ -56,7 +57,7 @@ const ended = (
 ): PastTraceEvent =>
   stepEvent(step, {
     type: 'step.end',
-    outcome: error === undefined ? { result, openQuestions: [] } : undefined,
+    outcome: error === undefined ? { result, decisions: [] } : undefined,
     error,
     usage: usage ?? undefined,
   })
@@ -123,5 +124,107 @@ describe('the baselines of steps', () => {
 
     expect([...baselines.keys()]).toEqual([IMPLEMENT])
     expect(baselines.get(IMPLEMENT)?.samples).toBe(5)
+  })
+})
+
+type PastDecision = Extract<PastTraceEvent, { type: 'decision' }>['decision']
+
+const decided = (
+  step: StepId,
+  { status, answer }: { status: 'taken-alone' | 'confirmed' | 'changed'; answer?: string },
+): PastDecision => ({
+  step,
+  ticket: TicketId.parse('01'),
+  kind: 'agent',
+  attempt: 1,
+  id: DecisionId.parse('currency'),
+  question: 'Which currency do the invoices use?',
+  choice: 'EUR',
+  why: 'the ticket bills French customers',
+  ...(answer !== undefined && { answer }),
+  status,
+  detail: `Which currency do the invoices use? ${answer ?? 'EUR'}`,
+})
+
+const decisionsIn = (events: PastTraceEvent[]): PastDecision[] =>
+  events.flatMap((event) => (event.type === 'decision' ? [event.decision] : []))
+
+const traceOf = (name: string): PastTraceEvent[] =>
+  fixture(name).flatMap((line) => {
+    const event = parseTraceLine(line)
+    return event === undefined ? [] : [event]
+  })
+
+describe('the decisions of steps', () => {
+  it('counts 4 decisions and a kept share of 0.75 when a human confirmed 3 and changed 1', () => {
+    const decisions = [
+      decided(IMPLEMENT, { status: 'confirmed' }),
+      decided(IMPLEMENT, { status: 'confirmed' }),
+      decided(IMPLEMENT, { status: 'changed', answer: 'USD' }),
+      decided(IMPLEMENT, { status: 'confirmed' }),
+    ]
+
+    expect(decisionsByStep(decisions).get(IMPLEMENT)).toStrictEqual({ count: 4, keptShare: 0.75 })
+  })
+
+  it('counts a decision taken alone in the total and leaves it out of the kept share', () => {
+    const decisions = [
+      decided(IMPLEMENT, { status: 'taken-alone' }),
+      decided(IMPLEMENT, { status: 'taken-alone' }),
+      decided(IMPLEMENT, { status: 'confirmed' }),
+      decided(IMPLEMENT, { status: 'changed', answer: 'USD' }),
+    ]
+
+    expect(decisionsByStep(decisions).get(IMPLEMENT)).toStrictEqual({ count: 4, keptShare: 0.5 })
+  })
+
+  it('gives no kept share to a step whose decisions were all taken alone', () => {
+    const decisions = [decided(IMPLEMENT, { status: 'taken-alone' }), decided(IMPLEMENT, { status: 'taken-alone' })]
+
+    expect(decisionsByStep(decisions).get(IMPLEMENT)).toStrictEqual({ count: 2 })
+  })
+
+  it('keeps the steps apart by id', () => {
+    const decisions = [
+      decided(IMPLEMENT, { status: 'confirmed' }),
+      decided(VALIDATE, { status: 'changed', answer: 'USD' }),
+      decided(VALIDATE, { status: 'taken-alone' }),
+    ]
+
+    expect(decisionsByStep(decisions)).toStrictEqual(
+      new Map([
+        [IMPLEMENT, { count: 1, keptShare: 1 }],
+        [VALIDATE, { count: 2, keptShare: 0 }],
+      ]),
+    )
+  })
+
+  it('counts no decision for a gate approved without a human', () => {
+    const events = traceOf('gates')
+
+    expect(decisionsIn(events)).toHaveLength(1)
+    expect(decisionsByStep(decisionsIn(events)).size).toBe(0)
+  })
+
+  it('counts zero decisions for a past run whose step returned an open question', () => {
+    const events = traceOf('questions')
+
+    expect(events).toHaveLength(fixture('questions').length)
+    expect(decisionsIn(events).map(({ kind }) => kind)).toStrictEqual(['open-questions'])
+    expect(decisionsByStep(decisionsIn(events)).size).toBe(0)
+  })
+
+  it.each(['straight', 'retry', 'resumed'])(
+    'reads every line of the past trace %s, written before decisions, and counts no decision',
+    (name) => {
+      const events = traceOf(name)
+
+      expect(events).toHaveLength(fixture(name).length)
+      expect(decisionsByStep(decisionsIn(events)).size).toBe(0)
+    },
+  )
+
+  it('keeps the durations of a past run with an open question', () => {
+    expect(durationsOf(traceOf('questions'))).toStrictEqual(durations(IMPLEMENT, [60_000, 60_000]))
   })
 })

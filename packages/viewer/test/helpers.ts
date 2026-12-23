@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type RequestListener, request, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { OpenQuestionId } from '@bernard/contracts/ids'
+import { DecisionId } from '@bernard/contracts/ids'
 import type { RunIdentity } from '@bernard/contracts/run-identity'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
@@ -204,7 +204,13 @@ export function post(
   })
 }
 
-export const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?', options: ['EUR', 'USD'] }
+export const decision = {
+  id: DecisionId.parse('currency'),
+  question: 'Which currency?',
+  choice: 'EUR',
+  why: 'The client invoices in euros.',
+  options: ['USD'],
+}
 
 export function stalled() {
   const run = telemetry.start(IDENTITY)
@@ -234,7 +240,10 @@ export function stalled() {
     waiting: {
       on: 'answers',
       step: 'implement',
-      questions: [question, { id: OpenQuestionId.parse('rounding'), question: 'Round?' }],
+      decisions: [
+        decision,
+        { id: DecisionId.parse('rounding'), question: 'Round?', choice: 'Up', why: 'The spec rounds up.' },
+      ],
     },
   })
   run.snapshot('ticket-03', {

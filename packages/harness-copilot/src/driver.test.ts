@@ -20,7 +20,7 @@ const launch = aLaunch()
 
 const folder = 'tmp/factory/steps/review--validate-1'
 
-const outcome = { result: 'passed', openQuestions: [] }
+const outcome = { result: 'passed', decisions: [] }
 const handoff = {
   checks: { command: 'pnpm check', green: true },
   criteria: [
@@ -87,6 +87,11 @@ describe('copilot driver', () => {
     const schema = JSON.parse(prompt.slice(prompt.lastIndexOf('```json') + 7, prompt.lastIndexOf('```')))
     expect(schema.required).toEqual(['outcome', 'handoff'])
     expect(schema.properties.handoff.required).toEqual(['checks', 'criteria', 'findings', 'performance'])
+  })
+
+  it('gives the session the decision threshold of its launch in the common instruction', () => {
+    const command = driver.command(request, { launch: aLaunch({ decisionThreshold: 'Log every assumption.' }), folder })
+    expect(command[2]).toContain('the question, the choice you made and why. Log every assumption.')
   })
 
   it('inlines each subagent, to launch as a general-purpose agent', () => {

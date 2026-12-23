@@ -12,6 +12,16 @@ const FailureSchema = z.object({
   exhausted: z.literal(true).optional(),
 })
 
+const TakenDecisionSchema = z.object({
+  step: StepId,
+  ticket: TicketId.optional(),
+  id: z.string(),
+  question: z.string(),
+  choice: z.string(),
+  why: z.string(),
+  answer: z.string().optional(),
+})
+
 const RequestGraphSchema = z.object({
   name: z.string(),
   description: z.string().optional(),
@@ -39,6 +49,7 @@ const BaseRequest = {
   graphs: z.array(RequestGraphSchema).optional(),
   feedback: z.string().optional(),
   answers: z.record(z.string(), z.string()).optional(),
+  decisions: z.array(TakenDecisionSchema).optional(),
   trackerKey: z.string().optional(),
   input: z.string().optional(),
   handoffDir: z.string().optional(),

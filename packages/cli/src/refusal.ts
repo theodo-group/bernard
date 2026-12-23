@@ -57,9 +57,12 @@ function waitingRefusal(
     commands: string
   },
 ): string | undefined {
-  if (event.type === 'questions.answered' && actor.on === 'answers') {
-    const open = actor.questions.map(({ id }) => id)
+  if (event.type === 'decisions.answered' && actor.on === 'answers') {
+    const open = actor.decisions.map(({ id }) => id)
     return answersRefusal(event.answers, { open, said: name, commands })
+  }
+  if (event.type === 'decisions.confirmed' && actor.on === 'answers') {
+    return undefined
   }
   if (event.type === 'retry' && actor.on === 'retry') {
     return event.from === undefined || actor.retrySteps?.includes(event.from) === true
@@ -122,10 +125,10 @@ function answersRefusal(
 ): string | undefined {
   const { unknown, unanswered } = answersCheck(open, answers.keys())
   if (unknown.length > 0) {
-    return `${said} has no open question ${unknown.join(', ')}${commands}`
+    return `${said} has no decision ${unknown.join(', ')}${commands}`
   }
   if (unanswered.length > 0) {
-    return `${said} leaves open questions unanswered: ${unanswered.join(', ')}${commands}`
+    return `${said} leaves decisions unanswered: ${unanswered.join(', ')}${commands}`
   }
   return undefined
 }
@@ -158,5 +161,6 @@ const EVENT_NOUNS: Record<CommandLineEvent['event']['type'], string> = {
   'pr.merged': 'merged pull request',
   retry: 'retry',
   allow: 'allowance',
-  'questions.answered': 'answers',
+  'decisions.answered': 'answers',
+  'decisions.confirmed': 'kept decisions',
 }

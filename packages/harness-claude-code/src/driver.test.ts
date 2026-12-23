@@ -18,7 +18,7 @@ const launch = aLaunch()
 
 const folder = 'tmp/factory/steps/review--validate-1'
 
-const outcome = { result: 'passed', openQuestions: [] }
+const outcome = { result: 'passed', decisions: [] }
 const handoff = {
   checks: { command: 'pnpm check', green: true },
   criteria: [
@@ -188,6 +188,16 @@ describe('claude code driver', () => {
       expect(command.slice(-2)).toEqual(['--', '--help me check the ticket'])
       expect(command.indexOf('--json-schema')).toBeLessThan(command.indexOf('--'))
       expect(command.indexOf('--append-system-prompt')).toBeLessThan(command.indexOf('--'))
+    })
+
+    it('gives the session the decision threshold of its launch in the common instruction', () => {
+      const command = driver.command(request, {
+        launch: aLaunch({ decisionThreshold: 'Log every assumption.' }),
+        folder,
+      })
+      expect(command[command.indexOf('--append-system-prompt') + 1]).toContain(
+        'the question, the choice you made and why. Log every assumption.',
+      )
     })
 
     it('passes no agents to a step without subagents', () => {

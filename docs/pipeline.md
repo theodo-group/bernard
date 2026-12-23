@@ -197,7 +197,7 @@ Every box above is a step that runs in a fresh harness session, or a command in 
 
 - A session that writes nothing for 15m is stopped, as a crash.
 - A crashed run is run again up to 2 times before the step parks.
-- Open questions park the step until a human answers.
+- An agent step that logs decisions parks until a human keeps them all, and it leaves by its own result without running again, or changes one, and it runs again with the answers.
 - A blocked result parks the step until a human retries it, once the cause is fixed.
 - On the Coder and the local runner, a meter samples the step's processes beside it: their CPU time and peak memory go to its usage, and never change its outcome (ADR-0076).
 
@@ -208,6 +208,7 @@ stateDiagram-v2
   state "running" as ticket_ticket_implement_running
   state "checking" as ticket_ticket_implement_checking
   state "awaitingAnswers" as ticket_ticket_implement_awaitingAnswers
+  state "settling" as ticket_ticket_implement_settling
   state "failed" as ticket_ticket_implement_failed
   state "blocked" as ticket_ticket_implement_blocked
   state "completed" as ticket_ticket_implement_completed
@@ -215,17 +216,21 @@ stateDiagram-v2
   ticket_ticket_implement_entering --> ticket_ticket_implement_checking : always [sessionHeld]
   ticket_ticket_implement_entering --> ticket_ticket_implement_running : always
   ticket_ticket_implement_running --> ticket_ticket_implement_checking : done [scopePending]
-  ticket_ticket_implement_running --> ticket_ticket_implement_awaitingAnswers : done [blockedOnQuestions]
+  ticket_ticket_implement_running --> ticket_ticket_implement_awaitingAnswers : done [blockedOnDecisions]
   ticket_ticket_implement_running --> ticket_ticket_implement_blocked : blocked
   ticket_ticket_implement_running --> ticket_ticket_implement_completed : done
   ticket_ticket_implement_running --> ticket_ticket_implement_running : error [crashesLeft]
   ticket_ticket_implement_running --> ticket_ticket_implement_failed : error
   ticket_ticket_implement_checking --> ticket_ticket_implement_running : done [restarts]
-  ticket_ticket_implement_checking --> ticket_ticket_implement_awaitingAnswers : done [blockedOnQuestions]
+  ticket_ticket_implement_checking --> ticket_ticket_implement_awaitingAnswers : done [blockedOnDecisions]
   ticket_ticket_implement_checking --> ticket_ticket_implement_blocked : blocked
   ticket_ticket_implement_checking --> ticket_ticket_implement_completed : done
   ticket_ticket_implement_checking --> ticket_ticket_implement_blocked : error
-  ticket_ticket_implement_awaitingAnswers --> ticket_ticket_implement_running : questions.answered [answersEveryQuestion]
+  ticket_ticket_implement_awaitingAnswers --> ticket_ticket_implement_settling : decisions.answered [each choice kept]
+  ticket_ticket_implement_awaitingAnswers --> ticket_ticket_implement_running : decisions.answered [answersEveryDecision]
+  ticket_ticket_implement_awaitingAnswers --> ticket_ticket_implement_settling : decisions.confirmed
+  ticket_ticket_implement_settling --> ticket_ticket_implement_blocked : blocked
+  ticket_ticket_implement_settling --> ticket_ticket_implement_completed : always
   ticket_ticket_implement_failed --> ticket_ticket_implement : retry from
   ticket_ticket_implement_failed --> ticket_ticket_validate : retry from
   ticket_ticket_implement_failed --> ticket_ticket_code_review : retry from
@@ -263,7 +268,8 @@ A human sends an event with `bernard resume <slug>`, adding `-t <id>` for a tick
 | `gate.changesRequested` | the reviewer asks for changes, with feedback | `--request-changes "<feedback>"` |
 | `step.completed` | a human finishes an interactive step in their harness | `--upstream-done` |
 | `gate.approved` | the team passes any gate without merging: a document or a ticket | `--approve` |
-| `questions.answered` | a human answers a step's open questions | `--answer <questionId>=<text>`, once per question |
+| `decisions.answered` | a human answers a step's decisions, changing at least one | `--answer <decisionId>=<text>`, once per decision |
+| `decisions.confirmed` | a human keeps every choice of a step's decisions | `--keep` |
 | `retry` | a human relaunches a parked step, or a ticket out of failures | `--retry` `[--from <step>]` |
 | `fresh` | a human starts a ticket afresh | |
 | `allow` | a human lets a ticket's steps write paths outside their write scope, and relaunches the parked step | `--allow <path>...` |

@@ -9,7 +9,7 @@ const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 const MEASURE = HandoffName.parse('measure')
 
 const measureAnswer = (sourceUrl: string) => ({
-  outcome: { result: 'passed', openQuestions: [] },
+  outcome: { result: 'passed', decisions: [] },
   handoff: {
     figures: [{ what: 'monthly totals, 100,000 expenses', value: '42 ms' }],
     sourceUrl,

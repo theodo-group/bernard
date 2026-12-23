@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ChecksSchema, CriterionSchema, FINDING_REF, OpenQuestionRefSchema, ProofSchema } from '#contracts/handoff.ts'
+import { ChecksSchema, CriterionSchema, DecisionRefSchema, FINDING_REF, ProofSchema } from '#contracts/handoff.ts'
 
 export const IMPLEMENT_HANDOFF = {
   criteria: z
@@ -15,7 +15,7 @@ export const IMPLEMENT_HANDOFF = {
       z.discriminatedUnion('verdict', [
         z.strictObject({ ...FINDING_REF, verdict: z.literal('fixed') }),
         z.strictObject({ ...FINDING_REF, verdict: z.literal('contested'), proof: ProofSchema }),
-        z.strictObject({ ...FINDING_REF, verdict: z.literal('questioned'), question: OpenQuestionRefSchema }),
+        z.strictObject({ ...FINDING_REF, verdict: z.literal('questioned'), decision: DecisionRefSchema }),
       ]),
     )
     .describe('One verdict per finding of `findingsFrom`.'),

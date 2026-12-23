@@ -70,7 +70,7 @@ The typed object a step produces for later steps, checked against the schema of 
 _Avoid_: artifact, output, manifest
 
 **Outcome**:
-What the orchestrator branches on and logs once a step ran: its step result, failure class, error, open questions, from the `tickets` step the tickets, and from the feature's first step its slug.
+What the orchestrator branches on and logs once a step ran: its step result, failure class, error, decisions, from the `tickets` step the tickets, and from the feature's first step its slug.
 _Avoid_: status, summary
 
 **Answer**:
@@ -84,10 +84,11 @@ The Markdown a step produces for humans to read and edit, such as a feature's pl
 An upstream step a human runs in conversation with their harness, on the **Skill** it names, the one of the step's name by default.
 
 **Autonomous step**:
-A step the orchestrator runs headless. It never asks a human anything.
+A step the orchestrator runs headless. It never asks a human anything: it decides, and logs its decisions.
 
-**Open question**:
-A decision an autonomous step could not make on its own, returned in its outcome.
+**Decision**:
+A choice an agent step took that the request and the documents did not settle, logged in its outcome: the question, the choice, why, and the other options it weighed. Its status is *taken alone* while no human settled it, *confirmed* once a human kept the choice, and *changed* once a human answered otherwise, the answer recorded beside the choice. A pipeline's `decisions` policy says what one does: `block`, the default, parks the step until a human keeps them all or changes one; `decide-and-log` logs them taken alone and goes on. The `decisionThreshold` slot says which choices are worth logging. The record logs a gate a policy approved alone as a decision too (ADR-0081).
+_Avoid_: open question
 
 **Gate**:
 A pipeline state where the orchestrator waits for a human decision, a document's review or a ticket's pull request. Upstream, a review is a gate step of the graph, such as `spec-review` after `spec`. Any gate passes when approved or merged. In a ticket graph or the upstream graph, a step marked `gate` that runs no session: approved or merged, it goes on; changes requested, it sends the ticket, or upstream the feature, to a step with the feedback when it names one, and otherwise leaves them to the team. A gate never merges: it observes the merge. `DONE` never follows a gate: to merge after a human, a graph writes `ready-for-review`, the gate, then `merge` (see _Ending_).
@@ -183,7 +184,7 @@ A defect a controller step reports in its handoff: a validation finding from `va
 _Avoid_: issue, comment, remark
 
 **Verdict**:
-The fixing step's ruling on one finding, in its handoff: `fixed`, `contested` with a proof, `deferred` for a minor or nit review finding, or `questioned` when it raised an open question instead.
+The fixing step's ruling on one finding, in its handoff: `fixed`, `contested` with a proof, `deferred` for a minor or nit review finding, or `questioned` with the decision it logged to keep the code instead.
 _Avoid_: resolution, status
 
 **Contest**:

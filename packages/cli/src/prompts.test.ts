@@ -1,4 +1,5 @@
 import { defineAgent, definePrompt, factoryConfigSchema, resolvePipeline, z } from '@bernard/contracts/config'
+import { coreSlots } from '@bernard/contracts/core/slots'
 import { StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { PromptContext } from '@bernard/contracts/prompt/context'
@@ -57,10 +58,48 @@ const config = configOf()
 const ctx = promptContext(config)
 const inSegment = StepId.parse('build--write')
 
+const DEFAULT_THRESHOLD =
+  'Log only what the request and the documents left open and that a person other than you would have chosen differently or would want to know: a choice between two readings of the ticket, a trade-off, an assumption. Never log a choice the code style or a rule of the project settles, or a detail cheap to change.'
+
+describe('the decision threshold of a step', () => {
+  const plan = aStepRequest({ step: StepId.parse('plan'), prompt: { freeText: true } })
+  const inCall = aStepRequest({ step: inSegment, graph: 'ticket', prompt: { params: { depth: 'deep' } } })
+  const thresholds = (filled: ReturnType<typeof configOf>) =>
+    [plan, inCall].map(
+      (request) => launchOf(filled, { pipeline: 'main', request, ctx: promptContext(filled) }).decisionThreshold,
+    )
+
+  it("gives every step the core's default when the project leaves the slot", () => {
+    expect(thresholds(config)).toEqual([DEFAULT_THRESHOLD, DEFAULT_THRESHOLD])
+  })
+
+  it('gives every step the text a project puts in place of the default', () => {
+    const replaced = configOf({ slots: { decisionThreshold: 'Log every assumption.' } })
+    expect(thresholds(replaced)).toEqual(['Log every assumption.', 'Log every assumption.'])
+  })
+
+  it("gives every step the core's default with what a project adds to it", () => {
+    const extended = configOf({
+      slots: { decisionThreshold: `${coreSlots.decisionThreshold} Log every new dependency.` },
+    })
+    const text = `${DEFAULT_THRESHOLD} Log every new dependency.`
+    expect(thresholds(extended)).toEqual([text, text])
+  })
+
+  it('refuses to start a step whose prompt context has no text for the threshold', () => {
+    expect(() => launchOf(config, { pipeline: 'main', request: plan, ctx: { ...ctx, slots: {} } })).toThrow(
+      new PromptError('the slot decisionThreshold holds no text'),
+    )
+  })
+})
+
 describe('the prompt of an agent step', () => {
   it('starts a step of free text from its text, with no subagent', () => {
     const request = aStepRequest({ step: StepId.parse('plan'), prompt: { freeText: true } })
-    expect(launchOf(config, { pipeline: 'main', request, ctx })).toEqual({ prompt: 'Plan the feature.', subagents: [] })
+    expect(launchOf(config, { pipeline: 'main', request, ctx })).toMatchObject({
+      prompt: 'Plan the feature.',
+      subagents: [],
+    })
   })
 
   it('writes a step inside a segment call from its params and the slots the project fills', () => {

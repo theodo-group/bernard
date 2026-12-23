@@ -1,6 +1,6 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { tickets } from '@bernard/contracts/core/prompts/tickets'
-import { OpenQuestionId, StepId } from '@bernard/contracts/ids'
+import { DecisionId, StepId } from '@bernard/contracts/ids'
 import { defineAgent } from '@bernard/contracts/prompt/subagent'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
@@ -99,7 +99,7 @@ describe('feature pipeline', () => {
         run: async (request) => {
           calls.push(request)
           if (request.step !== 'tickets') {
-            return { outcome: { result: 'passed', openQuestions: [] } }
+            return { outcome: { result: 'passed', decisions: [] } }
           }
           if ('text' in outcome) {
             const answered = commandOutcome({
@@ -113,7 +113,7 @@ describe('feature pipeline', () => {
             }
             return { outcome: answered.outcome }
           }
-          return { outcome: { result: 'passed', openQuestions: [], ...outcome } }
+          return { outcome: { result: 'passed', decisions: [], ...outcome } }
         },
       }
       return { runner, calls }
@@ -320,38 +320,21 @@ describe('feature pipeline', () => {
     expect(steps()).toEqual(['tickets', 'report'])
   })
 
-  it('parks a step on open questions until a human answers, then reruns it with the answers', async () => {
-    const question = { id: OpenQuestionId.parse('q1'), question: 'Round half up?' }
-    const { runner, calls } = fakeRunner({ research: [{ openQuestions: [question] }] })
+  it('parks a step on its decisions until a human changes one, then reruns it with the answers', async () => {
+    const decision = { id: DecisionId.parse('q1'), question: 'Round half up?', choice: 'Yes', why: 'The spec says so.' }
+    const { runner, calls } = fakeRunner({ research: [{ decisions: [decision] }] })
     const actor = start(aPipeline({ upstream: REVIEWED_UPSTREAM }), runner)
 
     await at(actor, 'research.awaitingAnswers')
-    actor.send({ type: 'questions.answered', answers: answersOf({ q1: 'Yes' }) })
+    actor.send({ type: 'decisions.answered', answers: answersOf({ q1: 'No' }) })
     await at(actor, 'spec-review')
-    expect(calls[1]).toMatchObject({ step: 'research', answers: answersOf({ q1: 'Yes' }) })
+    expect(calls[1]).toMatchObject({ step: 'research', answers: answersOf({ q1: 'No' }) })
   })
 
-  it('takes only answers that name each open question, and no other', async () => {
-    const questions = [
-      { id: OpenQuestionId.parse('q1'), question: 'Round half up?' },
-      { id: OpenQuestionId.parse('constructor'), question: 'Which constructor?' },
-    ]
-    const { runner } = fakeRunner({ research: [{ openQuestions: questions }] })
-    const actor = start(aPipeline({ upstream: REVIEWED_UPSTREAM }), runner)
-
-    await at(actor, 'research.awaitingAnswers')
-    const snapshot = actor.getSnapshot()
-    expect(snapshot.can({ type: 'questions.answered', answers: answersOf({ q1: 'Yes' }) })).toBe(false)
-    expect(
-      snapshot.can({ type: 'questions.answered', answers: answersOf({ q1: 'Yes', constructor: 'A', q3: 'B' }) }),
-    ).toBe(false)
-    expect(snapshot.can({ type: 'questions.answered', answers: answersOf({ q1: 'Yes', constructor: 'A' }) })).toBe(true)
-  })
-
-  it('decides and logs instead of waiting, under a decide-and-log policy', async () => {
-    const question = { id: OpenQuestionId.parse('q1'), question: 'Round half up?' }
+  async function decidedAndLogged() {
+    const decision = { id: DecisionId.parse('q1'), question: 'Round half up?', choice: 'Yes', why: 'The spec says so.' }
     const pipeline = aPipeline({
-      openQuestions: 'decide-and-log',
+      decisions: 'decide-and-log',
       upstream: {
         start: 'research',
         steps: {
@@ -362,18 +345,37 @@ describe('feature pipeline', () => {
         },
       },
     })
-    const actor = start(
-      pipeline,
-      fakeRunner({
-        research: [{ openQuestions: [question] }],
-        tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }],
-      }).runner,
-    )
-
+    const { runner, calls } = fakeRunner({
+      research: [{ decisions: [decision] }],
+      tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }],
+    })
+    const actor = start(pipeline, runner)
     await at(actor, 'delivering')
+    return { actor, calls, decision }
+  }
+
+  it('decides and logs instead of waiting, under a decide-and-log policy', async () => {
+    const { actor, decision } = await decidedAndLogged()
+
     expect(actor.getSnapshot().context.decisions).toEqual([
-      { step: 'research', kind: 'open-questions', detail: 'Round half up?' },
+      {
+        step: 'research',
+        kind: 'agent',
+        attempt: 1,
+        ...decision,
+        status: 'taken-alone',
+        detail: 'Round half up? Yes',
+      },
       { step: 'spec-review', kind: 'auto-approval', detail: 'approved without a human, per the gate policy' },
+    ])
+  })
+
+  it("tells a ticket's step the decisions its feature took", async () => {
+    const { actor, calls } = await decidedAndLogged()
+
+    await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    expect(calls.find((call) => call.ticket === id.FIRST_TICKET)?.decisions).toEqual([
+      { step: 'research', id: 'q1', question: 'Round half up?', choice: 'Yes', why: 'The spec says so.' },
     ])
   })
 

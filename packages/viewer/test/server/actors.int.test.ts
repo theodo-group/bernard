@@ -266,7 +266,7 @@ describe('the viewer API', () => {
           branch: 'feat/invoices',
           baseBranch: 'main',
         },
-        outcome: { result: 'passed', openQuestions: [] },
+        outcome: { result: 'passed', decisions: [] },
         handoff: { summary: 'done' },
         usage: { durationMs: 60_000 },
       }

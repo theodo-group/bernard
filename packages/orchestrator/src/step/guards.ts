@@ -18,9 +18,11 @@ export const stepGuards = {
   restarts: ({ event }: CheckDone) => 'restart' in event.output,
   sessionHeld: ({ context }: { context: StepContext }, params: StepParams) =>
     stepStateOf(context, params.step).session !== undefined,
-  blockedOnQuestions: ({ context, event }: StepDone) =>
-    event.output.openQuestions.length > 0 && context.pipeline.openQuestions === 'block',
+  blockedOnDecisions: ({ context, event }: StepDone) =>
+    event.output.decisions.length > 0 && context.pipeline.decisions === 'block',
   resultBlocked: ({ event }: StepDone) => event.output.result === 'blocked',
+  stepBlocked: ({ context }: { context: StepContext }, params: StepParams) =>
+    stepStateOf(context, params.step).last?.result === 'blocked',
   resultFailed: ({ event }: StepDone) => event.output.result === 'failed',
   retryHere: ({ event }: Human<'retry'>) => event.from === undefined,
   retryFrom: ({ context, event }: Human<'retry'> & { context: StepContext }, params: StepParams) => {
@@ -40,12 +42,16 @@ export const stepGuards = {
     event.output.result === 'failed' && event.output.failureClass === params.failureClass,
   crashesLeft: ({ context }: { context: StepContext }, params: StepParams) =>
     stepStateOf(context, params.step).crashes < context.pipeline.maxCrashes,
-  // The answers name each open question of the last outcome, and no other.
-  answersEveryQuestion: ({ context, event }: Human<'questions.answered'>, params: StepParams) => {
+  // The answers name each decision of the last outcome, and no other.
+  answersEveryDecision: ({ context, event }: Human<'decisions.answered'>, params: StepParams) => {
     const { unknown, unanswered } = answersCheck(
-      (stepStateOf(context, params.step).last?.openQuestions ?? []).map(({ id }) => id),
+      (stepStateOf(context, params.step).last?.decisions ?? []).map(({ id }) => id),
       event.answers.keys(),
     )
     return unknown.length === 0 && unanswered.length === 0
   },
+  keepsAllDecisions: ({ context, event }: Human<'decisions.answered'>, params: StepParams) =>
+    (stepStateOf(context, params.step).last?.decisions ?? []).every(
+      ({ id, choice }) => event.answers.get(id) === choice,
+    ),
 }

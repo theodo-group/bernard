@@ -1,5 +1,5 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import type { PastStart, ProgressLine } from '@bernard/contracts/record'
+import type { PastProgressLine, PastStart } from '@bernard/contracts/record'
 import type { RecordedGraph, RecordedPipeline } from '@bernard/contracts/recorded-pipeline'
 import { TICKETS_STEP } from '@bernard/contracts/step'
 import { parsePast, parseProgress, type RecordOwner } from '#orchestrator/record/layout.ts'
@@ -9,8 +9,8 @@ import { type Walk, walk } from './walk.ts'
 
 export interface History {
   start: PastStart
-  feature: ProgressLine[]
-  tickets: Record<TicketId, ProgressLine[]>
+  feature: PastProgressLine[]
+  tickets: Record<TicketId, PastProgressLine[]>
 }
 
 export async function readHistory(
@@ -37,7 +37,7 @@ export interface Outcome {
 }
 
 function walkOver(
-  lines: ProgressLine[],
+  lines: PastProgressLine[],
   { graph, pipeline }: { graph: RecordedGraph; pipeline: RecordedPipeline },
 ): Walk {
   return walk(lines, {
