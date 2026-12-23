@@ -1,0 +1,150 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-26",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "incremental-run-mirror",
+    "featureTrackerKey": "#26",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "code-review",
+        "kind": "open-questions",
+        "detail": "The review-tests finding at run-mirror.int.test.ts:435 says the run's folder mtime (into/refunds) never moves forward when only an attempt's log grew, as the incremental pass is built. Should the code send the run's folder so the outcome holds, or should acceptance criterion 2 go back to plan?",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "acceptance-gap"
+      },
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "code-review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/cli/src/adapters/coder/run/mirror.ts:88: tar --no-recursion -T exits 2 when a listed file vanishes before tar reads it\npackages/cli/src/adapters/coder/run/mirror.ts:236: date line split across chunks in pipeAfterDateLine is never tested",
+          "openQuestions": []
+        },
+        "error": "packages/cli/src/adapters/coder/run/mirror.ts:88: tar --no-recursion -T exits 2 when a listed file vanishes before tar reads it\npackages/cli/src/adapters/coder/run/mirror.ts:236: date line split across chunks in pipeAfterDateLine is never tested"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
