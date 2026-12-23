@@ -1,0 +1,57 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Owner of a feature alone gives name feature, label the feature, actorId feature; with ticket 01 gives 01, ticket 01, ticket-01",
+      "tests": [
+        "packages/contracts/src/owner.test.ts: the owner of a feature alone",
+        "packages/contracts/src/owner.test.ts: the owner of a ticket"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Owner.ofActor(owner.actorId, feature) equals the owner it was built from, for a feature and a ticket",
+      "tests": [
+        "packages/contracts/src/owner.test.ts: an owner read back from its actor's id (round trip)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Owner.ofActor reads the past actor ids feature and ticket-<id>, and returns no ticket for an id that is not a ticket's actor",
+      "tests": [
+        "packages/contracts/src/owner.test.ts: reads the ticket of the past actor id",
+        "packages/contracts/src/owner.test.ts: reads no ticket from %j"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "workingCopyKey and each attempt key equal the strings the code writes today, for a feature and a ticket",
+      "tests": [
+        "packages/contracts/src/owner.test.ts: keys its working copy and its attempts",
+        "packages/contracts/src/owner.test.ts: keys its attempts in the run's trace"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Owner holds no zod schema and no stored shape changes: contracts' existing tests pass unmodified",
+      "tests": [
+        "pnpm test (217 files passed)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Typecheck, lint and the tests of packages/contracts pass; CONTEXT.md states Owner once",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "docs/glossary/work-units.md § Owner"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
