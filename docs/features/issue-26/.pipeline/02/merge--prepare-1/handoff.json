@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the demo (demo/scripts/run-mirror.sh, `pnpm demo:run-mirror` in package.json, demo/README.md entry) as acf512e `docs(demo): show the run mirror copying only what changed`, on top of 8451f61 `feat(cli): copy only what changed in the run mirror`. Tree is clean. No conflict, so no merge and no checks were run. No description was requested in the handoff."
+}
