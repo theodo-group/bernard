@@ -139,9 +139,9 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
     append: store.append,
   })
   const steps: { written: typeof written; standing: ReturnType<typeof standingOf> }[] = []
-  const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.actor.getSnapshot()) })
-  run.actor.start()
-  for (let round = 0; round < 120 && run.actor.getSnapshot().status === 'active'; round += 1) {
+  const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.machine.getSnapshot()) })
+  run.machine.start()
+  for (let round = 0; round < 120 && run.machine.getSnapshot().status === 'active'; round += 1) {
     await new Promise((resolve) => setImmediate(resolve))
     keep()
     const drawn = random()
@@ -155,7 +155,7 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
   }
   await run.settled()
   keep()
-  run.actor.stop()
+  run.machine.stop()
   return { records: store.records(), steps }
 }
 
@@ -178,10 +178,10 @@ async function replayOf(records: Records) {
     { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, runner: idleRunner, append: async () => {} },
     { start: startOf(id.FEATURE, records), records, observing: true },
   )
-  run.actor.start()
+  run.machine.start()
   await replayed(run)
-  const standing = standingOf(run.actor.getSnapshot())
-  run.actor.stop()
+  const standing = standingOf(run.machine.getSnapshot())
+  run.machine.stop()
   return standing
 }
 

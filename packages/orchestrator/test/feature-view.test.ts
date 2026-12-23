@@ -15,24 +15,24 @@ describe('the view of a feature', () => {
   it('shows a running upstream step as running, never as left', async () => {
     const { runner } = fakeRunner({ plan: ['hang'] })
     const run = await startRecorded(pipeline, { runner, records: fakeRecords() })
-    await at(run.actor, 'plan')
+    await at(run.machine, 'plan')
 
     expect(run.view().upstream).toMatchObject({
       state: 'running',
       step: 'plan',
     })
-    run.actor.stop()
+    run.machine.stop()
   })
 
   it('shows a running ticket as running, never as left', async () => {
     const { runner } = fakeRunner({ ...oneTicket, [`${id.FIRST_TICKET}:implement`]: ['hang'] })
     const run = await startRecorded(pipeline, { runner, records: fakeRecords() })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement' })
+    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement' })
 
     const view = run.view()
     expect(view.tickets).toHaveLength(1)
     expect(view.tickets[0]).toMatchObject({ ticket: id.FIRST_TICKET, state: 'running', step: 'implement' })
-    run.actor.stop()
+    run.machine.stop()
   })
 
   it('reads a feature whose upstream ended it as done, with no ticket, and puts its issue at done', async () => {

@@ -37,15 +37,15 @@ export function startWith(pipeline: Pipeline, options: NonNullable<Parameters<ty
 export const start = (pipeline: Pipeline, runner: StepRunner) => startWith(pipeline, { runner })
 
 export type FeatureActor = ReturnType<typeof start>
-export const at = (actor: FeatureActor | FeatureRun['actor'], path: string) =>
-  waitFor(actor, (s) => isAt(s, path), { timeout: 2000 })
+export const at = (machine: FeatureActor | FeatureRun['machine'], path: string) =>
+  waitFor(machine, (s) => isAt(s, path), { timeout: 2000 })
 /** Waits on the ticket's own actor: a child's transitions don't emit a new parent snapshot. */
 export async function ticketAt(
-  actor: FeatureActor | FeatureRun['actor'],
+  machine: FeatureActor | FeatureRun['machine'],
   { ticket, path }: { ticket: TicketId; path: string },
 ): Promise<{ context: TicketContext }> {
   const { machineId } = ActorId.of(id.FEATURE, ticket)
-  const parent = await waitFor(actor, (s) => machineId in s.children, { timeout: 2000 })
+  const parent = await waitFor(machine, (s) => machineId in s.children, { timeout: 2000 })
   const child = parent.children[machineId]
   if (!child) {
     throw new Error(`ticket ${ticket} has no actor`)
@@ -88,7 +88,7 @@ export async function startRecorded(
     append: records.append,
     ...(track && { track }),
   })
-  run.actor.start()
+  run.machine.start()
   return run
 }
 export function resumed(
@@ -114,6 +114,6 @@ export function resumed(
     ...(onCrash && { onCrash }),
     ...(track && { track }),
   })
-  run.actor.start()
+  run.machine.start()
   return run
 }

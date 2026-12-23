@@ -65,8 +65,8 @@ function eventOf(line: RecordLine): ReplayedEvent | undefined {
 }
 
 /** Whose record an actor's lines are in: the feature's, or a ticket's. */
-function actorIdOf({ feature }: ActorId, actor: ActorRefLike): ActorId | undefined {
-  return 'id' in actor && typeof actor.id === 'string' ? ActorId.ofMachine(actor.id, feature) : undefined
+function actorIdOf({ feature }: ActorId, machine: ActorRefLike): ActorId | undefined {
+  return 'id' in machine && typeof machine.id === 'string' ? ActorId.ofMachine(machine.id, feature) : undefined
 }
 
 function canTake(snapshot: unknown, event: ReplayedEvent): boolean {

@@ -78,9 +78,9 @@ export function pipelineSnapshot(event: InspectionEvent): ActorSnapshot | undefi
   if (event.type !== '@xstate.snapshot') {
     return undefined
   }
-  const actor = 'id' in event.actorRef && typeof event.actorRef.id === 'string' ? event.actorRef.id : ''
+  const machineId = 'id' in event.actorRef && typeof event.actorRef.id === 'string' ? event.actorRef.id : ''
   const { snapshot } = event
-  return isActorSnapshot(snapshot) && snapshot.context.actorId.machineId === actor ? snapshot : undefined
+  return isActorSnapshot(snapshot) && snapshot.context.actorId.machineId === machineId ? snapshot : undefined
 }
 
 // WARNING: inspection events are untyped; the context is trusted once the snapshot is a machine's and its actor runs

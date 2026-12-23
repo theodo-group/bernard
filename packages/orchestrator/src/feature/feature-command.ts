@@ -29,9 +29,9 @@ export async function sendCommand(run: FeatureRun, command: FeatureCommand): Pro
     logEvent(target, sent.type === 'ticket' ? sent.event : sent),
     ...fanned.map((actor) => logEvent(actor, fannedEvent)),
   ]
-  run.actor.send(sent)
+  run.machine.send(sent)
   for (const actor of fanned) {
-    run.actor.send(commandTo(actor.id, fannedEvent))
+    run.machine.send(commandTo(actor.id, fannedEvent))
   }
   await Promise.all(writes)
 }

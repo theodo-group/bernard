@@ -34,7 +34,7 @@ async function atItsGate() {
     runner,
     append: fakeRecords().append,
   })
-  run.actor.start()
+  run.machine.start()
   await vi.waitFor(() => {
     expect(stepWaitingOn(run.view(), approval)).toBe(humanReview)
   })
@@ -61,7 +61,7 @@ async function parkedAtImplement() {
     runner,
     append: fakeRecords().append,
   })
-  run.actor.start()
+  run.machine.start()
   await vi.waitFor(() => {
     expect(stepWaitingOn(run.view(), retry)).toBe('implement')
   })
@@ -87,7 +87,7 @@ async function atItsUpstreamGate() {
     runner,
     append: fakeRecords().append,
   })
-  run.actor.start()
+  run.machine.start()
   await vi.waitFor(() => {
     expect(stepWaitingOn(run.view(), { event: approval.event })).toBe('spec')
   })
