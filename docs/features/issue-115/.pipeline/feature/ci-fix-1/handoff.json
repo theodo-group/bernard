@@ -1,0 +1,3 @@
+{
+  "summary": "I committed no fix. Only packages/cli/test/adr-detour.int.test.ts fails in the int-tests log: 8 of its 9 tests, with 143 other files green. Each failing test stalls at the adr--proposed step because .factory/scripts/proposed-adrs.sh calls jq, which exits 127. The tests build PATH as the fake claude bin, tmux, git, /usr/local/bin, /usr/bin and /bin. jq here lives only in /home/node/.local/bin, and there is no jq in /usr/bin, /bin or /usr/local/bin. I re-ran that file alone and it fails the same way. The branch changes neither that test, .factory/scripts, nor cli-project.ts, so the branch did not cause it. Installing jq in a directory on that PATH should clear it. I did not run the other checks, since there was no change to verify."
+}
