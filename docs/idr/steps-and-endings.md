@@ -50,7 +50,7 @@ How a command step and a parallel step run, how a ticket and a feature end, and 
 
 ## Where it lives
 
-- `packages/cli/src/runners/command-step.ts` and `packages/orchestrator/src/command-step.ts`: how a command runs, and what its result means.
+- `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/command-step.ts`: how a command runs, and what its result means.
 - `packages/orchestrator/src/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
 - `packages/contracts/src/lane-problems.ts` and `ending.ts`: what the config load refuses.
 - `packages/orchestrator/src/feature.ts`: when a dependent and the downstream start.
