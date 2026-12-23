@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-108-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 7,
+      "reviewed": 7
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/orchestrator/src/status.test.ts",
+      "line": 229,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The second assertion takes its expected value from `ticketRequest(snapshot.context, implement).attempt`, which after this change is computed by the same `nextAttempt(context, step)` that `actorView` calls: it re-derives the expected number with the code's own expression. The literal `attempt: 2` on line 228 already pins the behaviour the acceptance criterion asks for, so this line adds nothing but coupling to `request.ts`.",
+      "fix": "Drop line 229 (and the `ticketRequest` import), keeping the pinned `attempt: 2` on line 228; or, to state the agreement with the request, assert `ticketRequest(snapshot.context, implement).attempt` against the literal 2 as well.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 1
+  }
+}
