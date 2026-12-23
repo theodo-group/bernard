@@ -28,12 +28,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/lint-edited.sh",
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/format-edited.sh\"; [ ! -f \"$f\" ] || \"$f\"",
             "timeout": 60
           },
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/advise-edit.ts",
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/advise-edit.ts\"; [ ! -f \"$f\" ] || node \"$f\"",
             "timeout": 10
           }
         ]
@@ -59,7 +59,7 @@
           },
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/guard-test-int.sh"
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/guard-test-int.sh\"; [ ! -f \"$f\" ] || \"$f\""
           },
           {
             "type": "command",
@@ -73,7 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/check-before-stop.sh",
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/check-before-stop.sh\"; [ ! -f \"$f\" ] || \"$f\"",
             "timeout": 180
           }
         ]

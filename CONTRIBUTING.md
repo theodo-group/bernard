@@ -56,7 +56,7 @@ The style is in the checks, not in this guide, and each error says what to do in
 
 | When | What it gets |
 | --- | --- |
-| It edits a file | The errors Biome cannot fix ([lint-edited.sh](scripts/lint-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/advise-edit.ts)) |
+| It edits a file | The errors Biome cannot fix ([format-edited.sh](scripts/format-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/advise-edit.ts)) |
 | It stops | `pnpm lint` and `pnpm typecheck`, when the working tree changed since the last time ([check-before-stop.sh](scripts/check-before-stop.sh)) |
 | It commits, as you do | A refusal of a title that is no Conventional Commit ([commit-msg](.githooks/commit-msg)) |
 

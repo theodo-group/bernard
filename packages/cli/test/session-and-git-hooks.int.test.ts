@@ -59,7 +59,7 @@ describe('the hook that lints an edited file', () => {
   it('reports to the session what Biome cannot fix', () => {
     const file = linted().write('a.ts', 'export const a = b as string\n')
 
-    const { status, stderr } = hook('scripts/lint-edited.sh', { input: { tool_input: { file_path: file } } })
+    const { status, stderr } = hook('scripts/format-edited.sh', { input: { tool_input: { file_path: file } } })
 
     expect(status).toBe(2)
     expect(stderr).toContain('No cast but `as const`')
@@ -68,7 +68,7 @@ describe('the hook that lints an edited file', () => {
   it('fixes what Biome can, and says nothing', () => {
     const file = linted().write('a.ts', 'export const a = "x";\n')
 
-    const { status, stderr } = hook('scripts/lint-edited.sh', { input: { tool_input: { file_path: file } } })
+    const { status, stderr } = hook('scripts/format-edited.sh', { input: { tool_input: { file_path: file } } })
 
     expect({ status, stderr }).toEqual({ status: 0, stderr: '' })
     expect(readFileSync(file, 'utf8')).toBe("export const a = 'x'\n")
@@ -198,6 +198,39 @@ describe('the hook that checks before a session stops', () => {
     expect(stop().status).toBe(0)
     write('a.ts', 'one')
     expect(stop().status).toBe(0)
+  })
+})
+
+describe('the hooks of a session in a worktree', () => {
+  const { hooks } = JSON.parse(readFileSync(join(REPO, '.claude/settings.json'), 'utf8'))
+  const commandOf = (event: string, script: string): string =>
+    hooks[event]
+      .flatMap((group: { hooks: { command: string }[] }) => group.hooks.map(({ command }) => command))
+      .find((command: string) => command.includes(`/scripts/${script}`))
+  const run = (command: string, cwd: string) =>
+    spawnSync('sh', ['-c', command], {
+      cwd,
+      input: JSON.stringify({ cwd, tool_input: { command: 'pnpm test:int' } }),
+      encoding: 'utf8',
+      env: { PATH, CLAUDE_PROJECT_DIR: '/another/checkout' },
+    })
+
+  it('run the scripts of that worktree, not of the main checkout', () => {
+    const { status, stderr } = run(commandOf('PreToolUse', 'guard-test-int.sh'), join(REPO, 'packages'))
+
+    expect(status).toBe(2)
+    expect(stderr).toContain('Blocked: `pnpm test:int`')
+  })
+
+  it.each([
+    ['PreToolUse', 'guard-test-int.sh'],
+    ['PostToolUse', 'format-edited.sh'],
+    ['PostToolUse', 'advise-edit.ts'],
+    ['Stop', 'check-before-stop.sh'],
+  ])('on %s, say nothing where %s does not exist', (event, script) => {
+    const { status, stderr } = run(commandOf(event, script), repo().root)
+
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' })
   })
 })
 
