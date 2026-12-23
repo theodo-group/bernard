@@ -1,0 +1,26 @@
+{
+  "shots": [
+    "new-run",
+    "new-run-generated"
+  ],
+  "screenshots": [
+    "tmp/ui-review/new-run.png",
+    "tmp/ui-review/new-run-generated.png"
+  ],
+  "findings": [
+    {
+      "shot": "new-run-generated",
+      "severity": "minor",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "No shot shows the generated state of the tracker combobox. The screenshot server declares no tracker, so only the plain text Feature field is shot disabled.",
+      "evidence": "REFUSING_ACTIONS in packages/viewer/screenshots/fixture-server.ts has no `tracker`. tracker-issues-field.tsx gives the ComboBox `isDisabled={generated}` and GENERATED_PLACEHOLDER, but no shot renders that path. This carries over from ui-review-2 and ui-review-3 (decision tracker-combobox-unshot)."
+    },
+    {
+      "shot": "new-run-generated",
+      "severity": "nit",
+      "criterion": "A state is never told by a color alone",
+      "summary": "Only the faded label shows that 'Repartir de zéro' is disabled. Its box looks the same as when it is enabled.",
+      "evidence": "In new-run-generated.png the 'Repartir de zéro' label is pale gray and the checkbox outline matches new-run.png. This is HeroUI's stock disabled style. The Feature field next to it shows its state in words: the 'généré par Bernard' placeholder and no asterisk."
+    }
+  ]
+}
