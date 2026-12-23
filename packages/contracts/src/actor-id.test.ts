@@ -27,7 +27,7 @@ describe('the id of a feature alone', () => {
 })
 
 describe('the id of a ticket', () => {
-  const actorId = new ActorId(feature, ticket)
+  const actorId = ActorId.forTicket(feature, ticket)
 
   it("is named after the ticket's id, labelled ticket <id>, and run by the actor ticket-<id>", () => {
     expect({ name: actorId.name, label: actorId.label, machineId: actorId.machineId }).toEqual({
@@ -49,23 +49,27 @@ describe('the id of a ticket', () => {
 
 describe('the id of the feature, from any of its ids', () => {
   it.each([
-    ['its ticket', new ActorId(feature, ticket)],
+    ['its ticket', ActorId.forTicket(feature, ticket)],
     ['itself', new ActorId(feature)],
   ])('is the same from %s', (_, from) => {
     expect(from.featureActorId).toStrictEqual(new ActorId(feature))
   })
 })
 
-describe('an id made for a ticket', () => {
-  it('is the id built from the feature and the ticket', () => {
-    expect(ActorId.forTicket(feature, ticket)).toStrictEqual(new ActorId(feature, ticket))
+describe('an id made where the ticket may be absent', () => {
+  it('is the id of the ticket when there is one', () => {
+    expect(ActorId.of(feature, ticket)).toStrictEqual(ActorId.forTicket(feature, ticket))
+  })
+
+  it('is the id of the feature when there is none', () => {
+    expect(ActorId.of(feature, undefined)).toStrictEqual(new ActorId(feature))
   })
 })
 
 describe("an id read back from its machine's id", () => {
   it.each([
     ['the feature', new ActorId(feature)],
-    ['a ticket', new ActorId(feature, ticket)],
+    ['a ticket', ActorId.forTicket(feature, ticket)],
   ])('equals the id of %s it was built from', (_, actorId) => {
     expect(ActorId.ofMachine(actorId.machineId, feature)).toStrictEqual(actorId)
   })

@@ -188,7 +188,7 @@ async function pointSamplesAtHandoffs(repo: Repo, causes: Cause[]): Promise<void
           if (sample.attempt === undefined) {
             return
           }
-          const at = { actorId: new ActorId(sample.feature, sample.ticket), step, attempt: sample.attempt }
+          const at = { actorId: ActorId.of(sample.feature, sample.ticket), step, attempt: sample.attempt }
           if ((await repo.handoff(at)) !== '') {
             sample.record = `${attemptDir(repo.featuresFolder, at)}/handoff.json`
           }

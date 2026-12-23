@@ -11,15 +11,16 @@ export class ActorId {
   readonly feature: FeatureName
   readonly ticket?: TicketId
 
-  constructor(feature: FeatureName, ticket?: TicketId) {
+  constructor(feature: FeatureName) {
     this.feature = feature
-    if (ticket !== undefined) {
-      this.ticket = ticket
-    }
+  }
+
+  static of(feature: FeatureName, ticket: TicketId | undefined): ActorId {
+    return ticket === undefined ? new ActorId(feature) : ActorId.forTicket(feature, ticket)
   }
 
   static forTicket(feature: FeatureName, ticket: TicketId): TicketActorId {
-    return Object.assign(new ActorId(feature), { ticket })
+    return new TicketActorId(feature, ticket)
   }
 
   /** The feature or the ticket whose machine runs under `machineId`, or undefined for an actor that runs a step. */
@@ -89,4 +90,11 @@ export class ActorId {
   }
 }
 
-export type TicketActorId = ActorId & { readonly ticket: TicketId }
+export class TicketActorId extends ActorId {
+  override readonly ticket: TicketId
+
+  constructor(feature: FeatureName, ticket: TicketId) {
+    super(feature)
+    this.ticket = ticket
+  }
+}

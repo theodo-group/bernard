@@ -57,7 +57,7 @@ async function resumeIn(
   { options, project }: { options: RunOptions & { event?: CommandLineEvent | undefined }; project: Project },
 ): Promise<RunReport> {
   const { runner } = session
-  const target = new ActorId(options.feature, options.event?.ticket)
+  const target = ActorId.of(options.feature, options.event?.ticket)
   if (target.ticket !== undefined && options.freshTicket === undefined) {
     // Warning: readied while the records are read, so that the event's line and the step it starts find it ready.
     // A failure is left to that work, which meets it again and stops the run with it.

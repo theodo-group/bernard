@@ -97,7 +97,7 @@ const pathsIn = async (database: string) => {
   const lines = await db.collection('records').find().toArray()
   const files = await db.collection('record_files').find().toArray()
   return [
-    ...lines.map(({ feature: name, ticket }) => recordLog(FEATURES, new ActorId(name, ticket ?? undefined))),
+    ...lines.map(({ feature: name, ticket }) => recordLog(FEATURES, ActorId.of(name, ticket ?? undefined))),
     ...files.map(({ path }) => path),
   ].sort()
 }

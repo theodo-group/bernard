@@ -67,7 +67,7 @@ describe('the outcome of the tickets command', () => {
     commandOutcome({
       code,
       text,
-      request: { actorId: new ActorId(id.FEATURE, ticket), step: StepId.parse('tickets'), timeout: 90_000 },
+      request: { actorId: ActorId.of(id.FEATURE, ticket), step: StepId.parse('tickets'), timeout: 90_000 },
       resultFile: 'result.json',
     })
 

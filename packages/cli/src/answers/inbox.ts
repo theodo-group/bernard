@@ -125,7 +125,7 @@ export async function answerDriven(
   if (status === undefined) {
     return { refused: `feature ${feature} has no record yet: nothing waits on an answer` }
   }
-  const actorId = new ActorId(feature, sent.ticket)
+  const actorId = ActorId.of(feature, sent.ticket)
   const refused = refusal(status.view, { sent, flags: options.flags, driven: true })
   const step = stepWaitingOn(status.view, sent)
   if (refused !== undefined || step === undefined) {

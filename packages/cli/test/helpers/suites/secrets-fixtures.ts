@@ -89,7 +89,7 @@ export function local(): Fixture {
       }
       await runner.workingCopy?.checkpoint({
         ...step,
-        actorId: new ActorId(FeatureName.parse('demo'), id.FIRST_TICKET),
+        actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
         branch: BRANCH,
       })
       await runner.workingCopy?.checkpoint({
