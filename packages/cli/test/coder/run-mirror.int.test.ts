@@ -1,15 +1,29 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mirrorCoderRuns } from '#cli/adapters/coder/run/mirror.ts'
+import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
+import type { MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { runsDir } from '#cli/telemetry.ts'
 
 // A fake `coder`: each folder of `workspaces` is a workspace, its `state` file holds its build status, its agent's
 // status and lifecycle. Every call is logged in `calls`. `ssh` logs the workspace it reaches, prints the notice of a
 // disabled direct connection as the real one does, and misbehaves as the workspace's `fault` file says: a `hangs`
-// or `deaf` one records its pid and sleeps, the `deaf` one ignoring SIGTERM.
+// or `deaf` one records its pid and sleeps, the `deaf` one ignoring SIGTERM, a `find-broken` one runs a find that fails,
+// a `vanishing` one a find that fails on a `*.tmp` renamed under it, a `renaming` one a tar that first renames every `*.tmp` file, as a snapshot being written is, a `long-line` one prints
+// a hundred bytes with no newline, an `undated` one sends the archive without the date line that leads it.
 // Warning: the `cut` one closes its stdout, then exits only once tar is gone: the order a loaded machine gives now and
 // then, as a process closes its output before its parent can read its exit code.
 const FAKE_CODER = `#!/bin/bash
@@ -32,6 +46,8 @@ case "$1" in
       broken) echo "ssh: the connection closed" >&2; exit 1 ;;
       silent) exit 141 ;;
       garbage) echo "not an archive"; exit 0 ;;
+      long-line) printf '%0100d' 0; exit 0 ;;
+      undated) bash -c "$5" | tail -n +2; exit 0 ;;
       cut)
         echo "not an archive"; exec >&-
         until [ -s "$FAKE_DIR/tar-pids" ]; do sleep 0.02; done
@@ -39,6 +55,9 @@ case "$1" in
         echo "ssh: the connection closed" >&2; exit 1 ;;
       padded) bash -c "$5"; exec head -c 1048576 /dev/zero ;;
       growing) PATH="$FAKE_DIR/growing:$PATH" exec bash -c "$5" ;;
+      find-broken) PATH="$FAKE_DIR/find-broken:$PATH" exec bash -c "$5" ;;
+      vanishing) PATH="$FAKE_DIR/vanishing:$PATH" exec bash -c "$5" ;;
+      renaming) PATH="$FAKE_DIR/renaming:$PATH" exec bash -c "$5" ;;
       hangs) echo $$ >> "$FAKE_DIR/ssh-pids"; exec sleep 30 ;;
       deaf) echo $$ >> "$FAKE_DIR/ssh-pids"; trap '' TERM; exec sleep 30 ;;
     esac
@@ -60,22 +79,63 @@ echo "tar: ./refunds/trace.jsonl: file changed as we read it" >&2
 exit 1
 `
 
+const BROKEN_FIND = `#!/bin/bash
+echo "find: cannot read the runs folder" >&2
+exit 1
+`
+
+// A find that fails as GNU find does of a `*.tmp` renamed under it, unless it is told to ignore the race.
+const VANISHING_FIND = `#!/bin/bash
+case " $* " in
+  *" -ignore_readdir_race "*) PATH=/usr/bin:/bin exec find "$@" ;;
+esac
+echo "find: './refunds/state.json.tmp': No such file or directory" >&2
+exit 1
+`
+
+const RENAMING_TAR = `#!/bin/bash
+for file in $(PATH=/usr/bin:/bin find . -name '*.tmp'); do mv "$file" "\${file%.tmp}"; done
+PATH=/usr/bin:/bin exec tar "$@"
+`
+
 let dir: string
 let root: string
 let env: Record<string, string | undefined>
 let into: string
 
-type Fault = 'broken' | 'silent' | 'garbage' | 'cut' | 'padded' | 'growing' | 'hangs' | 'deaf'
+type Fault =
+  | 'broken'
+  | 'silent'
+  | 'garbage'
+  | 'long-line'
+  | 'undated'
+  | 'cut'
+  | 'padded'
+  | 'growing'
+  | 'find-broken'
+  | 'renaming'
+  | 'vanishing'
+  | 'hangs'
+  | 'deaf'
+
+const runsOf = (name: string) => join(dir, 'workspaces', name, 'work', relative(root, into), name.replace(/-plan$/, ''))
+const setState = (name: string, state: string) => writeFileSync(join(dir, 'workspaces', name, 'state'), `${state}\n`)
+const setFault = (name: string, fault: Fault | undefined) =>
+  fault === undefined
+    ? rmSync(join(dir, 'workspaces', name, 'fault'))
+    : writeFileSync(join(dir, 'workspaces', name, 'fault'), fault)
 
 const workspace = (name: string, { state, fault }: { state: string; fault?: Fault }) => {
-  const runs = join(dir, 'workspaces', name, 'work', relative(root, into), name.replace(/-plan$/, ''))
-  mkdirSync(runs, { recursive: true })
-  writeFileSync(join(runs, 'trace.jsonl'), `${name}\n`)
-  writeFileSync(join(dir, 'workspaces', name, 'state'), `${state}\n`)
+  mkdirSync(runsOf(name), { recursive: true })
+  writeFileSync(join(runsOf(name), 'trace.jsonl'), `${name}\n`)
+  setState(name, state)
   if (fault) {
-    writeFileSync(join(dir, 'workspaces', name, 'fault'), fault)
+    setFault(name, fault)
   }
 }
+// Warning: find compares change times with a date to the second: a pass is started in a later second than the files
+// it must not send again.
+const nextSecond = () => new Promise((resolve) => setTimeout(resolve, 1050 - (Date.now() % 1000)))
 
 const copied = (feature: string) => existsSync(join(into, feature, 'trace.jsonl'))
 const reached = () =>
@@ -93,8 +153,9 @@ const gone = (pid: number) => {
 }
 
 const configDir = () => join(root, '.factory')
+let mirrorRuns: MirrorRuns
 const mirror = async (options: { signal?: AbortSignal; timeout?: number; killGrace?: number } = {}) =>
-  mirrorCoderRuns(await loadConfig(configDir()), { root, env, into, signal: new AbortController().signal, ...options })
+  mirrorRuns(await loadConfig(configDir()), { root, env, into, signal: new AbortController().signal, ...options })
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'factory-run-mirror-'))
@@ -105,6 +166,16 @@ beforeEach(async () => {
   mkdirSync(join(dir, 'growing'))
   writeFileSync(join(dir, 'growing', 'tar'), GROWING_TAR)
   chmodSync(join(dir, 'growing', 'tar'), 0o755)
+  mkdirSync(join(dir, 'find-broken'))
+  writeFileSync(join(dir, 'find-broken', 'find'), BROKEN_FIND)
+  chmodSync(join(dir, 'find-broken', 'find'), 0o755)
+  mkdirSync(join(dir, 'renaming'))
+  writeFileSync(join(dir, 'renaming', 'tar'), RENAMING_TAR)
+  chmodSync(join(dir, 'renaming', 'tar'), 0o755)
+  mkdirSync(join(dir, 'vanishing'))
+  writeFileSync(join(dir, 'vanishing', 'find'), VANISHING_FIND)
+  chmodSync(join(dir, 'vanishing', 'find'), 0o755)
+  mirrorRuns = createCoderRunMirror()
   env = { PATH: `${dir}:/usr/bin:/bin`, FAKE_DIR: dir }
   root = join(dir, 'project')
   mkdirSync(configDir(), { recursive: true })
@@ -117,7 +188,7 @@ beforeEach(async () => {
 
 const FIX = (name: string) => `coder restart ${name} --yes, or coder delete ${name} --yes`
 
-describe('mirrorCoderRuns', () => {
+describe('the run mirror on Coder', () => {
   it('copies the workspaces whose agent is connected and ready, and reports the others with how to fix them, restarting none', async () => {
     workspace('refunds-plan', { state: 'running connected ready' })
     workspace('invoices-plan', { state: 'running disconnected ready' })
@@ -314,5 +385,145 @@ describe('mirrorCoderRuns', () => {
     workspace('refunds-plan', { state: 'running connected ready', fault: 'garbage' })
 
     expect((await mirror()).get('refunds-plan')).toMatch(/^workspace refunds-plan's runs were not copied: tar: /)
+  })
+
+  it("names tar's complaint when coder sends a first line too long to be a date, then copies the whole runs folder", async () => {
+    workspace('refunds-plan', { state: 'running connected ready' })
+    await nextSecond()
+    await mirror()
+    rmSync(join(into, 'refunds', 'trace.jsonl'))
+    setFault('refunds-plan', 'long-line')
+
+    expect((await mirror()).get('refunds-plan')).toMatch(/^workspace refunds-plan's runs were not copied: tar: /)
+    setFault('refunds-plan', undefined)
+    expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+    expect(copied('refunds')).toBe(true)
+  })
+
+  it('hands tar untouched an archive that no date line leads', async () => {
+    workspace('refunds-plan', { state: 'running connected ready', fault: 'undated' })
+
+    expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+    expect(readFileSync(join(into, 'refunds', 'trace.jsonl'), 'utf8')).toBe('refunds-plan\n')
+  })
+
+  it('copies nothing, without failing, from a workspace with no runs folder', async () => {
+    workspace('refunds-plan', { state: 'running connected ready' })
+    rmSync(runsOf('refunds-plan'), { recursive: true })
+
+    expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+    expect(existsSync(join(into, 'refunds'))).toBe(false)
+  })
+
+  describe('a pass copies only what changed', () => {
+    it('copies the whole runs folder first, then only the files that changed', async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      writeFileSync(join(runsOf('refunds-plan'), 'state.json'), '{}')
+      await nextSecond()
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(readFileSync(join(into, 'refunds', 'trace.jsonl'), 'utf8')).toBe('refunds-plan\n')
+      expect(readFileSync(join(into, 'refunds', 'state.json'), 'utf8')).toBe('{}')
+      rmSync(join(into, 'refunds', 'state.json'))
+      writeFileSync(join(runsOf('refunds-plan'), 'trace.jsonl'), 'refunds-plan\nstarted\n')
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(readFileSync(join(into, 'refunds', 'trace.jsonl'), 'utf8')).toBe('refunds-plan\nstarted\n')
+      expect(existsSync(join(into, 'refunds', 'state.json'))).toBe(false)
+    })
+
+    it("moves forward the modification time of the run's folder when only a log grew", async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      await nextSecond()
+      await mirror()
+      await nextSecond()
+      const before = statSync(join(into, 'refunds')).mtimeMs
+
+      appendFileSync(join(runsOf('refunds-plan'), 'trace.jsonl'), 'started\n')
+      await mirror()
+
+      expect(readFileSync(join(into, 'refunds', 'trace.jsonl'), 'utf8')).toBe('refunds-plan\nstarted\n')
+      expect(statSync(join(into, 'refunds')).mtimeMs).toBeGreaterThan(before)
+    })
+
+    it("restores the modification time of the run's folder when a file is added to it", async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      await nextSecond()
+      await mirror()
+      await nextSecond()
+      const added = new Date('2020-01-02T03:04:05Z')
+
+      writeFileSync(join(runsOf('refunds-plan'), 'notes.md'), 'added\n')
+      utimesSync(runsOf('refunds-plan'), added, added)
+      await mirror()
+
+      expect(readFileSync(join(into, 'refunds', 'notes.md'), 'utf8')).toBe('added\n')
+      expect(statSync(join(into, 'refunds')).mtime).toEqual(added)
+    })
+
+    it('copies the whole runs folder after a failed pass', async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      await nextSecond()
+      await mirror()
+      rmSync(join(into, 'refunds', 'trace.jsonl'))
+      setFault('refunds-plan', 'broken')
+      expect((await mirror()).get('refunds-plan')).toMatch(/^workspace refunds-plan's runs were not copied: /)
+      setFault('refunds-plan', undefined)
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(copied('refunds')).toBe(true)
+    })
+
+    it('copies the whole runs folder after a pass that did not copy the workspace', async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      await nextSecond()
+      await mirror()
+      rmSync(join(into, 'refunds', 'trace.jsonl'))
+      setState('refunds-plan', 'running connecting created')
+      expect(await mirror()).toEqual(new Map())
+      setState('refunds-plan', 'running connected ready')
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(copied('refunds')).toBe(true)
+    })
+
+    it('reports a find that fails, then copies the whole runs folder', async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      await nextSecond()
+      await mirror()
+      rmSync(join(into, 'refunds', 'trace.jsonl'))
+      setFault('refunds-plan', 'find-broken')
+
+      expect(await mirror()).toEqual(
+        new Map([['refunds-plan', "workspace refunds-plan's runs were not copied: find: cannot read the runs folder"]]),
+      )
+      setFault('refunds-plan', undefined)
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(copied('refunds')).toBe(true)
+    })
+
+    it('never copies a temporary file', async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      writeFileSync(join(runsOf('refunds-plan'), 'state.json.tmp'), '{}')
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(copied('refunds')).toBe(true)
+      expect(existsSync(join(into, 'refunds', 'state.json.tmp'))).toBe(false)
+    })
+
+    it('copies the runs of a workspace whose temporary file is renamed during the pass', async () => {
+      workspace('refunds-plan', { state: 'running connected ready', fault: 'renaming' })
+      writeFileSync(join(runsOf('refunds-plan'), 'state.json.tmp'), '{}')
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(copied('refunds')).toBe(true)
+    })
+
+    it('copies the runs of a workspace whose temporary file vanishes while find walks', async () => {
+      workspace('refunds-plan', { state: 'running connected ready', fault: 'vanishing' })
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+      expect(copied('refunds')).toBe(true)
+    })
   })
 })

@@ -87,6 +87,7 @@
     "demo:prompts": "demo/scripts/prompts.sh",
     "demo:per-ticket": "demo/scripts/per-ticket.sh",
     "demo:run-archive": "demo/scripts/run-archive.sh",
+    "demo:run-mirror": "demo/scripts/run-mirror.sh",
     "demo:retry-from": "demo/scripts/retry-from.sh",
     "demo:replay": "demo/scripts/replay.sh",
     "demo:screenshots": "demo/scripts/screenshots.sh",
