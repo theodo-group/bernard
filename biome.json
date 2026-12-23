@@ -14,7 +14,8 @@
       "!**/fixtures/**/.github",
       "!**/factory.lock.json",
       "!**/.pipeline",
-      "!packages/viewer/src/routeTree.gen.ts"
+      "!packages/viewer/src/routeTree.gen.ts",
+      "!docs/assets/pipeline"
     ]
   },
   "formatter": {
