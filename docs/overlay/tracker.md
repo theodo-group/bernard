@@ -227,7 +227,7 @@ The issue of the feature, and of each ticket that has one, moves on four events:
 |---|---|
 | `started` | A step runs. |
 | `inReview` | A gate waits. |
-| `blocked` | Open questions or a retry wait for a human. |
+| `blocked` | A step's decisions or a retry wait for a human. |
 | `done` | The ticket is `DONE`, or the feature is: its tickets are delivered, and its `downstream` has ended. |
 
 An event you leave out moves nothing, and so does a GitHub one with no field.
