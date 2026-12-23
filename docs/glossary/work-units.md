@@ -10,6 +10,9 @@ A name that points at one thing of a run: a feature's name, a ticket's id, a ste
 The smallest implementable unit of a feature, with its own acceptance criteria. A pull request delivers one or more tickets.
 _Avoid_: slice, task, story
 
+**Owner**:
+What a record, an attempt or a message belongs to: a feature, or one of its tickets. `Owner` of `packages/contracts/src/owner.ts` writes each of its names, the record's, the actor's id, the label a message prints.
+
 **Ticket graph**:
 The steps a ticket goes through, from its start to `DONE`, and where each step's results go. It ends on an **Ending**, which `DONE` follows directly. A pipeline declares one or more, by name; with several, each ticket names its own. A graph may call segments from the pool.
 _Avoid_: ticket flow, delivery pipeline, workflow
