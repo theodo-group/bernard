@@ -1,0 +1,18 @@
+{
+  "status": "active",
+  "value": "research",
+  "context": {},
+  "waiting": {
+    "on": "answers",
+    "step": "research",
+    "decisions": [
+      {
+        "id": "billing",
+        "question": "When are fuel card charges billed?",
+        "choice": "At the end of each month",
+        "why": "The finance team reconciles monthly.",
+        "options": ["Per transaction"]
+      }
+    ]
+  }
+}
