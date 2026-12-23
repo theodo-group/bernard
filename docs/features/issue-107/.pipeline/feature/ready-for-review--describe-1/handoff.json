@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean and the branch already holds the ticket commits beyond origin/main, so nothing to commit. No conflict failure, so no merge and no checks. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "refactor(contracts): name a feature or ticket through one Owner class",
+    "featureSection": "One `Owner` class in `packages/contracts` now owns the names of \"the feature, or one of its tickets\": the record's name, the human label, the actor's id (built and parsed), the working copy's key and the key of an attempt. The orchestrator, CLI, telemetry and viewer build them from the plain `feature`/`ticket` pair instead of each working them out again. Requests, records, traces and snapshots still hold the plain pair, and stored or shown names (record paths, actor ids, messages) are unchanged, so past records and traces stay readable (ADR-0075).\n\nTickets delivered:\n- `01-contracts-owner` `Owner` in contracts\n- `02-orchestrator-owner` orchestrator uses `Owner`\n- `03-cli-owner` CLI uses `Owner`\n- `04-telemetry-viewer-owner` telemetry and viewer use `Owner`, IDR follows\n\n**Tested:** unit tests of `Owner`, including one that reads back the actor's id it builds; the existing unit tests of the orchestrator, CLI, telemetry and viewer cover the moved callers. Each ticket passed its own validation and code review.\n\n**Not run:** none in this step: it committed nothing new and ran no check, the `validate`, `int-tests` and CI steps having checked the change.",
+    "featureCloses": "Closes #107"
+  }
+}
