@@ -1,0 +1,110 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 15,
+      "reviewed": 15
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 15,
+      "reviewed": 15
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 15,
+      "reviewed": 15
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 141,
+      "rule": "CONTRIBUTING.md § Checks",
+      "finding": "The change takes actions.ts from 265 to 358 lines, over the 300 that `pnpm check:file-size` allows a production file the change touches, so that check fails. The growth is a second concept: naming a generated feature, with its reservation set spread across `featureToRun` (which adds to `reserved`) and the `run` handler (which serializes through `naming` and deletes from `reserved` on refusal). Every caller has to know how the reservation works, which is the information leakage Ousterhout warns about.",
+      "fix": "Move the naming of a generated feature into its own file, e.g. `packages/cli/src/viewer/generated-names.ts`, as one deep module: `generatedNames(config, options)` returning `{ name(request): Promise<FeatureName | ActionResult>, release(feature): void }`, which owns `reserved`, the `naming` chain and `featureToRun`. `viewerActions` then calls `name` and `release` only.",
+      "automatable": "pnpm check:file-size (scripts/check-file-size.ts) already catches it; run it in the step's checks",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 285,
+      "rule": null,
+      "finding": "Every viewer run goes through the `naming` chain, including one whose feature is given and needs no name: `featureToRun` returns `given` only once every earlier naming has settled. With a generated launch whose records read stalls (a remote records branch that does not answer, or a mongodb adapter waiting on its server), a launch of `invoices` sent next waits behind it and never reaches `start`, so it is neither checked nor listed by the server until that read ends.",
+      "fix": "Short-circuit given features before the chain: `if (given !== undefined) { feature = given } else { const named = naming.then(() => featureToRun(...)); naming = named.catch(() => undefined); feature = await named }`, so only generated launches serialise among themselves.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 327,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the rethrow paths of `run` (the naming catch at lines 293-296 and the `catch { release(); throw }` at 326-328). The helper `actionsOn` sets `isRefusal: error instanceof Error`, so every thrown Error becomes a refusal. Production's `isRefusal` (bin.ts) accepts only sync, records, Coder, View and FeatureHeld errors, so these paths are live there. If `release()` were dropped from line 327, a launch of `nightly` whose preflight threw a plain Error (a git failure, say) would keep `nightly-2026-12-23` reserved and name the next launch `nightly-2026-12-23-2`, and the suite would stay green.",
+      "fix": "Let `viewerOf` pass a narrow `isRefusal` through `actionsOn` (e.g. `(error): error is Error => false`). Add a scenario where the first launch on `nightly` rejects with the thrown error after naming (a `createRecordReads` that throws on its second call), then a second launch on `nightly` that starts as `nightly-2026-12-23`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 172,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The steps that name a generated feature appear twice, here and in `generatedName` in commands/feature.ts (lines 95-108). Each copy opens the record reads with `config.adapters.records` and `config.paths.features`, calls `generatedFeature` with `generatedNameTaken({ records, root, scratch: config.paths.scratch })`, and closes the reads. So feature-name.ts is a shallow module, and each caller has to know how a name is checked.",
+      "fix": "Expose one function from feature-name.ts, e.g. `generatedName(config, pipeline, { root, env, createRecordReads, now, also?: (feature) => boolean })`, which opens and closes the reads itself. Both callers then use it; the viewer passes its reservation as `also`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/generated-feature-from-the-viewer.int.test.ts",
+      "line": 78,
+      "rule": null,
+      "finding": "The title promises 'the UTC date', and the comment at line 34 says 23:30 UTC is already the next day east of UTC. But the naming runs in the vitest process, and no test sets TZ. On a UTC or a west-of-UTC machine (CI, the Americas), the local date and the UTC date are the same at NOW. A `generatedFeature` that took the local date (e.g. `toLocaleDateString('en-CA')`) would pass this test there.",
+      "fix": "Pin the process to a zone east of UTC for this file, as generated-feature-name.int.test.ts does with `Pacific/Kiritimati` (e.g. `vi.stubEnv('TZ', 'Pacific/Kiritimati')` before the launch). Or drop the UTC claim from the title and the comment, since the CLI test already proves it.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/generated-feature-from-the-viewer.int.test.ts",
+      "line": 110,
+      "rule": null,
+      "finding": "`expect(sessions()).toHaveLength(2)` only counts the run sessions, though the two names they must carry are known exactly. If the second launch's session got the first one's name, the count would still pass.",
+      "fix": "Assert the sessions' features: `expect(sessions().map((line) => line.split(' ')[1]).sort()).toEqual(['nightly-2026-12-23', 'nightly-2026-12-23-2'])`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 25,
+      "rule": "CONTRIBUTING.md § Checks",
+      "finding": "The change takes new-run-card.tsx from 276 to 308 lines, over the 300 that `pnpm check:file-size` allows a production .tsx file the change touches, so that check fails.",
+      "fix": "Split by concept: move `TrackerIssuesField` (and `searchable`) to its own component file, e.g. `packages/viewer/src/components/tracker-issues-field.tsx`, and import it from the card.",
+      "automatable": "pnpm check:file-size (scripts/check-file-size.ts) already catches it; run it in the step's checks",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 141,
+      "rule": "docs/glossary/work-units.md § Feature",
+      "finding": "On a generated pipeline, `labelOf(asked)` returns the pipeline's name and passes it as `feature` to `launch(...)`, and again to `RefusalAlert feature=` (line 258). Both identifiers now carry a pipeline name, which is not a feature. A reader who trusts `feature` in run/launch.tsx (its toasts and its `/features/$feature` navigation) is misled.",
+      "fix": "Rename the parameter that carries the label: `launch({ command, label: labelOf(asked), ... })` and `RefusalAlert`'s `label` prop (in run/launch.tsx and components/launch.tsx), and keep `feature` for an actual feature name.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 4,
+    "minor": 2,
+    "nit": 2
+  }
+}
