@@ -178,7 +178,7 @@ describe('a feature whose step waits on its decisions', { timeout: 120_000 }, ()
   }) => {
     const project = await waitingOnPlan({ onTestFinished })
 
-    const { status, output } = await project.bernard(['resume', 'invoices', '--foreground'])
+    const { status, output } = await project.bernard(['resume', 'invoices', '--foreground', '--keep'])
 
     expect(status, output).toBe(0)
     expect(project.claude.started('plan')).toBe(1)
