@@ -10,6 +10,7 @@ import { stopLeftAttemptsIn, tmuxDir } from './tmux.ts'
 
 export interface CliProject extends ScratchProject, Omit<BernardCli, 'stopAll'> {
   claude: FakeClaude
+  env: Record<string, string>
   withoutTmux: () => void
 }
 
@@ -23,11 +24,12 @@ export function cliProject(overlay: Overlay, onTestFinished: TestContext['onTest
     `#!/bin/sh\nif [ -e ${join(tmuxBin, 'gone')} ]; then exit 127; fi\nexec ${join(tmuxDir, 'tmux')} "$@"\n`,
   )
   chmodSync(join(tmuxBin, 'tmux'), 0o755)
-  const { stopAll, ...cli } = bernardCli(project.cwd, {
+  const env = {
     PATH: `${claude.bin}:${tmuxBin}:${gitDir}:/usr/local/bin:/usr/bin:/bin:${timeoutDir}`,
     HOME: project.root,
     CLAUDE_CODE_OAUTH_TOKEN: 'token',
-  })
+  }
+  const { stopAll, ...cli } = bernardCli(project.cwd, env)
   onTestFinished(async ({ task }) => {
     await stopAll()
     stopLeftAttemptsIn(join(project.cwd, 'tmp/factory/worktrees'))
@@ -35,5 +37,5 @@ export function cliProject(overlay: Overlay, onTestFinished: TestContext['onTest
       project.remove()
     }
   })
-  return { ...project, ...cli, claude, withoutTmux: () => writeFileSync(join(tmuxBin, 'gone'), '') }
+  return { ...project, ...cli, claude, env, withoutTmux: () => writeFileSync(join(tmuxBin, 'gone'), '') }
 }

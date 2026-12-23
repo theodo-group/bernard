@@ -24,10 +24,9 @@ describe.concurrent('a launch from the viewer whose run session ends at once', {
     const bernard = join(project.root, 'bernard.sh')
     writeFileSync(bernard, script)
     chmodSync(bernard, 0o755)
-    const env = { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: project.root, CLAUDE_CODE_OAUTH_TOKEN: 'token' }
     const actions = viewerActions(await loadConfig(join(project.cwd, '.factory')), {
       cwd: project.cwd,
-      env,
+      env: project.env,
       adapterEnvs: [],
       createRunner: () => {
         throw new Error('the viewer starts no runner of its own')

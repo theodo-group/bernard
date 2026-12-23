@@ -65,7 +65,7 @@ async function viewerOn(
   writeFileSync(bernard, '#!/bin/sh\nexit 0\n', { mode: 0o755 })
   const actions = viewerActions(await loadConfig(join(project.cwd, '.factory')), {
     cwd: project.cwd,
-    env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: project.root, CLAUDE_CODE_OAUTH_TOKEN: 'token' },
+    env: project.env,
     adapterEnvs: [],
     createRunner: () => {
       throw new Error('the viewer starts no runner of its own')

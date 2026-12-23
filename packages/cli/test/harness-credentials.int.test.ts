@@ -143,6 +143,15 @@ describe('the secrets a Claude Code run signs in with', () => {
     expect(calls()).toEqual(['claude setup-token', 'claude -p'])
   })
 
+  it("starts the claude of the setup's environment, not the one of the process", async () => {
+    mkdirSync(join(dir, 'process-bin'))
+    writeFileSync(join(dir, 'process-bin', 'claude'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    vi.stubEnv('PATH', `${join(dir, 'process-bin')}:/usr/bin:/bin`)
+    const prompt = answers('sk-ant-oat01-pasted', 'n')
+    expect(await claudeCodeCredentials(setup({ prompt }))).toEqual({ oauthToken: 'sk-ant-oat01-pasted' })
+    expect(calls()).toEqual(['claude setup-token', 'claude -p'])
+  })
+
   it('joins a pasted token wrapped over lines and indented', async () => {
     const prompt = answers('sk-ant-oat01-first\r\n    half-second_half\n', 'n')
     expect(await claudeCodeCredentials(setup({ prompt }))).toEqual({ oauthToken: 'sk-ant-oat01-firsthalf-second_half' })

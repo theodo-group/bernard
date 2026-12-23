@@ -48,7 +48,7 @@ async function serve(
     dist: join(built, 'viewer'),
     viewerBuild: { from: 'package' },
     docs: join(built, 'docs'),
-    env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: project.root },
+    env: { PATH: project.env.PATH, HOME: project.env.HOME },
     adapterEnvs: [],
     createRunner: () => {
       throw new Error('the viewer starts no runner of its own')
@@ -112,7 +112,7 @@ describe('bernard view serving the project page from the records branch', { time
 
     const served = await serve(project, {
       onTestFinished: context.onTestFinished,
-      env: { PATH: '/usr/bin:/bin', HOME: project.root, CLAUDE_CODE_OAUTH_TOKEN: 'token', GH_TOKEN: 'token' },
+      env: { ...project.env, GH_TOKEN: 'token' },
       prompt: async () => '',
       log: (line) => said.push(line),
     })
