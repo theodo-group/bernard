@@ -1,0 +1,33 @@
+.factory/factory.lock.json
+  s_24ffcf16efad83::t_cf30290629ed88 2
+fixtures/claude-code/.factory/factory.lock.json
+  s_24ffcf16efad83::t_677b875c51f8d0 2
+fixtures/copilot/.factory/factory.lock.json
+  s_24ffcf16efad83::t_314897a2437ca0 2
+fixtures/pi/.factory/factory.lock.json
+  s_24ffcf16efad83::t_9abc5a48749d40 2
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_24ffcf16efad83::t_8fcc842b197bd8 2
+fixtures/starters/github/.factory/factory.lock.json
+  s_24ffcf16efad83::t_0f202f70dc160b 2
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_24ffcf16efad83::t_30a8a85ac257e1 2
+package.json
+  s_24ffcf16efad83::t_ff9bed7ccc3785 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e2e8a6057ac6fe009bcf11155c3eb4edddbb293",
+  "prompts": {},
+  "sessions": {
+    "s_24ffcf16efad83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7faa2f05-c2e2-4de8-a444-22c0d5308efd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
