@@ -865,4 +865,168 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await dialog.getByText(/attend Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
     await dialog.getByText(/lent · \d+ min \(habituel 5\)/).waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
+  const Deciding = '20261102-160000'
+  const card = (page: Page) =>
+    page.locator('.card', { has: page.getByRole('heading', { name: 'Décisions', exact: true }) })
+  const place = (page: Page, name: string) => card(page).getByRole('region', { name, exact: true })
+
+  it('lists every decision of the run by step and attempt, with the gate approved without a human', async () => {
+    const page = await open(FIXTURE, '/features/vat-rates')
+    await place(page, 'feature · spec-review').waitFor({ timeout: TIMEOUT_MS })
+    expect(
+      await card(page)
+        .getByRole('region')
+        .evaluateAll((regions) => regions.map((r) => r.ariaLabel)),
+    ).toEqual(['feature · research · tentative 1', 'feature · spec · tentative 1', 'feature · spec-review'])
+    expect(await place(page, 'feature · spec-review').innerText()).toContain('approved spec-review')
+    expect(await place(page, 'feature · spec-review').innerText()).toContain('approuvée sans humain')
+  }, 60_000)
+
+  it('marks each decision taken alone, confirmed or changed, with the human’s answer beside the agent’s choice', async () => {
+    const page = await open(FIXTURE, '/features/vat-rates')
+    await place(page, 'feature · spec · tentative 1').waitFor({ timeout: TIMEOUT_MS })
+    const research = await place(page, 'feature · research · tentative 1').innerText()
+    expect(research).toContain('prise seule')
+    expect(research).toContain('Choix : The EU TEDB database')
+    const [confirmed, changed] = await place(page, 'feature · spec · tentative 1').getByRole('listitem').allInnerTexts()
+    expect(confirmed).toContain('confirmée')
+    expect(confirmed).toContain('Choix : Half up, per line')
+    expect(changed).toContain('changée')
+    expect(changed).toContain('Choix de l’agent : Standard rates only · Réponse : Standard and reduced rates')
+  }, 60_000)
+
+  it('offers the decisions of a fixture run waiting on its answers, the card marking each en attente', async () => {
+    const page = await open(FIXTURE, '/features/fuel-cards')
+    await place(page, 'feature · research · tentative 1').waitFor({ timeout: TIMEOUT_MS })
+    expect(await place(page, 'feature · research · tentative 1').innerText()).toContain('en attente')
+    await page.getByRole('button', { name: 'Répondre', exact: true }).click({ timeout: TIMEOUT_MS })
+    const billing = page.getByRole('dialog').getByRole('radiogroup', { name: 'When are fuel card charges billed?' })
+    await billing.waitFor({ timeout: TIMEOUT_MS })
+    expect(await billing.getByRole('radio', { name: 'At the end of each month' }).isChecked()).toBe(true)
+  }, 60_000)
+
+  it('marks the question of a run recorded with open questions as posée, with no choice', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
+    const research = place(page, 'feature · research · tentative 1')
+    await research.waitFor({ timeout: TIMEOUT_MS })
+    const text = await research.innerText()
+    expect(text).toContain('Must every expense carry a receipt?')
+    expect(text).toContain('posée')
+    expect(text).not.toContain('Choix')
+    expect(await page.getByText('La trace du run est illisible').count()).toBe(0)
+  }, 60_000)
+
+  it('says the run took no decision on a run that took none', async () => {
+    const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', running: true })
+    await page.getByText('262-plan').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.waitForLoadState('networkidle')
+    expect(await card(page).getByText('Aucune décision dans ce run.').count()).toBe(1)
+    expect(await card(page).getByRole('region').count()).toBe(0)
+  }, 60_000)
+
+  const answering = async (resumes: { ticket?: string | undefined; event: unknown }[]) => {
+    const copy = join(dir, 'answering')
+    cpSync(FIXTURE, copy, { recursive: true })
+    const file = join(copy, Deciding, 'snapshots', 'feature.json')
+    const rounding = {
+      id: 'rounding',
+      question: 'How are VAT amounts rounded?',
+      choice: 'Half up, per line',
+      why: 'The accounting team rounds each invoice line.',
+      options: ['Half even, per invoice'],
+    }
+    const reduced = {
+      id: 'reduced-rates',
+      question: 'Are reduced rates in scope?',
+      choice: 'Standard rates only',
+      why: 'The ticket names the standard rate alone.',
+    }
+    const waiting = { on: 'answers', step: 'spec', decisions: [rounding, reduced] }
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), value: 'spec', waiting }))
+    const page = await openWith({
+      source: copy,
+      path: '/features/vat-rates',
+      actions: {
+        resume: ({ ticket, event }) => {
+          resumes.push({ ticket, event })
+          return Promise.resolve({ refused: 'refused', why: 'refused' })
+        },
+      },
+    })
+    await page.getByRole('button', { name: 'Répondre', exact: true }).click({ timeout: TIMEOUT_MS })
+    return page.getByRole('dialog')
+  }
+
+  it('shows a waiting step’s decisions with each choice picked, and its other options', async () => {
+    const dialog = await answering([])
+    const rounding = dialog.getByRole('radiogroup', { name: 'How are VAT amounts rounded?' })
+    await rounding.waitFor({ timeout: TIMEOUT_MS })
+    expect(
+      await rounding.getByRole('radio').evaluateAll((radios: HTMLInputElement[]) => radios.map((r) => r.value)),
+    ).toEqual(['Half up, per line', 'Half even, per invoice', '#autre-réponse'])
+    expect(await rounding.getByRole('radio', { name: 'Half up, per line' }).isChecked()).toBe(true)
+    expect(await dialog.getByText('The accounting team rounds each invoice line.').count()).toBe(1)
+  }, 60_000)
+
+  it('confirms every choice once with Tout confirmer', async () => {
+    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const dialog = await answering(resumes)
+    await dialog.getByRole('button', { name: 'Tout confirmer' }).click({ timeout: TIMEOUT_MS })
+    await expect
+      .poll(() => resumes, { timeout: TIMEOUT_MS })
+      .toEqual([{ ticket: undefined, event: { type: 'decisions.confirmed' } }])
+  }, 60_000)
+
+  it('sends every answer once one decision is changed to another option', async () => {
+    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const dialog = await answering(resumes)
+    await dialog.getByText('Half even, per invoice', { exact: true }).click({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('button', { name: 'Envoyer les réponses' }).click()
+    await expect
+      .poll(() => resumes, { timeout: TIMEOUT_MS })
+      .toEqual([
+        {
+          ticket: undefined,
+          event: {
+            type: 'decisions.answered',
+            answers: { rounding: 'Half even, per invoice', 'reduced-rates': 'Standard rates only' },
+          },
+        },
+      ])
+  }, 60_000)
+
+  it('sends a free answer typed under Autre réponse', async () => {
+    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const dialog = await answering(resumes)
+    const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
+    await reduced.getByText('Autre réponse', { exact: true }).click({ timeout: TIMEOUT_MS })
+    const send = dialog.getByRole('button', { name: 'Envoyer les réponses' })
+    expect(await send.isDisabled()).toBe(true)
+    await dialog
+      .getByRole('textbox', { name: 'Autre réponse à Are reduced rates in scope?' })
+      .fill('Only the 5.5% rate')
+    await send.click()
+    await expect
+      .poll(() => resumes, { timeout: TIMEOUT_MS })
+      .toEqual([
+        {
+          ticket: undefined,
+          event: {
+            type: 'decisions.answered',
+            answers: { rounding: 'Half up, per line', 'reduced-rates': 'Only the 5.5% rate' },
+          },
+        },
+      ])
+  }, 60_000)
+
+  it('keeps the field of a free answer open while it starts with the agent’s choice', async () => {
+    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const dialog = await answering(resumes)
+    const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
+    await reduced.getByText('Autre réponse', { exact: true }).click({ timeout: TIMEOUT_MS })
+    const field = dialog.getByRole('textbox', { name: 'Autre réponse à Are reduced rates in scope?' })
+    await field.pressSequentially('Standard rates only, plus 5.5%')
+    expect(await field.inputValue()).toBe('Standard rates only, plus 5.5%')
+    expect(await reduced.getByRole('radio', { name: 'Autre réponse' }).isChecked()).toBe(true)
+  }, 60_000)
 })
