@@ -1,0 +1,66 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Actor ids in span attributes and in the runs read from past traces are the same (existing telemetry tests and past-trace fixtures pass unmodified)",
+      "tests": [
+        "packages/telemetry unit tests",
+        "packages/telemetry/test/spans/actors.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The viewer lists the same actors, features and steps for a feature and a ticket (existing derive and component tests pass unmodified)",
+      "tests": [
+        "packages/viewer/src/run/work.test.ts",
+        "packages/viewer/src/format.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "An actor id that is no ticket's (neither `feature` nor `ticket-<id>`) is read as it was before (a test per site that parsed one)",
+      "tests": [
+        "packages/telemetry/test/spans/actors.test.ts",
+        "packages/viewer/src/run/work.test.ts",
+        "packages/viewer/src/format.test.ts",
+        "packages/contracts/src/owner.test.ts"
+      ],
+      "holds": false
+    },
+    {
+      "criterion": "git grep over packages/ finds no hand-written `ticket-${`, 'ticket-', startsWith('ticket-'), ticket ?? 'feature', `ticket ${` outside owner.ts and tests of past formats",
+      "tests": [],
+      "holds": false
+    },
+    {
+      "criterion": "Typecheck, lint, unit tests pass; pnpm demo:replay shows the same records, traces and messages",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": [
+    {
+      "class": "acceptance-gap",
+      "criterion": "An actor id that is no ticket's (neither `feature` nor `ticket-<id>`) is read as it was before (a test per site that parsed one)",
+      "file": "packages/contracts/src/owner.ts",
+      "line": 30,
+      "finding": "Owner.ticketOfActor validates the suffix with TicketId.safeParse. The telemetry and viewer sites used to read any 'ticket-<x>' as ticket '<x>', whether kebab-case or not (the removed ticketOfActor in span-attributes.ts, `actor.replace('ticket-','')` in home.tsx). Now 'ticket-Not Kebab' gives undefined. The telemetry spans, derive.ts attribution.moved and the viewer's actorName therefore read such an actor as the feature or as the raw actor id, where before they read it as a ticket. The owner.test.ts case pins the new behaviour, so it passes while the criterion's 'as it was before' is broken.",
+      "fix": "Decide explicitly. Either keep the permissive prefix read for telemetry and viewer sites (a separate Owner helper that does not validate the id), or state in the ticket that a malformed id is deliberately read as no ticket. In both cases, add a test per site (spans, derive, actorName) that proves the chosen reading for 'ticket-Not Kebab'."
+    },
+    {
+      "class": "acceptance-gap",
+      "criterion": "git grep over packages/ finds no hand-written `ticket-${`, 'ticket-' ... outside owner.ts and tests of past formats",
+      "file": "packages/viewer/screenshots/fixture-server.ts",
+      "line": 98,
+      "finding": "fixture-server.ts still builds `ticket-${ticket}` by hand at lines 98, 99 and 146. It is neither owner.ts nor a test, so the literal grep criterion is not met. The `ticket-` leftovers in packages/cli and packages/orchestrator (FEATURE_ACTOR_ID, TICKET_ACTOR_PREFIX, ticketActorId, FEATURE) are out of scope: the ticket leaves orchestrator and CLI callers out, and those constants stay because callers remain there.",
+      "fix": "Build the `where`, `attemptId` and attempts folder names in fixture-server.ts with Owner.actorIdOf(ticket) (or Owner.traceKey where it fits), or move the generation into a clearly named past-format fixture."
+    }
+  ]
+}
