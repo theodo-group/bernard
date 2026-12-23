@@ -1,0 +1,19 @@
+packages/cli/test/helpers/records/records-on-remote.ts
+  s_8cfd35a6181f0b::t_57a871fe7d6caf 16-20,32,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a08fe9f8ce4ce1d251249ff09ab9f92f0a4c4c75",
+  "prompts": {},
+  "sessions": {
+    "s_8cfd35a6181f0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6279c594-cb70-40ab-97bf-f639612d835a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
