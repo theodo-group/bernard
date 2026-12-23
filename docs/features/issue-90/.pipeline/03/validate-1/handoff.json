@@ -1,0 +1,57 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/viewer/test/feature-page.int.test.ts packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "The card lists every decision of the run grouped by ticket, step and attempt, with the gates' auto-approvals",
+      "tests": [
+        "packages/viewer/src/run/decisions.test.ts",
+        "packages/viewer/test/feature-page.int.test.ts: lists every decision of the run by step and attempt"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Each decision shows a badge: Taken alone, Confirmed or Changed, the latter with the human's answer beside the agent's choice",
+      "tests": [
+        "decisions.test.ts",
+        "feature-page.int.test.ts: marks each decision taken alone, confirmed or changed"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A waiting step shows its decisions; Confirm all sends the keep-all event once, and changing one decision and submitting sends the answers",
+      "tests": [
+        "waits.test.ts: answers to a step waiting on its decisions",
+        "feature-page.int.test.ts: Tout confirmer, changed option, free answer"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A run recorded with openQuestions still renders its questions, marked Asked, with no choice and no error",
+      "tests": [
+        "decisions.test.ts: fixture 20261103-141000",
+        "feature-page.int.test.ts: marks the question ... as posée"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A run with no decision shows the empty text; no 'Aucune' on a run whose plan logged decisions",
+      "tests": [
+        "feature-page.int.test.ts: says the run took no decision",
+        "decisions.test.ts: is empty for a run that took no decision"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept",
+      "tests": [
+        "pnpm test",
+        "feature-page.int.test.ts, screenshots.int.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
