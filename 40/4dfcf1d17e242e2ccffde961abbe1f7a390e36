@@ -1,0 +1,19 @@
+packages/contracts/src/core/prompts/prepare.ts
+  s_9cf63335d35f28::t_5c8135915c2a6e 15,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "404dfcf1d17e242e2ccffde961abbe1f7a390e36",
+  "prompts": {},
+  "sessions": {
+    "s_9cf63335d35f28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35f71dee-eb52-40c5-a980-352b20dcf4b3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
