@@ -1,0 +1,3 @@
+{
+  "summary": "No change committed. The int-tests log shows 7 failing tests in three files: launch-ended-at-once, viewer-without-tmux and viewer-answers-against-records. They fail because the real `claude` on the PATH rejects the fake test credential, which is an environment cause. The branch touches neither those tests nor the credentials code, and its working tree is clean. The int-tests step runs the whole suite and decides."
+}
