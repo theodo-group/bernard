@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as two commits: feat(telemetry) for the step-baselines change and its questions fixture, and feat(cli) for the step profile, the digest tests, the optimise prompt and the viewer project. The tree is clean. There was no conflict, so I merged nothing and ran no checks. The handoff has no description to write."
+}
