@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote one ticket, docs/features/issue-106/tickets/01-delivery-class.md, on the `ticket` graph. It covers Delivery, moving feature.ts, fresh-start.ts and status.ts onto it, the status `after` fix, the IDR line and the tests. No split: one layer, one graph. Committed and pushed."
+}
