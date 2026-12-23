@@ -943,23 +943,25 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('lists every decision of the run by step and attempt, with the gate approved without a human', async () => {
     const page = await open(FIXTURE, '/features/vat-rates')
-    await place(page, 'feature · spec-review').waitFor({ timeout: TIMEOUT_MS })
+    await place(page, 'the feature · spec-review').waitFor({ timeout: TIMEOUT_MS })
     expect(
       await card(page)
         .getByRole('region')
         .evaluateAll((regions) => regions.map((r) => r.ariaLabel)),
-    ).toEqual(['feature · research · tentative 1', 'feature · spec · tentative 1', 'feature · spec-review'])
-    expect(await place(page, 'feature · spec-review').innerText()).toContain('approved spec-review')
-    expect(await place(page, 'feature · spec-review').innerText()).toContain('approuvée sans humain')
+    ).toEqual(['the feature · research · tentative 1', 'the feature · spec · tentative 1', 'the feature · spec-review'])
+    expect(await place(page, 'the feature · spec-review').innerText()).toContain('approved spec-review')
+    expect(await place(page, 'the feature · spec-review').innerText()).toContain('approuvée sans humain')
   }, 60_000)
 
   it('marks each decision taken alone, confirmed or changed, with the human’s answer beside the agent’s choice', async () => {
     const page = await open(FIXTURE, '/features/vat-rates')
-    await place(page, 'feature · spec · tentative 1').waitFor({ timeout: TIMEOUT_MS })
-    const research = await place(page, 'feature · research · tentative 1').innerText()
+    await place(page, 'the feature · spec · tentative 1').waitFor({ timeout: TIMEOUT_MS })
+    const research = await place(page, 'the feature · research · tentative 1').innerText()
     expect(research).toContain('prise seule')
     expect(research).toContain('Choix : The EU TEDB database')
-    const [confirmed, changed] = await place(page, 'feature · spec · tentative 1').getByRole('listitem').allInnerTexts()
+    const [confirmed, changed] = await place(page, 'the feature · spec · tentative 1')
+      .getByRole('listitem')
+      .allInnerTexts()
     expect(confirmed).toContain('confirmée')
     expect(confirmed).toContain('Choix : Half up, per line')
     expect(changed).toContain('changée')
@@ -968,8 +970,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('offers the decisions of a fixture run waiting on its answers, the card marking each en attente', async () => {
     const page = await open(FIXTURE, '/features/fuel-cards')
-    await place(page, 'feature · research · tentative 1').waitFor({ timeout: TIMEOUT_MS })
-    expect(await place(page, 'feature · research · tentative 1').innerText()).toContain('en attente')
+    await place(page, 'the feature · research · tentative 1').waitFor({ timeout: TIMEOUT_MS })
+    expect(await place(page, 'the feature · research · tentative 1').innerText()).toContain('en attente')
     await page.getByRole('button', { name: 'Répondre', exact: true }).click({ timeout: TIMEOUT_MS })
     const billing = page.getByRole('dialog').getByRole('radiogroup', { name: 'When are fuel card charges billed?' })
     await billing.waitFor({ timeout: TIMEOUT_MS })
@@ -978,7 +980,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('marks the question of a run recorded with open questions as posée, with no choice', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
-    const research = place(page, 'feature · research · tentative 1')
+    const research = place(page, 'the feature · research · tentative 1')
     await research.waitFor({ timeout: TIMEOUT_MS })
     const text = await research.innerText()
     expect(text).toContain('Must every expense carry a receipt?')

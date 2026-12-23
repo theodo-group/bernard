@@ -211,7 +211,7 @@ describe('a feature whose step waits on its decisions', { timeout: 120_000 }, ()
     ])
 
     expect(status).toBe(1)
-    expect(output).toContain('upstream has no decision vat')
+    expect(output).toContain('the feature has no decision vat')
     expect(project.claude.started('plan')).toBe(1)
   })
 })

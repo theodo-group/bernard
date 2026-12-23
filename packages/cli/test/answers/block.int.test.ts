@@ -413,12 +413,12 @@ suite('bernard block', { timeout: 120_000 }, () => {
     const project = invoices(context, { id: '01' })
     const { bernard, claude } = project
     claude.block('tickets')
-    await stalled(project, 'upstream  tickets waiting for a retry: stuck')
+    await stalled(project, 'the feature  tickets waiting for a retry: stuck')
 
     expect((await bernard(['block', 'invoices', '--reason', 'wait for the design'])).status).toBe(0)
     const status = await bernard(['status', 'invoices'])
     expect(status.stderr).toBe('')
-    expect(status.stdout).toContain('upstream  tickets blocked by a human: wait for the design')
+    expect(status.stdout).toContain('the feature  tickets blocked by a human: wait for the design')
 
     claude.unblock('tickets')
     const retried = await bernard(['resume', 'invoices', '--retry', '--foreground'])
@@ -435,11 +435,11 @@ suite('bernard block', { timeout: 120_000 }, () => {
     expect((await bernard(['block', 'invoices', '-t', '03', '--reason', 'by hand'])).status).toBe(0)
     expect((await bernard(['block', 'invoices', '--reason', 'freeze'])).status).toBe(0)
     const status = (await bernard(['status', 'invoices'])).stdout
-    expect(status).toMatch(/upstream {3}tickets blocked by a human: freeze/)
-    expect(status).toMatch(/ticket 01 {2}review blocked by a human: freeze/)
-    expect(status).toMatch(/ticket 02 {2}review blocked by a human: freeze/)
-    expect(status).toMatch(/ticket 03 {2}review blocked by a human: by hand/)
-    expect(status).toMatch(/ticket 04 {2}not started, after 01/)
+    expect(status).toMatch(/the feature {2}tickets blocked by a human: freeze/)
+    expect(status).toMatch(/ticket 01 {4}review blocked by a human: freeze/)
+    expect(status).toMatch(/ticket 02 {4}review blocked by a human: freeze/)
+    expect(status).toMatch(/ticket 03 {4}review blocked by a human: by hand/)
+    expect(status).toMatch(/ticket 04 {4}not started, after 01/)
 
     const retried = await bernard(['resume', 'invoices', '--retry', '--foreground'])
     expect(retried.stdout).toContain('ticket 01  waiting on a human at review')
