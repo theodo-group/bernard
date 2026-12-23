@@ -1,0 +1,9 @@
+{
+  "summary": "The tree was clean and the four commits of the tickets already sit beyond origin/main, so nothing to commit and no conflict to merge. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(#133): support Google Vertex AI as a Claude Code credential mode",
+    "featureSection": "On the local runner, `CLAUDE_CODE_USE_VERTEX=1` with `ANTHROPIC_VERTEX_PROJECT_ID` is now a valid Claude Code credential: no token, no API key and no login prompt. Vertex wins over an OAuth token, a saved token and an API key (Bernard says which one it leaves unused), the step sessions get the Vertex settings that are set (project, regions, base URL, Google key path, model pins), and the check before a run tries the model of each tier, refusing a 403 or 404 with Vertex's message and warning on a 429. Without Vertex, the check tries the project's `fast` model instead of `haiku`. The docs, the IDR and a `demo:vertex` script explain and show the mode. Tickets: `01-vertex-credential-mode` Vertex as a Claude Code credential, and the check of the project's models; `02-vertex-docs-and-demo` Docs, IDR and demo of the Vertex credential mode.\n\n**Tested:** unit tests of the driver (Vertex variables, region family, model pins) and of `claudeCodeCredentials`; integration tests with the fake `claude` for run, resume and view on Vertex, the missing project, the precedence over tokens, and the probe outcomes (403, 404, 429).\n\n**Not run:** the real Vertex call on the requester's host, which they confirm with a pre-release; the Coder runner and Amazon Bedrock stay out of scope (#134).",
+    "featureCloses": "Closes #133"
+  }
+}
