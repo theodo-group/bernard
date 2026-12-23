@@ -1,0 +1,112 @@
+{
+  "criteria": [
+    {
+      "criterion": "`run --pipeline maintenance`: starts `maintenance-<date>` with a TTY (nothing asked) and without.",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, at a terminal > starts a maintenance feature asking nothing",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > starts a maintenance feature named after the pipeline and the UTC date, and prints it"
+      ]
+    },
+    {
+      "criterion": "`run --pipeline feature`: TTY asks for the feature; no TTY is a usage error \"needs a feature\".",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, at a terminal > asks for the feature of a pipeline whose feature is required",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > refuses a pipeline whose feature is required, as a usage error"
+      ]
+    },
+    {
+      "criterion": "`run`, no `defaultPipeline`: TTY asks the pipeline, then the feature if `required`; no TTY is an error naming `--pipeline`.",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, at a terminal > asks for the pipeline with no defaultPipeline, then for the feature it requires",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, at a terminal > asks for the pipeline with no defaultPipeline, and no feature when it is generated",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > refuses a project with no defaultPipeline, naming --pipeline"
+      ]
+    },
+    {
+      "criterion": "`run`, with `defaultPipeline`: takes it, then asks if `required`; no TTY takes it and is a usage error if `required`, starts if `generated`.",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, at a terminal > takes the defaultPipeline without asking, then asks for the feature it requires",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > refuses the defaultPipeline when its feature is required, as a usage error",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > starts the defaultPipeline when it is generated"
+      ]
+    },
+    {
+      "criterion": "`generatedFeature` gives `<pipeline>-<UTC date>`, also for a time near midnight UTC under a non-UTC `TZ`.",
+      "tests": [
+        "packages/cli/src/feature-name.test.ts > the feature name a generated pipeline gives > is the pipeline and the UTC date when that name is free",
+        "packages/cli/src/feature-name.test.ts > the feature name a generated pipeline gives > keeps the UTC date just before midnight UTC, where the local date is already the next day",
+        "packages/cli/src/feature-name.test.ts > the feature name a generated pipeline gives > keeps the UTC date just after midnight UTC, where the local date is still the day before"
+      ]
+    },
+    {
+      "criterion": "A second and a third run the same day get `-2` and `-3`, and the first run's records are unchanged.",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > names the second and the third run of the day -2 and -3, leaving the records of the first as they were",
+        "packages/cli/src/feature-name.test.ts > the feature name a generated pipeline gives > takes -2 when the name of the day is taken",
+        "packages/cli/src/feature-name.test.ts > the feature name a generated pipeline gives > takes -3 when the name of the day and -2 are taken, asking for each in order"
+      ]
+    },
+    {
+      "criterion": "A name taken only by records of tickets bumps the suffix.",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > takes the next suffix past a name that only records of tickets hold",
+        "packages/cli/src/records.test.ts > a feature name taken by records > is taken when only records of its tickets hold it",
+        "packages/cli/src/records.test.ts > a feature name taken by records > is taken when the feature has a record",
+        "packages/cli/src/records.test.ts > a feature name taken by records > is free when neither the feature nor a ticket has a record"
+      ]
+    },
+    {
+      "criterion": "A given name on a `generated` pipeline is used as is (`bernard run my-name --pipeline maintenance`, and a tracker key).",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > runs a feature given on a generated pipeline under its own name",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > starts the feature of a tracker key given on a generated pipeline"
+      ]
+    },
+    {
+      "criterion": "`--fresh` with no feature on a `generated` pipeline is a usage error; on a `required` pipeline with a TTY it still asks for the feature; `--fresh` with a given name restarts it as today.",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > refuses --fresh on a generated pipeline: there is no feature to restart",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, at a terminal > still asks for the feature to restart with --fresh on a pipeline whose feature is required",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > restarts a generated feature given with --fresh"
+      ]
+    },
+    {
+      "criterion": "`--foreground` and the detached session both receive the generated name as a plain argument.",
+      "tests": [
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > gives the run session the generated name as its feature",
+        "packages/cli/test/generated-feature-name.int.test.ts > bernard run with no feature, without a terminal > starts a maintenance feature named after the pipeline and the UTC date, and prints it"
+      ]
+    },
+    {
+      "criterion": "`clearRecords` still refuses a feature with a record or with records of tickets.",
+      "tests": [
+        "packages/cli/src/records.test.ts > a run on a feature that may have records > is refused on a feature that has a record, which a resume carries on",
+        "packages/cli/src/records.test.ts > a run on a feature that may have records > is refused on a feature that has the record of a ticket only, which a fresh run clears"
+      ]
+    },
+    {
+      "criterion": "Existing `run` and `resume` tests (given names, `maintenance.int.test.ts`) stay green.",
+      "tests": [
+        "packages/cli/test/maintenance.int.test.ts",
+        "packages/cli/test/fresh-ticket.int.test.ts",
+        "packages/cli/test/who-started-a-run.int.test.ts",
+        "packages/cli/test/malformed-command-line.test.ts",
+        "packages/cli/test/run/refusals.test.ts",
+        "packages/cli/test/bin/jira.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "Usage text of `run` and `TERMINAL` says a generated pipeline names a feature left out.",
+      "tests": [
+        "packages/cli/src/commands/usage.test.ts > the guides > say a generated pipeline names the feature left out, and that run asks for a required one only"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/generated-feature-name.int.test.ts packages/cli/test/maintenance.int.test.ts packages/cli/test/fresh-ticket.int.test.ts packages/cli/test/who-started-a-run.int.test.ts packages/cli/test/bin packages/cli/test/run packages/cli/test/optimise.int.test.ts packages/cli/test/past-records.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
