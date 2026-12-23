@@ -1,0 +1,19 @@
+docs/observability.md
+  s_d38972bbf37b91::t_be7ff88f17bfc4 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "683e9f1e6cb260cd317996bc1608ecf88f1eeb05",
+  "prompts": {},
+  "sessions": {
+    "s_d38972bbf37b91": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b2e0756b-2bcd-46c4-b875-3bf9dfa264dd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
