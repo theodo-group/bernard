@@ -59,7 +59,10 @@ adapters: {
 - Its build output goes to the run's telemetry, as the attempt `<workspace>/create` (`attempts/<workspace>/create.log` in the run's folder, with the default telemetry).
 - A ticket that waits on a human has its workspace stopped once its record is committed: at a gate that blocks, on its open questions or for a retry. It frees its CPU and memory, and keeps its disk, its branch and its database. The ticket's next step or record line starts it again.
 - A failed step the run tries again keeps its workspace running.
-- A `DONE` ticket's workspace is deleted ([ADR-0024](../adr/0024-what-a-delivered-workspace-leaves-behind.md)). The feature's own is deleted [at the end of the run](runner.md#where-a-run-goes-on).
+- A `DONE` ticket's workspace is deleted ([ADR-0024](../adr/0024-what-a-delivered-workspace-leaves-behind.md)). The feature's own is deleted [at the end of the run](runner.md#where-a-run-goes-on) that delivers it.
+- A run that ends undone, `stalled`, `failed` or interrupted by Ctrl+C or `SIGTERM`, stops every workspace it holds, the feature's `<feature>-plan` included, and deletes none ([ADR-0081](../adr/0081-what-a-run-that-ends-undone-leaves-running.md)). It stops them once `run.end` is written and the trace archived, and the feature's own once the run has exited. A workspace where a step of `supervisor: 'tmux'` still runs stays running: a resumed run follows that step.
+- `bernard resume`, and an answer given in the viewer, start the stopped workspaces again: the answer waits for the restart, 22 to 114 s measured on a local Coder. The run goes on from its records.
+- A run killed with `SIGKILL`, or one that fails before its runner is built, stops nothing: `coder stop <workspace> --yes` does it by hand.
 
 </details>
 
