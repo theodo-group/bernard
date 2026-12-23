@@ -1,0 +1,54 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Record paths for a feature and a ticket are the same as before (existing record-layout tests pass unmodified).",
+      "tests": [
+        "packages/orchestrator/src/record/layout.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Actor ids in emitted events and traces are the same (existing status, replayed-events and feature tests pass unmodified).",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts",
+        "packages/orchestrator/test/replay-from-record.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Replaying a past record and the past-trace fixtures in packages/testing/src/past-traces.ts still reads (ADR-0075); the fixtures are not edited.",
+      "tests": [
+        "packages/orchestrator/test/replay-from-record.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "git grep in packages/orchestrator/src and packages/testing/src finds no hand-written `ticket-${`, `'ticket-'`, `ticket ?? 'feature'` outside tests of past formats; the ticket's goal is that the record's name is written and parsed through Owner.",
+      "tests": [],
+      "holds": false
+    },
+    {
+      "criterion": "Typecheck, lint, unit and integration tests of the orchestrator and testing packages pass.",
+      "tests": [
+        "pnpm typecheck",
+        "pnpm lint",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": [
+    {
+      "class": "acceptance-gap",
+      "criterion": "git grep in packages/orchestrator/src and packages/testing/src finds no hand-written `ticket-${`, `'ticket-'`, `ticket ?? 'feature'` outside tests of past formats; the ticket's goal is that the record's name is written and parsed through Owner.",
+      "file": "packages/orchestrator/src/record/layout.ts",
+      "line": 167,
+      "finding": "The function that recovers a TicketId from a record directory name hand-writes `ticket === 'feature'` (line 167), and line 145 builds the log-path split with a literal `record: 'feature'`. The feature record's name is thus still spelled outside Owner, so changing Owner's feature name would silently break parsing of the records listing. The rest of the ticket moved to Owner.name, and a test of the listing would still pass.",
+      "fix": "Use `new Owner(<feature>).name` in both places (for line 145 use any valid FeatureName placeholder via Owner, or have Owner expose the feature record name), so no 'feature' literal remains in layout.ts."
+    }
+  ]
+}
