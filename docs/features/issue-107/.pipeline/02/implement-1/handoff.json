@@ -1,0 +1,51 @@
+{
+  "criteria": [
+    {
+      "criterion": "Record paths for a feature and a ticket are the same as before (existing record-layout tests pass unmodified).",
+      "tests": [
+        "packages/orchestrator/src/record/layout.test.ts > record folders > puts a ticket record inside its feature",
+        "packages/orchestrator/src/record/layout.test.ts > record logs > names the feature of a feature’s own record log",
+        "packages/orchestrator/src/record/layout.test.ts > reading a record > refuses a line that does not parse, naming the record’s file, the line and the field"
+      ]
+    },
+    {
+      "criterion": "Actor ids in emitted events and traces are the same (existing status, replayed-events and feature tests pass unmodified).",
+      "tests": [
+        "packages/orchestrator/src/status.test.ts > tracker events > gives no event to a ticket not started yet",
+        "packages/orchestrator/test/replay-from-record.test.ts > what an actor’s snapshot waits on > reads the wait of a ticket at its gate, and none for the feature delivering it",
+        "packages/orchestrator/test/replay-from-record.test.ts > what an actor’s snapshot waits on > reads the wait of the feature at its own gate",
+        "packages/orchestrator/test/fresh-start.test.ts > refills the budgets of a ticket out of failures, and forgets its failures, resume point and step states"
+      ]
+    },
+    {
+      "criterion": "Replaying a past record and the past-trace fixtures in packages/testing/src/past-traces.ts still reads (ADR-0075); the fixtures are not edited.",
+      "tests": [
+        "packages/telemetry/test/past-traces.test.ts > the run list of a project that ran v0.1.0 to v0.1.4 > gives each actor its paths, with its view only where the trace wrote one",
+        "packages/orchestrator/test/parallel-records.test.ts > replays the lines of lanes that ended out of their order, with no divergence",
+        "packages/orchestrator/test/parallel-records.test.ts > resumes with a lane done, a lane running and a lane not started"
+      ]
+    },
+    {
+      "criterion": "git grep in packages/orchestrator/src and packages/testing/src finds no hand-written `ticket-${`, `'ticket-'`, `ticket ?? 'feature'` outside tests of past formats.",
+      "tests": [
+        "git grep -nE \"ticket \\?\\? 'feature'|ticket-\\$\\{|'ticket-'|TICKET_ACTOR_PREFIX|ticketActorId\" -- packages/orchestrator/src packages/testing/src packages/orchestrator/test returns nothing; FEATURE_ACTOR_ID stays in orchestrator/src/feature.ts as the machine's root state id and for packages/cli/src/run/inspector.ts, ticket 03's caller"
+      ]
+    },
+    {
+      "criterion": "Typecheck, lint, unit and integration tests of the orchestrator and testing packages pass.",
+      "tests": [
+        "pnpm typecheck",
+        "pnpm lint",
+        "pnpm test (217 files, 2863 tests)",
+        "pnpm test:int packages/cli/test/records packages/cli/test/coder/sessions/usage.int.test.ts packages/cli/test/block.int.test.ts packages/cli/test/feature (12 files, 156 tests); the orchestrator and testing packages have no integration test of their own"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
