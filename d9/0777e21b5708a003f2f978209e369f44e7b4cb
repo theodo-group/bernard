@@ -1,0 +1,208 @@
+packages/viewer/server/api.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 15-22
+packages/viewer/test/tail.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 3
+packages/viewer/test/build-inputs.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 5
+packages/viewer/src/routes/index.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-14
+packages/viewer/src/components/mermaid.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+packages/viewer/src/components/new-run-card.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4-13
+packages/viewer/test/helpers.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 13-14
+packages/viewer/test/server/serving.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 6-8
+packages/viewer/screenshots/fixture-server.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 10-11,19
+packages/viewer/src/components/project/interventions-table.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2-3
+packages/viewer/src/components/project/step-kinds.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3
+packages/viewer/src/components/project/export-menu.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-4
+packages/viewer/test/project-page.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 5
+packages/viewer/test/server/launches.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 15
+packages/viewer/dev/simulated-actions.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3
+packages/viewer/src/components/project/pipeline-flow.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-4
+packages/viewer/src/components/project/context.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+packages/viewer/test/server/resumes.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 3
+packages/viewer/src/interventions.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/src/routes/__root.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 13-19
+packages/viewer/src/interventions.test.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3
+packages/viewer/src/routes/features.$feature.attempts.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-10
+packages/viewer/test/server/tracker-issues.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 2-3
+packages/viewer/src/components/pipeline.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 7-14
+packages/viewer/src/components/project/step-kinds.test.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+packages/viewer/src/components/bernard/standing.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/test/new-run-card.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 4-5
+packages/viewer/src/routes/project.steps.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-7
+packages/viewer/test/screenshots.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 19-20
+packages/viewer/src/routes/launches.$launchId.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-11
+packages/viewer/src/feature-label.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1-2
+packages/viewer/test/server/resume-actions.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 3
+packages/viewer/src/components/launch-steps.test.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+packages/viewer/src/components/project/filters.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2-3
+packages/viewer/test/feature-page.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 10-12
+packages/viewer/src/components/bernard/launch/winding.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/test/home-page.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 7-9
+packages/viewer/test/server/stop-actions.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 4-5
+packages/viewer/src/components/review-rows.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4
+packages/viewer/test/server/project.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 2-4
+packages/viewer/test/mermaid-diagram.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 5
+packages/viewer/src/components/feature-lane.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4-9
+packages/viewer/test/shots.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 5-6
+packages/viewer/server/project-query.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/src/components/home.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 6-11
+packages/viewer/src/components/project/features-table.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2-4
+packages/viewer/src/routes/project.index.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-12
+packages/viewer/src/run/waits.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4
+packages/viewer/src/routes/project.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 6-12
+packages/viewer/src/components/work-markers.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2-3
+packages/viewer/src/components/old-features.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2-4
+packages/viewer/src/components/slow-badge.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4
+packages/viewer/src/components/subagents-table.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2-3
+packages/viewer/src/api.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 15-17
+packages/viewer/src/components/step-node.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-7
+packages/viewer/src/routes/features.$feature.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-20
+packages/viewer/src/run/context.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 7
+packages/viewer/src/components/wait-dialogs.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4
+packages/viewer/src/components/resume-action.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-6
+packages/viewer/src/components/attempt.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4-9
+packages/viewer/src/routes/project.config.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-10
+packages/viewer/src/components/launch-steps.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/server/serve.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-6
+packages/viewer/src/run/launch.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-6
+packages/viewer/src/components/drawers.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4-9
+packages/viewer/src/components/log.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-4
+packages/viewer/src/components/review-rows.test.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+packages/viewer/src/components/bernard/loading.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/src/components/stop-action.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4-5
+packages/viewer/src/run/notify.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 6-7
+packages/viewer/test/server/subagents.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 3
+packages/viewer/test/server/actors.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 5-14
+packages/viewer/src/components/attempt-meta.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-8
+packages/viewer/src/components/launch.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4-7
+packages/viewer/src/components/status.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3
+packages/viewer/src/format.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3
+packages/viewer/src/routes/features.$feature.machines.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4-8
+packages/viewer/package.json
+  s_d154c80d1252fb::t_6f67e0556e9a36 7-9
+packages/viewer/src/run/usage.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/src/components/allowance.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+packages/viewer/dev/mascot-sheet.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2-10
+packages/viewer/test/server/allowance-actions.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 2
+packages/viewer/test/server/runs.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 18
+packages/viewer/src/components/project/outcome-bar.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1-2
+packages/viewer/src/components/work-total.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-4
+packages/viewer/server/subagents.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+packages/viewer/test/server/steps.int.test.ts
+  s_d154c80d1252fb::t_6f67e0556e9a36 3
+packages/viewer/src/run/work.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 4
+packages/viewer/src/components/wait-actions.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5-8
+packages/viewer/src/components/home-filter.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 1
+packages/viewer/src/components/log-panel.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3
+packages/viewer/src/routes/features.$feature.index.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 3-10
+packages/viewer/server/response.ts
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 5
+biome.json
+  s_d154c80d1252fb::t_1c348ccd1f55d0 377,646-647
+  s_d154c80d1252fb::t_9182f79deafba7 375-376,378-382,648-655
+packages/viewer/src/components/project/interventions-trend.tsx
+  s_d154c80d1252fb::t_3a3ad0e8688c1d 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d90777e21b5708a003f2f978209e369f44e7b4cb",
+  "prompts": {},
+  "sessions": {
+    "s_d154c80d1252fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34168b1c-4e5d-4107-a349-9416628586e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

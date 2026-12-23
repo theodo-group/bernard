@@ -1,0 +1,60 @@
+packages/contracts/src/core/prompts/prepare.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 51,82-83,90
+core/README.md
+  s_d154c80d1252fb::t_ed901f7bb394e6 33-34
+packages/contracts/src/step.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 14
+packages/contracts/src/core/slots/descriptions.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 20-23,81
+packages/contracts/src/core/fill-slots.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 8
+demo/scripts/prompts.sh
+  s_d154c80d1252fb::t_8d3973e2720627 24-27
+packages/contracts/src/prompt/slots.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 7
+packages/cli/test/optimise-skill-rules.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 9,230-231
+packages/contracts/src/prompt/prompt.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 9
+packages/contracts/src/core/prompts/code-review.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 9
+packages/contracts/src/core/prompts/report.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 10
+packages/cli/src/forges/context.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 4-28
+  s_d154c80d1252fb::t_cc44e66be0cf5b 1-3
+packages/cli/src/prompts.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 16,130
+packages/testing/src/render.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 6
+packages/contracts/test/apply-review-lane-findings.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 8
+demo/README.md
+  s_d154c80d1252fb::t_11e61c518f5661 41
+packages/contracts/src/core/slots/delivery.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 18-26
+packages/contracts/test/slot-descriptions.test.ts
+  s_d154c80d1252fb::t_6df3d20a6edf8c 13
+packages/contracts/src/prompt/context.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 8-15,20,25
+packages/cli/src/forges/context.ts
+  s_d154c80d1252fb::t_ed901f7bb394e6 1-13
+docs/overlay/prompts.md
+  s_d154c80d1252fb::t_ed901f7bb394e6 28,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0045b7cba980c9b82bddf4235c67a8d93c91805d",
+  "prompts": {},
+  "sessions": {
+    "s_d154c80d1252fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34168b1c-4e5d-4107-a349-9416628586e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}

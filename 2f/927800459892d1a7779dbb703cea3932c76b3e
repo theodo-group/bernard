@@ -1,0 +1,37 @@
+packages/cli/test/bin/review-bundle.int.test.ts
+  s_d154c80d1252fb::t_f4d5393a2366c0 8-18,21,34-46
+  s_d154c80d1252fb::t_e778115b779a9f 47-48
+packages/cli/src/runners/git/git.test.ts
+  s_d154c80d1252fb::t_aefdfda70b7ff3 6-7,9-11,16
+  s_d154c80d1252fb::t_a4fba18cbe4237 1,4
+packages/cli/test/packing-an-attempt.int.test.ts
+  s_d154c80d1252fb::t_aefdfda70b7ff3 8-9,21,25-28
+  s_d154c80d1252fb::t_a4fba18cbe4237 1-7,10-20,22-24,29-33
+packages/cli/src/commands/review-bundle.ts
+  s_d154c80d1252fb::t_f4d5393a2366c0 4
+packages/cli/test/helpers/git-runner.ts
+  s_d154c80d1252fb::t_aefdfda70b7ff3 10,33,57,70
+  s_d154c80d1252fb::t_a4fba18cbe4237 1-9,11-32,34-56,58-69,71
+packages/cli/src/lock.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 31-32,65,84,205
+packages/cli/test/records/reading-an-archive.int.test.ts
+  s_d154c80d1252fb::t_a4fba18cbe4237 1-66
+packages/cli/test/lock-holder-stopped.int.test.ts
+  s_d154c80d1252fb::t_56758de5e93291 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f927800459892d1a7779dbb703cea3932c76b3e",
+  "prompts": {},
+  "sessions": {
+    "s_d154c80d1252fb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34168b1c-4e5d-4107-a349-9416628586e4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
