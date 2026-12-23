@@ -1,3 +1,4 @@
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { AgentDecision } from '@bernard/contracts/handoffs/handoff'
 import type { BranchName, DecisionId, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
@@ -63,8 +64,8 @@ export interface StepRun {
 
 /** What every request carries, whatever the step runs. */
 interface BaseRequest {
-  feature: FeatureName
-  ticket?: TicketId
+  /** The feature or the ticket the step is for. */
+  ref: ActorRef
   step: StepId
   attempt: number
   /** The failed attempts that sent the ticket back to this step: one for a plain step. */
@@ -143,12 +144,14 @@ export type StepRequest = AgentRequest | CommandRequest
 export const isCommandRequest = (request: StepRequest): request is CommandRequest =>
   'command' in request || 'script' in request
 
-/** A request as JSON carries it, to a session or to the trace: its answers as an object. */
-type JsonAnswers<R> = R extends R ? Omit<R, 'answers'> & { answers?: Record<string, string> } : never
-export type StepRequestJson = JsonAnswers<StepRequest>
+/** A request as JSON carries it, to a session or to the trace: its feature and ticket by name, its answers as an object. */
+type RequestJson<R> = R extends R
+  ? Omit<R, 'ref' | 'answers'> & { feature: FeatureName; ticket?: TicketId; answers?: Record<string, string> }
+  : never
+export type StepRequestJson = RequestJson<StepRequest>
 
-export function requestJson({ answers, ...request }: StepRequest): StepRequestJson {
-  return { ...request, ...(answers !== undefined && { answers: Object.fromEntries(answers) }) }
+export function requestJson({ ref, answers, ...request }: StepRequest): StepRequestJson {
+  return { ...ref, ...request, ...(answers !== undefined && { answers: Object.fromEntries(answers) }) }
 }
 
 export interface TakenDecision {
@@ -201,8 +204,7 @@ export interface StepAnswer {
 }
 
 export interface StepContext {
-  feature: FeatureName
-  ticket?: TicketId
+  ref: ActorRef
   pipeline: Pipeline
   naming: BranchNaming
   graph?: string | undefined

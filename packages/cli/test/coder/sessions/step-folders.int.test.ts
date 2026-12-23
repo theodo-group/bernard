@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
@@ -33,7 +34,7 @@ const runner = () => coderRunnerOf(dir)
 
 describe('the Coder runner’s step folders', () => {
   const request = aStepRequest({
-    feature: FeatureName.parse('demo'),
+    ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
     branch: BranchName.parse('ticket/demo-01'),
     step: id.defaultStep('implement'),
     handoff: HandoffName.parse('implement'),
@@ -110,8 +111,8 @@ describe('the Coder runner’s release', () => {
     workspace('demo-01', 'ticket/demo-01')
     const coder = runner()
 
-    await coder.release({ feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET })
-    await coder.release({ feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET })
+    await coder.release(ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET))
+    await coder.release(ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET))
 
     expect(deleted()).toEqual(['demo-01'])
   })

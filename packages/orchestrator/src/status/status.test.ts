@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { aFeature, aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
@@ -116,7 +117,7 @@ const snapshotAt = (value: unknown, context: Partial<StepContext> = {}) => ({
   status: 'active',
   value,
   context: {
-    feature: id.FEATURE,
+    ref: new ActorRef(id.FEATURE),
     naming: DEFAULT_BRANCH_NAMING,
     pipeline: aPipeline(),
     steps: {},
@@ -193,7 +194,7 @@ describe('the view of a snapshot', () => {
     const snapshot = snapshotAt(
       { implement: 'running' },
       {
-        ticket: id.SECOND_TICKET,
+        ref: ActorRef.forTicket(id.FEATURE, id.SECOND_TICKET),
         history: [
           { step: implement, ticket: id.FIRST_TICKET, attempt: 1, result: 'failed' },
           { step: implement, ticket: id.FIRST_TICKET, attempt: 2, result: 'passed' },
@@ -214,7 +215,7 @@ describe('the view of a ticket not started', () => {
       status: 'active',
       value: 'delivering',
       context: {
-        feature: id.FEATURE,
+        ref: new ActorRef(id.FEATURE),
         naming: DEFAULT_BRANCH_NAMING,
         pipeline: aPipeline({ delivery: MERGED_DELIVERY }),
         steps: {},

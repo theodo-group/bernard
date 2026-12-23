@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { BranchName, HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { fake, result } from '#cli-test/helpers/fakes/coder-checkout.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
 
-const started = { feature: id.FEATURE, baseBranch: id.MAIN_BRANCH }
+const started = { ref: new ActorRef(id.FEATURE), baseBranch: id.MAIN_BRANCH }
 
 describe.concurrent('the feature branch on Coder', () => {
   it('is named by the slug of a passed result, and its tickets start from it', async () => {
@@ -17,8 +18,7 @@ describe.concurrent('the feature branch on Coder', () => {
     expect(remoteBranches()).toEqual(['feat/invoices-second-guess', 'main'])
 
     const { outcome } = await coder.run({
-      feature: id.FEATURE,
-      ticket: id.FIRST_TICKET,
+      ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
       step: id.defaultStep('implement'),
       prompt: { params: {} },
       subagents: [],

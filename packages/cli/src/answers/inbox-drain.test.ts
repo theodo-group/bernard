@@ -125,7 +125,7 @@ describe("draining a feature's inbox", () => {
     const { drain, inbox, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(approval) } })
 
     expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
-    expect(sent).toMatchObject([{ ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } }])
+    expect(sent).toMatchObject([{ ref: { ticket: id.FIRST_TICKET }, event: { type: 'gate.approved' } }])
     expect(left()).toEqual([ANSWER])
 
     await sent[0]?.afterSend?.()
@@ -155,7 +155,7 @@ describe("draining a feature's inbox", () => {
     const { drain, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(retry) } })
 
     expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
-    expect(sent).toMatchObject([{ ticket: id.FIRST_TICKET, event: { type: 'retry' } }])
+    expect(sent).toMatchObject([{ ref: { ticket: id.FIRST_TICKET }, event: { type: 'retry' } }])
 
     await sent[0]?.afterSend?.()
     expect(left()).toEqual([])
@@ -245,7 +245,7 @@ describe("draining a feature's inbox", () => {
     })
 
     expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
-    expect(sent).toMatchObject([{ ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } }])
+    expect(sent).toMatchObject([{ ref: { ticket: id.FIRST_TICKET }, event: { type: 'gate.approved' } }])
     expect(left()).toEqual(['1765000000200-bbbb.json'])
     expect(warned).toHaveLength(1)
     expect(warned[0]).toMatch(/^answer 1765000000100-aaaa dropped: .*1765000000100-aaaa\.json is not JSON/)

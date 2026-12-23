@@ -22,9 +22,17 @@ export class ActorRef {
     return new ActorRef(feature, ticket)
   }
 
-  static ofActor(actorId: string, feature: FeatureName): ActorRef {
+  static forTicket(feature: FeatureName, ticket: TicketId): TicketActorRef {
+    return Object.assign(new ActorRef(feature), { ticket })
+  }
+
+  /** The feature or the ticket whose machine runs under `actorId`, or undefined for an actor that runs a step. */
+  static ofActor(actorId: string, feature: FeatureName): ActorRef | undefined {
+    if (actorId === FEATURE) {
+      return new ActorRef(feature)
+    }
     const ticket = TicketId.safeParse(ActorRef.ticketOfActor(actorId))
-    return new ActorRef(feature, ticket.success ? ticket.data : undefined)
+    return ticket.success ? ActorRef.forTicket(feature, ticket.data) : undefined
   }
 
   // Warning: unchecked, the suffix is any string, as the readers of past traces have always read an actor's id.
@@ -56,6 +64,11 @@ export class ActorRef {
     return `${ActorRef.nameOf(ticket)} ${step} #${attempt}`
   }
 
+  /** The ref of the feature itself: a ticket's gives its feature's. */
+  get featureRef(): ActorRef {
+    return new ActorRef(this.feature)
+  }
+
   get name(): string {
     return ActorRef.nameOf(this.ticket)
   }
@@ -80,3 +93,5 @@ export class ActorRef {
     return `${this.ticket ?? ''}/${step}/${attempt}`
   }
 }
+
+export type TicketActorRef = ActorRef & { readonly ticket: TicketId }

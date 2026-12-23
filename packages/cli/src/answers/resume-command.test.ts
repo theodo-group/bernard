@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DecisionId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { inScope } from '@bernard/orchestrator/session/write-scope'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
@@ -145,7 +146,7 @@ describe('the commands that resume a waiting actor', () => {
   })
 
   it('leaves a safe word and a placeholder bare, and quotes any other word as the shell does', () => {
-    expect(resumeCommand({ feature: id.FEATURE, ticket: undefined, flags: ['<dir>', 'a b', "it's"] })).toBe(
+    expect(resumeCommand({ ref: new ActorRef(id.FEATURE), flags: ['<dir>', 'a b', "it's"] })).toBe(
       "bernard resume invoices <dir> 'a b' 'it'\\''s'",
     )
   })

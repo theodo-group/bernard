@@ -57,6 +57,12 @@ describe('a ref built from the plain pair', () => {
   })
 })
 
+describe('a ref made for a ticket', () => {
+  it('is the ref built from the feature and the ticket', () => {
+    expect(ActorRef.forTicket(feature, ticket)).toStrictEqual(new ActorRef(feature, ticket))
+  })
+})
+
 describe("a ref read back from its actor's id", () => {
   it.each([
     ['the feature', new ActorRef(feature)],
@@ -70,18 +76,13 @@ describe("a ref read back from its actor's id", () => {
     ['ticket-01', '01'],
     ['ticket-add-login', 'add-login'],
   ])('reads the ticket of the past actor id %s', (actorId, expected) => {
-    expect(ActorRef.ofActor(actorId, feature).ticket).toBe(expected)
+    expect(ActorRef.ofActor(actorId, feature)?.ticket).toBe(expected)
   })
 
   it.each(['runStep', 'feature-01', 'ticket', 'ticket-', 'ticket-Not Kebab'])(
-    'reads no ticket from %j, which no ticket runs',
+    'reads no ref from %j, which neither a feature nor a ticket runs under',
     (actorId) => {
-      const ref = ActorRef.ofActor(actorId, feature)
-      expect({ ticket: ref.ticket, name: ref.name, feature: ref.feature }).toEqual({
-        ticket: undefined,
-        name: 'feature',
-        feature: 'invoices',
-      })
+      expect(ActorRef.ofActor(actorId, feature)).toBeUndefined()
     },
   )
 })

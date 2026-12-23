@@ -1,10 +1,16 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { StepId, type TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { commandOutcome } from '#orchestrator/session/command-step.ts'
 
 const outcomeOf = (code: number, text = '') =>
-  commandOutcome({ code, text, request: { step: StepId.parse('lint'), timeout: 90_000 }, resultFile: 'result.json' })
+  commandOutcome({
+    code,
+    text,
+    request: { ref: new ActorRef(id.FEATURE), step: StepId.parse('lint'), timeout: 90_000 },
+    resultFile: 'result.json',
+  })
 
 describe('the outcome of a command step', () => {
   it('passes on exit 0, with an empty handoff', () => {
@@ -61,7 +67,7 @@ describe('the outcome of the tickets command', () => {
     commandOutcome({
       code,
       text,
-      request: { step: StepId.parse('tickets'), timeout: 90_000, ...(ticket !== undefined && { ticket }) },
+      request: { ref: new ActorRef(id.FEATURE, ticket), step: StepId.parse('tickets'), timeout: 90_000 },
       resultFile: 'result.json',
     })
 
@@ -96,7 +102,7 @@ describe('the outcome of the tickets command', () => {
     const result = commandOutcome({
       code: 0,
       text: '{"handoff":{"tickets":"x"}}',
-      request: { step: StepId.parse('scope'), timeout: 90_000 },
+      request: { ref: new ActorRef(id.FEATURE), step: StepId.parse('scope'), timeout: 90_000 },
       resultFile: 'result.json',
     })
     expect(result).toMatchObject({ outcome: { result: 'passed' }, handoff: { tickets: 'x' } })

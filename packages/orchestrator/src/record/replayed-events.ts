@@ -1,9 +1,8 @@
 import { ActorRef } from '@bernard/contracts/actor-ref'
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { TicketId } from '@bernard/contracts/ids'
 import type { ActorRefLike, InspectionEvent } from 'xstate'
-import { actorOwner } from '#orchestrator/feature/actor-owner.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
-import { ticketSnapshot } from '#orchestrator/status/status.ts'
+import { snapshotOf } from '#orchestrator/status/status.ts'
 import { humanEvent } from './layout.ts'
 import type { RecordReplay } from './replay.ts'
 
@@ -11,7 +10,6 @@ type ReplayedEvent = HumanEvent | { type: 'ticket.landed'; ticket: TicketId }
 
 export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) => void {
   const { queue } = replay
-  const featureName = new ActorRef(replay.feature).name
   // Sends a record's next line to its actor once the actor can take it. Sending moves the actor, whose next
   // snapshot asks for the line after.
   const sending = new Set<string>()
@@ -23,14 +21,15 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
     return next?.kind === 'landed' ? { type: 'ticket.landed', ticket: next.ticket } : undefined
   }
   // A feature block replayed before a ticket it parked has started would hold back that ticket for good.
-  const awaitsParked = (name: string, event: ReplayedEvent) => {
-    if (name !== featureName || event.type !== 'block') {
+  const awaitsParked = (ref: ActorRef, event: ReplayedEvent) => {
+    if (ref.ticket !== undefined || event.type !== 'block') {
       return false
     }
     const snapshot = replay.actor().getSnapshot()
-    return !(event.parked ?? []).every((id) => ticketSnapshot(snapshot, id) !== undefined)
+    return !(event.parked ?? []).every((id) => snapshotOf(snapshot, ActorRef.forTicket(ref.feature, id)) !== undefined)
   }
-  const replayEvents = (name: string, ref: ActorRefLike) => {
+  const replayEvents = (ref: ActorRef, actor: ActorRefLike) => {
+    const { name } = ref
     if (sending.has(name)) {
       return
     }
@@ -38,23 +37,24 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
     if (event === undefined) {
       return
     }
-    if (!canTake(ref.getSnapshot(), event) || awaitsParked(name, event)) {
+    if (!canTake(actor.getSnapshot(), event) || awaitsParked(ref, event)) {
       return
     }
     sending.add(name)
     // Warning: a macrotask, not a microtask: the step whose result was just replayed has to settle before the event reaches the machine.
     setTimeout(() => {
       replay.takeEvent(name)
-      ref.send(event)
+      actor.send(event)
       sending.delete(name)
-      replayEvents(name, ref)
+      replayEvents(ref, actor)
     })
   }
 
-  const recordDecisions = (name: string, decisions: Decision[]) => {
+  const recordDecisions = (ref: ActorRef, decisions: Decision[]) => {
+    const { name } = ref
     const recorded = replay.decisionsRecorded.get(name) ?? 0
     for (const decision of decisions.slice(recorded)) {
-      void replay.append(name, { kind: 'decision', decision })
+      void replay.append(ref, { kind: 'decision', decision })
     }
     replay.decisionsRecorded.set(name, Math.max(recorded, decisions.length))
   }
@@ -63,19 +63,18 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
     if (event.type !== '@xstate.snapshot') {
       return
     }
-    const name = recordOf(replay.feature, event.actorRef)
-    if (name === undefined) {
+    const ref = refOf(replay.ref, event.actorRef)
+    if (ref === undefined) {
       return
     }
-    recordDecisions(name, decisionsOf(event.snapshot))
-    replayEvents(name, event.actorRef)
+    recordDecisions(ref, decisionsOf(event.snapshot))
+    replayEvents(ref, event.actorRef)
   }
 }
 
-/** The record an actor's lines are in: the feature's, or a ticket's. */
-function recordOf(feature: FeatureName, ref: ActorRefLike): string | undefined {
-  const id = 'id' in ref && typeof ref.id === 'string' ? ref.id : ''
-  return actorOwner(feature, id)?.name
+/** Whose record an actor's lines are in: the feature's, or a ticket's. */
+function refOf({ feature }: ActorRef, actor: ActorRefLike): ActorRef | undefined {
+  return 'id' in actor && typeof actor.id === 'string' ? ActorRef.ofActor(actor.id, feature) : undefined
 }
 
 function canTake(snapshot: unknown, event: ReplayedEvent): boolean {

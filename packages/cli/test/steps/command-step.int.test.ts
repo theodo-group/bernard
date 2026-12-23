@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { BranchName, StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
@@ -43,8 +44,7 @@ const command = (
   source: { command: string } | { script: string },
   overrides: { timeout?: number; writeScope?: string[] } = {},
 ): CommandRequest => ({
-  feature: id.FEATURE,
-  ticket: id.FIRST_TICKET,
+  ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
   step: StepId.parse('lint'),
   attempt: 1,
   branch: BranchName.parse('ticket/invoices-01'),

@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
@@ -46,7 +47,7 @@ describe('the view of a feature', () => {
       },
     })
     const actor = createActor(createFeatureMachine(ending, { runner: fakeRunner().runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: ending, trackerKey: 'DATA-12' },
+      input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: ending, trackerKey: 'DATA-12' },
     }).start()
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 

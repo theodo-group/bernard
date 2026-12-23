@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
@@ -38,7 +39,7 @@ async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: 
         },
       },
     }),
-    { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
+    { input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline } },
   ).start()
   await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
   return requests
@@ -46,8 +47,7 @@ async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: 
 
 describe('handoff directories', () => {
   const lintRequest: StepRequest = {
-    feature: id.FEATURE,
-    ticket: id.FIRST_TICKET,
+    ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
     step: StepId.parse('lint'),
     command: 'pnpm lint',
     timeout: 600_000,
@@ -137,7 +137,7 @@ describe('handoff directories', () => {
       'check',
     )
 
-    const ticket = requests.filter((request) => request.ticket === '01')
+    const ticket = requests.filter((request) => request.ref.ticket === '01')
     expect(
       ticket.slice(0, 4).map((request) => ({
         step: request.step,
@@ -168,7 +168,7 @@ describe('a ticket that waits on a human', () => {
     })
     const { runner } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }], ...script })
     const actor = createActor(createFeatureMachine(pipeline, { runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline },
+      input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
     }).start()
     // Warning: polled, as the feature's actor emits no snapshot when only its ticket's actor moves.
     const view = () => featureView(id.FEATURE, actor.getSnapshot())

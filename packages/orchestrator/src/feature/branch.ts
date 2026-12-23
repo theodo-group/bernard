@@ -14,12 +14,12 @@ export const perTicketBaseBranch = (pipeline: Pick<Pipeline, 'delivery' | 'baseB
   pipeline.delivery.pullRequests === 'per-ticket' ? pipeline.baseBranch : undefined
 
 export const ticketBaseBranch = ({
-  feature,
+  ref,
   stackOn,
   slug,
   pipeline,
   naming,
-}: Pick<StepContext, 'feature' | 'stackOn' | 'slug' | 'pipeline' | 'naming'>) =>
+}: Pick<StepContext, 'ref' | 'stackOn' | 'slug' | 'pipeline' | 'naming'>) =>
   stackOn !== undefined
-    ? naming.ticketBranch(feature, stackOn)
-    : (perTicketBaseBranch(pipeline) ?? naming.featureBranch(feature, slug))
+    ? naming.ticketBranch(ref.feature, stackOn)
+    : (perTicketBaseBranch(pipeline) ?? naming.featureBranch(ref.feature, slug))

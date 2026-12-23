@@ -11,7 +11,7 @@ export function withAttempt(
     ...context.history,
     {
       step,
-      ...(context.ticket !== undefined && { ticket: context.ticket }),
+      ...(context.ref.ticket !== undefined && { ticket: context.ref.ticket }),
       attempt: nextAttempt(context, step),
       result: outcome.result,
       ...(outcome.failureClass !== undefined && { failureClass: outcome.failureClass }),
@@ -27,7 +27,7 @@ export function withCrash(context: StepContext, step: StepId): StepAttempt[] {
     ...context.history,
     {
       step,
-      ...(context.ticket !== undefined && { ticket: context.ticket }),
+      ...(context.ref.ticket !== undefined && { ticket: context.ref.ticket }),
       attempt: nextAttempt(context, step),
       result: 'crashed',
     },
@@ -43,7 +43,7 @@ export function currentAttempt(context: StepContext, step: StepId): number {
 }
 
 function attemptsOf(context: StepContext, step: StepId): StepAttempt[] {
-  return context.history.filter((attempt) => attempt.step === step && attempt.ticket === context.ticket)
+  return context.history.filter((attempt) => attempt.step === step && attempt.ticket === context.ref.ticket)
 }
 
 export function failuresOf(
@@ -74,7 +74,7 @@ export function retryFailureOf(
 ): StepContext['failures'] {
   const failed = context.history.findLast(
     (attempt) =>
-      attempt.ticket === context.ticket &&
+      attempt.ticket === context.ref.ticket &&
       attempt.result === 'failed' &&
       params.routers.some(
         ({ steps, routes }) =>

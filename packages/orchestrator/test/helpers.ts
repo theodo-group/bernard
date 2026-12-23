@@ -30,7 +30,7 @@ export const oneTicket = tickets([id.FIRST_TICKET, []])
 
 export function startWith(pipeline: Pipeline, options: NonNullable<Parameters<typeof createFeatureMachine>[1]>) {
   return createActor(createFeatureMachine(pipeline, options), {
-    input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline },
+    input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
   }).start()
 }
 export const start = (pipeline: Pipeline, runner: StepRunner) => startWith(pipeline, { runner })

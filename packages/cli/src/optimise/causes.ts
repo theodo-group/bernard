@@ -1,3 +1,4 @@
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import type { Severity } from '@bernard/contracts/handoffs/review'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { KeptFinding } from './review-handoff.ts'
@@ -85,7 +86,7 @@ export function latest(last: string | undefined, at: string | undefined): string
 }
 
 export function reviewOccurrences(
-  attempt: { step: string; feature: FeatureName; ticket?: TicketId; attempt: number; at?: string; record: string },
+  attempt: { ref: ActorRef; step: string; attempt: number; at?: string; record: string },
   findings: KeptFinding[],
 ): Occurrence[] {
   const failing = findings.flatMap((finding, index) =>
@@ -107,13 +108,12 @@ export function reviewOccurrences(
   }
   return [...groups.values()].map(({ identity, first, findings }) => ({
     ...identity,
-    feature: attempt.feature,
+    feature: attempt.ref.feature,
     ...(attempt.at !== undefined && { at: attempt.at }),
     share: findings / failing.length,
     findings,
     sample: {
-      feature: attempt.feature,
-      ...(attempt.ticket !== undefined && { ticket: attempt.ticket }),
+      ...attempt.ref,
       attempt: attempt.attempt,
       record: attempt.record,
       finding: first.index,

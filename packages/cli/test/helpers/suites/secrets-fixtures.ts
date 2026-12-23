@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -88,13 +89,12 @@ export function local(): Fixture {
       }
       await runner.workingCopy?.checkpoint({
         ...step,
-        feature: FeatureName.parse('demo'),
-        ticket: id.FIRST_TICKET,
+        ref: new ActorRef(FeatureName.parse('demo'), id.FIRST_TICKET),
         branch: BRANCH,
       })
       await runner.workingCopy?.checkpoint({
         ...step,
-        feature: FeatureName.parse('demo'),
+        ref: new ActorRef(FeatureName.parse('demo')),
         branch: BranchName.parse('feat/demo'),
       })
       return runner

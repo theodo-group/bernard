@@ -1,5 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { RecordLine, RecordOwner } from '@bernard/orchestrator/record/layout'
+import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it, vi } from 'vitest'
 import type { RecordsPort } from '#cli/records/port.ts'
@@ -9,9 +10,9 @@ import { filesOf } from '#cli-test/helpers/records/record-files.ts'
 export const feature = FeatureName.parse('demo')
 export const other = FeatureName.parse('invoices')
 export const step = StepId.parse('implement')
-export const featureOwner: RecordOwner = { feature }
-export const first: RecordOwner = { feature, ticket: id.FIRST_TICKET }
-export const second: RecordOwner = { feature, ticket: TicketId.parse('02') }
+export const featureRef = new ActorRef(feature)
+export const first = ActorRef.forTicket(feature, id.FIRST_TICKET)
+export const second = ActorRef.forTicket(feature, TicketId.parse('02'))
 const ATTEMPT_DIR = 'docs/features/demo/.pipeline/01/implement-1'
 
 export const result = (attempt: number, error = 'none'): RecordLine => ({
@@ -35,7 +36,7 @@ export interface RecordsFixture {
   failWrites: () => void | Promise<void>
   /** What the error of a write that failed says. */
   writeError: RegExp
-  stored: (owner: RecordOwner) => Promise<string>
+  stored: (ref: ActorRef) => Promise<string>
   paths: () => Promise<string[]>
 }
 
@@ -56,20 +57,20 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
 
       await records.append(first, { line: result(1) })
       await records.append(first, { line: result(2) })
-      await records.append(featureOwner, { line: result(3) })
+      await records.append(featureRef, { line: result(3) })
       await records.settled()
 
       expect(attemptsOf(await records.read(first))).toEqual([1, 2])
-      expect(attemptsOf(await records.read(featureOwner))).toEqual([3])
+      expect(attemptsOf(await records.read(featureRef))).toEqual([3])
       expect(await records.read(second)).toBeUndefined()
-      expect(await records.read({ feature: other })).toBeUndefined()
+      expect(await records.read(new ActorRef(other))).toBeUndefined()
     })
 
     it('lists the tickets of a feature that have a log', async () => {
       const { records } = await fixture()
       await records.append(first, { line: result(1) })
-      await records.append(featureOwner, { line: result(1) })
-      await records.append({ feature: other, ticket: id.FIRST_TICKET }, { line: result(1) })
+      await records.append(featureRef, { line: result(1) })
+      await records.append(ActorRef.forTicket(other, id.FIRST_TICKET), { line: result(1) })
       await records.settled()
 
       expect(await records.tickets(feature)).toEqual([id.FIRST_TICKET])
@@ -79,9 +80,9 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
     it('lists only the features that have a feature log', async () => {
       const { records } = await fixture()
       await records.append(first, { line: result(1) })
-      await records.append(featureOwner, { line: result(1) })
-      await records.append({ feature: other }, { line: result(1) })
-      await records.append({ feature: FeatureName.parse('ticketsonly'), ticket: id.FIRST_TICKET }, { line: result(1) })
+      await records.append(featureRef, { line: result(1) })
+      await records.append(new ActorRef(other), { line: result(1) })
+      await records.append(ActorRef.forTicket(FeatureName.parse('ticketsonly'), id.FIRST_TICKET), { line: result(1) })
       await records.settled()
 
       expect((await records.features()).sort()).toEqual([feature, other])
@@ -90,9 +91,9 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
     it('reads each feature’s own log, never its tickets’', async () => {
       const { records } = await fixture()
       await records.append(first, { line: result(1) })
-      await records.append(featureOwner, { line: result(2) })
-      await records.append(featureOwner, { line: result(3) })
-      await records.append({ feature: other }, { line: result(1) })
+      await records.append(featureRef, { line: result(2) })
+      await records.append(featureRef, { line: result(3) })
+      await records.append(new ActorRef(other), { line: result(1) })
       await records.settled()
 
       const all = await records.all()
@@ -127,26 +128,26 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
     it('clears the records of one feature and leaves another’s', async () => {
       const { records } = await fixture()
       await records.append(first, { line: result(1), files: handoff('{"a":1}') })
-      await records.append(featureOwner, { line: result(1) })
-      await records.append({ feature: other }, { line: result(1) })
+      await records.append(featureRef, { line: result(1) })
+      await records.append(new ActorRef(other), { line: result(1) })
       await records.settled()
 
       await records.clear(feature)
       await records.settled()
 
       expect(await records.read(first)).toBeUndefined()
-      expect(await records.read(featureOwner)).toBeUndefined()
+      expect(await records.read(featureRef)).toBeUndefined()
       expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('')
       expect(await records.tickets(feature)).toEqual([])
       expect(await records.features()).toEqual([other])
-      expect(attemptsOf(await records.read({ feature: other }))).toEqual([1])
+      expect(attemptsOf(await records.read(new ActorRef(other)))).toEqual([1])
     })
 
     it('clears the records after the writes that are pending when it is called', async () => {
       const { records } = await fixture()
       const pending = [
         records.append(first, { line: result(1), files: handoff('{"a":1}') }),
-        records.append(featureOwner, { line: result(1) }),
+        records.append(featureRef, { line: result(1) }),
       ]
 
       await records.clear(feature)
@@ -154,7 +155,7 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
       await records.settled()
 
       expect(await records.read(first)).toBeUndefined()
-      expect(await records.read(featureOwner)).toBeUndefined()
+      expect(await records.read(featureRef)).toBeUndefined()
       expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('')
       expect(await records.tickets(feature)).toEqual([])
     })
@@ -199,16 +200,16 @@ export function describeRecordsPort(name: string, setup: (context: RecordsPortSe
       const lines = Array.from({ length: 20 }, (_, index) => index + 1)
 
       await Promise.all(
-        [first, second].map(async (owner) => {
+        [first, second].map(async (ref) => {
           for (const attempt of lines) {
-            await records.append(owner, { line: result(attempt) })
+            await records.append(ref, { line: result(attempt) })
           }
         }),
       )
       await records.settled()
 
-      for (const owner of [first, second]) {
-        expect(attemptsOf(await records.read(owner))).toEqual(lines)
+      for (const ref of [first, second]) {
+        expect(attemptsOf(await records.read(ref))).toEqual(lines)
       }
     })
 

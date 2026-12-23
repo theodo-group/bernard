@@ -1,4 +1,5 @@
 import { join, resolve } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
 import { type History, type Outcome, outcomeOf } from '@bernard/orchestrator/history/history'
@@ -246,7 +247,7 @@ export function featureDetail({ view, lastActivity, driver }: FeatureStatus, fla
     ...(inProgress
       ? [
           '',
-          `A step without a result is running, or its run stopped: \`${resumeCommand({ feature: view.feature, ticket: undefined, flags })}\` carries a stopped run on.`,
+          `A step without a result is running, or its run stopped: \`${resumeCommand({ ref: new ActorRef(view.feature), flags })}\` carries a stopped run on.`,
         ]
       : []),
   ]

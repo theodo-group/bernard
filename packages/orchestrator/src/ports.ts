@@ -1,7 +1,8 @@
+import type { ActorRef } from '@bernard/contracts/actor-ref'
 import type { NeutralTool } from '@bernard/contracts/frontmatter'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { Effort, ModelTier } from '@bernard/contracts/step/step'
-import type { RecordLine, RecordOwner } from './record/layout.ts'
+import type { RecordLine } from './record/layout.ts'
 import type {
   AgentRequest,
   HarnessUsage,
@@ -116,10 +117,10 @@ export interface TrackRecorder {
 }
 
 /**
- * Stores one line in its owner's record, through the records port. It rejects when the line cannot be written, which
+ * Stores one line in its actor's record, through the records port. It rejects when the line cannot be written, which
  * stops the run (IDR records-and-resume).
  */
-export type AppendRecord = (owner: RecordOwner, line: RecordLine) => Promise<void>
+export type AppendRecord = (ref: ActorRef, line: RecordLine) => Promise<void>
 
 export type CrashListener = (request: StepRequest, error: Error) => void
 

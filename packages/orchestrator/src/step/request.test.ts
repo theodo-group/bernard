@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import { aPipeline } from '@bernard/testing/feature'
@@ -5,14 +6,14 @@ import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import type { Decision } from '#orchestrator/status/answer.ts'
 import { stepRequest } from './request.ts'
-import type { StepContext } from './step.ts'
+import { requestJson, type StepContext } from './step.ts'
 
 const plan = StepId.parse('plan')
 const implement = StepId.parse('implement')
 const ticket = TicketId.parse('01')
 
 const aContext = (override: Partial<StepContext> = {}): StepContext => ({
-  feature: id.FEATURE,
+  ref: new ActorRef(id.FEATURE),
   naming: DEFAULT_BRANCH_NAMING,
   pipeline: aPipeline(),
   steps: {},
@@ -40,6 +41,40 @@ const taken = (override: Omit<Partial<AgentDecision>, 'id'> & { id: string }): A
 const requestOf = (context: StepContext, step = implement) =>
   stepRequest(context, { step, work: { command: 'true' }, failureClasses: undefined })
 
+describe('the JSON of a request', () => {
+  it('names a ticket’s step by a flat feature and ticket', () => {
+    const request = requestOf(aContext({ ref: ActorRef.forTicket(id.FEATURE, ticket) }))
+
+    expect(JSON.parse(JSON.stringify(requestJson(request)))).toEqual({
+      feature: 'invoices',
+      ticket: '01',
+      step: 'implement',
+      attempt: 1,
+      branch: 'ticket/invoices-01',
+      baseBranch: 'feat/invoices',
+      featureBranch: 'feat/invoices',
+      featureBase: 'main',
+      command: 'true',
+      timeout: 600_000,
+    })
+  })
+
+  it('names a feature’s own step by its feature, with no ticket', () => {
+    const json = JSON.parse(JSON.stringify(requestJson(requestOf(aContext()))))
+
+    expect(json).toMatchObject({ feature: 'invoices', step: 'implement' })
+    expect(json).not.toHaveProperty('ticket')
+    expect(json).not.toHaveProperty('ref')
+  })
+
+  it('holds the answers of a step as an object by decision', () => {
+    const answers = new Map([[DecisionId.parse('storage'), 'Two tables']])
+    const context = aContext({ steps: { [implement]: { crashes: 0, answers } } })
+
+    expect(requestJson(requestOf(context)).answers).toEqual({ storage: 'Two tables' })
+  })
+})
+
 describe('the decisions a step is told', () => {
   it("holds the feature's decisions, with the human's answer where they changed the choice", () => {
     const context = aContext({
@@ -64,7 +99,7 @@ describe('the decisions a step is told', () => {
 
   it("holds, for a ticket's step, its feature's decisions then the ticket's own", () => {
     const context = aContext({
-      ticket,
+      ref: ActorRef.forTicket(id.FEATURE, ticket),
       featureDecisions: [taken({ id: 'currency' })],
       decisions: [taken({ id: 'storage', step: implement, ticket, choice: 'One table' })],
     })
@@ -99,7 +134,7 @@ describe('the decisions a step is told', () => {
 
   it("keeps a feature decision that shares a ticket step's id and an answered decision id", () => {
     const context = aContext({
-      ticket,
+      ref: ActorRef.forTicket(id.FEATURE, ticket),
       steps: { [implement]: { crashes: 0, answers: new Map([[DecisionId.parse('currency'), 'USD']]) } },
       featureDecisions: [taken({ id: 'currency', step: implement })],
     })

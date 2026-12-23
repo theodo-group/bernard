@@ -1,3 +1,4 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
@@ -29,8 +30,8 @@ const START = JSON.stringify({ kind: 'start', name: 'default', pipeline: {} })
 function records(log: string | undefined, handoffs: Record<number, string> = {}) {
   const reads: { step: string; attempt: number }[] = []
   const reader: Pick<RecordReads, 'read' | 'readAttempt'> = {
-    read: async (owner) => (owner.ticket === undefined ? log : undefined),
-    readAttempt: async (_owner, attempt) => {
+    read: async ({ ticket }) => (ticket === undefined ? log : undefined),
+    readAttempt: async (_ref, attempt) => {
       reads.push(attempt)
       return handoffs[attempt.attempt] ?? ''
     },
@@ -128,7 +129,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     expect(outcome).toEqual({
       result: 'blocked',
       decisions: [],
-      error: `ticket 01 of invoices cannot start: the handoff of its tickets attempt #2 is not in the records (looked for ${DIR}/handoff.json)`,
+      error: `ticket 01 cannot start: the handoff of its tickets attempt #2 is not in the records (looked for ${DIR}/handoff.json)`,
     })
     expect(ran).toEqual([])
     expect(placed).toEqual([])
@@ -145,7 +146,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     expect(outcome).toEqual({
       result: 'blocked',
       decisions: [],
-      error: 'ticket 01 of invoices cannot start: the record of invoices holds no passed tickets step',
+      error: 'ticket 01 cannot start: the record of invoices holds no passed tickets step',
     })
     expect(ran).toEqual([])
   })
@@ -161,7 +162,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     expect(outcome).toEqual({
       result: 'blocked',
       decisions: [],
-      error: 'ticket 01 of invoices cannot start: the record of invoices holds no passed tickets step',
+      error: 'ticket 01 cannot start: the record of invoices holds no passed tickets step',
     })
     expect(ran).toEqual([])
     expect(placed).toEqual([])
@@ -205,7 +206,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
   it('passes a feature’s own step untouched, reading no record', async () => {
     const { runner, ran, placed } = recordingRunner()
-    const { ticket: _ticket, ...featureStep } = aStepRequest({ step: StepId.parse('plan') })
+    const featureStep = aStepRequest({ ref: new ActorRef(id.FEATURE), step: StepId.parse('plan') })
     const { reader, reads } = records(undefined)
 
     await withTicketsHandoff(runner, { features: 'docs/features', records: reader }).run(featureStep)

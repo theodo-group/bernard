@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { HandoffName, StepId } from '@bernard/contracts/ids'
 import { type HarnessDriver, StepCrash, StepNotFoundError } from '@bernard/orchestrator/ports'
@@ -623,7 +624,7 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', { 
 
     await runner.readyWorkingCopy(step())
     await runner.packFiles(
-      { feature: id.FEATURE, ticket: id.FIRST_TICKET },
+      ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
       'docs/features/invoices/.pipeline/01/implement-1',
     )
 

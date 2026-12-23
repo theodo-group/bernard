@@ -70,7 +70,7 @@ describe('feature pipeline', () => {
     ])
 
     // The team acts on its own review: the factory does not touch the ticket again.
-    const ticketCalls = () => calls.filter((call) => call.ticket === id.FIRST_TICKET && call.step !== 'report')
+    const ticketCalls = () => calls.filter((call) => call.ref.ticket === id.FIRST_TICKET && call.step !== 'report')
     const callsBefore = ticketCalls().length
     actor.send({
       type: 'ticket',
@@ -171,7 +171,10 @@ describe('feature pipeline', () => {
       expect(request).toMatchObject({ script: 'split.sh' })
       expect(request).not.toHaveProperty('command')
       expect(request).not.toHaveProperty('prompt')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual(['spec', 'tickets'])
+      expect(calls.filter((call) => call.ref.ticket === undefined).map((call) => call.step)).toEqual([
+        'spec',
+        'tickets',
+      ])
     })
 
     it('runs a failing command again until its failures are spent, then parks the feature', async () => {
@@ -213,7 +216,7 @@ describe('feature pipeline', () => {
     const actor = start(aPipeline({ upstream }), runner)
 
     await at(actor, 'delivering')
-    const upstreamCalls = calls.filter((call) => call.ticket === undefined)
+    const upstreamCalls = calls.filter((call) => call.ref.ticket === undefined)
     expect(upstreamCalls.map(({ step, prompt, subagents }) => [step, prompt, subagents])).toEqual([
       ['research', { freeText: true }, []],
       ['spec', { freeText: true }, ['spec-reviewer']],
@@ -375,7 +378,7 @@ describe('feature pipeline', () => {
     const { actor, calls } = await decidedAndLogged()
 
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(calls.find((call) => call.ticket === id.FIRST_TICKET)?.decisions).toEqual([
+    expect(calls.find((call) => call.ref.ticket === id.FIRST_TICKET)?.decisions).toEqual([
       { step: 'research', id: 'q1', question: 'Round half up?', choice: 'Yes', why: 'The spec says so.' },
     ])
   })
@@ -415,7 +418,7 @@ describe('feature pipeline', () => {
     await at(actor, 'spec-review')
     const analyses = calls.filter((call) => call.step === 'research')
     expect(analyses.map((c) => c.attempt)).toEqual([1, 2, 3, 4])
-    expect(analyses.map((c) => attemptDir('docs/features', { owner: c, step: c.step, attempt: c.attempt }))).toEqual([
+    expect(analyses.map((c) => attemptDir('docs/features', c))).toEqual([
       'docs/features/invoices/.pipeline/feature/research-1',
       'docs/features/invoices/.pipeline/feature/research-2',
       'docs/features/invoices/.pipeline/feature/research-3',
@@ -547,7 +550,7 @@ describe('an upstream that ends the feature', () => {
           },
         },
       }),
-      { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
+      { input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline } },
     )
     const visited = new Set<string>()
     actor.subscribe(({ value }) => {
@@ -587,7 +590,7 @@ describe('an upstream that ends the feature', () => {
 
     expect(steps()).toEqual(['audit', 'end--describe'])
     expect(commands).toMatchObject([{ step: 'end--publish', command: 'bernard ready-for-review' }])
-    expect(commands[0]?.ticket).toBeUndefined()
+    expect(commands[0]?.ref.ticket).toBeUndefined()
     expect(tracked).toEqual([])
     expect([...visited]).toEqual(['audit', 'end--describe', 'end--publish', 'done'])
     expect(actor.getSnapshot().context.tickets).toEqual([])
@@ -603,7 +606,7 @@ describe('an upstream that ends the feature', () => {
 
     expect(steps()).toEqual(['audit', 'end--prepare'])
     expect(commands).toMatchObject([{ step: 'end--land', command: 'bernard merge' }])
-    expect(commands[0]?.ticket).toBeUndefined()
+    expect(commands[0]?.ref.ticket).toBeUndefined()
     expect(tracked).toEqual([])
     expect([...visited]).toEqual(['audit', 'end--prepare', 'end--land', 'done'])
   })
@@ -863,9 +866,9 @@ describe('several ticket graphs', () => {
       const actor = start(named, { ...runner, workingCopy: fakeWorkingCopy({}).workingCopy })
       await at(actor, 'delivering')
 
-      await until(() => calls.some((call) => call.ticket !== undefined && call.step === 'build'))
+      await until(() => calls.some((call) => call.ref.ticket !== undefined && call.step === 'build'))
       expect(calls.filter((call) => call.step !== 'tickets' && 'graphs' in call)).toEqual([])
-      expect(calls.find((call) => call.ticket === undefined && call.step === 'tickets')?.graphs).toHaveLength(1)
+      expect(calls.find((call) => call.ref.ticket === undefined && call.step === 'tickets')?.graphs).toHaveLength(1)
     })
 
     it('puts the graphs in the request of a declared tickets step', async () => {

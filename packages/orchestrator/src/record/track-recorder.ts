@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import { StepId } from '@bernard/contracts/ids'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { TrackedKeys, TrackLive, TrackRecorder } from '#orchestrator/ports.ts'
@@ -12,7 +11,7 @@ export function trackRecorder(
   replay: RecordReplay,
   { live = async () => {}, createsIssues }: { live?: TrackLive | undefined; createsIssues: boolean },
 ): TrackRecorder {
-  const { name } = new ActorRef(replay.feature)
+  const { ref } = replay
   const keys: TrackedKeys = {}
   let failures = 0
   const consumeReplayed = (queue: RecordLine[]) => {
@@ -31,7 +30,7 @@ export function trackRecorder(
   }
   return {
     async track(tickets: TicketRef[]) {
-      consumeReplayed(replay.queue(name))
+      consumeReplayed(replay.queue(ref.name))
       const keyed = tickets.map((ticket) => ({ ...ticket, trackerKey: ticket.trackerKey ?? keys[ticket.id] }))
       const missing = keyed.filter((ticket) => ticket.trackerKey === undefined)
       const pastTracking = [...replay.queues.values()].some((lines) => lines.length > 0)
@@ -48,13 +47,13 @@ export function trackRecorder(
           created: async (ticket, trackerKey) => {
             keys[ticket] = trackerKey
             replay.progressed = true
-            await replay.append(name, { kind: 'tracked', ticket, trackerKey })
+            await replay.append(ref, { kind: 'tracked', ticket, trackerKey })
           },
         })
       } catch (error) {
         failures += 1
         replay.progressed = true
-        await replay.append(name, { kind: 'crash', step: TRACKING, attempt: failures, error: messageOf(error) })
+        await replay.append(ref, { kind: 'crash', step: TRACKING, attempt: failures, error: messageOf(error) })
         throw error
       }
       return keys

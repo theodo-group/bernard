@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { MaintenanceSchema } from '@bernard/contracts/config/maintenance'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { recordLog } from '@bernard/orchestrator/record/layout'
@@ -316,7 +317,7 @@ describe('the lookback of the maintenance', () => {
   const recordOf = async (name: string, script: Pick<Script, 'name' | 'at'>) => {
     const feature = FeatureName.parse(name)
     const logs = await recordsOf(feature, { pipeline: maintained, ...script })
-    return { feature, record: logs.get(recordLog('docs/features', { feature })) ?? '' }
+    return { feature, record: logs.get(recordLog('docs/features', new ActorRef(feature))) ?? '' }
   }
   const scan = (
     features: { feature: FeatureName; record: string }[],
