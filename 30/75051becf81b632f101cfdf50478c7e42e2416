@@ -1,0 +1,66 @@
+packages/viewer/dev/mascot-sheet.tsx
+  h_18684401eb9aa1 7-8
+packages/viewer/src/components/actions/allowance.tsx
+  h_18684401eb9aa1 2
+packages/viewer/src/components/actions/stop-action.tsx
+  h_18684401eb9aa1 5
+packages/viewer/src/components/actions/wait-actions.tsx
+  h_18684401eb9aa1 6
+packages/viewer/src/components/actions/wait-dialogs.tsx
+  h_18684401eb9aa1 7
+packages/viewer/src/components/attempt/attempt-meta.tsx
+  h_18684401eb9aa1 4-6
+packages/viewer/src/components/attempt/attempt.tsx
+  h_18684401eb9aa1 6-8
+packages/viewer/src/components/attempt/drawers.tsx
+  h_18684401eb9aa1 5-7
+packages/viewer/src/components/attempt/log-panel.tsx
+  h_18684401eb9aa1 3
+packages/viewer/src/components/graph/feature-lane.tsx
+  h_18684401eb9aa1 5
+packages/viewer/src/components/graph/mermaid.tsx
+  h_18684401eb9aa1 2
+packages/viewer/src/components/graph/pipeline.tsx
+  h_18684401eb9aa1 7-8
+packages/viewer/src/components/graph/step-mark.tsx
+  h_18684401eb9aa1 2
+packages/viewer/src/components/graph/step-node.tsx
+  h_18684401eb9aa1 5-8
+packages/viewer/src/components/home/home-filter.tsx
+  h_18684401eb9aa1 1
+packages/viewer/src/components/home/home.tsx
+  h_18684401eb9aa1 8-13
+packages/viewer/src/components/home/launch.tsx
+  h_18684401eb9aa1 5-7
+packages/viewer/src/components/home/new-run-card.tsx
+  h_18684401eb9aa1 13
+packages/viewer/src/components/home/progress-dots.tsx
+  h_18684401eb9aa1 2-4
+packages/viewer/src/routes/__root.tsx
+  h_18684401eb9aa1 17
+packages/viewer/src/routes/features.$feature.attempts.tsx
+  h_18684401eb9aa1 3
+packages/viewer/src/routes/features.$feature.index.tsx
+  h_18684401eb9aa1 3,5-6
+packages/viewer/src/routes/features.$feature.machines.tsx
+  h_18684401eb9aa1 6
+packages/viewer/src/routes/features.$feature.tsx
+  h_18684401eb9aa1 7-9
+packages/viewer/src/routes/index.tsx
+  h_18684401eb9aa1 9-12
+packages/viewer/src/routes/launches.$launchId.tsx
+  h_18684401eb9aa1 8
+packages/viewer/src/routes/project.config.tsx
+  h_18684401eb9aa1 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3075051becf81b632f101cfdf50478c7e42e2416",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
