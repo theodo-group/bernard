@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the change as one commit, 5ab17dc `feat(contracts): add the Owner class naming a work unit's keys`. It holds owner.ts, owner.test.ts, CONTEXT.md and docs/glossary/work-units.md. The tree is clean. There was no conflict failure, so I did no merge and ran no checks. I wrote no description, because the handoff asks for none."
+}
