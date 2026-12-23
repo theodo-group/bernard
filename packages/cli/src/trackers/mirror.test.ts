@@ -191,11 +191,11 @@ describe('the tracker mirror', () => {
     })
     const { tracker, moves } = fakeTracker()
     const mirror = trackerMirror(tracker, { report: () => {} })
-    run.actor.start()
-    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 2000 })
+    run.machine.start()
+    await waitFor(run.machine, (s) => s.status === 'done', { timeout: 2000 })
     mirror.follow(run)
     await mirror.settled()
-    run.actor.stop()
+    run.machine.stop()
     expect(run.view().tickets).toEqual([])
     expect(moves).toEqual(['DATA-12 → Done'])
   })
@@ -243,8 +243,8 @@ describe('the tracker mirror', () => {
         files.set(name, [...(files.get(name) ?? []), line])
       },
     })
-    run.actor.start()
-    await waitFor(run.actor, (s) => s.context.started.length === 1, { timeout: 2000 })
+    run.machine.start()
+    await waitFor(run.machine, (s) => s.context.started.length === 1, { timeout: 2000 })
     const atItsGate = () => {
       const [ticket] = run.view().tickets
       return ticket?.state === 'waiting' && ticket.step === 'human-review'
@@ -254,7 +254,7 @@ describe('the tracker mirror', () => {
     }
     expect(atItsGate()).toBe(true)
     await run.settled()
-    run.actor.stop()
+    run.machine.stop()
 
     // The resumed run replays its records, then waits at the gate. The mirror follows it between tasks, with the
     // step the run's loop takes at each tick, through the replay and after it.
@@ -272,13 +272,13 @@ describe('the tracker mirror', () => {
       runner: { run: () => new Promise(() => {}) },
       append: async () => {},
     })
-    resumed.actor.start()
+    resumed.machine.start()
     for (let tries = 0; tries < 100; tries += 1) {
       mirror.follow(resumed)
       await new Promise((resolve) => setTimeout(resolve, 0))
     }
     await mirror.settled()
-    resumed.actor.stop()
+    resumed.machine.stop()
     expect(moves).toEqual(['DATA-12 → In Progress', 'DATA-14 → In Review'])
   })
 })

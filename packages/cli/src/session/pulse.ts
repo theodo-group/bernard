@@ -43,7 +43,7 @@ export interface Pulse {
   finish: (report: RunReport, fatal?: Error) => Promise<void>
 }
 
-type FeatureState = ReturnType<FeatureRun['actor']['getSnapshot']>
+type FeatureState = ReturnType<FeatureRun['machine']['getSnapshot']>
 
 type Landing = Pick<Pulse, 'released' | 'releasing' | 'landing'> & {
   featureRun: Pick<FeatureRun, 'pipeline' | 'settled' | 'land'>
@@ -58,7 +58,7 @@ export function advance(pulse: Pulse) {
   if (stopRun(pulse)) {
     return
   }
-  const snapshot = featureRun.actor.getSnapshot()
+  const snapshot = featureRun.machine.getSnapshot()
   const sentEvent = sendUnsent(pulse) || takeAnswer(pulse)
   const sentStep = completeHumanSteps(pulse, snapshot)
   // WARNING: the snapshot predates the events this tick sent, whose record lines are not written yet: the next

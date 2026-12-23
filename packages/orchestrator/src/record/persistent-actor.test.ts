@@ -53,7 +53,7 @@ describe('where an actor stands and works', () => {
       { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, runner: idleRunner, append: async () => {} },
       { start: { name: 'bugfix', pipeline: aPipeline({ upstream: aLinearUpstream('plan') }) }, records: undefined },
     )
-    run.actor.start()
+    run.machine.start()
     return run
   }
 
@@ -64,7 +64,7 @@ describe('where an actor stands and works', () => {
     expect(feature.step).toBe('plan')
     expect(feature.takes({ type: 'gate.approved' })).toBe(false)
     expect(feature.checkout()).toEqual({ actorId: run.actorId, branch: `feat/${id.FEATURE}`, baseBranch: 'main' })
-    run.actor.stop()
+    run.machine.stop()
   })
 
   it('is nowhere for a ticket the feature has not started, which takes no event', () => {
@@ -77,7 +77,7 @@ describe('where an actor stands and works', () => {
       undefined,
     ])
     expect(ticket.takes({ type: 'block', reason: 'wait' })).toBe(false)
-    run.actor.stop()
+    run.machine.stop()
   })
 })
 

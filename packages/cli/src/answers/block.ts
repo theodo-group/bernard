@@ -112,7 +112,7 @@ async function blockRun(
         }
       } finally {
         await session.records.close()
-        featureRun.actor.stop()
+        featureRun.machine.stop()
       }
     },
   })

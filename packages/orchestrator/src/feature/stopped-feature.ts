@@ -29,7 +29,7 @@ export async function blockFeature(
     { ...launched, feature: actorId.feature, runner: idleRunner },
     { start: startOf(actorId.feature, records), records, observing: true },
   )
-  run.actor.start()
+  run.machine.start()
   try {
     await replayed(run)
     const refused = refuse(run.view())
@@ -41,7 +41,7 @@ export async function blockFeature(
     await run.send(commandTo(actorId, event))
     return { run, step }
   } catch (error) {
-    run.actor.stop()
+    run.machine.stop()
     throw error
   }
 }
@@ -60,7 +60,7 @@ export async function parkedAttempt(options: {
     { feature: options.actorId.feature, naming: options.naming, runner: idleRunner, append: async () => {} },
     { start: startOf(options.actorId.feature, options.records), records: options.records, observing: true },
   )
-  run.actor.start()
+  run.machine.start()
   try {
     await replayed(run)
     const { snapshot, view } = run.actorOf(options.actorId)
@@ -82,6 +82,6 @@ export async function parkedAttempt(options: {
       restored: last?.restored ?? [],
     }
   } finally {
-    run.actor.stop()
+    run.machine.stop()
   }
 }

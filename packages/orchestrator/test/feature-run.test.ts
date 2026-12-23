@@ -997,7 +997,7 @@ describe('the session of a step', () => {
       }),
     }
     const run = await startRecorded(pipeline, { runner, records })
-    await at(run.actor, 'delivering')
+    await at(run.machine, 'delivering')
     await run.settled()
 
     const results = records.lines('feature').filter((line) => line.kind === 'result')
@@ -1015,7 +1015,7 @@ describe('the session of a step', () => {
     const run = await startRecorded(pipeline, { runner, records })
     await until(() => records.lines('feature').some((line) => line.kind === 'crash'))
     await run.settled()
-    run.actor.stop()
+    run.machine.stop()
 
     expect(records.lines('feature').find((line) => line.kind === 'crash')).toMatchObject({
       step: 'plan',
@@ -1034,7 +1034,7 @@ describe('the session of a step', () => {
     const run = await startRecorded(pipeline, { runner, records })
     await until(() => records.lines('feature').some((line) => line.kind === 'crash'))
     await run.settled()
-    run.actor.stop()
+    run.machine.stop()
 
     const crash = records.lines('feature').find((line) => line.kind === 'crash')
     expect(crash).toMatchObject({ error: 'ssh: handshake failed' })

@@ -76,10 +76,10 @@ export async function recordFeature(
       },
     },
   })
-  run.actor.start()
-  await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+  run.machine.start()
+  await waitFor(run.machine, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
   await run.settled()
-  run.actor.stop()
+  run.machine.stop()
 }
 
 /** A project and its remote, with each feature's records on the records branch. */

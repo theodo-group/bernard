@@ -21,8 +21,8 @@ export class FeatureRun {
   /** The pipeline the feature runs on: the one it started with. */
   readonly pipeline: Pipeline
   readonly observing: boolean
-  /** The feature's actor, not started yet. */
-  readonly actor: FeatureMachine
+  /** The machine of the feature, not started yet. */
+  readonly machine: FeatureMachine
   // Until a live step ends or a human sends an event, every step the machines ask for follows from the records
   // alone: the stopped run had started it.
   progressed: boolean
@@ -50,11 +50,11 @@ export class FeatureRun {
       this.#addActor(ActorId.forTicket(actorId.feature, TicketId.parse(ticket)), lines)
     }
     this.#addActor(actorId, records?.feature ?? [])
-    this.actor = machineOf(this)
+    this.machine = machineOf(this)
   }
 
   get delivery(): Delivery {
-    return new Delivery(this.actor.getSnapshot().context)
+    return new Delivery(this.machine.getSnapshot().context)
   }
 
   actorOf(actorId: ActorId): PersistentActor {
@@ -62,7 +62,7 @@ export class FeatureRun {
   }
 
   view(): FeatureView {
-    return featureView(this.actor.getSnapshot())
+    return featureView(this.machine.getSnapshot())
   }
 
   /** Records the event in its actor's record, then sends it. Refused while that record is still replayed. */
@@ -77,7 +77,7 @@ export class FeatureRun {
       return
     }
     const written = feature.logRecord({ kind: 'landed', ticket })
-    this.actor.send({ type: 'ticket.landed', ticket })
+    this.machine.send({ type: 'ticket.landed', ticket })
     await written
   }
 
@@ -97,7 +97,7 @@ export class FeatureRun {
 
   diverge(error: Error): Error {
     this.#divergence ??= error
-    queueMicrotask(() => this.actor.stop())
+    queueMicrotask(() => this.machine.stop())
     return error
   }
 
@@ -115,7 +115,7 @@ export class FeatureRun {
     const actor = new PersistentActor(actorId, {
       lines,
       write: (id, line) => this.#write(id, line),
-      snapshot: () => snapshotOf(this.actor.getSnapshot(), actorId),
+      snapshot: () => snapshotOf(this.machine.getSnapshot(), actorId),
     })
     this.#actors.set(actorId.name, actor)
     return actor

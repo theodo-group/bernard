@@ -248,7 +248,7 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
       },
     },
   })
-  run.actor.start()
+  run.machine.start()
   const logOf = (ticket: TicketId) => logs.get(recordLog('docs/features', ActorId.forTicket(feature, ticket))) ?? ''
   const reviews = (ticket: TicketId) =>
     logOf(ticket)
@@ -281,11 +281,11 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
     await run.send({ type: 'ticket', ticket: FIRST, event: { type: 'retry' } })
   }
   if (hangs + blockedResults === 0) {
-    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 5000 })
+    await waitFor(run.machine, (s) => s.status === 'done', { timeout: 5000 })
   } else {
     await vi.waitFor(() => expect(hung + returnedBlocked).toBe(hangs + blockedResults), { timeout: 5000 })
   }
   await run.settled()
-  run.actor.stop()
+  run.machine.stop()
   return logs
 }

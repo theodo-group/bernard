@@ -47,11 +47,11 @@ async function observed<Read>(
     { feature: options.feature, naming: options.naming, runner: idleRunner, append: async () => {} },
     { start, records: options.records, observing: true, createsIssues: options.createsIssues === true },
   )
-  run.actor.start()
+  run.machine.start()
   try {
     await replayed(run)
     return read(run)
   } finally {
-    run.actor.stop()
+    run.machine.stop()
   }
 }

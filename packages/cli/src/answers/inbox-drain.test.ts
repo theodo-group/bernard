@@ -34,7 +34,7 @@ async function atItsGate() {
     runner,
     append: fakeRecords().append,
   })
-  run.actor.start()
+  run.machine.start()
   await vi.waitFor(() => {
     expect(gateStep(run.view(), id.FIRST_TICKET)).toBe(humanReview)
   })
@@ -60,7 +60,7 @@ async function atItsUpstreamGate() {
     runner,
     append: fakeRecords().append,
   })
-  run.actor.start()
+  run.machine.start()
   await vi.waitFor(() => {
     expect(gateStep(run.view(), undefined)).toBe('spec')
   })
