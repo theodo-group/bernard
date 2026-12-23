@@ -18,13 +18,39 @@ const ResultLineSchema = z.looseObject({
   permission_denials: z.unknown().optional(),
 })
 
-/** The variables a Claude Code session takes its credential from. */
+/** The variables a Claude Code session takes its credential from: a token, an API key, or Google Vertex AI. */
 export const CLAUDE_CODE_ENV = {
   oauthToken: { name: 'CLAUDE_CODE_OAUTH_TOKEN', secret: true },
   apiKey: { name: 'ANTHROPIC_API_KEY', secret: true },
+  useVertex: { name: 'CLAUDE_CODE_USE_VERTEX', secret: false },
+  vertexProject: { name: 'ANTHROPIC_VERTEX_PROJECT_ID', secret: false },
+  region: { name: 'CLOUD_ML_REGION', secret: false },
+  vertexBaseUrl: { name: 'ANTHROPIC_VERTEX_BASE_URL', secret: false },
+  googleCredentials: { name: 'GOOGLE_APPLICATION_CREDENTIALS', secret: false },
+  opusModel: { name: 'ANTHROPIC_DEFAULT_OPUS_MODEL', secret: false },
+  sonnetModel: { name: 'ANTHROPIC_DEFAULT_SONNET_MODEL', secret: false },
+  haikuModel: { name: 'ANTHROPIC_DEFAULT_HAIKU_MODEL', secret: false },
+  autoModeModel: { name: 'CLAUDE_CODE_AUTO_MODE_MODEL', secret: false },
 } as const satisfies EnvSpec
 
-export type ClaudeCodeEnv = EnvOf<typeof CLAUDE_CODE_ENV>
+/** The prefix of the variables that pin one model to its own Vertex region, which `EnvSpec` cannot declare. */
+export const VERTEX_REGION_PREFIX = 'VERTEX_REGION_'
+
+export type ClaudeCodeEnv = EnvOf<typeof CLAUDE_CODE_ENV> & { readonly regions?: Record<string, string> }
+
+/** Every variable of the source that pins a model's Vertex region and holds a value. */
+export function vertexRegions(source: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(source).flatMap(([name, value]) =>
+      name.startsWith(VERTEX_REGION_PREFIX) && value ? [[name, value]] : [],
+    ),
+  )
+}
+
+/** The variables of the sessions' credential, the Vertex regions included. */
+export function claudeCodeVariables(env: ClaudeCodeEnv): Record<string, string> {
+  return { ...variablesOf(CLAUDE_CODE_ENV, env), ...env.regions }
+}
 
 /**
  * Runs one step as a top-level `claude -p` session (ADR-0005): the step's prompt as the prompt, its subagents as
@@ -75,11 +101,11 @@ export function claudeCodeDriver(options: {
       return json !== undefined && json.length > MAX_INLINE_AGENTS ? { [AGENTS_FILE]: json } : {}
     },
     environment: () => {
-      const credentials = variablesOf(CLAUDE_CODE_ENV, options.env)
-      if (Object.keys(credentials).length === 0) {
-        const { oauthToken, apiKey } = CLAUDE_CODE_ENV
-        throw new Error(`set ${oauthToken.name} or ${apiKey.name} for the sessions`)
+      if (!options.env.oauthToken && !options.env.apiKey && options.env.useVertex !== '1') {
+        const { oauthToken, apiKey, useVertex } = CLAUDE_CODE_ENV
+        throw new Error(`set ${oauthToken.name}, ${apiKey.name} or ${useVertex.name} for the sessions`)
       }
+      const credentials = claudeCodeVariables(options.env)
       // A step ends with its answer, so its subagents finish inside its turn. In `-p`, Claude Code runs them in
       // the background by default: the session would answer before its reviewers, then answer again.
       return { ...credentials, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' }

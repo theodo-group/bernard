@@ -464,7 +464,7 @@ describe.concurrent('bernard run in a run session', { timeout: 120_000 }, () => 
 
     expect(refused.status, refused.output).toBe(1)
     expect(refused.stderr).toContain(
-      "✗ no Claude Code token: set CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) or ANTHROPIC_API_KEY in the working copy's environment, or forward it with `--forward <NAME>`",
+      "✗ no Claude Code token: set CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`), ANTHROPIC_API_KEY, or CLAUDE_CODE_USE_VERTEX=1 with ANTHROPIC_VERTEX_PROJECT_ID in the working copy's environment, or forward it with `--forward <NAME>`",
     )
   })
 })

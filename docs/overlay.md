@@ -99,6 +99,41 @@ models: { claudeCode: { deep: 'opus', effort: { deep: 'high' } } },
 
 </details>
 
+### Run on Google Vertex AI
+
+On the local runner, Claude Code can run on your Google Cloud project instead of a token. Set, in the environment you run `bernard` from:
+
+```sh
+export CLAUDE_CODE_USE_VERTEX=1
+export ANTHROPIC_VERTEX_PROJECT_ID=my-project
+export CLOUD_ML_REGION=global
+```
+
+Pin the models too, as the default `opus` needs data sharing on Vertex:
+
+- Claude 4.7+ and 5.x are served on the global endpoint or a multi-region one only.
+- Pin each family with `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL` and `ANTHROPIC_DEFAULT_HAIKU_MODEL`, or each tier with full ids:
+
+```ts
+models: { claudeCode: { fast: 'claude-haiku-4-5', balanced: 'claude-sonnet-5-5', deep: 'claude-opus-5-5' } },
+```
+
+`demo/scripts/vertex.sh` shows the mode, its refusals and its warning.
+
+<details>
+<summary>The variables the sessions get, and the check before a run</summary>
+
+- Only `CLAUDE_CODE_USE_VERTEX=1` selects Vertex: `0`, `false` or an empty value read as not set. It needs `ANTHROPIC_VERTEX_PROJECT_ID`, else the run is refused.
+- The sessions get each of these that is set, and no other: `CLAUDE_CODE_USE_VERTEX`, `ANTHROPIC_VERTEX_PROJECT_ID`, `CLOUD_ML_REGION`, `ANTHROPIC_VERTEX_BASE_URL`, `GOOGLE_APPLICATION_CREDENTIALS`, the three `ANTHROPIC_DEFAULT_*_MODEL`, `CLAUDE_CODE_AUTO_MODE_MODEL`, and every `VERTEX_REGION_<MODEL>`, which pins one model to its own region.
+- `CLOUD_ML_REGION` is `global`, a multi-region such as `eu` or `us`, or a region such as `europe-west1`.
+- Google's login comes from `GOOGLE_APPLICATION_CREDENTIALS`, the path of a key file, else from `gcloud auth application-default login` in your home.
+- Vertex wins: an OAuth token, a saved token or an API key set too is not used, and `bernard run` says so.
+- Before a run, the model of each tier is tried at once, each distinct model once. A 401, 403 or 404 refuses the run, one line per model: the key, the project's access to the model, or the model in that region. A 429 is a warning: the run goes on. Vertex never asks for a token at the terminal.
+- Auto mode's classifier runs on a model of its own: set `CLAUDE_CODE_AUTO_MODE_MODEL` to one your project can use.
+- The Coder runner does not support Vertex: `--forward GOOGLE_APPLICATION_CREDENTIALS` sends the path of the key, not the file.
+
+</details>
+
 ### Trust a host or a bucket
 
 A Claude Code session runs in [auto mode](https://code.claude.com/docs/en/permission-modes), where a classifier blocks what reaches beyond the task. Name in prose what it may trust, one entry per host, repo or bucket:
