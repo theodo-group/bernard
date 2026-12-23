@@ -82,7 +82,9 @@ function remoteScript(folder: string, since: string | undefined): string {
     `trap 'rm -f "$list"' EXIT`,
     // Warning: a pipe from find into tar would lose find's exit code. A `*.tmp` is renamed as it is written: listed,
     // it would vanish before tar reads it, and find ignores one that vanishes while it walks.
-    `find . -ignore_readdir_race ! -name '*.tmp'${newer} > "$list" || exit`,
+    // Warning: `-depth` lists a folder after its files: bsdtar, which extracts on macOS, sets the time of a folder that
+    // already exists as it reads its entry, and each file written after it would move that time to now.
+    `find . -depth -ignore_readdir_race ! -name '*.tmp'${newer} > "$list" || exit`,
     // Warning: GNU tar exits 1 on a file that grew while it read it, as a live run's trace does: the copy still
     // holds what was there, and the next pass catches up.
     'tar --no-recursion -cf - -T "$list" || [ $? -eq 1 ]',

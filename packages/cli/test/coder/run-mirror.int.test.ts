@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import {
   appendFileSync,
   chmodSync,
@@ -99,6 +100,14 @@ exit 1
 const RENAMING_TAR = `#!/bin/bash
 for file in $(PATH=/usr/bin:/bin find . -name '*.tmp'); do mv "$file" "\${file%.tmp}"; done
 PATH=/usr/bin:/bin exec tar "$@"
+`
+
+const RECORDING_TAR = `#!/bin/bash
+PATH=/usr/bin:/bin
+case " $* " in
+  *" -xf "*) tee "$FAKE_DIR/archive" | tar "$@" ;;
+  *) exec tar "$@" ;;
+esac
 `
 
 let dir: string
@@ -428,12 +437,28 @@ describe('the run mirror on Coder', () => {
       expect(readFileSync(join(into, 'refunds', 'trace.jsonl'), 'utf8')).toBe('refunds-plan\n')
       expect(readFileSync(join(into, 'refunds', 'state.json'), 'utf8')).toBe('{}')
       rmSync(join(into, 'refunds', 'state.json'))
+      await nextSecond()
       writeFileSync(join(runsOf('refunds-plan'), 'trace.jsonl'), 'refunds-plan\nstarted\n')
 
       expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
       expect(readFileSync(join(into, 'refunds', 'trace.jsonl'), 'utf8')).toBe('refunds-plan\nstarted\n')
       expect(existsSync(join(into, 'refunds', 'state.json'))).toBe(false)
     })
+
+    // Warning: the find of macOS compares whole seconds, so it misses this change. A workspace runs GNU find, on Linux.
+    it.runIf(process.platform === 'linux')(
+      'copies a file that changed in the second the last pass started',
+      async () => {
+        workspace('refunds-plan', { state: 'running connected ready' })
+        await nextSecond()
+        await mirror()
+        appendFileSync(join(runsOf('refunds-plan'), 'trace.jsonl'), 'started\n')
+
+        await mirror()
+
+        expect(readFileSync(join(into, 'refunds', 'trace.jsonl'), 'utf8')).toBe('refunds-plan\nstarted\n')
+      },
+    )
 
     it("moves forward the modification time of the run's folder when only a log grew", async () => {
       workspace('refunds-plan', { state: 'running connected ready' })
@@ -462,6 +487,16 @@ describe('the run mirror on Coder', () => {
 
       expect(readFileSync(join(into, 'refunds', 'notes.md'), 'utf8')).toBe('added\n')
       expect(statSync(join(into, 'refunds')).mtime).toEqual(added)
+    })
+
+    it("sends a run's folder after its files, so that the tar of macOS restores its modification time", async () => {
+      workspace('refunds-plan', { state: 'running connected ready' })
+      writeFileSync(join(dir, 'tar'), RECORDING_TAR)
+
+      expect(await mirror()).toEqual(new Map([['refunds-plan', undefined]]))
+
+      const archived = execFileSync('tar', ['-tf', join(dir, 'archive')], { encoding: 'utf8' })
+      expect(archived.trim().split('\n')).toEqual(['./refunds/trace.jsonl', './refunds/', './'])
     })
 
     it('copies the whole runs folder after a failed pass', async () => {
