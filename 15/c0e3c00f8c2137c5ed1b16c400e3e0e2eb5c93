@@ -1,0 +1,51 @@
+packages/cli/src/digest.ts
+  s_24ffcf16efad83::t_999198f628808b 191
+packages/cli/test/records/mongodb.int.test.ts
+  s_24ffcf16efad83::t_999198f628808b 100
+packages/orchestrator/test/replay-from-record.test.ts
+  s_24ffcf16efad83::t_999198f628808b 1206
+packages/cli/test/helpers/local-project.ts
+  s_24ffcf16efad83::t_999198f628808b 139
+packages/contracts/src/actor-id.test.ts
+  s_24ffcf16efad83::t_999198f628808b 30,52,59-65,72
+packages/orchestrator/test/helpers.ts
+  s_24ffcf16efad83::t_999198f628808b 45
+packages/testing/src/step.ts
+  s_24ffcf16efad83::t_999198f628808b 26
+packages/cli/src/inbox.ts
+  s_24ffcf16efad83::t_999198f628808b 128
+packages/cli/test/helpers/secrets-fixtures.ts
+  s_24ffcf16efad83::t_999198f628808b 116
+packages/cli/src/inbox-drain.ts
+  s_24ffcf16efad83::t_999198f628808b 36
+packages/contracts/src/actor-id.ts
+  s_24ffcf16efad83::t_999198f628808b 14,16-19,23,93-100
+packages/orchestrator/test/feature-run.test.ts
+  s_24ffcf16efad83::t_999198f628808b 39
+packages/orchestrator/test/fresh-start.test.ts
+  s_24ffcf16efad83::t_999198f628808b 41,63,106,196
+packages/orchestrator/test/ticket.test.ts
+  s_24ffcf16efad83::t_999198f628808b 81
+packages/orchestrator/test/command-step.test.ts
+  s_24ffcf16efad83::t_999198f628808b 70
+packages/cli/src/block.ts
+  s_24ffcf16efad83::t_999198f628808b 26
+packages/cli/src/resume.ts
+  s_24ffcf16efad83::t_999198f628808b 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "15c0e3c00f8c2137c5ed1b16c400e3e0e2eb5c93",
+  "prompts": {},
+  "sessions": {
+    "s_24ffcf16efad83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7faa2f05-c2e2-4de8-a444-22c0d5308efd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
