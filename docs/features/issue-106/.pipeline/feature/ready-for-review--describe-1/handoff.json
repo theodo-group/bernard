@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean and the change already committed (a55adea) beyond origin/main; no conflict failure, so no merge or checks. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "refactor(orchestrator): one Delivery class decides which tickets are delivered, ready or stacked",
+    "featureSection": "A `Delivery` class in `packages/orchestrator/src/delivery.ts` now owns the rules of which tickets are delivered, ready, stacked on which ticket, dependent on another, or waiting for which dependencies. `feature.ts`, `fresh-start.ts` and `status.ts` ask it instead of reading `done`, `merged` or `landed` themselves. `bernard status` now names a dependency that is done but not yet landed as what a ticket waits for. Everything else behaves as before. Tickets delivered: `01-delivery-class` Delivery class, with `feature.ts`, `fresh-start.ts` and `status.ts` moved onto it.\n\n**Tested:** unit tests of `Delivery` (`delivery.test.ts`), including a dependency done and not landed; `status.test.ts` extended for the `after` fix; existing orchestrator tests unchanged.\n\n**Not run:** none reported.",
+    "featureCloses": "Closes #106"
+  }
+}
