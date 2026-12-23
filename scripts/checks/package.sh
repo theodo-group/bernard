@@ -3,7 +3,7 @@
 # init, sync, a type check of the project's config, as an ES module, against the package's types, then a fresh install
 # from what the project commits, as a teammate or its CI gets it.
 set -euo pipefail
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 project="$(mktemp -d)"
 packed="$(mktemp -d)"
 trap 'rm -rf "$project" "$packed"' EXIT

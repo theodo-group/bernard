@@ -1,5 +1,5 @@
 // Fails when a test is not where its kind goes: a unit test beside its source, an integration test in its package's test/ folder.
-// Usage: node scripts/check-test-places.ts
+// Usage: node scripts/checks/layout/test-places.ts
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'

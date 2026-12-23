@@ -1,6 +1,6 @@
 // Fails when knip.json ignores something the base revision did not: the baseline only shrinks (ADR-0013).
 // A file moved since the base keeps its entry.
-// Usage: node scripts/check-knip-baseline.ts [base-ref]   (default: origin/main)
+// Usage: node scripts/checks/knip-baseline.ts [base-ref]   (default: origin/main)
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 

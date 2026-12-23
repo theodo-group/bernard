@@ -1,5 +1,5 @@
 // Fails when three or more files of a folder share the first word of their name: that word names a concept, so it is a folder.
-// Usage: node scripts/check-file-prefixes.ts
+// Usage: node scripts/checks/layout/file-prefixes.ts
 import { execFileSync } from 'node:child_process'
 import { basename, dirname } from 'node:path'
 
@@ -13,7 +13,6 @@ const EXEMPT = [
   /(^|\/)\.pi\//,
   /^core\/agents\//,
   /^packages\/viewer\/src\/routes\//,
-  /^scripts\/check-/,
 ]
 const TEST_SUFFIX = /\.(int\.)?(test|spec)$/
 

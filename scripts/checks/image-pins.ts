@@ -1,6 +1,6 @@
 // Fails when an image pins another version than pnpm-lock.yaml's of a package whose binary it ships: Playwright then
 // finds no browser, and mongodb-memory-server no mongod.
-// Usage: node scripts/check-image-pins.ts
+// Usage: node scripts/checks/image-pins.ts
 import { readFileSync } from 'node:fs'
 
 const PINS = [

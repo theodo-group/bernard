@@ -1,5 +1,5 @@
 // Fails when the ADRs are misnumbered, one is still Proposed, one cited does not exist, or one accepted on the base revision changed.
-// Usage: node scripts/check-adrs.ts [base-ref]   (default: origin/main)
+// Usage: node scripts/checks/adrs.ts [base-ref]   (default: origin/main)
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

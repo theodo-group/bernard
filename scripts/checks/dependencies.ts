@@ -1,8 +1,8 @@
 // Fails when a third-party package the CLI bundles from is not declared in the three places it needs.
-// Usage: node scripts/check-dependencies.ts
+// Usage: node scripts/checks/dependencies.ts
 import { readdirSync, readFileSync } from 'node:fs'
 import { parse } from 'yaml'
-import tsdown from '../tsdown.config.ts'
+import tsdown from '../../tsdown.config.ts'
 
 interface Manifest {
   dependencies?: Record<string, string>

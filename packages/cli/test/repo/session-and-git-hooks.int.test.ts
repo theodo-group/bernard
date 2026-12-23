@@ -59,7 +59,7 @@ describe('the hook that lints an edited file', () => {
   it('reports to the session what Biome cannot fix', () => {
     const file = linted().write('a.ts', 'export const a = b as string\n')
 
-    const { status, stderr } = hook('scripts/format-edited.sh', { input: { tool_input: { file_path: file } } })
+    const { status, stderr } = hook('scripts/hooks/format-edited.sh', { input: { tool_input: { file_path: file } } })
 
     expect(status).toBe(2)
     expect(stderr).toContain('No cast but `as const`')
@@ -68,7 +68,7 @@ describe('the hook that lints an edited file', () => {
   it('fixes what Biome can, and says nothing', () => {
     const file = linted().write('a.ts', 'export const a = "x";\n')
 
-    const { status, stderr } = hook('scripts/format-edited.sh', { input: { tool_input: { file_path: file } } })
+    const { status, stderr } = hook('scripts/hooks/format-edited.sh', { input: { tool_input: { file_path: file } } })
 
     expect({ status, stderr }).toEqual({ status: 0, stderr: '' })
     expect(readFileSync(file, 'utf8')).toBe("export const a = 'x'\n")
@@ -78,7 +78,7 @@ describe('the hook that lints an edited file', () => {
 describe('the hook that advises on an edit', () => {
   const adviceOn = (edit: { file: string; before: string; after: string }) => {
     const input = { file_path: join(REPO, edit.file), old_string: edit.before, new_string: edit.after }
-    const { status, stdout } = hook('scripts/advise-edit.ts', { input: { tool_input: input } })
+    const { status, stdout } = hook('scripts/hooks/advise-edit.ts', { input: { tool_input: input } })
     expect(status).toBe(0)
     return stdout === '' ? '' : JSON.parse(stdout).hookSpecificOutput.additionalContext
   }
@@ -111,7 +111,8 @@ describe('the hook that advises on an edit', () => {
 })
 
 describe('the hook on the integration suite', () => {
-  const statusOf = (command: string) => hook('scripts/guard-test-int.sh', { input: { tool_input: { command } } }).status
+  const statusOf = (command: string) =>
+    hook('scripts/hooks/guard-test-int.sh', { input: { tool_input: { command } } }).status
 
   it.each([
     'pnpm test:int',
@@ -140,7 +141,7 @@ describe('the hook on the integration suite', () => {
 describe('the hook that checks before a session stops', () => {
   const checked = (red: string) => {
     const project = repo({
-      'scripts/check-before-stop.sh': '',
+      'scripts/hooks/check-before-stop.sh': '',
       'node_modules/.bin/biome': '',
       '.gitignore': 'node_modules\nbin\n',
     })
@@ -149,7 +150,7 @@ describe('the hook that checks before a session stops', () => {
     project.git('add', '.')
     project.git('commit', '-qm', 'chore: start')
     const env = { PATH: `${join(project.root, 'bin')}:${PATH}` }
-    return { ...project, stop: () => hook('scripts/check-before-stop.sh', { input: { cwd: project.root }, env }) }
+    return { ...project, stop: () => hook('scripts/hooks/check-before-stop.sh', { input: { cwd: project.root }, env }) }
   }
 
   it('hands the session the output of a red check, once per state of the working tree', () => {
@@ -208,7 +209,7 @@ describe('the hooks of a session in a worktree', () => {
   const commandOf = (event: string, script: string): string =>
     hooks[event]
       .flatMap((group: { hooks: { command: string }[] }) => group.hooks.map(({ command }) => command))
-      .find((command: string) => command.includes(`/scripts/${script}`))
+      .find((command: string) => command.includes(`/scripts/hooks/${script}`))
   const run = (command: string, cwd: string) =>
     spawnSync('sh', ['-c', command], {
       cwd,

@@ -1,5 +1,5 @@
 // Fails when a field a project writes in its config is in no guide.
-// Usage: node scripts/check-config-docs.ts
+// Usage: node scripts/checks/config-docs.ts
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

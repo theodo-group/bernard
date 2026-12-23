@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { parseRecordLines } from '../packages/contracts/src/record/record.ts'
+import { parseRecordLines } from '../../packages/contracts/src/record/record.ts'
 
 const files = execFileSync('git', ['ls-files', 'docs/features/*/.pipeline/*/log.jsonl'], { encoding: 'utf8' })
   .split('\n')

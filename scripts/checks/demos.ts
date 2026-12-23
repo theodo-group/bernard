@@ -1,5 +1,5 @@
 // Fails when a demo script could pass while its claim is false, or when demo/README.md does not list a `demo:` command.
-// Usage: node scripts/check-demos.ts
+// Usage: node scripts/checks/demos.ts
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

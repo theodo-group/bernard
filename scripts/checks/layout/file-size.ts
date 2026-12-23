@@ -1,5 +1,5 @@
 // Fails when a production TypeScript file added or changed since the base revision has more than MAX_LINES lines: a file that size holds several concepts.
-// Usage: node scripts/check-file-size.ts [base-ref]   (default: origin/main)
+// Usage: node scripts/checks/layout/file-size.ts [base-ref]   (default: origin/main)
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 

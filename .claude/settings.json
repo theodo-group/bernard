@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/worktree-setup.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/worktree-setup.sh"
           }
         ]
       },
@@ -28,12 +28,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/format-edited.sh\"; [ ! -f \"$f\" ] || \"$f\"",
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/hooks/format-edited.sh\"; [ ! -f \"$f\" ] || \"$f\"",
             "timeout": 60
           },
           {
             "type": "command",
-            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/advise-edit.ts\"; [ ! -f \"$f\" ] || node \"$f\"",
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/hooks/advise-edit.ts\"; [ ! -f \"$f\" ] || node \"$f\"",
             "timeout": 10
           }
         ]
@@ -55,15 +55,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/fix-test-filter.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/fix-test-filter.sh"
           },
           {
             "type": "command",
-            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/guard-test-int.sh\"; [ ! -f \"$f\" ] || \"$f\""
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/hooks/guard-test-int.sh\"; [ ! -f \"$f\" ] || \"$f\""
           },
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/guard-git-push.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/guard-git-push.sh"
           }
         ]
       }
@@ -73,7 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/check-before-stop.sh\"; [ ! -f \"$f\" ] || \"$f\"",
+            "command": "f=\"$(git rev-parse --show-toplevel)/scripts/hooks/check-before-stop.sh\"; [ ! -f \"$f\" ] || \"$f\"",
             "timeout": 180
           }
         ]

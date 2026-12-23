@@ -5,7 +5,7 @@ set -uo pipefail
 command -v jq >/dev/null || exit 0
 root="$(git -C "$(jq -r '.cwd')" rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$root" || exit 0
-[ -f scripts/check-before-stop.sh ] && [ -x node_modules/.bin/biome ] || exit 0
+[ -f scripts/hooks/check-before-stop.sh ] && [ -x node_modules/.bin/biome ] || exit 0
 [ -n "$(git status --porcelain)" ] || [ -n "$(git rev-list -n 1 HEAD --not --remotes)" ] || exit 0
 
 out="$(mktemp -d)"

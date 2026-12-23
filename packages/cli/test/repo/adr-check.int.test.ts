@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
-const CHECK = join(import.meta.dirname, '../../../../scripts/check-adrs.ts')
+const CHECK = join(import.meta.dirname, '../../../../scripts/checks/adrs.ts')
 
 const checkAdr = (adr: string, { accepted }: { accepted?: string } = {}) => {
   const dir = tempFolder('adr-check-')

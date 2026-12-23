@@ -4,13 +4,13 @@ import { dirname, join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
-const CHECK = join(import.meta.dirname, '../../../../scripts/check-folder-size.ts')
+const CHECK = join(import.meta.dirname, '../../../../scripts/checks/layout/folder-size.ts')
 
 const names = (count: number) => Array.from({ length: count }, (_, index) => `src/file${index}.ts`)
 
 const repoWith = (files: string[]) => {
   const dir = tempFolder('folder-size-')
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }))
   const git = (...args: string[]) =>
     execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { cwd: dir })
   const add = (file: string) => {

@@ -10,7 +10,7 @@ Node 24, pnpm, `jq`, `tmux`, `shellcheck` and a `timeout` that takes `-s` and `-
 
 `bernard run` and `bernard view` read the ticket's repository and board from their environment. [.envrc](.envrc) sets them for everyone, through [direnv](https://direnv.net). Install direnv once on your machine, with `brew install direnv` or your package manager. No need to hook it into your shell: this repo's launcher, [.factory/bin/bernard](.factory/bin/bernard), runs the CLI through `direnv exec`, so each `bernard` command loads `.envrc` itself, wherever you launch it from.
 
-`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/allow-envrc.sh](scripts/allow-envrc.sh)); a launch while `.envrc` is not allowed stops with direnv's error. It also installs `.factory/`, which sets up `.factory/node_modules/.bin/bernard`, the link to that launcher. `pnpm bernard` skips the launcher, and so `.envrc`. After a pull that changes `.envrc`, run it again.
+`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/setup/allow-envrc.sh](scripts/setup/allow-envrc.sh)); a launch while `.envrc` is not allowed stops with direnv's error. It also installs `.factory/`, which sets up `.factory/node_modules/.bin/bernard`, the link to that launcher. `pnpm bernard` skips the launcher, and so `.envrc`. After a pull that changes `.envrc`, run it again.
 
 Your own variables and secrets go in `.env`, at the root: git ignores it, and `.envrc` loads it last, so it wins. A `bernard view` already running keeps the environment it started with: restart it. Without direnv, the launcher runs the CLI as is: export the two variables of `.envrc` yourself.
 
@@ -53,12 +53,12 @@ When `check:sync` fails, run `pnpm sync:all`; when `check:docs` fails on the pip
 
 ### Style rules
 
-The style is in the checks, not in this guide, and each error says what to do instead: [biome.json](biome.json), the Biome plugins of [scripts/biome/](scripts/biome/), and `scripts/check-*`. A Claude Code session meets them as it works:
+The style is in the checks, not in this guide, and each error says what to do instead: [biome.json](biome.json), the Biome plugins of [scripts/biome/](scripts/biome/), and [scripts/checks/](scripts/checks/). A Claude Code session meets them as it works:
 
 | When | What it gets |
 | --- | --- |
-| It edits a file | The errors Biome cannot fix ([format-edited.sh](scripts/format-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/advise-edit.ts)) |
-| It stops | `pnpm lint` and `pnpm typecheck`, when the working tree changed since the last time ([check-before-stop.sh](scripts/check-before-stop.sh)) |
+| It edits a file | The errors Biome cannot fix ([format-edited.sh](scripts/hooks/format-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/hooks/advise-edit.ts)) |
+| It stops | `pnpm lint` and `pnpm typecheck`, when the working tree changed since the last time ([check-before-stop.sh](scripts/hooks/check-before-stop.sh)) |
 | It commits, as you do | A refusal of a title that is no Conventional Commit ([commit-msg](.githooks/commit-msg)) |
 
 Biome's `noSecrets` sees a secret in the strings of the code only: CI looks for one in every file and commit, with gitleaks.

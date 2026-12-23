@@ -1,5 +1,5 @@
 // Fails when a file added to a folder, or moved into it, since the base revision leaves that folder with more than MAX_FILES files: a folder that size holds several categories with no name.
-// Usage: node scripts/check-folder-size.ts [base-ref]   (default: origin/main)
+// Usage: node scripts/checks/layout/folder-size.ts [base-ref]   (default: origin/main)
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname } from 'node:path'
