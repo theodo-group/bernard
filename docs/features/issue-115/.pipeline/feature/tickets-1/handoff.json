@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-115 into two tickets, committed and pushed under docs/features/issue-115/tickets/. 01 (graph ticket) holds all the code: the parkFeature port, the stop-mode waiter with the lock guard, drive/session/signal wiring, the mirror and the answer path starting a stopped workspace, the fake coder and tests. 02 (graph docs-demo, depends on 01) holds docs/overlay/coder.md and runner.md, the IDR, and the demo replay --gates and demo/README.md. ADR-0081 is already written, so no ADR work is left."
+}
