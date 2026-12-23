@@ -1,0 +1,19 @@
+packages/viewer/src/components/decisions-card.tsx
+  s_e7d18529703655::t_b95eaacc3114b1 1,21-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b24f50f377c3f64ce75515ff4aa1c24f6bd35513",
+  "prompts": {},
+  "sessions": {
+    "s_e7d18529703655": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91ea210f-49ac-4401-8ba5-951bd8a644aa",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
