@@ -1,0 +1,56 @@
+packages/orchestrator/src/replayed-events.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 20
+packages/orchestrator/src/stopped-feature.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 12,35,40,66
+packages/orchestrator/src/status.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 2
+packages/cli/src/pulse.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 7,62,75,105,110,118,120-126,139,190,227,236,257
+packages/orchestrator/test/feature-view.test.ts
+  s_24ffcf16efad83::t_64b69604612d3b 20,32
+packages/orchestrator/test/history-matches-replay.test.ts
+  s_24ffcf16efad83::t_64b69604612d3b 149
+packages/cli/src/inbox-drain.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 10,17,34,55,59,67
+packages/orchestrator/test/tracking.test.ts
+  s_24ffcf16efad83::t_64b69604612d3b 12,51,75,261
+packages/cli/src/inbox-drain.test.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 7,39,65,93-99,107,124,140,149-150,159,172,183,195,205,209,217,221
+packages/orchestrator/src/feature-command.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 1,6,16-18,23-24,29-30,32-34,39-40,44-49,51,54,57,70-73,75-76,79-80,86,88
+packages/orchestrator/src/record/feature-run.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 11,64-67,115-119
+packages/orchestrator/src/record/persistent-actor.test.ts
+  s_24ffcf16efad83::t_64b69604612d3b 2,4,9,12,50-76
+  s_24ffcf16efad83::t_91582e223fc5d2 33,148
+  s_24ffcf16efad83::t_cad8d0a08f23bd 77
+packages/cli/src/trackers/mirror.test.ts
+  s_24ffcf16efad83::t_64b69604612d3b 9,199,249
+packages/orchestrator/src/fresh-start.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 3,13
+packages/orchestrator/src/observe.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 7,12,25,34-35,38-39,47,57
+packages/orchestrator/src/record/persistent-actor.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 2-3,5-6,13,27-30,33,39-59
+  s_24ffcf16efad83::t_67031f9a3baedb 60
+packages/orchestrator/test/fresh-start.test.ts
+  s_24ffcf16efad83::t_64b69604612d3b 8,259
+packages/cli/src/trackers/mirror.ts
+  s_24ffcf16efad83::t_91582e223fc5d2 3,54-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8973be8ca8d7773143714fe859415f321e6586c6",
+  "prompts": {},
+  "sessions": {
+    "s_24ffcf16efad83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7faa2f05-c2e2-4de8-a444-22c0d5308efd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
