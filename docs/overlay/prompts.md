@@ -47,6 +47,7 @@ A value is text, or a function of the prompt's context: `slots`, `harness`, `pro
 | `review.quality.criteria` | What the quality reviewer checks: shape, letter and names. | Architecture, ADRs, canonical patterns, module depth, code style, the glossary's terms. |
 | `review.security-bugs.criteria` | What the security, bug and performance reviewer checks and hunts. | Validation, authorization, injection, secrets, absent values, boundaries, state, slowness. |
 | `review.tests.criteria` | What the test reviewer judges. | Tautologies, assertions, titles, one scenario per branch, cases that matter. |
+| `decisionThreshold` | Which decisions every agent step logs in its outcome, and which it takes without logging them. | What the request and documents left open and another person would choose otherwise or want to know; never what a rule settles, or a cheap detail. |
 | `maintenance.ticket` | The steps a session follows to deliver a maintenance ticket. | Read the ticket, fix each criterion, run the checks until they are green. |
 | `hygiene.reading` | How the hygiene steps read the files of their list, and what they hand off. | In batches, each file whole, in the order of the list. |
 | `hygiene.rules.app` | What is worth a change in the app code. | Security, performance and stability: small fixes that keep the architecture. |
