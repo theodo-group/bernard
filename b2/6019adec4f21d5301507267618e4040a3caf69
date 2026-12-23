@@ -1,0 +1,43 @@
+demo/README.md
+  s_e4b0925c81e673::t_be962013eb8bd5 51
+docs/features/issue-90/plan.md
+  s_e4b0925c81e673::t_8108336b8e447e 3,64
+docs/features/issue-90/tickets/01-decisions-contract-and-kept-path.md
+  s_e4b0925c81e673::t_d6821e55db42e2 8
+docs/features/issue-90/tickets/02-prompts-and-threshold-slot.md
+  s_e4b0925c81e673::t_a84e2affb4ecee 8
+docs/features/issue-90/tickets/05-decisions-docs-and-demo.md
+  s_e4b0925c81e673::t_ffa22ad5f633db 14
+docs/glossary/pipeline.md
+  s_e4b0925c81e673::t_a2538ca0300999 90
+docs/idr/decisions.md
+  s_e4b0925c81e673::t_8b36cda063e05c 10-12,17-18,20,31,37,39-40,44,61
+docs/observability.md
+  s_e4b0925c81e673::t_d1db134227fc62 249
+docs/recipes/operate.md
+  s_e4b0925c81e673::t_db1f40bdc6aca8 153
+packages/contracts/src/pipeline-input.ts
+  s_e4b0925c81e673::t_84d2d4af210aa4 47
+packages/contracts/src/record.ts
+  s_e4b0925c81e673::t_bab58f910ad6e7 40,48
+packages/contracts/src/trace.ts
+  s_e4b0925c81e673::t_a8af5b0b80dcd3 245
+packages/orchestrator/src/answer.ts
+  s_e4b0925c81e673::t_7bc7d2bd6f2065 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b26019adec4f21d5301507267618e4040a3caf69",
+  "prompts": {},
+  "sessions": {
+    "s_e4b0925c81e673": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e9c59f6-ffeb-4159-a9a7-c289729be9fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
