@@ -1,0 +1,47 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Record paths for a feature and a ticket are the same as before (existing record-layout tests pass unmodified)",
+      "tests": [
+        "packages/orchestrator/src/record/layout.test.ts (only additions)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Actor ids in emitted events and traces are the same (existing status, replayed-events and feature tests pass unmodified)",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts",
+        "packages/orchestrator/test/replay-from-record.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Replaying a past record and the past-trace fixtures still read; fixtures are not edited",
+      "tests": [
+        "packages/orchestrator/test/replay-from-record.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "git grep finds no hand-written ticket-${, 'ticket-', ticket ?? 'feature' in orchestrator/src and testing/src",
+      "tests": [
+        "git grep over both folders: no match"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Typecheck, lint, unit and integration tests of the orchestrator and testing packages pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
