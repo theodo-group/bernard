@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 35,
+      "reviewed": 35
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 35,
+      "reviewed": 35
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 35,
+      "reviewed": 35
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/prompts.ts",
+      "line": 166,
+      "rule": null,
+      "finding": "`decisionThresholdOf` reads a core slot by a string key from an untyped `PromptContext`, then guards with a runtime check and a `PromptError`. The guarded state cannot happen, because `slotsOf` always merges `coreSlots`, which gives the slot a default. If someone renames the slot in delivery.ts and descriptions.ts, `tsc` still passes, and every step launch then throws \"the slot decisionThreshold holds no text\". This is the only `ctx.slots['…']` lookup in production code, so it is a pattern a later core-slot read would copy.",
+      "fix": "Type the context `promptContext` builds as `CoreContext` (its slots resolve from `{ ...coreSlots, ...ownSlots }`), and read `ctx.slots.decisionThreshold` directly. That removes the runtime check, the error path and its test.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/prompts.test.ts",
+      "line": 99,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The test titled 'starts a step of free text from its text, with no subagent' now also pins `decisionThreshold` through its whole-object `toEqual`. That behaviour already has its own scenarios in the describe at line 64, so here it is a second behaviour the title does not name.",
+      "fix": "Assert only what the title promises, `expect(launchOf(...)).toMatchObject({ prompt: 'Plan the feature.', subagents: [] })`, or rename the test to say that the launch also carries the default threshold.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/contracts/src/answer.ts",
+      "line": 23,
+      "rule": null,
+      "finding": "The rule that a `questioned` verdict names a logged decision belongs to the core `implement` and `apply-review` handoffs, but `answerSchema` applies it to every handoff, overlay ones included, by matching the field names `verdicts[].decision` with a loose schema. Take a project that declares its own handoff `triage: { verdicts: z.array(z.strictObject({ finding: z.number(), decision: z.enum(['merge', 'reject']) })) }`. Every valid answer of that step, such as `verdicts: [{ finding: 0, decision: 'merge' }]` with `decisions: []`, is then refused with \"the verdict names the decision \\\"merge\\\", which the outcome does not log in `decisions`\", and the run crashes. It also leaks the core handoffs' shape into answer.ts: if the field is renamed in handoffs/implement.ts, `safeParse` fails without a sound and the check stops applying.",
+      "fix": "Make the core handoffs declare which verdicts carry a decision reference, and refine only those. For example, export from handoff.ts a `decisionRefsOf(handoff)` that the `implement` and `apply-review` handoff modules provide, or keep a set of the core handoff names whose `verdicts` use `DecisionRefSchema`, and call `superRefine` only when `handoff` is one of them. Then the check reads typed verdicts, not `z.looseObject({ decision: z.string() })`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 2
+  }
+}
