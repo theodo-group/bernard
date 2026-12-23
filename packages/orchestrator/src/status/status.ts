@@ -4,7 +4,7 @@ import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
-import { Delivery } from '#orchestrator/feature/delivery.ts'
+import { Delivery, type DeliveryState } from '#orchestrator/feature/delivery.ts'
 import { type FeatureContext, TRACKING } from '#orchestrator/feature/feature.ts'
 import { retrySteps } from '#orchestrator/graph/retry-steps.ts'
 import { nextAttempt } from '#orchestrator/step/history.ts'
@@ -153,13 +153,13 @@ function retryStepsOf(snapshot: ActorSnapshot): { graph: string; retrySteps: Ste
 }
 
 /** The feature once its tickets are delivered, or held by a human: it waits for a retry. */
-function deliveryView({ held }: Pick<FeatureContext, 'held'>): ActorView {
+function deliveryView({ held }: Pick<DeliveryState, 'held'>): ActorView {
   return held === undefined
     ? { state: 'done' }
     : { state: 'waiting', step: TICKETS_STEP, on: 'retry', reason: held.reason }
 }
 
-function upstreamView(snapshot: ActorSnapshot & { context: Pick<FeatureContext, 'held'> }): ActorView {
+function upstreamView(snapshot: ActorSnapshot & { context: Pick<DeliveryState, 'held'> }): ActorView {
   const { value, context } = snapshot
   if (isAt({ value }, TRACKING)) {
     return { state: 'tracking' }

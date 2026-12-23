@@ -63,20 +63,18 @@ const takes = (replay: RecordReplay, { actorId, event }: { actorId: ActorId; eve
 // revives those the block parked and that no human retried or blocked by hand since.
 function fannedOf(replay: RecordReplay, command: FeatureCommand): TicketActorId[] {
   const snapshot = replay.actor().getSnapshot()
+  const delivery = new Delivery(snapshot.context)
   const refsOf = (tickets: TicketId[]) => tickets.map((ticket) => ActorId.forTicket(replay.actorId.feature, ticket))
   if (command.type === 'block') {
-    const { started, done } = snapshot.context
-    return refsOf(started.filter((ticket) => !done.includes(ticket))).filter((actorId) =>
-      takes(replay, { actorId, event: command }),
-    )
+    return refsOf(delivery.running()).filter((actorId) => takes(replay, { actorId, event: command }))
   }
   if (command.type === 'ticket' && command.event.type === 'fresh') {
-    return refsOf(new Delivery(snapshot.context).startedDependents(command.ticket)).filter((actorId) =>
+    return refsOf(delivery.startedDependents(command.ticket)).filter((actorId) =>
       takes(replay, { actorId, event: command.event }),
     )
   }
   if (command.type === 'retry') {
-    return refsOf(snapshot.context.held?.tickets ?? []).filter(
+    return refsOf(delivery.parked()).filter(
       (actorId) =>
         takes(replay, { actorId, event: command }) &&
         snapshotOf(snapshot, actorId)?.context.blocked?.byFeature === true,

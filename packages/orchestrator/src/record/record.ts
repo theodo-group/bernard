@@ -5,6 +5,7 @@ import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
 import { type Actor, createActor, type InspectionEvent } from 'xstate'
+import { Delivery } from '#orchestrator/feature/delivery.ts'
 import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import { type FeatureCommand, sendCommand } from '#orchestrator/feature/feature-command.ts'
 import {
@@ -152,7 +153,7 @@ export function launch(
     send: (command) => sendCommand(replay, command),
     async land(ticket) {
       const pending = replay.queue(actorId.name).some((line) => line.kind === 'landed' && line.ticket === ticket)
-      if (pending || actor.getSnapshot().context.landed.includes(ticket)) {
+      if (pending || new Delivery(actor.getSnapshot().context).hasLanded(ticket)) {
         return
       }
       const written = replay.append(actorId, { kind: 'landed', ticket })

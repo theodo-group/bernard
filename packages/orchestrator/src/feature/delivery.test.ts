@@ -212,6 +212,86 @@ describe('the dependents of a ticket', () => {
   })
 })
 
+describe('the tickets that run', () => {
+  it('are those started and not done, whatever else waits', () => {
+    const delivery = deliveryOf({
+      tickets: [reviewed(first), reviewed(second), reviewed(third, second)],
+      started: [first, second],
+      done: [first],
+    })
+
+    expect(delivery.running()).toEqual([second])
+  })
+})
+
+describe('the landing of a ticket', () => {
+  it('is told apart from its end', () => {
+    const delivery = deliveryOf({ tickets: [landing(first), landing(second)], done: [first, second], landed: [first] })
+
+    expect([delivery.hasLanded(first), delivery.hasLanded(second)]).toEqual([true, false])
+  })
+})
+
+describe('a delivery that changes', () => {
+  const context: DeliveryContext = {
+    pipeline,
+    tickets: [reviewed(first), landing(second), landing(third, second)],
+    started: [first, second],
+    done: [first],
+    merged: [],
+    landed: [],
+  }
+
+  it('keeps the tickets started before beside those that start', () => {
+    expect(new Delivery(context).withStarted([third])).toEqual({ started: [first, second, third] })
+  })
+
+  it('records a ticket done and merged beside those done before', () => {
+    expect(new Delivery(context).withDone({ ticket: second, merged: true })).toEqual({
+      done: [first, second],
+      merged: [second],
+    })
+  })
+
+  it('leaves the merged tickets as they were when a ticket is done but not merged', () => {
+    const merged = { ...context, merged: [first] }
+
+    expect(new Delivery(merged).withDone({ ticket: second, merged: false })).toEqual({
+      done: [first, second],
+      merged: [first],
+    })
+  })
+
+  it('starts the dependent of a ticket once its landing is recorded', () => {
+    const done = { ...context, done: [first, second], merged: [second] }
+    const landed = { ...done, ...new Delivery(done).withLanded(second) }
+
+    expect(new Delivery(done).startable()).toEqual([])
+    expect(new Delivery(landed).startable().map((t) => t.id)).toEqual([third])
+  })
+
+  it('is held with the tickets the block parked, until it is released', () => {
+    const held = { ...context, ...new Delivery(context).withHeld({ reason: 'wrong scope', tickets: [second] }) }
+    const released = { ...held, ...new Delivery(held).withRelease() }
+
+    expect(held.held).toEqual({ reason: 'wrong scope', tickets: [second] })
+    expect([context, held, released].map((state) => new Delivery(state).isHeld)).toEqual([false, true, false])
+    expect([context, held, released].map((state) => new Delivery(state).parked())).toEqual([[], [second], []])
+  })
+
+  it('leaves the state it was built from untouched', () => {
+    const { pipeline: _, ...state } = context
+    const before = structuredClone(state)
+    const delivery = new Delivery(context)
+    delivery.withStarted([third])
+    delivery.withDone({ ticket: second, merged: true })
+    delivery.withLanded(second)
+    delivery.withHeld({ reason: 'wrong scope', tickets: [second] })
+
+    expect(context).toEqual({ pipeline, ...before })
+  })
+})
+
 const INPUTS = ['naming', 'pipeline', 'actorId', 'ref']
 
 function nonPlainPaths(value: unknown, path = 'context'): string[] {

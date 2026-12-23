@@ -32,18 +32,10 @@ import { type MachineOptions, stepImplementations } from '#orchestrator/step/imp
 import { parkedNode } from '#orchestrator/step/node.ts'
 import { stepStateOf, withStepState } from '#orchestrator/step/state.ts'
 import { createTicketMachine, type TicketOutput } from '#orchestrator/ticket/ticket.ts'
-import { type DeliveredTicket, INVALID_TICKETS, type TicketRef, validTickets } from '#orchestrator/ticket/ticket-ref.ts'
-import { Delivery } from './delivery.ts'
+import { INVALID_TICKETS, type TicketRef, validTickets } from '#orchestrator/ticket/ticket-ref.ts'
+import { Delivery, type DeliveryState } from './delivery.ts'
 
-export interface FeatureContext extends FailureBudgetContext, LanesContext {
-  tickets: DeliveredTicket[]
-  started: TicketId[]
-  done: TicketId[]
-  merged: TicketId[]
-  /** The tickets whose graph ends on `merge` whose landing on their merge target is done. */
-  landed: TicketId[]
-  /** Set while a human blocks the feature's delivery: no ticket starts, and a retry revives `tickets`, those it parked. */
-  held?: { reason: string; tickets: TicketId[] } | undefined
+export interface FeatureContext extends FailureBudgetContext, LanesContext, DeliveryState {
   error?: string
 }
 
@@ -107,8 +99,8 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
       ...laneImplementations.guards,
       ...failureBudgetImplementations.guards,
       allDelivered: ({ context }) => new Delivery(context).allDelivered(),
-      held: ({ context }) => context.held !== undefined,
-      notHeld: ({ context }) => context.held === undefined,
+      held: ({ context }) => new Delivery(context).isHeld,
+      notHeld: ({ context }) => !new Delivery(context).isHeld,
     },
     actions: {
       ...shared.actions,
@@ -142,26 +134,22 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         if (!isTicketDone(context.actorId, event)) {
           throw new Error(`expected a ticket's done event, got ${event.type}`)
         }
-        const { ticket, merged } = event.output
-        return {
-          done: [...context.done, ticket],
-          merged: merged ? [...context.merged, ticket] : context.merged,
-        }
+        return new Delivery(context).withDone(event.output)
       }),
       markLanded: assign(({ context, event }) => {
         assertEvent(event, 'ticket.landed')
-        return { landed: [...context.landed, event.ticket] }
+        return new Delivery(context).withLanded(event.ticket)
       }),
-      hold: assign(({ event }) => {
+      hold: assign(({ context, event }) => {
         assertEvent(event, 'block')
-        return { held: { reason: event.reason, tickets: event.parked ?? [] } }
+        return new Delivery(context).withHeld({ reason: event.reason, tickets: event.parked ?? [] })
       }),
-      release: assign({ held: undefined }),
+      release: assign(({ context }) => new Delivery(context).withRelease()),
       startReadyTickets: enqueueActions(({ context, enqueue }) => {
-        if (context.held !== undefined) {
+        const delivery = new Delivery(context)
+        if (delivery.isHeld) {
           return
         }
-        const delivery = new Delivery(context)
         const stuck = delivery.stuck()
         const starting = delivery.startable()
         for (const t of starting) {
@@ -183,7 +171,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
           })
         }
         enqueue.assign({
-          started: [...context.started, ...starting.map((t) => t.id)],
+          ...delivery.withStarted(starting.map((t) => t.id)),
           ...(stuck.length > 0 && {
             error: stuck.map((t) => delivery.stuckReason(t)).join('\n'),
           }),
