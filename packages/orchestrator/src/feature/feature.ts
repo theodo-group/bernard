@@ -269,6 +269,7 @@ export const TRACKING = StepId.parse('tracking')
 
 const TRACK_ACTOR_ID = 'track'
 
+/** The id the feature's actor runs under. */
 const FEATURE_ACTOR_ID = 'feature'
 
 const DONE_ACTOR = 'xstate.done.actor.'

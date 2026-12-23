@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
@@ -332,7 +332,9 @@ suite('bernard block', { timeout: 120_000 }, () => {
     const project = invoices(context, { id: '01' })
     await stalled(project, 'ticket 01  waiting on a human at review')
 
-    expect(await blockIn(project, createRunHost)).toBe('invoices')
+    expect(await blockIn(project, createRunHost)).toEqual(
+      ActorRef.forTicket(FeatureName.parse('invoices'), TicketId.parse('01')),
+    )
     expect(await project.quietStatus()).toContain('ticket 01  review blocked by a human: x')
   })
 

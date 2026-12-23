@@ -60,7 +60,6 @@ export class ActorRef {
     return `${ActorRef.nameOf(ticket)} ${step} #${attempt}`
   }
 
-  /** The ref of the feature itself: a ticket's gives its feature's. */
   get featureRef(): ActorRef {
     return new ActorRef(this.feature)
   }

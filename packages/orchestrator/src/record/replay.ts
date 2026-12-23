@@ -13,7 +13,6 @@ export const parked = () => new Promise<never>(() => {})
 export type StepAt = Pick<StepRequest, 'step' | 'attempt'>
 
 export interface RecordReplay {
-  /** The feature's own. */
   ref: ActorRef
   pipeline: Pipeline
   observing: boolean

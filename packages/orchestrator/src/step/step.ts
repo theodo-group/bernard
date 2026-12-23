@@ -64,7 +64,6 @@ export interface StepRun {
 
 /** What every request carries, whatever the step runs. */
 interface BaseRequest {
-  /** The feature or the ticket the step is for. */
   ref: ActorRef
   step: StepId
   attempt: number
