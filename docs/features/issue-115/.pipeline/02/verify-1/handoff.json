@@ -1,0 +1,51 @@
+{
+  "results": [
+    {
+      "kind": "check",
+      "name": "pnpm lint",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm typecheck",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm test",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm check:consumers",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm check:sync",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm check:docs",
+      "state": "passed"
+    },
+    {
+      "kind": "demo",
+      "name": "demo/scripts/stopped-workspace.sh",
+      "state": "passed"
+    },
+    {
+      "kind": "demo",
+      "name": "demo/scripts/replay.sh --gates",
+      "state": "not-run",
+      "reason": "needs docker: `docker` is not on PATH"
+    },
+    {
+      "kind": "demo",
+      "name": "demo/scripts/replay.sh --resume --ticket 02 --approve",
+      "state": "not-run",
+      "reason": "needs docker: `docker` is not on PATH"
+    }
+  ]
+}
