@@ -1,13 +1,14 @@
 import { TicketId } from '@bernard/contracts/ids'
+import { type FeatureStanding, FeatureView } from '@bernard/orchestrator/status/feature-view'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import { aFeature } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { type FeatureStatus, featureDetail, featureLines } from '#cli/status.ts'
 
 describe('the commands of a waiting ticket', () => {
   it('gives the command that answers each ticket waiting on a human', () => {
-    const view: FeatureView = {
+    const view = new FeatureView({
       feature: id.FEATURE,
       upstream: { state: 'done' },
       delivering: true,
@@ -21,7 +22,7 @@ describe('the commands of a waiting ticket', () => {
           error: 'tests red',
         },
       ],
-    }
+    })
     const detail = featureDetail({ view, lastActivity: new Date(0) }, ['--cwd', 'app'])
     expect(detail.slice(2)).toEqual([
       '  the feature: upstream steps done',
@@ -32,7 +33,7 @@ describe('the commands of a waiting ticket', () => {
   })
 
   it('gives the allowance of the files a ticket restored, next to its retry', () => {
-    const view: FeatureView = {
+    const view = new FeatureView({
       feature: id.FEATURE,
       upstream: { state: 'done' },
       tickets: [
@@ -45,7 +46,7 @@ describe('the commands of a waiting ticket', () => {
           restored: ['.github/workflows/x.yml'],
         },
       ],
-    }
+    })
     const detail = featureDetail({ view, lastActivity: new Date(0) }, ['--cwd', 'app'])
     expect(detail.slice(3)).toEqual([
       '  ticket 01: implement waiting for a retry: wrote outside its write scope',
@@ -57,8 +58,8 @@ describe('the commands of a waiting ticket', () => {
 
 describe('the status display', () => {
   const at = new Date('2026-10-20T10:00:00.000Z')
-  const status = (view: Partial<FeatureView>, lastActivity = at): FeatureStatus => ({
-    view: { feature: id.FEATURE, upstream: { state: 'done' }, tickets: [], ...view },
+  const status = (view: Partial<FeatureStanding>, lastActivity = at): FeatureStatus => ({
+    view: aFeature({ feature: id.FEATURE, trackerKey: undefined, ...view }),
     lastActivity,
   })
   const progress = (statuses: FeatureStatus[]) => featureLines(statuses).map((line) => line.split(/ {2,}/)[1])

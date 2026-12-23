@@ -456,11 +456,11 @@ describe('a retry from a step in a record', () => {
     const failed = { result: 'failed' as const, failureClass: 'row-count', error: 'rows differ' }
     const first = fakeRunner({ ...oneTicket, validate: [failed], 'code-review': ['hang'] })
     const run = await startRecorded(pipeline, { runner: first.runner, records })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: retryFrom('code-review') })
     await until(() => first.calls.some((call) => call.ref.step === 'code-review'))
     await run.settled()
-    run.machine.stop()
+    run.stop()
 
     expect(records.lines('01').find((line) => line.kind === 'event' && line.event.type === 'retry')).toMatchObject({
       event: { type: 'retry', from: 'code-review' },
@@ -468,10 +468,10 @@ describe('a retry from a step in a record', () => {
 
     const again = fakeRunner({ 'code-review': ['hang'] })
     const resumedRun = resumed(again.runner, { records })
-    await ticketAt(resumedRun.machine, { ticket: id.FIRST_TICKET, path: 'code-review.running' })
+    await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'code-review.running' })
     await until(() => again.calls.length > 0)
     expect(again.calls[0]).toMatchObject({ ref: { step: 'code-review', attempt: 2 } })
     expect(again.calls.map((call) => call.ref.step)).not.toContain('validate')
-    resumedRun.machine.stop()
+    resumedRun.stop()
   })
 })

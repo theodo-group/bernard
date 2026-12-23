@@ -25,8 +25,16 @@ export class Delivery {
     this.#context = context
   }
 
+  get tickets(): readonly DeliveredTicket[] {
+    return this.#context.tickets
+  }
+
+  get done(): readonly TicketId[] {
+    return this.#context.done
+  }
+
   has(id: TicketId): boolean {
-    return this.#context.tickets.some((t) => t.id === id)
+    return this.#ticketOf(id) !== undefined
   }
 
   isStarted(id: TicketId): boolean {
@@ -53,11 +61,15 @@ export class Delivery {
     return this.#context.started.filter((id) => !this.isDone(id))
   }
 
+  lands(id: TicketId): boolean {
+    const ticket = this.#ticketOf(id)
+    return ticket !== undefined && this.#lands(ticket)
+  }
+
   // A ticket whose graph ends on `merge` is delivered once its commits are on the feature's branch: a dependent cut
   // from the branch before that would lack them (ADR-0041).
   isDelivered(id: TicketId): boolean {
-    const ticket = this.#context.tickets.find((t) => t.id === id)
-    return this.isDone(id) && (ticket === undefined || !this.#lands(ticket) || this.hasLanded(id))
+    return this.isDone(id) && (!this.lands(id) || this.hasLanded(id))
   }
 
   allDelivered(): boolean {
@@ -145,6 +157,10 @@ export class Delivery {
       return { state: 'done' }
     }
     return standing(ticket.id) ?? { state: 'not started', after: this.waitingFor(ticket) }
+  }
+
+  #ticketOf(id: TicketId): DeliveredTicket | undefined {
+    return this.#context.tickets.find((t) => t.id === id)
   }
 
   #lands(ticket: DeliveredTicket): boolean {

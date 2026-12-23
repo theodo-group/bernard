@@ -74,13 +74,13 @@ describe('write scopes', () => {
     }
     const run = await startRecorded(scoped({ implement: { write: ['src/**'] } }), { runner, records })
 
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     const lines = records.lines(id.FIRST_TICKET).filter((line) => 'step' in line && line.step === 'implement')
     expect(lines.find((line) => line.kind === 'result')).toMatchObject(session)
     expect(lines.find((line) => line.kind === 'scope')).toMatchObject({
       outcome: { failureClass: 'out-of-scope-write' },
     })
-    run.machine.stop()
+    run.stop()
   })
 
   it('never counts the ticket record as a write outside the scope', async () => {
@@ -147,7 +147,7 @@ describe('write scopes', () => {
       const { runner, attempts, records } = checked([['src/a.ts']], { changedSinceThrows: 1 })
       const run = await startRecorded(pipeline, { runner, records })
 
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1])
     })
 
@@ -155,7 +155,7 @@ describe('write scopes', () => {
       const { runner, attempts, records } = checked([], { changedSinceThrows: 3 })
       const run = await startRecorded(pipeline, { runner, records })
 
-      const blocked = await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      const blocked = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
       expect(blocked.context.steps[id.defaultStep('implement')]).toMatchObject({ error: 'git failed', crashes: 0 })
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1])
       expect(records.lines(id.FIRST_TICKET).map((line) => line.kind)).not.toContain('crash')
@@ -167,11 +167,11 @@ describe('write scopes', () => {
     it('counts the held session as an attempt when a fresh start leaves a step blocked on a scope check error', async () => {
       const { runner, attempts, records } = checked([['src/a.ts']], { changedSinceThrows: 3 })
       const run = await startRecorded(pipeline, { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
 
       await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'fresh' } })
 
-      const humanReview = await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      const humanReview = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1, 2])
       expect(historyOf(humanReview, 'implement')).toMatchObject([
         { attempt: 1, result: 'blocked' },
@@ -182,11 +182,11 @@ describe('write scopes', () => {
     it('runs the check alone on a retry, and goes on with the outcome of the session', async () => {
       const { runner, attempts, records } = checked([['src/a.ts']], { changedSinceThrows: 3 })
       const run = await startRecorded(pipeline, { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
 
       await run.send(retry)
 
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1])
     })
 
@@ -195,11 +195,11 @@ describe('write scopes', () => {
         changedSinceThrows: 3,
       })
       const run = await startRecorded(pipeline, { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
 
       await run.send(retry)
 
-      const humanReview = await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      const humanReview = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(restored).toEqual([['README.md']])
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1, 2])
       expect(historyOf(humanReview, 'implement')).toMatchObject([
@@ -214,11 +214,11 @@ describe('write scopes', () => {
         { changedSinceThrows: 3 },
       )
       const run = await startRecorded(scoped({ validate: { write: ['reports/**'] } }), { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.blocked' })
 
       await run.send(retry)
 
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1, 2])
       expect(attempts(id.FIRST_TICKET, 'validate')).toEqual([1, 2])
       expect(restored).toEqual([['src/invoice.ts']])
@@ -227,11 +227,11 @@ describe('write scopes', () => {
     it('runs the step again on a retry once the checkpoint is gone, and keeps the abandoned attempt', async () => {
       const { runner, attempts, records } = checked([], { changedSinceThrows: 3, holdsCheckpoint: false })
       const run = await startRecorded(pipeline, { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
 
       await run.send(retry)
 
-      const humanReview = await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      const humanReview = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1, 2])
       expect(historyOf(humanReview, 'implement')).toMatchObject([
         { attempt: 1, result: 'blocked' },
@@ -244,13 +244,13 @@ describe('write scopes', () => {
         changedSinceThrows: 3,
       })
       const run = await startRecorded(pipeline, { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
       await run.send(block)
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
 
       await run.send(retry)
 
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(restored).toEqual([['package.json']])
       expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1, 2])
     })
@@ -260,7 +260,7 @@ describe('write scopes', () => {
         changedSinceThrows: 3,
       })
       const run = await startRecorded(pipeline, { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
       const from = {
         type: 'ticket' as const,
         ticket: id.FIRST_TICKET,
@@ -268,22 +268,22 @@ describe('write scopes', () => {
       }
 
       await run.send(from)
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
       await run.send(block)
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await run.send(from)
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       expect(attempts(id.FIRST_TICKET, 'validate')).toEqual([])
 
       await run.send(retry)
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(restored).toEqual([['package.json']])
     })
 
     it('offers in the status view a retry from the parked step only while its session is held', async () => {
       const { runner, records } = checked([['src/a.ts']], { changedSinceThrows: 3 })
       const run = await startRecorded(pipeline, { runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
 
       const view = await observeFeature({
         feature: id.FEATURE,
@@ -298,7 +298,7 @@ describe('write scopes', () => {
         graph: 'ticket',
         retrySteps: ['implement'],
       })
-      run.machine.stop()
+      run.stop()
     })
 
     describe('a block while the check runs', () => {
@@ -321,12 +321,12 @@ describe('write scopes', () => {
 
         await run.send(block)
 
-        const parked = await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+        const parked = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
         expect(parked.context.blocked).toEqual({ step: 'implement', reason: 'by hand' })
         expect(records.lines(id.FIRST_TICKET).map((line) => line.kind)).toEqual(['result', 'event'])
         release()
         await run.send(retry)
-        await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+        await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
         expect(restored).toEqual([['package.json']])
       })
 
@@ -335,12 +335,12 @@ describe('write scopes', () => {
         const run = await startRecorded(pipeline, { runner, records })
         await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
         await run.send(block)
-        await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+        await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
 
         const again = resumed(checked([], {}).runner, { records })
 
-        await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-        expect(again.divergence()).toBeUndefined()
+        await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+        expect(again.divergence).toBeUndefined()
       })
     })
 
@@ -360,14 +360,14 @@ describe('write scopes', () => {
       await expect(run.send(block)).rejects.toThrow('takes no block now')
 
       commit?.()
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     })
 
     it('does not check a step that has no write scope', async () => {
       const { runner, records } = checked([], { changedSinceThrows: 3 })
       const run = await startRecorded(scoped({ validate: { write: ['reports/**'] } }), { runner, records })
 
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.blocked' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.blocked' })
       const lines = records.lines(id.FIRST_TICKET)
       expect(lines.filter((line) => line.kind === 'scope').map((line) => line.step)).toEqual(['validate'])
       expect(lines.find((line) => line.kind === 'result' && line.step === 'implement')).not.toHaveProperty('scopeCheck')

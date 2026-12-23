@@ -1,10 +1,9 @@
-import { ActorId } from '@bernard/contracts/actor-id'
-import type { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import type { ActorId } from '@bernard/contracts/actor-id'
+import type { StepId } from '@bernard/contracts/ids'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
-import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
-import { Delivery, type DeliveryState, type TicketView } from '#orchestrator/feature/delivery.ts'
+import type { DeliveryState } from '#orchestrator/feature/delivery.ts'
 import { type FeatureContext, TRACKING } from '#orchestrator/feature/feature.ts'
 import { retrySteps } from '#orchestrator/graph/retry-steps.ts'
 import { nextAttempt } from '#orchestrator/step/history.ts'
@@ -46,16 +45,6 @@ const GATE_EVENTS: Extract<HumanEvent, { type: GateEvent }>[] = [
   { type: 'pr.merged' },
   { type: 'step.completed', outcome: { result: 'passed', decisions: [] } },
 ]
-
-/** A feature as its records leave it: its own steps, then each of its tickets. */
-export interface FeatureView {
-  feature: FeatureName
-  /** The tracker issue the feature started from. */
-  trackerKey?: string
-  upstream: ActorView
-  delivering?: true
-  tickets: TicketView[]
-}
 
 /** The snapshot of a pipeline actor as the views read it: a ticket's, or the feature's with its tickets. */
 export interface ActorSnapshot {
@@ -179,60 +168,6 @@ export function viewOf(snapshot: ActorSnapshot): ActorView {
 export function waitingOf(snapshot: ActorSnapshot): WaitingView | undefined {
   const view = viewOf(snapshot)
   return view.state === 'waiting' ? view : undefined
-}
-
-/** The feature's actor, and each of its tickets: done, not started yet, or where its own actor stands. */
-export function featureView(snapshot: FeatureSnapshot): FeatureView {
-  const { context } = snapshot
-  const { feature } = context.actorId
-  const standing = (ticket: TicketId) => {
-    const child = snapshotOf(snapshot, ActorId.forTicket(feature, ticket))
-    return child === undefined ? undefined : viewOf(child)
-  }
-  return {
-    feature,
-    ...(context.trackerKey !== undefined && { trackerKey: context.trackerKey }),
-    upstream: viewOf(snapshot),
-    ...(isAt(snapshot, 'delivering') && { delivering: true as const }),
-    tickets: new Delivery(context).ticketViews(standing),
-  }
-}
-
-/** The event each tracker issue of the feature is at: the feature's own, and each of its tickets' with a key. */
-export function trackerEvents(view: FeatureView): { trackerKey: string; event: TrackerEvent }[] {
-  const events: { trackerKey: string; event: TrackerEvent }[] = []
-  if (view.trackerKey !== undefined) {
-    const event =
-      view.upstream.state !== 'done'
-        ? trackerEventOf(view.upstream)
-        : view.delivering !== true && view.tickets.every((ticket) => ticket.state === 'done')
-          ? 'done'
-          : 'started'
-    if (event !== undefined) {
-      events.push({ trackerKey: view.trackerKey, event })
-    }
-  }
-  for (const ticket of view.tickets) {
-    const event = trackerEventOf(ticket)
-    if (ticket.trackerKey !== undefined && event !== undefined) {
-      events.push({ trackerKey: ticket.trackerKey, event })
-    }
-  }
-  return events
-}
-
-/** A step that runs is `started`, a gate is `inReview`, a park on answers or a retry is `blocked`. */
-function trackerEventOf(view: ActorView): TrackerEvent | undefined {
-  if (view.state === 'done') {
-    return 'done'
-  }
-  if (view.state === 'running' || view.state === 'left') {
-    return 'started'
-  }
-  if (view.state === 'waiting') {
-    return view.on === 'human' ? 'inReview' : 'blocked'
-  }
-  return undefined
 }
 
 /** The snapshot of the feature's machine, or of a ticket's, once the feature has started it. */

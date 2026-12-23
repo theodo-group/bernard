@@ -34,7 +34,7 @@ async function atItsGate() {
     runner,
     append: fakeRecords().append,
   })
-  run.machine.start()
+  run.start()
   await vi.waitFor(() => {
     expect(gateStep(run.view(), id.FIRST_TICKET)).toBe(humanReview)
   })
@@ -60,7 +60,7 @@ async function atItsUpstreamGate() {
     runner,
     append: fakeRecords().append,
   })
-  run.machine.start()
+  run.start()
   await vi.waitFor(() => {
     expect(gateStep(run.view(), undefined)).toBe('spec')
   })
@@ -91,8 +91,9 @@ function draining(
 }
 
 const readsOf = (run: FeatureRun): Drain['featureRun'] => ({
-  replaying: () => run.replaying(),
-  settling: () => run.settling(),
+  get isReady() {
+    return run.isReady
+  },
   view: () => run.view(),
   actorOf: (actorId) => run.actorOf(actorId),
 })
@@ -199,22 +200,10 @@ describe("draining a feature's inbox", () => {
     expect(warned[0]).toMatch(/^answer 1765000000100-aaaa dropped: .*1765000000100-aaaa\.json is not JSON/)
   })
 
-  it('takes no answer while a record is still replayed', async () => {
+  it('takes no answer while the run is not ready for one', async () => {
     const run = await atItsGate()
     const { drain, sent, left } = draining(
-      { ...readsOf(run), replaying: () => [id.FIRST_TICKET] },
-      { answers: { [ANSWER]: JSON.stringify(approval) } },
-    )
-
-    expect(drainInbox(drain)).toBe(false)
-    expect(sent).toEqual([])
-    expect(left()).toEqual([ANSWER])
-  })
-
-  it('takes no answer while a record settles', async () => {
-    const run = await atItsGate()
-    const { drain, sent, left } = draining(
-      { ...readsOf(run), settling: () => [id.FIRST_TICKET] },
+      { ...readsOf(run), isReady: false },
       { answers: { [ANSWER]: JSON.stringify(approval) } },
     )
 

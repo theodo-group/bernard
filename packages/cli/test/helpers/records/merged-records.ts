@@ -12,8 +12,8 @@ import { startFeature } from '@bernard/orchestrator/record/record'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
 import type { Session, StepOutcome, StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
+import { reached } from '@bernard/testing/run'
 import { expect, vi } from 'vitest'
-import { waitFor } from 'xstate'
 import { type ScratchProject, scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { commitRecordsOnRemote } from './records-on-remote.ts'
 
@@ -248,7 +248,7 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
       },
     },
   })
-  run.machine.start()
+  run.start()
   const logOf = (ticket: TicketId) => logs.get(recordLog('docs/features', ActorId.forTicket(feature, ticket))) ?? ''
   const reviews = (ticket: TicketId) =>
     logOf(ticket)
@@ -281,11 +281,11 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
     await run.send({ type: 'ticket', ticket: FIRST, event: { type: 'retry' } })
   }
   if (hangs + blockedResults === 0) {
-    await waitFor(run.machine, (s) => s.status === 'done', { timeout: 5000 })
+    await reached(run, (s) => s.status === 'done')
   } else {
     await vi.waitFor(() => expect(hung + returnedBlocked).toBe(hangs + blockedResults), { timeout: 5000 })
   }
   await run.settled()
-  run.machine.stop()
+  run.stop()
   return logs
 }

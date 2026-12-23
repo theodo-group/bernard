@@ -4,10 +4,10 @@ import type { InboxAnswer } from '@bernard/contracts/record/inbox'
 import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import { type Inbox, readAnswers, removeAnswer } from './inbox.ts'
-import { actorsOf, gateStep } from './waits.ts'
+import { gateStep } from './waits.ts'
 
 export interface Drain {
-  featureRun: Pick<FeatureRun, 'replaying' | 'settling' | 'view' | 'actorOf'>
+  featureRun: Pick<FeatureRun, 'isReady' | 'view' | 'actorOf'>
   feature: FeatureName
   inbox: Inbox
   warn: (line: string) => void
@@ -16,7 +16,7 @@ export interface Drain {
 
 export function drainInbox(drain: Drain): boolean {
   const { featureRun, inbox } = drain
-  if (featureRun.replaying().length > 0 || featureRun.settling().length > 0 || inbox.taking.size > 0) {
+  if (!featureRun.isReady || inbox.taking.size > 0) {
     return false
   }
   for (const file of readAnswers(inbox.folder)) {
@@ -57,8 +57,7 @@ function staleness(
   const { step, event } = answer
   const { feature, ticket } = actorId
   const view = featureRun.view()
-  const named = actorsOf(view).find((actor) => actor.actorId.ticket === ticket)
-  if (named === undefined) {
+  if (view.actorOf(actorId) === undefined) {
     return `feature ${feature} has no ticket ${ticket}`
   }
   if (gateStep(view, ticket) !== step) {

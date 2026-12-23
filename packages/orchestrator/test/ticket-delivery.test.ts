@@ -198,20 +198,20 @@ describe('ticket delivery', () => {
         'pull-request': [refusal, refusal],
       })
       const run = await startRecorded(pipeline, { runner: first.runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await run.settled()
-      run.machine.stop()
+      run.stop()
 
       const again = fakeRunner()
       const resumedRun = resumed(again.runner, { records })
-      await ticketAt(resumedRun.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await resumedRun.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
       await until(() => again.calls.length > 0)
       expect(again.calls[0]).toMatchObject({
         ref: { step: 'pull-request', attempt: 3 },
         failures: [exhaustedReview, { step: { id: 'pull-request', attempt: 2 } }],
       })
-      resumedRun.machine.stop()
+      resumedRun.stop()
     })
   })
 

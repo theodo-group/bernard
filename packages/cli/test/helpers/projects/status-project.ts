@@ -8,8 +8,8 @@ import { startFeature } from '@bernard/orchestrator/record/record'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { reached } from '@bernard/testing/run'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { waitFor } from 'xstate'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 import { initRepo, type Overlay, overlayFiles, pushToNewRemote } from './git-project.ts'
 
@@ -76,10 +76,10 @@ export async function recordFeature(
       },
     },
   })
-  run.machine.start()
-  await waitFor(run.machine, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+  run.start()
+  await reached(run, (s) => s.context.done.includes(id.FIRST_TICKET))
   await run.settled()
-  run.machine.stop()
+  run.stop()
 }
 
 /** A project and its remote, with each feature's records on the records branch. */

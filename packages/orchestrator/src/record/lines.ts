@@ -1,7 +1,9 @@
-import type { StepRequest } from '#orchestrator/step/step.ts'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { messageOf } from '#orchestrator/error-message.ts'
+import type { Session, StepOutcome, StepRequest, StepRun } from '#orchestrator/step/step.ts'
 import type { RecordLine } from './layout.ts'
 
-type AttemptLine = Extract<RecordLine, { kind: 'result' | 'crash' | 'scope' }>
+export type AttemptLine = Extract<RecordLine, { kind: 'result' | 'crash' | 'scope' }>
 
 const isInterruption = (line: RecordLine) =>
   line.kind === 'event' && (line.event.type === 'block' || line.event.type === 'fresh')
@@ -42,3 +44,38 @@ export function interruptedByBlockOrFresh(queue: readonly RecordLine[], request:
       : queue.find((line) => isInterruption(line) || (isAttempt(line) && line.step === request.ref.step))
   return first !== undefined && isInterruption(first)
 }
+
+export const crashLine = (
+  { step, attempt }: AttemptRef,
+  { error, session }: { error: unknown; session?: Session | undefined },
+): RecordLine => ({
+  kind: 'crash',
+  step,
+  attempt,
+  error: messageOf(error),
+  ...(session !== undefined && sessionFields(session)),
+})
+
+export function resultLine({ step, attempt }: AttemptRef, { outcome: ended, session }: StepRun): RecordLine {
+  const { scopeCheck, ...outcome } = ended
+  return {
+    kind: 'result',
+    step,
+    attempt,
+    outcome,
+    ...(scopeCheck !== undefined && { scopeCheck }),
+    ...(session !== undefined && sessionFields(session)),
+  }
+}
+
+export const scopeLine = (
+  { step, attempt }: AttemptRef,
+  settled: { error: string } | { restart: true } | { outcome: StepOutcome },
+): RecordLine => ({ kind: 'scope', step, attempt, ...settled })
+
+const sessionFields = ({ usage, model, tier, effort }: Session) => ({
+  usage,
+  ...(model !== undefined && { model }),
+  ...(tier !== undefined && { tier }),
+  ...(effort !== undefined && { effort }),
+})

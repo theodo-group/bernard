@@ -1,6 +1,6 @@
 import type { Tracker, TrackerEvent } from '@bernard/contracts/tracker'
 import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
-import { type FeatureView, trackerEvents } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { messageOf } from '#cli/errors.ts'
 import type { PulseSession } from '#cli/session/pulse.ts'
 
@@ -29,7 +29,7 @@ export function trackerMirror(tracker: Tracker, { report }: { report: (move: Tra
     if (replaying) {
       return
     }
-    for (const { trackerKey, event } of trackerEvents(view)) {
+    for (const { trackerKey, event } of view.trackerEvents()) {
       if (handled.get(trackerKey) === event) {
         continue
       }

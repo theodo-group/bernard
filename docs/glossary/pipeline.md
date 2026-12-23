@@ -177,14 +177,14 @@ A run's telemetry events, one per line, as `bernard run` writes them through the
 _Avoid_: journal, record, run log
 
 **Actor**:
-A running pipeline machine, named `feature` for the feature's upstream steps or `ticket-<id>` for one ticket in its ticket graph. `bernard run` traces each actor's states and decisions, and keeps its latest snapshot in the telemetry. In the code, an actor is a **PersistentActor**, and what XState calls an actor is its `machine`.
+A running pipeline machine, named `feature` for the feature's upstream steps or `ticket-<id>` for one ticket in its ticket graph. `bernard run` traces each actor's states and decisions, and keeps its latest snapshot in the telemetry. In the code, an actor is a **PersistentActor**; what XState calls an actor is a machine, which no caller of a **FeatureRun** sees.
 
 **PersistentActor**:
-An actor of a live run with its **Record**, from which a replay rebuilds it: the feature's and each ticket's, one class for both (`packages/orchestrator/src/record/persistent-actor.ts`). It holds the lines left to replay and appends the new ones in order, and reads from its machine's snapshot where the actor stands, the events it takes and its checkout: its branch and the branch it starts from. It never knows the runner's `Attempt`. The term is Akka's. XState's snapshots, the records and the traces keep plain data, not this object.
+An actor of a live run with its **Record**, from which it is rebuilt by replay (`packages/orchestrator/src/record/persistent-actor.ts`). It answers a step from its record, or runs it live and records it. The term is Akka's.
 _Avoid_: persisted actor, actor ref
 
 **FeatureRun**:
-The root of a live run of a feature, or of a replay that only reads it (`packages/orchestrator/src/feature/feature-run.ts`): the feature's machine, one **PersistentActor** per actor, and why the replay stopped the run, if it did. It sends an event to an actor once its line is queued in the record. Its `delivery` is a `Delivery` (`packages/orchestrator/src/feature/delivery.ts`), the rules of which ticket starts, stacks, is delivered or is held, over the state the feature's machine keeps.
+A live run of a feature, or a replay that only reads it: its actors, and the `Delivery` of its tickets (`packages/orchestrator/src/feature/feature-run.ts`). Where its actors stand is read from its `FeatureView`.
 _Avoid_: run context, orchestrator state
 
 **Actor id**:

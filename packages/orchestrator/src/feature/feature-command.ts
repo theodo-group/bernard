@@ -1,7 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
 import type { TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record/record'
-import { recordedEvent } from '#orchestrator/record/layout.ts'
 import type { PersistentActor } from '#orchestrator/record/persistent-actor.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
 import type { FeatureRun } from './feature-run.ts'
@@ -12,32 +11,23 @@ export type FeatureCommand = HumanEvent | { type: 'ticket'; ticket: TicketId; ev
 export const commandTo = ({ ticket }: ActorId, event: HumanEvent): FeatureCommand =>
   ticket === undefined ? event : { type: 'ticket', ticket, event }
 
-export async function sendCommand(run: FeatureRun, command: FeatureCommand): Promise<void> {
+export async function sendCommand(
+  run: FeatureRun,
+  { command, taken }: { command: FeatureCommand; taken: () => void },
+): Promise<void> {
   const target = run.actorOf(
     command.type === 'ticket' ? ActorId.forTicket(run.actorId.feature, command.ticket) : run.actorId,
   )
   const event = command.type === 'ticket' ? command.event : command
   const fanned = fannedOf(run, command)
-  const sent = withParked(command, fanned)
-  const fannedEvent: HumanEvent = command.type === 'block' ? { ...command, byFeature: true } : event
   assertReplayed([target, ...fanned])
   assertTaken(target, { event, fanned })
-  run.progressed = true
+  taken()
+  const fannedEvent: HumanEvent = event.type === 'block' ? { ...event, byFeature: true } : event
   // The lines are queued and the actors take the event in the same tick as the check: a ticket that
   // reached DONE meanwhile is gone, and a line written for it could never be replayed.
-  const writes = [
-    logEvent(target, sent.type === 'ticket' ? sent.event : sent),
-    ...fanned.map((actor) => logEvent(actor, fannedEvent)),
-  ]
-  run.machine.send(sent)
-  for (const actor of fanned) {
-    run.machine.send(commandTo(actor.id, fannedEvent))
-  }
-  await Promise.all(writes)
+  await Promise.all([target.receive(withParked(event, fanned)), ...fanned.map((actor) => actor.receive(fannedEvent))])
 }
-
-const logEvent = (actor: PersistentActor, event: HumanEvent) =>
-  actor.logRecord({ kind: 'event', event: recordedEvent(event, actor.step) })
 
 // A feature block parks the tickets that run: each finds the event in its own record. A feature retry
 // revives those the block parked and that no human retried or blocked by hand since.
@@ -83,8 +73,7 @@ function assertTaken(target: PersistentActor, { event, fanned }: { event: HumanE
   }
 }
 
-function withParked(command: FeatureCommand, parked: PersistentActor[]): FeatureCommand {
-  return command.type === 'block' && parked.length > 0
-    ? { ...command, parked: parked.flatMap(({ id }) => id.ticket ?? []) }
-    : command
-}
+const withParked = (event: HumanEvent, parked: PersistentActor[]): HumanEvent =>
+  event.type === 'block' && parked.length > 0
+    ? { ...event, parked: parked.flatMap(({ id }) => id.ticket ?? []) }
+    : event

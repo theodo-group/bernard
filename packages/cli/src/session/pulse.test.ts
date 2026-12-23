@@ -1,5 +1,6 @@
 import type { TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { Delivery } from '@bernard/orchestrator/feature/delivery'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { releaseDone } from './pulse.ts'
@@ -24,7 +25,14 @@ function pulseOf(release: () => Promise<void>) {
   const releasing: Promise<void>[] = []
   const pulse = {
     featureRun: {
-      pipeline,
+      delivery: new Delivery({
+        pipeline,
+        tickets: [{ id: id.FIRST_TICKET, title: 'A ticket', dependsOn: [], graph: 'ticket' }],
+        started: [id.FIRST_TICKET],
+        done: [id.FIRST_TICKET],
+        merged: [],
+        landed: [],
+      }),
       settled: async () => {},
       land: async (ticket: TicketId) => {
         landed.push(ticket)
@@ -36,12 +44,7 @@ function pulseOf(release: () => Promise<void>) {
     releasing,
     landing: 0,
   }
-  releaseDone(pulse, {
-    context: {
-      done: [id.FIRST_TICKET],
-      tickets: [{ id: id.FIRST_TICKET, title: 'A ticket', dependsOn: [], graph: 'ticket' }],
-    },
-  })
+  releaseDone(pulse)
   return { pulse, landed, said }
 }
 

@@ -1,11 +1,10 @@
-import { ActorId } from '@bernard/contracts/actor-id'
 import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { StateName } from '@bernard/contracts/step/step'
 import { literalGlob, shownPath } from '@bernard/orchestrator/session/write-scope'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
+import type { FeatureView, ViewedActor } from '@bernard/orchestrator/status/feature-view'
 import { type ActorView, standing, type WaitingView } from '@bernard/orchestrator/status/standing'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { resumeLines } from './resume-command.ts'
 
 /** Where one actor stands, as `bernard status` words it. */
@@ -57,7 +56,7 @@ export function actorLines(
   view: FeatureView,
   { flags, driven = false }: { flags: string[]; driven?: boolean },
 ): string[] {
-  return linesOf(actorsOf(view, { driven }), { flags, driven })
+  return linesOf(view.actors({ driven }), { flags, driven })
 }
 
 export interface WaitChoice {
@@ -71,7 +70,7 @@ export interface WaitChoice {
 }
 
 export function waitChoices(view: FeatureView): WaitChoice[] {
-  return actorsOf(view).flatMap(({ actorId, actor }): WaitChoice[] => {
+  return view.actors().flatMap(({ actorId, actor }): WaitChoice[] => {
     const { label, ticket } = actorId
     if (actor.state !== 'waiting') {
       return []
@@ -116,12 +115,12 @@ export function waitChoices(view: FeatureView): WaitChoice[] {
 /** The actors of a stalled run that wait on a human, as {@link actorLines} draws them. */
 export function waitLines(view: FeatureView, flags: string[]): string[] {
   return linesOf(
-    actorsOf(view).filter(({ actor }) => actor.state === 'waiting'),
+    view.actors().filter(({ actor }) => actor.state === 'waiting'),
     { flags },
   )
 }
 
-function linesOf(rows: NamedActor[], { flags, driven = false }: { flags: string[]; driven?: boolean }): string[] {
+function linesOf(rows: ViewedActor[], { flags, driven = false }: { flags: string[]; driven?: boolean }): string[] {
   return rows.flatMap((named) => {
     const { actorId, actor } = named
     return [
@@ -132,7 +131,7 @@ function linesOf(rows: NamedActor[], { flags, driven = false }: { flags: string[
 }
 
 export function rerunQuestion(view: FeatureView, ticket: TicketId | undefined): string | undefined {
-  const target = actorsOf(view).find(({ actorId }) => actorId.ticket === ticket)
+  const target = view.actorOf({ ticket })
   if (target === undefined || !crashed(target.actor)) {
     return undefined
   }
@@ -141,7 +140,7 @@ export function rerunQuestion(view: FeatureView, ticket: TicketId | undefined): 
 }
 
 export function gateStep(view: FeatureView, ticket: TicketId | undefined): StateName | undefined {
-  const actor = actorsOf(view).find(({ actorId }) => actorId.ticket === ticket)?.actor
+  const actor = view.actorOf({ ticket })?.actor
   return actor?.state === 'waiting' && actor.on === 'human' ? actor.step : undefined
 }
 
@@ -162,26 +161,6 @@ const STARTING_NOUNS: Record<HumanEvent['type'], string> = {
   fresh: 'fresh start',
 }
 
-/** One pipeline actor of a feature, which `bernard status` names by the label of its id: `the feature` or `ticket <id>`. */
-export interface NamedActor {
-  actorId: ActorId
-  actor: ActorView
-  delivering: boolean
-}
-
-export function describeNamed({ actor, delivering }: NamedActor, driven = false): string {
+export function describeNamed({ actor, delivering }: ViewedActor, driven = false): string {
   return delivering && actor.state === 'done' ? 'upstream steps done' : describeActor(actor, driven)
-}
-
-/** The feature's own actor, then each ticket's, each as it stands: a running step no process drives is left. */
-export function actorsOf(view: FeatureView, { driven = false }: { driven?: boolean } = {}): NamedActor[] {
-  const delivering = view.delivering === true
-  return [
-    { actorId: new ActorId(view.feature), actor: standing(view.upstream, { driven }), delivering },
-    ...view.tickets.map(({ ticket, ...actor }) => ({
-      actorId: ActorId.forTicket(view.feature, ticket),
-      actor: standing(actor, { driven }),
-      delivering: false,
-    })),
-  ]
 }

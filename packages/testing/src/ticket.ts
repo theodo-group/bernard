@@ -1,5 +1,5 @@
 import type { TicketId } from '@bernard/contracts/ids'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { id } from '#testing/ids.ts'
 
 type TicketView = FeatureView['tickets'][number]

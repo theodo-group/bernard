@@ -6,12 +6,14 @@ import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { expect, it, onTestFinished, vi } from 'vitest'
+import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import { type History, outcomeOf, readHistory } from '#orchestrator/history/history.ts'
 import { idleRunner, type StepRunner } from '#orchestrator/ports.ts'
-import { launch, replayed, startFeature } from '#orchestrator/record/record.ts'
+import { startFeature } from '#orchestrator/record/record.ts'
 import { type Records, startOf } from '#orchestrator/record/records.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
-import { type FeatureSnapshot, featureView, snapshotOf } from '#orchestrator/status/status.ts'
+import { FeatureView } from '#orchestrator/status/feature-view.ts'
+import { type FeatureSnapshot, snapshotOf } from '#orchestrator/status/status.ts'
 import type { StepRun } from '#orchestrator/step/step.ts'
 
 const REPORT = { report: { prompt: 'report', onPass: 'DONE' } }
@@ -110,7 +112,7 @@ function randomRunner(random: () => number) {
 }
 
 function standingOf(snapshot: FeatureSnapshot) {
-  const view = featureView(snapshot)
+  const view = FeatureView.of(snapshot)
   const context = snapshotOf(snapshot, FIRST)?.context
   const exhausted =
     context !== undefined && 'exhausted' in context && Array.isArray(context.exhausted) ? context.exhausted : []
@@ -139,9 +141,9 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
     append: store.append,
   })
   const steps: { written: typeof written; standing: ReturnType<typeof standingOf> }[] = []
-  const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.machine.getSnapshot()) })
-  run.machine.start()
-  for (let round = 0; round < 120 && run.machine.getSnapshot().status === 'active'; round += 1) {
+  const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.snapshot) })
+  run.start()
+  for (let round = 0; round < 120 && run.snapshot.status === 'active'; round += 1) {
     await new Promise((resolve) => setImmediate(resolve))
     keep()
     const drawn = random()
@@ -155,7 +157,7 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
   }
   await run.settled()
   keep()
-  run.machine.stop()
+  run.stop()
   return { records: store.records(), steps }
 }
 
@@ -174,14 +176,14 @@ async function randomRun(pipeline: Pipeline, seed: number) {
 }
 
 async function replayOf(records: Records) {
-  const run = launch(
+  const run = new FeatureRun(
     { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, runner: idleRunner, append: async () => {} },
     { start: startOf(id.FEATURE, records), records, observing: true },
   )
-  run.machine.start()
-  await replayed(run)
-  const standing = standingOf(run.machine.getSnapshot())
-  run.machine.stop()
+  run.start()
+  await run.replayed()
+  const standing = standingOf(run.snapshot)
+  run.stop()
   return standing
 }
 

@@ -4,7 +4,7 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { createFeatureMachine } from '@bernard/orchestrator/feature/feature'
-import { type FeatureView, featureView } from '@bernard/orchestrator/status/status'
+import { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { fakeRunner, type Scripted } from '@bernard/testing/doubles'
 import { aFeature, aLinearUpstream } from '@bernard/testing/feature'
@@ -229,7 +229,7 @@ describe('a ticket that waits on a human', () => {
       input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
     }).start()
     // Warning: polled, as the feature's actor emits no snapshot when only its ticket's actor moves.
-    const view = () => featureView(actor.getSnapshot())
+    const view = () => FeatureView.of(actor.getSnapshot())
     for (let tick = 0; !view().tickets.some(settled); tick += 1) {
       if (tick > 200) {
         throw new Error(`ticket 01 never settled: ${JSON.stringify(view().tickets)}`)

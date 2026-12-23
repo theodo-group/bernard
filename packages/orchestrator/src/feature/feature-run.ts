@@ -1,18 +1,37 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { TicketId } from '@bernard/contracts/ids'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
+import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
-import type { Actor } from 'xstate'
+import { type Actor, createActor, type InspectionEvent } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
-import type { AppendRecord } from '#orchestrator/ports.ts'
+import type { AppendRecord, CrashListener, StepRunner, TrackLive } from '#orchestrator/ports.ts'
 import type { RecordLine } from '#orchestrator/record/layout.ts'
 import { PersistentActor } from '#orchestrator/record/persistent-actor.ts'
 import type { Records, Start } from '#orchestrator/record/records.ts'
-import { type FeatureView, featureView, snapshotOf } from '#orchestrator/status/status.ts'
+import type { ActorEvent } from '#orchestrator/record/replayed-events.ts'
+import { RunProgress } from '#orchestrator/record/run-progress.ts'
+import { FeatureView } from '#orchestrator/status/feature-view.ts'
+import { type FeatureSnapshot, snapshotOf } from '#orchestrator/status/status.ts'
 import { Delivery } from './delivery.ts'
-import type { createFeatureMachine } from './feature.ts'
-import { type FeatureCommand, sendCommand } from './feature-command.ts'
+import { createFeatureMachine } from './feature.ts'
+import { commandTo, type FeatureCommand, sendCommand } from './feature-command.ts'
 
-type FeatureMachine = Actor<ReturnType<typeof createFeatureMachine>>
+export interface LaunchOptions {
+  feature: FeatureName
+  naming: BranchNaming
+  runner: StepRunner
+  append: AppendRecord
+  inspect?: (event: InspectionEvent) => void
+  onCrash?: CrashListener
+  track?: TrackLive | undefined
+}
+
+interface Launched {
+  start: Start
+  records: Records | undefined
+  observing?: boolean
+  createsIssues?: boolean
+}
 
 export class FeatureRun {
   readonly actorId: ActorId
@@ -20,41 +39,55 @@ export class FeatureRun {
   readonly name: string
   /** The pipeline the feature runs on: the one it started with. */
   readonly pipeline: Pipeline
-  readonly observing: boolean
-  /** The machine of the feature, not started yet. */
-  readonly machine: FeatureMachine
-  // Until a live step ends or a human sends an event, every step the machines ask for follows from the records
-  // alone: the stopped run had started it.
-  progressed: boolean
+  readonly #machine: Actor<ReturnType<typeof createFeatureMachine>>
+  readonly #progress: RunProgress
   readonly #append: AppendRecord
   readonly #actors = new Map<string, PersistentActor>()
-  #divergence: Error | undefined
 
-  constructor(
-    {
-      actorId,
-      start,
-      records,
-      observing,
-      append,
-    }: { actorId: ActorId; start: Start; records: Records | undefined; observing: boolean; append: AppendRecord },
-    machineOf: (run: FeatureRun) => FeatureMachine,
-  ) {
-    this.actorId = actorId
+  constructor(options: LaunchOptions, { start, records, observing = false, createsIssues = false }: Launched) {
+    this.actorId = new ActorId(options.feature)
     this.name = start.name
     this.pipeline = start.pipeline
-    this.observing = observing
-    this.progressed = records === undefined
-    this.#append = append
+    this.#append = options.append
+    this.#progress = new RunProgress({ observing, progressed: records === undefined, stop: () => this.stop() })
     for (const [ticket, lines] of Object.entries(records?.tickets ?? {})) {
-      this.#addActor(ActorId.forTicket(actorId.feature, TicketId.parse(ticket)), lines)
+      this.#addActor(ActorId.forTicket(options.feature, TicketId.parse(ticket)), lines)
     }
-    this.#addActor(actorId, records?.feature ?? [])
-    this.machine = machineOf(this)
+    this.#addActor(this.actorId, records?.feature ?? [])
+    this.#machine = this.#createMachine(options, { start, createsIssues })
+  }
+
+  start(): void {
+    this.#machine.start()
+  }
+
+  stop(): void {
+    this.#machine.stop()
+  }
+
+  get snapshot(): FeatureSnapshot {
+    return this.#machine.getSnapshot()
   }
 
   get delivery(): Delivery {
-    return new Delivery(this.machine.getSnapshot().context)
+    return new Delivery(this.snapshot.context)
+  }
+
+  get isDone(): boolean {
+    return this.snapshot.status === 'done'
+  }
+
+  get error(): string | undefined {
+    return this.snapshot.context.error
+  }
+
+  get isReady(): boolean {
+    return [...this.#actors.values()].every((actor) => !actor.replaying && !actor.settling)
+  }
+
+  /** Why the replay stopped the run: a record that does not match the machines. */
+  get divergence(): Error | undefined {
+    return this.#progress.divergence
   }
 
   actorOf(actorId: ActorId): PersistentActor {
@@ -62,60 +95,106 @@ export class FeatureRun {
   }
 
   view(): FeatureView {
-    return featureView(this.machine.getSnapshot())
+    return FeatureView.of(this.snapshot)
   }
 
   /** Records the event in its actor's record, then sends it. Refused while that record is still replayed. */
-  send(command: FeatureCommand): Promise<void> {
-    return sendCommand(this, command)
+  async send(command: FeatureCommand): Promise<void> {
+    await sendCommand(this, { command, taken: () => this.#progress.advance() })
   }
 
   async land(ticket: TicketId): Promise<void> {
-    const feature = this.actorOf(this.actorId)
-    const pending = feature.pending.some((line) => line.kind === 'landed' && line.ticket === ticket)
-    if (pending || this.delivery.hasLanded(ticket)) {
-      return
+    if (!this.delivery.hasLanded(ticket)) {
+      await this.actorOf(this.actorId).land(ticket)
     }
-    const written = feature.logRecord({ kind: 'landed', ticket })
-    this.machine.send({ type: 'ticket.landed', ticket })
-    await written
   }
 
   /** The records that still have lines to replay: `feature`, or a ticket's id. */
   replaying(): string[] {
-    return this.#namesOf((actor) => actor.replaying)
+    return [...this.#actors.values()].filter((actor) => actor.replaying).map(({ id }) => id.name)
   }
 
-  settling(): string[] {
-    return this.#namesOf((actor) => actor.settling)
-  }
-
-  /** Why the replay stopped the run: a record that does not match the machines. */
-  divergence(): Error | undefined {
-    return this.#divergence
-  }
-
-  diverge(error: Error): Error {
-    this.#divergence ??= error
-    queueMicrotask(() => this.machine.stop())
-    return error
+  async replayed(): Promise<void> {
+    for (let tick = 0; tick < 1000 && this.replaying().length > 0 && this.divergence === undefined; tick += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    if (this.divergence !== undefined) {
+      throw this.divergence
+    }
+    if (this.replaying().length > 0) {
+      throw new Error(`records not replayed to the end: ${this.replaying().join(', ')}`)
+    }
   }
 
   /** Settles once every line sent so far to a record, or to all of them, is committed. */
-  async settled(record?: string): Promise<void> {
-    const actors = record === undefined ? [...this.#actors.values()] : [this.#actors.get(record)]
-    await Promise.all(actors.map((actor) => actor?.logged()))
+  async settled(actorId?: ActorId): Promise<void> {
+    const actors = actorId === undefined ? [...this.#actors.values()] : [this.actorOf(actorId)]
+    await Promise.all(actors.map((actor) => actor.settled()))
   }
 
-  #namesOf(matches: (actor: PersistentActor) => boolean): string[] {
-    return [...this.#actors.values()].filter(matches).map(({ id }) => id.name)
+  #createMachine(options: LaunchOptions, { start, createsIssues }: { start: Start; createsIssues: boolean }) {
+    const { name: _name, pipeline, factory: _factory, ...input } = start
+    const { actorId } = this
+    return createActor(
+      createFeatureMachine(pipeline, {
+        runner: options.runner,
+        recorder: {
+          replaying: ({ ref }) => this.#progress.observing || this.actorOf(ref.actorId).replaying,
+          run: (request, work) => this.actorOf(request.ref.actorId).run(request, work),
+          check: (request, work) => this.actorOf(request.ref.actorId).check(request, work),
+        },
+        onCrash: options.onCrash,
+        tracks: this.actorOf(actorId).tracks({
+          live: options.track,
+          createsIssues,
+          replaying: () => this.replaying().length > 0,
+        }),
+      }),
+      {
+        id: actorId.machineId,
+        input: { actorId, pipeline, naming: options.naming, ...input },
+        inspect: (event) => {
+          options.inspect?.(event)
+          this.#follow(event)
+        },
+      },
+    )
+  }
+
+  #follow(event: InspectionEvent): void {
+    if (event.type !== '@xstate.snapshot' || !('id' in event.actorRef) || typeof event.actorRef.id !== 'string') {
+      return
+    }
+    const actorId = ActorId.ofMachine(event.actorRef.id, this.actorId.feature)
+    if (actorId === undefined) {
+      return
+    }
+    // Warning: the event's own snapshot and machine: the feature may not have committed this child yet.
+    this.actorOf(actorId).follow(event.actorRef, {
+      snapshot: event.snapshot,
+      holdsBack: (next) => actorId.ticket === undefined && this.#awaitsParked(next),
+    })
+  }
+
+  // A feature block replayed before a ticket it parked has started would hold back that ticket for good.
+  #awaitsParked(event: ActorEvent): boolean {
+    return (
+      event.type === 'block' &&
+      (event.parked ?? []).some(
+        (id) => this.actorOf(ActorId.forTicket(this.actorId.feature, id)).snapshot === undefined,
+      )
+    )
   }
 
   #addActor(actorId: ActorId, lines: RecordLine[]): PersistentActor {
     const actor = new PersistentActor(actorId, {
       lines,
       write: (id, line) => this.#write(id, line),
-      snapshot: () => snapshotOf(this.machine.getSnapshot(), actorId),
+      machine: {
+        snapshot: () => snapshotOf(this.snapshot, actorId),
+        send: (event) => this.#machine.send(event.type === 'ticket.landed' ? event : commandTo(actorId, event)),
+      },
+      progress: this.#progress,
     })
     this.#actors.set(actorId.name, actor)
     return actor
@@ -123,13 +202,15 @@ export class FeatureRun {
 
   async #write(actorId: ActorId, line: RecordLine): Promise<void> {
     // Warning: a line written after a lost one leaves a record no resume can replay: the run stops, and writes no more.
-    if (this.#divergence !== undefined) {
+    if (this.divergence !== undefined) {
       return
     }
     try {
       await this.#append(actorId, line)
     } catch (error) {
-      this.diverge(new Error(`a ${line.kind} line of ${actorId.name}'s record was not written: ${messageOf(error)}`))
+      this.#progress.diverge(
+        new Error(`a ${line.kind} line of ${actorId.name}'s record was not written: ${messageOf(error)}`),
+      )
     }
   }
 }
