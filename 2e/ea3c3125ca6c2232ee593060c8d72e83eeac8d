@@ -1,0 +1,26 @@
+packages/orchestrator/src/delivery.test.ts
+  s_e7d18529703655::t_6537e659b92582 3,10,240
+packages/orchestrator/src/step/implementations.ts
+  s_e7d18529703655::t_f64111848e9ef3 56
+  s_e7d18529703655::t_aab02687857064 40
+packages/viewer/src/run/work.test.ts
+  s_e7d18529703655::t_447689d684a38a 237
+packages/viewer/src/components/decisions-card.tsx
+  s_e7d18529703655::t_b95eaacc3114b1 1,21-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2eea3c3125ca6c2232ee593060c8d72e83eeac8d",
+  "prompts": {},
+  "sessions": {
+    "s_e7d18529703655": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91ea210f-49ac-4401-8ba5-951bd8a644aa",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
