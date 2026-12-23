@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check was pnpm test:int, with 7 tests red in 3 files: launch-ended-at-once, viewer-without-tmux and viewer-answers-against-records. In each, the viewer refuses to launch a run because its credential check gets a 401 on CLAUDE_CODE_OAUTH_TOKEN. I re-ran the 3 files and got the same 7 failures. The branch's diff touches no credential or launch code, so I made no change and no commit. A valid CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY must be provided to the environment that runs the integration tests."
+}
