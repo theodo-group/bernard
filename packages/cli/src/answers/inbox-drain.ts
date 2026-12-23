@@ -65,9 +65,9 @@ function staleness(
     return `feature ${feature} has no ticket ${ticket}`
   }
   if (gateStep(view, ticket) !== step) {
-    return `${named.name} no longer waits at its ${step} gate`
+    return `${actorId.label} no longer waits at its ${step} gate`
   }
   return snapshotOf(snapshot, actorId)?.can(event) === true
     ? undefined
-    : `the ${step} gate of ${named.name} takes no ${event.type}`
+    : `the ${step} gate of ${actorId.label} takes no ${event.type}`
 }

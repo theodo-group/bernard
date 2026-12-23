@@ -18,13 +18,7 @@ const BADGE: Record<Badge, { label: string; tone: Tone }> = {
 const badgeOf = (decision: RunDecision): Badge => (decision.kind === 'agent' ? decision.status : decision.kind)
 
 const placeOf = ({ ticket, step, attempt }: DecisionGroup) =>
-  [
-    ticket === undefined ? ActorId.nameOf(ticket) : ActorId.labelOf(ticket),
-    step,
-    attempt !== undefined && `tentative ${attempt}`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  [ActorId.labelOf(ticket), step, attempt !== undefined && `tentative ${attempt}`].filter(Boolean).join(' · ')
 
 function Decision({ decision }: { decision: RunDecision }) {
   const { label, tone } = BADGE[badgeOf(decision)]

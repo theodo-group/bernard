@@ -86,7 +86,7 @@ describe('a step that crashes outside its session', { timeout: 120_000 }, () => 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toMatch(/feature: plan #1 crashed: .*refused by the shim/)
+    expect(output).toMatch(/the feature: plan #1 crashed: .*refused by the shim/)
     const ends = stepEnds(project.cwd, 'plan')
     expect(ends[0]).toMatchObject({ attempt: 1, error: expect.stringContaining('refused by the shim') })
     expect(ends[0]).not.toHaveProperty('where')

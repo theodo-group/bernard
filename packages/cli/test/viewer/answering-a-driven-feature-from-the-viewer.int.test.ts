@@ -46,7 +46,7 @@ async function waitingWhileDriven(context: TestContext): Promise<CliProject> {
   await run.until(
     async () =>
       project.claude.started('build', '02') === 1 &&
-      (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  waiting on a human at review'),
+      (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01    waiting on a human at review'),
     { what: 'ticket 01 at its gate while build 02 runs', timeout: 60_000 },
   )
   const pid = run.child.pid ?? 0

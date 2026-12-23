@@ -71,7 +71,7 @@ describe('the status of a step left without a result after the human event that 
     ['decisions.confirmed', 'kept decisions'],
   ] as const)('reads as left by a stopped run after its %s', ([type, noun]) => {
     expect(actorLines(started(type), { flags: [] })).toEqual([
-      `upstream  implement #4 left by a stopped run after its ${noun}, no result recorded`,
+      `the feature  implement #4 left by a stopped run after its ${noun}, no result recorded`,
     ])
   })
 
@@ -88,7 +88,7 @@ describe('the status of a step left without a result after the human event that 
     }
 
     expect(actorLines(left, { flags: [] })).toEqual([
-      'upstream  implement #2 left by a stopped run after its retry, no result recorded (2 crashes)',
+      'the feature  implement #2 left by a stopped run after its retry, no result recorded (2 crashes)',
     ])
   })
 
@@ -99,7 +99,7 @@ describe('the status of a step left without a result after the human event that 
   })
 
   it('reads as in progress while a process of this machine drives the feature', () => {
-    expect(actorLines(started('retry'), { flags: [], driven: true })).toEqual(['upstream  implement #4 in progress'])
+    expect(actorLines(started('retry'), { flags: [], driven: true })).toEqual(['the feature  implement #4 in progress'])
   })
 })
 
@@ -137,7 +137,7 @@ describe('the waits the resume picker offers', () => {
         ],
       }),
     ).toEqual([
-      { label: 'upstream: retry implement', answer: { type: 'retry' } },
+      { label: 'the feature: retry implement', answer: { type: 'retry' } },
       { ticket: id.THIRD_TICKET, label: 'ticket 03: retry implement', answer: { type: 'retry' } },
       {
         ticket: id.THIRD_TICKET,
@@ -177,7 +177,7 @@ describe('the waits the resume picker offers', () => {
         },
         tickets: [],
       }),
-    ).toEqual([{ label: 'upstream: request changes on plan', answer: { type: 'gate.changesRequested' } }])
+    ).toEqual([{ label: 'the feature: request changes on plan', answer: { type: 'gate.changesRequested' } }])
   })
 })
 

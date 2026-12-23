@@ -93,8 +93,7 @@ async function blockRun(
         throw new RecordError(messageOf(error))
       })
       try {
-        const to = ticket === undefined ? 'feature' : actorId.label
-        session.say(`${to}: block recorded: ${reason}`)
+        session.say(`${actorId.label}: block recorded: ${reason}`)
         session.trace({
           type: 'human',
           ...(ticket !== undefined && { ticket }),
@@ -109,7 +108,7 @@ async function blockRun(
         })
         await mirror?.settled()
         if (unwritten.length > 0) {
-          throw new RecordError(`the block of ${to} is not on the record: ${unwritten.join('; ')}`)
+          throw new RecordError(`the block of ${actorId.label} is not on the record: ${unwritten.join('; ')}`)
         }
       } finally {
         await session.records.close()

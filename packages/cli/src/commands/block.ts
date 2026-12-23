@@ -32,7 +32,5 @@ export async function runBlock(
     createRunHost: wiring.createRunHost,
     log: (line: string) => console.log(line),
   })
-  console.log(
-    `✓ ${blocked.ticket === undefined ? `feature ${blocked.feature}` : blocked.label} blocked: \`bernard status ${blocked.feature}\` shows it`,
-  )
+  console.log(`✓ ${blocked.label} blocked: \`bernard status ${blocked.feature}\` shows it`)
 }

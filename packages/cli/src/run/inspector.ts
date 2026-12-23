@@ -48,7 +48,7 @@ export function pipelineInspector(
       })
     } catch (error) {
       if (!unwritable.has(id)) {
-        warn(`${id}'s snapshots are not written: ${String(error)}`)
+        warn(`${actorId.label}'s snapshots are not written: ${String(error)}`)
       }
       unwritable.add(id)
     }
@@ -67,10 +67,11 @@ export function pipelineInspector(
       trace({ type: 'state', actor: id, paths, view })
     }
   }
-  const traceDecisions = (id: string, decisions: ActorSnapshot['context']['decisions']) => {
+  const traceDecisions = ({ context: { actorId, decisions } }: ActorSnapshot) => {
+    const id = actorId.machineId
     for (const decision of decisions.slice(decisionsSeen.get(id) ?? 0)) {
       trace({ type: 'decision', actor: id, decision })
-      say(`${id}: ${decisionLine(decision)}`)
+      say(`${actorId.label}: ${decisionLine(decision)}`)
     }
     decisionsSeen.set(id, decisions.length)
   }
@@ -81,7 +82,7 @@ export function pipelineInspector(
     }
     writeSnapshot(snapshot)
     traceState(snapshot)
-    traceDecisions(snapshot.context.actorId.machineId, snapshot.context.decisions)
+    traceDecisions(snapshot)
   }
 }
 

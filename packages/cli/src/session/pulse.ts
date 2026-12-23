@@ -126,7 +126,7 @@ function takeAnswer(pulse: Pulse, snapshot: FeatureState): boolean {
 function prepareThenSend(pulse: Pulse, { actorId, event, beforeSend, afterSend, holding = [] }: SentEvent) {
   const { featureRun, session } = pulse
   const { say, trace } = session
-  const to = actorId.ticket === undefined ? 'feature' : actorId.label
+  const { label } = actorId
   // Warning: the actor takes the event as `send` is called; only its record line is written later, often
   // seconds later on a workspace first touched by this run. It is told now, and a line not written is warned.
   pulse.putting += 1
@@ -136,14 +136,14 @@ function prepareThenSend(pulse: Pulse, { actorId, event, beforeSend, afterSend, 
     const step = stepOf(featureRun.actor.getSnapshot(), actorId)
     const recorded = featureRun.send(commandTo(actorId, event))
     sent = true
-    say(`${to}: ${event.type} sent from the command line`)
+    say(`${label}: ${event.type} sent from the command line`)
     trace({
       type: 'human',
       ...(actorId.ticket !== undefined && { ticket: actorId.ticket }),
       ...(step !== undefined && { step }),
       event: event.type,
     })
-    recorded.catch((error: unknown) => session.warn(`${to}: ${event.type} not recorded: ${String(error)}`))
+    recorded.catch((error: unknown) => session.warn(`${label}: ${event.type} not recorded: ${String(error)}`))
     await afterSend?.()
   }
   // Warning: a step the event aborts is left to the actor, and the steps it starts wait for `afterSend`: a working
@@ -153,7 +153,7 @@ function prepareThenSend(pulse: Pulse, { actorId, event, beforeSend, afterSend, 
     .catch((error: unknown) => {
       void pulse.finish({
         status: 'stalled',
-        waiting: [`${to}: ${event.type} ${sent ? 'sent, then failed:' : 'not sent:'} ${String(error)}`],
+        waiting: [`${label}: ${event.type} ${sent ? 'sent, then failed:' : 'not sent:'} ${String(error)}`],
       })
     })
     .finally(() => {
@@ -255,5 +255,7 @@ function stalledWaiting(pulse: Pulse, snapshot: FeatureState): string[] {
     ...(snapshot.context.error === undefined ? [] : [snapshot.context.error]),
     ...(replaying.length === 0 ? [] : [`records not replayed to the end: ${replaying.join(', ')}`]),
   ]
-  return waiting.length > 0 ? waiting : [`feature: ${activePaths(snapshot.value).join(', ')}`]
+  return waiting.length > 0
+    ? waiting
+    : [`${new ActorId(options.feature).label}: ${activePaths(snapshot.value).join(', ')}`]
 }

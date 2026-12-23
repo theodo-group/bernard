@@ -70,20 +70,21 @@ export interface WaitChoice {
 }
 
 export function waitChoices(view: FeatureView): WaitChoice[] {
-  return actorsOf(view).flatMap(({ name, actorId: { ticket }, actor }): WaitChoice[] => {
+  return actorsOf(view).flatMap(({ actorId, actor }): WaitChoice[] => {
+    const { label, ticket } = actorId
     if (actor.state !== 'waiting') {
       return []
     }
     const at = ticket === undefined ? {} : { ticket }
     if (actor.on === 'retry') {
       return [
-        { ...at, label: `${name}: retry ${actor.step}`, answer: { type: 'retry' } },
+        { ...at, label: `${label}: retry ${actor.step}`, answer: { type: 'retry' } },
         ...(ticket === undefined || actor.restored === undefined
           ? []
           : [
               {
                 ...at,
-                label: `${name}: allow ${actor.restored.map(shownPath).join(', ')} and retry ${actor.step}`,
+                label: `${label}: allow ${actor.restored.map(shownPath).join(', ')} and retry ${actor.step}`,
                 answer: { type: 'allow' as const, paths: actor.restored.map(literalGlob) },
               },
             ]),
@@ -91,19 +92,19 @@ export function waitChoices(view: FeatureView): WaitChoice[] {
     }
     if (actor.on === 'answers') {
       return [
-        { ...at, label: `${name}: keep every decision of ${actor.step}`, answer: { type: 'decisions.confirmed' } },
+        { ...at, label: `${label}: keep every decision of ${actor.step}`, answer: { type: 'decisions.confirmed' } },
         {
           ...at,
-          label: `${name}: answer the decisions of ${actor.step}`,
+          label: `${label}: answer the decisions of ${actor.step}`,
           answer: { type: 'decisions.answered', decisions: actor.decisions },
         },
       ]
     }
     // --upstream-done completes every interactive upstream step of the run, not the one picked: it stays a flag.
     const labels: Record<'gate.approved' | 'gate.changesRequested' | 'pr.merged', string> = {
-      'gate.approved': `${name}: approve ${actor.step}`,
-      'gate.changesRequested': `${name}: request changes on ${actor.step}`,
-      'pr.merged': `${name}: the pull request of ${actor.step} is merged`,
+      'gate.approved': `${label}: approve ${actor.step}`,
+      'gate.changesRequested': `${label}: request changes on ${actor.step}`,
+      'pr.merged': `${label}: the pull request of ${actor.step} is merged`,
     }
     return actor.accepts.flatMap((type) =>
       type === 'step.completed' ? [] : [{ ...at, label: labels[type], answer: { type } }],
@@ -120,9 +121,9 @@ export function waitLines(view: FeatureView, flags: string[]): string[] {
 }
 
 function linesOf(rows: NamedActor[], { flags, driven = false }: { flags: string[]; driven?: boolean }): string[] {
-  const width = Math.max(0, ...rows.map(({ name }) => name.length))
-  return rows.flatMap(({ name, actorId, actor }) => [
-    `${name.padEnd(width)}  ${describeActor(actor, driven)}`,
+  const width = Math.max(0, ...rows.map(({ actorId }) => actorId.label.length))
+  return rows.flatMap(({ actorId, actor }) => [
+    `${actorId.label.padEnd(width)}  ${describeActor(actor, driven)}`,
     ...(actor.state === 'waiting'
       ? resumeLines(actorId, { actor, flags }).map((line) => `${' '.repeat(width + 2)}${line}`)
       : []),
@@ -134,8 +135,8 @@ export function rerunQuestion(view: FeatureView, ticket: TicketId | undefined): 
   if (target === undefined || !crashed(target.actor)) {
     return undefined
   }
-  const { name, actor } = target
-  return `${name}: ${describeActor(actor)}.\nRejoin or run ${actor.step} #${actor.attempt} again? [Y/n] `
+  const { actorId, actor } = target
+  return `${actorId.label}: ${describeActor(actor)}.\nRejoin or run ${actor.step} #${actor.attempt} again? [Y/n] `
 }
 
 export function gateStep(view: FeatureView, ticket: TicketId | undefined): StateName | undefined {
@@ -160,9 +161,8 @@ const STARTING_NOUNS: Record<HumanEvent['type'], string> = {
   fresh: 'fresh start',
 }
 
-/** One pipeline actor of a feature, named as `bernard status` names it: `upstream` or `ticket <id>`. */
+/** One pipeline actor of a feature, which `bernard status` names by the label of its id: `the feature` or `ticket <id>`. */
 export interface NamedActor {
-  name: string
   actorId: ActorId
   actor: ActorView
 }
@@ -170,10 +170,10 @@ export interface NamedActor {
 /** The feature's own actor, then each ticket's, each as it stands: a running step no process drives is left. */
 export function actorsOf(view: FeatureView, { driven = false }: { driven?: boolean } = {}): NamedActor[] {
   return [
-    { name: 'upstream', actorId: new ActorId(view.feature), actor: standing(view.upstream, { driven }) },
-    ...view.tickets.map(({ ticket, ...actor }) => {
-      const actorId = ActorId.forTicket(view.feature, ticket)
-      return { name: actorId.label, actorId, actor: standing(actor, { driven }) }
-    }),
+    { actorId: new ActorId(view.feature), actor: standing(view.upstream, { driven }) },
+    ...view.tickets.map(({ ticket, ...actor }) => ({
+      actorId: ActorId.forTicket(view.feature, ticket),
+      actor: standing(actor, { driven }),
+    })),
   ]
 }

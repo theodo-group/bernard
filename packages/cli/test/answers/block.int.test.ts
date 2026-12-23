@@ -73,7 +73,7 @@ async function crashedWhileBuilding02(context: TestContext): Promise<Invoices> {
     what: 'the session of build 02',
     timeout: 40_000,
   })
-  const settled = ['ticket 01  waiting on a human at review', 'ticket 02  build #1 in progress']
+  const settled = ['ticket 01    waiting on a human at review', 'ticket 02    build #1 in progress']
   await run.until(
     async () => {
       const status = await project.quietStatus()
@@ -335,7 +335,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
     expect(await blockIn(project, createRunHost)).toEqual(
       ActorId.forTicket(FeatureName.parse('invoices'), TicketId.parse('01')),
     )
-    expect(await project.quietStatus()).toContain('ticket 01  review blocked by a human: x')
+    expect(await project.quietStatus()).toContain('ticket 01    review blocked by a human: x')
   })
 
   it('parks a ticket whose step a stopped run left running, then revives it as the next attempt', async (context) => {
@@ -344,7 +344,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
 
     expect((await bernard(['block', 'invoices', '-t', '02', '--reason', 'x'])).status).toBe(0)
     const status = (await bernard(['status', 'invoices'])).stdout
-    expect(status).toContain('ticket 02  build blocked by a human: x')
+    expect(status).toContain('ticket 02    build blocked by a human: x')
     expect(status).toContain('bernard resume invoices -C')
     expect(status).toContain('-t 02 --retry')
 
@@ -364,7 +364,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
       what: 'the session of build 02 #2',
       timeout: 40_000,
     })
-    await retrying.until(async () => (await project.quietStatus()).includes('ticket 02  build #2 in progress'), {
+    await retrying.until(async () => (await project.quietStatus()).includes('ticket 02    build #2 in progress'), {
       what: 'build #2 of ticket 02 in progress',
       timeout: 40_000,
     })
@@ -377,7 +377,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
     const recorded = recordCommits(project.cwd, 'invoices')
 
     expect((await bernard(['status', 'invoices'])).stdout).toContain(
-      'ticket 02  build #2 left by a stopped run after its retry, no result recorded',
+      'ticket 02    build #2 left by a stopped run after its retry, no result recorded',
     )
     const refused = await bernard(['resume', 'invoices', '-t', '02', '--retry', '--foreground'])
     expect(refused.status).toBe(1)

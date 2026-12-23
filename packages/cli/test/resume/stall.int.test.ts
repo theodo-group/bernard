@@ -82,7 +82,7 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
       timeout: 60_000,
     })
     await run.until(
-      async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  build #1 in progress'),
+      async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01    build #1 in progress'),
       { what: 'build #1 of ticket 01 in progress', timeout: 60_000 },
     )
     await project.crash(run)

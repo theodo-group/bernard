@@ -18,5 +18,5 @@ export function answerRefusal(
   const actor = target?.actor
   const restored = actor?.state === 'waiting' && actor.on === 'retry' ? (actor.restored ?? []) : []
   const unrestored = answer.paths.filter((glob) => !restored.some((path) => inScope(path, glob)))
-  return unrestored.length > 0 ? `${target?.name}: its step restored no ${unrestored.join(', ')}` : undefined
+  return unrestored.length > 0 ? `${target?.actorId.label}: its step restored no ${unrestored.join(', ')}` : undefined
 }

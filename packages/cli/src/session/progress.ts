@@ -1,6 +1,5 @@
 import type { RunnerEvent, WorkEvent } from '#cli/runners/runner.ts'
 
-type StepEvent = Extract<RunnerEvent, { request: unknown }>
 type StepEnd = Extract<RunnerEvent, { type: 'step.end' }>
 
 /** The progress line of a runner event, with the step's handoff under it when `handoffs` asks for it. */
@@ -32,11 +31,7 @@ function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string 
   const started = event.rejoined
     ? `${event.request.step} rejoined #${event.request.attempt}`
     : `${event.request.step} #${event.request.attempt} started`
-  return `${whoOf(event)}: ${started} in ${event.where}${sentBy}, supervisor ${event.supervisor}${modelText}, attempt ${event.attemptId}`
-}
-
-function whoOf(event: StepEvent): string {
-  return event.request.actorId.ticket === undefined ? 'feature' : event.request.actorId.label
+  return `${event.request.actorId.label}: ${started} in ${event.where}${sentBy}, supervisor ${event.supervisor}${modelText}, attempt ${event.attemptId}`
 }
 
 function usageOf(event: StepEnd): string {
@@ -53,11 +48,11 @@ function endLine(event: StepEnd): string {
   const modelText = event.model !== undefined ? `, model ${event.model}` : ''
   const usageText = usageOf(event)
   if (event.error) {
-    return `${whoOf(event)}: ${step} crashed${exitText}${modelText}${usageText}: ${event.error}`
+    return `${event.request.actorId.label}: ${step} crashed${exitText}${modelText}${usageText}: ${event.error}`
   }
   const outcome = event.outcome
   const detail = outcome?.failureClass ? ` (${outcome.failureClass}: ${outcome.error ?? ''})` : ''
   const tickets = outcome?.tickets ? `, tickets ${outcome.tickets.map((t) => t.id).join(' ')}` : ''
   const decisions = outcome?.decisions.length ? `, ${outcome.decisions.length} decision(s)` : ''
-  return `${whoOf(event)}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`
+  return `${event.request.actorId.label}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`
 }
