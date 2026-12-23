@@ -108,7 +108,7 @@
     "format": "biome check --write",
     "lint": "biome check && scripts/lint-shell.sh && pnpm --silent check:conventions",
     "prepack": "pnpm build",
-    "prepare": "scripts/allow-envrc.sh && pnpm --dir .factory --ignore-workspace install --frozen-lockfile",
+    "prepare": "scripts/allow-envrc.sh && scripts/set-git-hooks.sh && pnpm --dir .factory --ignore-workspace install --frozen-lockfile",
     "release": "node scripts/release.ts",
     "sync:all": "node packages/cli/src/bin.ts sync --cwd . && node packages/cli/src/bin.ts sync --cwd fixtures/claude-code && node packages/cli/src/bin.ts sync --cwd fixtures/pi && node packages/cli/src/bin.ts sync --cwd fixtures/copilot && node packages/cli/src/bin.ts sync --cwd fixtures/starters/github && node packages/cli/src/bin.ts sync --cwd fixtures/starters/gitlab && node packages/cli/src/bin.ts sync --cwd fixtures/starters/azure-devops",
     "test": "vitest run --project unit",
