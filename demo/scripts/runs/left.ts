@@ -6,7 +6,7 @@ import { fakeClaude } from '../../../packages/cli/test/helpers/fakes/claude.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { bernardCli } from '../../../packages/cli/test/helpers/runs/bernard-cli.ts'
 import type { ActorView } from '../../../packages/orchestrator/src/status/standing.ts'
-import { featureSummaries } from '../../packages/viewer/src/run/features.ts'
+import { featureSummaries } from '../../../packages/telemetry/src/runs/features.ts'
 
 const port = process.argv[2] ?? '4323'
 const project = scratchProject({
