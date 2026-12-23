@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-107 into 4 tickets in docs/features/issue-107/tickets/ (01 contracts Owner + tests + CONTEXT.md; 02 orchestrator (+testing doubles); 03 CLI; 04 telemetry+viewer+IDR). 02-04 depend only on 01 (the plan said stack, but they touch different packages so they run in parallel). All use the `ticket` graph; no scope outside its paths. Committed and pushed."
+}
