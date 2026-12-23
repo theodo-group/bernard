@@ -1,0 +1,24 @@
+{
+  "shots": [
+    "new-run"
+  ],
+  "screenshots": [
+    "tmp/ui-review/new-run.png"
+  ],
+  "findings": [
+    {
+      "shot": "new-run",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot (a state the fixture lacks)",
+      "summary": "The shot has no Pipeline select, so it cannot show that Pipeline now comes before Feature.",
+      "evidence": "new-run.png shows only Feature, Repartir de zéro and a disabled Lancer. new-run-card.tsx renders the Select only when `actions.names.length > 0`, and the screenshot server's REFUSING_ACTIONS (packages/viewer/screenshots/fixture-server.ts) declares `pipelines: { names: [], generated: [] }`. The reordering this ticket makes never renders."
+    },
+    {
+      "shot": "new-run",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot (a state the fixture lacks)",
+      "summary": "The fixture has no generated pipeline, so no shot shows the generated state: Feature disabled with the 'généré par Bernard' placeholder, Repartir de zéro disabled and Lancer enabled.",
+      "evidence": "new-run.png shows the required-feature state from before this ticket: placeholder 'slug ou clé du tracker', Feature marked required, Lancer disabled. The screenshot server's actions need declared pipelines with one in `generated`, and its defaultPipeline or a `before` click on the Pipeline select has to pick it. That state should then get its own shot, such as `new-run-generated`, alongside the required one."
+    }
+  ]
+}
