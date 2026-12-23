@@ -1,0 +1,42 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/demo/checks/decisions.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. git grep -i 'open question' finds no active vocabulary outside accepted ADRs, past fixtures and the glossary's Avoid entry",
+      "tests": [
+        "packages/contracts/test/core-prompts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Docs state the default block and show decisions: 'decide-and-log' and the decisionThreshold slot example; docs build passes",
+      "tests": [
+        "pnpm check:docs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. The demo case runs: one step confirmed (runs once), one changed (runs twice, second request holding answers)",
+      "tests": [
+        "packages/cli/test/demo/checks/decisions.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. demo/README.md lists the case under What it shows",
+      "tests": [],
+      "holds": true
+    },
+    {
+      "criterion": "5. Existing behaviour kept: old-records.ts records stay readable",
+      "tests": [
+        "demo/scripts/old-records.ts run by hand"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
