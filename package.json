@@ -113,6 +113,7 @@
     "sync:all": "node packages/cli/src/bin.ts sync --cwd . && node packages/cli/src/bin.ts sync --cwd fixtures/claude-code && node packages/cli/src/bin.ts sync --cwd fixtures/pi && node packages/cli/src/bin.ts sync --cwd fixtures/copilot && node packages/cli/src/bin.ts sync --cwd fixtures/starters/github && node packages/cli/src/bin.ts sync --cwd fixtures/starters/gitlab && node packages/cli/src/bin.ts sync --cwd fixtures/starters/azure-devops",
     "test": "vitest run --project unit",
     "test:int": "vitest run --project int",
+    "test:int:all": "pnpm test:int",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @bernard/viewer typecheck && pnpm --filter @bernard/docs typecheck",
     "check:file-size": "node scripts/check-file-size.ts",
     "check:file-prefixes": "node scripts/check-file-prefixes.ts"

@@ -28,8 +28,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/format-edited.sh",
-            "timeout": 30
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/lint-edited.sh",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/advise-edit.ts",
+            "timeout": 10
           }
         ]
       },
@@ -54,7 +59,22 @@
           },
           {
             "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/guard-test-int.sh"
+          },
+          {
+            "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/guard-git-push.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/check-before-stop.sh",
+            "timeout": 180
           }
         ]
       }
