@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-106-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 8,
+      "reviewed": 8
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/orchestrator/src/delivery.test.ts",
+      "line": 226,
+      "rule": "packages/contracts/src/core/slots/review.ts § tests",
+      "finding": "Acceptance criterion 1 asks that the feature's context stay plain data and round-trip through JSON, but the test round-trips only five hand-picked fields (tickets, started, done, merged, landed). Their types are id arrays and DeliveredTicket[], so they cannot hold a Delivery, and that round-trip passes whatever the code does. The only real guard, line 227, checks top-level values only. A Delivery stored under `held`, inside `steps`, or anywhere nested in the context would leave this test green, so it reports coverage the criterion does not get.",
+      "fix": "Round-trip the whole context, and the persisted snapshot that records are written from: `expect(JSON.parse(JSON.stringify(context))).toEqual(context)` and `expect(JSON.parse(JSON.stringify(actor.getPersistedSnapshot()))).toEqual(actor.getPersistedSnapshot())`. Then drop the hand-picked `delivered` subset and the top-level `instanceof` scan.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/src/delivery.test.ts",
+      "line": 55,
+      "rule": "packages/contracts/src/core/slots/review.ts § tests",
+      "finding": "The title 'is a done ticket the feature does not list, whatever it landed' promises that landing makes no difference, but the test never sets `landed`, so that part is not exercised. It also asserts a second behaviour its title does not name: an unlisted ticket that is not done is not delivered (`isDelivered(second)` is false).",
+      "fix": "Split the test in two. 'is a done ticket the feature does not list, landed or not' asserts `isDelivered(first)` with `landed: []` and with `landed: [first]`. 'is not an unlisted ticket that is not done' asserts `isDelivered(second)` is false.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/src/delivery.test.ts",
+      "line": 130,
+      "rule": "docs/glossary/work-units.md § Stacked ticket",
+      "finding": "The local `stacked` (here and at line 144) holds a ticket the test proves is stuck and never starts, so its branch stacks on nothing; the glossary reserves 'stacked ticket' for one whose branch starts from its dependency's branch.",
+      "fix": "Name it after what it is in the scenario, e.g. `stuck` (or `overStacked`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/orchestrator/src/delivery.ts",
+      "line": 8,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on `Delivery` restates what the class and its method names already say; it is none of the exceptions the rule allows (warning, unusual pattern, TODO, JSDoc of `@theodo/bernard/config`).",
+      "fix": "Drop the JSDoc line above `export class Delivery`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/src/feature.ts",
+      "line": 108,
+      "rule": null,
+      "finding": "The guard is still named `allTicketsDone` while the line now delegates to `Delivery.allDelivered()`, which this change makes the one name for 'done and, when the graph ends on merge, landed'. With every ticket done and a merge-ending ticket not yet landed, a reader trusting the name expects the machine to leave `delivering` for the downstream, yet the guard is false and it stays: one concept now travels under two names, and the older one says less than the rule.",
+      "fix": "Rename the guard to `allDelivered` (in `guards` and in `always: { guard: ... }` of `delivering`).",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 3,
+    "nit": 1
+  }
+}
