@@ -1,13 +1,16 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import type { StepId } from '@bernard/contracts/ids'
+import { StepId } from '@bernard/contracts/ids'
 import type { AppendRecord } from '#orchestrator/ports.ts'
-import type { Decision } from '#orchestrator/status/answer.ts'
+import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
+import type { ActorView } from '#orchestrator/status/standing.ts'
+import { type ActorSnapshot, viewOf } from '#orchestrator/status/status.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import type { RecordLine } from './layout.ts'
 
 export class PersistentActor {
   readonly id: ActorId
   readonly #write: AppendRecord
+  readonly #snapshot: () => ActorSnapshot | undefined
   readonly #lines: RecordLine[]
   // The lines the record has left to replay. A decision is replayed by the machine itself, so it is not
   // queued: only its count is kept, so that it is not recorded twice.
@@ -21,12 +24,38 @@ export class PersistentActor {
   // One record's lines are committed one at a time, in order.
   #written = Promise.resolve()
 
-  constructor(id: ActorId, { lines, write }: { lines: RecordLine[]; write: AppendRecord }) {
+  constructor(
+    id: ActorId,
+    { lines, write, snapshot }: { lines: RecordLine[]; write: AppendRecord; snapshot: () => ActorSnapshot | undefined },
+  ) {
     this.id = id
     this.#write = write
+    this.#snapshot = snapshot
     this.#lines = lines
     this.#pending = lines.filter((line) => line.kind !== 'start' && line.kind !== 'decision')
     this.#decisionsLogged = lines.filter((line) => line.kind === 'decision').length
+  }
+
+  get snapshot(): ActorSnapshot | undefined {
+    return this.#snapshot()
+  }
+
+  get view(): ActorView | undefined {
+    const { snapshot } = this
+    return snapshot === undefined ? undefined : viewOf(snapshot)
+  }
+
+  get step(): StepId | undefined {
+    const { view } = this
+    if (view?.state !== 'running' && view?.state !== 'left' && view?.state !== 'waiting') {
+      return undefined
+    }
+    const step = StepId.safeParse(view.step)
+    return step.success ? step.data : undefined
+  }
+
+  takes(event: HumanEvent): boolean {
+    return this.snapshot?.can(event) === true
   }
 
   get pending(): readonly RecordLine[] {

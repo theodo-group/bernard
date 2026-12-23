@@ -7,6 +7,7 @@ import type { AppendRecord } from '#orchestrator/ports.ts'
 import type { RecordLine } from '#orchestrator/record/layout.ts'
 import { PersistentActor } from '#orchestrator/record/persistent-actor.ts'
 import type { Records, Start } from '#orchestrator/record/records.ts'
+import { type FeatureView, featureView, snapshotOf } from '#orchestrator/status/status.ts'
 import { Delivery } from './delivery.ts'
 import type { createFeatureMachine } from './feature.ts'
 import { type FeatureCommand, sendCommand } from './feature-command.ts'
@@ -15,7 +16,7 @@ type FeatureMachine = Actor<ReturnType<typeof createFeatureMachine>>
 
 export class FeatureRun {
   readonly actorId: ActorId
-  /** The name of the pipeline the feature runs on, as the config declares it, kept in the record (ADR-0045). */
+  /** The name of the pipeline the feature runs on, as the config declares it, kept in the record (IDR pipeline-graph). */
   readonly name: string
   /** The pipeline the feature runs on: the one it started with. */
   readonly pipeline: Pipeline
@@ -58,6 +59,10 @@ export class FeatureRun {
 
   actorOf(actorId: ActorId): PersistentActor {
     return this.#actors.get(actorId.name) ?? this.#addActor(actorId, [])
+  }
+
+  view(): FeatureView {
+    return featureView(this.actor.getSnapshot())
   }
 
   /** Records the event in its actor's record, then sends it. Refused while that record is still replayed. */
@@ -107,7 +112,11 @@ export class FeatureRun {
   }
 
   #addActor(actorId: ActorId, lines: RecordLine[]): PersistentActor {
-    const actor = new PersistentActor(actorId, { lines, write: (id, line) => this.#write(id, line) })
+    const actor = new PersistentActor(actorId, {
+      lines,
+      write: (id, line) => this.#write(id, line),
+      snapshot: () => snapshotOf(this.actor.getSnapshot(), actorId),
+    })
     this.#actors.set(actorId.name, actor)
     return actor
   }

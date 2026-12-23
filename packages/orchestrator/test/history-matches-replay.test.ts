@@ -146,7 +146,7 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
     keep()
     const drawn = random()
     const event = ANSWERS.find(([below]) => drawn < below)?.[1]
-    const ticket = snapshotOf(run.actor.getSnapshot(), FIRST)
+    const ticket = run.actorOf(FIRST).snapshot
     if (event !== undefined && ticket?.status === 'active' && ticket.can(event)) {
       await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event })
     } else {

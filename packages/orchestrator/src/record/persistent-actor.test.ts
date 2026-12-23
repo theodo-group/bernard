@@ -1,11 +1,15 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
+import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
+import { idleRunner } from '#orchestrator/ports.ts'
 import type { Decision } from '#orchestrator/status/answer.ts'
 import type { RecordLine } from './layout.ts'
 import { PersistentActor } from './persistent-actor.ts'
+import { launch } from './record.ts'
 
 const FIRST = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
 const REVIEW = StepId.parse('review')
@@ -26,6 +30,7 @@ function actorOn(...lines: RecordLine[]) {
   const written: RecordLine[] = []
   const actor = new PersistentActor(FIRST, {
     lines,
+    snapshot: () => undefined,
     write: async (_actorId, line) => {
       written.push(line)
     },
@@ -41,6 +46,34 @@ async function isSettled(promise: Promise<void>) {
   await new Promise((resolve) => setTimeout(resolve, 0))
   return settled
 }
+
+describe('where an actor stands', () => {
+  function started() {
+    const run = launch(
+      { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, runner: idleRunner, append: async () => {} },
+      { start: { name: 'bugfix', pipeline: aPipeline({ upstream: aLinearUpstream('plan') }) }, records: undefined },
+    )
+    run.actor.start()
+    return run
+  }
+
+  it('is read from its machine, with the events it takes', () => {
+    const run = started()
+    const feature = run.actorOf(run.actorId)
+    expect(feature.view).toMatchObject({ state: 'running', step: 'plan', attempt: 1 })
+    expect(feature.step).toBe('plan')
+    expect(feature.takes({ type: 'gate.approved' })).toBe(false)
+    run.actor.stop()
+  })
+
+  it('is nowhere for a ticket the feature has not started, which takes no event', () => {
+    const run = started()
+    const ticket = run.actorOf(FIRST)
+    expect([ticket.snapshot, ticket.view, ticket.step]).toEqual([undefined, undefined, undefined])
+    expect(ticket.takes({ type: 'block', reason: 'wait' })).toBe(false)
+    run.actor.stop()
+  })
+})
 
 describe('an actor replaying its record', () => {
   it('has every line left to replay but the decisions, which its machine takes again itself', () => {
@@ -112,6 +145,7 @@ describe('an actor writing its record', () => {
     let release = () => {}
     const actor = new PersistentActor(FIRST, {
       lines: [],
+      snapshot: () => undefined,
       write: (actorId, line) => {
         written.push({ actorId, line })
         return new Promise((resolve) => {

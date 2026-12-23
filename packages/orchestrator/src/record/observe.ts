@@ -2,9 +2,10 @@ import type { TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { ticketBaseBranch } from '#orchestrator/feature/branch.ts'
+import type { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import { type FreshStart, freshStartOf } from '#orchestrator/feature/fresh-start.ts'
 import { idleRunner } from '#orchestrator/ports.ts'
-import { type FeatureSnapshot, type FeatureView, featureView, snapshotOf } from '#orchestrator/status/status.ts'
+import type { FeatureView } from '#orchestrator/status/status.ts'
 import { launch, replayed } from './record.ts'
 import type { Records } from './records.ts'
 import { startOf } from './records.ts'
@@ -21,7 +22,7 @@ export function observeFeature(options: {
   records: Records
   createsIssues?: boolean
 }): Promise<FeatureView> {
-  return observed(options, (snapshot) => withStartingEvents(featureView(snapshot), options.records))
+  return observed(options, (run) => withStartingEvents(run.view(), options.records))
 }
 
 export function observeFreshStart(options: {
@@ -30,12 +31,12 @@ export function observeFreshStart(options: {
   records: Records
   createsIssues?: boolean
 }): Promise<FreshStart> {
-  return observed({ ...options, feature: options.actorId.feature }, (snapshot) =>
-    freshStartOf(snapshot.context, {
+  return observed({ ...options, feature: options.actorId.feature }, (run) =>
+    freshStartOf(run.delivery, {
       actorId: options.actorId,
       baseBranchOf: (actorId) => {
-        const child = snapshotOf(snapshot, actorId)
-        return child === undefined ? undefined : ticketBaseBranch(child.context)
+        const { snapshot } = run.actorOf(actorId)
+        return snapshot === undefined ? undefined : ticketBaseBranch(snapshot.context)
       },
     }),
   )
@@ -43,7 +44,7 @@ export function observeFreshStart(options: {
 
 async function observed<Read>(
   options: { feature: FeatureName; naming: BranchNaming; records: Records; createsIssues?: boolean },
-  read: (snapshot: FeatureSnapshot) => Read,
+  read: (run: FeatureRun) => Read,
 ): Promise<Read> {
   const start = startOf(options.feature, options.records)
   const run = launch(
@@ -53,7 +54,7 @@ async function observed<Read>(
   run.actor.start()
   try {
     await replayed(run)
-    return read(run.actor.getSnapshot())
+    return read(run)
   } finally {
     run.actor.stop()
   }

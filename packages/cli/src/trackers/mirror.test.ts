@@ -6,7 +6,7 @@ import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { resumeFeature, startFeature } from '@bernard/orchestrator/record/record'
 import { ticketsOf } from '@bernard/orchestrator/record/records'
 import type { ActorView } from '@bernard/orchestrator/status/standing'
-import { type FeatureView, featureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -196,7 +196,7 @@ describe('the tracker mirror', () => {
     mirror.follow(run)
     await mirror.settled()
     run.actor.stop()
-    expect(featureView(run.actor.getSnapshot()).tickets).toEqual([])
+    expect(run.view().tickets).toEqual([])
     expect(moves).toEqual(['DATA-12 → Done'])
   })
 
@@ -246,7 +246,7 @@ describe('the tracker mirror', () => {
     run.actor.start()
     await waitFor(run.actor, (s) => s.context.started.length === 1, { timeout: 2000 })
     const atItsGate = () => {
-      const [ticket] = featureView(run.actor.getSnapshot()).tickets
+      const [ticket] = run.view().tickets
       return ticket?.state === 'waiting' && ticket.step === 'human-review'
     }
     for (let tries = 0; tries < 100 && !atItsGate(); tries += 1) {
