@@ -44,6 +44,7 @@ const checksRed = {
   outcome: { result: 'failed', failureClass: 'checks-red', error: 'the types do not check', openQuestions: [] },
 }
 const ticket = log(checksRed, { ...passed('implement'), attempt: 2 }, passed('pull-request'))
+const testsRed = { ...checksRed, outcome: { ...checksRed.outcome, failureClass: 'tests-red', error: 'a test fails' } }
 const withSkills = {
   baseBranch: 'main',
   upstream: { start: 'tickets', steps: { tickets: { skill: 'bugfix-tickets', onPass: 'DELIVER' } } },
@@ -76,9 +77,34 @@ commitRecordsOnRemote(project.cwd, {
       passed('tickets', { tickets: [{ id: '01', dependsOn: [] }] }),
     ),
     'docs/features/119/.pipeline/01/log.jsonl': log(passed('implement')),
+    'docs/features/120/.pipeline/feature/log.jsonl': log(
+      { at, kind: 'start', name: 'feature', pipeline },
+      passed('plan', { slug: 'receipt-scan' }),
+      passed('tickets', { tickets: [{ id: '01', dependsOn: [] }] }),
+    ),
+    'docs/features/120/.pipeline/01/log.jsonl': log(
+      testsRed,
+      { ...passed('implement'), attempt: 2 },
+      passed('pull-request'),
+    ),
   },
   message: 'a record of v0.1.3',
 })
+const optimiseFile = join(project.cwd, 'docs', 'features', '120', 'optimise.json')
+const commitOptimiseFile = (file: object, message: string) => {
+  writeFileSync(optimiseFile, JSON.stringify(file))
+  project.git('add', '-A')
+  project.git('commit', '-q', '-m', message)
+  project.git('push', '-q', 'origin', 'main')
+}
+mkdirSync(join(project.cwd, 'docs', 'features', '120'), { recursive: true })
+commitOptimiseFile(
+  {
+    analysedAt: '2026-11-20T10:00:00.000Z',
+    causes: [{ step: 'implement', failureClass: 'tests-red', rank: 'major', action: 'none', reason: 'minor' }],
+  },
+  'chore(optimise): the analysis of v0.1.3',
+)
 
 const run = '20261119-100000'
 const runDir = join(project.cwd, 'tmp', 'factory', 'runs', run)
@@ -101,8 +127,22 @@ const bernard = (...args: string[]) => {
   console.log(`$ bernard ${args.join(' ')}`)
   return { stdout, stderr }
 }
-const { causes } = JSON.parse(bernard('optimise', 'digest').stdout)
-console.log(JSON.stringify(causes, null, 2))
+const { causes, features: live, skipped } = JSON.parse(bernard('optimise', 'digest').stdout)
+console.log(JSON.stringify({ causes, features: live, skipped }, null, 2))
+if (!live.includes('120') || skipped.some(({ feature }: { feature: string }) => feature === '120')) {
+  throw new Error('the feature whose optimise.json v0.1.3 wrote is not analysed again')
+}
+const testsRedCause = (found: { key: string; features: string[] }[]) =>
+  found.find(({ key }) => key === 'failure:implement:tests-red')?.features.includes('120') === true
+if (!testsRedCause(causes)) {
+  throw new Error('the digest did not find the cause failure:implement:tests-red of 120')
+}
+commitOptimiseFile({ analysedAt: '2026-12-01T10:00:00.000Z', causes: [] }, 'chore(optimise): analyse the features')
+const replaced = JSON.parse(bernard('optimise', 'digest').stdout)
+console.log(JSON.stringify({ causes: replaced.causes, features: replaced.features }, null, 2))
+if (replaced.features.includes('120') || testsRedCause(replaced.causes) || replaced.causes.length !== 1) {
+  throw new Error('the feature whose optimise.json was replaced is analysed again')
+}
 console.log(bernard('status').stdout)
 console.log(bernard('resume', '118').stderr)
 const refusal = bernard('resume', '119').stderr
@@ -140,8 +180,8 @@ try {
   const old = listed.find(({ feature }) => feature === '118')
   const skilled = listed.find(({ feature }) => feature === '119')
   console.log(JSON.stringify([old, skilled], null, 2))
-  if (old?.past === undefined || old.state !== 'done' || causes.length !== 1) {
-    throw new Error('the old feature has no row, is not done, or gave the digest no cause')
+  if (old?.past === undefined || old.state !== 'done' || causes.length !== 2) {
+    throw new Error('the old feature has no row, is not done, or the digest did not find the causes of 118 and 120')
   }
   if (skilled === undefined) {
     throw new Error('the feature whose steps ran skills has no row')
@@ -153,7 +193,11 @@ try {
     throw new Error('the run v0.1.3 traced is not listed with its pipeline, its status and its steps')
   }
   console.log(`\n✓ ${url} lists the feature with the run v0.1.3 traced, its steps and its ticket.`)
-  console.log(`✓ ${url}/features/118?run=${run} shows that run. Ctrl+C stops the viewer.`)
+  console.log(`✓ ${url}/features/118?run=${run} shows that run.`)
+  if (!process.stdin.isTTY) {
+    stop(0)
+  }
+  console.log('Ctrl+C stops the viewer.')
 } catch (error) {
   console.error(error)
   stop(1)

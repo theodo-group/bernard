@@ -115,19 +115,19 @@ export async function openRecords({
       return undefined
     },
 
-    async addedAt(feature: FeatureName, file: string): Promise<string> {
+    async changedAt(feature: FeatureName, file: string): Promise<string> {
       const path = featureFile(features, { feature, file })
       const dates: string[] = []
       for (const ref of await baseRefs()) {
-        const added = await git('log', '--first-parent', '--diff-filter=A', '--format=%cI', ref, '--', path)
-        dates.push(...added.split('\n').filter((date) => date !== ''))
+        const changed = await git('log', '--first-parent', '--diff-filter=AM', '--format=%cI', ref, '--', path)
+        dates.push(...changed.split('\n').filter((date) => date !== ''))
       }
       const last = dates
         .map((date) => new Date(date).toISOString())
         .toSorted()
         .at(-1)
       if (last === undefined) {
-        throw new Error(`no commit of the base branches adds ${path}`)
+        throw new Error(`no commit of the base branches adds or modifies ${path}`)
       }
       return last
     },
