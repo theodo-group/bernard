@@ -113,7 +113,7 @@ A project-defined label on a failed result. A step of the ticket graph maps it t
 _Avoid_: error code, category
 
 **Attempt**:
-One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls (ADR-0021, ADR-0057). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again.
+One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls (ADR-0021, ADR-0057). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again. Its number is the next one of the step in the history, which the orchestrator chooses and the request carries. In the code the word names three things: the runner's `Attempt`, a `CommandAttempt` or an `AgentAttempt`, holds the attempt as an object while it runs, in memory only, and a rejoin builds a new one from its step folder; `SupervisedAttempt` is its process, as its supervisor starts, finds and stops it; `StepAttempt` is its line of the history, with its number and result.
 _Avoid_: run log, transcript
 
 **Orchestrator's work**:
