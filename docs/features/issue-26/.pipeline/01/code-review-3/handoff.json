@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-26-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 3,
+      "reviewed": 3
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 88,
+      "rule": null,
+      "finding": "With `--no-recursion -T \"$list\"` every listed path is a top-level name to GNU tar, so a file deleted between find and tar is a `Cannot stat: No such file or directory` error (exit 2), not the exit-1 `File removed before we read it` warning the former recursive `tar -cf - .` gave. On Coder, the tmux run host runs `rm -f runs/<feature>/run-session.pid runs/<feature>/run-session.exit` at each start (tmux-run-host.ts:90). If a `bernard resume` hits a pass that has already listed those files (any first pass, or a pass right after the run ended), the pass reports `workspace <name>-plan's runs were not copied: tar: ./<feature>/run-session.exit: Cannot stat ...`, keeps no `since`, and the next pass copies the whole folder again. Only `*.tmp` is excluded and only the find side ignores the race, so any other file deleted in the runs folder fails the copy the same way.",
+      "fix": "Make a vanished listed file non-fatal on the remote side, e.g. `tar --no-recursion --ignore-failed-read -cf - -T \"$list\" || [ $? -eq 1 ]` (or `--warning=no-file-removed` plus exit-code handling), and add a fake-tar fault that deletes a non-`*.tmp` listed file before archiving to prove it.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 236,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The early return of `pipeAfterDateLine` that waits for more data when the first chunk holds no newline and at most 64 bytes is reached by no scenario: every fault writes the date line, the long line or the garbage in a single write, so a date line split across two chunks, and the concatenation that rebuilds it, is never exercised. Removing the buffering, which would treat the first fragment as undated and hand tar a stray date prefix, keeps the suite green.",
+      "fix": "Add a `split-date` fault to FAKE_CODER that delays the stream after a few bytes, e.g. `split-date) bash -c \"$5\" | { head -c 5; sleep 0.2; cat; }; exit 0 ;;`, and a test `reads a date line that arrives in two chunks, then copies only what changed` asserting the second pass sends only the changed file.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/coder/run-mirror.int.test.ts",
+      "line": 418,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The describe `a pass copies only what changed` also groups `never copies a temporary file`, `copies the runs of a workspace whose temporary file is renamed during the pass` and `... vanishes while find walks`, which run a single pass and say nothing about what changed; read as a sentence, the group title promises a behaviour those tests do not check.",
+      "fix": "Move the three temporary-file tests (and `copies nothing, without failing, from a workspace with no runs folder`, already outside) into their own `describe('a temporary file', ...)`, or out of the group.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/coder/run-mirror.int.test.ts",
+      "line": 522,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title speaks of a workspace whose temporary file vanishes while find walks, but the test creates no `*.tmp` file: the `vanishing` fake fails on any call without `-ignore_readdir_race`, so the scenario a reader sees is not the one the title names.",
+      "fix": "Write `state.json.tmp` into `runsOf('refunds-plan')` before the pass, as the renaming test does, so the scenario carries the file the fake's complaint names.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 1,
+    "nit": 2
+  }
+}
