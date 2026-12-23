@@ -1,0 +1,80 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Vertex with a project, no token, key or prompt returns a credential and says the project; run, resume and view share the branch",
+      "tests": [
+        "harness-credentials.int.test.ts: starts on Vertex with no token, no API key and no terminal, saying its project",
+        "harness-credentials.int.test.ts: names the Vertex settings and model regions, and none of the tokens also set",
+        "vertex-run.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. environment() exports each set Vertex variable, regions, credentials path, pins and auto-mode model; unset ones absent",
+      "tests": [
+        "driver.test.ts: passes each Vertex setting set, the model regions and the model pins, and none unset",
+        "driver.test.ts: passes the base URL of a Vertex proxy",
+        "driver.test.ts: reads the model regions of a source"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Vertex without a project throws CredentialsError naming it; 0, false, empty read as not set",
+      "tests": [
+        "credentials.test.ts: refuses Vertex without its project",
+        "credentials.test.ts: reads CLAUDE_CODE_USE_VERTEX=%j as not set"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Vertex wins over token, saved token (0644) and API key; each is named, none passed",
+      "tests": [
+        "harness-credentials.int.test.ts: prefers Vertex to a token, a saved token others can read and an API key",
+        "vertex-run.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Three tiers probed concurrently and deduplicated; 401/403/404 refuse with one line per model, never a login or prompt; 429 warns; other answers go on",
+      "tests": [
+        "harness-credentials.int.test.ts: tries the three tiers' models at the same time",
+        "tries a model two tiers share once",
+        "refuses a model Vertex answers %s for",
+        "refuses each model Vertex refuses, one line each",
+        "warns of a model Vertex answers 429 for",
+        "keeps Vertex when a model answers another error"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Without Vertex the check tries the fast model once, haiku by default; 401/403 reject as before",
+      "tests": [
+        "harness-credentials.int.test.ts: the models the check of a Claude Code token tries"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. Existing credential behaviours and the no-credential error naming Vertex",
+      "tests": [
+        "credentials.test.ts",
+        "sessions.int.test.ts",
+        "existing harness-credentials.int.test.ts cases"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. pnpm test, test:int of harness-credentials, typecheck and lint pass",
+      "tests": [
+        "pnpm test",
+        "pnpm typecheck",
+        "pnpm lint"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
