@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote two tickets in docs/features/issue-133/tickets/, committed and pushed: 01 the code (driver variables and region helper, claudeCodeCredentials Vertex branch, per-model probes, tests), 02 the docs, IDR and demo (depends on 01). Both use the ticket graph."
+}
