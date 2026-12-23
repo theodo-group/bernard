@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 12,
+      "reviewed": 12
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 12,
+      "reviewed": 12
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 12,
+      "reviewed": 12
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 182,
+      "rule": null,
+      "finding": "Whether a generated name is taken is now decided in two places: `featureTaken` in records.ts, which `bernard run` uses on its own (commands/feature.ts `generatedName`), and an inline predicate here that also checks the feature lock and the in-memory reservations. The two disagree. Say a viewer launch of `nightly` holds the lock on `nightly-2026-12-23` while its session prepares and has no record yet. Running `bernard run -p nightly` at a terminal then generates the same `nightly-2026-12-23`, because the CLI ignores the lock, and that run is refused as held.",
+      "fix": "Put the record-or-lock rule in one shared helper, for example `generatedNameTaken({ records, root, scratch }, name)` next to `featureTaken`. Use it in both `generatedName` (CLI) and `featureToRun` (viewer), and keep only the `reserved` check inline in the viewer.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 322,
+      "rule": null,
+      "finding": "The generated name stops being reserved as soon as `start` returns. From then on, line 184 can only see a lock file under the viewer's own checkout, and line 185 can only see a record. Neither is guaranteed to exist yet. Scenario 1: on a Coder runner the lock lives in the workspace and the first record line is appended only after `readyWorkingCopy`. Nightly is launched, the session reaches 'driving', and the reservation is dropped. A second nightly launch a minute later is named `nightly-2026-12-23` again, and `tmuxRunHost.startRun` refuses it with FeatureHeldError (`why: 'driven'`) instead of starting `nightly-2026-12-23-2`. Scenario 2: on a local runner, a session that is still 'starting' when the 60 s boot deadline passes holds no lock yet, so the same collision and refusal happen.",
+      "fix": "Keep a generated name in `reserved` for the life of the viewer process once its launch has started. Delete it only when `start` returns a refusal (`'refused' in result`) or throws. The alternative is to add the run host's driver (`runSessionDriver`) to the `taken` check, so that a remotely held lock is seen.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 291,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The caught-error path of the naming chain (`naming = named.catch(() => undefined)`) is reached by no scenario: the only failing naming test (generated-feature-from-the-viewer.int.test.ts:122) sends a single launch. If the line became `naming = named`, a launch whose naming threw (records unreadable) would make every later launch of this viewer, even one with a feature given, reject with the same error, and the suite would stay green.",
+      "fix": "Add a scenario in generated-feature-from-the-viewer.int.test.ts: a createRecordReads that throws on its first call only, a first launch on `nightly` refused with the reason, then a second launch on `nightly` that starts as `nightly-2026-12-23`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 321,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The release of a generated name once its launch settles (`reserved.delete(feature)` in the `finally`) is reached by no scenario that observes it. With the delete removed, a launch of `nightly` refused at preflight would keep `nightly-2026-12-23` reserved, and the next launch would wrongly be named `nightly-2026-12-23-2`; no test would fail.",
+      "fix": "Add a scenario: a first launch on `nightly` refused after naming (for instance a preflight refusal), then a second launch on `nightly` asserted to start as `nightly-2026-12-23`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 295,
+      "rule": null,
+      "finding": "`run` repeats `start`'s catch logic: it maps an error through `refusalResult`, rethrows it when that returns undefined, and otherwise returns the refusal. That is two copies of the same refusal mapping in one factory.",
+      "fix": "Pull the catch into a local `refusedOrThrow(error)` and call it from both `start` and `run`, or name the feature inside `start` through its `before` hook.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/dev/simulated-actions.ts",
+      "line": 129,
+      "rule": null,
+      "finding": "The dev simulation rebuilds the generated-name format `${pipeline}-${date}` inline. It also generates a name for any pipeline, including one that is not `generated`, while the real server refuses that.",
+      "fix": "Generate a name only when `pipeline` is in the simulated `generated` list, and return the server's refusal otherwise, so `pnpm dev` matches what the server does.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 3,
+    "minor": 1,
+    "nit": 2
+  }
+}
