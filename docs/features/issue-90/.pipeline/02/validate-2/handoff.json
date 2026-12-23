@@ -1,0 +1,54 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. No core prompt contains \"open question\"; each says to log a decision or return blocked",
+      "tests": [
+        "packages/contracts/test/core-prompts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. questioned verdict and code-review arbitrations are answered with a logged decision",
+      "tests": [
+        "packages/contracts/test/core-prompts.test.ts",
+        "packages/contracts/src/answer.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. The common instruction of every agent step carries the decisions line and the threshold text",
+      "tests": [
+        "packages/contracts/src/answer.test.ts",
+        "packages/harness-claude-code/src/driver.test.ts",
+        "packages/harness-copilot/src/driver.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Extending or replacing decisionThreshold changes every step; default shows otherwise",
+      "tests": [
+        "packages/cli/src/prompts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. The slot has a description visible on hover",
+      "tests": [
+        "packages/contracts/test/slot-descriptions.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Other slots unchanged; rendered .claude/ equals a fresh render",
+      "tests": [
+        "pnpm check:sync"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
