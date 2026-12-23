@@ -1,0 +1,28 @@
+{
+  "shots": [
+    "decisions-card",
+    "decisions-asked",
+    "decisions-empty"
+  ],
+  "screenshots": [
+    "tmp/ui-review/decisions-card.png",
+    "tmp/ui-review/decisions-asked.png",
+    "tmp/ui-review/decisions-empty.png"
+  ],
+  "findings": [
+    {
+      "shot": "/features/$feature (answers dialog, Répondre)",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot (a changed page with no shot, a state the fixture lacks)",
+      "summary": "The reworked answers dialog (radio choices with the agent's choice picked, 'Autre réponse' free text, 'Tout confirmer') and the 'en attente' badge of a waiting step have no shot, and the fixture cannot show them.",
+      "evidence": "wait-dialogs.tsx replaces the text areas with a RadioGroup per decision, an 'Autre réponse' TextArea and a 'Tout confirmer' button, and decisions-card.tsx adds the 'en attente' badge for awaiting decisions. The implement-3 shots only cover the card (decisions-card, decisions-asked). In fixtures/viewer-run/, no run ends waiting `on: \"answers\"`: in 20261102-160000 the spec step waits on answers at 16:06:01, gets answered at 16:09:00, and the run stalls on `plan` (on: human). Add a fixture run, or extend one, that stays waiting on its decisions, then add a shot of /features/{feature} with `before` clicking 'Répondre' and waiting for the dialog, plus the card showing 'en attente'."
+    },
+    {
+      "shot": "decisions-empty",
+      "severity": "nit",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "Criterion 5's empty text has no shot among the ticket's shots. The reviewer shot it here and it reads well.",
+      "evidence": "/features/expense-reports?run=20261104-091500 shows the 'Décisions' card with 'Aucune décision dans ce run.' in muted italics, laid out like the 'Aucun environnement.' card below it. Worth adding to the ticket's shots."
+    }
+  ]
+}
