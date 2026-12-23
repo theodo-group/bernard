@@ -1,0 +1,193 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-108",
+    "naming": {},
+    "trackerKey": "#108",
+    "input": "# An Attempt object holds the context of an attempt while it runs\n\n### Why\n\nAn attempt, one run of a step, has no object of its own while it runs. In `packages/cli/src/runners/`, `runAgent` (`agent-step.ts`) and `runCommand` (`command-step.ts`) gather what it accumulates in local variables: when it began, the usage and the model its session reports, its exit code, its measured usage. Each has its own `crash` closure over them, and both pass `work`, `request` and `running` to the shared helpers of `step-run.ts`.\n\nThe number of an attempt also has no single rule. `attemptsOf` holds the filter, its callers add `+ 1` or read `.length`, `status.ts` filters the history itself, and `stopped-feature.ts` subtracts 1 from the next number.\n\n### What\n\nAn `Attempt` class, created when an attempt starts, that accumulates its context until it ends:\n\n- it holds the request, its id, where it runs, its supervised process, when it began, the usage and model reported so far, and its exit code;\n- it owns what both kinds share: begin, follow, measure the usage, write the handoff, crash, end;\n- `AgentAttempt` and `CommandAttempt` extend it with what differs: what they launch, how they read a line, how they read the outcome.\n\nLimits to keep:\n\n- It lives in the runner's memory only. The history, the records and the snapshots keep the plain `StepAttempt` and record lines.\n- A replayed attempt has no `Attempt`, since nothing runs. An attempt that is rejoined gets a new one, from its step folder.\n- It does not choose its number: the orchestrator does, from the history, before the attempt exists, and the request carries it.\n\n### Expected output\n\n- `gitSteps` creates an `AgentAttempt` or a `CommandAttempt` for a step it runs or rejoins. `runAgent`, `runCommand` and their two `crash` closures are gone.\n- The next and the current number of a step's attempts are each computed in one function of `step/history.ts`, which `status.ts`, `stopped-feature.ts`, `step/request.ts` and `lane-implementations.ts` use.\n- The trace events, records, handoffs and messages do not change.\n- The runners' existing tests pass, under both supervisors and on a rejoin.\n\n### Macro-strategy\n\n1. The number first: `nextAttempt` and `currentAttempt`. A prototype changed 5 files, with no test to change.\n2. Write `Attempt` from `step-run.ts`, then `CommandAttempt`, then `AgentAttempt`, one commit each.\n3. Settle the names: `SupervisedAttempt` (the process), `StepAttempt` (the line of the history) and the viewer's `Attempt` exist already.\n\nNo ADR: this is an implementation detail. If a rule is worth stating, it goes in the IDR of its subject.\n\nComes from #23.",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "blocked"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "The number of an attempt in one place",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "An Attempt object holds the context of an attempt while it runs",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "Docs: the attempt object and its number",
+        "dependsOn": [
+          "01",
+          "02"
+        ],
+        "graph": "docs-demo"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03"
+    ],
+    "merged": [
+      "01",
+      "02",
+      "03"
+    ],
+    "landed": [
+      "01",
+      "02",
+      "03"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "attempt-object",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "attempt-object"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "The number of an attempt in one place",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "An Attempt object holds the context of an attempt while it runs",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "Docs: the attempt object and its number",
+              "dependsOn": [
+                "01",
+                "02"
+              ],
+              "graph": "docs-demo"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}

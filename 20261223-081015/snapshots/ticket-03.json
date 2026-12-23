@@ -1,0 +1,91 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-108",
+    "ticket": "03",
+    "graph": "docs-demo",
+    "naming": {},
+    "slug": "attempt-object",
+    "featureTrackerKey": "#108",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "write",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "proofread",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "write": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "verify": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        },
+        "laneEnd": "passed"
+      },
+      "proofread": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        },
+        "laneEnd": "passed"
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
