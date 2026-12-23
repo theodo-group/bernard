@@ -1,0 +1,40 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm demo:vertex",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "pnpm demo:vertex exits 0 and prints the four cases; a changed claim makes it exit non-zero",
+      "tests": [
+        "demo/scripts/vertex.ts (ran: exit 0, cases a-d printed; claim() throws on a false claim)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The docs state Vertex runs on the local runner only and list the variables the sessions get; each is declared in driver.ts or is VERTEX_REGION_*",
+      "tests": [
+        "docs/overlay.md § Run on Google Vertex AI checked against packages/harness-claude-code/src/driver.ts; pnpm check:docs"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists demo:vertex and existing rows and scripts are unchanged",
+      "tests": [
+        "pnpm check:consumers (34 demo commands in demo/README.md); git diff shows one added row"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "pnpm lint, typecheck, test and the docs build pass, no broken link",
+      "tests": [
+        "pnpm lint (one pre-existing warning in a file the branch does not touch)",
+        "pnpm typecheck",
+        "pnpm test (green on 3 runs; one earlier failure did not reproduce)",
+        "pnpm check:docs"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
