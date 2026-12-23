@@ -1,0 +1,11 @@
+{
+  "findings": [
+    {
+      "file": "docs/idr/steps-and-endings.md",
+      "line": 58,
+      "severity": "minor",
+      "summary": "The 'Where it lives' line reads as if `CommandAttempt` and `AgentAttempt` live in `attempt.ts`, but they live in `command-attempt.ts` and `agent-attempt.ts`; `agent-attempt.ts` is listed nowhere.",
+      "evidence": "- `packages/cli/src/runners/attempt.ts`: the runner's `Attempt`, its `CommandAttempt` and `AgentAttempt`. — whereas `attempt.ts` only declares `abstract class Attempt`, and `AgentAttempt` is in `packages/cli/src/runners/agent-attempt.ts:8`. Suggested: `attempt.ts`, `command-attempt.ts` and `agent-attempt.ts`: the runner's `Attempt` and its two kinds."
+    }
+  ]
+}
