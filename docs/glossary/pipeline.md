@@ -177,7 +177,15 @@ A run's telemetry events, one per line, as `bernard run` writes them through the
 _Avoid_: journal, record, run log
 
 **Actor**:
-A running pipeline machine, named `feature` for the feature's upstream steps or `ticket-<id>` for one ticket in its ticket graph. `bernard run` traces each actor's states and decisions, and keeps its latest snapshot in the telemetry.
+A running pipeline machine, named `feature` for the feature's upstream steps or `ticket-<id>` for one ticket in its ticket graph. `bernard run` traces each actor's states and decisions, and keeps its latest snapshot in the telemetry. In the code, an actor is a **PersistentActor**, and what XState calls an actor is its `machine`.
+
+**PersistentActor**:
+An actor of a live run with its **Record**, from which a replay rebuilds it: the feature's and each ticket's, one class for both (`packages/orchestrator/src/record/persistent-actor.ts`). It holds the lines left to replay and appends the new ones in order, and reads from its machine's snapshot where the actor stands, the events it takes and its checkout: its branch and the branch it starts from. It never knows the runner's `Attempt`. The term is Akka's. XState's snapshots, the records and the traces keep plain data, not this object.
+_Avoid_: persisted actor, actor ref
+
+**FeatureRun**:
+The root of a live run of a feature, or of a replay that only reads it (`packages/orchestrator/src/feature/feature-run.ts`): the feature's machine, one **PersistentActor** per actor, and why the replay stopped the run, if it did. It sends an event to an actor once its line is queued in the record. Its `delivery` is a `Delivery` (`packages/orchestrator/src/feature/delivery.ts`), the rules of which ticket starts, stacks, is delivered or is held, over the state the feature's machine keeps.
+_Avoid_: run context, orchestrator state
 
 **Actor id**:
 The identity of an actor, whether it runs or not: the feature, or one of its tickets. A record, an attempt and a message belong to the actor it names. `ActorId` of `packages/contracts/src/actor-id.ts` holds it as a value, and writes each of its names: the record's, the id its machine runs under, the label a message prints (`the feature`, `ticket 01`). `TicketActorId` is the id of a ticket's actor, whose ticket is always there. Every request, port and context carries one, made once where the feature or the ticket enters. It is not XState's `ActorRef`, a live handle on a running machine.
