@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-107-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 23,
+      "reviewed": 23
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 23,
+      "reviewed": 23
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 23,
+      "reviewed": 23
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/owner.ts",
+      "line": 35,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`Owner` now exposes each name twice, as an instance getter and as a static mirror (`nameOf`, `labelOf`, `actorIdOf`, `attemptKeyOf`), and the change uses both forms for the same value: `runs/features.ts:77` writes `new Owner(feature).actorId` while `runs/actors.ts:73` and `features.$feature.machines.tsx:45` write `Owner.actorIdOf(undefined)`. The statics also disagree on their input: `nameOf` and `attemptKeyOf` take a `TicketId`, `labelOf` and `actorIdOf` any `string`. The interface doubled for no added depth, and later callers have two equivalent ways to pick from.",
+      "fix": "Keep one entry point per name: either keep the statics as the only form for readers that lack the feature (and type their `ticket` parameter uniformly, `TicketId` where the caller parsed it, `string` only for `labelOf`/`actorIdOf` fed by past traces), or have callers that hold the feature (`runs/features.ts`, the `features.$feature.*` routes) all use the same form.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/contracts/src/owner.test.ts",
+      "line": 101,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One parameterized test asserts four separate static functions at once (nameOf, labelOf, actorIdOf, attemptKeyOf). The title covers them together as the owner's names, so it does not overpromise, but if one of them breaks, the failure does not say which.",
+      "fix": "Split it into one `it.each` per function, e.g. `labels the owner of $owner $label` for `Owner.labelOf`, with separate tests for the actor id and the attempt key.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/telemetry/src/runs/actors.ts",
+      "line": 39,
+      "rule": null,
+      "finding": "The open-attempt key moved from `${actorOf}/${step}/${attempt}` (`feature/plan/1` vs `ticket-feature/plan/1`) to `Owner.attemptKeyOf`, which names the feature `feature`. A ticket whose id is `feature` is a valid TicketId (kebab-case), so the feature's attempt and that ticket's attempt of the same step and number now share the key `feature <step> #<n>`. When both are open, one `open.set` overwrites the other and `summaryOf` loses one actor's running attempt. The same collision appears in `step-baselines.ts:15/19`, where the old key `/<step>/<n>` vs `feature/<step>/<n>` was distinct: a rejoined attempt of ticket `feature` would also drop the feature's attempt from the baselines.",
+      "fix": "Key these per-run maps on something that cannot collide, such as `Owner.actorIdOf(ticket)` plus step and attempt (`${Owner.actorIdOf(event.ticket)}/${event.step}/${event.attempt}`), or `traceKey` (`<ticket or ''>/<step>/<attempt>`) as step-baselines did before. Do not reuse the display-oriented `attemptKeyOf`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/telemetry/src/spans/spans.ts",
+      "line": 65,
+      "rule": "docs/glossary/work-units.md § Owner",
+      "finding": "The change renames the span type to `OwnerSpan` to free the glossary's `Owner`, but the function returning it keeps the name `ownerOf`, which now reads as the contracts' `Owner.of` and returns something else (a span tree), next to `Owner.labelOf` on line 76.",
+      "fix": "Rename `ownerOf` to `ownerSpanOf` (and its `owner` locals to `ownerSpan` where they hold an `OwnerSpan`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/format.ts",
+      "line": 6,
+      "rule": "docs/glossary/pipeline.md § Actor",
+      "finding": "`actorName` returns `01` for the actor `ticket-01`, but the glossary says an actor is named `feature` or `ticket-<id>`: the actor's name is `ticket-01`, and what this function returns is the owner's name (`Owner.name`). A reader who trusts the identifier expects the actor's id back unchanged.",
+      "fix": "Rename it after what it returns, e.g. `ownerNameOfActor` (or `shownOwnerOf`), in `format.ts`, `format.test.ts` and `home.tsx`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 3
+  }
+}
