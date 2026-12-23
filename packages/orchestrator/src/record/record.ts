@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
 import { type Actor, createActor, type InspectionEvent } from 'xstate'
@@ -135,7 +135,7 @@ export function launch(
       tracks: trackRecorder(replay, { live: options.track, createsIssues }),
     }),
     {
-      id: new Owner(feature).actorId,
+      id: new ActorRef(feature).actorId,
       input: { feature, pipeline, naming: options.naming, ...input },
       inspect: (event) => {
         options.inspect?.(event)
@@ -150,7 +150,7 @@ export function launch(
     actor,
     send: (command) => sendCommand(replay, command),
     async land(ticket) {
-      const { name } = new Owner(feature)
+      const { name } = new ActorRef(feature)
       const pending = replay.queue(name).some((line) => line.kind === 'landed' && line.ticket === ticket)
       if (pending || actor.getSnapshot().context.landed.includes(ticket)) {
         return
@@ -170,9 +170,9 @@ export function launch(
 
 function stepRecorder(replay: RecordReplay): StepRecorder {
   return {
-    replaying: (request) => replay.observing || replay.queue(Owner.of(request).name).length > 0,
+    replaying: (request) => replay.observing || replay.queue(ActorRef.of(request).name).length > 0,
     async run(request, { live: runLive, rejoin, ...options }) {
-      const { name } = Owner.of(request)
+      const { name } = ActorRef.of(request)
       const at = { step: request.step, attempt: request.attempt }
       while (waitsForEvent(replay.queue(name), { at, request, kinds: ['result', 'crash'] })) {
         await replay.eventTaken(name)
@@ -197,7 +197,7 @@ function stepRecorder(replay: RecordReplay): StepRecorder {
       return runStep(replay, { name, at, work: stopped ? rejoin : runLive, signal: options?.signal })
     },
     async check(request, { live: runLive, ...options }) {
-      const { name } = Owner.of(request)
+      const { name } = ActorRef.of(request)
       const at = { step: request.step, attempt: request.attempt }
       while (waitsForEvent(replay.queue(name), { at, request, kinds: ['scope'] })) {
         await replay.eventTaken(name)

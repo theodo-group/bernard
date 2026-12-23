@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { StepId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 
 export type Strays = Map<string, StepId>
@@ -23,7 +23,7 @@ interface Copy {
 export function liveSessions(): LiveSessions {
   const copies = new Map<string, Copy>()
   const copyOf = (request: StepRequest) => {
-    const key = Owner.of(request).workingCopyKey
+    const key = ActorRef.of(request).workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
       return known

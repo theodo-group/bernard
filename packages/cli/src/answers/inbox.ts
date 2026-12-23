@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
-import { Owner } from '@bernard/contracts/owner'
 import { type InboxAnswer, InboxAnswerSchema, type InboxEvent, InboxEventSchema } from '@bernard/contracts/record/inbox'
 import { messageOf } from '#cli/errors.ts'
 import { type Holder, holderOf } from '#cli/processes/lock.ts'
@@ -129,7 +129,7 @@ export async function answerDriven(
   const step = stepWaitingOn(status.view, sent)
   if (refused !== undefined || step === undefined) {
     return {
-      refused: refused ?? `${new Owner(feature, sent.ticket).label} waits for no ${sent.event.type}`,
+      refused: refused ?? `${new ActorRef(feature, sent.ticket).label} waits for no ${sent.event.type}`,
     }
   }
   const answer = { feature, ...(sent.ticket !== undefined && { ticket: sent.ticket }), step, event: sent.event }

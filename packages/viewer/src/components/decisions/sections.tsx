@@ -1,4 +1,4 @@
-import { Owner } from '@bernard/contracts/owner'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { LaneBadge } from '#viewer/src/components/graph/pipeline.tsx'
@@ -18,7 +18,7 @@ function Origin({ placed, returned }: { placed: PlacedDecision; returned: boolea
   }, [returned])
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm wrap-anywhere">
-      <LaneBadge>{Owner.nameOf(ticket)}</LaneBadge>
+      <LaneBadge>{ActorRef.nameOf(ticket)}</LaneBadge>
       {from === undefined ? (
         <span className="font-mono">{place}</span>
       ) : (

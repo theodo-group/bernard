@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -237,7 +237,7 @@ describe('the context of a feature that delivers', () => {
       input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
-    const { context } = await waitFor(actor, (s) => Owner.actorIdOf(first) in s.children, { timeout: 2000 })
+    const { context } = await waitFor(actor, (s) => ActorRef.actorIdOf(first) in s.children, { timeout: 2000 })
 
     expect(context.started).toEqual([first])
     expect(nonPlainPaths(context)).toEqual([])

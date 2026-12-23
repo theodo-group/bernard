@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream } from '@bernard/testing/feature'
@@ -61,7 +61,7 @@ function pipelineOf(
 async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) {
   const files = new Map<string, string>()
   const append = async (owner: RecordOwner, line: RecordLine) => {
-    const { name } = Owner.of(owner)
+    const { name } = ActorRef.of(owner)
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
   const started = await startFeature({
@@ -82,7 +82,7 @@ async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) 
 }
 
 async function ticketAt(started: FeatureRun, path: string) {
-  const { actorId } = new Owner(id.FEATURE, id.FIRST_TICKET)
+  const { actorId } = new ActorRef(id.FEATURE, id.FIRST_TICKET)
   const parent = await waitFor(started.actor, (s) => actorId in s.children, { timeout: 2000 })
   const child = parent.children[actorId]
   if (!child) {

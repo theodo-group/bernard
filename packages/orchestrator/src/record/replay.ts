@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
@@ -27,7 +27,7 @@ export interface RecordReplay {
   chains: Map<string, Promise<void>>
   progressed: boolean
   divergence: Error | undefined
-  ownerOf: (name: string) => Owner
+  ownerOf: (name: string) => ActorRef
   queue: (name: string) => RecordLine[]
   takeEvent: (name: string) => void
   eventTaken: (name: string) => Promise<void>
@@ -41,9 +41,9 @@ export function recordReplay(
   run: Pick<RecordReplay, 'feature' | 'pipeline' | 'observing' | 'actor'> & { append: AppendRecord },
 ): RecordReplay {
   const { feature } = run
-  const featureOwner = new Owner(feature)
+  const featureOwner = new ActorRef(feature)
   const ownerOf = (name: string) =>
-    name === featureOwner.name ? featureOwner : new Owner(feature, TicketId.parse(name))
+    name === featureOwner.name ? featureOwner : new ActorRef(feature, TicketId.parse(name))
 
   // The lines each record has left to replay. A decision is replayed by the machine itself, so it is not
   // queued: only its count is kept, so that it is not recorded twice.

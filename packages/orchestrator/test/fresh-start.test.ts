@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -14,7 +14,7 @@ const ticket = id.FIRST_TICKET
 const fresh = { type: 'ticket' as const, ticket, event: { type: 'fresh' as const } }
 
 const contextOf = (run: Awaited<ReturnType<typeof startRecorded>>) => {
-  const child = run.actor.getSnapshot().children[new Owner(id.FEATURE, ticket).actorId]?.getSnapshot()
+  const child = run.actor.getSnapshot().children[new ActorRef(id.FEATURE, ticket).actorId]?.getSnapshot()
   return child !== undefined && 'context' in child ? child.context : undefined
 }
 const freshStartAfter = (records: ReturnType<typeof fakeRecords>, target: TicketId) =>

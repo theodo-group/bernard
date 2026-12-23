@@ -1,9 +1,9 @@
-import { Owner } from '@bernard/contracts/owner'
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import { actorName } from '#viewer/src/format.ts'
 import type { PlacedDecision } from './decisions.ts'
 
 export const scopeOf = ({ ticket, step }: { ticket?: string | undefined; step: string }) =>
-  `${Owner.actorIdOf(ticket)}/${step}`
+  `${ActorRef.actorIdOf(ticket)}/${step}`
 
 export const scopeLabel = (scope: string) => actorName(scope).replace('/', ' · ')
 

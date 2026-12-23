@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { StepId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { assign, type ErrorActorEvent, fromPromise } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
@@ -69,7 +69,7 @@ export function stepImplementations(
   }
   const liveRuns = new Set<string>()
   const sessions = liveSessions()
-  const runKey = (request: StepRequest) => Owner.of(request).attemptKey(request.step, request.attempt)
+  const runKey = (request: StepRequest) => ActorRef.of(request).attemptKey(request.step, request.attempt)
   return {
     actors: {
       runStep: fromPromise<SessionOutcome, StepRequest>(({ input, signal }) => {

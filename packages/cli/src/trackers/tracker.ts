@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import { FeatureName } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { Tracker } from '@bernard/contracts/tracker'
 import { parsePast } from '@bernard/orchestrator/record/layout'
 import { trackerKeysOf } from '@bernard/orchestrator/record/records'
@@ -141,7 +141,7 @@ async function keyProblems({
       : await keysOfOtherFeatures(records, { feature: request.feature, warn })
   const problems: string[] = []
   for (const { id, key } of keyed) {
-    const of = `${new Owner(request.feature, id).label}'s tracker key ${key}`
+    const of = `${new ActorRef(request.feature, id).label}'s tracker key ${key}`
     const holder = trackedBy.get(key)
     if (tracker === undefined) {
       problems.push(`${of}: the project sets no \`adapters.tracker\``)

@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { ActorRefLike, InspectionEvent } from 'xstate'
 import { actorOwner } from '#orchestrator/feature/actor-owner.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
@@ -11,7 +11,7 @@ type ReplayedEvent = HumanEvent | { type: 'ticket.landed'; ticket: TicketId }
 
 export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) => void {
   const { queue } = replay
-  const featureName = new Owner(replay.feature).name
+  const featureName = new ActorRef(replay.feature).name
   // Sends a record's next line to its actor once the actor can take it. Sending moves the actor, whose next
   // snapshot asks for the line after.
   const sending = new Set<string>()

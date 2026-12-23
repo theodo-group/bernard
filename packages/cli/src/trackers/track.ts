@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { TrackLive } from '@bernard/orchestrator/ports'
 import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'
@@ -30,8 +30,8 @@ export function reportTo({
       })
       say(
         report.error === undefined
-          ? `${new Owner(feature, report.ticket).label}: created ${report.trackerKey}`
-          : `${new Owner(feature, report.ticket).label}: no issue created: ${report.error}`,
+          ? `${new ActorRef(feature, report.ticket).label}: created ${report.trackerKey}`
+          : `${new ActorRef(feature, report.ticket).label}: no issue created: ${report.error}`,
       )
     } else if (report.error === undefined) {
       say(`${report.from} blocks ${report.to}: linked`)

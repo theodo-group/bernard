@@ -1,5 +1,5 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { AllowedPaths } from '@bernard/contracts/record/record'
 import { type RecordLine, recordedEvent } from '#orchestrator/record/layout.ts'
 import type { RecordReplay } from '#orchestrator/record/replay.ts'
@@ -20,7 +20,7 @@ export async function sendCommand(replay: RecordReplay, command: FeatureCommand)
   const actor = replay.actor()
   const ticket = command.type === 'ticket' ? command.ticket : undefined
   const event = command.type === 'ticket' ? command.event : command
-  const { name } = new Owner(replay.feature, ticket)
+  const { name } = new ActorRef(replay.feature, ticket)
   const fanned = fannedOf(replay, command)
   const sent = withParked(command, fanned)
   const fannedEvent: HumanEvent = command.type === 'block' ? { ...command, byFeature: true } : event

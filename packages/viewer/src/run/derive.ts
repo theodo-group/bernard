@@ -1,6 +1,6 @@
+import { ActorRef } from '@bernard/contracts/actor-ref'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import type { AttemptId, FeatureName, TicketId } from '@bernard/contracts/ids'
-import { Owner } from '@bernard/contracts/owner'
 import { type DeliveryGraph, lanesOf, passPath } from '@bernard/contracts/pipeline/graph'
 import { deliversTickets, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline/pipeline'
 import type { ActorView } from '@bernard/orchestrator/status/standing'
@@ -182,7 +182,7 @@ export function deriveRun(traces: RunTrace[], feature?: FeatureName): RunView {
         case 'state':
           view.actors[event.actor] = event.paths.split(', ').filter(Boolean)
           view.views[event.actor] = event.view
-          attribution.moved(Owner.ticketOfActor(event.actor))
+          attribution.moved(ActorRef.ticketOfActor(event.actor))
           break
         case 'decision':
           view.decisions.push(event)
@@ -197,7 +197,7 @@ export function deriveRun(traces: RunTrace[], feature?: FeatureName): RunView {
           view.done.add(event.ticket)
           break
         case 'step.start':
-          view.views[Owner.actorIdOf(event.ticket)] ??= {
+          view.views[ActorRef.actorIdOf(event.ticket)] ??= {
             state: 'running',
             step: event.step,
             attempt: event.attempt,

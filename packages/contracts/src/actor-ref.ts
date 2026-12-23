@@ -4,10 +4,10 @@ const FEATURE = 'feature'
 const TICKET_ACTOR_PREFIX = 'ticket-'
 
 /**
- * What a record, an attempt or a message belongs to: a feature, or one of its tickets.
+ * The plain name of an actor: the feature, or one of its tickets, whose record, attempts and messages it names.
  * Each name the factory writes for it, in a path, an actor's id, a key or a message, is built here.
  */
-export class Owner {
+export class ActorRef {
   readonly feature: FeatureName
   readonly ticket?: TicketId
 
@@ -18,13 +18,13 @@ export class Owner {
     }
   }
 
-  static of({ feature, ticket }: { feature: FeatureName; ticket?: TicketId | undefined }): Owner {
-    return new Owner(feature, ticket)
+  static of({ feature, ticket }: { feature: FeatureName; ticket?: TicketId | undefined }): ActorRef {
+    return new ActorRef(feature, ticket)
   }
 
-  static ofActor(actorId: string, feature: FeatureName): Owner {
-    const ticket = TicketId.safeParse(Owner.ticketOfActor(actorId))
-    return new Owner(feature, ticket.success ? ticket.data : undefined)
+  static ofActor(actorId: string, feature: FeatureName): ActorRef {
+    const ticket = TicketId.safeParse(ActorRef.ticketOfActor(actorId))
+    return new ActorRef(feature, ticket.success ? ticket.data : undefined)
   }
 
   // Warning: unchecked, the suffix is any string, as the readers of past traces have always read an actor's id.
@@ -53,19 +53,19 @@ export class Owner {
     step: string
     attempt: number
   }): string {
-    return `${Owner.nameOf(ticket)} ${step} #${attempt}`
+    return `${ActorRef.nameOf(ticket)} ${step} #${attempt}`
   }
 
   get name(): string {
-    return Owner.nameOf(this.ticket)
+    return ActorRef.nameOf(this.ticket)
   }
 
   get label(): string {
-    return Owner.labelOf(this.ticket)
+    return ActorRef.labelOf(this.ticket)
   }
 
   get actorId(): string {
-    return Owner.actorIdOf(this.ticket)
+    return ActorRef.actorIdOf(this.ticket)
   }
 
   get workingCopyKey(): string {
@@ -73,7 +73,7 @@ export class Owner {
   }
 
   attemptKey(step: string, attempt: number): string {
-    return Owner.attemptKeyOf({ ticket: this.ticket, step, attempt })
+    return ActorRef.attemptKeyOf({ ticket: this.ticket, step, attempt })
   }
 
   traceKey(step: string, attempt: number): string {
