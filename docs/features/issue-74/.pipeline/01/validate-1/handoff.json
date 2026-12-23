@@ -1,0 +1,54 @@
+{
+  "checks": {
+    "command": "pnpm lint, typecheck, test, check:consumers, check:sync, check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "A pipeline definition without `feature` parses with `feature: 'required'`.",
+      "tests": [
+        "pipeline.test.ts: requires a feature when the definition leaves it out"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "`feature: 'generated'` parses; `feature: 'other'` is refused.",
+      "tests": [
+        "pipeline.test.ts: takes a pipeline that generates its feature",
+        "pipeline.test.ts: refuses a feature mode other than required or generated"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A recorded pipeline written before the field existed still parses, as `required`.",
+      "tests": [
+        "record.test.ts: reads a pipeline recorded before it said whether it needs a feature, as one that requires it"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "maintenance and optimise are `generated`; every other core pipeline is `required`.",
+      "tests": [
+        "pipelines-in-a-config.test.ts: generates the feature of the maintenance and optimise pipelines, and requires it of the others",
+        "config.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "`PipelineInput` accepts `feature` and its JSDoc describes both values.",
+      "tests": [
+        "typecheck"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing contract tests, config tests and typecheck stay green.",
+      "tests": [
+        "pnpm test",
+        "pnpm typecheck"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
