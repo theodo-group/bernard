@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { claudeCodeModels } from '@bernard/harness-claude-code/models'
 import { changedSinceBuild } from '@bernard/viewer/build-inputs'
 import { serveViewer } from '@bernard/viewer/server/serve'
 import { authorOf } from './author.ts'
@@ -57,6 +58,7 @@ export async function view(
           env: options.env,
           say: options.log,
           checked: false,
+          models: claudeCodeModels(config),
         })
   const telemetry = options.createTelemetry(config, root)
   const location = runsDir(config, root)

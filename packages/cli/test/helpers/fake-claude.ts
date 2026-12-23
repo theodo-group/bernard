@@ -13,7 +13,8 @@ import { dirname, join } from 'node:path'
 // and copies the `handoff.json` of its request's `ticketsHandoffDir` to `read/<step>-<ticket>.json`. It keeps the
 // prompt it was given after `--` in `prompts/<step>-<ticket>`, its request in `requests/<step>-<ticket>`, and its
 // `--agents`, inline or the file they name, in `agents/<step>-<ticket>.json`. A session takes the decisions of
-// `decisions/<step>.json` once, and returns them.
+// `decisions/<step>.json` once, and returns them. It keeps the Claude Code and Vertex variables of its environment in
+// `env/<step>-<ticket>`.
 const script = (dir: string) => `#!/bin/sh
 FAKE_DIR='${dir}'
 is_step=
@@ -34,6 +35,7 @@ step_id=$(field step)
 step="\${step_id##*--}"
 ticket=$(field ticket)
 echo "$step \${ticket:--}" >> "$FAKE_DIR/sessions"
+mkdir -p "$FAKE_DIR/env" && env | grep -E '^(CLAUDE_CODE_|ANTHROPIC_|CLOUD_ML_REGION=|VERTEX_REGION_|GOOGLE_APPLICATION_CREDENTIALS=)' | sort > "$FAKE_DIR/env/$step-\${ticket:--}"
 mkdir -p "$FAKE_DIR/pids" && echo $$ >> "$FAKE_DIR/pids/$step-\${ticket:--}"
 mkdir -p "$FAKE_DIR/prompts" && printf '%s' "$prompt" > "$FAKE_DIR/prompts/$step-\${ticket:--}"
 mkdir -p "$FAKE_DIR/requests" && printf '%s' "$system" > "$FAKE_DIR/requests/$step-\${ticket:--}"
@@ -97,6 +99,8 @@ export interface FakeClaude {
   prompt: (step: string, ticket?: string) => string | undefined
   request: (step: string, ticket?: string) => string | undefined
   agents: (step: string, ticket?: string) => Record<string, unknown> | undefined
+  /** The Claude Code and Vertex variables the session got, as `NAME=value` lines. */
+  variables: (step: string, ticket?: string) => string[]
 }
 
 export function fakeClaude(dir: string): FakeClaude {
@@ -177,6 +181,10 @@ export function fakeClaude(dir: string): FakeClaude {
     agents: (step, ticket = '-') => {
       const file = control('agents', `${step}-${ticket}.json`)
       return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
+    },
+    variables: (step, ticket = '-') => {
+      const file = control('env', `${step}-${ticket}`)
+      return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []
     },
   }
 }

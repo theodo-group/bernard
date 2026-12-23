@@ -1,12 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { FactoryConfig } from '@bernard/contracts/config'
+import type { FactoryConfig, ModelTier } from '@bernard/contracts/config'
 import { readEnv, variablesOf } from '@bernard/contracts/env'
-import { parseJson } from '@bernard/contracts/json'
-import { CLAUDE_CODE_ENV, type ClaudeCodeEnv } from '@bernard/harness-claude-code/driver'
+import {
+  CLAUDE_CODE_ENV,
+  type ClaudeCodeEnv,
+  claudeCodeVariables,
+  vertexRegions,
+} from '@bernard/harness-claude-code/driver'
+import { claudeCodeModels } from '@bernard/harness-claude-code/models'
 import { COPILOT_ENV, type CopilotEnv } from '@bernard/harness-copilot/driver'
-import { z } from 'zod'
+import { probeClaude } from './claude-probe.ts'
 import { ConfigError } from './config.ts'
 import { exec } from './process.ts'
 
@@ -19,6 +24,8 @@ export interface CredentialsSetup {
   env: Record<string, string | undefined>
   say: (line: string) => void
   checked: boolean
+  /** The models of the project's tiers, which the check tries. Default: Claude Code's default models. */
+  models?: Record<ModelTier, string>
 }
 
 export async function harnessCredentials(
@@ -27,7 +34,7 @@ export async function harnessCredentials(
 ): Promise<Record<string, string>> {
   return harness === 'copilot'
     ? variablesOf(COPILOT_ENV, await copilotCredentials(setup))
-    : variablesOf(CLAUDE_CODE_ENV, await claudeCodeCredentials(setup))
+    : claudeCodeVariables(await claudeCodeCredentials(setup))
 }
 
 /**
@@ -43,14 +50,18 @@ export async function copilotCredentials(setup: CredentialsSetup): Promise<Copil
 }
 
 /**
- * The Claude Code sessions' one credential: the OAuth token when it is set, else the token saved by an earlier
- * login, else the API key. A one-turn session tries it first: a rejected or missing one goes through
- * `claude setup-token` at a terminal, whose token can be saved for the next runs; the run is refused otherwise.
+ * The Claude Code sessions' one credential: Google Vertex AI when `CLAUDE_CODE_USE_VERTEX` is `1`, else the OAuth
+ * token when it is set, else the token saved by an earlier login, else the API key. A one-turn session tries a token
+ * or a key first: a rejected or missing one goes through `claude setup-token` at a terminal, whose token can be saved
+ * for the next runs; the run is refused otherwise.
  */
 export async function claudeCodeCredentials(setup: CredentialsSetup): Promise<ClaudeCodeEnv> {
   const { oauthToken, apiKey } = CLAUDE_CODE_ENV
   const env = readEnv(CLAUDE_CODE_ENV, setup.env)
   const file = savedTokenFile(setup.env)
+  if (env.useVertex === '1') {
+    return vertexCredentials(setup, { env, file })
+  }
   const saved = env.oauthToken ? undefined : savedToken(file)
   const current = env.oauthToken
     ? { name: oauthToken.name, credential: { oauthToken: env.oauthToken } }
@@ -66,7 +77,7 @@ export async function claudeCodeCredentials(setup: CredentialsSetup): Promise<Cl
     }
   }
   const fresh = { oauthToken: await claudeToken(setup) }
-  const rejection = await rejected(setup.env, fresh)
+  const rejection = await rejected(setup, fresh)
   if (rejection !== undefined) {
     throw new ConfigError(`the pasted token is rejected (${rejection})`)
   }
@@ -83,7 +94,7 @@ async function useCurrent(
   if (setup.checked) {
     return credential
   }
-  const rejection = await rejected(setup.env, credential)
+  const rejection = await rejected(setup, credential)
   if (rejection === undefined) {
     setup.say(`Claude Code sessions use ${name}${unused ? `; ${apiKey.name} is set too and not used` : ''}`)
     return credential
@@ -132,38 +143,57 @@ async function offerToSave(
 }
 
 /**
- * Why the API rejects the credential, tried in the machine's environment without the other one, or undefined when it
- * does not. A probe that cannot tell, such as without a local `claude`, lets the run go on: its sessions report the
- * credential themselves.
+ * The Vertex settings of the machine. Each tier's model is tried at the same time, and none may be refused: Vertex
+ * never offers a login, so the run is refused, even at a terminal.
  */
-async function rejected(
-  machine: Record<string, string | undefined>,
-  credential: ClaudeCodeEnv,
-): Promise<string | undefined> {
-  const credentials = new Set<string>(Object.values(CLAUDE_CODE_ENV).map(({ name }) => name))
-  const env = {
-    ...Object.fromEntries(Object.entries(machine).filter(([name]) => !credentials.has(name))),
-    ...variablesOf(CLAUDE_CODE_ENV, credential),
+async function vertexCredentials(
+  setup: CredentialsSetup,
+  { env, file }: { env: ClaudeCodeEnv; file: string },
+): Promise<ClaudeCodeEnv> {
+  const { oauthToken, apiKey, useVertex, vertexProject } = CLAUDE_CODE_ENV
+  if (!env.vertexProject) {
+    throw new CredentialsError(`${useVertex.name}=1 needs ${vertexProject.name}`)
   }
-  const probe = await exec('claude', {
-    args: ['-p', 'ok', '--model', 'haiku', '--max-turns', '1', '--output-format', 'json'],
-    env,
-    timeout: 60_000,
-  }).catch(() => undefined)
-  if (probe === undefined) {
-    return undefined
+  const { oauthToken: token, apiKey: key, ...vertex } = env
+  const regions = vertexRegions(setup.env)
+  const credential: ClaudeCodeEnv = { ...vertex, ...(Object.keys(regions).length > 0 && { regions }) }
+  if (setup.checked) {
+    return credential
   }
-  try {
-    const result = parseJson(z.object({ api_error_status: z.number().nullish(), result: z.string().nullish() }), {
-      text: probe.stdout,
-      file: 'the answer of claude -p',
-    })
-    if (result.api_error_status === 401 || result.api_error_status === 403) {
-      return `${result.api_error_status}: ${result.result ?? 'no message'}`
-    }
-  } catch {}
-  return undefined
+  const models = [...new Set(Object.values(modelsOf(setup)))]
+  const refusals = (await Promise.all(models.map((model) => probeClaude(setup.env, { credential, model })))).filter(
+    (refusal) => refusal !== undefined,
+  )
+  const refused = refusals.filter(({ status }) => [401, 403, 404].includes(status))
+  if (refused.length > 0) {
+    throw new CredentialsError(
+      refused.map(({ model, status, message }) => `Vertex refuses ${model} (${status}: ${message})`).join('\n'),
+    )
+  }
+  for (const { model, message } of refusals.filter(({ status }) => status === 429)) {
+    setup.say(`warning: Vertex answers 429 for ${model}: ${message}`)
+  }
+  const unused = [
+    ...(token ? [oauthToken.name] : []),
+    ...(existsSync(file) ? [`the token saved in ${file}`] : []),
+    ...(key ? [apiKey.name] : []),
+  ]
+  setup.say(
+    `Claude Code sessions use Google Vertex AI, project ${env.vertexProject}${unused.map((name) => `; ${name} is set too and not used`).join('')}`,
+  )
+  return credential
 }
+
+/** Why the API rejects the token or the key on the project's `fast` model, or undefined when it does not. */
+async function rejected(setup: CredentialsSetup, credential: ClaudeCodeEnv): Promise<string | undefined> {
+  const refusal = await probeClaude(setup.env, { credential, model: modelsOf(setup).fast })
+  return refusal !== undefined && (refusal.status === 401 || refusal.status === 403)
+    ? `${refusal.status}: ${refusal.message}`
+    : undefined
+}
+
+const modelsOf = (setup: CredentialsSetup): Record<ModelTier, string> =>
+  setup.models ?? claudeCodeModels({ models: {} })
 
 /** The `gh` CLI's token, after `gh auth login` when it has none and a terminal is there to log in. */
 export async function githubToken({
@@ -196,9 +226,9 @@ export async function githubToken({
 
 async function claudeToken({ prompt, env, say }: CredentialsSetup): Promise<string> {
   if (prompt === undefined) {
-    const { oauthToken, apiKey } = CLAUDE_CODE_ENV
+    const { oauthToken, apiKey, useVertex, vertexProject } = CLAUDE_CODE_ENV
     throw new CredentialsError(
-      `no Claude Code token: set ${oauthToken.name} (\`claude setup-token\`) or ${apiKey.name} in the working copy's environment, or forward it with \`--forward <NAME>\``,
+      `no Claude Code token: set ${oauthToken.name} (\`claude setup-token\`), ${apiKey.name}, or ${useVertex.name}=1 with ${vertexProject.name} in the working copy's environment, or forward it with \`--forward <NAME>\``,
     )
   }
   say('no Claude Code token: starting `claude setup-token`')

@@ -18,7 +18,13 @@ export async function harnessOf(
   config: FactoryConfig,
   { options, log: say }: { options: SessionOptions; log: (line: string) => void },
 ): Promise<{ driver: HarnessDriver; secrets: Secret[] }> {
-  const setup = { prompt: options.prompt, env: options.env, say, checked: options.checked ?? false }
+  const setup = {
+    prompt: options.prompt,
+    env: options.env,
+    say,
+    checked: options.checked ?? false,
+    models: claudeCodeModels(config),
+  }
   const driverOptions = { handoffs: config.handoffs, ...(options.model && { model: options.model }) }
   if (config.harness === 'copilot') {
     const env = await copilotCredentials(setup)
@@ -35,7 +41,7 @@ export async function harnessOf(
   return {
     driver: claudeCodeDriver({
       env,
-      models: claudeCodeModels(config),
+      models: setup.models,
       efforts: claudeCodeEfforts(config),
       trusted: config.claudeCode.trusted,
       ...driverOptions,
