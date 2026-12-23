@@ -1,0 +1,58 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int command-step.int + supervised-steps.int",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "No runAgent/runCommand function of the runner remains in packages",
+      "tests": [
+        "git grep (only demo mongodb db.runCommand)",
+        "pnpm typecheck"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing runner tests pass without edit under none and tmux supervisors",
+      "tests": [
+        "runner.test.ts",
+        "step-run.test.ts",
+        "tickets-handoff.test.ts",
+        "left-on-fatal.test.ts",
+        "supervised-steps.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A rejoined attempt ends with the same outcome and records",
+      "tests": [
+        "supervised-steps.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Trace events, records, handoffs and crash/handoff-failure/interruption messages unchanged",
+      "tests": [
+        "command-step.int.test.ts",
+        "runner.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Agent handoff failure ends with step.end error without dropping the folder; command's goes through crash",
+      "tests": [
+        "AgentAttempt.handoffFailed overrides to failed(); Attempt.handoffFailed defaults to crash"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Attempt exported by no package contract; takes request.attempt; no nextAttempt in packages/cli",
+      "tests": [
+        "git grep nextAttempt packages/cli is empty",
+        "pnpm check:consumers"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
