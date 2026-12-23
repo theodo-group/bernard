@@ -1,5 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -185,10 +194,12 @@ describe('the hook that checks before a session stops', () => {
   it('checks again what an interrupted check left unchecked', () => {
     const { root, write, stop } = checked('lint')
     write('a.ts', 'one')
-    const pnpm = readFileSync(join(root, 'bin/pnpm'), 'utf8')
-    write('bin/pnpm', '#!/bin/sh\nkill -9 "$PPID"\nsleep 1\n')
+    const pnpm = join(root, 'bin/pnpm')
+    renameSync(pnpm, `${pnpm}-red`)
+    chmodSync(write('bin/pnpm', '#!/bin/sh\nkill -9 "$PPID"\nsleep 1\n'), 0o755)
     stop()
-    write('bin/pnpm', pnpm)
+    // Warning: a check outlives the killed hook, and Linux refuses to write a file that is being executed (ETXTBSY): it is replaced, not written.
+    renameSync(`${pnpm}-red`, pnpm)
 
     expect(stop().status).toBe(2)
   })
