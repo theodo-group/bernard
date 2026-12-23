@@ -17,10 +17,6 @@ One exception: what past runs wrote stays readable. A command that only reads re
 
 Do not add new comments, except: a warning, an unusual pattern, a TODO, and the JSDoc of what `@theodo/bernard/config` exposes to projects, which their authors read on hover.
 
-## Demo
-
-The demo app (`demo/`) showcases the whole factory. Every feature added to the factory ships with a way to show it there, a demo script or a part of `pnpm demo:replay`, listed under _What it shows_ in `demo/README.md`.
-
 ## Where things live
 
 - `CONTRIBUTING.md`: the setup, the checks, and the boundaries between the packages.
@@ -29,3 +25,4 @@ The demo app (`demo/`) showcases the whole factory. Every feature added to the f
 - `docs/adr/`: the decisions and their reasons, as a dated log.
 - `docs/github.md`: tickets, the project board and its workflow.
 - `packages/docs/`: the documentation site.
+- `demo/`: the demo app, which showcases the factory, and its scripts.
