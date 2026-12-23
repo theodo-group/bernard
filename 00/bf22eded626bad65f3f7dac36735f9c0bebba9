@@ -1,0 +1,19 @@
+packages/cli/src/init.test.ts
+  s_6c09b67926ca11::t_e3a2b9f20012f1 6,11,25-31,33,35-36,41-45,49,54,83,86-97,99,101-103,105-109,114,121,132,140-143,145,197-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00bf22eded626bad65f3f7dac36735f9c0bebba9",
+  "prompts": {},
+  "sessions": {
+    "s_6c09b67926ca11": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d9f1982-80c7-4151-acd3-cb2f9d0f71b2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
