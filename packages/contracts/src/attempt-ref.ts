@@ -3,10 +3,6 @@ import { StepId, type TicketId } from './ids.ts'
 
 type StoredAttempt = { step: string; attempt: number }
 
-/**
- * The identity of an attempt: the actor it ran for, its step and its number. The names the factory builds from it, of
- * its folder, in a message or as a key in memory, are built here.
- */
 export class AttemptRef {
   readonly actorId: ActorId
   readonly step: StepId
@@ -45,6 +41,6 @@ export class AttemptRef {
   }
 
   get key(): string {
-    return `${this.actorId.name} ${this.label}`
+    return AttemptRef.keyOf({ ticket: this.actorId.ticket, step: this.step, attempt: this.attempt })
   }
 }

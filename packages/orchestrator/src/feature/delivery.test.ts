@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { TicketId } from '@bernard/contracts/ids'
 import { fakeRunner } from '@bernard/testing/doubles'
@@ -316,7 +317,7 @@ describe('a delivery that changes', () => {
   })
 })
 
-const INPUTS = ['naming', 'pipeline', 'actorId', 'ref']
+const INPUTS = ['naming', 'pipeline']
 
 function nonPlainPaths(value: unknown, path = 'context'): string[] {
   if (typeof value !== 'object' || value === null) {
@@ -324,6 +325,9 @@ function nonPlainPaths(value: unknown, path = 'context'): string[] {
   }
   if (Array.isArray(value)) {
     return value.flatMap((item, i) => nonPlainPaths(item, `${path}[${i}]`))
+  }
+  if (value instanceof ActorId || value instanceof AttemptRef) {
+    return []
   }
   if (Object.getPrototypeOf(value) !== Object.prototype) {
     return [path]

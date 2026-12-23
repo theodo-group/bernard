@@ -128,13 +128,13 @@ describe('replaying the record of a parallel step', () => {
     resumed(runner, { records })
     await until(() => calls.some((call) => call.ref.step === 'ship'))
 
-    expect(rejoined.map((call) => `${call.ref.label}`).sort()).toEqual(['audit #1', 'review #1'])
+    expect(rejoined.map((call) => call.ref.label).sort()).toEqual(['audit #1', 'review #1'])
     expect(
       calls
         .filter(
           (call) => call.ref.actorId.ticket !== undefined && call.ref.step !== 'ship' && call.ref.step !== 'report',
         )
-        .map((call) => `${call.ref.label}`),
+        .map((call) => call.ref.label),
     ).toEqual(['audit #2'])
   })
 
@@ -153,7 +153,7 @@ describe('replaying the record of a parallel step', () => {
 
     expect(again.divergence()).toBeUndefined()
     expect(calls).toEqual([])
-    expect(rejoined.map((call) => `${call.ref.label}`).sort()).toEqual(['audit #2', 'review #1'])
+    expect(rejoined.map((call) => call.ref.label).sort()).toEqual(['audit #2', 'review #1'])
   })
 
   it('parks a lane on the block recorded after the result of its sibling', async () => {

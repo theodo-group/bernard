@@ -1,5 +1,5 @@
 import { type Span, SpanStatusCode, type Tracer } from '@opentelemetry/api'
-import { openSpan } from './owner-spans.ts'
+import { openSpan } from './actor-spans.ts'
 import { attributesOf } from './span-attributes.ts'
 import type { TraceEvent } from './trace.ts'
 import { workAttribution } from './work-attribution.ts'

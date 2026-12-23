@@ -150,7 +150,9 @@ export function ticketOfRecordLog(
     return undefined
   }
   const ticket = path.slice(prefix.length, path.length - suffix.length)
-  return ticket === '' || ticket === actorId.name || ticket.includes('/') ? undefined : TicketId.parse(ticket)
+  return ticket === '' || ticket === actorId.featureActorId.name || ticket.includes('/')
+    ? undefined
+    : TicketId.parse(ticket)
 }
 
 const TICKET_PLACEHOLDER = '<ticket>'
