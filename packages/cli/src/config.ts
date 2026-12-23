@@ -1,13 +1,14 @@
 import { accessSync, constants, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import * as configModule from '@bernard/contracts/config'
 import { type FactoryConfig, factoryConfigSchema } from '@bernard/contracts/config'
+import * as promptsModule from '@bernard/contracts/core/core'
 import { HARNESSES_READING, HarnessName } from '@bernard/contracts/harness'
 import { LOCAL_CONFIG_KEYS } from '@bernard/contracts/local-config'
 import { isCommand } from '@bernard/contracts/step'
 import { RenderError, renderSkills } from '@bernard/render/render'
 import { createJiti, type Jiti } from 'jiti'
 import { z } from 'zod'
-import { CONFIG_MODULE_FILE, PROMPTS_MODULE_FILE } from './package.ts'
 import { promptContext } from './prompts.ts'
 import { RENDERED_FOLDERS } from './targets.ts'
 
@@ -145,8 +146,10 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
   }
 
   // bernard hands the config its own `defineConfig`, so a config also loads where the package is not installed.
-  const alias = { [CONFIG_MODULE]: CONFIG_MODULE_FILE, [PROMPTS_MODULE]: PROMPTS_MODULE_FILE }
-  const jiti = createJiti(import.meta.url, { alias })
+  const virtualModules = { [CONFIG_MODULE]: configModule, [PROMPTS_MODULE]: promptsModule }
+  // Warning: jiti tries each extension in several folders for an import it does not find as written, as `./plan.js` for
+  // `plan.ts`, on every load: its own list of 9 doubles that.
+  const jiti = createJiti(import.meta.url, { virtualModules, extensions: EXTENSIONS.map((ext) => `.${ext}`) })
   const importFile = (path: string) => importConfigFile(jiti, path)
   let exported: unknown = await importFile(file)
   const pipelinesPath = join(factoryDir, `pipelines.${EXTENSIONS[0]}`)
