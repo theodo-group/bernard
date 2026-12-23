@@ -1,0 +1,86 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. With CLAUDE_CODE_USE_VERTEX=1 and ANTHROPIC_VERTEX_PROJECT_ID, no token, no API key and no prompt, claudeCodeCredentials returns a credential and say receives `Claude Code sessions use Google Vertex AI, project <id>`; run, resume and view share this branch.",
+      "tests": [
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › starts on Vertex with no token, no API key and no terminal, saying its project",
+        "packages/cli/test/harness-credentials.int.test.ts › the variables of the harness a viewer logs in to as it starts › names the Vertex settings and model regions, and none of the tokens also set",
+        "packages/cli/test/vertex-run.int.test.ts › a run on Google Vertex AI › gives the step sessions the Vertex settings set, and none of the token and API key also set"
+      ]
+    },
+    {
+      "criterion": "2. environment() exports each Vertex variable that is set, VERTEX_REGION_* included, GOOGLE_APPLICATION_CREDENTIALS, the three model pins and CLAUDE_CODE_AUTO_MODE_MODEL; unset ones are absent; an undeclared variable stays out of the sessions (sessionEnv test unchanged).",
+      "tests": [
+        "packages/harness-claude-code/src/driver.test.ts › claude code driver › passes each Vertex setting set, the model regions and the model pins, and none unset",
+        "packages/harness-claude-code/src/driver.test.ts › claude code driver › passes the base URL of a Vertex proxy, leaving the region unset",
+        "packages/harness-claude-code/src/driver.test.ts › claude code driver › reads the model regions of a source, leaving out the empty ones and the other variables",
+        "packages/harness-claude-code/src/driver.test.ts › claude code driver › refuses to start a session without a token, an API key or Vertex, naming the three",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › keeps the Vertex settings set, the model regions included, and gives them to the check",
+        "packages/cli/test/vertex-run.int.test.ts › a run on Google Vertex AI › gives the step sessions the Vertex settings set, and none of the token and API key also set"
+      ]
+    },
+    {
+      "criterion": "3. CLAUDE_CODE_USE_VERTEX=1 without a project throws CredentialsError naming ANTHROPIC_VERTEX_PROJECT_ID; CLAUDE_CODE_USE_VERTEX=0, false or empty is read as not set.",
+      "tests": [
+        "packages/cli/src/credentials.test.ts › the Claude Code credential of a run session › refuses Vertex without its project, naming the variable to set",
+        "packages/cli/src/credentials.test.ts › the Claude Code credential of a run session › reads CLAUDE_CODE_USE_VERTEX=%j as not set, keeping the API key"
+      ]
+    },
+    {
+      "criterion": "4. With an OAuth token, a saved token file (even mode 0644) or an API key also set, Vertex wins: say names each one left unused, the credential holds none of them, and the fake claude sees none.",
+      "tests": [
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › prefers Vertex to a token, a saved token others can read and an API key, naming each and passing none",
+        "packages/cli/test/vertex-run.int.test.ts › a run on Google Vertex AI › gives the step sessions the Vertex settings set, and none of the token and API key also set"
+      ]
+    },
+    {
+      "criterion": "5. On Vertex, the three tiers' models are probed at the same time (a shared model once); 403, 404 or 401 throws CredentialsError with one line per refused model `Vertex refuses <model> (<status>: <message>)`, never claude setup-token nor a prompt; 429 warns `warning: Vertex answers 429 for <model>: <message>` and returns the credential; any other answer lets the run go on.",
+      "tests": [
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › tries the three tiers' models at the same time",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › tries a model two tiers share once",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › tries Claude Code's default models without the models of a project",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › refuses a model Vertex answers %s for, naming it, without a login even at a terminal",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › refuses each model Vertex refuses, one line each",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › warns of a model Vertex answers 429 for, and keeps Vertex",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › keeps Vertex when a model answers another error",
+        "packages/cli/test/harness-credentials.int.test.ts › the Google Vertex AI settings a Claude Code run signs in with › keeps Vertex without trying it, when the process that started this one checked it"
+      ]
+    },
+    {
+      "criterion": "6. Without Vertex, the check tries the project's fast model with one probe; with no models, haiku. A 401 or 403 still means the token is rejected, with the same flow as before.",
+      "tests": [
+        "packages/cli/test/harness-credentials.int.test.ts › the models the check of a Claude Code token tries › tries the token on the project's fast model alone",
+        "packages/cli/test/harness-credentials.int.test.ts › the models the check of a Claude Code token tries › tries the token on haiku without the models of a project",
+        "packages/cli/test/harness-credentials.int.test.ts › the models the check of a Claude Code token tries › refuses a token the fast model answers %s for, naming the status",
+        "packages/cli/test/harness-credentials.int.test.ts › the models the check of a Claude Code token tries › keeps the token another tier's model refuses",
+        "packages/cli/test/harness-credentials.int.test.ts › the secrets a Claude Code run signs in with › starts claude setup-token at a terminal when the API rejects the credential"
+      ]
+    },
+    {
+      "criterion": "7. The existing credential behaviours stay: OAuth token, saved token and API key resolve in the same order, a token file readable by others is refused, and without a TTY and credential the error says what to set (now naming Vertex too).",
+      "tests": [
+        "packages/cli/test/harness-credentials.int.test.ts › the secrets a Claude Code run signs in with › takes an exported OAuth token before the saved token",
+        "packages/cli/test/harness-credentials.int.test.ts › the secrets a Claude Code run signs in with › takes the saved token before an exported API key, saying the key is not used",
+        "packages/cli/test/harness-credentials.int.test.ts › the secrets a Claude Code run signs in with › refuses a saved token others can read, naming the command that fixes it",
+        "packages/cli/src/credentials.test.ts › the Claude Code credential of a run session › refuses a working copy whose environment has none, naming the variables to set or forward",
+        "packages/cli/test/run/sessions.int.test.ts › bernard run in a run session › refuses to drive a run whose working copy's environment lacks the Claude Code credential"
+      ]
+    },
+    {
+      "criterion": "8. pnpm test, pnpm test:int packages/cli/test/harness-credentials.int.test.ts, pnpm typecheck and pnpm lint pass.",
+      "tests": [
+        "pnpm test (222 files, 3001 tests)",
+        "pnpm test:int packages/cli/test/harness-credentials.int.test.ts packages/cli/test/vertex-run.int.test.ts packages/cli/test/run/sessions.int.test.ts",
+        "pnpm typecheck",
+        "pnpm lint"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/harness-credentials.int.test.ts packages/cli/test/vertex-run.int.test.ts packages/cli/test/run/sessions.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
