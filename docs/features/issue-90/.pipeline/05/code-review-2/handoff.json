@@ -1,0 +1,27 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-05.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 18,
+      "reviewed": 18
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 18,
+      "reviewed": 18
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 18,
+      "reviewed": 18
+    }
+  ],
+  "findings": [],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 0
+  }
+}
