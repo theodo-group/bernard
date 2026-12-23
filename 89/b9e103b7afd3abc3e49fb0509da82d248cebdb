@@ -1,0 +1,19 @@
+packages/cli/test/session-and-git-hooks.int.test.ts
+  s_946c68b6b09d3e::t_5b33cc853ae03d 2-11,197-199,201-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89b9e103b7afd3abc3e49fb0509da82d248cebdb",
+  "prompts": {},
+  "sessions": {
+    "s_946c68b6b09d3e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5168dbee-8db7-4ef3-9bdb-c007ebed238f",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
