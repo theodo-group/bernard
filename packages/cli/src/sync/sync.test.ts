@@ -1,11 +1,21 @@
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
 import { FACTORY_VERSION } from '#cli/package.ts'
+import { syncLockPath } from './lock.ts'
 import { OutdatedFactoryError, SyncConflictError, sync } from './sync.ts'
 
 function write(root: string, files: Record<string, string>) {
@@ -15,18 +25,16 @@ function write(root: string, files: Record<string, string>) {
   }
 }
 
-const CONFIG_MODULE = fileURLToPath(new URL('../../../contracts/src/config.ts', import.meta.url))
-
 const REVIEWER = `defineAgent({ name: 'review-tests', description: 'Reviews.', model: 'deep', prompt: 'Review.' })`
 
 const skillsOf = ({ drafting = 'Drafting.', reviewers = '' } = {}) =>
   `{ review: { description: 'Reviews the change.', prompt: definePrompt(z.strictObject({}), (_params, { project }) => \`Review \${project.name}.\`)(), disableModelInvocation: true${reviewers && `, subagents: [${reviewers}]`} }${drafting && `, drafting: { description: 'Drafts.', prompt: '${drafting}' }`} }`
 
 const config = ({ harness = 'claude-code', skills = skillsOf() } = {}) =>
-  `import { defineAgent, definePrompt, z } from '${CONFIG_MODULE}'\nexport default { harness: '${harness}', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, skills: ${skills} }\n`
+  `import { defineAgent, definePrompt, z } from '@theodo/bernard/config'\nexport default { harness: '${harness}', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, skills: ${skills} }\n`
 
 const pipelinesOf = (pipelines: string, fields = '') =>
-  `import { z } from '${CONFIG_MODULE}'\nexport default { pipelines: ${pipelines}${fields && `, ${fields}`} }\n`
+  `import { z } from '@theodo/bernard/config'\nexport default { pipelines: ${pipelines}${fields && `, ${fields}`} }\n`
 
 const graphOf = (review: string, fields = '') =>
   pipelinesOf(
@@ -94,6 +102,34 @@ describe('sync', () => {
     expect(readFileSync(join(cwd, '.factory/factory.lock.json'), 'utf8')).toBe(lock)
   })
 
+  it('writes again only the files that changed', async () => {
+    const { cwd } = setup()
+    await sync({ cwd })
+    const review = join(cwd, '.claude/skills/review/SKILL.md')
+    const drafting = join(cwd, '.claude/skills/drafting/SKILL.md')
+    utimesSync(review, 1, 1)
+    rmSync(drafting)
+    expect((await sync({ cwd, check: true })).problems).toEqual(['.claude/skills/drafting/SKILL.md is missing'])
+
+    await sync({ cwd })
+
+    expect(statSync(review).mtimeMs).toBe(1000)
+    expect(existsSync(drafting)).toBe(true)
+  })
+
+  it('holds its lock while it loads the config, and a check does not', async () => {
+    const probing = () => {
+      const { cwd } = setup()
+      write(cwd, {
+        '.factory/factory.config.ts': `import { existsSync } from 'node:fs'\nexport default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, skills: { [existsSync('${syncLockPath(cwd)}') ? 'locked' : 'free']: { description: 'Reviews.', prompt: 'Review.' } } }\n`,
+      })
+      return cwd
+    }
+
+    expect((await sync({ cwd: probing() })).written).toContain('.claude/skills/locked/SKILL.md')
+    expect((await sync({ cwd: probing(), check: true })).problems).toContain('.claude/skills/free/SKILL.md is missing')
+  })
+
   it('reports a generated file edited by hand', async () => {
     const { cwd } = setup()
     await sync({ cwd })
@@ -122,8 +158,12 @@ describe('sync', () => {
     expect((await sync({ cwd, check: true })).problems).toContain(
       '.claude/skills/drafting/SKILL.md is no longer generated',
     )
+    const lock = readFileSync(join(cwd, '.factory/factory.lock.json'), 'utf8')
     expect((await sync({ cwd })).deleted).toEqual(['.claude/skills/drafting/SKILL.md'])
     expect(existsSync(join(cwd, '.claude/skills/drafting'))).toBe(false)
+
+    writeFileSync(join(cwd, '.factory/factory.lock.json'), lock)
+    expect((await sync({ cwd, check: true })).problems).toEqual(['.factory/factory.lock.json is out of date'])
   })
 
   it('refuses a lock entry that points outside the project, and leaves that file alone', async () => {
@@ -179,9 +219,10 @@ describe('sync', () => {
     await sync({ cwd: synced })
     writeFileSync(join(synced, '.claude/skills/drafting/SKILL.md'), 'hand edit')
     const cwd = reconfigured(synced, skillsOf({ drafting: '' }))
-    expect((await sync({ cwd, check: true })).problems).toContain(
+    expect((await sync({ cwd, check: true })).problems).toEqual([
       '.claude/skills/drafting/SKILL.md was edited by hand since the last sync',
-    )
+      '.factory/factory.lock.json is out of date',
+    ])
     await expect(sync({ cwd })).rejects.toThrow(
       '.claude/skills/drafting/SKILL.md was edited by hand since the last sync',
     )
