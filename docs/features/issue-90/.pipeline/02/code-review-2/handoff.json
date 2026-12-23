@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 35,
+      "reviewed": 35
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 35,
+      "reviewed": 35
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 35,
+      "reviewed": 35
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/prompts.ts",
+      "line": 166,
+      "rule": null,
+      "finding": "The new slot is read by `launchOf`, outside any prompt's `text(ctx)`, but `bernard slots` (packages/cli/src/slots.ts `slotsReadBy`) learns who reads a slot only by rendering each prompt's text with `onRead`. So `bernard slots decisionThreshold` on any config prints `Read by: no prompt of this config`, even though every agent step's launch reads it. docs/overlay/prompts.md line 30 promises that it lists the steps that read each slot, so a project author is told that filling the slot changes nothing.",
+      "fix": "Make `slotRows` count the threshold as read by every agent step, for example by also calling `decisionThresholdOf(promptContext(config, onRead))` for each agent-step reader in `slotsReadBy`. Add a `slots.test.ts` scenario asserting that `decisionThreshold` is read by the config's agent steps.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/contracts/src/answer.ts",
+      "line": 76,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The same concept travels as `decisionThreshold` in the slot, in `Launch` (ports.ts:39) and in `decisionThresholdOf` (cli/src/prompts.ts:165), but as the bare `threshold` in the options of `stepInstructions`, where nothing beside it says what it thresholds.",
+      "fix": "Rename the option to `decisionThreshold`, so the drivers write `decisionThreshold: launch.decisionThreshold`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/contracts/src/core/slots/delivery.ts",
+      "line": 37,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`decisionThreshold` is read by every agent step of every pipeline, the maintenance and optimise pipelines and the project's own prompts included (ADR-0080), yet it is declared inside `deliverySlots`, whose file names the delivery pipeline's slots. A reader looking for the threshold of a maintenance step finds it under delivery.",
+      "fix": "Declare the slot in a file named after it (e.g. `core/slots/decisions.ts` exporting `decisionSlots`) and spread it into `coreSlots` in `core/slots.ts` beside `deliverySlots` and `maintenanceSlots`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 2
+  }
+}
