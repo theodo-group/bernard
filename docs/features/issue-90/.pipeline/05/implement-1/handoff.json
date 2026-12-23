@@ -1,0 +1,46 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `git grep -i \"open question\"` finds no active vocabulary outside accepted ADRs, past fixtures, and the glossary's _Avoid_ entry.",
+      "tests": [
+        "git grep -n -i \"open question\" -- ':!docs/adr' ':!docs/features' ':!fixtures' ':!*.test.ts' ':!packages/telemetry/test/fixtures' finds only docs/glossary/pipeline.md:91 `_Avoid_: open question`; the test titles left are tests of past reads (record, trace, digest, status, viewer) and the core-prompts check that no prompt says it",
+        "packages/orchestrator/src/answer.test.ts and packages/orchestrator/src/status.test.ts titles renamed to decisions"
+      ]
+    },
+    {
+      "criterion": "2. The docs state the default `block` for every step and show a config setting `decisions: 'decide-and-log'`, with the slot `decisionThreshold` example (docs build and the docs link check pass).",
+      "tests": [
+        "pnpm check:docs (guides check, docs build, site check) green",
+        "docs/recipes/operate.md § Confirm or change the decisions of a step: default `block` for every step, --keep / --answer, a `decisions: 'decide-and-log'` pipeline, a `decisionThreshold` slot extension",
+        "docs/overlay/pipeline.md table row `decisions` | `block`",
+        "docs/idr/decisions.md rules citing ADR-0080"
+      ]
+    },
+    {
+      "criterion": "3. The demo case runs: one step confirmed (the step runs once) and one changed (the step runs twice, the second request holding `answers`).",
+      "tests": [
+        "pnpm test:int packages/cli/test/demo/checks/decisions.int.test.ts › keeps the decisions of one step without running it again, and runs the step whose decision changed again with the answers"
+      ]
+    },
+    {
+      "criterion": "4. `demo/README.md` lists the case under _What it shows_.",
+      "tests": [
+        "demo/README.md § What it shows: **An agent's decisions, kept or changed** (ADR-0080), `pnpm demo:decisions`"
+      ]
+    },
+    {
+      "criterion": "5. Existing behaviour kept: the other demo scripts and `pnpm demo:replay` still pass, and `old-records.ts` records stay readable.",
+      "tests": [
+        "node demo/scripts/old-records.ts ran to its ✓ lines, its v0.1.3 plan record now holding a non-empty `openQuestions` (digest cause, status, /api/project and /api/runs checks of the script pass)",
+        "pnpm test (217 files green); replay.sh and the other demo scripts are untouched"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/demo/checks/decisions.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
