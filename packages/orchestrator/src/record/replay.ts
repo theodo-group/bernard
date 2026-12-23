@@ -1,117 +1,78 @@
-import type { ActorId } from '@bernard/contracts/actor-id'
+import { ActorId } from '@bernard/contracts/actor-id'
+import { TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { AppendRecord } from '#orchestrator/ports.ts'
-import type { RecordLine } from './layout.ts'
+import { PersistentActor } from './persistent-actor.ts'
 import type { Records } from './records.ts'
-
-export const parked = () => new Promise<never>(() => {})
 
 export interface RecordReplay {
   actorId: ActorId
   pipeline: Pipeline
   observing: boolean
   actor: () => Actor<ReturnType<typeof createFeatureMachine>>
-  queues: Map<string, RecordLine[]>
-  decisionsRecorded: Map<string, number>
-  lineNumbers: Map<RecordLine, number>
-  replayedResults: Map<string, number>
-  live: Set<string>
-  settling: Set<string>
-  chains: Map<string, Promise<void>>
   progressed: boolean
   divergence: Error | undefined
-  queue: (name: string) => RecordLine[]
-  takeEvent: (name: string) => void
-  eventTaken: (name: string) => Promise<void>
+  actorOf: (actorId: ActorId) => PersistentActor
+  replaying: () => string[]
+  settling: () => string[]
+  settled: (record?: string) => Promise<void>
   diverge: (error: Error) => Error
-  append: (actorId: ActorId, line: RecordLine) => Promise<void>
-  whileSettling: (actorId: ActorId, write: () => Promise<void>) => Promise<void>
 }
 
 export function recordReplay(
   records: Records | undefined,
   run: Pick<RecordReplay, 'actorId' | 'pipeline' | 'observing' | 'actor'> & { append: AppendRecord },
 ): RecordReplay {
-  // The lines each record has left to replay. A decision is replayed by the machine itself, so it is not
-  // queued: only its count is kept, so that it is not recorded twice.
-  const queues = new Map<string, RecordLine[]>()
-  const decisionsRecorded = new Map<string, number>()
-  const lineNumbers = new Map<RecordLine, number>()
-  for (const [name, lines] of Object.entries<RecordLine[]>({
-    ...records?.tickets,
-    [run.actorId.name]: records?.feature ?? [],
-  })) {
-    for (const [index, line] of lines.entries()) {
-      lineNumbers.set(line, index + 1)
+  const write: AppendRecord = async (actorId, line) => {
+    // Warning: a line written after a lost one leaves a record no resume can replay: the run stops, and writes no more.
+    if (replay.divergence !== undefined) {
+      return
     }
-    queues.set(
-      name,
-      lines.filter((line) => line.kind !== 'start' && line.kind !== 'decision'),
-    )
-    decisionsRecorded.set(name, lines.filter((line) => line.kind === 'decision').length)
+    try {
+      await run.append(actorId, line)
+    } catch (error) {
+      replay.diverge(new Error(`a ${line.kind} line of ${actorId.name}'s record was not written: ${messageOf(error)}`))
+    }
   }
 
-  const waiting = new Map<string, (() => void)[]>()
+  const actors = new Map<string, PersistentActor>()
+  for (const [ticket, lines] of Object.entries(records?.tickets ?? {})) {
+    const actorId = ActorId.forTicket(run.actorId.feature, TicketId.parse(ticket))
+    actors.set(actorId.name, new PersistentActor(actorId, { lines, write }))
+  }
+  actors.set(run.actorId.name, new PersistentActor(run.actorId, { lines: records?.feature ?? [], write }))
+  const namesOf = (matches: (actor: PersistentActor) => boolean) =>
+    [...actors.values()].filter(matches).map(({ id }) => id.name)
 
   const replay: RecordReplay = {
     ...run,
-    queues,
-    decisionsRecorded,
-    lineNumbers,
-    replayedResults: new Map<string, number>(),
-    // A record is live once its replay is over: its steps run on the runner, and humans may send it events.
-    live: new Set<string>(),
-    settling: new Set<string>(),
-    // One record's lines are committed one at a time, in order.
-    chains: new Map<string, Promise<void>>(),
     // Until a live step ends or a human sends an event, every step the machines ask for follows from the records
     // alone: the stopped run had started it.
     progressed: records === undefined,
     divergence: undefined,
-    queue: (name) => queues.get(name) ?? [],
-    takeEvent: (name) => {
-      replay.queue(name).shift()
-      const waiters = waiting.get(name) ?? []
-      waiting.delete(name)
-      for (const resume of waiters) {
-        resume()
+    actorOf: (actorId) => {
+      const known = actors.get(actorId.name)
+      if (known !== undefined) {
+        return known
       }
+      const actor = new PersistentActor(actorId, { lines: [], write })
+      actors.set(actorId.name, actor)
+      return actor
     },
-    eventTaken: (name) =>
-      new Promise((resolve) => {
-        waiting.set(name, [...(waiting.get(name) ?? []), resolve])
-      }),
+    replaying: () => namesOf((actor) => actor.replaying),
+    settling: () => namesOf((actor) => actor.settling),
+    settled: async (record) => {
+      await Promise.all(
+        record === undefined ? [...actors.values()].map((actor) => actor.logged()) : [actors.get(record)?.logged()],
+      )
+    },
     diverge: (error) => {
       replay.divergence ??= error
       queueMicrotask(() => replay.actor().stop())
       return error
-    },
-    append: (actorId, line) => {
-      const { name } = actorId
-      const next = (replay.chains.get(name) ?? Promise.resolve()).then(async () => {
-        // Warning: a line written after a lost one leaves a record no resume can replay: the run stops, and writes no more.
-        if (replay.divergence !== undefined) {
-          return
-        }
-        try {
-          await run.append(actorId, line)
-        } catch (error) {
-          replay.diverge(new Error(`a ${line.kind} line of ${name}'s record was not written: ${messageOf(error)}`))
-        }
-      })
-      replay.chains.set(name, next)
-      return next
-    },
-    whileSettling: async ({ name }, write) => {
-      replay.settling.add(name)
-      try {
-        await write()
-      } finally {
-        replay.settling.delete(name)
-      }
     },
   }
   return replay

@@ -128,19 +128,18 @@ export function launch(
     actor,
     send: (command) => sendCommand(replay, command),
     async land(ticket) {
-      const pending = replay.queue(actorId.name).some((line) => line.kind === 'landed' && line.ticket === ticket)
+      const persistent = replay.actorOf(actorId)
+      const pending = persistent.pending.some((line) => line.kind === 'landed' && line.ticket === ticket)
       if (pending || new Delivery(actor.getSnapshot().context).hasLanded(ticket)) {
         return
       }
-      const written = replay.append(actorId, { kind: 'landed', ticket })
+      const written = persistent.logRecord({ kind: 'landed', ticket })
       actor.send({ type: 'ticket.landed', ticket })
       await written
     },
-    replaying: () => [...replay.queues].filter(([, lines]) => lines.length > 0).map(([name]) => name),
-    settling: () => [...replay.settling],
+    replaying: replay.replaying,
+    settling: replay.settling,
     divergence: () => replay.divergence,
-    settled: async (record) => {
-      await Promise.all(record === undefined ? [...replay.chains.values()] : [replay.chains.get(record)])
-    },
+    settled: replay.settled,
   }
 }

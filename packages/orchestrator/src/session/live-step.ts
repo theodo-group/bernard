@@ -19,12 +19,11 @@ export async function runStep(
     signal,
   }: { ref: AttemptRef; work: (() => Promise<StepRun>) | undefined; signal: AbortSignal | undefined },
 ): Promise<SessionOutcome> {
-  const { actorId, step, attempt } = ref
+  const { step, attempt } = ref
+  const actor = replay.actorOf(ref.actorId)
   const stoppedMessage = 'the run stopped while the step ran'
   if (work === undefined) {
-    await replay.whileSettling(actorId, () =>
-      replay.append(actorId, { kind: 'crash', step, attempt, error: stoppedMessage }),
-    )
+    await actor.whileSettling(() => actor.logRecord({ kind: 'crash', step, attempt, error: stoppedMessage }))
     throw new Error(stoppedMessage)
   }
   let ran: StepRun
@@ -35,7 +34,7 @@ export async function runStep(
       throw error
     }
     const thrown = error instanceof StepNotFoundError ? new Error(stoppedMessage) : error
-    await replay.append(actorId, {
+    await actor.logRecord({
       kind: 'crash',
       step,
       attempt,
@@ -50,8 +49,8 @@ export async function runStep(
   }
   replay.progressed = true
   const { scopeCheck, ...outcome } = sessionOutcome
-  await replay.whileSettling(actorId, () =>
-    replay.append(actorId, {
+  await actor.whileSettling(() =>
+    actor.logRecord({
       kind: 'result',
       step,
       attempt,
@@ -67,15 +66,14 @@ export async function checkStep(
   replay: RecordReplay,
   { ref, check, signal }: { ref: AttemptRef; check: () => Promise<ScopeVerdict>; signal: AbortSignal | undefined },
 ): Promise<ScopeVerdict> {
-  const { actorId, step, attempt } = ref
+  const { step, attempt } = ref
+  const actor = replay.actorOf(ref.actorId)
   let verdict: ScopeVerdict
   try {
     verdict = await check()
   } catch (error) {
     if (signal?.aborted !== true) {
-      await replay.whileSettling(actorId, () =>
-        replay.append(actorId, { kind: 'scope', step, attempt, error: messageOf(error) }),
-      )
+      await actor.whileSettling(() => actor.logRecord({ kind: 'scope', step, attempt, error: messageOf(error) }))
     }
     throw error
   }
@@ -83,8 +81,8 @@ export async function checkStep(
     return verdict
   }
   replay.progressed = true
-  await replay.whileSettling(actorId, () =>
-    replay.append(actorId, {
+  await actor.whileSettling(() =>
+    actor.logRecord({
       kind: 'scope',
       step,
       attempt,

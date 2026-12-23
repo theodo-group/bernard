@@ -3,23 +3,16 @@ import type { TicketId } from '@bernard/contracts/ids'
 import type { ActorRefLike, InspectionEvent } from 'xstate'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
 import { snapshotOf } from '#orchestrator/status/status.ts'
-import { humanEvent } from './layout.ts'
+import { humanEvent, type RecordLine } from './layout.ts'
+import type { PersistentActor } from './persistent-actor.ts'
 import type { RecordReplay } from './replay.ts'
 
 type ReplayedEvent = HumanEvent | { type: 'ticket.landed'; ticket: TicketId }
 
 export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) => void {
-  const { queue } = replay
   // Sends a record's next line to its actor once the actor can take it. Sending moves the actor, whose next
   // snapshot asks for the line after.
   const sending = new Set<string>()
-  const nextEventOf = (name: string): ReplayedEvent | undefined => {
-    const next = queue(name)[0]
-    if (next?.kind === 'event') {
-      return humanEvent(next.event)
-    }
-    return next?.kind === 'landed' ? { type: 'ticket.landed', ticket: next.ticket } : undefined
-  }
   // A feature block replayed before a ticket it parked has started would hold back that ticket for good.
   const awaitsParked = (actorId: ActorId, event: ReplayedEvent) => {
     if (actorId.ticket !== undefined || event.type !== 'block') {
@@ -30,35 +23,27 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
       (id) => snapshotOf(snapshot, ActorId.forTicket(actorId.feature, id)) !== undefined,
     )
   }
-  const replayEvents = (actorId: ActorId, actor: ActorRefLike) => {
-    const { name } = actorId
-    if (sending.has(name)) {
+  const replayEvents = (actor: PersistentActor, machine: ActorRefLike) => {
+    const { name } = actor.id
+    const [line] = actor.pending
+    if (line === undefined || sending.has(name)) {
       return
     }
-    const event = nextEventOf(name)
+    const event = eventOf(line)
     if (event === undefined) {
       return
     }
-    if (!canTake(actor.getSnapshot(), event) || awaitsParked(actorId, event)) {
+    if (!canTake(machine.getSnapshot(), event) || awaitsParked(actor.id, event)) {
       return
     }
     sending.add(name)
     // Warning: a macrotask, not a microtask: the step whose result was just replayed has to settle before the event reaches the machine.
     setTimeout(() => {
-      replay.takeEvent(name)
-      actor.send(event)
+      actor.take(line)
+      machine.send(event)
       sending.delete(name)
-      replayEvents(actorId, actor)
+      replayEvents(actor, machine)
     })
-  }
-
-  const recordDecisions = (actorId: ActorId, decisions: Decision[]) => {
-    const { name } = actorId
-    const recorded = replay.decisionsRecorded.get(name) ?? 0
-    for (const decision of decisions.slice(recorded)) {
-      void replay.append(actorId, { kind: 'decision', decision })
-    }
-    replay.decisionsRecorded.set(name, Math.max(recorded, decisions.length))
   }
 
   return (event) => {
@@ -69,9 +54,18 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
     if (actorId === undefined) {
       return
     }
-    recordDecisions(actorId, decisionsOf(event.snapshot))
-    replayEvents(actorId, event.actorRef)
+    const actor = replay.actorOf(actorId)
+    // Warning: the event's own snapshot and machine: the feature may not have committed this child yet.
+    actor.logDecisions(decisionsOf(event.snapshot))
+    replayEvents(actor, event.actorRef)
   }
+}
+
+function eventOf(line: RecordLine): ReplayedEvent | undefined {
+  if (line.kind === 'event') {
+    return humanEvent(line.event)
+  }
+  return line.kind === 'landed' ? { type: 'ticket.landed', ticket: line.ticket } : undefined
 }
 
 /** Whose record an actor's lines are in: the feature's, or a ticket's. */
