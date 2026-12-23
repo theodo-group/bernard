@@ -1,0 +1,32 @@
+{
+  "shots": [
+    "decisions-card",
+    "decisions-asked",
+    "decisions-empty",
+    "decisions-waiting",
+    "decisions-answers-dialog"
+  ],
+  "screenshots": [
+    "tmp/ui-review/decisions-card.png",
+    "tmp/ui-review/decisions-asked.png",
+    "tmp/ui-review/decisions-empty.png",
+    "tmp/ui-review/decisions-waiting.png",
+    "tmp/ui-review/probe/decisions-answers-dialog.png"
+  ],
+  "findings": [
+    {
+      "shot": "decisions-answers-dialog",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot (the shoot exits non-zero)",
+      "summary": "The declared shot of the answers dialog cannot be taken: its `waitFor` names the dialog 'Répondre', but the dialog's accessible name is its heading 'Décisions de research', so `shoot.ts --shots` times out and exits 1.",
+      "evidence": "`node packages/viewer/screenshots/shoot.ts --shots tmp/ui-review/shots.json --out tmp/ui-review/` (the apply-review-1 shots) wrote the first four PNGs, then: `✗ locator.waitFor: Timeout 30000ms exceeded … waiting for getByRole('dialog', { name: 'Répondre' })`, exit 1. wait-dialogs.tsx:69 sets `heading={`Décisions de ${props.waiting.step}`}`. Fix the shot's `before` to `{ \"waitFor\": { \"role\": \"dialog\", \"name\": \"Décisions de research\" } }`. The same shot with that name, shot from tmp/ui-review/probe/shots.json, passes: tmp/ui-review/probe/decisions-answers-dialog.png shows the question, its why, three radios with the agent's choice 'At the end of each month' picked, 'Per transaction', 'Autre réponse', and the buttons Annuler / Tout confirmer / Envoyer les réponses."
+    },
+    {
+      "shot": "decisions-answers-dialog",
+      "severity": "minor",
+      "criterion": "It fits the rest of the viewer: HeroUI components laid out as HeroUI lays them out",
+      "summary": "In the answers dialog each radio's label sits on its own line below its indicator rather than beside it, so the options read as loose circles over text.",
+      "evidence": "tmp/ui-review/probe/decisions-answers-dialog.png: the radio circles at x≈416 sit above 'At the end of each month', 'Per transaction' and 'Autre réponse', each on the next line. wait-dialogs.tsx:238-245 puts `<Radio.Control>` and `<Radio.Content><Label>` inside `<Radio>` with no row layout; no other radio exists in the viewer to compare to. A row (control, then label) as HeroUI's RadioGroup shows it would read as one choice per line."
+    }
+  ]
+}
