@@ -1,0 +1,60 @@
+docs/pipeline.md
+  s_0ee637f070e693::t_6ab0775965e763 26-27,69-70,82-83
+packages/docs/.vitepress/theme/custom.css
+  s_0ee637f070e693::t_6ab0775965e763 58-62
+  s_0ee637f070e693::t_7267f46e6dc198 57,63-65
+packages/docs/README.md
+  s_0ee637f070e693::t_433498962cd75b 39,56-63
+  s_0ee637f070e693::t_730f901c6d7a52 64
+docs/assets/pipeline/ticket-state-dark.svg
+  s_0ee637f070e693::t_6ab0775965e763 1
+docs/assets/pipeline/inside-a-step-state-dark.svg
+  s_0ee637f070e693::t_6ab0775965e763 1
+docs/assets/pipeline/ticket-state-light.svg
+  s_0ee637f070e693::t_6ab0775965e763 1
+packages/docs/test/search.test.ts
+  s_0ee637f070e693::t_433498962cd75b 1-44
+docs/assets/pipeline/inside-a-step-state-light.svg
+  s_0ee637f070e693::t_6ab0775965e763 1
+docs/assets/pipeline/feature-state-dark.svg
+  s_0ee637f070e693::t_6ab0775965e763 1
+packages/docs/diagrams/state-diagrams.ts
+  s_0ee637f070e693::t_6ab0775965e763 28
+  s_0ee637f070e693::t_dbfb458a745135 85
+  s_0ee637f070e693::t_81f9cd37005580 1-27,29-84,86-110
+packages/docs/diagrams/state-diagrams.test.ts
+  s_0ee637f070e693::t_433498962cd75b 1-27,30-32,34-37,39-54,57,62-66,68-71,73-77
+  s_0ee637f070e693::t_6ab0775965e763 28-29,33,38,55-56,58-61,67,72
+biome.json
+  s_0ee637f070e693::t_249a2d07f62dc3 17-18
+docs/assets/pipeline/feature-state-light.svg
+  s_0ee637f070e693::t_6ab0775965e763 1
+packages/docs/.vitepress/config.ts
+  s_0ee637f070e693::t_2a7f12171db8b0 8,132-136,142,190-207,209-220,222-246,248-249,251,253-261
+packages/docs/diagrams/pipeline-page.ts
+  s_0ee637f070e693::t_dba94b94dbf91e 1,4,14-32
+packages/docs/package.json
+  s_0ee637f070e693::t_78dfea007d651d 17-18
+packages/viewer/mermaid-diagram.ts
+  s_0ee637f070e693::t_ec6b1d62500217 10
+packages/viewer/package.json
+  s_0ee637f070e693::t_c9bf278f7c0cc3 14
+pnpm-lock.yaml
+  s_0ee637f070e693::t_26baa2a3875520 173-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f7c74f40657d401d3e2cb58f0468ad53aa35ce0c",
+  "prompts": {},
+  "sessions": {
+    "s_0ee637f070e693": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f84df5b-72a8-48a4-a8c0-370444959d45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
