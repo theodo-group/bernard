@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 9,
+      "reviewed": 9
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/step-profile.ts",
+      "line": 137,
+      "rule": null,
+      "finding": "`decided` holds the step's decisions aggregate (`StepDecisions`) across a 20-line scope; a past participle says something was decided, not that it is a count and a kept share.",
+      "fix": "Rename to `stepDecisions`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/helpers/merged-records.ts",
+      "line": 98,
+      "rule": null,
+      "finding": "`settles` reads as a verb; the field holds the human events sent, in order, after each implement result.",
+      "fix": "Rename to `humanEvents` (or `answers`), here and at its use on line 272 and in `digest.int.test.ts` line 880.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/telemetry/src/runs/step-baselines.test.ts",
+      "line": 223,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The fixtures straight.jsonl, retry.jsonl and resumed.jsonl hold no `decision` line, so `decisionsIn(events)` is always `[]` and `decisionsByStep([]).size` is 0 whatever `decisionsByStep` does: the 'counts no decision' half of the title can never fail. Only the 'reads every line' half (line 222) is a real assertion.",
+      "fix": "Assert what these fixtures can show and title it so: replace line 223 with `expect(decisionsIn(events)).toStrictEqual([])` and retitle to 'reads every line of the past trace %s, written before decisions, none of them a decision'. The counting of a non-agent decision is already proven by the `gates` and `questions` tests.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "architecture",
+      "file": "packages/telemetry/src/runs/step-baselines.ts",
+      "line": 59,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`decisionsByStep` and `StepDecisions` are a second concept (the decisions a step logged and the share a human kept) added to a file named after step duration baselines; the export noun no longer matches the file, so a reader looking for the decisions measure will not find it under `step-baselines`, and the CLI and the viewer now import a decisions type from a baselines module.",
+      "fix": "Move `StepDecisions` and `decisionsByStep` to `packages/telemetry/src/runs/step-decisions.ts` (and their tests to `step-decisions.test.ts`), and import them from there in `packages/cli/src/step-profile.ts` and `packages/viewer/shared/project.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/telemetry/src/runs/step-baselines.ts",
+      "line": 55,
+      "rule": null,
+      "finding": "The input type is derived from the trace event (`Extract<PastTraceEvent, { type: 'decision' }>['decision']`) and redeclared in the test (line 130), while the only production caller, `profileSteps`, feeds it the decisions of record lines; both are the contract's `PastDecisionSchema`, so the signature names the trace when the function serves records. Exact today, but the coupling is to the wrong source.",
+      "fix": "Type the parameter on the shared contract, e.g. `type PastDecision = z.output<typeof PastDecisionSchema>` exported once from `@bernard/contracts/record`, and import it in the source and its test.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 3
+  }
+}
