@@ -1,0 +1,33 @@
+docs/idr/steps-and-endings.md
+  s_e7d18529703655::t_597e607d8a4129 35
+packages/orchestrator/src/feature-command.ts
+  s_e7d18529703655::t_597e607d8a4129 4,65-67
+packages/orchestrator/src/delivery.test.ts
+  s_e7d18529703655::t_597e607d8a4129 1-245
+packages/orchestrator/src/status.ts
+  s_e7d18529703655::t_597e607d8a4129 7,186,192-193,196,200
+packages/orchestrator/src/status.test.ts
+  s_e7d18529703655::t_597e607d8a4129 3,11-12,233-274,276
+packages/orchestrator/src/delivery.ts
+  s_e7d18529703655::t_597e607d8a4129 1-96
+packages/orchestrator/src/fresh-start.ts
+  s_e7d18529703655::t_597e607d8a4129 2,16-17,20,23,26-27
+packages/orchestrator/src/feature.ts
+  s_e7d18529703655::t_597e607d8a4129 22,108,163-165,167,187,255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f3ea054d67fa1d229a16c21f6e319207111564cb",
+  "prompts": {},
+  "sessions": {
+    "s_e7d18529703655": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91ea210f-49ac-4401-8ba5-951bd8a644aa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
