@@ -1,0 +1,51 @@
+{
+  "criteria": [
+    {
+      "criterion": "A pipeline definition without `feature` parses with `feature: 'required'`.",
+      "tests": [
+        "packages/contracts/src/pipeline.test.ts > whether a pipeline needs a feature from the caller > requires a feature when the definition leaves it out"
+      ]
+    },
+    {
+      "criterion": "A pipeline definition with `feature: 'generated'` parses; `feature: 'other'` is refused.",
+      "tests": [
+        "packages/contracts/src/pipeline.test.ts > whether a pipeline needs a feature from the caller > takes a pipeline that generates its feature",
+        "packages/contracts/src/pipeline.test.ts > whether a pipeline needs a feature from the caller > refuses a feature mode other than required or generated"
+      ]
+    },
+    {
+      "criterion": "A recorded pipeline written before the field existed still parses, as `required` (ADR-0075).",
+      "tests": [
+        "packages/contracts/src/record.test.ts > the start line of a record > reads a pipeline recorded before it said whether it needs a feature, as one that requires it"
+      ]
+    },
+    {
+      "criterion": "`corePipelines.maintenance` and `corePipelines.optimise` are `generated`; every other core pipeline is `required`.",
+      "tests": [
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts > the config > named pipelines > generates the feature of the maintenance and optimise pipelines, and requires it of the others",
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts > the config > named pipelines > keeps the default pipeline as it was",
+        "packages/contracts/src/config.test.ts > the config > fills a config with the defaults of the core pipeline"
+      ]
+    },
+    {
+      "criterion": "`PipelineInput` accepts `feature` and its JSDoc describes both values.",
+      "tests": [
+        "pnpm typecheck (the type test that keeps PipelineInput equal to the pipeline schema, CONTRIBUTING.md)"
+      ]
+    },
+    {
+      "criterion": "Existing contract tests, the config tests and the typecheck stay green.",
+      "tests": [
+        "pnpm test",
+        "pnpm typecheck"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
