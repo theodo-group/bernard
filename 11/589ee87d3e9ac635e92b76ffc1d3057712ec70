@@ -1,0 +1,81 @@
+packages/cli/test/status-display.int.test.ts
+  s_24ffcf16efad83::t_f8a6c314da97c0 26,29,51-52,124
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 27-28,50,125-132
+packages/cli/test/feature/status.int.test.ts
+  s_24ffcf16efad83::t_f8a6c314da97c0 93,124
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 69,94-95,125-126
+packages/cli/test/helpers/stopped-run.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 38
+packages/cli/test/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 49
+packages/cli/test/block.int.test.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 313,322,342,355
+  s_24ffcf16efad83::t_f8a6c314da97c0 76
+packages/cli/test/stall.int.test.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 85
+packages/cli/src/block.ts
+  s_24ffcf16efad83::t_9de85908a46615 96
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 111
+packages/cli/src/inbox-drain.ts
+  s_24ffcf16efad83::t_9de85908a46615 68,72
+packages/cli/test/recorded-merge.int.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 54
+packages/cli/test/crash-visibility.int.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 89
+packages/cli/test/upstream-done.int.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 36,56
+packages/cli/src/commands/block.ts
+  s_24ffcf16efad83::t_9de85908a46615 35
+packages/cli/src/pulse.ts
+  s_24ffcf16efad83::t_9de85908a46615 129,139,146,156,258-260
+packages/cli/test/inbox.int.test.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 52
+packages/cli/test/adr-detour.int.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 86,111,168,229
+packages/cli/src/waits.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 74,91,102,140,180
+packages/cli/src/run/inspector.ts
+  s_24ffcf16efad83::t_9de85908a46615 51,70-71,74,85
+packages/cli/src/status.test.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 38,45
+packages/cli/src/refusal.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 170,225,395
+packages/cli/src/answer-refusal.ts
+  s_24ffcf16efad83::t_9de85908a46615 21
+packages/viewer/src/run/notify.ts
+  s_24ffcf16efad83::t_9de85908a46615 41
+packages/cli/test/fresh-ticket.int.test.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 90,97,156,204,213,221,242-243,255,260
+packages/cli/src/progress.ts
+  s_24ffcf16efad83::t_9de85908a46615 34,51,57
+packages/cli/test/resuming-a-run-of-skills.int.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 170
+packages/cli/src/session.ts
+  s_24ffcf16efad83::t_9de85908a46615 281
+packages/cli/test/resuming-a-running-step.int.test.ts
+  s_24ffcf16efad83::t_7050413a0fb2af 105
+packages/viewer/src/components/decisions-card.tsx
+  s_24ffcf16efad83::t_9de85908a46615 21
+demo/scripts/inbox.ts
+  s_24ffcf16efad83::t_0ce7ffe7d487e6 52
+packages/cli/src/refusal.ts
+  s_24ffcf16efad83::t_9de85908a46615 30,38,43,58,61,69,76,80,85,88,94,105,137,139,144,147,150
+packages/cli/src/waits.ts
+  s_24ffcf16efad83::t_9de85908a46615 73-74,81,87,95,98,105-107,124-126,138-139,164,173-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "11589ee87d3e9ac635e92b76ffc1d3057712ec70",
+  "prompts": {},
+  "sessions": {
+    "s_24ffcf16efad83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7faa2f05-c2e2-4de8-a444-22c0d5308efd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
