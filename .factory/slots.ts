@@ -11,7 +11,7 @@ Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`
   context: {
     sources: `- \`CLAUDE.md\`: the project stage and its principles.
 - \`README.md\`: what the factory is, and its commands.
-- \`CONTRIBUTING.md\`: the repo's layout, the boundaries between the packages, the checks to run, \`cliProject\`, with which an integration test drives \`bernard run\`, and § Tests: where a test lives and how it is titled. A criterion about what \`bernard run\` does is proven through \`bernard run\`, not by a test of each part it wires.
+- \`CONTRIBUTING.md\`: the repo's layout, the boundaries between the packages, the checks to run, \`cliProject\`, with which an integration test drives \`bernard run\`, and § Tests: how a test is named and built. A criterion about what \`bernard run\` does is proven through \`bernard run\`, not by a test of each part it wires.
 - \`CONTEXT.md\`: the index of the vocabulary, with the terms to avoid. The terms live in \`docs/glossary/\`: read the section you need, and cite \`docs/glossary/<section>.md § <term>\`.
 - \`packages/contracts/src/core/slots/review.ts\`, the slot \`review.tests.criteria\`: what code review demands of a test: each branch of the code under test, a condition, an early return, a caught error or a refusal, reached by a scenario of its own, and assertions that prove all an acceptance criterion and a title promise.
 - \`docs/idr/\`: the rules of how the factory is built today, by subject. Code follows them.

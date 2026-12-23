@@ -1,9 +1,16 @@
 import { Button, Card, Checkbox, ComboBox, Description, Input, Label, ListBox, Select, TextField } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
-import type { Launch } from '../../shared/actions.ts'
-import { actionsQuery, resumeRun, type Sent, startRun, TRACKER_ISSUES_STALE_MS, trackerIssuesQuery } from '../api.ts'
-import { type Refused, useLaunches } from '../run/launch.tsx'
+import type { Launch } from '#viewer/shared/actions.ts'
+import {
+  actionsQuery,
+  resumeRun,
+  type Sent,
+  startRun,
+  TRACKER_ISSUES_STALE_MS,
+  trackerIssuesQuery,
+} from '#viewer/src/api.ts'
+import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 import { Dialog } from './dialog.tsx'
 import { RefusalAlert } from './launch.tsx'
 

@@ -1,4 +1,4 @@
-import type { Tone } from '../../tone.ts'
+import type { Tone } from '#viewer/src/components/tone.ts'
 
 const TURNS = 1.4
 const SAMPLES = 40

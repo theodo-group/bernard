@@ -17,6 +17,10 @@ export type CoreSlots = {
     /** The line of the feature's pull request that closes its issue when it merges, such as `Closes #<feature>`. */
     closes: SlotValue
   }
+  forge: {
+    /** How your forge shows an image in a pull request's description, and where it cuts one. */
+    description: SlotValue
+  }
   ticket: {
     /** Where a ticket's file lives, and where it states its goal, scope and acceptance criteria. */
     format: SlotValue
@@ -74,6 +78,7 @@ export const CORE_SLOT_DESCRIPTIONS: Record<SlotPath<CoreSlots>, string> = {
   'feature.documents': 'Which documents a feature has, where, and which parts to read.',
   'feature.closes':
     "The line of the feature's pull request that closes its issue when it merges, such as `Closes #<feature>`.",
+  'forge.description': "How your forge shows an image in a pull request's description, and where it cuts one.",
   'ticket.format': "Where a ticket's file lives, and where it states its goal, scope and acceptance criteria.",
   'ticket.sizing': 'When `tickets` splits a feature into several tickets.',
   'tickets.documents': 'What `tickets` reads before it splits the feature.',

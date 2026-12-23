@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by replay.sh and viewer.sh, after env.sh: the tracker the app's config names, the variables its adapter
 # reads, pointed at the demo's stub, whose token is made at the first use, and that stub, started detached unless it
 # already serves: it outlives the script that started it, so the replay and the viewer share it, and `pnpm demo:down`

@@ -5,7 +5,7 @@ import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { createTicketMachine } from '#orchestrator/ticket.ts'
+import { createTicketMachine } from './ticket.ts'
 
 describe('the ticket machine', () => {
   it('reports the missing runner when the pipeline has scopes but no runner was passed', async () => {

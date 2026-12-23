@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
-import { serveFixture } from '../screenshots/fixture-server.ts'
-import type { ActionResult, Actions, OpenIssues } from '../shared/actions.ts'
+import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import type { ActionResult, Actions, OpenIssues } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')

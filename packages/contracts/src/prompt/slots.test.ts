@@ -4,6 +4,7 @@ import { defineSlots, required, resolveSlots, type SlotsInput, slotViews } from 
 
 const ctx: Omit<PromptContext, 'slots'> = {
   harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Task', contextFile: 'CLAUDE.md' },
+  forge: {},
   project: { name: 'shop', language: 'en' },
   paths: { features: 'docs/features', scratch: '.scratch' },
 }

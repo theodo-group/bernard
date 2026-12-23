@@ -1,6 +1,6 @@
 import { StepId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import { gate } from '#orchestrator/gates.ts'
+import { gate } from './gates.ts'
 
 const step = StepId.parse('human-review')
 const feedbackFor = StepId.parse('implement')

@@ -1,11 +1,11 @@
 import { Card, Disclosure, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { machinesQuery, snapshotsQuery } from '../api.ts'
-import { Loading } from '../components/bernard/loading.tsx'
-import { MermaidDiagram } from '../components/mermaid.tsx'
-import { useRun } from '../run/current-run.ts'
-import { graphOf } from '../run/derive.ts'
+import { machinesQuery, snapshotsQuery } from '#viewer/src/api.ts'
+import { Loading } from '#viewer/src/components/bernard/loading.tsx'
+import { MermaidDiagram } from '#viewer/src/components/mermaid.tsx'
+import { useRun } from '#viewer/src/run/current-run.ts'
+import { graphOf } from '#viewer/src/run/derive.ts'
 
 export const Route = createFileRoute('/features/$feature/machines')({
   validateSearch: (search: Record<string, unknown>): { actor?: string } => ({

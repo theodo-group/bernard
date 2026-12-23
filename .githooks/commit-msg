@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Refuses a commit whose title is not a Conventional Commit. Git's own titles, of a merge or a revert, go through.
+title="$(grep -v '^#' "$1" | head -n 1)"
+GIT_OWN='^(Merge|Revert|fixup!|squash!|amend!) '
+CONVENTIONAL='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: [^ ]'
+[[ "$title" =~ $GIT_OWN || "$title" =~ $CONVENTIONAL ]] && exit 0
+cat >&2 <<MSG
+Not a Conventional Commit: "$title"
+Write <type>(<scope>): <subject>, such as "feat(viewer): name the column of a feature's own steps",
+with build, chore, ci, docs, feat, fix, perf, refactor, revert, style or test as the type. The scope is optional.
+MSG
+exit 1

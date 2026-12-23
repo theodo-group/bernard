@@ -1,4 +1,4 @@
-import type { FeatureFilter } from '../feature-filter.ts'
+import type { FeatureFilter } from '#viewer/src/feature-filter.ts'
 import { Picker } from './project/charts.tsx'
 
 type Whose = 'all' | 'mine'

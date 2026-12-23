@@ -1,4 +1,4 @@
-import { FEATURE_STATES, type ProjectFilters, TREND_PERIODS, type TrendPeriod } from '../shared/project.ts'
+import { FEATURE_STATES, type ProjectFilters, TREND_PERIODS, type TrendPeriod } from '#viewer/shared/project.ts'
 import { BadRequest } from './route.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/

@@ -1,8 +1,8 @@
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { actionsQuery, drivenQuery, type Stopped, stopRun } from '../api.ts'
-import { useRun } from '../run/current-run.ts'
+import { actionsQuery, drivenQuery, type Stopped, stopRun } from '#viewer/src/api.ts'
+import { useRun } from '#viewer/src/run/current-run.ts'
 import { RefusalAlert } from './launch.tsx'
 
 type Refused = Extract<Stopped, { refused: string }>

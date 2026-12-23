@@ -7,9 +7,9 @@ import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
 import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '../screenshots/fixture-server.ts'
-import { serveViewer } from '../server/serve.ts'
-import type { Actions } from '../shared/actions.ts'
+import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import { serveViewer } from '#viewer/server/serve.ts'
+import type { Actions } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')

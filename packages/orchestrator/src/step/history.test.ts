@@ -3,9 +3,9 @@ import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
-import { withAttempt } from '#orchestrator/step/history.ts'
 import { stepStateOf, withStepState } from '#orchestrator/step/state.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
+import { withAttempt } from './history.ts'
 
 const implement = id.defaultStep('implement')
 const validate = id.defaultStep('validate')

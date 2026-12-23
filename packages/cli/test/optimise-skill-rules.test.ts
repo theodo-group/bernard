@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 const context = {
   harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Agent', contextFile: 'CLAUDE.md' },
+  forge: {},
   project: { name: 'Acme', language: 'English' },
   paths: { features: 'docs/features', scratch: 'tmp/factory' },
 }
@@ -226,10 +227,8 @@ describe('the description template of the optimise section', () => {
     )
   })
 
-  it('leaves out the minor rows first past the 4,000 characters of Azure DevOps', () => {
-    expect(template).toContain(
-      'Azure DevOps cuts a description at 4,000 characters: when the description runs over, leave out the minor rows first',
-    )
+  it('leaves out the minor rows first past what the forge keeps', () => {
+    expect(template).toContain('When the description runs over what the forge keeps, leave out the minor rows first')
   })
 
   it('nests the diff of a proposal inside the template block without closing it', () => {

@@ -1,7 +1,7 @@
 import type { Waiting } from '@bernard/contracts/snapshot'
 import { Button, Description, Label, TextArea, TextField } from '@heroui/react'
 import { useState } from 'react'
-import type { resumeRun } from '../api.ts'
+import type { resumeRun } from '#viewer/src/api.ts'
 import { Allowance } from './allowance.tsx'
 import { Dialog } from './dialog.tsx'
 

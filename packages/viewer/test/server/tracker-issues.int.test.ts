@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { OpenIssues } from '../../shared/actions.ts'
-import { api, recorded, server, setUpViewer } from '../helpers.ts'
+import type { OpenIssues } from '#viewer/shared/actions.ts'
+import { api, recorded, server, setUpViewer } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

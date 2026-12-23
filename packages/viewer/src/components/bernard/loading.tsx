@@ -1,4 +1,4 @@
-import { Bernard } from '../bernard.tsx'
+import { Bernard } from '#viewer/src/components/bernard.tsx'
 import { Watch } from './peek.tsx'
 
 /** Bernard in the place of a spinner: his eyes read along inside a line of text, and he works whole where a block loads. */

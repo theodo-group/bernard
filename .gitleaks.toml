@@ -1,0 +1,11 @@
+title = "Bernard"
+
+[extend]
+useDefault = true
+# An Asana project's id reads as a client id: it is in its URL, and no secret.
+disabledRules = ["asana-client-id"]
+
+[[allowlists]]
+description = "The private key the tests of the redaction make up, and the reviews that quote it"
+regexTarget = "match"
+regexes = ['''MIIBOgIBAAJB''']

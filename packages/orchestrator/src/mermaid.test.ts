@@ -3,8 +3,8 @@ import { fakeRunner } from '@bernard/testing/doubles'
 import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
 import { createFeatureMachine } from '#orchestrator/feature.ts'
-import { toMermaid } from '#orchestrator/mermaid.ts'
 import { createTicketMachine, graphState } from '#orchestrator/ticket.ts'
+import { toMermaid } from './mermaid.ts'
 
 const ticketMachine = (pipeline: Pipeline) =>
   createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery) })

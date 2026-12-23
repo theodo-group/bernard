@@ -12,9 +12,14 @@ import {
   ResumeRequestSchema,
   RunRequestSchema,
   StopRequestSchema,
-} from '../shared/actions.ts'
-import type { Factory, Subagent } from '../shared/api.ts'
-import { EXPORT_FORMATS, type ExportFormat, type ExportInterventions, type ReadProject } from '../shared/project.ts'
+} from '#viewer/shared/actions.ts'
+import type { Factory, Subagent } from '#viewer/shared/api.ts'
+import {
+  EXPORT_FORMATS,
+  type ExportFormat,
+  type ExportInterventions,
+  type ReadProject,
+} from '#viewer/shared/project.ts'
 import { filtersOf, periodOf, readingOf } from './project-query.ts'
 import { answered, bodyOf, json, postRefusal } from './response.ts'
 import { BadRequest, type Call, match, type Params, type Route } from './route.ts'

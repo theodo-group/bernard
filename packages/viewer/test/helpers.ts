@@ -10,8 +10,8 @@ import type { RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { afterEach, beforeEach, expect } from 'vitest'
 import { z } from 'zod'
-import { createApi } from '../server/api.ts'
-import type { ActionResult, Actions, Launch, LaunchedRun } from '../shared/actions.ts'
+import { createApi } from '#viewer/server/api.ts'
+import type { ActionResult, Actions, Launch, LaunchedRun } from '#viewer/shared/actions.ts'
 
 export const IDENTITY = aRunIdentity()
 

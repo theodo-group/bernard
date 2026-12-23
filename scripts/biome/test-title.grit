@@ -1,0 +1,11 @@
+language js
+
+or {
+  `it($title, $...)`,
+  `test($title, $...)`,
+  `it.each($_)($title, $...)`,
+  `test.each($_)($title, $...)`
+} where {
+  $title <: r"(?s)['\"`](?:should\b.*|[a-z]+[A-Z]\w*(?:[ (].*)?|\w+\(\).*)['\"`]",
+  register_diagnostic(span=$title, message="A title states a behaviour in the glossary's words, such as `blocks a ticket whose step asks a question`: no `should`, and not the function under test.", severity="error")
+}

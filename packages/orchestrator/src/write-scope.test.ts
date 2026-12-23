@@ -3,14 +3,7 @@ import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { anOutcome, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { liveSessions } from '#orchestrator/live-sessions.ts'
-import {
-  checkScope,
-  inScope,
-  literalGlob,
-  OUT_OF_SCOPE_WRITE,
-  runSession,
-  shownPath,
-} from '#orchestrator/write-scope.ts'
+import { checkScope, inScope, literalGlob, OUT_OF_SCOPE_WRITE, runSession, shownPath } from './write-scope.ts'
 
 describe('the literal glob of a path', () => {
   it.each([

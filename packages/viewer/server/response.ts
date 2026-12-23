@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { text } from 'node:stream/consumers'
 import { parseJson } from '@bernard/contracts/json'
 import type { z } from 'zod'
-import type { ActionResult, StopResult } from '../shared/actions.ts'
+import type { ActionResult, StopResult } from '#viewer/shared/actions.ts'
 import { BadRequest } from './route.ts'
 
 export const json = (response: ServerResponse, { status, body }: { status: number; body: unknown }) => {

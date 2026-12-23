@@ -7,8 +7,8 @@ import type { Waiting } from '@bernard/contracts/snapshot'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { stampLine } from '@bernard/telemetry/log-stamp'
 import type { RunActivity, RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
-import { serveViewer } from '../server/serve.ts'
-import type { Actions } from '../shared/actions.ts'
+import { serveViewer } from '#viewer/server/serve.ts'
+import type { Actions } from '#viewer/shared/actions.ts'
 import {
   type FeatureRow,
   factoryVersionOf,
@@ -16,7 +16,7 @@ import {
   listedInterventions,
   type Project,
   type ProjectFilters,
-} from '../shared/project.ts'
+} from '#viewer/shared/project.ts'
 
 export const REFUSING_ACTIONS: Actions = {
   pipelines: { names: [] },

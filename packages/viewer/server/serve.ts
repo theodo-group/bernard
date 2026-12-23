@@ -2,8 +2,8 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type ServerResponse } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import type { Telemetry } from '@bernard/telemetry/telemetry'
-import type { Actions } from '../shared/actions.ts'
-import type { ExportInterventions, ReadProject } from '../shared/project.ts'
+import type { Actions } from '#viewer/shared/actions.ts'
+import type { ExportInterventions, ReadProject } from '#viewer/shared/project.ts'
 import { createApi, type Middleware } from './api.ts'
 
 const TYPES: Record<string, string> = {

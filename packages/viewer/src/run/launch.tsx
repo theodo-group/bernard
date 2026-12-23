@@ -2,8 +2,8 @@ import { toast } from '@heroui/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
-import { activeLaunch, type Launch } from '../../shared/actions.ts'
-import { actionsQuery, dismissLaunch, launchesQuery, type Sent } from '../api.ts'
+import { activeLaunch, type Launch } from '#viewer/shared/actions.ts'
+import { actionsQuery, dismissLaunch, launchesQuery, type Sent } from '#viewer/src/api.ts'
 import { guideUrl } from './guide.ts'
 
 export type Refused = Extract<Sent, { refused: string }>

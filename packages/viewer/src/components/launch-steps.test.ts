@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Launch } from '../../shared/actions.ts'
+import type { Launch } from '#viewer/shared/actions.ts'
 import { markOf, ORDER } from './launch-steps.ts'
 
 const marks = ({ refused, ...overrides }: Partial<Launch> & { refused: boolean }) => {
