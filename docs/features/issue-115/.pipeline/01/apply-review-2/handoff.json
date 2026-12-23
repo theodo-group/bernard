@@ -1,0 +1,10 @@
+{
+  "findingsFrom": "docs/features/issue-115/.pipeline/01/code-review-2/handoff.json",
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test (x3, plus the unit project x6 incl. 3 under CPU load) && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
