@@ -1,7 +1,7 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { Owner } from '@bernard/contracts/owner'
 import type { ActorRefLike, InspectionEvent } from 'xstate'
-import { actorOwner } from '#orchestrator/feature/feature.ts'
+import { actorOwner } from '#orchestrator/feature/actor-owner.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
 import { ticketSnapshot } from '#orchestrator/status/status.ts'
 import { humanEvent } from './layout.ts'
