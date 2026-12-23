@@ -2,8 +2,8 @@ import { StepId } from '@bernard/contracts/ids'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { TrackedKeys, TrackLive, TrackRecorder } from '#orchestrator/ports.ts'
 import type { TicketRef } from '#orchestrator/ticket/ticket-ref.ts'
-import type { RecordLine } from './layout.ts'
-import { parked, type RecordReplay } from './replay.ts'
+import { parked } from './parked.ts'
+import type { RecordReplay } from './replay.ts'
 
 const TRACKING = StepId.parse('tracking')
 
@@ -11,16 +11,16 @@ export function trackRecorder(
   replay: RecordReplay,
   { live = async () => {}, createsIssues }: { live?: TrackLive | undefined; createsIssues: boolean },
 ): TrackRecorder {
-  const { actorId } = replay
+  const actor = replay.actorOf(replay.actorId)
   const keys: TrackedKeys = {}
   let failures = 0
-  const consumeReplayed = (queue: RecordLine[]) => {
+  const consumeReplayed = () => {
     for (
-      let line = queue[0];
+      let line = actor.pending[0];
       line?.kind === 'tracked' || (line?.kind === 'crash' && line.step === TRACKING);
-      line = queue[0]
+      line = actor.pending[0]
     ) {
-      queue.shift()
+      actor.take(line)
       if (line.kind === 'crash') {
         failures += 1
         throw new Error(line.error)
@@ -30,10 +30,10 @@ export function trackRecorder(
   }
   return {
     async track(tickets: TicketRef[]) {
-      consumeReplayed(replay.queue(actorId.name))
+      consumeReplayed()
       const keyed = tickets.map((ticket) => ({ ...ticket, trackerKey: ticket.trackerKey ?? keys[ticket.id] }))
       const missing = keyed.filter((ticket) => ticket.trackerKey === undefined)
-      const pastTracking = [...replay.queues.values()].some((lines) => lines.length > 0)
+      const pastTracking = replay.replaying().length > 0
       if (replay.observing) {
         return createsIssues && missing.length > 0 && !pastTracking ? parked() : keys
       }
@@ -47,13 +47,13 @@ export function trackRecorder(
           created: async (ticket, trackerKey) => {
             keys[ticket] = trackerKey
             replay.progressed = true
-            await replay.append(actorId, { kind: 'tracked', ticket, trackerKey })
+            await actor.logRecord({ kind: 'tracked', ticket, trackerKey })
           },
         })
       } catch (error) {
         failures += 1
         replay.progressed = true
-        await replay.append(actorId, { kind: 'crash', step: TRACKING, attempt: failures, error: messageOf(error) })
+        await actor.logRecord({ kind: 'crash', step: TRACKING, attempt: failures, error: messageOf(error) })
         throw error
       }
       return keys

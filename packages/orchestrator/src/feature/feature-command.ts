@@ -2,6 +2,7 @@ import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
 import type { TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record/record'
 import { type RecordLine, recordedEvent } from '#orchestrator/record/layout.ts'
+import type { PersistentActor } from '#orchestrator/record/persistent-actor.ts'
 import type { RecordReplay } from '#orchestrator/record/replay.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
 import { snapshotOf, stepOf } from '#orchestrator/status/status.ts'
@@ -27,12 +28,9 @@ export async function sendCommand(replay: RecordReplay, command: FeatureCommand)
   const fanned = fannedOf(replay, command)
   const sent = withParked(command, fanned)
   const fannedEvent: HumanEvent = command.type === 'block' ? { ...command, byFeature: true } : event
-  const names = [actorId, ...fanned].map(({ name }) => name)
-  assertReplayed(replay, names)
-  assertTaken(replay, { actorId, names, event, sent })
-  for (const record of names) {
-    replay.live.add(record)
-  }
+  const actors = [actorId, ...fanned].map(replay.actorOf)
+  assertReplayed(actors)
+  assertTaken(replay, { actorId, actors, event, sent })
   replay.progressed = true
   const snapshot = actor.getSnapshot()
   const line: RecordLine = {
@@ -46,8 +44,8 @@ export async function sendCommand(replay: RecordReplay, command: FeatureCommand)
     event: recordedEvent(fannedEvent, stepOf(snapshot, ticketActorId)),
   })
   const writes = [
-    replay.append(actorId, line),
-    ...fanned.map((ticketActorId) => replay.append(ticketActorId, fannedLine(ticketActorId))),
+    replay.actorOf(actorId).logRecord(line),
+    ...fanned.map((ticketActorId) => replay.actorOf(ticketActorId).logRecord(fannedLine(ticketActorId))),
   ]
   actor.send(sent)
   for (const ticketActorId of fanned) {
@@ -83,19 +81,19 @@ function fannedOf(replay: RecordReplay, command: FeatureCommand): TicketActorId[
   return []
 }
 
-function assertReplayed(replay: RecordReplay, names: string[]): void {
-  for (const record of names) {
-    if (replay.queue(record).length > 0) {
-      throw new Error(`the record of ${record} is still being replayed`)
+function assertReplayed(actors: PersistentActor[]): void {
+  for (const actor of actors) {
+    if (actor.replaying) {
+      throw new Error(`the record of ${actor.id.name} is still being replayed`)
     }
   }
 }
 
-function assertTaken(replay: RecordReplay, { actorId, names, event, sent }: Sent & { names: string[] }) {
+function assertTaken(replay: RecordReplay, { actorId, actors, event, sent }: Sent & { actors: PersistentActor[] }) {
   if (event.type === 'block') {
     const takesBlock =
       actorId.ticket === undefined ? replay.actor().getSnapshot().can(sent) : takes(replay, { actorId, event })
-    if (names.some((record) => replay.settling.has(record)) || !takesBlock) {
+    if (actors.some((actor) => actor.settling) || !takesBlock) {
       throw new Error(`${actorId.name} takes no block now`)
     }
   }

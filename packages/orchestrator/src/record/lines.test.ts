@@ -2,7 +2,7 @@ import { StepId } from '@bernard/contracts/ids'
 import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RecordLine } from './layout.ts'
-import { interruptedByBlockOrFresh, lineFor, replayKey, takeLine, waitsForEvent } from './lines.ts'
+import { interruptedByBlockOrFresh, lineFor, waitsForEvent } from './lines.ts'
 
 const outcome = { result: 'passed' as const, decisions: [] }
 const result = (step: string, attempt: number): RecordLine => ({
@@ -77,14 +77,6 @@ describe('an event that comes before the next line of a step', () => {
   })
 })
 
-describe('the key a running session is known by while a record replays', () => {
-  it('is the record for a plain step, and the record and the step for a lane', () => {
-    expect(replayKey(plain, '01')).toBe('01')
-    expect(replayKey(lane, '01')).toBe('01/review')
-    expect(replayKey(lane, '02')).not.toBe(replayKey(lane, '01'))
-  })
-})
-
 describe('a block or a fresh start that comes before the lines of a step', () => {
   it('interrupts a lane when only its siblings’ lines come before it', () => {
     expect(interruptedByBlockOrFresh([result('validate', 1), block], lane)).toBe(true)
@@ -108,11 +100,4 @@ describe('a block or a fresh start that comes before the lines of a step', () =>
     expect(interruptedByBlockOrFresh([result('validate', 1), block], plain)).toBe(false)
     expect(interruptedByBlockOrFresh([block, result('validate', 1)], plain)).toBe(true)
   })
-})
-
-it('takes a line out of the queue and leaves the others in their order', () => {
-  const review = result('review', 1)
-  const queue = [result('validate', 1), review, result('audit', 1)]
-  takeLine(queue, review)
-  expect(queue.map((line) => line.kind === 'result' && line.step)).toEqual(['validate', 'audit'])
 })

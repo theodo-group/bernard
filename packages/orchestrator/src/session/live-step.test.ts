@@ -29,11 +29,11 @@ describe('a step a stopped run started, that the runner cannot rejoin', () => {
     })
     const settled = crashed.catch(() => {})
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect([...replay.settling]).toEqual(['01'])
+    expect(replay.settling()).toEqual(['01'])
     write()
 
     await expect(crashed).rejects.toThrow('the run stopped while the step ran')
     await settled
-    expect([...replay.settling]).toEqual([])
+    expect(replay.settling()).toEqual([])
   })
 })

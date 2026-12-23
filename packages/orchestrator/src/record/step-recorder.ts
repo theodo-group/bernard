@@ -4,24 +4,25 @@ import { checkStep, runStep } from '#orchestrator/session/live-step.ts'
 import type { ScopeVerdict } from '#orchestrator/step/step.ts'
 import { RecordDivergence } from './divergence.ts'
 import { describeLine, type RecordLine } from './layout.ts'
-import { interruptedByBlockOrFresh, lineFor, replayKey, takeLine, waitsForEvent } from './lines.ts'
-import { parked, type RecordReplay } from './replay.ts'
+import { interruptedByBlockOrFresh, lineFor, waitsForEvent } from './lines.ts'
+import { parked } from './parked.ts'
+import type { RecordReplay } from './replay.ts'
 
 export function stepRecorder(replay: RecordReplay): StepRecorder {
   return {
-    replaying: (request) => replay.observing || replay.queue(request.ref.actorId.name).length > 0,
+    replaying: (request) => replay.observing || replay.actorOf(request.ref.actorId).replaying,
     async run(request, { live: runLive, rejoin, ...options }) {
       const { ref } = request
-      const { name } = ref.actorId
-      while (waitsForEvent(replay.queue(name), { request, kinds: ['result', 'crash'] })) {
-        await replay.eventTaken(name)
+      const actor = replay.actorOf(ref.actorId)
+      while (waitsForEvent(actor.pending, { request, kinds: ['result', 'crash'] })) {
+        await actor.eventTaken()
         if (options.signal?.aborted === true) {
           return parked()
         }
       }
-      const next = lineFor(replay.queue(name), { request, kinds: ['result', 'crash'] })
+      const next = lineFor(actor.pending, { request, kinds: ['result', 'crash'] })
       // A block or a fresh start interrupted the step: it has no result, and the machine takes that event next.
-      if (interruptedByBlockOrFresh(replay.queue(name), request)) {
+      if (interruptedByBlockOrFresh(actor.pending, request)) {
         return parked()
       }
       if (next !== undefined) {
@@ -30,22 +31,21 @@ export function stepRecorder(replay: RecordReplay): StepRecorder {
       if (replay.observing) {
         return parked()
       }
-      const key = replayKey(request, name)
-      const stopped = !replay.progressed && !replay.live.has(key)
-      replay.live.add(key)
+      const stopped = !replay.progressed && !actor.isLive(request)
+      actor.goesLive(request)
       return runStep(replay, { ref, work: stopped ? rejoin : runLive, signal: options?.signal })
     },
     async check(request, { live: runLive, ...options }) {
       const { ref } = request
-      const { name } = ref.actorId
-      while (waitsForEvent(replay.queue(name), { request, kinds: ['scope'] })) {
-        await replay.eventTaken(name)
+      const actor = replay.actorOf(ref.actorId)
+      while (waitsForEvent(actor.pending, { request, kinds: ['scope'] })) {
+        await actor.eventTaken()
         if (options.signal?.aborted === true) {
           return parked()
         }
       }
-      const next = lineFor(replay.queue(name), { request, kinds: ['scope'] })
-      if (interruptedByBlockOrFresh(replay.queue(name), request)) {
+      const next = lineFor(actor.pending, { request, kinds: ['scope'] })
+      if (interruptedByBlockOrFresh(actor.pending, request)) {
         return parked()
       }
       if (next !== undefined) {
@@ -54,7 +54,7 @@ export function stepRecorder(replay: RecordReplay): StepRecorder {
       if (replay.observing) {
         return parked()
       }
-      replay.live.add(replayKey(request, name))
+      actor.goesLive(request)
       return checkStep(replay, { ref, check: runLive, signal: options?.signal })
     },
   }
@@ -67,10 +67,7 @@ interface Replayed {
 
 function replayStep(replay: RecordReplay, { ref, next }: Replayed) {
   if ((next.kind === 'result' || next.kind === 'crash') && next.step === ref.step && next.attempt === ref.attempt) {
-    takeLine(replay.queue(ref.actorId.name), next)
-    if (next.kind === 'result') {
-      replay.replayedResults.set(new AttemptRef(ref.actorId, next).key, replay.lineNumbers.get(next) ?? 0)
-    }
+    replay.actorOf(ref.actorId).take(next)
     if (next.kind === 'crash') {
       throw new ReplayedCrash(next.error)
     }
@@ -83,14 +80,15 @@ function replayStep(replay: RecordReplay, { ref, next }: Replayed) {
 }
 
 function divergedFromStep(replay: RecordReplay, { ref, next }: Replayed) {
-  const line = replay.lineNumbers.get(next) ?? 0
+  const actor = replay.actorOf(ref.actorId)
+  const line = actor.lineNumber(next)
   const holds = `the record of ${ref.actorId.name} diverges from the pipeline: its line ${line} holds ${describeLine(next)} where the machine runs ${ref.label}`
   const settled =
     next.kind === 'result' || next.kind === 'crash'
       ? {
           step: next.step,
           attempt: next.attempt,
-          line: replay.replayedResults.get(new AttemptRef(ref.actorId, next).key),
+          line: actor.replayedResultLine(next),
         }
       : undefined
   return replay.diverge(
@@ -105,7 +103,7 @@ function divergedFromStep(replay: RecordReplay, { ref, next }: Replayed) {
 
 function replayScope(replay: RecordReplay, { ref, next }: Replayed): ScopeVerdict {
   if (next.kind === 'scope' && next.step === ref.step && next.attempt === ref.attempt) {
-    takeLine(replay.queue(ref.actorId.name), next)
+    replay.actorOf(ref.actorId).take(next)
     if (next.error !== undefined) {
       throw new Error(next.error)
     }
@@ -114,7 +112,7 @@ function replayScope(replay: RecordReplay, { ref, next }: Replayed): ScopeVerdic
   if (next.kind === 'result' && next.step === ref.step && next.attempt > ref.attempt) {
     return { restart: true }
   }
-  const line = replay.lineNumbers.get(next) ?? 0
+  const line = replay.actorOf(ref.actorId).lineNumber(next)
   throw replay.diverge(
     new RecordDivergence(
       `the record of ${ref.actorId.name} diverges from the pipeline: its line ${line} holds ${describeLine(next)} where the machine checks the write scope of ${ref.label}`,
