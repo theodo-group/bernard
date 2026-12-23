@@ -1,0 +1,61 @@
+{
+  "criteria": [
+    {
+      "criterion": "Actor ids in span attributes and in the runs read from past traces are the same (existing telemetry tests and the past-trace fixtures of packages/testing/src/past-traces.ts pass unmodified, ADR-0075).",
+      "tests": [
+        "packages/telemetry/test/past-traces.test.ts (unmodified)",
+        "packages/telemetry/test/spans/runs.test.ts › keeps the state events on the innermost span of their owner (unmodified)",
+        "packages/telemetry/src/runs/actors.test.ts (unmodified)",
+        "packages/telemetry/src/runs/features.test.ts (unmodified)",
+        "packages/telemetry/src/runs/step-baselines.test.ts (unmodified)",
+        "packages/telemetry/test/spans/actors.test.ts › puts the state of a ticket-<id> actor on the ticket it names",
+        "packages/telemetry/test/exporting-a-run.int.test.ts",
+        "packages/telemetry/test/following-a-run.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "The viewer lists the same actors, features and steps for a feature and a ticket (existing derive and component tests pass unmodified).",
+      "tests": [
+        "packages/viewer/src/run/derive.test.ts (unmodified)",
+        "packages/viewer/src/run/lanes.test.ts (unmodified)",
+        "packages/viewer/src/run/work.test.ts (existing cases unmodified)",
+        "packages/viewer/test/feature-page.int.test.ts (unmodified, 49 passed)",
+        "packages/viewer/test/home-page.int.test.ts (unmodified)"
+      ]
+    },
+    {
+      "criterion": "An actor id that is no ticket's (neither feature nor ticket-<id>) is read as it was before (a test per site that parsed one).",
+      "tests": [
+        "packages/telemetry/test/spans/actors.test.ts › puts the state of \"runStep\", which is no ticket's, on the feature (spans.ts state site)",
+        "packages/telemetry/test/spans/actors.test.ts › puts a decision of an actor that is no ticket's, naming no ticket, on the feature's step (spans.ts decision site)",
+        "packages/telemetry/test/spans/actors.test.ts › puts a decision naming no ticket on the step of the ticket its actor runs",
+        "packages/viewer/src/run/work.test.ts › the work after a session of the feature › stops once the actor \"runStep\", which is no ticket's, entered another state (derive.ts site)",
+        "packages/viewer/src/run/work.test.ts › the work after a session of the feature › goes on when a ticket’s actor entered another state",
+        "packages/viewer/src/format.test.ts › an actor's name in the viewer › names runStep as runStep (home.tsx NowLine site, via actorName)",
+        "packages/contracts/src/owner.test.ts › reads from the actor's id \"runStep\" the ticket undefined"
+      ]
+    },
+    {
+      "criterion": "git grep over packages/ finds no hand-written ticket-${, 'ticket-', startsWith('ticket-'), ticket ?? 'feature', `ticket ${ outside owner.ts and tests of past formats.",
+      "tests": [
+        "git grep -nE \"ticket-\\$\\{|'ticket-'|startsWith\\('ticket-'\\)|ticket \\?\\? 'feature'|`ticket \\$\\{\" -- packages/telemetry packages/viewer: only packages/viewer/screenshots/fixture-server.ts remains; its `ticket-${ticket}` values are made-up working-copy names (`where`, attempt folder) for screenshots, not actor ids. The orchestrator and CLI matches belong to tickets 02 and 03, which run in parallel."
+      ]
+    },
+    {
+      "criterion": "Typecheck, lint, unit tests of telemetry and the viewer pass; pnpm demo:replay shows the same records, traces and messages.",
+      "tests": [
+        "pnpm typecheck",
+        "pnpm lint",
+        "pnpm test (218 files, 2881 tests passed)",
+        "pnpm test:int packages/telemetry packages/viewer/test/feature-page.int.test.ts packages/viewer/test/home-page.int.test.ts: all passed (one feature-page test failed once in the combined run, then all 49 passed run alone). pnpm demo:replay could not run here: it needs Coder, or Docker with --local, and neither is available."
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
