@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-107-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/commands/block.ts",
+      "line": 34,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`TicketId.parse(values.ticket)` runs a second time just to print the confirmation, though line 20 already parsed the same value. The same input passes through two parses and two ticket conditionals.",
+      "fix": "Parse once at the top: `const ticket = values.ticket === undefined ? undefined : TicketId.parse(values.ticket)`, then pass `...(ticket !== undefined && { ticket })` to `block` and use `ticket` in the message.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/progress.ts",
+      "line": 40,
+      "rule": "docs/glossary/work-units.md § Owner",
+      "finding": "Five callers still branch on the feature case by hand before they call `Owner`: `ticket === undefined ? 'feature' : …label` here, in session.ts:282, block.ts:94 and pulse.ts:130, and as `feature ${blocked}` in commands/block.ts:34. The glossary says `Owner` writes the label a message prints, but the knowledge of how a feature is labelled is still spread across callers (information leakage, Ousterhout ch. 5). Ticket 03 deliberately keeps each message's wording, so this is a structural preference and not a defect.",
+      "fix": "If the short wording stays, give `Owner` a second label member that prints bare `feature`/`ticket <id>`, and replace the five conditionals with it. This is a contracts follow-up, not part of this ticket.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/run/trace.ts",
+      "line": 23,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The CLI's `attemptKey` now returns `Owner.traceKey`, while `Owner.attemptKey` exists for the same concept, so one attempt key travels under two formats and two names. Its only consumer is the in-memory `ended` set in session.ts (lines 230 and 279): no trace or record stores this string, so the `traceKey` format buys nothing, and its name says the value lives in a trace when it does not.",
+      "fix": "Return `Owner.of(owner).attemptKey(step, attempt)` here. Once no caller uses `traceKey`, drop it from `Owner` (in contracts, so a follow-up outside this ticket's package).",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 3
+  }
+}
