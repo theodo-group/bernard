@@ -1,0 +1,144 @@
+{
+  "findingsFrom": "docs/features/issue-90/.pipeline/03/code-review-2/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "blocking",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 11,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 12,
+      "severity": "nit",
+      "verdict": "deferred"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs; REQUIRE_CHROMIUM=1 pnpm test:int packages/viewer/test/feature-page.int.test.ts packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "decisions-card",
+      "route": "/features/vat-rates",
+      "ready": [
+        "Décisions",
+        "approuvée sans humain",
+        "changée"
+      ]
+    },
+    {
+      "name": "decisions-asked",
+      "route": "/features/expense-reports?run=20261103-141000",
+      "ready": [
+        "Décisions",
+        "posée"
+      ]
+    },
+    {
+      "name": "decisions-empty",
+      "route": "/features/expense-reports?run=20261104-091500",
+      "ready": [
+        "Décisions",
+        "Aucune décision dans ce run."
+      ]
+    },
+    {
+      "name": "decisions-waiting",
+      "route": "/features/fuel-cards",
+      "ready": [
+        "Décisions",
+        "en attente",
+        "Répondre"
+      ]
+    },
+    {
+      "name": "decisions-answers-dialog",
+      "route": "/features/fuel-cards",
+      "ready": [
+        "Décisions",
+        "en attente",
+        "Répondre"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Répondre"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "dialog",
+            "name": "Décisions de research"
+          }
+        }
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-90/.pipeline/03/ui-review-2/handoff.json",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    }
+  ]
+}
