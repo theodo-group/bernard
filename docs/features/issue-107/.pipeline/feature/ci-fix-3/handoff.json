@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check was `pnpm test:int`: eight tests in adr-detour.int.test.ts saw the adr--proposed step crash with exit 127 (command not found) in the earlier run's environment. The failure was environmental, since the branch's diff doesn't explain it. I re-ran that file locally and all 9 tests passed. Lint, typecheck and the unit tests (2890) are green. I changed no code and made no commit. The step after this one reruns the checks, and int-tests decides on the integration suite."
+}
