@@ -5,3 +5,4 @@
 {"at":"2026-12-23T01:27:21.608Z","kind":"result","step":"tickets","attempt":2,"outcome":{"result":"passed","openQuestions":[],"tickets":[{"id":"01","title":"`Owner` in contracts","dependsOn":[],"graph":"ticket"},{"id":"02","title":"orchestrator uses `Owner`","dependsOn":["01"],"graph":"ticket"},{"id":"03","title":"CLI uses `Owner`","dependsOn":["01"],"graph":"ticket"},{"id":"04","title":"telemetry and viewer use `Owner`, IDR follows","dependsOn":["01"],"graph":"ticket"}]},"usage":{"inputTokens":107205,"outputTokens":1070,"costUsd":0.0853021,"durationMs":22699,"cpuMs":5721,"peakMemoryBytes":256257024,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
 {"at":"2026-12-23T02:07:53.231Z","kind":"landed","ticket":"01"}
 {"at":"2026-12-23T02:43:16.815Z","kind":"landed","ticket":"03"}
+{"at":"2026-12-23T02:49:46.061Z","kind":"landed","ticket":"02"}
