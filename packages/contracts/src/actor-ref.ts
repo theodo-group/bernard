@@ -18,10 +18,6 @@ export class ActorRef {
     }
   }
 
-  static of({ feature, ticket }: { feature: FeatureName; ticket?: TicketId | undefined }): ActorRef {
-    return new ActorRef(feature, ticket)
-  }
-
   static forTicket(feature: FeatureName, ticket: TicketId): TicketActorRef {
     return Object.assign(new ActorRef(feature), { ticket })
   }

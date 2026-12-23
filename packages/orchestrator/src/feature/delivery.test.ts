@@ -237,7 +237,9 @@ describe('the context of a feature that delivers', () => {
       input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
-    const { context } = await waitFor(actor, (s) => ActorRef.actorIdOf(first) in s.children, { timeout: 2000 })
+    const { context } = await waitFor(actor, (s) => ActorRef.forTicket(id.FEATURE, first).actorId in s.children, {
+      timeout: 2000,
+    })
 
     expect(context.started).toEqual([first])
     expect(nonPlainPaths(context)).toEqual([])
