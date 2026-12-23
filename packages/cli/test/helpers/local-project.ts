@@ -70,7 +70,7 @@ export const driver: HarnessDriver = {
   command: (request) => [
     'sh',
     '-c',
-    `pwd > ${request.step}.where && printf '%s' "$BERNARD_TEST" > ${request.step}.env && printf '%s' "\${BERNARD_SECRET:-}" > ${request.step}.secret && (cat setup.log 2>/dev/null || true) > ${request.step}.setup && echo '{"outcome":{"result":"passed","openQuestions":[]},"handoff":{"summary":"done"}}'`,
+    `pwd > ${request.step}.where && printf '%s' "$BERNARD_TEST" > ${request.step}.env && printf '%s' "\${BERNARD_SECRET:-}" > ${request.step}.secret && (cat setup.log 2>/dev/null || true) > ${request.step}.setup && echo '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'`,
   ],
   environment: () => ({ BERNARD_TEST: 'from the driver' }),
   answer: (_request, output) => JSON.parse(output.trim().split('\n').at(-1) ?? ''),

@@ -41,7 +41,7 @@ describe('the trace of a command step', () => {
         ticket: '01',
         attempt: 1,
         request,
-        outcome: { result: 'failed', failureClass: 'default', openQuestions: [] },
+        outcome: { result: 'failed', failureClass: 'default', decisions: [] },
         handoff: { errors: 3, files: ['a.ts'] },
         usage: { durationMs: 5000 },
         exitCode: 1,
@@ -59,7 +59,7 @@ describe('the trace of a command step', () => {
         step: 'lint',
         attempt: 1,
         request,
-        outcome: { result: 'passed', openQuestions: [] },
+        outcome: { result: 'passed', decisions: [] },
         usage,
         exitCode: 0,
       }),
@@ -117,7 +117,7 @@ describe('the trace of a command step', () => {
           command: undefined,
           timeout: undefined,
         },
-        outcome: { result: 'passed', openQuestions: [] },
+        outcome: { result: 'passed', decisions: [] },
       }),
     )
     expect(event).toMatchObject({ type: 'step.end', request: { step: 'implement', handoff: 'implement' } })
@@ -143,7 +143,7 @@ describe('the trace of a command step', () => {
         step: 'code-review',
         attempt: 1,
         request: agentRequest,
-        outcome: { result: 'passed', openQuestions: [] },
+        outcome: { result: 'passed', decisions: [] },
       }),
     )
     expect(event).toMatchObject({

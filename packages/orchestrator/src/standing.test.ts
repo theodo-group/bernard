@@ -1,4 +1,4 @@
-import { OpenQuestionId, TicketId } from '@bernard/contracts/ids'
+import { DecisionId, TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { type ActorView, standing } from './standing.ts'
@@ -36,7 +36,7 @@ describe('where an actor stands', () => {
         state: 'waiting',
         step: implement,
         on: 'answers',
-        questions: [{ id: OpenQuestionId.parse('currency'), question: 'Which?' }],
+        decisions: [{ id: DecisionId.parse('currency'), question: 'Which?', choice: 'EUR', why: 'Euros.' }],
       },
     },
     { name: 'waiting on a retry', view: { state: 'waiting', step: implement, on: 'retry', error: 'red' } },

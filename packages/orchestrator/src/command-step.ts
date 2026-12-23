@@ -44,7 +44,7 @@ export function commandOutcome(input: {
       ...(tickets !== undefined && { tickets }),
       ...(failureClass !== undefined && { failureClass }),
       ...(error !== undefined && { error }),
-      openQuestions: [],
+      decisions: [],
     },
     handoff: answer.handoff ?? {},
     ...ignoredClassWarning(code, { step, answer }),

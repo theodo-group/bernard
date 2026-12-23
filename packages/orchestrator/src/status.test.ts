@@ -1,12 +1,15 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
-import { aFeature, aPipeline } from '@bernard/testing/feature'
+import { aFeature, aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aBlockedTicket, aRunningTicket } from '@bernard/testing/ticket'
 import { describe, expect, it } from 'vitest'
 import type { ActorView } from '#orchestrator/standing.ts'
+import { ticketRequest } from '#orchestrator/step/request.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
-import { activePaths, actorView, type FeatureView, isAt, trackerEvents } from './status.ts'
+import type { StepContext } from '#orchestrator/step/step.ts'
+import type { FeatureContext } from './feature.ts'
+import { activePaths, actorView, type FeatureView, featureView, isAt, trackerEvents } from './status.ts'
 
 describe('the states a machine is in', () => {
   it('lists the active states as dotted paths', () => {
@@ -28,7 +31,7 @@ const atGate: ActorView = {
   on: 'human',
   accepts: ['gate.approved'],
 }
-const onAnswers: ActorView = { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', questions: [] }
+const onAnswers: ActorView = { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', decisions: [] }
 const onRetry: ActorView = { state: 'waiting', step: id.defaultStep('validate'), on: 'retry' }
 
 const view = (upstream: ActorView, ...tickets: FeatureView['tickets']) => aFeature({ upstream, tickets })
@@ -42,7 +45,7 @@ describe('tracker events', () => {
       event: 'started',
     },
     { name: 'a gate', ticket: atGate, event: 'inReview' },
-    { name: 'open questions', ticket: onAnswers, event: 'blocked' },
+    { name: 'decisions to settle', ticket: onAnswers, event: 'blocked' },
     { name: 'a retry', ticket: onRetry, event: 'blocked' },
     { name: 'the end', ticket: { state: 'done' }, event: 'done' },
   ] as const)("puts a ticket at $name's event", ({ ticket, event }) => {
@@ -68,7 +71,7 @@ describe('tracker events', () => {
   it.each([
     { name: 'runs a step of its own', upstream: running, event: 'started' },
     { name: 'waits at its own gate', upstream: atGate, event: 'inReview' },
-    { name: 'waits on its own open questions', upstream: onAnswers, event: 'blocked' },
+    { name: 'waits on its own decisions', upstream: onAnswers, event: 'blocked' },
   ] as const)('puts the feature’s issue where the feature stands while it $name', ({ upstream, event }) => {
     expect(trackerEvents(view(upstream))).toEqual([{ trackerKey: 'DATA-12', event }])
   })
@@ -132,7 +135,7 @@ describe('the waiting view of a failed step', () => {
       result: 'failed',
       failureClass: 'out-of-scope-write',
       restored: ['.github/x.yml'],
-      openQuestions: [],
+      decisions: [],
     })
 
     expect(view).toMatchObject({ on: 'retry', restored: ['.github/x.yml'] })
@@ -153,7 +156,7 @@ describe('the waiting view of a failed step', () => {
               result: 'failed',
               failureClass: 'out-of-scope-write',
               restored: ['.github/x.yml'],
-              openQuestions: [],
+              decisions: [],
             },
           },
         },
@@ -170,7 +173,7 @@ describe('the waiting view of a failed step', () => {
   })
 
   it('lists no restored path when the orchestrator restored none', () => {
-    const view = failedWith({ result: 'failed', failureClass: 'checks-red', openQuestions: [] })
+    const view = failedWith({ result: 'failed', failureClass: 'checks-red', decisions: [] })
 
     expect(view).not.toHaveProperty('restored')
   })
@@ -183,7 +186,7 @@ describe('the feature at the tracking state', () => {
 })
 
 describe('the view of a snapshot', () => {
-  const snapshotAt = (value: unknown) => ({
+  const snapshotAt = (value: unknown, context: Partial<StepContext> = {}) => ({
     status: 'active',
     value,
     context: {
@@ -194,6 +197,7 @@ describe('the view of a snapshot', () => {
       allowed: [],
       decisions: [],
       history: [],
+      ...context,
     },
     getMeta: () => ({}),
     can: () => false,
@@ -206,5 +210,67 @@ describe('the view of a snapshot', () => {
       attempt: 1,
       crashes: 0,
     })
+  })
+
+  it('shows the number the orchestrator gives the next attempt of a step two tickets recorded', () => {
+    const implement = id.defaultStep('implement')
+    const snapshot = snapshotAt(
+      { implement: 'running' },
+      {
+        ticket: id.SECOND_TICKET,
+        history: [
+          { step: implement, ticket: id.FIRST_TICKET, attempt: 1, result: 'failed' },
+          { step: implement, ticket: id.FIRST_TICKET, attempt: 2, result: 'passed' },
+          { step: implement, ticket: id.SECOND_TICKET, attempt: 1, result: 'failed' },
+        ],
+      },
+    )
+
+    expect(actorView(snapshot)).toMatchObject({ state: 'running', step: 'implement', attempt: 2 })
+    expect(actorView(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).attempt })
+  })
+})
+
+describe('the view of a ticket not started', () => {
+  const [first, second] = [id.FIRST_TICKET, id.SECOND_TICKET]
+  const delivering = (context: Pick<FeatureContext, 'merged' | 'landed'>) =>
+    featureView(id.FEATURE, {
+      status: 'active',
+      value: 'delivering',
+      context: {
+        feature: id.FEATURE,
+        naming: DEFAULT_BRANCH_NAMING,
+        pipeline: aPipeline({ delivery: MERGED_DELIVERY }),
+        steps: {},
+        allowed: [],
+        decisions: [],
+        history: [],
+        failureCounts: {},
+        exhausted: [],
+        tickets: [
+          { id: first, graph: 'ticket', dependsOn: [] },
+          { id: second, graph: 'ticket', dependsOn: [first] },
+        ],
+        started: [first],
+        done: [first],
+        ...context,
+      },
+      getMeta: () => ({}),
+      can: () => false,
+      children: {},
+    }).tickets
+
+  it('waits for a dependency done whose graph ends on merge until it has landed', () => {
+    expect(delivering({ merged: [first], landed: [] })).toEqual([
+      { ticket: first, state: 'done' },
+      { ticket: second, state: 'not started', after: [first] },
+    ])
+  })
+
+  it('waits for nothing once its dependency has landed', () => {
+    expect(delivering({ merged: [first], landed: [first] })).toEqual([
+      { ticket: first, state: 'done' },
+      { ticket: second, state: 'not started', after: [] },
+    ])
   })
 })

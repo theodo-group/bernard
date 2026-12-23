@@ -4,7 +4,7 @@
 The scope one run of a pipeline delivers, from the documents in its folder to pull requests the team has reviewed.
 
 **Identifier**:
-A name that points at one thing of a run: a feature's name, a ticket's id, a step's id, a handoff's name, a branch, an open question's id, a session. Each is a branded type of `packages/contracts/src/ids.ts`, so one cannot stand for another. A string becomes one only by parsing, where it enters the factory: a command line, the config, a record, a handoff, a harness's or a forge's output.
+A name that points at one thing of a run: a feature's name, a ticket's id, a step's id, a handoff's name, a branch, a decision's id, a session. Each is a branded type of `packages/contracts/src/ids.ts`, so one cannot stand for another. A string becomes one only by parsing, where it enters the factory: a command line, the config, a record, a handoff, a harness's or a forge's output.
 
 **Ticket**:
 The smallest implementable unit of a feature, with its own acceptance criteria. A pull request delivers one or more tickets.
@@ -50,7 +50,7 @@ The key of the tracker issue that a feature started from or that a ticket follow
 _Avoid_: issue id, Jira id
 
 **Tracker event**:
-Where an actor stands, as its tracker issue shows it: `started` while a step runs, `inReview` at a gate, `blocked` on open questions or a retry, and `done`. `adapters.tracker.statuses` maps each one to a status of the project's workflow in Jira, to options of fields of the project board in GitHub, and to a section of the project, options of its custom fields and a completion in Asana.
+Where an actor stands, as its tracker issue shows it: `started` while a step runs, `inReview` at a gate, `blocked` on decisions or a retry, and `done`. `adapters.tracker.statuses` maps each one to a status of the project's workflow in Jira, to options of fields of the project board in GitHub, and to a section of the project, options of its custom fields and a completion in Asana.
 _Avoid_: transition, status
 
 **Feature input**:

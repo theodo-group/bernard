@@ -2,11 +2,12 @@ import { type Duration, durationMs } from '@bernard/contracts/duration'
 import type { HandoffName, StepId } from '@bernard/contracts/ids'
 import { isLivePrompt, type Prompt, type PromptRecord } from '@bernard/contracts/prompt/prompt'
 import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/step'
+import type { Decision } from '#orchestrator/answer.ts'
 import { ticketBaseBranch } from '#orchestrator/branch.ts'
 import { graphsOfRequest } from '#orchestrator/request-graphs.ts'
-import { attemptsOf } from './history.ts'
+import { nextAttempt } from './history.ts'
 import { stepStateOf } from './state.ts'
-import type { StepContext, StepRequest } from './step.ts'
+import type { StepContext, StepRequest, TakenDecision } from './step.ts'
 
 export type CommandSource = ({ command: string } | { script: string }) & { timeout?: Duration | undefined }
 
@@ -60,7 +61,7 @@ export function stepRequest(
     feature: context.feature,
     step,
     ...workFields(context, work),
-    attempt: attemptsOf(context, step).length + 1,
+    attempt: nextAttempt(context, step),
     ...branches(context),
     ...(context.ticket !== undefined && { ticket: context.ticket }),
     ...(failures !== undefined && { failures }),
@@ -69,11 +70,36 @@ export function stepRequest(
     ...(failureClasses !== undefined && failureClasses.length > 0 && { failureClasses }),
     ...(feedback !== undefined && { feedback }),
     ...(answers !== undefined && { answers }),
+    ...decisionsFields(context, { step, answers }),
     ...(context.trackerKey !== undefined && { trackerKey: context.trackerKey }),
     ...(step === TICKETS_STEP && context.ticket === undefined && { graphs: graphsOfRequest(context.pipeline) }),
     ...ticketFields(context),
     ...(context.input !== undefined && context.ticket === undefined && { input: context.input }),
   }
+}
+
+function decisionsFields(
+  context: StepContext,
+  { step, answers }: { step: StepId; answers: ReadonlyMap<string, string> | undefined },
+): { decisions?: TakenDecision[] } {
+  const own = (taken: Extract<Decision, { kind: 'agent' }>) =>
+    taken.step === step && taken.ticket === context.ticket && answers?.has(taken.id) === true
+  const decisions = [...(context.featureDecisions ?? []), ...context.decisions].flatMap((taken) =>
+    taken.kind !== 'agent' || own(taken)
+      ? []
+      : [
+          {
+            step: taken.step,
+            ...(taken.ticket !== undefined && { ticket: taken.ticket }),
+            id: taken.id,
+            question: taken.question,
+            choice: taken.choice,
+            why: taken.why,
+            ...(taken.answer !== undefined && { answer: taken.answer }),
+          },
+        ],
+  )
+  return decisions.length === 0 ? {} : { decisions }
 }
 
 function scopeFields(context: StepContext, { step, siblingSteps }: { step: StepId; siblingSteps: StepId[] }) {

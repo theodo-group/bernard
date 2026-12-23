@@ -1,7 +1,7 @@
 import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import type { Ending } from '@bernard/contracts/ending'
-import type { OpenQuestion } from '@bernard/contracts/handoff'
-import type { BranchName, FeatureName, HandoffName, OpenQuestionId, StepId, TicketId } from '@bernard/contracts/ids'
+import type { AgentDecision } from '@bernard/contracts/handoff'
+import type { BranchName, DecisionId, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import type { PromptRecord } from '@bernard/contracts/prompt/prompt'
 import type { Effort, ModelTier } from '@bernard/contracts/step'
@@ -93,7 +93,8 @@ interface BaseRequest {
   graphs?: RequestGraph[]
   /** What a reviewer asked the step to change in its work. */
   feedback?: string
-  answers?: ReadonlyMap<OpenQuestionId, string>
+  answers?: ReadonlyMap<DecisionId, string>
+  decisions?: TakenDecision[]
   /** The tracker issue of the work: the ticket's, or the feature's for the feature's own steps. */
   trackerKey?: string
   /** The feature input, the specification the feature started from: on the feature's own steps only. */
@@ -150,6 +151,16 @@ export function requestJson({ answers, ...request }: StepRequest): StepRequestJs
   return { ...request, ...(answers !== undefined && { answers: Object.fromEntries(answers) }) }
 }
 
+export interface TakenDecision {
+  step: StepId
+  ticket?: TicketId
+  id: DecisionId
+  question: string
+  choice: string
+  why: string
+  answer?: string
+}
+
 /** A failed attempt that sent the ticket back to a step. */
 export interface Failure {
   step: { id: StepId; attempt: number }
@@ -165,7 +176,7 @@ export interface StepOutcome {
   result: StepResult
   failureClass?: string | undefined
   error?: string | undefined
-  openQuestions: OpenQuestion[]
+  decisions: AgentDecision[]
   /** Returned by the `tickets` step. */
   tickets?: TicketRef[] | undefined
   /** Returned by the feature's first step: names the feature's branch. */
@@ -215,5 +226,6 @@ export interface StepContext {
   /** The step a retry from the parking state runs again. */
   resume?: StepId | undefined
   decisions: Decision[]
+  featureDecisions?: Decision[] | undefined
   history: StepAttempt[]
 }

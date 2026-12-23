@@ -4,9 +4,11 @@ import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
 import type { HumanEvent } from './answer.ts'
+import { Delivery } from './delivery.ts'
 import { FEATURE_ACTOR_ID, type FeatureContext, TICKET_ACTOR_PREFIX, TRACKING, ticketActorId } from './feature.ts'
 import { retrySteps } from './retry-steps.ts'
 import type { ActorView, GateEvent, WaitingView } from './standing.ts'
+import { nextAttempt } from './step/history.ts'
 import { stepStateOf } from './step/state.ts'
 import type { StepContext } from './step/step.ts'
 
@@ -41,7 +43,7 @@ const GATE_EVENTS: Extract<HumanEvent, { type: GateEvent }>[] = [
   { type: 'gate.approved' },
   { type: 'gate.changesRequested', feedback: '' },
   { type: 'pr.merged' },
-  { type: 'step.completed', outcome: { result: 'passed', openQuestions: [] } },
+  { type: 'step.completed', outcome: { result: 'passed', decisions: [] } },
 ]
 
 /** A feature as its records leave it: its own steps, then each of its tickets. */
@@ -116,7 +118,7 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
   const restored = last?.restored !== undefined && { restored: last.restored }
   const leaf = path.split('.').at(-1)
   if (leaf === 'awaitingAnswers') {
-    return { state: 'waiting', step, on: 'answers', questions: last?.openQuestions ?? [] }
+    return { state: 'waiting', step, on: 'answers', decisions: last?.decisions ?? [] }
   }
   if (leaf === 'failed' || leaf === 'blocked') {
     return { state: 'waiting', step, on: 'retry', ...failed, ...restored, ...retryStepsOf(snapshot) }
@@ -125,7 +127,7 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
     const accepts = GATE_EVENTS.filter((event) => snapshot.can(event)).map((event) => event.type)
     return { state: 'waiting', step, on: 'human', accepts }
   }
-  const attempt = context.history.filter((done) => done.step === step).length + 1
+  const attempt = nextAttempt(context, step)
   return { state: 'running', step, attempt, crashes }
 }
 
@@ -181,19 +183,21 @@ export function waitingOf(actor: string, snapshot: ActorSnapshot): WaitingView |
 /** The feature's actor, and each of its tickets: done, not started yet, or where its own actor stands. */
 export function featureView(feature: FeatureName, snapshot: FeatureSnapshot): FeatureView {
   const { context } = snapshot
+  const delivery = new Delivery(context)
   return {
     feature,
     ...(context.trackerKey !== undefined && { trackerKey: context.trackerKey }),
     upstream: upstreamView(snapshot),
     ...(isAt(snapshot, 'delivering') && { delivering: true as const }),
-    tickets: context.tickets.map(({ id, dependsOn, trackerKey }) => {
+    tickets: context.tickets.map((delivered) => {
+      const { id, trackerKey } = delivered
       const ticket = { ticket: id, ...(trackerKey !== undefined && { trackerKey }) }
       const child = ticketSnapshot(snapshot, id)
-      if (context.done.includes(id)) {
+      if (delivery.isDone(id)) {
         return { ...ticket, state: 'done' }
       }
       if (child === undefined) {
-        return { ...ticket, state: 'not started', after: dependsOn.filter((dep) => !context.done.includes(dep)) }
+        return { ...ticket, state: 'not started', after: delivery.waitingFor(delivered) }
       }
       return { ...ticket, ...actorView(child, insideGraph(child.value)) }
     }),

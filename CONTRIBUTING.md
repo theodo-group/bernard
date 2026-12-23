@@ -37,7 +37,7 @@ pnpm docs:screenshots      # CI's job, not yours: only the runner's pixels are c
 pnpm check:package         # the package installs and runs in a project outside this repo
 pnpm check:records         # every record committed under docs/features/ parses with today's schema
 pnpm check:adrs            # the ADRs of docs/adr/ are numbered from 0001 with no gap and no duplicate, none is still Proposed, an accepted one is as it was, and every ADR cited in the repo exists
-pnpm check:playwright      # the workspace image of .factory/coder/Dockerfile and screenshots.yml's container pin pnpm-lock.yaml's Playwright
+pnpm check:image-pins      # the workspace image of .factory/coder/Dockerfile and screenshots.yml's container pin pnpm-lock.yaml's Playwright and mongodb-memory-server
 ```
 
 A feature run of the factory runs `pnpm test:int` once, in the `int-tests` step of its downstream ([.factory/scripts/int-tests.sh](.factory/scripts/int-tests.sh)): its other steps run the other checks, and an integration test only by its file.

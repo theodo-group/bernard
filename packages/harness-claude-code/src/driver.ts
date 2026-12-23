@@ -60,6 +60,7 @@ export function claudeCodeDriver(options: {
         request: requestJson(request),
         task: 'The orchestrator runs the step in the prompt with this request:',
         answer: 'Your final answer, as structured output,',
+        decisionThreshold: launch.decisionThreshold,
       }),
       ...permissionFlags({ trusted: options.trusted ?? [] }),
       ...modelFlag(model(request)),

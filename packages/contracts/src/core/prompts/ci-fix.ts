@@ -8,7 +8,7 @@ export const ciFix = definePrompt(
 
 \`bernard merge\` or \`bernard ready-for-review\` failed with the class \`ci-red\`: the checks of the branch's last commit are red. The failed attempt's handoff, \`handoff.json\` in the \`handoffDir\` of the request's last \`failures\` entry, holds \`failedChecks\`, one \`{ name, state, link }\` per failed check, the state in the forge's own words (\`TIMED_OUT\`, \`CANCELLED\`, \`broken\`…). The step after yours runs the same command again: it pushes your fix and waits for the checks of the new commit.
 
-You run headless: nobody answers a question. Decide, or return an open question.
+You run headless: nobody answers a question. Decide and log the decision, or return \`blocked\`.
 
 ## Each attempt
 

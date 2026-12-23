@@ -67,7 +67,7 @@ export function pipelineInspector(
   const traceDecisions = (id: string, decisions: ActorSnapshot['context']['decisions']) => {
     for (const decision of decisions.slice(decisionsSeen.get(id) ?? 0)) {
       trace({ type: 'decision', actor: id, decision })
-      say(`${id}: decided without a human, ${JSON.stringify(decision)}`)
+      say(`${id}: ${decisionLine(decision)}`)
     }
     decisionsSeen.set(id, decisions.length)
   }
@@ -85,4 +85,17 @@ export function pipelineInspector(
 
 function snapshotWaiting({ state: _, ...waiting }: WaitingView): Waiting {
   return waiting
+}
+
+type TracedDecision = ActorSnapshot['context']['decisions'][number]
+
+const AGENT_DECISION: Record<Extract<TracedDecision, { kind: 'agent' }>['status'], string> = {
+  'taken-alone': 'decided without a human',
+  confirmed: 'decision kept by a human',
+  changed: 'decision changed by a human',
+}
+
+function decisionLine(decision: TracedDecision): string {
+  const what = decision.kind === 'agent' ? AGENT_DECISION[decision.status] : 'decided without a human'
+  return `${decision.step} ${what}: ${decision.detail}`
 }

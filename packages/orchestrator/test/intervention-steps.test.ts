@@ -1,13 +1,13 @@
-import { OpenQuestionId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { aDecision } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { at, oneTicket, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
 
 const auto = aLinearUpstream('plan')
-const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?' }
-const answers = new Map([[question.id, 'EUR']])
+const decision = aDecision()
+const answers = new Map([[decision.id, 'USD']])
 
 const eventsOf = (records: ReturnType<typeof fakeRecords>, record: string) =>
   records.lines(record).flatMap((line) => (line.kind === 'event' ? [line.event] : []))
@@ -31,16 +31,16 @@ describe('the step a human intervention on a ticket landed on', () => {
     expect(eventsOf(records, id.FIRST_TICKET)).toEqual([{ type: 'retry', step: 'validate' }])
   })
 
-  it('records the step whose questions a human answered', async () => {
+  it('records the step whose decisions a human answered', async () => {
     const records = fakeRecords()
-    const { runner } = fakeRunner({ ...oneTicket, '01:validate': [{ openQuestions: [question] }, 'hang'] })
+    const { runner } = fakeRunner({ ...oneTicket, '01:validate': [{ decisions: [decision] }, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'validate.awaitingAnswers' })
 
-    await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'questions.answered', answers } })
+    await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'decisions.answered', answers } })
 
     expect(eventsOf(records, id.FIRST_TICKET)).toEqual([
-      { type: 'questions.answered', answers: { currency: 'EUR' }, step: 'validate' },
+      { type: 'decisions.answered', answers: { currency: 'USD' }, step: 'validate' },
     ])
   })
 
@@ -69,16 +69,16 @@ describe('the step a human intervention on a ticket landed on', () => {
 })
 
 describe('the step a human intervention on the feature landed on', () => {
-  it('records the upstream step whose questions a human answered', async () => {
+  it('records the upstream step whose decisions a human answered', async () => {
     const records = fakeRecords()
-    const { runner } = fakeRunner({ plan: [{ openQuestions: [question] }, 'hang'] })
+    const { runner } = fakeRunner({ plan: [{ decisions: [decision] }, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
     await at(run.actor, 'plan.awaitingAnswers')
 
-    await run.send({ type: 'questions.answered', answers })
+    await run.send({ type: 'decisions.answered', answers })
 
     expect(eventsOf(records, 'feature')).toEqual([
-      { type: 'questions.answered', answers: { currency: 'EUR' }, step: 'plan' },
+      { type: 'decisions.answered', answers: { currency: 'USD' }, step: 'plan' },
     ])
   })
 

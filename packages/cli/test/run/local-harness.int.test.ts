@@ -31,7 +31,7 @@ const model = at === -1 ? undefined : args[at + 1]
 const step = args[1].match(/"step": "([^"]+)"/)[1]
 const prompt = args[1].match(/<step>\\n([^]*?)\\n<\\/step>/)[1]
 appendFileSync(${JSON.stringify(log)}, JSON.stringify({ step, prompt, model }) + '\\n')
-const outcome = { result: 'passed', openQuestions: [] }
+const outcome = { result: 'passed', decisions: [] }
 if (step === 'tickets') outcome.tickets = [{ id: '01', title: 'Ticket 01', dependsOn: [] }]
 const content = '\`\`\`json\\n' + JSON.stringify({ outcome, handoff: { summary: 'done' } }) + '\\n\`\`\`'
 console.log(JSON.stringify({ type: 'assistant.message', data: { content } }))

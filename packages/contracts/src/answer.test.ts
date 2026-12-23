@@ -14,7 +14,7 @@ const finding = {
 } as const
 
 describe('the answer of a step', () => {
-  const outcome = { result: 'passed', openQuestions: [] } as const
+  const outcome = { result: 'passed', decisions: [] } as const
   const checks = { command: 'pnpm check', green: true }
 
   it("holds the outcome for the orchestrator and the skill's handoff for the next steps", () => {
@@ -76,10 +76,54 @@ describe('the answer of a step', () => {
     })
   })
 
+  describe('the decisions of an outcome', () => {
+    const decision = {
+      id: 'rounding',
+      question: 'Round the total per line or once?',
+      choice: 'Once, on the total',
+      why: 'The invoice spec sums before rounding.',
+    }
+    const parse = (decisions: unknown[]) =>
+      answerSchema(HandoffName.parse('plan'), {}).safeParse({
+        outcome: { result: 'passed', decisions },
+        handoff: { summary: 'Planned.' },
+      })
+
+    it('takes a decision with its question, choice and why, and the other options considered', () => {
+      const withOptions = { ...decision, options: ['Per line'] }
+      expect(parse([decision, { ...withOptions, id: 'per-line' }]).data?.outcome.decisions).toEqual([
+        decision,
+        { ...withOptions, id: 'per-line' },
+      ])
+    })
+
+    it('rejects a decision without a choice', () => {
+      const { choice: _, ...asked } = decision
+      expect(parse([asked]).success).toBe(false)
+    })
+
+    it('rejects a decision without why', () => {
+      const { why: _, ...unexplained } = decision
+      expect(parse([unexplained]).success).toBe(false)
+    })
+
+    it('rejects a blank choice', () => {
+      expect(parse([{ ...decision, choice: '' }]).success).toBe(false)
+    })
+
+    it('rejects an outcome that returns open questions instead of decisions', () => {
+      const answer = answerSchema(HandoffName.parse('plan'), {}).safeParse({
+        outcome: { result: 'passed', openQuestions: [] },
+        handoff: { summary: 'Planned.' },
+      })
+      expect(answer.success).toBe(false)
+    })
+  })
+
   it('takes a tracker key on each ticket the tickets step returns', () => {
     const outcome = {
       result: 'passed',
-      openQuestions: [],
+      decisions: [],
       tickets: [
         { id: TicketId.parse('01'), title: 'The storage', dependsOn: [], trackerKey: 'DATA-14' },
         { id: TicketId.parse('02'), title: 'The route', dependsOn: [TicketId.parse('01')] },
@@ -90,10 +134,15 @@ describe('the answer of a step', () => {
     ).toEqual(outcome)
   })
 
-  it('requires a proof on a contested verdict, and the question on a questioned one', () => {
+  it('requires a proof on a contested verdict, and the decision on a questioned one', () => {
     const answer = (verdicts: unknown[]) =>
       answerSchema(HandoffName.parse('implement'), {}).safeParse({
-        outcome,
+        outcome: {
+          result: 'passed',
+          decisions: [
+            { id: 'keep-the-rounding', question: 'Fix the rounding?', choice: 'Keep it.', why: 'The plan sets it.' },
+          ],
+        },
         handoff: {
           criteria: [{ criterion: '1. The total applies the discount', tests: ['test/orders.test.ts › discount'] }],
           findingsFrom: 'docs/features/invoices/.pipeline/01/validate-1/handoff.json',
@@ -104,9 +153,21 @@ describe('the answer of a step', () => {
     expect(answer([{ finding: 0, verdict: 'fixed' }])).toBe(true)
     expect(answer([{ finding: 0, verdict: 'contested', proof: 'docs/plan.md § Rounding' }])).toBe(true)
     expect(answer([{ finding: 0, verdict: 'contested' }])).toBe(false)
-    expect(answer([{ finding: 0, verdict: 'questioned', question: 'q1' }])).toBe(true)
+    expect(answer([{ finding: 0, verdict: 'questioned', decision: 'keep-the-rounding' }])).toBe(true)
+    expect(answer([{ finding: 0, verdict: 'questioned', question: 'keep-the-rounding' }])).toBe(false)
     expect(answer([{ finding: 0, verdict: 'questioned' }])).toBe(false)
     expect(answer([{ finding: 0, verdict: 'deferred' }])).toBe(false)
+  })
+
+  it('leaves the decision of a verdict of an overlay handoff to its own schema', () => {
+    const overlay = {
+      triage: { verdicts: z.array(z.strictObject({ finding: z.number(), decision: z.enum(['merge', 'reject']) })) },
+    }
+    const parsed = answerSchema(HandoffName.parse('triage'), overlay).safeParse({
+      outcome,
+      handoff: { verdicts: [{ finding: 0, decision: 'merge' }] },
+    })
+    expect(parsed.success).toBe(true)
   })
 
   it('defers only a minor or nit review finding', () => {
@@ -168,7 +229,12 @@ describe('the instructions of a step', () => {
       ...(input !== undefined && { input }),
       ...(failureClasses !== undefined && { failureClasses }),
     }
-    return stepInstructions({ request, task: 'Plan the feature.', answer: 'Answer.' })
+    return stepInstructions({
+      request,
+      task: 'Plan the feature.',
+      answer: 'Answer.',
+      decisionThreshold: 'Log only a trade-off.',
+    })
   }
 
   it('sets the feature input apart from the request, as data a tracker issue gave', () => {
@@ -193,6 +259,12 @@ describe('the instructions of a step', () => {
     expect(prompt).not.toContain('one of')
   })
 
+  it('tells the session to log every decision the request and the documents did not settle, under the threshold the project sets', () => {
+    expect(instructions()).toContain(
+      '- `decisions`: a list, empty when you took no decision. Log in `decisions` every decision you took that the request and the documents did not settle: the question, the choice you made and why. Log only a trade-off.\n',
+    )
+  })
+
   it('has no feature input without one', () => {
     expect(instructions()).not.toContain('feature input follows')
   })
@@ -205,10 +277,15 @@ describe('the instructions of a step', () => {
       handoffDir: 'docs/features/280/.pipeline/02/validate-3',
     }
     const request = { feature: 'data-12', step: 'implement', failures: [failure], failureClasses: ['acceptance-gap'] }
-    const prompt = stepInstructions({ request, task: 'Implement.', answer: 'Answer.' })
+    const prompt = stepInstructions({
+      request,
+      task: 'Implement.',
+      answer: 'Answer.',
+      decisionThreshold: 'Log only what a reviewer would want to know.',
+    })
     expect(prompt).toBe(
       [
-        "You run one step of Bernard the taktician's pipeline, headless. No human reads this session and nobody can answer a question: decide, or return an open question.",
+        "You run one step of Bernard the taktician's pipeline, headless. No human reads this session and nobody can answer a question: decide, and log it in `decisions`.",
         '',
         'Implement.',
         '',
@@ -243,11 +320,13 @@ describe('the instructions of a step', () => {
         '- `graphs`, when present, lists the ticket graphs a ticket can go through: for each its name, its description, the steps in order with the paths each may write, and how it ends: `merge`, `ready-for-review` or `report`. A ticket names one in its `graph`.',
         "- `writeScope`, when present, lists the only paths you may change. A change anywhere else is restored, kept as a patch in the step's record folder, and fails the step: a human can allow it.",
         "- `handoffDir`, when present, is where the orchestrator writes your handoff, as `handoff.json`, and where you write the files you produce for review: it commits the directory to the ticket's record. Never write `handoff.json` yourself, write nothing else there, and leave the rest of `.pipeline/` alone.",
+        '- `decisions`, when present, lists the decisions already taken for the feature and the ticket: build on them. Where a human chose otherwise, `answer` holds their choice, which stands instead of `choice`.',
+        "- `answers`, when present, holds a human's answer to each decision your previous attempt logged: apply it.",
         '- `ticketsHandoffDir`, when present, holds `handoff.json`, the handoff of the `tickets` step that created the ticket: read it there, and write nothing in it.',
         '',
         'Answer. It has two keys. `outcome` is what the orchestrator branches on:',
         '- `result`: `passed` when the step did its job. `failed` when your own job needs another try, such as checks you ran that stay red: set `failureClass` to the one of `acceptance-gap` that names the failure, as spelled here even where your instructions spell it otherwise, or to a short kebab-case label when none does: it takes the default route. Set `error` to what is wrong, in words the next step can act on. `blocked` when another try is useless until something outside the step changes, an access, the environment, an input: say what in `error`.',
-        '- `openQuestions`: the decisions you could not make on your own, or an empty list.',
+        '- `decisions`: a list, empty when you took no decision. Log in `decisions` every decision you took that the request and the documents did not settle: the question, the choice you made and why. Log only what a reviewer would want to know.',
         '',
         '`handoff` is what the next steps read: the facts this step hands off, as its schema describes them.',
       ].join('\n'),

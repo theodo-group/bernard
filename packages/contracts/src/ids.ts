@@ -32,8 +32,8 @@ export type HandoffName = z.infer<typeof HandoffName>
 export const BranchName = z.string().min(1).brand<'BranchName'>()
 export type BranchName = z.infer<typeof BranchName>
 
-export const OpenQuestionId = z.string().min(1).brand<'OpenQuestionId'>()
-export type OpenQuestionId = z.infer<typeof OpenQuestionId>
+export const DecisionId = z.string().min(1).brand<'DecisionId'>()
+export type DecisionId = z.infer<typeof DecisionId>
 
 /** An attempt, as `<where>/<name>`: the environment it ran in, such as a Coder workspace, and its name there. */
 export const AttemptId = z.string().min(1).brand<'AttemptId'>()

@@ -1,4 +1,4 @@
-import type { FeatureName, OpenQuestionId } from '@bernard/contracts/ids'
+import type { DecisionId, FeatureName } from '@bernard/contracts/ids'
 import type { CommandLineEvent } from '#cli/command-line-event.ts'
 import { enter, pick } from '#cli/pick.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
@@ -71,13 +71,10 @@ export async function pickAnswer(status: FeatureStatus | undefined): Promise<Com
   if (answer.type === 'allow') {
     return { ...to, event: answer }
   }
-  if (answer.type === 'questions.answered') {
-    const answers = new Map<OpenQuestionId, string>()
-    for (const { id, question, options } of answer.questions) {
-      answers.set(
-        id,
-        await enter(`${id}: ${question}`, options === undefined ? {} : { placeholder: options.join(', ') }),
-      )
+  if (answer.type === 'decisions.answered') {
+    const answers = new Map<DecisionId, string>()
+    for (const { id, question, choice, options } of answer.decisions) {
+      answers.set(id, await enter(`${id}: ${question}`, { placeholder: [choice, ...(options ?? [])].join(', ') }))
     }
     return { ...to, event: { type: answer.type, answers } }
   }

@@ -1,10 +1,18 @@
-import { OpenQuestionId, StepId, TicketId } from '@bernard/contracts/ids'
+import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record'
 import type { HumanEvent } from '@bernard/orchestrator/answer'
 import type { HumanAnswer } from '@bernard/viewer/shared/actions'
 
 /** The human events `bernard resume` sends. `step.completed` is a run's own. */
-const SENT = ['gate.approved', 'gate.changesRequested', 'pr.merged', 'retry', 'allow', 'questions.answered'] as const
+const SENT = [
+  'gate.approved',
+  'gate.changesRequested',
+  'pr.merged',
+  'retry',
+  'allow',
+  'decisions.answered',
+  'decisions.confirmed',
+] as const
 
 /** A human event `bernard resume` sends: to a ticket, or to the feature without one. */
 export interface CommandLineEvent {
@@ -23,7 +31,8 @@ export const EVENT_OPTIONS = {
   'step.completed': { option: 'upstream-done' },
   retry: { option: 'retry' },
   allow: { option: 'allow', value: '<path>...' },
-  'questions.answered': { option: 'answer', value: '<questionId>=<text>' },
+  'decisions.answered': { option: 'answer', value: '<decisionId>=<text>' },
+  'decisions.confirmed': { option: 'keep' },
 } as const satisfies Partial<Record<HumanEvent['type'], EventOption>>
 
 /** The words the command line sends an event with, its value a placeholder. Undefined for a block, `bernard block`'s. */
@@ -34,7 +43,7 @@ function eventFlag(type: HumanEvent['type']): string | undefined {
 }
 
 const DOC_NOTES: Partial<Record<HumanEvent['type'], string>> = {
-  'questions.answered': ', once per question',
+  'decisions.answered': ', once per decision',
   retry: ' `[--from <step>]`',
 }
 
@@ -65,6 +74,7 @@ export interface EventValues {
   from?: string | undefined
   allow?: string[] | undefined
   answer?: string[] | undefined
+  keep?: boolean | undefined
   ticket?: string | undefined
 }
 
@@ -81,7 +91,7 @@ export function parseEvent(command: 'run' | 'resume', values: EventValues): Comm
   if (flag === undefined) {
     if (values.ticket !== undefined) {
       throw new UsageError(
-        '--ticket names whom an event goes to: add --approve, --request-changes, --merged, --retry, --allow or --answer',
+        '--ticket names whom an event goes to: add --approve, --request-changes, --merged, --retry, --allow, --answer or --keep',
       )
     }
     return undefined
@@ -112,7 +122,13 @@ export function parseEvent(command: 'run' | 'resume', values: EventValues): Comm
     }
     return { ...ticket, event: { type: 'gate.changesRequested', feedback } }
   }
-  return { ...ticket, event: { type: 'questions.answered', answers: parseAnswers(values.answer ?? []) } }
+  return { ...ticket, event: decisionsEvent(values) }
+}
+
+function decisionsEvent(values: EventValues): Extract<HumanEvent, { type: `decisions.${string}` }> {
+  return values.keep === true
+    ? { type: 'decisions.confirmed' }
+    : { type: 'decisions.answered', answers: parseAnswers(values.answer ?? []) }
 }
 
 function checkFrom(values: EventValues, flag: string | undefined): void {
@@ -146,13 +162,13 @@ function allowEvent(values: EventValues, ticket: { ticket?: TicketId }): Command
   return { ...ticket, event: { type: 'allow', paths: paths.data } }
 }
 
-function parseAnswers(pairs: string[]): Map<OpenQuestionId, string> {
-  const answers = pairs.map((pair): [OpenQuestionId, string] => {
+function parseAnswers(pairs: string[]): Map<DecisionId, string> {
+  const answers = pairs.map((pair): [DecisionId, string] => {
     const split = pair.indexOf('=')
     if (split < 1) {
-      throw new UsageError(`--answer takes <questionId>=<text>: ${pair}`)
+      throw new UsageError(`--answer takes <decisionId>=<text>: ${pair}`)
     }
-    return [OpenQuestionId.parse(pair.slice(0, split)), pair.slice(split + 1)]
+    return [DecisionId.parse(pair.slice(0, split)), pair.slice(split + 1)]
   })
   const seen = new Set<string>()
   const repeated: string[] = []
@@ -163,16 +179,16 @@ function parseAnswers(pairs: string[]): Map<OpenQuestionId, string> {
     seen.add(id)
   }
   if (repeated.length > 0) {
-    throw new UsageError(`--answer answers each question once: ${[...new Set(repeated)].join(', ')}`)
+    throw new UsageError(`--answer answers each decision once: ${[...new Set(repeated)].join(', ')}`)
   }
   return new Map(answers)
 }
 
 export function commandLineEvent(ticket: TicketId | undefined, answer: HumanAnswer): CommandLineEvent {
   const to = ticket === undefined ? {} : { ticket }
-  if (answer.type === 'questions.answered') {
-    const answers = Object.entries(answer.answers).map(([id, text]): [OpenQuestionId, string] => [
-      OpenQuestionId.parse(id),
+  if (answer.type === 'decisions.answered') {
+    const answers = Object.entries(answer.answers).map(([id, text]): [DecisionId, string] => [
+      DecisionId.parse(id),
       text,
     ])
     return { ...to, event: { type: answer.type, answers: new Map(answers) } }
@@ -185,7 +201,7 @@ export function eventArgs({ ticket, event }: CommandLineEvent): string[] {
   if (event.type === 'gate.changesRequested') {
     return [...to, `--request-changes=${event.feedback}`]
   }
-  if (event.type === 'questions.answered') {
+  if (event.type === 'decisions.answered') {
     return [...to, ...[...event.answers].map(([id, text]) => `--answer=${id}=${text}`)]
   }
   if (event.type === 'allow') {

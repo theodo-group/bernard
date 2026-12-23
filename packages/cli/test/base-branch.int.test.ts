@@ -19,7 +19,7 @@ const planned: RecordLine = {
   kind: 'result',
   step: id.defaultStep('plan'),
   attempt: 1,
-  outcome: { result: 'passed', openQuestions: [] },
+  outcome: { result: 'passed', decisions: [] },
 }
 
 describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {

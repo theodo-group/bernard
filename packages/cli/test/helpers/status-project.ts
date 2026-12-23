@@ -73,7 +73,7 @@ export async function recordFeature(
           { id: id.SECOND_TICKET, dependsOn: [id.FIRST_TICKET] },
         ]
         return Promise.resolve({
-          outcome: { result: 'passed', openQuestions: [], ...(request.step === 'tickets' && { tickets }) },
+          outcome: { result: 'passed', decisions: [], ...(request.step === 'tickets' && { tickets }) },
         })
       },
     },

@@ -1,7 +1,7 @@
 import type { StepId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline'
 import { assign, type ErrorActorEvent, fromPromise } from 'xstate'
-import { decision } from '#orchestrator/answer.ts'
+import { type Decision, decision } from '#orchestrator/answer.ts'
 import { blockImplementations } from '#orchestrator/block-implementations.ts'
 import { slugOf } from '#orchestrator/branch.ts'
 import { messageOf } from '#orchestrator/error-message.ts'
@@ -20,7 +20,7 @@ import {
 import { withTickets } from '#orchestrator/ticket-ref.ts'
 import { checkScope, runSession } from '#orchestrator/write-scope.ts'
 import { type Human, type On, type SessionDone, type StepDone, type StepParams, stepGuards } from './guards.ts'
-import { failuresOf, retryFailureOf, withAttempt, withCrash } from './history.ts'
+import { currentAttempt, failuresOf, retryFailureOf, withAttempt, withCrash } from './history.ts'
 import type { StepState } from './state.ts'
 import { stepStateOf, withStepState } from './state.ts'
 import type { ScopeVerdict, SessionOutcome, StepContext, StepRequest, StepRun } from './step.ts'
@@ -151,7 +151,7 @@ export function stepImplementations(
       }),
       abandonSession: assign(({ context }: { context: StepContext }, params: StepParams) => ({
         steps: withStepState(context, { step: params.step, session: undefined, last: undefined }),
-        history: withAttempt(context, { step: params.step, outcome: { result: 'blocked', openQuestions: [] } }),
+        history: withAttempt(context, { step: params.step, outcome: { result: 'blocked', decisions: [] } }),
       })),
       markUnverified: assign(({ context }: { context: StepContext }, params: StepParams) => {
         const { session } = stepStateOf(context, params.step)
@@ -194,8 +194,12 @@ export function stepImplementations(
         steps: withStepState(context, { step: params.step, error: String(event.error), last: undefined }),
         history: withCrash(context, params.step),
       })),
-      recordAnswers: assign(({ context, event }: Human<'questions.answered'>, params: StepParams) => ({
+      recordAnswers: assign(({ context, event }: Human<'decisions.answered'>, params: StepParams) => ({
         steps: withStepState(context, { step: params.step, answers: event.answers }),
+        decisions: [...context.decisions, ...answered(context, { step: params.step, answers: event.answers })],
+      })),
+      confirmDecisions: assign(({ context }: { context: StepContext }, params: StepParams) => ({
+        decisions: [...context.decisions, ...answered(context, { step: params.step })],
       })),
       recordFeedback: assign(({ context, event }: Human<'gate.changesRequested'>, params: StepParams) => ({
         steps: withStepState(context, { step: params.step, feedback: event.feedback }),
@@ -207,8 +211,8 @@ export function stepImplementations(
       })),
       ...blockImplementations.actions,
       ...freshStartImplementations.actions,
-      clearHumanInput: assign(({ context, event }: StepDone, params: StepParams) =>
-        event.output.result !== 'passed'
+      clearHumanInput: assign(({ context }: { context: StepContext }, params: StepParams) =>
+        stepStateOf(context, params.step).last?.result !== 'passed'
           ? {}
           : { steps: withStepState(context, { step: params.step, answers: undefined, feedback: undefined }) },
       ),
@@ -225,24 +229,16 @@ export function stepImplementations(
       resumeAt: assign({ resume: (_: unknown, params: { step: StepId }) => params.step }),
       forgetResume: assign({ resume: undefined }),
       clearFailures: assign({ failures: undefined }),
-      clearFailuresOnPass: assign(({ context, event }: StepDone) =>
-        event.output.result === 'passed' ? { failures: undefined } : { failures: context.failures },
+      clearFailuresOnPass: assign(({ context }: { context: StepContext }, params: StepParams) =>
+        stepStateOf(context, params.step).last?.result === 'passed'
+          ? { failures: undefined }
+          : { failures: context.failures },
       ),
-      logOpenQuestions: assign({
-        decisions: ({ context, event }: StepDone, params: StepParams) => {
-          const questions = event.output.openQuestions
-          if (questions.length === 0) {
-            return context.decisions
-          }
-          return [
-            ...context.decisions,
-            decision(context, {
-              step: params.step,
-              kind: 'open-questions',
-              detail: questions.map((q) => q.question).join(' | '),
-            }),
-          ]
-        },
+      logDecisions: assign({
+        decisions: ({ context }: { context: StepContext }, params: StepParams) => [
+          ...context.decisions,
+          ...decisionsOf(context, { step: params.step, status: () => 'taken-alone' }),
+        ],
       }),
       logAutoApproval: assign({
         decisions: ({ context }: { context: StepContext }, params: StepParams) => [
@@ -256,4 +252,49 @@ export function stepImplementations(
       }),
     },
   }
+}
+
+type Status = Extract<Decision, { kind: 'agent' }>['status']
+
+function decisionsOf(
+  context: StepContext,
+  {
+    step,
+    status,
+    answers,
+  }: {
+    step: StepId
+    status: (answer: string | undefined) => Status
+    answers?: ReadonlyMap<string, string> | undefined
+  },
+): Decision[] {
+  const attempt = currentAttempt(context, step)
+  return (stepStateOf(context, step).last?.decisions ?? []).map(({ id, question, choice, why, options }) => {
+    const given = answers?.get(id)
+    const answer = given === choice ? undefined : given
+    return decision(context, {
+      step,
+      kind: 'agent',
+      attempt,
+      id,
+      question,
+      choice,
+      why,
+      ...(options !== undefined && { options }),
+      ...(answer !== undefined && { answer }),
+      status: status(answer),
+      detail: `${question} ${answer ?? choice}`,
+    })
+  })
+}
+
+function answered(
+  context: StepContext,
+  { step, answers }: { step: StepId; answers?: ReadonlyMap<string, string> | undefined },
+) {
+  return decisionsOf(context, {
+    step,
+    answers,
+    status: (answer) => (answer === undefined ? 'confirmed' : 'changed'),
+  })
 }

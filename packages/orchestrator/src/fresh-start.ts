@@ -1,19 +1,6 @@
 import type { BranchName, TicketId } from '@bernard/contracts/ids'
+import { Delivery } from './delivery.ts'
 import type { FeatureContext } from './feature.ts'
-
-export function startedDependents(context: FeatureContext, ticket: TicketId): TicketId[] {
-  const found = new Set<TicketId>()
-  const visit = (id: TicketId) => {
-    for (const other of context.tickets.filter((t) => t.dependsOn.includes(id))) {
-      if (!found.has(other.id)) {
-        found.add(other.id)
-        visit(other.id)
-      }
-    }
-  }
-  visit(ticket)
-  return [...found].filter((id) => context.started.includes(id))
-}
 
 export interface FreshReset {
   ticket: TicketId
@@ -26,17 +13,18 @@ export function freshStartOf(
   context: FeatureContext,
   { ticket, baseBranchOf }: { ticket: TicketId; baseBranchOf: (ticket: TicketId) => BranchName | undefined },
 ): FreshStart {
-  if (!context.tickets.some((t) => t.id === ticket)) {
+  const delivery = new Delivery(context)
+  if (!delivery.has(ticket)) {
     return { refused: `the record of feature ${context.feature} holds no ticket ${ticket}` }
   }
-  if (context.done.includes(ticket)) {
+  if (delivery.isDone(ticket)) {
     return { refused: `ticket ${ticket} is DONE: a done ticket cannot start afresh` }
   }
-  if (!context.started.includes(ticket)) {
+  if (!delivery.isStarted(ticket)) {
     return { refused: `ticket ${ticket} has not started: nothing to start afresh` }
   }
-  const dependents = startedDependents(context, ticket)
-  const done = dependents.filter((id) => context.done.includes(id))
+  const dependents = delivery.startedDependents(ticket)
+  const done = dependents.filter((id) => delivery.isDone(id))
   if (done.length > 0) {
     return { refused: `ticket ${done.join(', ')} depends on ${ticket} and is DONE: a done ticket cannot start afresh` }
   }

@@ -1,6 +1,6 @@
 import { BranchName } from '@bernard/contracts/ids'
 import type { Tools } from './delivery.ts'
-import { isMovedBase, LAND_ROUNDS } from './runners/push-scripts.ts'
+import { FETCH_TRIES, isLostRefLock, isMovedBase, LAND_ROUNDS } from './runners/push-scripts.ts'
 
 export async function preflight(tools: Tools): Promise<BranchName> {
   const { base } = tools.options
@@ -38,8 +38,14 @@ async function currentBranch(tools: Tools): Promise<BranchName> {
 }
 
 // Pruned, so that a branch deleted on origin is missing here too, not read from a stale copy.
+// Warning: the worktrees of the tickets in parallel share the refs of origin, and each delivers in a process of its own:
+// a fetch that loses the race to update one fails, though the other fetch wrote it, so it is tried again.
 export async function fetchOrigin(tools: Tools) {
-  const fetched = await tools.git('fetch', 'origin', '--quiet', '--prune')
+  const fetch = () => tools.git('fetch', 'origin', '--quiet', '--prune')
+  let fetched = await fetch()
+  for (let tried = 1; tried < FETCH_TRIES && fetched.code !== 0 && isLostRefLock(fetched.stderr); tried++) {
+    fetched = await fetch()
+  }
   if (fetched.code !== 0) {
     tools.showStderr(fetched.stderr)
     tools.blocked('the fetch of origin failed, with the message above')

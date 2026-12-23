@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { RecordLine } from './layout.ts'
 import { interruptedByBlockOrFresh, lineFor, replayKey, takeLine, waitsForEvent } from './lines.ts'
 
-const outcome = { result: 'passed' as const, openQuestions: [] }
+const outcome = { result: 'passed' as const, decisions: [] }
 const result = (step: string, attempt: number): RecordLine => ({
   kind: 'result',
   step: StepId.parse(step),

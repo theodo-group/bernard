@@ -2,7 +2,7 @@ import type { StepId } from '@bernard/contracts/ids'
 import { assign, type DoneActorEvent, type ErrorActorEvent } from 'xstate'
 import type { HumanEvent } from './answer.ts'
 import { messageOf } from './error-message.ts'
-import { attemptsOf, withAttempt, withCrash } from './step/history.ts'
+import { currentAttempt, nextAttempt, withAttempt, withCrash } from './step/history.ts'
 import type { Exhausted, SharedImplementation } from './step/implementations.ts'
 import { stepStateOf, withStepState } from './step/state.ts'
 import type { StepContext } from './step/step.ts'
@@ -77,7 +77,7 @@ export const laneImplementations: {
         steps: withStepState(context, {
           step: params.step,
           error,
-          last: { result: 'failed' as const, error, openQuestions: [] },
+          last: { result: 'failed' as const, error, decisions: [] },
         }),
         history: withCrash(context, params.step),
       }
@@ -88,7 +88,7 @@ export const laneImplementations: {
         ? {}
         : {
             steps: withStepState(context, { step: params.step, last: undefined, session: undefined }),
-            history: withAttempt(context, { step: params.step, outcome: { result: 'blocked', openQuestions: [] } }),
+            history: withAttempt(context, { step: params.step, outcome: { result: 'blocked', decisions: [] } }),
           },
     ),
     markUnverifiedOnBlock: assign(({ context, event }: LaneArgs & Leaving, params: LaneParams) => {
@@ -116,16 +116,16 @@ export const laneImplementations: {
       const error = event.type === 'gate.changesRequested' ? event.feedback : undefined
       const history = withAttempt(context, {
         step: params.step,
-        outcome: { result: 'failed', openQuestions: [] },
+        outcome: { result: 'failed', decisions: [] },
       })
       return {
         history,
         steps: withStepState(context, {
           step: params.step,
-          last: { result: 'failed' as const, openQuestions: [], ...(error !== undefined && { error }) },
+          last: { result: 'failed' as const, decisions: [], ...(error !== undefined && { error }) },
           failures: [
             {
-              step: { id: params.step, attempt: attemptsOf(context, params.step).length + 1 },
+              step: { id: params.step, attempt: nextAttempt(context, params.step) },
               ...(error !== undefined && { error }),
             },
           ],
@@ -139,7 +139,7 @@ export const laneImplementations: {
           step: params.lane,
           failures: [
             {
-              step: { id: params.step, attempt: attemptsOf(context, params.step).length },
+              step: { id: params.step, attempt: currentAttempt(context, params.step) },
               ...(last?.failureClass !== undefined && { class: last.failureClass }),
               ...(last?.error !== undefined && { error: last.error }),
               ...(params.exhausted === true && { exhausted: true as const }),

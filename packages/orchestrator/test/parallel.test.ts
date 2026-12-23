@@ -1,10 +1,11 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { OpenQuestionId, StepId } from '@bernard/contracts/ids'
+import { StepId } from '@bernard/contracts/ids'
 import { deliveryGraphs } from '@bernard/contracts/pipeline'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { fakeWorkingCopy, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { aDecision } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
 import { actorView, insideGraph, isAt } from '#orchestrator/status.ts'
@@ -258,20 +259,35 @@ describe('a parallel step in the ticket machine', () => {
     it('lets the other lane end while a lane waits for answers, then runs the lane again once answered', async () => {
       const ticket = startTicket(parallelPipeline())
       await reachChecks(ticket)
-      const question = OpenQuestionId.parse('q')
+      const decision = aDecision()
 
-      ticket.pass('review', { openQuestions: [{ id: question, question: 'Which API?' }] })
+      ticket.pass('review', { decisions: [decision] })
       ticket.pass('validate')
       await settle()
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
       expect(ticket.started('review')).toBe(1)
 
-      ticket.actor.send({ type: 'questions.answered', answers: new Map([[question, 'the v2 one']]) })
+      ticket.actor.send({ type: 'decisions.answered', answers: new Map([[decision.id, 'USD']]) })
       await until(() => ticket.started('review') === 2)
       expect(ticket.started('validate')).toBe(1)
       ticket.pass('review')
 
       expect((await ticket.done()).status).toBe('done')
+    })
+
+    it('lets the lane end without running it again once a human keeps every choice of its decisions', async () => {
+      const ticket = startTicket(parallelPipeline())
+      await reachChecks(ticket)
+
+      ticket.pass('review', { decisions: [aDecision()] })
+      ticket.pass('validate')
+      await settle()
+      expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
+
+      ticket.actor.send({ type: 'decisions.confirmed' })
+
+      expect((await ticket.done()).status).toBe('done')
+      expect(ticket.started('review')).toBe(1)
     })
 
     it('lets the other lane end while a lane is blocked, then runs the lane again on a retry', async () => {

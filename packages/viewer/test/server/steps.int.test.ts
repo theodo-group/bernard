@@ -103,7 +103,7 @@ describe('the viewer API', () => {
         type: 'step.end',
         name: 'plan',
         attempt: 1,
-        rest: { outcome: { result: 'failed', openQuestions: [] } },
+        rest: { outcome: { result: 'failed', decisions: [] } },
       }),
     )
     trace(run, step('2026-10-28T09:03:00.000Z', { type: 'step.start', name: 'plan', attempt: 2 }))
@@ -113,7 +113,7 @@ describe('the viewer API', () => {
         type: 'step.end',
         name: 'plan',
         attempt: 2,
-        rest: { outcome: { result: 'passed', openQuestions: [] } },
+        rest: { outcome: { result: 'passed', decisions: [] } },
       }),
     )
     trace(run, step('2026-10-28T09:05:00.000Z', { type: 'step.start', name: 'tickets', attempt: 1 }))

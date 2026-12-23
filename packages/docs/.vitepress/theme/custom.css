@@ -54,6 +54,15 @@
   display: none;
 }
 
+/* A state diagram is several times wider than the page: it scrolls at its own size, as shrunk to fit it is unreadable. */
+.vp-doc p:has(> img[src*="-state-"]) {
+  overflow-x: auto;
+}
+
+.vp-doc img[src*="-state-"] {
+  max-width: none;
+}
+
 /* VitePress shows every image as a block, which stacks the README's badges: a centred paragraph lays its images in a row. */
 .vp-doc p[align="center"] {
   display: flex;

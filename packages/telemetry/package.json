@@ -5,7 +5,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#telemetry/*": "./src/*"
+    "#telemetry/*": "./src/*",
+    "#telemetry-test/*": "./test/*"
   },
   "exports": {
     "./*": "./src/*.ts"

@@ -151,6 +151,7 @@ export function launchOf(
   const { prompt, subagents } = promptAt(config, at)
   return {
     prompt: prompt.text(ctx),
+    decisionThreshold: decisionThresholdOf(ctx),
     subagents: subagents.map(
       ({ name, description, tools, model, prompt: own }): LaunchSubagent => ({
         name,
@@ -161,6 +162,16 @@ export function launchOf(
       }),
     ),
   }
+}
+
+export const decisionThresholdPath = 'decisionThreshold'
+
+function decisionThresholdOf(ctx: PromptContext): string {
+  const threshold = ctx.slots[decisionThresholdPath]
+  if (typeof threshold !== 'string') {
+    throw new PromptError(`the slot ${decisionThresholdPath} holds no text`)
+  }
+  return threshold
 }
 
 /** The launch of each step of a run, whose pipeline is known only once it starts. */

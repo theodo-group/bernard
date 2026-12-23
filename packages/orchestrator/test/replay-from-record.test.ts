@@ -1,9 +1,9 @@
 import { branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { FeatureName, OpenQuestionId, StepId, type TicketId } from '@bernard/contracts/ids'
+import { FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { anOutcome } from '@bernard/testing/step'
+import { aDecision, anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
 import { ticketActorId } from '#orchestrator/feature.ts'
@@ -215,13 +215,13 @@ describe('resuming a feature', () => {
 
   it('replays recorded answers, and reruns the step with them', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
-    const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?' }
-    const answers = new Map([[question.id, 'EUR']])
+    const decision = aDecision()
+    const answers = new Map([[decision.id, 'USD']])
     const records = fakeRecords()
-    const asking = fakeRunner({ plan: [{ openQuestions: [question] }, 'hang'] })
+    const asking = fakeRunner({ plan: [{ decisions: [decision] }, 'hang'] })
     const run = await startRecorded(pipeline, { runner: asking.runner, records })
     await at(run.actor, 'plan.awaitingAnswers')
-    await run.send({ type: 'questions.answered', answers })
+    await run.send({ type: 'decisions.answered', answers })
     await until(() => asking.calls.length === 2)
     run.actor.stop()
 
@@ -229,6 +229,26 @@ describe('resuming a feature', () => {
     const resumedRun = resumed(again.runner, { records })
     await until(() => again.calls.length > 0)
     expect(again.calls[0]).toMatchObject({ step: 'plan', answers })
+    resumedRun.actor.stop()
+  })
+
+  it('replays kept decisions, and goes on past the step without running it again', async () => {
+    const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
+    const records = fakeRecords()
+    const asking = fakeRunner({ plan: [{ decisions: [aDecision()] }], tickets: ['hang'] })
+    const run = await startRecorded(pipeline, { runner: asking.runner, records })
+    await at(run.actor, 'plan.awaitingAnswers')
+    await run.send({ type: 'decisions.confirmed' })
+    await until(() => asking.calls.length === 2)
+    run.actor.stop()
+
+    const again = fakeRunner({ tickets: ['hang'] })
+    const resumedRun = resumed(again.runner, { records })
+    await until(() => again.calls.length > 0)
+    expect(again.calls.map(({ step }) => step)).toEqual(['tickets'])
+    expect(records.lines('feature').filter((line) => line.kind === 'decision')).toEqual([
+      expect.objectContaining({ decision: expect.objectContaining({ step: 'plan', status: 'confirmed' }) }),
+    ])
     resumedRun.actor.stop()
   })
 
@@ -1010,7 +1030,7 @@ describe('observing a feature', () => {
     })
   })
 
-  it('shows a ticket waiting for answers, with its open questions', async () => {
+  it('shows a ticket waiting on its decisions, with their choices', async () => {
     const pipeline = aPipeline({
       upstream: aLinearUpstream('plan'),
       delivery: {
@@ -1024,9 +1044,9 @@ describe('observing a feature', () => {
         },
       },
     })
-    const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?', options: ['EUR', 'USD'] }
+    const decision = aDecision({ options: ['USD'] })
     const records = fakeRecords()
-    const asking = { '01:implement': [{ openQuestions: [question] }] }
+    const asking = { '01:implement': [{ decisions: [decision] }] }
     const run = await startRecorded(pipeline, { runner: fakeRunner({ ...oneTicket, ...asking }).runner, records })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement.awaitingAnswers' })
     await settle()
@@ -1043,7 +1063,7 @@ describe('observing a feature', () => {
         state: 'waiting',
         step: id.defaultStep('implement'),
         on: 'answers',
-        questions: [question],
+        decisions: [decision],
       },
     ])
   })

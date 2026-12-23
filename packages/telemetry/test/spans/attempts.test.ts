@@ -36,7 +36,7 @@ describe('a command attempt', () => {
       step: 'lint',
       attempt: 1,
       request,
-      outcome: { result: 'failed', openQuestions: [] },
+      outcome: { result: 'failed', decisions: [] },
       usage: { durationMs: 8000 },
       exitCode: 1,
     },
@@ -146,7 +146,7 @@ describe('the lanes of a parallel step', () => {
     step,
     attempt: 1,
     request: request(step),
-    outcome: { result: 'passed', openQuestions: [] },
+    outcome: { result: 'passed', decisions: [] },
     usage: { durationMs: 1000 },
     exitCode: 0,
   })

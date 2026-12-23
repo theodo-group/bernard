@@ -1,5 +1,5 @@
 import type { FeatureName } from '@bernard/contracts/ids'
-import { attemptDir, parseRecord } from '@bernard/orchestrator/record/layout'
+import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/records'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import type { RecordReads } from '#cli/records/port.ts'
@@ -20,7 +20,7 @@ async function ticketsHandoffOf(
   const { feature } = request
   const cannotStart = `ticket ${request.ticket} of ${feature} cannot start`
   const record = await records.read({ feature })
-  const passed = lastPassedTicketsAttempt(record === undefined ? [] : parseRecord(record, { feature }))
+  const passed = lastPassedTicketsAttempt(record === undefined ? [] : parsePast(record, { feature }).lines)
   if (passed === undefined) {
     return { error: `${cannotStart}: the record of ${feature} holds no passed tickets step` }
   }
@@ -68,7 +68,7 @@ export function withTicketsHandoff(
       }
       const handoff = await handoffOf(request)
       if ('error' in handoff) {
-        return { outcome: { result: 'blocked', openQuestions: [], error: handoff.error } }
+        return { outcome: { result: 'blocked', decisions: [], error: handoff.error } }
       }
       await runner.placeFile(request, { path: `${handoff.dir}/handoff.json`, content: handoff.content })
       return go({ ...request, ticketsHandoffDir: handoff.dir }, options)

@@ -23,68 +23,8 @@ It starts at `tickets`; `DELIVER` hands the tickets of the `tickets` step to tra
 |---|---|---|---|---|
 | `tickets` | 2 failures | `DELIVER` | `tickets` | `BLOCK` |
 
-```mermaid
-stateDiagram-v2
-  [*] --> feature_tickets
-  state "tickets" as feature_tickets
-  state "sync--pull (command)" as feature_sync__pull
-  state "sync--prepare" as feature_sync__prepare
-  state "ready-for-review--describe" as feature_ready_for_review__describe
-  state "ready-for-review--publish (command)" as feature_ready_for_review__publish
-  state "ready-for-review--ci-fix" as feature_ready_for_review__ci_fix
-  state "tracking" as feature_tracking
-  state "delivering" as feature_delivering
-  state "BLOCK" as feature_BLOCK
-  state "done" as feature_done
-  feature_done --> [*]
-  feature_tickets --> feature_tickets : failed
-  feature_tickets --> feature_BLOCK : no failures left
-  feature_tickets --> feature_tracking : passed
-  feature_sync__pull --> feature_sync__prepare : conflict
-  feature_sync__pull --> feature_sync__prepare : uncommitted
-  feature_sync__pull --> feature_sync__pull : failed
-  feature_sync__pull --> feature_BLOCK : conflict, no failures left
-  feature_sync__pull --> feature_BLOCK : uncommitted, no failures left
-  feature_sync__pull --> feature_BLOCK : no failures left
-  feature_sync__pull --> feature_ready_for_review__describe : passed
-  feature_sync__prepare --> feature_sync__prepare : failed
-  feature_sync__prepare --> feature_BLOCK : no failures left
-  feature_sync__prepare --> feature_sync__pull : passed
-  feature_ready_for_review__describe --> feature_ready_for_review__describe : failed
-  feature_ready_for_review__describe --> feature_BLOCK : no failures left
-  feature_ready_for_review__describe --> feature_ready_for_review__publish : passed
-  feature_ready_for_review__publish --> feature_ready_for_review__describe : conflict
-  feature_ready_for_review__publish --> feature_ready_for_review__describe : uncommitted
-  feature_ready_for_review__publish --> feature_ready_for_review__ci_fix : ci-red
-  feature_ready_for_review__publish --> feature_ready_for_review__publish : failed
-  feature_ready_for_review__publish --> feature_BLOCK : conflict, no failures left
-  feature_ready_for_review__publish --> feature_BLOCK : uncommitted, no failures left
-  feature_ready_for_review__publish --> feature_BLOCK : ci-red, no failures left
-  feature_ready_for_review__publish --> feature_BLOCK : no failures left
-  feature_ready_for_review__publish --> feature_done : passed
-  feature_ready_for_review__ci_fix --> feature_ready_for_review__ci_fix : failed
-  feature_ready_for_review__ci_fix --> feature_BLOCK : no failures left
-  feature_ready_for_review__ci_fix --> feature_ready_for_review__publish : passed
-  feature_tracking --> feature_delivering : done
-  feature_tracking --> feature_BLOCK : error
-  feature_delivering --> feature_sync__pull : always [allTicketsDone]
-  feature_BLOCK --> feature_tickets : retry
-  feature_BLOCK --> feature_sync__pull : retry
-  feature_BLOCK --> feature_sync__prepare : retry
-  feature_BLOCK --> feature_ready_for_review__describe : retry
-  feature_BLOCK --> feature_ready_for_review__publish : retry
-  feature_BLOCK --> feature_ready_for_review__ci_fix : retry
-  feature_BLOCK --> feature_tracking : retry
-  feature_BLOCK --> feature_tickets : allow
-  feature_BLOCK --> feature_sync__pull : allow
-  feature_BLOCK --> feature_sync__prepare : allow
-  feature_BLOCK --> feature_ready_for_review__describe : allow
-  feature_BLOCK --> feature_ready_for_review__publish : allow
-  feature_BLOCK --> feature_ready_for_review__ci_fix : allow
-  feature_BLOCK --> feature_tracking : allow
-  classDef human fill:#fde68a,stroke:#b45309,color:#1f2937
-  class feature_delivering,feature_BLOCK human
-```
+![State diagram: Feature](assets/pipeline/feature-state-light.svg#gh-light-mode-only)
+![State diagram: Feature](assets/pipeline/feature-state-dark.svg#gh-dark-mode-only)
 
 ### Downstream
 
@@ -126,70 +66,8 @@ It starts at `implement`.
 | `ready-for-review--publish` (segment `ready-for-review`), runs a command | 2 failures | `DONE` | `ready-for-review--publish`, conflict: `ready-for-review--describe`, uncommitted: `ready-for-review--describe`, ci-red: `ready-for-review--ci-fix` | `BLOCK` |
 | `ready-for-review--ci-fix` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--ci-fix` | `BLOCK` |
 
-```mermaid
-stateDiagram-v2
-  [*] --> ticket_ticket_implement
-  state "implement" as ticket_ticket_implement
-  state "validate" as ticket_ticket_validate
-  state "code-review" as ticket_ticket_code_review
-  state "apply-review" as ticket_ticket_apply_review
-  state "ready-for-review--describe" as ticket_ticket_ready_for_review__describe
-  state "ready-for-review--publish (command)" as ticket_ticket_ready_for_review__publish
-  state "ready-for-review--ci-fix" as ticket_ticket_ready_for_review__ci_fix
-  state "BLOCK" as ticket_ticket_BLOCK
-  state "DONE" as ticket_ticket_DONE
-  ticket_ticket_DONE --> [*]
-  ticket_ticket_implement --> ticket_ticket_implement : failed
-  ticket_ticket_implement --> ticket_ticket_BLOCK : no failures left
-  ticket_ticket_implement --> ticket_ticket_validate : passed
-  ticket_ticket_validate --> ticket_ticket_implement : failed
-  ticket_ticket_validate --> ticket_ticket_BLOCK : no failures left
-  ticket_ticket_validate --> ticket_ticket_code_review : passed
-  ticket_ticket_code_review --> ticket_ticket_apply_review : failed
-  ticket_ticket_code_review --> ticket_ticket_ready_for_review__describe : no failures left
-  ticket_ticket_code_review --> ticket_ticket_ready_for_review__describe : passed
-  ticket_ticket_apply_review --> ticket_ticket_apply_review : failed
-  ticket_ticket_apply_review --> ticket_ticket_BLOCK : no failures left
-  ticket_ticket_apply_review --> ticket_ticket_code_review : passed
-  ticket_ticket_ready_for_review__describe --> ticket_ticket_ready_for_review__describe : failed
-  ticket_ticket_ready_for_review__describe --> ticket_ticket_BLOCK : no failures left
-  ticket_ticket_ready_for_review__describe --> ticket_ticket_ready_for_review__publish : passed
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_ready_for_review__describe : conflict
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_ready_for_review__describe : uncommitted
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_ready_for_review__ci_fix : ci-red
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_ready_for_review__publish : failed
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_BLOCK : conflict, no failures left
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_BLOCK : uncommitted, no failures left
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_BLOCK : ci-red, no failures left
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_BLOCK : no failures left
-  ticket_ticket_ready_for_review__publish --> ticket_ticket_DONE : passed
-  ticket_ticket_ready_for_review__ci_fix --> ticket_ticket_ready_for_review__ci_fix : failed
-  ticket_ticket_ready_for_review__ci_fix --> ticket_ticket_BLOCK : no failures left
-  ticket_ticket_ready_for_review__ci_fix --> ticket_ticket_ready_for_review__publish : passed
-  ticket_ticket_BLOCK --> ticket_ticket_implement : retry from
-  ticket_ticket_BLOCK --> ticket_ticket_validate : retry from
-  ticket_ticket_BLOCK --> ticket_ticket_code_review : retry from
-  ticket_ticket_BLOCK --> ticket_ticket_apply_review : retry from
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__describe : retry from
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__publish : retry from
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__ci_fix : retry from
-  ticket_ticket_BLOCK --> ticket_ticket_implement : retry
-  ticket_ticket_BLOCK --> ticket_ticket_validate : retry
-  ticket_ticket_BLOCK --> ticket_ticket_code_review : retry
-  ticket_ticket_BLOCK --> ticket_ticket_apply_review : retry
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__describe : retry
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__publish : retry
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__ci_fix : retry
-  ticket_ticket_BLOCK --> ticket_ticket_implement : allow
-  ticket_ticket_BLOCK --> ticket_ticket_validate : allow
-  ticket_ticket_BLOCK --> ticket_ticket_code_review : allow
-  ticket_ticket_BLOCK --> ticket_ticket_apply_review : allow
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__describe : allow
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__publish : allow
-  ticket_ticket_BLOCK --> ticket_ticket_ready_for_review__ci_fix : allow
-  classDef human fill:#fde68a,stroke:#b45309,color:#1f2937
-  class ticket_ticket_BLOCK human
-```
+![State diagram: ticket](assets/pipeline/ticket-state-light.svg#gh-light-mode-only)
+![State diagram: ticket](assets/pipeline/ticket-state-dark.svg#gh-dark-mode-only)
 
 ### Inside a step
 
@@ -197,58 +75,12 @@ Every box above is a step that runs in a fresh harness session, or a command in 
 
 - A session that writes nothing for 15m is stopped, as a crash.
 - A crashed run is run again up to 2 times before the step parks.
-- Open questions park the step until a human answers.
+- An agent step that logs decisions parks until a human keeps them all, and it leaves by its own result without running again, or changes one, and it runs again with the answers.
 - A blocked result parks the step until a human retries it, once the cause is fixed.
 - On the Coder and the local runner, a meter samples the step's processes beside it: their CPU time and peak memory go to its usage, and never change its outcome (ADR-0076).
 
-```mermaid
-stateDiagram-v2
-  [*] --> ticket_ticket_implement_entering
-  state "entering" as ticket_ticket_implement_entering
-  state "running" as ticket_ticket_implement_running
-  state "checking" as ticket_ticket_implement_checking
-  state "awaitingAnswers" as ticket_ticket_implement_awaitingAnswers
-  state "failed" as ticket_ticket_implement_failed
-  state "blocked" as ticket_ticket_implement_blocked
-  state "completed" as ticket_ticket_implement_completed
-  ticket_ticket_implement_completed --> [*]
-  ticket_ticket_implement_entering --> ticket_ticket_implement_checking : always [sessionHeld]
-  ticket_ticket_implement_entering --> ticket_ticket_implement_running : always
-  ticket_ticket_implement_running --> ticket_ticket_implement_checking : done [scopePending]
-  ticket_ticket_implement_running --> ticket_ticket_implement_awaitingAnswers : done [blockedOnQuestions]
-  ticket_ticket_implement_running --> ticket_ticket_implement_blocked : blocked
-  ticket_ticket_implement_running --> ticket_ticket_implement_completed : done
-  ticket_ticket_implement_running --> ticket_ticket_implement_running : error [crashesLeft]
-  ticket_ticket_implement_running --> ticket_ticket_implement_failed : error
-  ticket_ticket_implement_checking --> ticket_ticket_implement_running : done [restarts]
-  ticket_ticket_implement_checking --> ticket_ticket_implement_awaitingAnswers : done [blockedOnQuestions]
-  ticket_ticket_implement_checking --> ticket_ticket_implement_blocked : blocked
-  ticket_ticket_implement_checking --> ticket_ticket_implement_completed : done
-  ticket_ticket_implement_checking --> ticket_ticket_implement_blocked : error
-  ticket_ticket_implement_awaitingAnswers --> ticket_ticket_implement_running : questions.answered [answersEveryQuestion]
-  ticket_ticket_implement_failed --> ticket_ticket_implement : retry from
-  ticket_ticket_implement_failed --> ticket_ticket_validate : retry from
-  ticket_ticket_implement_failed --> ticket_ticket_code_review : retry from
-  ticket_ticket_implement_failed --> ticket_ticket_apply_review : retry from
-  ticket_ticket_implement_failed --> ticket_ticket_ready_for_review__describe : retry from
-  ticket_ticket_implement_failed --> ticket_ticket_ready_for_review__publish : retry from
-  ticket_ticket_implement_failed --> ticket_ticket_ready_for_review__ci_fix : retry from
-  ticket_ticket_implement_failed --> ticket_ticket_implement_running : retry [retryHere]
-  ticket_ticket_implement_failed --> ticket_ticket_implement_running : allow
-  ticket_ticket_implement_blocked --> ticket_ticket_implement : retry from
-  ticket_ticket_implement_blocked --> ticket_ticket_validate : retry from
-  ticket_ticket_implement_blocked --> ticket_ticket_code_review : retry from
-  ticket_ticket_implement_blocked --> ticket_ticket_apply_review : retry from
-  ticket_ticket_implement_blocked --> ticket_ticket_ready_for_review__describe : retry from
-  ticket_ticket_implement_blocked --> ticket_ticket_ready_for_review__publish : retry from
-  ticket_ticket_implement_blocked --> ticket_ticket_ready_for_review__ci_fix : retry from
-  ticket_ticket_implement_blocked --> ticket_ticket_implement_checking : retry [retryHere and sessionHeld]
-  ticket_ticket_implement_blocked --> ticket_ticket_implement_running : retry [retryHere]
-  ticket_ticket_implement_blocked --> ticket_ticket_implement_checking : allow [sessionHeld]
-  ticket_ticket_implement_blocked --> ticket_ticket_implement_running : allow
-  classDef human fill:#fde68a,stroke:#b45309,color:#1f2937
-  class ticket_ticket_implement_awaitingAnswers,ticket_ticket_implement_failed,ticket_ticket_implement_blocked human
-```
+![State diagram: Inside a step](assets/pipeline/inside-a-step-state-light.svg#gh-light-mode-only)
+![State diagram: Inside a step](assets/pipeline/inside-a-step-state-dark.svg#gh-dark-mode-only)
 
 ## Events
 
@@ -263,7 +95,8 @@ A human sends an event with `bernard resume <slug>`, adding `-t <id>` for a tick
 | `gate.changesRequested` | the reviewer asks for changes, with feedback | `--request-changes "<feedback>"` |
 | `step.completed` | a human finishes an interactive step in their harness | `--upstream-done` |
 | `gate.approved` | the team passes any gate without merging: a document or a ticket | `--approve` |
-| `questions.answered` | a human answers a step's open questions | `--answer <questionId>=<text>`, once per question |
+| `decisions.answered` | a human answers a step's decisions, changing at least one | `--answer <decisionId>=<text>`, once per decision |
+| `decisions.confirmed` | a human keeps every choice of a step's decisions | `--keep` |
 | `retry` | a human relaunches a parked step, or a ticket out of failures | `--retry` `[--from <step>]` |
 | `fresh` | a human starts a ticket afresh | |
 | `allow` | a human lets a ticket's steps write paths outside their write scope, and relaunches the parked step | `--allow <path>...` |

@@ -1,18 +1,18 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import { slugOf } from '@bernard/orchestrator/branch'
-import { type RecordLine, settledOutcome } from '@bernard/orchestrator/record/layout'
+import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { GitWork } from './git/git.ts'
 import { findLeak, refuseLeak, stageAndShow } from './leaks.ts'
 import { nameFeatureBranch, onAFeatureOrTicketBranch, PUSH } from './push-scripts.ts'
 import { quote } from './shell.ts'
 
-export function publishes(line: RecordLine): boolean {
+export function publishes(line: ReadLine): boolean {
   return (
     settledOutcome(line)?.outcome.result === 'passed' || (line.kind === 'event' && line.event.type === 'step.completed')
   )
 }
 
-export async function publishDocuments(work: GitWork, { feature, line }: { feature: FeatureName; line: RecordLine }) {
+export async function publishDocuments(work: GitWork, { feature, line }: { feature: FeatureName; line: ReadLine }) {
   if (!publishes(line)) {
     return
   }

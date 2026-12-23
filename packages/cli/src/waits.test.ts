@@ -1,4 +1,4 @@
-import { OpenQuestionId, StepId, TicketId } from '@bernard/contracts/ids'
+import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import type { HumanEvent } from '@bernard/orchestrator/answer'
 import type { FeatureView } from '@bernard/orchestrator/status'
 import { id } from '@bernard/testing/ids'
@@ -8,7 +8,13 @@ import { actorLines, describeActor, waitChoices, waitLines } from './waits.ts'
 const FLAGS = ['-C', 'apps/one', '-m', 'sonnet', '-y']
 const RESUME = 'bernard resume invoices -C apps/one -m sonnet -y'
 
-const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?', options: ['EUR', 'USD'] }
+const decision = {
+  id: DecisionId.parse('currency'),
+  question: 'Which currency?',
+  choice: 'EUR',
+  why: 'The client invoices in euros.',
+  options: ['USD'],
+}
 
 const view: FeatureView = {
   feature: id.FEATURE,
@@ -26,7 +32,7 @@ const view: FeatureView = {
       state: 'waiting',
       step: id.defaultStep('implement'),
       on: 'answers',
-      questions: [question],
+      decisions: [decision],
     },
     { ticket: id.THIRD_TICKET, state: 'waiting', step: id.defaultStep('validate'), on: 'retry', error: 'tests red' },
     { ticket: TicketId.parse('04'), state: 'running', step: id.defaultStep('implement'), attempt: 2, crashes: 0 },
@@ -40,8 +46,9 @@ describe('the lines of a stalled run', () => {
       'ticket 01  waiting on a human at human-review',
       `           ${RESUME} -t 01 --approve`,
       `           ${RESUME} -t 01 --merged`,
-      'ticket 02  waiting for answers to the open questions of implement',
-      '           currency: Which currency? (EUR, USD)',
+      'ticket 02  waiting on the decisions of implement',
+      '           currency: Which currency? Chosen: EUR (or USD)',
+      `           ${RESUME} -t 02 --keep`,
       `           ${RESUME} -t 02 --answer currency="<text>"`,
       'ticket 03  validate waiting for a retry: tests red',
       `           ${RESUME} -t 03 --retry`,
@@ -60,7 +67,8 @@ describe('the status of a step left without a result after the human event that 
     ['retry', 'retry'],
     ['gate.approved', 'approval'],
     ['gate.changesRequested', 'change request'],
-    ['questions.answered', 'answers'],
+    ['decisions.answered', 'answers'],
+    ['decisions.confirmed', 'kept decisions'],
   ] as const)('reads as left by a stopped run after its %s', ([type, noun]) => {
     expect(actorLines(started(type), { flags: [] })).toEqual([
       `upstream  implement #4 left by a stopped run after its ${noun}, no result recorded`,
@@ -106,8 +114,13 @@ describe('the waits the resume picker offers', () => {
       },
       {
         ticket: id.SECOND_TICKET,
-        label: 'ticket 02: answer the open questions of implement',
-        answer: { type: 'questions.answered', questions: [question] },
+        label: 'ticket 02: keep every decision of implement',
+        answer: { type: 'decisions.confirmed' },
+      },
+      {
+        ticket: id.SECOND_TICKET,
+        label: 'ticket 02: answer the decisions of implement',
+        answer: { type: 'decisions.answered', decisions: [decision] },
       },
       { ticket: id.THIRD_TICKET, label: 'ticket 03: retry validate', answer: { type: 'retry' } },
     ])

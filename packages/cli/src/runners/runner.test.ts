@@ -1,5 +1,5 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { BranchName, OpenQuestionId, StepId, type TicketId } from '@bernard/contracts/ids'
+import { BranchName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import { createFeatureMachine } from '@bernard/orchestrator/feature'
 import { type FeatureView, featureView } from '@bernard/orchestrator/status'
@@ -7,6 +7,7 @@ import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { fakeRunner, type Scripted } from '@bernard/testing/doubles'
 import { aFeature, aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { aDecision } from '@bernard/testing/step'
 import { aBlockedTicket, aRunningTicket } from '@bernard/testing/ticket'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
@@ -38,13 +39,13 @@ describe('handoff directories', () => {
             requests.push(step)
             if (step.step === 'tickets') {
               return {
-                outcome: { result: 'passed', openQuestions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
+                outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
               }
             }
             if (step.step === 'validate' && ++validations === 1) {
-              return { outcome: { result: 'failed', openQuestions: [] } }
+              return { outcome: { result: 'failed', decisions: [] } }
             }
-            return { outcome: { result: 'passed', openQuestions: [] } }
+            return { outcome: { result: 'passed', decisions: [] } }
           },
         },
       }),
@@ -130,13 +131,13 @@ describe('handoff directories', () => {
             requests.push(step)
             if (step.step === 'tickets') {
               return {
-                outcome: { result: 'passed', openQuestions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
+                outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
               }
             }
             if (step.step === 'lint' && ++lints === 1) {
-              return { outcome: { result: 'failed', openQuestions: [] } }
+              return { outcome: { result: 'failed', decisions: [] } }
             }
-            return { outcome: { result: 'passed', openQuestions: [] } }
+            return { outcome: { result: 'passed', decisions: [] } }
           },
         },
       }),
@@ -184,13 +185,13 @@ describe('handoff directories', () => {
             requests.push(step)
             if (step.step === 'tickets') {
               return {
-                outcome: { result: 'passed', openQuestions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
+                outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
               }
             }
             if (step.step === 'check' && ++checks === 1) {
-              return { outcome: { result: 'failed', openQuestions: [] } }
+              return { outcome: { result: 'failed', decisions: [] } }
             }
-            return { outcome: { result: 'passed', openQuestions: [] } }
+            return { outcome: { result: 'passed', decisions: [] } }
           },
         },
       }),
@@ -254,12 +255,12 @@ describe('a ticket that waits on a human', () => {
     ])
   })
 
-  it('frees the workspace of a ticket waiting for answers to its open questions', async () => {
+  it('frees the workspace of a ticket waiting on its decisions', async () => {
     const steps = {
       implement: { prompt: 'Do the step.', onPass: 'report' },
       report: { prompt: 'Do the step.', onPass: 'DONE' },
     }
-    const asks = { implement: [{ openQuestions: [{ id: OpenQuestionId.parse('q1'), question: 'Which currency?' }] }] }
+    const asks = { implement: [{ decisions: [aDecision()] }] }
 
     expect(
       await parkedAt(steps, { script: asks, settled: (t) => t.state === 'waiting' && t.on === 'answers' }),

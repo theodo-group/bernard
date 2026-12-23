@@ -22,15 +22,18 @@ describe('the viewer’s actions', () => {
     const merged = { feature: 'invoices', ticket: '01', event: { type: 'pr.merged' } }
     expect((await post(url, { path: '/api/resume', body: merged })).status).toBe(202)
     const answers = { currency: 'EUR', rounding: 'up' }
-    const answered = { feature: 'invoices', ticket: '02', event: { type: 'questions.answered', answers } }
+    const answered = { feature: 'invoices', ticket: '02', event: { type: 'decisions.answered', answers } }
     expect((await post(url, { path: '/api/resume', body: answered })).status).toBe(202)
+    const kept = { feature: 'invoices', ticket: '02', event: { type: 'decisions.confirmed' } }
+    expect((await post(url, { path: '/api/resume', body: kept })).status).toBe(202)
 
     const feature = FeatureName.parse('invoices')
     expect(resumes).toEqual([
       { feature },
       { feature, ticket: '01', event: { type: 'gate.approved' } },
       { feature, ticket: '01', event: { type: 'pr.merged' } },
-      { feature, ticket: '02', event: { type: 'questions.answered', answers } },
+      { feature, ticket: '02', event: { type: 'decisions.answered', answers } },
+      { feature, ticket: '02', event: { type: 'decisions.confirmed' } },
     ])
   })
 
@@ -94,9 +97,9 @@ describe('the viewer’s actions', () => {
     expect(resumes).toEqual([])
   })
 
-  it('refuses an answer to a question with no id, though no run of the feature is left to check it against', async () => {
+  it('refuses an answer to a decision with no id, though no run of the feature is left to check it against', async () => {
     const { actions, resumes } = recorded()
-    const event = { type: 'questions.answered', answers: { '': 'EUR' } }
+    const event = { type: 'decisions.answered', answers: { '': 'EUR' } }
 
     const response = await post(await api(actions), {
       path: '/api/resume',

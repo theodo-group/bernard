@@ -1,11 +1,11 @@
-import { StepId } from '@bernard/contracts/ids'
+import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { StepOutcome } from '@bernard/orchestrator/step/step'
 import { describe, expect, it } from 'vitest'
 import { profileSteps } from './step-profile.ts'
 
-const passed: StepOutcome = { result: 'passed', openQuestions: [] }
-const failed: StepOutcome = { result: 'failed', openQuestions: [] }
+const passed: StepOutcome = { result: 'passed', decisions: [] }
+const failed: StepOutcome = { result: 'failed', decisions: [] }
 
 function result(
   { step, attempt, outcome }: { step: string; attempt: number; outcome: StepOutcome },
@@ -173,7 +173,7 @@ describe('profileSteps', () => {
     const clean = [result({ step: 'implement', attempt: 1, outcome: passed })]
     const stuck: RecordLine[] = [
       { kind: 'crash', step: StepId.parse('implement'), attempt: 1, error: 'died' },
-      result({ step: 'implement', attempt: 2, outcome: { result: 'blocked', openQuestions: [] } }),
+      result({ step: 'implement', attempt: 2, outcome: { result: 'blocked', decisions: [] } }),
     ]
     const failing = [result({ step: 'implement', attempt: 1, outcome: failed })]
     expect(profileSteps([retried, clean, stuck, failing])[0]).toMatchObject({
@@ -218,6 +218,36 @@ describe('profileSteps', () => {
       ['implement', 4],
       ['validate', 0],
     ])
+  })
+
+  it('adds the decisions of a step to its profile and leaves its other figures as they were', () => {
+    const implement = StepId.parse('implement')
+    const decided = (status: 'confirmed' | 'changed' | 'taken-alone'): RecordLine => ({
+      kind: 'decision',
+      decision: {
+        step: implement,
+        ticket: TicketId.parse('01'),
+        kind: 'agent',
+        attempt: 1,
+        id: DecisionId.parse('currency'),
+        question: 'Which currency?',
+        choice: 'EUR',
+        why: 'French customers',
+        status,
+        detail: 'Which currency? EUR',
+      },
+    })
+    const lines = [
+      result({ step: 'implement', attempt: 1, outcome: failed }, { ...usage(2000, { costUsd: 0.5 }), model: 'a' }),
+      result({ step: 'implement', attempt: 2, outcome: passed }, { ...usage(4000, { costUsd: 0.25 }), model: 'a' }),
+      result({ step: 'validate', attempt: 1, outcome: passed }, usage(1000)),
+    ]
+    const before = profileSteps([lines])
+    const after = profileSteps([
+      [...lines, decided('confirmed'), decided('changed'), decided('taken-alone'), decided('confirmed')],
+    ])
+    expect(after).toEqual([{ ...before[0], decisions: { count: 4, keptShare: 2 / 3 } }, before[1]])
+    expect(after[1]).not.toHaveProperty('decisions')
   })
 
   it('gives each runner, platform and method a row of its own, with the lower-middle median and the highest figure', () => {

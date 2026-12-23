@@ -30,7 +30,7 @@ const FEATURES: Record<string, Fixture> = {
     script: {
       pipeline: plain,
       at: '2026-11-02T10:00:00.000Z',
-      steps: { '01:implement': [{ result: 'blocked', error: 'no access', openQuestions: [] }] },
+      steps: { '01:implement': [{ result: 'blocked', error: 'no access', decisions: [] }] },
     },
   },
   live: { script: { pipeline: plain, at: '2026-11-05T10:00:00.000Z', steps: { '01:implement': ['hang'] } } },

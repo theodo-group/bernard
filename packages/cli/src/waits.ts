@@ -39,7 +39,7 @@ function describeWaiting(actor: WaitingView): string {
     return `waiting on a human at ${actor.step}`
   }
   if (actor.on === 'answers') {
-    return `waiting for answers to the open questions of ${actor.step}`
+    return `waiting on the decisions of ${actor.step}`
   }
   if (actor.reason !== undefined) {
     return `${actor.step} blocked by a human: ${actor.reason}`
@@ -64,7 +64,8 @@ export interface WaitChoice {
   answer:
     | { type: 'gate.approved' | 'gate.changesRequested' | 'pr.merged' | 'retry' }
     | { type: 'allow'; paths: string[] }
-    | { type: 'questions.answered'; questions: Extract<WaitingView, { on: 'answers' }>['questions'] }
+    | { type: 'decisions.confirmed' }
+    | { type: 'decisions.answered'; decisions: Extract<WaitingView, { on: 'answers' }>['decisions'] }
 }
 
 export function waitChoices(view: FeatureView): WaitChoice[] {
@@ -89,10 +90,11 @@ export function waitChoices(view: FeatureView): WaitChoice[] {
     }
     if (actor.on === 'answers') {
       return [
+        { ...at, label: `${name}: keep every decision of ${actor.step}`, answer: { type: 'decisions.confirmed' } },
         {
           ...at,
-          label: `${name}: answer the open questions of ${actor.step}`,
-          answer: { type: 'questions.answered', questions: actor.questions },
+          label: `${name}: answer the decisions of ${actor.step}`,
+          answer: { type: 'decisions.answered', decisions: actor.decisions },
         },
       ]
     }
@@ -149,7 +151,8 @@ const STARTING_NOUNS: Record<HumanEvent['type'], string> = {
   'gate.changesRequested': 'change request',
   'pr.merged': 'merged pull request',
   'step.completed': 'completion',
-  'questions.answered': 'answers',
+  'decisions.answered': 'answers',
+  'decisions.confirmed': 'kept decisions',
   retry: 'retry',
   allow: 'allowance',
   block: 'block',

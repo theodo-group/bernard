@@ -6,7 +6,7 @@ const result = (step: string, outcome: object = {}) => ({
   kind: 'result',
   step,
   attempt: 1,
-  outcome: { result: 'passed', openQuestions: [], ...outcome },
+  outcome: { result: 'passed', decisions: [], ...outcome },
 })
 const failed = (step: string) => result(step, { result: 'failed' })
 

@@ -107,7 +107,7 @@ interface AsanaTrackerStatuses {
   started?: AsanaTrackerStatus
   /** The ticket, or the feature, waits at a gate on a human. */
   inReview?: AsanaTrackerStatus
-  /** The ticket, or the feature, waits on answers to its open questions or on a retry. */
+  /** The ticket, or the feature, waits on a human for its decisions or a retry. */
   blocked?: AsanaTrackerStatus
   /** The ticket is `DONE`, or the feature is: its tickets are delivered, and its `downstream` has ended. */
   done?: AsanaTrackerStatus
@@ -125,7 +125,7 @@ interface GithubTrackerStatuses {
   started?: Record<string, string>
   /** The ticket, or the feature, waits at a gate on a human. */
   inReview?: Record<string, string>
-  /** The ticket, or the feature, waits on answers to its open questions or on a retry. */
+  /** The ticket, or the feature, waits on a human for its decisions or a retry. */
   blocked?: Record<string, string>
   /** The ticket is `DONE`, or the feature is: its tickets are delivered, and its `downstream` has ended. */
   done?: Record<string, string>
@@ -145,7 +145,7 @@ interface TrackerStatuses {
   started?: string
   /** The ticket, or the feature, waits at a gate on a human. */
   inReview?: string
-  /** The ticket, or the feature, waits on answers to its open questions or on a retry. */
+  /** The ticket, or the feature, waits on a human for its decisions or a retry. */
   blocked?: string
   /** The ticket is `DONE`, or the feature is: its tickets are delivered, and its `downstream` has ended. */
   done?: string

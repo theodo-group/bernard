@@ -1,6 +1,7 @@
 import { Alert, Card, Chip, Tooltip } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
+import { DecisionsCard } from '#viewer/src/components/decisions-card.tsx'
 import { FeatureLane } from '#viewer/src/components/feature-lane.tsx'
 import { TicketLane } from '#viewer/src/components/pipeline.tsx'
 import { STATUS, StatusChip } from '#viewer/src/components/status.tsx'
@@ -189,42 +190,6 @@ function EnvironmentsCard() {
             </Tooltip>
           </div>
         ))}
-      </Card.Content>
-    </Card>
-  )
-}
-
-/** What the orchestrator decided instead of a human, under a `decide-and-log` policy. */
-function DecisionsCard() {
-  const { decisions } = useRun().view
-  return (
-    <Card>
-      <Card.Header>
-        <Card.Title>Décisions sans humain</Card.Title>
-      </Card.Header>
-      <Card.Content>
-        {decisions.length === 0 && <p className="text-muted text-sm italic">Aucune.</p>}
-        <ol className="flex flex-col">
-          {decisions.map((d, index) => (
-            <li
-              className="relative border-separator border-l-2 pb-4 ps-4 text-sm wrap-anywhere last:border-l-transparent last:pb-0"
-              key={`${d.at}-${d.actor}-${index}`}
-            >
-              <span
-                aria-hidden
-                className="absolute top-1 -left-[7px] size-3 rounded-full border-2 border-surface bg-success"
-              />
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <b className="font-mono">{d.actor}</b>
-                <span>{d.decision.step}</span>
-                <span className="ms-auto text-muted text-xs tabular-nums">{clock(d.at)}</span>
-              </div>
-              <div className="mt-0.5 text-muted text-xs leading-relaxed">
-                {d.decision.kind} : {d.decision.detail}
-              </div>
-            </li>
-          ))}
-        </ol>
       </Card.Content>
     </Card>
   )

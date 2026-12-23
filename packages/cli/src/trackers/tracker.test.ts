@@ -86,7 +86,7 @@ const request = (step: string, trackerKey?: string): StepRequest => ({
   ...(trackerKey !== undefined && { trackerKey }),
 })
 function passed(...tickets: TicketRef[]): StepOutcome {
-  return { result: 'passed', openQuestions: [], tickets }
+  return { result: 'passed', decisions: [], tickets }
 }
 const ticket = (id: string, trackerKey?: string): TicketRef => ({
   id: TicketId.parse(id),

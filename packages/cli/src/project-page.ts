@@ -2,8 +2,8 @@ import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { PastStart } from '@bernard/contracts/record'
 import { type History, outcomeOf } from '@bernard/orchestrator/history/history'
-import { type RecordLine, settledOutcome } from '@bernard/orchestrator/record/layout'
-import { type Records, startOf } from '@bernard/orchestrator/records'
+import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
+import { type ReadRecords, startOf } from '@bernard/orchestrator/records'
 import {
   type FeatureRow,
   type FeatureState,
@@ -26,11 +26,9 @@ import { isWaiting } from './status.ts'
 import { profileSteps } from './step-profile.ts'
 import { titleOfInput } from './trackers/tracker.ts'
 
-type Lines = Pick<Records, 'feature' | 'tickets'>
-
 interface Read {
   row: FeatureRow
-  records: RecordLine[][]
+  records: ReadLine[][]
 }
 
 const summed = (values: (number | undefined)[]): number | undefined => {
@@ -38,7 +36,7 @@ const summed = (values: (number | undefined)[]): number | undefined => {
   return present.length === 0 ? undefined : roundMicro(sum(present))
 }
 
-function usageOf(lines: RecordLine[]) {
+function usageOf(lines: ReadLine[]) {
   const usages = lines.flatMap((line) =>
     (line.kind === 'result' || line.kind === 'crash') && line.usage ? [line.usage] : [],
   )
@@ -61,7 +59,7 @@ function stateOf(view: Awaited<ReturnType<typeof observed>>): FeatureState {
   return isWaiting(view) ? 'blocked' : 'in progress'
 }
 
-function startedAt(lines: RecordLine[]): string {
+function startedAt(lines: ReadLine[]): string {
   const dates = lines.flatMap((line) => (line.at === undefined ? [] : [line.at])).toSorted()
   return dates[0] ?? new Date(0).toISOString()
 }
@@ -201,7 +199,7 @@ function readOf(
     delivered,
     past,
   }: {
-    records: Lines
+    records: ReadRecords
     start: Pick<PastStart, 'at' | 'trackerKey' | 'input' | 'factory'>
     state: FeatureState
     delivered: TicketId[]
@@ -244,6 +242,6 @@ function pastOf({ start, feature }: History): NonNullable<FeatureRow['past']> {
   return { ...(slug !== undefined && { slug }), upstreamSteps: new Set(upstream.map(({ step }) => step)).size }
 }
 
-function linesOf(records: Lines): RecordLine[][] {
+function linesOf(records: ReadRecords): ReadLine[][] {
   return [records.feature, ...Object.values(records.tickets)]
 }

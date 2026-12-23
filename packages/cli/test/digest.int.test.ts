@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { FeatureName } from '@bernard/contracts/ids'
+import { DecisionId, FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { aLinearUpstream } from '@bernard/testing/feature'
@@ -158,7 +158,7 @@ describe.concurrent('optimise digest', () => {
           pipeline: reviewed,
           changes: 'Again.',
           steps: {
-            '01:implement': [failed('checks-red'), { result: 'passed', openQuestions: [] }, failed('checks-red')],
+            '01:implement': [failed('checks-red'), { result: 'passed', decisions: [] }, failed('checks-red')],
           },
         },
       },
@@ -172,7 +172,7 @@ describe.concurrent('optimise digest', () => {
       parked: {
         script: {
           pipeline: plain,
-          steps: { '01:implement': [{ result: 'blocked', error: 'no access', openQuestions: [] }] },
+          steps: { '01:implement': [{ result: 'blocked', error: 'no access', decisions: [] }] },
         },
       },
       untyped: { script: { pipeline: plain, steps: { '01:implement': [unclassified] } } },
@@ -889,6 +889,45 @@ describe('optimise digest steps', () => {
     expect(implement).toMatchObject({ attempts: 2, firstPassRate: 0, totalMs: 7000, withoutUsage: 1 })
   }, 120_000)
 
+  it('gives each step the count of its decisions and the share whose choice a human kept', async () => {
+    const decision = (id: string, choice: string) => ({
+      id: DecisionId.parse(id),
+      question: `${id}?`,
+      choice,
+      why: 'x',
+    })
+    const { cwd } = await project({
+      decided: {
+        script: {
+          pipeline: plain,
+          steps: {
+            '01:implement': [
+              { result: 'passed', decisions: [decision('currency', 'EUR'), decision('rounding', 'half-up')] },
+              { result: 'passed', decisions: [decision('layout', 'table'), decision('locale', 'fr')] },
+            ],
+          },
+          sessions: { '01:implement': [{ ...usage(1000), model: 'opus' }] },
+          settles: [
+            {
+              type: 'decisions.answered',
+              answers: new Map([
+                [DecisionId.parse('currency'), 'USD'],
+                [DecisionId.parse('rounding'), 'half-up'],
+              ]),
+            },
+            { type: 'decisions.confirmed' },
+          ],
+        },
+      },
+    })
+    const { steps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    expect(steps.find(({ step }) => step === 'implement')).toMatchObject({
+      attempts: 2,
+      decisions: { count: 4, keptShare: 0.75 },
+    })
+    expect(steps.find(({ step }) => step === 'report')).not.toHaveProperty('decisions')
+  }, 120_000)
+
   it('gives each step the machine usage of its records, one row per runner, platform and method', async () => {
     const coder = { runner: 'coder', platform: 'linux', method: 'pss-smaps' }
     const measured = (cpuMs: number, machine: object) => usage(1000, { cpuMs, peakMemoryBytes: cpuMs * 1000, machine })
@@ -951,6 +990,30 @@ describe('optimise digest of write scope checks', () => {
         { attempt: 2, excerpt: expect.stringContaining('docs/out.md'), record: expect.stringMatching(/log\.jsonl:6$/) },
       ],
     })
+  }, 60_000)
+})
+
+describe('optimise digest of a ticket whose outcomes hold open questions', () => {
+  it('digests the failures of a ticket whose outcomes hold open questions instead of decisions', async () => {
+    const asked = '"openQuestions":[{"id":"currency","question":"Which currency?"}]'
+    const scratch = await project({
+      asked: {
+        script: { pipeline: plain, steps: { '01:implement': [failed('checks-red'), failed('checks-red')] } },
+        tamper: (text) => text.replaceAll('"decisions":[]', asked),
+      },
+    })
+
+    const { features, skipped, causes } = await digest({
+      cwd: scratch.cwd,
+      createRecordReads: branchRecordReads,
+      env: {},
+    })
+
+    expect(recordFile(scratch.cwd, 'docs/features/asked/.pipeline/01/log.jsonl')).toContain(asked)
+    expect([features, skipped]).toEqual([['asked'], []])
+    expect(causes.map(({ key, count }) => ({ key, count }))).toEqual([
+      { key: 'failure:implement:checks-red', count: 2 },
+    ])
   }, 60_000)
 })
 

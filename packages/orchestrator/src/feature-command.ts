@@ -1,7 +1,7 @@
 import type { TicketId } from '@bernard/contracts/ids'
 import { AllowedPaths } from '@bernard/contracts/record'
 import type { HumanEvent } from './answer.ts'
-import { startedDependents } from './fresh-start.ts'
+import { Delivery } from './delivery.ts'
 import { type RecordLine, recordedEvent } from './record/layout.ts'
 import { nameOf, type RecordReplay } from './record/replay.ts'
 import { stepOf, ticketSnapshot } from './status.ts'
@@ -62,9 +62,9 @@ function fannedOf(replay: RecordReplay, command: FeatureCommand): TicketId[] {
     )
   }
   if (command.type === 'ticket' && command.event.type === 'fresh') {
-    return startedDependents(snapshot.context, command.ticket).filter((id) =>
-      takes(replay, { id, event: command.event }),
-    )
+    return new Delivery(snapshot.context)
+      .startedDependents(command.ticket)
+      .filter((id) => takes(replay, { id, event: command.event }))
   }
   if (command.type === 'retry') {
     return (snapshot.context.held?.tickets ?? []).filter(

@@ -1,9 +1,17 @@
-import { OpenQuestionId } from '@bernard/contracts/ids'
+import { DecisionId } from '@bernard/contracts/ids'
 import type { Snapshot, Waiting } from '@bernard/contracts/snapshot'
 import { describe, expect, it } from 'vitest'
-import { canResume, enabledActions, retryEvent, retrySteps, type WaitAction, waitActions } from './waits.ts'
+import {
+  answersEvent,
+  canResume,
+  enabledActions,
+  retryEvent,
+  retrySteps,
+  type WaitAction,
+  waitActions,
+} from './waits.ts'
 
-const question = { id: OpenQuestionId.parse('currency'), question: 'Which currency?' }
+const decision = { id: DecisionId.parse('currency'), question: 'Which currency?', choice: 'EUR', why: 'Euros.' }
 
 describe('the buttons of a wait', () => {
   it.each<{ name: string; waiting: Waiting | undefined; buttons: WaitAction[] }>([
@@ -44,8 +52,8 @@ describe('the buttons of a wait', () => {
       buttons: ['retry'],
     },
     {
-      name: 'open questions',
-      waiting: { on: 'answers', step: 'implement', questions: [question] },
+      name: 'decisions',
+      waiting: { on: 'answers', step: 'implement', decisions: [decision] },
       buttons: ['answer'],
     },
   ])('$name', ({ waiting, buttons }) => {
@@ -150,5 +158,35 @@ describe('the buttons of a wait a human can press', () => {
   it('are none while an action of the feature is under way', () => {
     expect(enabledActions(all, { live: true, inbox: true, busy: true })).toEqual([])
     expect(enabledActions(all, { live: false, inbox: false, busy: true })).toEqual([])
+  })
+})
+
+describe('the answers to a step waiting on its decisions', () => {
+  const rounding = { id: DecisionId.parse('rounding'), question: 'Round?', choice: 'Up', why: 'The spec rounds up.' }
+  const waiting = { on: 'answers' as const, step: 'implement', decisions: [decision, rounding] }
+
+  it('confirm every choice when each answer keeps the agent’s choice', () => {
+    expect(answersEvent(waiting, { currency: 'EUR', rounding: ' Up ' })).toEqual({ type: 'decisions.confirmed' })
+  })
+
+  it('confirm every choice when the answer keeps a choice with surrounding spaces', () => {
+    const spaced = { ...decision, choice: 'Half up ' }
+    expect(answersEvent({ ...waiting, decisions: [spaced] }, { currency: 'Half up ' })).toEqual({
+      type: 'decisions.confirmed',
+    })
+  })
+
+  it('send every answer when one changes a choice', () => {
+    expect(answersEvent(waiting, { currency: 'USD', rounding: 'Up' })).toEqual({
+      type: 'decisions.answered',
+      answers: { currency: 'USD', rounding: 'Up' },
+    })
+  })
+
+  it('keep the agent’s choice for a decision given no answer', () => {
+    expect(answersEvent(waiting, { rounding: 'Down' })).toEqual({
+      type: 'decisions.answered',
+      answers: { currency: 'EUR', rounding: 'Down' },
+    })
   })
 })

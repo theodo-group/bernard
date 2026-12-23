@@ -17,7 +17,7 @@ const TICKETS = JSON.stringify({
   kind: 'result',
   step: 'tickets',
   attempt: 1,
-  outcome: { result: 'passed', openQuestions: [], tickets: [{ id: '01', dependsOn: [] }] },
+  outcome: { result: 'passed', decisions: [], tickets: [{ id: '01', dependsOn: [] }] },
 })
 
 function over({ feature, tickets = [] }: { feature?: string; tickets?: string[] }) {
@@ -132,7 +132,7 @@ describe('a resume of a feature on a pipeline this version refuses', () => {
     kind: 'result',
     step: 'implement',
     attempt: 1,
-    outcome: { result: 'passed', openQuestions: [] },
+    outcome: { result: 'passed', decisions: [] },
   })
 
   it('names the version to finish it on, and the command that starts it again', async () => {

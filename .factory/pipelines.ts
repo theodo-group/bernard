@@ -46,7 +46,7 @@ export default definePipelines({
           tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
-      openQuestions: 'decide-and-log',
+      decisions: 'decide-and-log',
       downstream: {
         start: 'sync',
         steps: {

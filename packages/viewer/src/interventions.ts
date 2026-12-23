@@ -5,6 +5,7 @@ const LABEL: Record<Intervention, string> = {
   retry: 'retry',
   allow: 'allowance',
   block: 'block',
+  'decisions.answered': 'answers',
   'questions.answered': 'answers',
   'gate.changesRequested': 'changes requested',
 }

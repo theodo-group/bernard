@@ -46,7 +46,7 @@ describe('serveFixture', () => {
     vi.unstubAllEnvs()
   })
 
-  it('serves the two fixture runs, the later resuming the earlier, and a run that prepares its environment', async () => {
+  it('serves the fixture runs, the later of expense-reports resuming the earlier, a run recording decisions, and a run that prepares its environment', async () => {
     const { url, run, close } = await serveFixture({ source: FIXTURE, dist })
     try {
       expect(run).toBe('20261104-091500')
@@ -68,6 +68,16 @@ describe('serveFixture', () => {
           feature: 'expense-reports',
           status: 'stalled',
           resumedBy: '20261104-091500',
+        }),
+        expect.objectContaining({
+          id: '20261102-160000',
+          feature: 'vat-rates',
+          status: 'stalled',
+        }),
+        expect.objectContaining({
+          id: '20261101-090000',
+          feature: 'fuel-cards',
+          status: 'stalled',
         }),
       ])
     } finally {

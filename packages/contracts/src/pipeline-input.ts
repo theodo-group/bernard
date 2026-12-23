@@ -43,10 +43,12 @@ interface PipelineInput {
    */
   downstream?: DownstreamInput | undefined
   /**
-   * What happens when an autonomous step returns open questions: `block` waits for a human's answers;
-   * `decide-and-log` goes on and logs the decision. Default: `block`.
+   * What happens when an agent step logs decisions, the choices it took that the request and the documents did not
+   * settle (ADR-0081): `block` waits until a human keeps them all, and the step goes on without running again, or
+   * changes one, and the step runs again with the answers; `decide-and-log` records them as taken alone and goes on.
+   * Default: `block`.
    */
-  openQuestions?: 'block' | 'decide-and-log' | undefined
+  decisions?: 'block' | 'decide-and-log' | undefined
   /**
    * The paths a step may write, keyed by the step's id, e.g. `{ implement: { write: ['src/**'] } }` (ADR-0014). A step
    * of a segment call has the id `<call>--<step>`, e.g. `review--code-review`. An unknown id is refused. A step without

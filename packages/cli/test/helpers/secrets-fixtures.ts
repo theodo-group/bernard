@@ -20,7 +20,7 @@ import { SUPERVISORS } from './supervisors.ts'
 
 const IDENTITY = aRunIdentity()
 
-export const outcome: StepOutcome = { result: 'passed', openQuestions: [] }
+export const outcome: StepOutcome = { result: 'passed', decisions: [] }
 export const SECRET = 'a-very-long-token-value'
 export const GITHUB_SECRET = `ghp_${'a1B2'.repeat(6)}`
 export const AWS_KEY = `AKIA${'IOSFODNN7EXAMPLE'}`

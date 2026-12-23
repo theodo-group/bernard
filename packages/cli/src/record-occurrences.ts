@@ -1,6 +1,6 @@
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { History } from '@bernard/orchestrator/history/history'
-import { type RecordLine, type RecordOwner, recordLog, settledOutcome } from '@bernard/orchestrator/record/layout'
+import { type ReadLine, type RecordOwner, recordLog, settledOutcome } from '@bernard/orchestrator/record/layout'
 import { latest, MAX_EXCERPT, type Occurrence, type RecordSample } from './causes.ts'
 import { type FailedAttempt, failedAttempt, failureOccurrence } from './failed-attempt.ts'
 
@@ -54,7 +54,7 @@ function addRecord(
     failed,
     reviewSteps,
   }: { occurrences: Occurrence[]; failed: FailedAttempt[]; reviewSteps: Set<string> },
-  { log, owner, lines, firstLine }: { log: string; owner: RecordOwner; lines: RecordLine[]; firstLine: number },
+  { log, owner, lines, firstLine }: { log: string; owner: RecordOwner; lines: ReadLine[]; firstLine: number },
 ): void {
   const { feature } = owner
   for (const [index, line] of lines.entries()) {

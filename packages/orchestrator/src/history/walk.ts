@@ -1,4 +1,4 @@
-import type { ProgressLine } from '@bernard/contracts/record'
+import type { PastProgressLine } from '@bernard/contracts/record'
 import type { RecordedGraph, RecordedStep } from '@bernard/contracts/recorded-pipeline'
 import { BLOCK, DONE } from '@bernard/contracts/step'
 import { settledOutcome } from '#orchestrator/record/layout.ts'
@@ -9,11 +9,14 @@ export interface Walk {
   strays: string[]
 }
 
-type RecordedEvent = Extract<ProgressLine, { kind: 'event' }>['event']
+type RecordedEvent = Extract<PastProgressLine, { kind: 'event' }>['event']
 
 // Warning: this reads a record with no state machine, so it repeats what the machines decide: `history-matches-replay.test.ts`
 // compares both on random runs.
-export function walk(lines: ProgressLine[], { graph, maxCrashes }: { graph: RecordedGraph; maxCrashes: number }): Walk {
+export function walk(
+  lines: PastProgressLine[],
+  { graph, maxCrashes }: { graph: RecordedGraph; maxCrashes: number },
+): Walk {
   const walker = new Walker(graph, maxCrashes)
   for (const line of lines) {
     walker.take(line)
@@ -40,7 +43,7 @@ class Walker {
     this.#goTo(graph.start)
   }
 
-  take(line: ProgressLine): void {
+  take(line: PastProgressLine): void {
     if (line.kind === 'event') {
       this.#takeEvent(line.event)
     } else if (line.kind === 'crash') {
@@ -50,7 +53,7 @@ class Walker {
     }
   }
 
-  #settle(line: Extract<ProgressLine, { kind: 'result' | 'scope' }>): void {
+  #settle(line: Extract<PastProgressLine, { kind: 'result' | 'scope' }>): void {
     if (this.#graph.steps[line.step] === undefined) {
       this.strays.add(line.step)
       return

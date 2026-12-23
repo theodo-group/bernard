@@ -1,4 +1,4 @@
-import type { OpenQuestionId, StepId } from '@bernard/contracts/ids'
+import type { DecisionId, StepId } from '@bernard/contracts/ids'
 import type { Failure, StepContext, StepOutcome } from './step.ts'
 
 export interface StepState {
@@ -10,7 +10,7 @@ export interface StepState {
   error?: string | undefined
   /** What a reviewer asked the step to change, cleared once the step has passed. */
   feedback?: string | undefined
-  answers?: ReadonlyMap<OpenQuestionId, string> | undefined
+  answers?: ReadonlyMap<DecisionId, string> | undefined
   /** A lane's: how it ended, which a retry keeps and a new entry into the parallel step clears. */
   laneEnd?: 'passed' | 'failed' | undefined
   sharedCheckpoint?: string | undefined

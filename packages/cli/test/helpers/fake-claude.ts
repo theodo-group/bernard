@@ -11,8 +11,9 @@ import { dirname, join } from 'node:path'
 // A session whose `silent/<step>-<ticket>` file exists takes it, then writes nothing and never ends. Each session
 // writes its process id to `pids/<step>-<ticket>`. A session answers the handoff `handoffs/<step>.json` when it exists,
 // and copies the `handoff.json` of its request's `ticketsHandoffDir` to `read/<step>-<ticket>.json`. It keeps the
-// prompt it was given after `--` in `prompts/<step>-<ticket>`, and its `--agents`, inline or the file they name, in
-// `agents/<step>-<ticket>.json`.
+// prompt it was given after `--` in `prompts/<step>-<ticket>`, its request in `requests/<step>-<ticket>`, and its
+// `--agents`, inline or the file they name, in `agents/<step>-<ticket>.json`. A session takes the decisions of
+// `decisions/<step>.json` once, and returns them.
 const script = (dir: string) => `#!/bin/sh
 FAKE_DIR='${dir}'
 is_step=
@@ -35,6 +36,7 @@ ticket=$(field ticket)
 echo "$step \${ticket:--}" >> "$FAKE_DIR/sessions"
 mkdir -p "$FAKE_DIR/pids" && echo $$ >> "$FAKE_DIR/pids/$step-\${ticket:--}"
 mkdir -p "$FAKE_DIR/prompts" && printf '%s' "$prompt" > "$FAKE_DIR/prompts/$step-\${ticket:--}"
+mkdir -p "$FAKE_DIR/requests" && printf '%s' "$system" > "$FAKE_DIR/requests/$step-\${ticket:--}"
 if [ -f "$agents" ]; then agents=$(cat "$agents"); fi
 if [ -n "$agents" ]; then mkdir -p "$FAKE_DIR/agents" && printf '%s' "$agents" > "$FAKE_DIR/agents/$step-\${ticket:--}.json"; fi
 tickets_dir=$(field ticketsHandoffDir)
@@ -49,12 +51,14 @@ idle() { sleep 300 & child=$!; trap 'kill $child 2>/dev/null; exit 143' TERM; wa
 trap 'exit 143' TERM
 while [ -e "$FAKE_DIR/hang/$step-\${ticket:--}" ]; do sleep 0.2; done
 if [ -e "$FAKE_DIR/silent/$step-\${ticket:--}" ]; then rm "$FAKE_DIR/silent/$step-\${ticket:--}"; idle; fi
-outcome='{"result":"passed","openQuestions":[]}'
+decisions='[]'
+if [ -e "$FAKE_DIR/decisions/$step.json" ]; then decisions=$(cat "$FAKE_DIR/decisions/$step.json"); rm "$FAKE_DIR/decisions/$step.json"; fi
+outcome='{"result":"passed","decisions":'"$decisions"'}'
 if [ "$step" = tickets ]; then
-  outcome='{"result":"passed","openQuestions":[],"tickets":'"$(cat "$FAKE_DIR/tickets.json")"'}'
+  outcome='{"result":"passed","decisions":[],"tickets":'"$(cat "$FAKE_DIR/tickets.json")"'}'
 fi
 if [ -e "$FAKE_DIR/blocked/$step" ]; then
-  outcome='{"result":"blocked","error":"stuck","openQuestions":[]}'
+  outcome='{"result":"blocked","error":"stuck","decisions":[]}'
 fi
 handoff='{"summary":"done"}'
 if [ "$step" = describe ]; then
@@ -84,12 +88,14 @@ export interface FakeClaude {
   remove: (step: string, path: string) => void
   commit: (step: string) => void
   handOff: (step: string, handoff: Record<string, unknown>) => void
+  decide: (step: string, decisions: Record<string, unknown>[]) => void
   ticketsHandoffRead: (step: string, ticket: string) => string | undefined
   sessions: () => string[]
   feedback: (step: string, ticket?: string) => string[]
   started: (step: string, ticket?: string) => number
   pids: (step: string, ticket?: string) => number[]
   prompt: (step: string, ticket?: string) => string | undefined
+  request: (step: string, ticket?: string) => string | undefined
   agents: (step: string, ticket?: string) => Record<string, unknown> | undefined
 }
 
@@ -142,6 +148,10 @@ export function fakeClaude(dir: string): FakeClaude {
       mkdirSync(control('handoffs'), { recursive: true })
       writeFileSync(control('handoffs', `${step}.json`), JSON.stringify(handoff))
     },
+    decide: (step, decisions) => {
+      mkdirSync(control('decisions'), { recursive: true })
+      writeFileSync(control('decisions', `${step}.json`), JSON.stringify(decisions))
+    },
     ticketsHandoffRead: (step, ticket) => {
       const file = control('read', `${step}-${ticket}.json`)
       return existsSync(file) ? readFileSync(file, 'utf8') : undefined
@@ -158,6 +168,10 @@ export function fakeClaude(dir: string): FakeClaude {
     },
     prompt: (step, ticket = '-') => {
       const file = control('prompts', `${step}-${ticket}`)
+      return existsSync(file) ? readFileSync(file, 'utf8') : undefined
+    },
+    request: (step, ticket = '-') => {
+      const file = control('requests', `${step}-${ticket}`)
       return existsSync(file) ? readFileSync(file, 'utf8') : undefined
     },
     agents: (step, ticket = '-') => {

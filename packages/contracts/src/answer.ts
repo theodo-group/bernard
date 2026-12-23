@@ -18,7 +18,30 @@ export function answerSchema(handoff: HandoffName, overlay: Handoffs) {
   const core = coreHandoff(handoff)
   const own = Object.hasOwn(overlay, handoff) ? overlay[handoff] : undefined
   const shape = core === undefined && own === undefined ? DEFAULT_HANDOFF : { ...core, ...own }
-  return z.strictObject({ outcome: OutcomeSchema, handoff: z.strictObject(shape) })
+  return z
+    .strictObject({ outcome: OutcomeSchema, handoff: z.strictObject(shape) })
+    .superRefine(({ outcome, handoff }, ctx) => {
+      if (core === undefined || !Object.hasOwn(core, 'verdicts')) {
+        return
+      }
+      const logged = new Set<string>(outcome.decisions.map(({ id }) => id))
+      for (const [index, verdict] of verdictsOf(handoff).entries()) {
+        if (verdict.decision !== undefined && !logged.has(verdict.decision)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `the verdict names the decision "${verdict.decision}", which the outcome does not log in \`decisions\``,
+            path: ['handoff', 'verdicts', index, 'decision'],
+          })
+        }
+      }
+    })
+}
+
+const VerdictsSchema = z.array(z.looseObject({ decision: z.string().optional() }))
+
+function verdictsOf(handoff: Record<string, unknown>) {
+  const verdicts = VerdictsSchema.safeParse(handoff['verdicts'])
+  return verdicts.success ? verdicts.data : []
 }
 
 export function handoffProblems(overlay: Handoffs): Problem[] {
@@ -50,11 +73,12 @@ export function stepInstructions(options: {
   task: string
   harness?: string
   answer: string
+  decisionThreshold: string
 }): string {
   // The feature input comes from a tracker issue whoever may edit it wrote: it is set apart from the request, as
   // data.
   const { input, handoff: _, ...request } = options.request
-  return `You run one step of Bernard the taktician's pipeline, headless. No human reads this session and nobody can answer a question: decide, or return an open question.
+  return `You run one step of Bernard the taktician's pipeline, headless. No human reads this session and nobody can answer a question: decide, and log it in \`decisions\`.
 
 ${options.task}
 
@@ -72,11 +96,13 @@ ${input === undefined ? '' : `\n${featureInput(input)}\n`}
 - \`graphs\`, when present, lists the ticket graphs a ticket can go through: for each its name, its description, the steps in order with the paths each may write, and how it ends: \`merge\`, \`ready-for-review\` or \`report\`. A ticket names one in its \`graph\`.
 - \`writeScope\`, when present, lists the only paths you may change. A change anywhere else is restored, kept as a patch in the step's record folder, and fails the step: a human can allow it.
 - \`handoffDir\`, when present, is where the orchestrator writes your handoff, as \`handoff.json\`, and where you write the files you produce for review: it commits the directory to the ticket's record. Never write \`handoff.json\` yourself, write nothing else there, and leave the rest of \`.pipeline/\` alone.
+- \`decisions\`, when present, lists the decisions already taken for the feature and the ticket: build on them. Where a human chose otherwise, \`answer\` holds their choice, which stands instead of \`choice\`.
+- \`answers\`, when present, holds a human's answer to each decision your previous attempt logged: apply it.
 - \`ticketsHandoffDir\`, when present, holds \`handoff.json\`, the handoff of the \`tickets\` step that created the ticket: read it there, and write nothing in it.
 ${options.harness === undefined ? '' : `\n${options.harness}\n`}
 ${options.answer} It has two keys. \`outcome\` is what the orchestrator branches on:
 - \`result\`: \`passed\` when the step did its job. \`failed\` when your own job needs another try, such as checks you ran that stay red: ${failureClassInstruction(options.request.failureClasses ?? [])} Set \`error\` to what is wrong, in words the next step can act on. \`blocked\` when another try is useless until something outside the step changes, an access, the environment, an input: say what in \`error\`.
-- \`openQuestions\`: the decisions you could not make on your own, or an empty list.
+- \`decisions\`: a list, empty when you took no decision. Log in \`decisions\` every decision you took that the request and the documents did not settle: the question, the choice you made and why. ${options.decisionThreshold}
 
 \`handoff\` is what the next steps read: the facts this step hands off, as its schema describes them.`
 }
