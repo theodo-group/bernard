@@ -1,0 +1,11 @@
+{
+  "findings": [
+    {
+      "file": "docs/recipes/maintenance.md",
+      "line": 114,
+      "severity": "minor",
+      "summary": "This bullet is about a stalled workflow job, but there `bernard run` is given the feature, so it prints no `✓ feature` line. The feature to resume is the `maintenance-<date>` the workflow named, not one `bernard run` printed.",
+      "evidence": "Recipe: \"A stalled run fails the job and keeps its feature branch. Carry on from your machine with `bernard resume` and the feature `bernard run` printed\". Workflow: `bernard run \"$feature\" --pipeline maintenance`. In packages/cli/src/commands/feature.ts, `console.log(`✓ feature ${feature}`)` runs only `if (generated)`."
+    }
+  ]
+}
