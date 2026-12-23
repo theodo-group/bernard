@@ -4,7 +4,7 @@ import type { WaitingView } from '@bernard/orchestrator/status/standing'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
 import type { CommandLineEvent } from './command-line-event.ts'
 import { resumeCommand, resumeLines } from './resume-command.ts'
-import { actorsOf, crashed, describeActor, type NamedActor, waitLines } from './waits.ts'
+import { actorsOf, crashed, describeActor, describeNamed, type NamedActor, waitLines } from './waits.ts'
 
 type BlockEvent = Extract<HumanEvent, { type: 'block' }>
 
@@ -35,7 +35,7 @@ export function refusal(
     const rerun = crashed(actor)
       ? `. \`${resumeCommand({ actorId: actorId.featureActorId, flags })}\` rejoins it when its supervisor still runs it, or runs it again`
       : ''
-    return `${actorId.label} waits on no human: ${describeActor(actor, driven)}${rerun}${elsewhere}`
+    return `${actorId.label} waits on no human: ${describeNamed(target, driven)}${rerun}${elsewhere}`
   }
   const commands = `. Answer it with:\n${resumeLines(actorId, { actor, flags })
     .map((line) => `  ${line}`)
