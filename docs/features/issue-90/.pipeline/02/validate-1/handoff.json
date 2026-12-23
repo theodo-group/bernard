@@ -1,0 +1,79 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. No core prompt contains \"open question\"; each says to log a decision or return blocked (core-prompts test over every prompt)",
+      "tests": [
+        "packages/contracts/test/core-prompts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. The questioned verdict of implement and apply-review and the arbitrations of code-review are answered with a logged decision (core-handoffs.test.ts)",
+      "tests": [
+        "packages/contracts/src/core-handoffs.test.ts › a finding the agent will not fix",
+        "packages/contracts/test/core-prompts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. The common instruction of every agent step contains the decisions line and the threshold text (answer.test.ts)",
+      "tests": [
+        "packages/contracts/src/answer.test.ts › the instructions of a step",
+        "packages/harness-claude-code/src/driver.test.ts",
+        "packages/harness-copilot/src/driver.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. A project extending or replacing decisionThreshold changes the rendered prompt of every step; without it the default shows",
+      "tests": [
+        "packages/cli/src/prompts.test.ts › the decision threshold of a step"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. The slot has a description visible to projects on hover (descriptions test)",
+      "tests": [
+        "packages/contracts/test/slot-descriptions.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Other slots render unchanged, and the rendered .claude/ folder of this repo equals a fresh render",
+      "tests": [
+        "pnpm check:sync"
+      ],
+      "holds": false
+    }
+  ],
+  "findings": [
+    {
+      "class": "acceptance-gap",
+      "criterion": "6. Other slots render unchanged, and the rendered .claude/ folder of this repo equals a fresh render",
+      "file": ".claude/skills/write/SKILL.md",
+      "line": 11,
+      "finding": ".factory/prompts/write.ts now says \"Decide and log the decision, or return `blocked`\" and \"return `blocked`, naming it and its files\", but the rendered .claude/skills/write/SKILL.md (tracked in git, not in factory.lock.json so `check:sync` does not catch it) still says \"return an open question\" on lines 11 and 19. The ticket's scope requires these skills re-rendered, and a grep for \"open question\" still finds them.",
+      "fix": "Re-render .claude/skills/write/SKILL.md from .factory/prompts/write.ts (not by hand; find which command renders these skills, the sync does not touch them)."
+    },
+    {
+      "class": "acceptance-gap",
+      "criterion": "6. Other slots render unchanged, and the rendered .claude/ folder of this repo equals a fresh render",
+      "file": ".claude/skills/proofread/SKILL.md",
+      "line": 11,
+      "finding": "The rendered skill still says \"Decide, or return an open question.\" while .factory/prompts/proofread.ts was updated.",
+      "fix": "Re-render .claude/skills/proofread/SKILL.md from .factory/prompts/proofread.ts."
+    },
+    {
+      "class": "acceptance-gap",
+      "criterion": "6. Other slots render unchanged, and the rendered .claude/ folder of this repo equals a fresh render",
+      "file": ".claude/skills/ui-review/SKILL.md",
+      "line": 11,
+      "finding": "The rendered skill still says \"Decide, or return an open question.\" while .factory/prompts/ui-review.ts was updated.",
+      "fix": "Re-render .claude/skills/ui-review/SKILL.md from .factory/prompts/ui-review.ts."
+    }
+  ]
+}
