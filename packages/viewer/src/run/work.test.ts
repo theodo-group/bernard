@@ -212,3 +212,42 @@ describe('the orchestrator’s work in flight', () => {
     expect(view.work[0]).toMatchObject({ endedAt: '2026-11-01T10:00:03.000Z', error: 'le run s’est arrêté' })
   })
 })
+
+describe('the work after a session of the feature', () => {
+  const plan = StepId.parse('plan')
+  const featureRequest = { ...request(plan, 1), ticket: undefined }
+  const featureSession: TraceEvent[] = [
+    {
+      type: 'step.start',
+      at: t(10),
+      where: 'f',
+      step: plan,
+      attempt: 1,
+      request: featureRequest,
+      attemptId: AttemptId.parse('f/plan-1'),
+      supervisor: 'tmux',
+    },
+    {
+      type: 'step.end',
+      at: t(20),
+      where: 'f',
+      step: plan,
+      attempt: 1,
+      request: featureRequest,
+      outcome: { result: 'passed', decisions: [] },
+    },
+  ]
+  const featureWork = (kind: WorkKind, second: number) =>
+    aFinishedWork({ workId: `f/${second}-${kind}`, where: 'f', ticket: undefined, kind, queuedAt: t(second) })
+  const entered = (actor: string): TraceEvent => ({ type: 'state', at: t(22), actor, paths: 'plan-gate.waiting' })
+
+  it.each(['feature', 'runStep'])("stops once the actor %j, which is no ticket's, entered another state", (actor) => {
+    const events = [...featureSession, ...featureWork('record', 21), entered(actor), ...featureWork('other', 23)]
+    expect(kinds(events, 0).after).toEqual(['record'])
+  })
+
+  it.each(['ticket-08', 'ticket-Not Kebab'])('goes on when the ticket’s actor %j entered another state', (actor) => {
+    const events = [...featureSession, ...featureWork('record', 21), entered(actor), ...featureWork('other', 23)]
+    expect(kinds(events, 0).after).toEqual(['record', 'other'])
+  })
+})

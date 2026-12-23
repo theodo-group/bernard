@@ -1,9 +1,11 @@
+import { Owner } from '@bernard/contracts/owner'
+import { actorName } from '#viewer/src/format.ts'
 import type { PlacedDecision } from './decisions.ts'
 
 export const scopeOf = ({ ticket, step }: { ticket?: string | undefined; step: string }) =>
-  `${ticket === undefined ? 'feature' : `ticket-${ticket}`}/${step}`
+  `${Owner.actorIdOf(ticket)}/${step}`
 
-export const scopeLabel = (scope: string) => scope.replace(/^ticket-/, '').replace('/', ' · ')
+export const scopeLabel = (scope: string) => actorName(scope).replace('/', ' · ')
 
 export const placeLabel = ({ step, attempt }: PlacedDecision) => (attempt === undefined ? step : `${step} #${attempt}`)
 

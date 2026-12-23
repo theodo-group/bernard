@@ -32,7 +32,7 @@ export class Owner {
     return actorId.startsWith(TICKET_ACTOR_PREFIX) ? actorId.slice(TICKET_ACTOR_PREFIX.length) : undefined
   }
 
-  static nameOf(ticket: TicketId | undefined): string {
+  static nameOf(ticket: string | undefined): string {
     return ticket ?? FEATURE
   }
 

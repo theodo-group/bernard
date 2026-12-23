@@ -1,4 +1,5 @@
 import type { AttemptId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { ticketLane } from '@bernard/telemetry/runs/lanes'
 import { toast } from '@heroui/react'
 import { useRouter } from '@tanstack/react-router'
@@ -16,7 +17,7 @@ function runTitle({ view, status, live }: Run): string {
     return `${STATUS[status].symbol} ${STATUS[status].label} · ${feature}`
   }
   const inFlight = view.tickets.flatMap((ticket) => {
-    const lane = ticketLane(view.views[`ticket-${ticket.id}`], { driven: live })
+    const lane = ticketLane(view.views[Owner.actorIdOf(ticket.id)], { driven: live })
     return lane ? [`${ticket.id} ${lane.step}`] : []
   })
   const featureStep = view.actors.feature?.[0]?.split('.')[0]
@@ -34,7 +35,7 @@ export function useDocumentTitle(run: Run): void {
   }, [title])
 }
 
-const who = (event: StepEndEvent) => (event.ticket ? `ticket ${event.ticket}` : 'feature')
+const who = (event: StepEndEvent) => (event.ticket ? Owner.labelOf(event.ticket) : 'feature')
 
 type ToastAction = { children: string; variant: 'tertiary'; onPress: () => void } | undefined
 
