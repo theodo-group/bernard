@@ -1,0 +1,61 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/coder/run-mirror.int.test.ts; vitest run packages/cli/test/view-remote-runs.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Two passes: first copies whole folder, second only the changed file",
+      "tests": [
+        "run-mirror.int.test.ts: copies the whole runs folder first, then only the files that changed"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Run folder's mtime in the mirror moves forward when only an attempt's log grew",
+      "tests": [
+        "run-mirror.int.test.ts: moves forward the modification time of the run's folder when only an attempt's log grew"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. A failed pass, or a pass that did not copy the workspace, is followed by a whole copy",
+      "tests": [
+        "run-mirror.int.test.ts: copies the whole runs folder after a failed pass",
+        "run-mirror.int.test.ts: copies the whole runs folder after a pass that did not copy the workspace"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. A failing find is reported as not copied, and the next pass copies the whole folder",
+      "tests": [
+        "run-mirror.int.test.ts: reports a find that fails, then copies the whole runs folder"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. A *.tmp file is never listed; one renamed during a pass does not fail it",
+      "tests": [
+        "run-mirror.int.test.ts: never copies a temporary file",
+        "run-mirror.int.test.ts: copies the runs of a workspace whose temporary file is renamed during the pass"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Existing behaviour kept (tar warnings, growing/padded/cut/timeout tests, missing folder gives an empty copy)",
+      "tests": [
+        "run-mirror.int.test.ts: the existing growing, padded, cut and timeout tests",
+        "run-mirror.int.test.ts: copies nothing, without failing, from a workspace with no runs folder"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. bin.ts creates one mirror per bernard view; view-remote-runs test passes",
+      "tests": [
+        "packages/cli/test/view-remote-runs.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
