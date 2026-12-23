@@ -61,7 +61,10 @@ commitRecordsOnRemote(project.cwd, {
   files: {
     'docs/features/118/.pipeline/feature/log.jsonl': log(
       { at, kind: 'start', name: 'feature', pipeline },
-      passed('plan', { slug: 'invoice-export' }),
+      passed('plan', {
+        slug: 'invoice-export',
+        openQuestions: [{ id: 'currency', question: 'Which currency do the totals use?', options: ['EUR', 'USD'] }],
+      }),
       passed('tickets', {
         tickets: [
           { id: '01', dependsOn: [] },

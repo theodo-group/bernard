@@ -64,6 +64,7 @@
     "demo:branch-names": "demo/scripts/branch-names.sh",
     "demo:coder-timeouts": "demo/scripts/coder-timeouts.sh",
     "demo:conflict": "demo/scripts/conflict.sh",
+    "demo:decisions": "demo/scripts/decisions.sh",
     "demo:detached-steps": "demo/scripts/detached-steps.sh",
     "demo:down": "demo/scripts/down.sh",
     "demo:docs-demo": "demo/scripts/docs-demo.sh",
