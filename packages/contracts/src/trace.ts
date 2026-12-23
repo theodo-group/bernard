@@ -242,7 +242,7 @@ const readPipeline = <Line extends { pipeline: unknown }>({ pipeline, ...line }:
   recorded: RecordedPipelineSchema.parse(pipeline),
 })
 
-// Warning: a run before decisions named their policy `openQuestions` (ADR-0080): a read takes it as `decisions`.
+// Warning: a run before decisions named their policy `openQuestions` (ADR-0081): a read takes it as `decisions`.
 function withDecisions(pipeline: unknown): unknown {
   if (typeof pipeline !== 'object' || pipeline === null || !('openQuestions' in pipeline)) {
     return pipeline

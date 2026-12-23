@@ -87,7 +87,7 @@ An upstream step a human runs in conversation with their harness, on the **Skill
 A step the orchestrator runs headless. It never asks a human anything: it decides, and logs its decisions.
 
 **Decision**:
-A choice an agent step took that the request and the documents did not settle, logged in its outcome: the question, the choice, why, and the other options it weighed. Its status is *taken alone* while no human settled it, *confirmed* once a human kept the choice, and *changed* once a human answered otherwise, the answer recorded beside the choice. A pipeline's `decisions` policy says what one does: `block`, the default, parks the step until a human keeps them all or changes one; `decide-and-log` logs them taken alone and goes on. The `decisionThreshold` slot says which choices are worth logging. The record logs a gate a policy approved alone as a decision too (ADR-0080).
+A choice an agent step took that the request and the documents did not settle, logged in its outcome: the question, the choice, why, and the other options it weighed. Its status is *taken alone* while no human settled it, *confirmed* once a human kept the choice, and *changed* once a human answered otherwise, the answer recorded beside the choice. A pipeline's `decisions` policy says what one does: `block`, the default, parks the step until a human keeps them all or changes one; `decide-and-log` logs them taken alone and goes on. The `decisionThreshold` slot says which choices are worth logging. The record logs a gate a policy approved alone as a decision too (ADR-0081).
 _Avoid_: open question
 
 **Gate**:

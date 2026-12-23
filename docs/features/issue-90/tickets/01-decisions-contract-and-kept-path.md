@@ -5,7 +5,7 @@ Depends on: none
 
 ## Goal
 
-`outcome.decisions` (`{ id, question, choice, why, options? }`, `choice` and `why` required) replaces `outcome.openQuestions` for every agent step. The pipeline field `openQuestions` becomes `decisions` (`block` by default, `decide-and-log`). Under `block`, a waiting step can be left by keeping every choice, without running the step again, by the route its recorded outcome gives. Later steps' requests hold the decisions already taken. Past records stay readable (ADR-0075, ADR-0080).
+`outcome.decisions` (`{ id, question, choice, why, options? }`, `choice` and `why` required) replaces `outcome.openQuestions` for every agent step. The pipeline field `openQuestions` becomes `decisions` (`block` by default, `decide-and-log`). Under `block`, a waiting step can be left by keeping every choice, without running the step again, by the route its recorded outcome gives. Later steps' requests hold the decisions already taken. Past records stay readable (ADR-0075, ADR-0081).
 
 ## Scope
 

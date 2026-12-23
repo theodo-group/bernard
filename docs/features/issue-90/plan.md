@@ -1,6 +1,6 @@
 # Plan: log every decision an agent takes, and block on them under `block` (#90)
 
-ADR: `docs/adr/0080-how-an-agents-decisions-are-recorded-and-confirmed.md` (`Proposed`, accepted at the `adr-review` gate). It holds the contract, the default policy (`block`, every step) and the required `choice`.
+ADR: `docs/adr/0081-how-an-agents-decisions-are-recorded-and-confirmed.md` (`Proposed`, accepted at the `adr-review` gate). It holds the contract, the default policy (`block`, every step) and the required `choice`.
 
 ## Approach
 
@@ -61,7 +61,7 @@ No migration. The schemas of records and traces accept `openQuestions` and `ques
 
 - `CONTEXT.md` and `docs/glossary/pipeline.md`, `work-units.md`: term **decision** (and its three statuses), policy names, the `decisionThreshold` slot; "open question" goes under _Avoid_.
 - `docs/pipeline.md`, `docs/observability.md`, `docs/overlay/pipeline.md`, README of the config: the policy `decisions`, the default `block`, and **how to set `decide-and-log`**, in the guide of the default ticket graph (no gate: every agent step can wait). `docs/observability.md`: the measure (decisions per step, how often the choice is kept).
-- IDRs through the `idr` skill (`docs/idr/` subject of the pipeline's human steps), each rule citing ADR-0080.
+- IDRs through the `idr` skill (`docs/idr/` subject of the pipeline's human steps), each rule citing ADR-0081.
 - Demo: `demo/scripts/decisions.sh` plus a `demo/README.md` line under _What it shows_: runs a step on the fake harness that returns two decisions under `block`, waits, `bernard resume` keeps them all (the step is not run again), then a second step returns a decision, the demo changes it (`--answer`), and the step runs again with `answers`. `demo/scripts/old-records.ts` keeps writing `openQuestions` records and shows them readable. Wired into `pnpm demo:replay` if the other scripts are.
 
 ### 8. Measure (acceptance 4)

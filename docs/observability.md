@@ -246,7 +246,7 @@ The trace's `step.start` carries the model the driver resolved and the tier.
 - `profiled`, the features the profiles cover: those whose records hold a model, which Bernard records since v0.1.4. The causes cover every feature of `features`;
 - each step's `models`, `tiers` and `efforts`;
 - `withoutUsage`, the attempts whose line holds no usage, and `withoutModel`, those whose line holds no model.
-- `decisions`, the step's agent decisions, from the record's `decision` lines, each with its choice, its status, `taken-alone`, `confirmed` or `changed`, and a changed one's `answer` (ADR-0080): their `count`, and `keptShare`, `confirmed` over those a human settled, absent when none was. 4 decisions, 3 confirmed and 1 changed, give `{ count: 4, keptShare: 0.75 }`; a record written before decisions counts none.
+- `decisions`, the step's agent decisions, from the record's `decision` lines, each with its choice, its status, `taken-alone`, `confirmed` or `changed`, and a changed one's `answer` (ADR-0081): their `count`, and `keptShare`, `confirmed` over those a human settled, absent when none was. 4 decisions, 3 confirmed and 1 changed, give `{ count: 4, keptShare: 0.75 }`; a record written before decisions counts none.
 - `machines`, the CPU time and the peak of memory of the step's attempts, their median and highest, one row per runner, platform and method, since figures measured by two methods never compare; each row counts its attempts `withoutMeasure`, and `withoutMachine` counts the attempts whose line holds no machine usage, every attempt of a record made before it was measured.
 
 They hold numbers and names only, never a request, an output or an error (ADR-0042); a record without them still replays.

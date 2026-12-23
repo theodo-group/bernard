@@ -3,7 +3,7 @@ import type { RecordedDecision } from '@bernard/contracts/record'
 import type { StepContext, StepOutcome } from './step/step.ts'
 
 /**
- * A decision on record (ADR-0007, ADR-0080): one an agent step logged, with its status and a human's answer, or a gate
+ * A decision on record (ADR-0007, ADR-0081): one an agent step logged, with its status and a human's answer, or a gate
  * the orchestrator approved instead of a human under a `decide-and-log` policy.
  */
 export type Decision = RecordedDecision

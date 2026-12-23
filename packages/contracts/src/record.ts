@@ -37,7 +37,7 @@ const OUTCOME = {
 
 export const StepOutcomeSchema = z.object({ ...OUTCOME, decisions: z.array(AgentDecisionSchema) })
 
-/** A question a past run's step returned, before decisions replaced them: read, never written (ADR-0075, ADR-0080). */
+/** A question a past run's step returned, before decisions replaced them: read, never written (ADR-0075, ADR-0081). */
 const PastOpenQuestionSchema = z.object({
   id: DecisionId,
   question: z.string(),
@@ -45,7 +45,7 @@ const PastOpenQuestionSchema = z.object({
   options: z.array(z.string()).optional(),
 })
 
-// Warning: a past run's outcome held `openQuestions`, questions with no choice, instead of `decisions` (ADR-0080): a
+// Warning: a past run's outcome held `openQuestions`, questions with no choice, instead of `decisions` (ADR-0081): a
 // read keeps them, a write or a resume never takes them.
 export const PastStepOutcomeSchema = z
   .object({

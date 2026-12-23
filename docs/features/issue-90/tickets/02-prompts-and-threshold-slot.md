@@ -5,7 +5,7 @@ Depends on: 01-decisions-contract-and-kept-path
 
 ## Goal
 
-Every core prompt that raises an open question logs a decision or returns `blocked`, and each team sets, through one slot, the threshold above which an agent logs a decision (ADR-0079, ADR-0080).
+Every core prompt that raises an open question logs a decision or returns `blocked`, and each team sets, through one slot, the threshold above which an agent logs a decision (ADR-0079, ADR-0081).
 
 ## Scope
 

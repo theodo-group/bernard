@@ -150,7 +150,7 @@ bernard resume my-feature -t 02 --allow .github/workflows/ci.yml
 
 ## Confirm or change the decisions of a step
 
-Every agent step logs the decisions the request and the documents did not settle: the question, its choice, why, and the other options. Under the pipeline's default `decisions: 'block'`, a step that logs one waits, so each agent step of a graph with no gate can stop the run ([ADR-0080](../adr/0080-how-an-agents-decisions-are-recorded-and-confirmed.md)).
+Every agent step logs the decisions the request and the documents did not settle: the question, its choice, why, and the other options. Under the pipeline's default `decisions: 'block'`, a step that logs one waits, so each agent step of a graph with no gate can stop the run ([ADR-0081](../adr/0081-how-an-agents-decisions-are-recorded-and-confirmed.md)).
 
 ```sh
 bernard resume <feature> -t <id> --keep                    # keeps every choice: the step goes on by its own result
