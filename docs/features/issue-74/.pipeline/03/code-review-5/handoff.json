@@ -1,0 +1,99 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 20,
+      "reviewed": 20
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 20,
+      "reviewed": 20
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 20,
+      "reviewed": 20
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/commands/cli.ts",
+      "line": 30,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`FeatureCommand` moved into cli.ts, whose concept is the `Cli` the commands receive and its `Wiring`; the type belongs to the run/resume feature commands, so its noun does not match the file's.",
+      "fix": "Export `FeatureCommand` from `commands/feature-flags.ts` (which feature.ts already imports), or from a feature-command file, rather than from cli.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/feature-name.ts",
+      "line": 45,
+      "rule": null,
+      "finding": "`freeGeneratedFeature` reads first as the verb (release a generated feature) rather than the adjective it means (a generated name that no record, lock or run session takes).",
+      "fix": "Rename to `untakenGeneratedFeature` or `nextGeneratedFeature`, matching the `taken` vocabulary the function already uses.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/generated-names.ts",
+      "line": 49,
+      "rule": null,
+      "finding": "The warning says two launches of one generated pipeline never take the same name before either has a record or a lock, but the reservation is an in-memory Set of one viewer process. With `bernard view` open, a click on Lancer for `nightly` and `bernard run -p nightly` at a terminal (or a second `bernard view` on the same project) within the seconds between naming and the spawned run taking its lock both get `nightly-2026-12-23`: the CLI's `generatedNameTaken` sees no lock, record or run session yet, so one of the two runs is refused as held instead of taking `nightly-2026-12-23-2`.",
+      "fix": "Scope the warning to what it guarantees (launches from this viewer), or reserve the name across processes, for instance by taking the feature lock at naming time and handing it to the spawned run.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/generated-names.ts",
+      "line": 68,
+      "rule": null,
+      "finding": "A name stays reserved for the life of the viewer once `start` returns `started`, even when the run session then fails while booting and leaves neither record nor lock. A retry of that failed launch the same day gets `nightly-2026-12-23-2` although `nightly-2026-12-23` is free; names only skip, nothing breaks.",
+      "fix": "Release the reservation when the launch ends failed (for instance from the booting step's `ended()` code), or accept the gap.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/generated-feature-from-the-viewer.int.test.ts",
+      "line": 119,
+      "rule": null,
+      "finding": "Only the naming is serialised; the two launches then preflight and spawn concurrently, so the order in which the fake `bernard.sh` appends to started.txt is not promised. Under load (the suite is `describe.concurrent`), the second launch's preflight can finish first, started.txt reads `nightly-2026-12-23-2` then `nightly-2026-12-23`, and the test goes red although both launches were named and started correctly.",
+      "fix": "Assert the set, not the order: `expect(sessions().map((line) => line.split(' ')[1]).sort()).toEqual(['nightly-2026-12-23', 'nightly-2026-12-23-2'])`. The order of names is already pinned by `results`.",
+      "automatable": "none",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/generated-feature-from-the-viewer.int.test.ts",
+      "line": 206,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The tests at lines 202 and 220 make the launch fail after naming by throwing on the second `createRecordReads` call (`reads++ === 1`), which depends on the order in which naming and preflight open the records. The reader cannot see which step fails. If naming ever opened the records twice, the throw would hit naming instead: nothing would be reserved, the second launch would still be named `nightly-2026-12-23`, and the test would stay green without exercising `reserved.delete`.",
+      "fix": "Make the failure after naming explicit, e.g. pass a `createRunHost` that throws for `nightly-2026-12-23` on its first call. Or also assert that the first launch was named before it was refused, e.g. via `actions.launches([])` or the refusal's feature.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/new-run-card.tsx",
+      "line": 100,
+      "rule": null,
+      "finding": "On a generated pipeline, `labelOf(asked)` hands the pipeline's name to identifiers that denote a feature: `LaunchRequest.feature` here (which becomes the client-side `Launch.feature` in run/launch.tsx) and `RefusalAlert`'s `feature` prop at line 204. While a launch on the generated pipeline `maintenance` is checking, the asked launch carries `feature: 'maintenance'`, so `useAct('maintenance')` on the page of a feature actually named `maintenance` (launch.tsx line 246 matches `one.feature === feature`) sees that launch as its own active launch.",
+      "fix": "Keep `feature` for a feature name: give the launch request and `RefusalAlert` a separate `label` (or `subject`) for what is displayed, and leave `feature` undefined until the server's `started` result names it.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 3,
+    "nit": 3
+  }
+}
