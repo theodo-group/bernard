@@ -39,6 +39,7 @@ How a command step and a parallel step run, how a ticket and a feature end, and 
 
 - They refuse a detached `HEAD`, the target itself and `main`, as a wrong usage.
 - They are blocked when the remote or the forge cannot be reached or refuses, and when a merge fails without a conflict.
+- A fetch that loses the lock of a ref to the one of another worktree is tried again, up to 5 tries in all, before they are blocked.
 - The 9 minutes of the green rule run from the command's start, its retries included.
 - A forge's adapter maps its states to `passed`, `failed`, `pending` and `approval`. GitHub's skipped and neutral checks pass. Azure DevOps has no state for a build that waits on a person: it stays `pending`.
 - A red CI reaches `ci-fix` as `handoff.failedChecks`, one `{ name, state, link }` per check, the state in the forge's own word.
