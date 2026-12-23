@@ -4,7 +4,7 @@ import { OPEN } from './span-attributes.ts'
 export type EndReason = 'interrupted' | 'failed'
 
 /** A feature's or a ticket's span, the steps it is in, and their open attempts: several while the lanes of a parallel step run. */
-export interface Owner {
+export interface OwnerSpan {
   span: Span
   steps: Map<string, StepSpan>
 }
@@ -50,19 +50,19 @@ const closeStep = (step: StepSpan, { at: closeAt, error }: { at: Date; error?: E
   step.span.end(step.endAt)
 }
 
-export const endSteps = (owner: Owner, options: { at: Date; error?: EndReason | undefined }) => {
+export const endSteps = (owner: OwnerSpan, options: { at: Date; error?: EndReason | undefined }) => {
   for (const step of owner.steps.values()) {
     closeStep(step, options)
   }
   owner.steps.clear()
 }
 
-export const endOwner = (owner: Owner, { at, error }: { at: Date; error?: EndReason | undefined }) => {
+export const endOwner = (owner: OwnerSpan, { at, error }: { at: Date; error?: EndReason | undefined }) => {
   endSteps(owner, { at, error })
   endOpen(owner.span, { at, error })
 }
 
-export const innermost = (owner: Owner): Span => {
+export const innermost = (owner: OwnerSpan): Span => {
   const step = [...owner.steps.values()].at(-1)
   return [...(step?.open.values() ?? [])].at(-1) ?? step?.span ?? owner.span
 }
@@ -70,7 +70,7 @@ export const innermost = (owner: Owner): Span => {
 // Unusual pattern: the lanes of a parallel step run at once, so a lane's step span stays open next to its siblings'. Any other
 // step closes every step before it.
 export const stepOf = (
-  owner: Owner,
+  owner: OwnerSpan,
   { tracer, id, at, lane = false }: { tracer: Tracer; id: string; at: Date; lane?: boolean },
 ): StepSpan => {
   const open = owner.steps.get(id)
