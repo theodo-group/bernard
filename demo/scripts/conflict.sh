@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows a branch that conflicts with its target (ADR-0056). Draws nothing: it runs the integration tests that drive
+# Shows a branch that conflicts with its target (IDR steps-and-endings). Draws nothing: it runs the integration tests that drive
 # `bernard merge` and `bernard ready-for-review` against a bare `origin` and a fake `gh`, which need neither Coder nor a
 # token. The target moves under a branch: the command merges it in and goes on; a conflict in files aborts the merge,
 # pushes nothing and exits 1 with the class `conflict`, which sends the graph back to `prepare` or `describe`; a pull

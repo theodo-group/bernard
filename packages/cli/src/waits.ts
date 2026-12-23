@@ -3,7 +3,7 @@ import type { StateName } from '@bernard/contracts/step'
 import type { HumanEvent } from '@bernard/orchestrator/answer'
 import { type ActorView, standing, type WaitingView } from '@bernard/orchestrator/standing'
 import type { FeatureView } from '@bernard/orchestrator/status'
-import { literalGlob } from '@bernard/orchestrator/write-scope'
+import { literalGlob, shownPath } from '@bernard/orchestrator/write-scope'
 import { resumeLines } from './resume-command.ts'
 
 /** Where one actor stands, as `bernard status` words it. */
@@ -81,7 +81,7 @@ export function waitChoices(view: FeatureView): WaitChoice[] {
           : [
               {
                 ...at,
-                label: `${name}: allow ${actor.restored.join(', ')} and retry ${actor.step}`,
+                label: `${name}: allow ${actor.restored.map(shownPath).join(', ')} and retry ${actor.step}`,
                 answer: { type: 'allow' as const, paths: actor.restored.map(literalGlob) },
               },
             ]),

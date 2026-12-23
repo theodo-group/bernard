@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,8 +16,8 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 const VERIFY = join(import.meta.dirname, '../../../.factory/scripts/verify')
-const { checks }: { checks: string[] } = await import(join(import.meta.dirname, '../../../.factory/checks.ts'))
 const HANDOFF_DIR = 'docs/features/invoices/.pipeline/02/verify-1'
+const CHECKS = "export const checks = ['pnpm lint', 'pnpm typecheck', 'pnpm test']\n"
 
 interface Demo {
   command: string
@@ -31,6 +32,10 @@ function workingCopy() {
   mkdirSync(bin)
   symlinkSync(execFileSync('bash', ['-c', 'command -v bash'], { encoding: 'utf8' }).trim(), join(bin, 'bash'))
   script(join(bin, 'pnpm'), 'echo "$*" >> "$PNPM_LOG"\n[ "$1" != "$RED_CHECK" ]')
+  mkdirSync(join(cwd, '.factory/scripts'), { recursive: true })
+  copyFileSync(VERIFY, join(cwd, '.factory/scripts/verify'))
+  writeFileSync(join(cwd, '.factory/package.json'), '{ "type": "module" }\n')
+  writeFileSync(join(cwd, '.factory/checks.ts'), CHECKS)
   mkdirSync(join(cwd, HANDOFF_DIR), { recursive: true })
   return { cwd, bin }
 }
@@ -60,7 +65,8 @@ function verify(
     bin,
     env = {},
     handoffDir = HANDOFF_DIR,
-  }: { bin: string; env?: Record<string, string>; handoffDir?: string | null },
+    file = join(cwd, '.factory/scripts/verify'),
+  }: { bin: string; env?: Record<string, string>; handoffDir?: string | null; file?: string },
 ) {
   const request = join(cwd, 'request.json')
   writeFileSync(
@@ -72,7 +78,7 @@ function verify(
       ...(handoffDir === null ? {} : { handoffDir }),
     }),
   )
-  const { status } = spawnSync(process.execPath, [VERIFY], {
+  const { status } = spawnSync(process.execPath, [file], {
     cwd,
     encoding: 'utf8',
     env: {
@@ -88,7 +94,11 @@ function verify(
   return { status, result }
 }
 
-const passedChecks = checks.map((name) => ({ kind: 'check', name, state: 'passed' }))
+const passedChecks = [
+  { kind: 'check', name: 'pnpm lint', state: 'passed' },
+  { kind: 'check', name: 'pnpm typecheck', state: 'passed' },
+  { kind: 'check', name: 'pnpm test', state: 'passed' },
+]
 
 describe('the verify script', () => {
   it('runs every demo after a red check, and fails with the check failed and each demo’s result', () => {
@@ -106,11 +116,9 @@ describe('the verify script', () => {
       error: 'verify is red: check `pnpm typecheck` failed',
       handoff: {
         results: [
-          ...passedChecks.map((check) =>
-            check.name === 'pnpm typecheck'
-              ? { ...check, state: 'failed', reason: '`pnpm typecheck` exited with 1' }
-              : check,
-          ),
+          { kind: 'check', name: 'pnpm lint', state: 'passed' },
+          { kind: 'check', name: 'pnpm typecheck', state: 'failed', reason: '`pnpm typecheck` exited with 1' },
+          { kind: 'check', name: 'pnpm test', state: 'passed' },
           { kind: 'demo', name: 'demo/scripts/first.sh', state: 'passed' },
           { kind: 'demo', name: 'demo/scripts/second.sh', state: 'passed' },
         ],
@@ -166,7 +174,7 @@ describe('the verify script', () => {
     }
     writeHandoff(cwd, { write: 'write-1', content: handoffOf([demo(cwd, { name, code: 0, needs })]) })
     const { status, result } = verify(cwd, { bin, env: env ?? {} })
-    return { cwd, status, result, demoResult: result.handoff.results.at(-1) }
+    return { cwd, status, result, demoResult: result.handoff.results[3] }
   }
 
   it('leaves a demo whose docker is not on PATH not run, with its reason, and passes', () => {
@@ -285,7 +293,7 @@ describe('the verify script', () => {
     const { status, result } = verify(cwd, { bin })
 
     expect(status).toBe(1)
-    expect(result.handoff.results.at(-1).reason).toBe('`demo/scripts/calls.sh` exited with 127')
+    expect(result.handoff.results[3].reason).toBe('`demo/scripts/calls.sh` exited with 127')
   })
 
   it('runs the demos of the latest write handoff', () => {
@@ -387,14 +395,26 @@ describe('the verify script', () => {
     })
   })
 
-  it('runs each check of `.factory/checks.ts`, in order', () => {
+  it('runs the checks of the overlay, in order', () => {
     const { cwd, bin } = workingCopy()
     writeHandoff(cwd, { write: 'write-1', content: handoffOf([]) })
 
     verify(cwd, { bin })
 
-    expect(readFileSync(join(cwd, 'pnpm.log'), 'utf8')).toBe(
-      checks.map((check) => `${check.replace('pnpm ', '')}\n`).join(''),
-    )
+    expect(readFileSync(join(cwd, 'pnpm.log'), 'utf8')).toBe('lint\ntypecheck\ntest\n')
+  })
+
+  it('finds checks to run in this repo’s own overlay', () => {
+    const { cwd, bin } = workingCopy()
+    writeHandoff(cwd, { write: 'write-1', content: handoffOf([]) })
+
+    const { status, result } = verify(cwd, { bin, file: VERIFY })
+
+    expect(status).toBe(0)
+    expect(result.handoff.results).toContainEqual({
+      kind: 'check',
+      name: expect.stringMatching(/^pnpm /),
+      state: 'passed',
+    })
   })
 })

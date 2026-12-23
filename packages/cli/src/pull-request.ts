@@ -5,7 +5,7 @@ import { callForge, findOpen } from './forge-calls.ts'
 
 /**
  * Opens the pull request of the branch against the base, or updates the open one: its base and its description, never
- * its title, which a human may have edited (ADR-0056).
+ * its title, which a human may have edited (IDR steps-and-endings).
  */
 export async function keepPullRequest(
   tools: Tools,

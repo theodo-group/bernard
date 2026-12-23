@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows whether `bernard merge` waits for the checks of a push (ADR-0036), `adapters.forge.waitForPushChecks` of the
+# Shows whether `bernard merge` waits for the checks of a push (IDR steps-and-endings), `adapters.forge.waitForPushChecks` of the
 # config, and again for the commit that merges a target that moved while the branch landed. Draws nothing: it runs the integration tests that drive `bernard merge` against a bare `origin` and a fake
 # `gh`, which need neither Coder nor a token.
 set -euo pipefail

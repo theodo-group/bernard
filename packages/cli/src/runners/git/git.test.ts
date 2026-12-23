@@ -118,6 +118,27 @@ describe('the git runner’s working copy', () => {
     expect(timeouts).toEqual([310_000, 70_000, 70_000, 310_000, 310_000])
   })
 
+  it('lists each changed file by its name as it is on disk', async () => {
+    const { workingCopy } = runnerOn(() => done({ stdout: 'docs/café.md\0a"b.txt\0a\nb.txt\0' }))
+
+    expect(await workingCopy.changedSince(request, { checkpoint: 'abc' })).toEqual([
+      'docs/café.md',
+      'a"b.txt',
+      'a\nb.txt',
+    ])
+  })
+
+  it('ends each script with a line no file name can foresee', async () => {
+    const { workingCopy, scripts } = runnerOn(() => done())
+
+    await workingCopy.changedSince(request, { checkpoint: 'abc' })
+    await workingCopy.changedSince(request, { checkpoint: 'abc' })
+
+    const [first, second] = scripts.map((script) => /<<'([\w-]+)'/.exec(script)?.[1])
+    expect(first).toBeDefined()
+    expect(first).not.toBe(second)
+  })
+
   it('treats the exit of the script’s own timeout as a timeout', async () => {
     const { workingCopy } = runnerOn(() => done({ code: 124 }))
 
