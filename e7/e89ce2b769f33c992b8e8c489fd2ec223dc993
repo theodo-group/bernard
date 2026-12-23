@@ -1,0 +1,268 @@
+demo/scripts/left.ts
+  h_18684401eb9aa1 8
+docs/idr/steps-and-endings.md
+  h_18684401eb9aa1 76-77,79
+knip.json
+  h_18684401eb9aa1 43-45
+packages/cli/src/answers/answer-refusal.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/answers/answer-refusal.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/answers/block.ts
+  h_18684401eb9aa1 2,4
+packages/cli/src/answers/command-line-event.ts
+  h_18684401eb9aa1 3
+packages/cli/src/answers/inbox-drain.test.ts
+  h_18684401eb9aa1 7
+packages/cli/src/answers/inbox-drain.ts
+  h_18684401eb9aa1 4
+packages/cli/src/answers/refusal.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/answers/refusal.ts
+  h_18684401eb9aa1 2-4
+packages/cli/src/answers/resume-command.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/answers/resume-command.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/answers/waits.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/answers/waits.ts
+  h_18684401eb9aa1 3-6
+packages/cli/src/commands/status.ts
+  h_18684401eb9aa1 3
+packages/cli/src/maintenance/changed-files.ts
+  h_18684401eb9aa1 2
+packages/cli/src/maintenance/hygiene.ts
+  h_18684401eb9aa1 6
+packages/cli/src/maintenance/scope.ts
+  h_18684401eb9aa1 6
+packages/cli/src/optimise/optimise.ts
+  h_18684401eb9aa1 4
+packages/cli/src/overlay/pipeline.ts
+  h_18684401eb9aa1 5
+packages/cli/src/project-page/interventions.ts
+  h_18684401eb9aa1 3
+packages/cli/src/project-page/project-page.ts
+  h_18684401eb9aa1 6
+packages/cli/src/project.ts
+  h_18684401eb9aa1 6
+packages/cli/src/records/records.ts
+  h_18684401eb9aa1 5
+packages/cli/src/records/remote-records.ts
+  h_18684401eb9aa1 7,10,12-13
+packages/cli/src/run/inspector.ts
+  h_18684401eb9aa1 2-3,11
+packages/cli/src/run/session.ts
+  h_18684401eb9aa1 4
+packages/cli/src/runners/command-attempt.ts
+  h_18684401eb9aa1 1
+packages/cli/src/runners/feature-documents.ts
+  h_18684401eb9aa1 2
+packages/cli/src/runners/runner.test.ts
+  h_18684401eb9aa1 4-5
+packages/cli/src/runners/runner.ts
+  h_18684401eb9aa1 7
+packages/cli/src/runners/tickets-handoff.ts
+  h_18684401eb9aa1 3
+packages/cli/src/secrets.ts
+  h_18684401eb9aa1 2
+packages/cli/src/session/fresh-start.ts
+  h_18684401eb9aa1 3-5
+packages/cli/src/session/left-attempts.ts
+  h_18684401eb9aa1 2-3
+packages/cli/src/session/machines.ts
+  h_18684401eb9aa1 4-6
+packages/cli/src/session/pulse.ts
+  h_18684401eb9aa1 4-5
+packages/cli/src/session/resume.ts
+  h_18684401eb9aa1 3-4,6-8
+packages/cli/src/status.test.ts
+  h_18684401eb9aa1 3
+packages/cli/src/status.ts
+  h_18684401eb9aa1 5
+packages/cli/src/trackers/mirror.test.ts
+  h_18684401eb9aa1 7-9
+packages/cli/src/trackers/mirror.ts
+  h_18684401eb9aa1 4
+packages/cli/src/trackers/track.test.ts
+  h_18684401eb9aa1 3
+packages/cli/src/trackers/track.ts
+  h_18684401eb9aa1 4
+packages/cli/src/trackers/tracker.test.ts
+  h_18684401eb9aa1 4
+packages/cli/src/trackers/tracker.ts
+  h_18684401eb9aa1 5
+packages/cli/test/answers/standing-agreement.test.ts
+  h_18684401eb9aa1 2
+packages/cli/test/answers/status-display.int.test.ts
+  h_18684401eb9aa1 2-3
+packages/cli/test/coder/sessions/usage.int.test.ts
+  h_18684401eb9aa1 8
+packages/cli/test/helpers/records/merged-records.ts
+  h_18684401eb9aa1 11
+packages/cli/test/repo/docs-demo-graph.test.ts
+  h_18684401eb9aa1 6
+packages/cli/test/repo/feature-pipeline-config.test.ts
+  h_18684401eb9aa1 5
+packages/cli/test/repo/ui-review-graph.test.ts
+  h_18684401eb9aa1 7
+packages/orchestrator/src/feature/block-implementations.ts
+  h_18684401eb9aa1 2-5
+packages/orchestrator/src/feature/branch.ts
+  h_18684401eb9aa1 5
+packages/orchestrator/src/feature/delivery.test.ts
+  h_18684401eb9aa1 8
+packages/orchestrator/src/feature/delivery.ts
+  h_18684401eb9aa1 3
+packages/orchestrator/src/feature/feature-command.ts
+  h_18684401eb9aa1 3-6
+packages/orchestrator/src/feature/feature.ts
+  h_18684401eb9aa1 21-34
+packages/orchestrator/src/feature/fresh-start-implementations.ts
+  h_18684401eb9aa1 2-6
+packages/orchestrator/src/feature/stopped-feature.ts
+  h_18684401eb9aa1 4-19
+packages/orchestrator/src/graph/describe.ts
+  h_18684401eb9aa1 23-26
+packages/orchestrator/src/graph/graph-node.ts
+  h_18684401eb9aa1 3-5
+packages/orchestrator/src/graph/graph-states.ts
+  h_18684401eb9aa1 13-16
+packages/orchestrator/src/graph/lane-implementations.ts
+  h_18684401eb9aa1 3-8
+packages/orchestrator/src/graph/mermaid.test.ts
+  h_18684401eb9aa1 5-6
+packages/orchestrator/src/graph/parallel-node.ts
+  h_18684401eb9aa1 5-7
+packages/orchestrator/src/graph/request-graphs.ts
+  h_18684401eb9aa1 5
+packages/orchestrator/src/history/history.ts
+  h_18684401eb9aa1 6
+packages/orchestrator/src/ports.ts
+  h_18684401eb9aa1 15
+packages/orchestrator/src/record/layout.ts
+  h_18684401eb9aa1 13
+packages/orchestrator/src/record/observe.ts
+  h_18684401eb9aa1 3-7
+packages/orchestrator/src/record/record.ts
+  h_18684401eb9aa1 6-7,16,20,22-23
+packages/orchestrator/src/record/records.test.ts
+  h_18684401eb9aa1 7
+packages/orchestrator/src/record/records.ts
+  h_18684401eb9aa1 4-7
+packages/orchestrator/src/record/replay.ts
+  h_18684401eb9aa1 5,9
+packages/orchestrator/src/record/replayed-events.ts
+  h_18684401eb9aa1 3-7
+packages/orchestrator/src/record/starting-events.ts
+  h_18684401eb9aa1 1-3
+packages/orchestrator/src/record/track-recorder.ts
+  h_18684401eb9aa1 2-6
+packages/orchestrator/src/session/command-step.ts
+  h_18684401eb9aa1 5-6
+packages/orchestrator/src/session/live-sessions.ts
+  h_18684401eb9aa1 2
+packages/orchestrator/src/session/live-step.ts
+  h_18684401eb9aa1 1-4
+packages/orchestrator/src/session/write-scope.test.ts
+  h_18684401eb9aa1 5
+packages/orchestrator/src/session/write-scope.ts
+  h_18684401eb9aa1 2-5
+packages/orchestrator/src/status/answer.ts
+  h_18684401eb9aa1 3
+packages/orchestrator/src/status/status.test.ts
+  h_18684401eb9aa1 7,11
+packages/orchestrator/src/status/status.ts
+  h_18684401eb9aa1 6-17
+packages/orchestrator/src/step/guards.ts
+  h_18684401eb9aa1 3
+packages/orchestrator/src/step/implementations.test.ts
+  h_18684401eb9aa1 8
+packages/orchestrator/src/step/implementations.ts
+  h_18684401eb9aa1 6-8,18-21
+packages/orchestrator/src/step/node.test.ts
+  h_18684401eb9aa1 8-10
+packages/orchestrator/src/step/node.ts
+  h_18684401eb9aa1 4
+packages/orchestrator/src/step/request.test.ts
+  h_18684401eb9aa1 6
+packages/orchestrator/src/step/request.ts
+  h_18684401eb9aa1 5-7
+packages/orchestrator/src/step/step.ts
+  h_18684401eb9aa1 9-10
+packages/orchestrator/src/ticket/ticket-ref.ts
+  h_18684401eb9aa1 4
+packages/orchestrator/src/ticket/ticket.ts
+  h_18684401eb9aa1 8-13
+packages/orchestrator/test/block-and-resume.test.ts
+  h_18684401eb9aa1 11-12
+packages/orchestrator/test/command-step.test.ts
+  h_18684401eb9aa1 4
+packages/orchestrator/test/feature-run.test.ts
+  h_18684401eb9aa1 11,14-15
+packages/orchestrator/test/feature-view.test.ts
+  h_18684401eb9aa1 7-8
+packages/orchestrator/test/fresh-start.test.ts
+  h_18684401eb9aa1 7-9
+packages/orchestrator/test/helpers.ts
+  h_18684401eb9aa1 7,10,12
+packages/orchestrator/test/history-matches-replay.test.ts
+  h_18684401eb9aa1 11-13
+packages/orchestrator/test/parallel.test.ts
+  h_18684401eb9aa1 11,13
+packages/orchestrator/test/replay-from-record.test.ts
+  h_18684401eb9aa1 9,12,14-15
+packages/orchestrator/test/retry-from.test.ts
+  h_18684401eb9aa1 9-10
+packages/orchestrator/test/stacking.test.ts
+  h_18684401eb9aa1 8
+packages/orchestrator/test/ticket.test.ts
+  h_18684401eb9aa1 9,13
+packages/orchestrator/test/tracking.test.ts
+  h_18684401eb9aa1 9,11
+packages/orchestrator/test/upstream-graph.test.ts
+  h_18684401eb9aa1 9-10
+packages/orchestrator/test/write-scopes.test.ts
+  h_18684401eb9aa1 9
+packages/telemetry/src/runs/actors.test.ts
+  h_18684401eb9aa1 3
+packages/telemetry/src/runs/features.test.ts
+  h_18684401eb9aa1 2
+packages/telemetry/src/runs/features.ts
+  h_18684401eb9aa1 3
+packages/telemetry/src/runs/lanes.test.ts
+  h_18684401eb9aa1 2
+packages/telemetry/src/runs/lanes.ts
+  h_18684401eb9aa1 1
+packages/telemetry/src/runs/steps.ts
+  h_18684401eb9aa1 6
+packages/telemetry/src/runs/summary.ts
+  h_18684401eb9aa1 3
+packages/testing/src/doubles.ts
+  h_18684401eb9aa1 5
+packages/testing/src/feature.ts
+  h_18684401eb9aa1 4
+packages/testing/src/ticket.ts
+  h_18684401eb9aa1 2
+packages/viewer/mermaid-diagram.ts
+  h_18684401eb9aa1 1
+packages/viewer/server/api.ts
+  h_18684401eb9aa1 3
+packages/viewer/src/run/derive.ts
+  h_18684401eb9aa1 5
+packages/viewer/src/run/lanes.test.ts
+  h_18684401eb9aa1 2
+packages/viewer/test/mermaid-diagram.test.ts
+  h_18684401eb9aa1 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e7e89ce2b769f33c992b8e8c489fd2ec223dc993",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
