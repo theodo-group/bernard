@@ -10,6 +10,7 @@ describe('the commands of a waiting ticket', () => {
     const view: FeatureView = {
       feature: id.FEATURE,
       upstream: { state: 'done' },
+      delivering: true,
       tickets: [
         { ticket: id.FIRST_TICKET, state: 'done' },
         {
@@ -23,7 +24,7 @@ describe('the commands of a waiting ticket', () => {
     }
     const detail = featureDetail({ view, lastActivity: new Date(0) }, ['--cwd', 'app'])
     expect(detail.slice(2)).toEqual([
-      '  the feature  its own steps are done',
+      '  the feature  upstream steps done',
       '  ticket 01    DONE',
       '  ticket 02    validate waiting for a retry: tests red',
       '               bernard resume invoices --cwd app -t 02 --retry',
@@ -88,6 +89,7 @@ describe('the status display', () => {
   it('describes each ticket state', () => {
     const detail = featureDetail(
       status({
+        delivering: true,
         tickets: [
           { ticket: id.FIRST_TICKET, state: 'not started', after: [] },
           { ticket: id.SECOND_TICKET, state: 'not started', after: [id.FIRST_TICKET, id.THIRD_TICKET] },
@@ -121,7 +123,7 @@ describe('the status display', () => {
     )
     // The commands under the waiting tickets are the test above's.
     expect(detail.filter((line) => !line.trimStart().startsWith('bernard resume')).slice(2, 11)).toEqual([
-      '  the feature  its own steps are done',
+      '  the feature  upstream steps done',
       '  ticket 01    not started',
       '  ticket 02    not started, after 01, 03',
       '  ticket 03    implement #2 left by a stopped run, no result recorded (1 crash)',
