@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as one commit, f7abe80 'refactor(orchestrator): name the attempt of a step with nextAttempt and currentAttempt'. It holds the 7 orchestrator files and their tests. The tree is clean. There was no conflict failure, so I merged nothing and ran no checks. The handoff schema has no description field, so I wrote none."
+}
