@@ -1,0 +1,281 @@
+{
+  "status": "active",
+  "value": "delivering",
+  "context": {
+    "feature": "issue-74",
+    "naming": {},
+    "trackerKey": "#74",
+    "input": "# Let a pipeline run without a feature name: maintenance and optimise name their own\n\n### Why\n\n`bernard run` needs a feature for every pipeline, a slug or a tracker key, as it does for this repo's `feature` pipeline, which starts from a ticket. The core's `maintenance` and `optimise` pipelines take no input: `maintenance scope` and `optimise scope` find their work in the records, the forge and the audit, and neither reads anything from the name. Their callers still make one up:\n\n- `docs/recipes/maintenance.md` runs `bernard run maintenance-2026-11-17 --pipeline maintenance`;\n- `docs/recipes/operate.md` runs `bernard run optimise-2026-11-17 --pipeline optimise`;\n- at a terminal, `bernard run --pipeline maintenance` asks for a feature that means nothing;\n- in the viewer, \"Nouveau run\" requires a Feature and offers the tracker's tickets, even with `maintenance` picked.\n\nThe name is ceremony, and every caller re-implements it.\n\n### What\n\nA pipeline says whether `bernard run` needs a feature from the caller. When it does not, Bernard names the feature itself, from the CLI and from the viewer.\n\n### Decisions\n\n1. **The property.** `feature: 'required' | 'generated'`, optional on a pipeline, `required` by default. The core's `maintenance` and `optimise` are `generated`.\n2. **The name.** `<pipeline>-<YYYY-MM-DD>`, on the UTC date. `bernard run` prints it.\n3. **A second run the same day** starts under the first free name: `maintenance-2026-12-23`, then `maintenance-2026-12-23-2`, then `-3`. It never touches the first run's work.\n4. **`--fresh` without a feature** is a usage error on a `generated` pipeline: there is nothing to restart.\n5. **A given name is used as is**, a slug or a tracker key, as today: `bernard run my-name --pipeline maintenance`.\n6. **The viewer** shows Pipeline first, then Feature. On a `generated` pipeline, Feature and \"Repartir de zéro\" stay in place but are disabled, Feature shows that the name is generated, and \"Lancer\" is enabled. No field appears or disappears.\n7. **The maintenance workflow keeps giving a name.** `.github/workflows/maintenance.yml` and its starter do not change: they delete `feat/$feature` after the run, so they need the name.\n\nWhat `bernard run` does with a value left out:\n\n| Command | With a TTY | Without a TTY |\n|---|---|---|\n| `run --pipeline maintenance` | Asks nothing, starts `maintenance-<date>` | Starts `maintenance-<date>` |\n| `run --pipeline feature` | Asks for the feature | Usage error: needs a feature |\n| `run`, no `defaultPipeline` | Asks for the pipeline first, then for the feature if it is `required` | Error: no pipeline is chosen |\n| `run`, with a `defaultPipeline` | Takes it, then asks for the feature if it is `required` | Takes it; usage error if the feature is `required` |\n\n### Out of scope\n\n- Any other input for a pipeline, such as a number of days for `maintenance`: #125.\n- Changing how `maintenance scope` finds its last run: it already looks it up by the pipeline in the record, not by the name (`packages/cli/src/maintenance/scope.ts`).\n\n### Expected output\n\n- `bernard run --pipeline maintenance` and `bernard run --pipeline optimise` start without a feature argument, with and without a TTY.\n- The viewer launches both without a feature, and still requires one for a `required` pipeline.\n- Tests cover: each row of the table above, a generated name, a given name on a `generated` pipeline, a second and a third run the same day, `--fresh` without a feature, and the viewer's form on both kinds of pipeline.\n- `pnpm demo:maintenance` runs the pipeline twice without naming the feature, which shows the suffix. The viewer's demo shows the disabled field. Both are listed in `demo/README.md`.\n- The recipes and the docs run `bernard run --pipeline maintenance` and `bernard run --pipeline optimise`. `docs/recipes/maintenance.md` no longer says that a second run the same day is refused.\n\n### Macro-strategy\n\n1. **Contract**: add `feature` to the pipeline's input and definition, and set it on the core's two pipelines. A pipeline recorded before it existed must stay readable (ADR-0075).\n2. **Name**: one function that gives the first free name from the pipeline, the date and the records. A name is taken when it has a record or records of tickets, the two cases `clearRecords` refuses. The CLI and the viewer's server both call it.\n3. **CLI**: choose the pipeline before the feature, then ask for the feature, refuse, or generate it. The name is settled before the run session starts, so the session gets it as a plain argument.\n4. **Viewer**: the actions payload says which pipelines are `generated`, the run request's feature becomes optional, and the server names it before the launch begins. Then the form.\n5. **Demo and docs**, with the pipeline reference and the glossary.\n\n### Pointers\n\n- **The feature and pipeline questions**: `chooseFeature`, `pickPipeline` and `runFeature` in `packages/cli/src/commands/feature.ts`.\n- **The usage text**: `run` and `TERMINAL` in `packages/cli/src/commands/command-catalogue.ts`.\n- **The contract**: `PipelineInput` in `packages/contracts/src/pipeline-input.ts`, `corePipelines` in `packages/contracts/src/core-pipelines.ts`.\n- **The refusal of a recorded feature**: `clearRecords` in `packages/cli/src/records.ts`, `runArguments` in `packages/cli/src/viewer/actions.ts`.\n- **The viewer**: `packages/viewer/src/components/new-run-card.tsx`, `RunRequestSchema` and `Pipelines` in `packages/viewer/shared/actions.ts`, `packages/viewer/src/run/launch.tsx`, `packages/viewer/test/new-run-card.int.test.ts`.\n- **The docs and the demo**: `docs/recipes/maintenance.md`, `docs/recipes/operate.md`, `docs/glossary/pipeline.md`, `packages/docs/`, `demo/scripts/maintenance.ts`, `demo/scripts/optimise.sh`, `demo/scripts/viewer.sh`, `demo/README.md`.\n\n\n<!-- moved-from: 493 -->",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does this feature need an ADR?",
+        "choice": "No ADR",
+        "why": "The ticket already settles each decision with its reason.",
+        "status": "taken-alone",
+        "detail": "Does this feature need an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "schema-default",
+        "question": "How is `feature` stored on a pipeline?",
+        "choice": "Schema default 'required'",
+        "why": "Old records parse unchanged (ADR-0075) and readers need no fallback.",
+        "status": "taken-alone",
+        "detail": "How is `feature` stored on a pipeline? Schema default 'required'"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-pipeline-no-tty",
+        "question": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared?",
+        "choice": "Error naming --pipeline, no guess",
+        "why": "This is what the ticket's table says.",
+        "status": "taken-alone",
+        "detail": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared? Error naming --pipeline, no guess"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "server-side-name",
+        "question": "Where does the viewer's generated name come from?",
+        "choice": "The server, with the CLI's function",
+        "why": "The two cannot diverge, and the client's flag is not trusted.",
+        "status": "taken-alone",
+        "detail": "Where does the viewer's generated name come from? The server, with the CLI's function"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "ticket-records-taken",
+        "question": "Does a name taken by ticket records alone bump the suffix?",
+        "choice": "Yes",
+        "why": "This matches the two cases clearRecords refuses.",
+        "status": "taken-alone",
+        "detail": "Does a name taken by ticket records alone bump the suffix? Yes"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split-four",
+        "question": "How is the feature split?",
+        "choice": "Four tickets: contract, CLI name and flow, viewer, demo and docs",
+        "why": "It follows the plan's suggested split: the viewer needs its own graph, and docs and demo belong to a dedicated ticket.",
+        "status": "taken-alone",
+        "detail": "How is the feature split? Four tickets: contract, CLI name and flow, viewer, demo and docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "graphs",
+        "question": "Which graph does each ticket go through?",
+        "choice": "1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`",
+        "why": "Ticket 3 changes what the viewer shows. Ticket 4 writes only docs and demo scripts, all inside the `docs-demo` scope.",
+        "status": "taken-alone",
+        "detail": "Which graph does each ticket go through? 1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "no-tracker-keys",
+        "question": "Which tracker key does each ticket carry?",
+        "choice": "None: trackerKey omitted",
+        "why": "The plan names no per-ticket issue; #74 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key does each ticket carry? None: trackerKey omitted"
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "unknown-tracker-key"
+      },
+      {
+        "step": "tickets",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 4,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Contract: the `feature` property of a pipeline",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "CLI: name the feature of a `generated` pipeline",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "Viewer: launch a `generated` pipeline without a feature",
+        "dependsOn": [
+          "01",
+          "02"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "04",
+        "title": "Demo and docs for the generated feature name",
+        "dependsOn": [
+          "01",
+          "02",
+          "03"
+        ],
+        "graph": "docs-demo"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03"
+    ],
+    "done": [
+      "01",
+      "02"
+    ],
+    "merged": [
+      "01",
+      "02"
+    ],
+    "landed": [
+      "01",
+      "02"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "generated-feature-name",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "slug": "generated-feature-name",
+          "decisions": [
+            {
+              "id": "no-adr",
+              "question": "Does this feature need an ADR?",
+              "choice": "No ADR",
+              "why": "The ticket already settles each decision with its reason."
+            },
+            {
+              "id": "schema-default",
+              "question": "How is `feature` stored on a pipeline?",
+              "choice": "Schema default 'required'",
+              "why": "Old records parse unchanged (ADR-0075) and readers need no fallback."
+            },
+            {
+              "id": "no-pipeline-no-tty",
+              "question": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared?",
+              "choice": "Error naming --pipeline, no guess",
+              "why": "This is what the ticket's table says."
+            },
+            {
+              "id": "server-side-name",
+              "question": "Where does the viewer's generated name come from?",
+              "choice": "The server, with the CLI's function",
+              "why": "The two cannot diverge, and the client's flag is not trusted."
+            },
+            {
+              "id": "ticket-records-taken",
+              "question": "Does a name taken by ticket records alone bump the suffix?",
+              "choice": "Yes",
+              "why": "This matches the two cases clearRecords refuses."
+            }
+          ]
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Contract: the `feature` property of a pipeline",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "CLI: name the feature of a `generated` pipeline",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "Viewer: launch a `generated` pipeline without a feature",
+              "dependsOn": [
+                "01",
+                "02"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "04",
+              "title": "Demo and docs for the generated feature name",
+              "dependsOn": [
+                "01",
+                "02",
+                "03"
+              ],
+              "graph": "docs-demo"
+            }
+          ],
+          "decisions": []
+        }
+      }
+    }
+  }
+}
