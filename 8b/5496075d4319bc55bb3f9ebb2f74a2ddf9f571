@@ -1,0 +1,118 @@
+packages/cli/test/resume/restart-feature-keeps-dependencies.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 5-6
+packages/cli/test/steps/supervised-steps.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 14,18
+packages/cli/test/steps/tickets-handoff.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 6
+packages/cli/test/viewer/viewing-archived-runs.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 10-11
+packages/cli/test/helpers/fakes/driver.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 1-14
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 8
+packages/cli/test/helpers/projects/cli-project.ts
+  s_8cfd35a6181f0b::t_d35e42656ee5a7 8-9
+packages/cli/test/helpers/projects/status-project.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 13,91-92
+packages/cli/test/helpers/suites/secrets-fixtures.ts
+  s_8cfd35a6181f0b::t_b5503b7f2e10bb 20,71,103,122
+  s_8cfd35a6181f0b::t_ee59a1000ced72 15-18,28
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 16-17
+packages/cli/test/records/branch.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 12-14
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 15-16
+packages/cli/test/records/secrets.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 9-11,13
+packages/cli/test/helpers/fakes/coder-runner.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 10
+packages/cli/test/helpers/records/records-on-remote.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 4
+packages/cli/test/steps/out-of-scope-patch.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 5-6
+packages/cli/test/delivery/base-branch.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 7
+packages/cli/test/coder/sessions/usage.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 19-20
+packages/cli/test/helpers/fakes/coder.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 4,6,69,71-72,74,104-105
+packages/cli/test/records/mongodb.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 18
+packages/cli/test/credentials/runner-secrets.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 7-10,80,91-92,103,107-108,119-120,125-126
+  s_8cfd35a6181f0b::t_b5503b7f2e10bb 54,70
+packages/cli/test/feature/status-refusals.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 7-8,48
+packages/cli/test/ticket/worktree-setup.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 8,10
+packages/cli/test/helpers/fakes/coder-checkout.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 16,19-20,54,77,117,148-149
+packages/cli/test/helpers/fakes/secrets.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 1-3
+packages/cli/test/demo/records.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 6,9
+packages/cli/test/coder/outdated-workspace.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 13-14
+packages/cli/test/helpers/projects/git-project.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 1-38
+packages/cli/test/helpers/projects/bin-fixtures.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 8,22-28,36-40,91-97
+packages/cli/test/helpers/projects/scratch-project.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 1,4-5,17-23
+packages/cli/test/records/archiving-a-run-on-a-branch.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 9-11
+packages/cli/test/records/writers.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 13-14,46-47,200,202-203
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 7-8
+packages/cli/test/ticket/worktree-release.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 6-7
+packages/cli/test/helpers/suites/git-runner.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 14
+packages/cli/test/coder/release-host.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 14-15
+packages/cli/test/steps/command-step.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 15
+packages/cli/test/answers/allow.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 4,6
+packages/cli/test/coder/sessions/sessions.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 15-18,76
+  s_8cfd35a6181f0b::t_b5503b7f2e10bb 35
+packages/cli/test/feature/worktree.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 7
+packages/cli/test/helpers/suites/records-contract.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 6
+packages/cli/test/helpers/machine/git.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 5-7
+packages/cli/test/records/signing.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 9-10
+packages/cli/test/helpers/projects/local-project.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 18,20,27-29
+packages/cli/test/run/on-coder/on-coder.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 6-7
+packages/cli/test/run/who-started-a-run.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 13
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 17-18
+packages/cli/test/feature/status.int.test.ts
+  s_8cfd35a6181f0b::t_ee59a1000ced72 23,25,134,369
+CONTRIBUTING.md
+  s_8cfd35a6181f0b::t_ff535506f690eb 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8b5496075d4319bc55bb3f9ebb2f74a2ddf9f571",
+  "prompts": {},
+  "sessions": {
+    "s_8cfd35a6181f0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6279c594-cb70-40ab-97bf-f639612d835a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
