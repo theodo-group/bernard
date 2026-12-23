@@ -1,0 +1,74 @@
+{
+  "criteria": [
+    {
+      "criterion": "In the form, Pipeline precedes Feature in the DOM order.",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts › shows Pipeline before Feature in the form"
+      ]
+    },
+    {
+      "criterion": "With a `generated` pipeline picked: Feature and \"Repartir de zéro\" are disabled, \"Lancer\" is enabled, no field is added or removed, the Feature placeholder says the name is generated; launching sends no `feature`.",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts › disables Feature and Repartir de zéro on a generated pipeline, keeps every field, and launches with no feature",
+        "packages/viewer/test/new-run-card.int.test.ts › disables the tracker field on a generated pipeline, saying the name is generated",
+        "packages/viewer/test/new-run-card.int.test.ts › opens on a generated default pipeline with Feature disabled and Lancer enabled"
+      ]
+    },
+    {
+      "criterion": "With a `required` pipeline picked: Feature is required and enabled, \"Lancer\" stays disabled until it is filled, behaviour as before (text and tracker combobox).",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts › requires a feature on a required pipeline: Lancer stays disabled until it is filled",
+        "packages/viewer/test/new-run-card.int.test.ts › fills the field with the key of a picked issue and launches nothing until Lancer"
+      ]
+    },
+    {
+      "criterion": "Switching from `generated` back to `required` re-enables the fields; fresh is reset.",
+      "tests": [
+        "packages/viewer/test/new-run-card.int.test.ts › re-enables Feature and Repartir de zéro, unticked, when a required pipeline is picked back"
+      ]
+    },
+    {
+      "criterion": "Server: a run request with no feature on a `required` pipeline is refused; on a `generated` pipeline it starts under `<pipeline>-<date>`, then `-2` for a second one; a client claiming a pipeline is generated is not trusted (the server reads the config).",
+      "tests": [
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › refuses it on a pipeline whose feature is required, starting nothing",
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › refuses it on the default pipeline when its feature is required, whatever the client believes",
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › starts a generated pipeline under its name and the UTC date, and lists the launch under it",
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › names the run -2 when the name of the day already has a record",
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › generates the name on the default pipeline when the request names none",
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › refuses it from scratch, on a generated pipeline too: there is nothing to restart",
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › refuses a pipeline the project does not declare",
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › lists the pipelines whose feature is generated, the project's and the core's",
+        "packages/viewer/test/server/launches.int.test.ts › hands the actions a run request with no feature, which the server names"
+      ]
+    },
+    {
+      "criterion": "The launch list shows the generated name once the server has started it.",
+      "tests": [
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › starts a generated pipeline under its name and the UTC date, and lists the launch under it"
+      ]
+    },
+    {
+      "criterion": "A request with a given feature on any pipeline behaves as before; existing viewer and actions tests stay green.",
+      "tests": [
+        "packages/cli/test/generated-feature-from-the-viewer.int.test.ts › starts it under the name it is given, on a generated pipeline too",
+        "packages/viewer/test/new-run-card.int.test.ts › empties its fields once a run is asked, and launches another feature while the first is still checked",
+        "packages/viewer/test/server/launches.int.test.ts › starts a run with the launch id, the feature, the pipeline and --fresh it is given"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/generated-feature-from-the-viewer.int.test.ts packages/viewer/test/new-run-card.int.test.ts packages/viewer/test/server",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "new-run",
+      "route": "/",
+      "ready": [
+        "Nouveau run"
+      ]
+    }
+  ]
+}
