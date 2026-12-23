@@ -4,15 +4,13 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
-  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 const VERIFY = join(import.meta.dirname, '../../../.factory/scripts/verify')
@@ -26,7 +24,7 @@ interface Demo {
 }
 
 function workingCopy() {
-  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'verify-')))
+  const cwd = tempFolder('verify-')
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
   const bin = join(cwd, 'bin')
   mkdirSync(bin)
@@ -237,7 +235,7 @@ describe('the verify script', () => {
   })
 
   it('runs a demo needing chromium when the browsers folder holds one', () => {
-    const browsers = mkdtempSync(join(tmpdir(), 'browsers-'))
+    const browsers = tempFolder('browsers-')
     onTestFinished(() => rmSync(browsers, { recursive: true, force: true }))
     mkdirSync(join(browsers, 'chromium-1234'))
 
@@ -252,7 +250,7 @@ describe('the verify script', () => {
   })
 
   it('leaves a demo needing chromium not run when Playwright is not installed', () => {
-    const browsers = mkdtempSync(join(tmpdir(), 'browsers-'))
+    const browsers = tempFolder('browsers-')
     onTestFinished(() => rmSync(browsers, { recursive: true, force: true }))
 
     const { cwd, demoResult } = notRun({

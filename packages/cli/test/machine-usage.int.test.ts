@@ -1,11 +1,11 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BranchName, StepId } from '@bernard/contracts/ids'
 import { StepCrash } from '@bernard/orchestrator/ports'
 import type { CommandRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, type TestContext, vi } from 'vitest'
 import { exec } from '#cli/process.ts'
 import { footprint } from '#cli/runners/meter/footprint.ts'
@@ -92,7 +92,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
     onTestFinished,
   }) => {
     const root = project()
-    const decoyFolder = mkdtempSync(join(tmpdir(), 'bernard-decoy-'))
+    const decoyFolder = tempFolder('bernard-decoy-')
     const decoy = spawn('node', ['-e', HOLD(300)], {
       cwd: decoyFolder,
       // biome-ignore lint/style/noProcessEnv: the decoy runs on the machine's PATH, as the attempt does
@@ -275,7 +275,7 @@ describe('the outputs a meter reads', () => {
   const readingVariables = 'root=100 skip=200 tag=implement-1-100'
 
   const readWith = (meter: Meter, tools: Record<string, string>) => {
-    const bin = mkdtempSync(join(tmpdir(), 'bernard-meter-'))
+    const bin = tempFolder('bernard-meter-')
     for (const [name, script] of Object.entries(tools)) {
       writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 })
     }

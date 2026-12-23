@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it, vi } from 'vitest'
@@ -53,7 +53,7 @@ describe('the viewer on a machine without tmux, with the local runner kept by no
     expect(result).toEqual({ started: 'invoices' })
     await vi.waitFor(() => expect(existsSync(argvFile)).toBe(true), { timeout: 10_000 })
     expect(readFileSync(argvFile, 'utf8').split('\n')).toEqual([
-      realpathSync(project.cwd),
+      project.cwd,
       'run',
       'invoices',
       '--foreground',

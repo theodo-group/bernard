@@ -1,12 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { bin } from '#cli-test/helpers/bin-fixtures.ts'
 
 function repoWithAChange(): string {
-  const repo = mkdtempSync(join(tmpdir(), 'factory-review-bundle-'))
+  const repo = tempFolder('factory-review-bundle-')
   const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args])
   git('init', '-q')
   writeFileSync(join(repo, 'app.ts'), 'export const a = 1\n')

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { type CliProject, cliProject } from './helpers/cli-project.ts'
 import { alive } from './helpers/processes.ts'
@@ -37,7 +37,7 @@ const running = (project: CliProject) =>
 const recorded = (project: CliProject) => recordCommits(project.cwd, 'invoices')
 
 const setupLog = ({ onTestFinished }: TestContext) => {
-  const folder = mkdtempSync(join(tmpdir(), 'bernard-setup-'))
+  const folder = tempFolder('bernard-setup-')
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
   return join(folder, 'setup.log')
 }
@@ -88,7 +88,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     await run.until(() => project.claude.started('plan') === 1, { what: 'the session of plan', timeout: 60_000 })
     await project.crash(run)
     rmSync(log, { force: true })
-    const feature = realpathSync(join(project.cwd, 'tmp/factory/worktrees/invoices'))
+    const feature = join(project.cwd, 'tmp/factory/worktrees/invoices')
 
     const resumed = project.start(['resume', 'invoices', '--foreground'])
     await resumed.until(() => resumed.output().includes('plan rejoined #1 in invoices,'), {
@@ -103,7 +103,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     expect(project.claude.started('plan')).toBe(1)
     expect(setUp(log).filter((line) => line === feature)).toHaveLength(1)
     expect(resumed.output()).toContain('feature: tickets #1 started in invoices')
-    expect(setUp(log)).toContain(realpathSync(join(project.cwd, 'tmp/factory/worktrees/invoices-01')))
+    expect(setUp(log)).toContain(join(project.cwd, 'tmp/factory/worktrees/invoices-01'))
   })
 
   it('runs no worktree setup for an event sent to a ticket whose step still runs', async (context) => {

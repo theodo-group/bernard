@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { createApi } from '@bernard/viewer/server/api'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { loadConfig } from '#cli/config.ts'
@@ -12,7 +12,7 @@ import { followMirror, type MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { runsDir } from '#cli/telemetry.ts'
 
 async function project() {
-  const root = mkdtempSync(join(tmpdir(), 'factory-view-'))
+  const root = tempFolder('factory-view-')
   mkdirSync(join(root, '.factory'))
   writeFileSync(
     join(root, '.factory/factory.config.ts'),

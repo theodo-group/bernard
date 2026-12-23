@@ -1,13 +1,13 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { preflight } from '#cli/preflight.ts'
 import type { RunHost } from '#cli/runners/run-host.ts'
 
 function project() {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-run-host-'))
+  const cwd = tempFolder('factory-run-host-')
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),

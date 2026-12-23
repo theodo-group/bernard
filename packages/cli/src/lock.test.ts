@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import {
   FeatureHeldError,
@@ -18,7 +18,7 @@ import { type Host, localHost } from './processes.ts'
 const refused = ({ pid }: { pid: number }) => `held by ${pid}`
 
 function freshLock(): string {
-  return lockOf({ root: mkdtempSync(join(tmpdir(), 'lock-')), scratch: 'tmp' }, id.FEATURE)
+  return lockOf({ root: tempFolder('lock-'), scratch: 'tmp' }, id.FEATURE)
 }
 
 const SINCE = new Date().toISOString()
@@ -79,7 +79,7 @@ describe('takeFeature', () => {
 
 describe('heldFeatures', () => {
   it('lists each feature a live process drives, with its process, and not one whose holder is gone', () => {
-    const root = mkdtempSync(join(tmpdir(), 'lock-'))
+    const root = tempFolder('lock-')
     writeLock(lockOf({ root, scratch: 'tmp' }, id.FEATURE), process.ppid)
     writeLock(lockOf({ root, scratch: 'tmp' }, FeatureName.parse('payroll')), DEAD_PID)
 
@@ -87,7 +87,7 @@ describe('heldFeatures', () => {
   })
 
   it('lists no feature whose lock names a pid a process started after the lock was taken', () => {
-    const root = mkdtempSync(join(tmpdir(), 'lock-'))
+    const root = tempFolder('lock-')
     const lock = lockOf({ root, scratch: 'tmp' }, id.FEATURE)
     mkdirSync(dirname(lock), { recursive: true })
     writeFileSync(lock, JSON.stringify({ pid: process.pid, since: '2026-01-01T00:00:00.000Z' }))
@@ -96,7 +96,7 @@ describe('heldFeatures', () => {
   })
 
   it('lists no feature in a project that never took a lock', () => {
-    expect(heldFeatures(mkdtempSync(join(tmpdir(), 'lock-')), 'tmp')).toEqual([])
+    expect(heldFeatures(tempFolder('lock-'), 'tmp')).toEqual([])
   })
 })
 

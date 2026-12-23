@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { supervisorOnMachine } from '#cli/adapters/local/missing-supervisor.ts'
 import { loadConfig } from '#cli/config.ts'
@@ -21,7 +21,7 @@ const TEAM_CONFIG = `export default {
 `
 
 function machine(brew = true) {
-  const root = mkdtempSync(join(tmpdir(), 'bernard-missing-supervisor-'))
+  const root = tempFolder('bernard-missing-supervisor-')
   execFileSync('git', ['init', '-q'], { cwd: root })
   mkdirSync(join(root, '.factory'))
   const bin = join(root, 'bin')

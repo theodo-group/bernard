@@ -1,6 +1,6 @@
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { pipelinePage } from '../../cli/src/pipeline.ts'
 import { DRAWING } from './pipeline-page.ts'
@@ -11,7 +11,7 @@ const fence = (source: string) => `\`\`\`mermaid\n${source}\n\`\`\``
 
 const committed = async () => {
   const { page } = await pipelinePage({ cwd: repo, useDefault: true, drawing: DRAWING })
-  const images = mkdtempSync(join(tmpdir(), 'pipeline-'))
+  const images = tempFolder('pipeline-')
   cpSync(join(repo, 'docs', 'assets', 'pipeline'), images, { recursive: true })
   return { diagrams: withImages(page, 'assets/pipeline').diagrams, images }
 }

@@ -1,6 +1,6 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { bernardCli } from './helpers/bernard-cli.ts'
 import { CONFIG, mergedProject, plain } from './helpers/merged-records.ts'
@@ -30,7 +30,7 @@ describe('optimise scope with merged records', () => {
       },
       live: { script: { pipeline: plain, steps: { '01:implement': ['hang'] } } },
     })
-    handoffs = mkdtempSync(join(tmpdir(), 'factory-handoff-'))
+    handoffs = tempFolder('factory-handoff-')
     writeFileSync(join(handoffs, 'request.json'), JSON.stringify(REQUEST))
   }, 120_000)
 
@@ -60,7 +60,7 @@ describe.concurrent('optimise scope and tickets', () => {
 
   beforeAll(() => {
     scratch = scratchProject({ config: CONFIG })
-    handoffs = mkdtempSync(join(tmpdir(), 'factory-handoff-'))
+    handoffs = tempFolder('factory-handoff-')
     const request = join(handoffs, 'request.json')
     writeFileSync(request, JSON.stringify(REQUEST))
     env = { BERNARD_REQUEST: request, BERNARD_HANDOFF_DIR: join(handoffs, 'out') }
@@ -107,7 +107,7 @@ describe.concurrent('optimise scope and tickets', () => {
   })
 
   it('writes the tickets and exits 0 when no handoff directory is set', async () => {
-    const alone = mkdtempSync(join(tmpdir(), 'factory-request-'))
+    const alone = tempFolder('factory-request-')
     const request = join(alone, 'request.json')
     writeFileSync(request, JSON.stringify(REQUEST))
     const only = { BERNARD_REQUEST: request }

@@ -1,7 +1,7 @@
-import { chmodSync, mkdirSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isPrompt } from '@bernard/contracts/prompt/prompt'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { ConfigError, loadConfig } from './config.ts'
 
@@ -26,7 +26,7 @@ function factory({
   local?: string
   pipelines?: string
 } = {}): string {
-  const dir = join(mkdtempSync(join(tmpdir(), 'bernard-config-')), '.factory')
+  const dir = join(tempFolder('bernard-config-'), '.factory')
   mkdirSync(dir)
   writeFileSync(join(dir, 'factory.config.ts'), team)
   if (local !== undefined) {
@@ -424,7 +424,7 @@ describe('loadConfig with the files of an overlay', () => {
   const named = (name: string) => TEAM.replace("name: 'App'", `name: '${name}'`)
 
   it('says where it looked when there is no config', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bernard-config-'))
+    const dir = tempFolder('bernard-config-')
     await expect(loadConfig(dir)).rejects.toThrow(
       new ConfigError(`no factory config found in ${dir} (expected factory.config.ts)`),
     )

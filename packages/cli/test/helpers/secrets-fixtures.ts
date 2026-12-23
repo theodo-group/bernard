@@ -1,5 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
@@ -10,6 +9,7 @@ import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch } from '@bernard/testing/step'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
@@ -74,7 +74,7 @@ const context = (
 })
 
 function localSeeded(): { root: string; remote: string } {
-  const root = mkdtempSync(join(tmpdir(), 'bernard-secrets-'))
+  const root = tempFolder('bernard-secrets-')
   const git = (...args: string[]) => run(root, ...args)
   git('init', '-q', '-b', 'main')
   git('config', 'user.name', 'Bernard')
@@ -83,7 +83,7 @@ function localSeeded(): { root: string; remote: string } {
   writeFileSync(join(root, 'README.md'), 'hello\n')
   git('add', '-A')
   git('commit', '-q', '-m', 'init')
-  const remote = mkdtempSync(join(tmpdir(), 'bernard-secrets-remote-'))
+  const remote = tempFolder('bernard-secrets-remote-')
   run(remote, 'init', '-q', '--bare', '-b', 'main')
   git('remote', 'add', 'origin', remote)
   git('push', '-q', '-u', 'origin', 'main')

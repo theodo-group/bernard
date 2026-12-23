@@ -1,18 +1,18 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { pipelinePage } from './pipeline.ts'
 
 describe('pipeline', () => {
   it('writes the page in a folder that does not exist yet', async () => {
-    const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+    const cwd = tempFolder('factory-project-')
     const { page } = await pipelinePage({ cwd, useDefault: true, out: 'docs/pipeline.md' })
     expect(readFileSync(join(cwd, 'docs/pipeline.md'), 'utf8')).toBe(page)
   })
 
   it('opens with what the page gets you and the drawing it is given', async () => {
-    const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+    const cwd = tempFolder('factory-project-')
     const { page } = await pipelinePage({ cwd, useDefault: true, drawing: '![alt](assets/run.svg)' })
     const [, , opening, drawing, next] = page.split('\n\n')
     expect(opening).toContain('A pipeline is the route a feature takes from its first step to its ending.')
@@ -21,14 +21,14 @@ describe('pipeline', () => {
   })
 
   it('draws nothing above the introduction when given no drawing', async () => {
-    const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+    const cwd = tempFolder('factory-project-')
     const { page } = await pipelinePage({ cwd, useDefault: true })
     expect(page.split('\n\n')[3]).toContain('A project declares')
   })
 
   describe('with several pipelines', () => {
     function project() {
-      const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+      const cwd = tempFolder('factory-project-')
       mkdirSync(join(cwd, '.factory'))
       const shaped = `delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Implement.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } }`
       writeFileSync(

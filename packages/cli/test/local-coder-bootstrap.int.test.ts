@@ -1,7 +1,7 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ensureLocalCoder } from '#cli/adapters/coder/local-server.ts'
 import { testEnv } from './helpers/test-env.ts'
@@ -33,7 +33,7 @@ let url: string
 let admin: { email: string; password: string } | undefined
 
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'factory-local-coder-'))
+  dir = tempFolder('factory-local-coder-')
   mkdirSync(join(dir, 'bin'))
   for (const [name, script] of [
     ['docker', FAKE_DOCKER],

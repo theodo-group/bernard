@@ -1,8 +1,8 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 
 const SCRIPTS = join(import.meta.dirname, '../../../../demo/scripts')
 
@@ -26,7 +26,7 @@ export async function startDemoStub({
   state?: unknown
 }): Promise<{ url: string; stop: () => void }> {
   const { prefix, ready } = STUBS[name]
-  const dir = mkdtempSync(join(tmpdir(), `${name}-stub-`))
+  const dir = tempFolder(`${name}-stub-`)
   const file = join(dir, 'state.json')
   if (state !== undefined) {
     writeFileSync(file, JSON.stringify(state))

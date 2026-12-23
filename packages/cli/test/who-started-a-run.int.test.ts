@@ -1,18 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FeatureName } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'
 import { startedByOf } from '#cli/author.ts'
@@ -61,7 +52,7 @@ describe('who started a run', () => {
   beforeEach(() => {
     vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null')
     vi.stubEnv('GIT_CONFIG_SYSTEM', '/dev/null')
-    root = mkdtempSync(join(tmpdir(), 'bernard-started-by-'))
+    root = tempFolder('bernard-started-by-')
     git(root, 'init', '-q')
     git(root, 'config', 'user.name', 'workspace-bot')
   })

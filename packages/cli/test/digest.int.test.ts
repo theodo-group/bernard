@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import { DecisionId, FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
 import { aLinearUpstream } from '@bernard/testing/feature'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Digest, digest } from '#cli/digest.ts'
 import { bernardCli } from './helpers/bernard-cli.ts'
@@ -577,7 +577,7 @@ describe.concurrent('optimise digest', () => {
 
   it('writes the digest as the handoff of result.json in BERNARD_HANDOFF_DIR', async () => {
     const empty = await project({ live: { script: { pipeline: plain, steps: { '01:implement': ['hang'] } } } })
-    const handoff = mkdtempSync(join(tmpdir(), 'bernard-optimise-handoff-'))
+    const handoff = tempFolder('bernard-optimise-handoff-')
     projects.push({ ...empty, remove: () => rmSync(handoff, { recursive: true, force: true }) })
     const { bernard } = bernardCli(empty.cwd, { ...testEnv(), BERNARD_HANDOFF_DIR: handoff })
     expect((await bernard(['optimise', 'digest'])).status).toBe(0)

@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { BranchName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createAzureDevopsForge } from '#cli/adapters/azure-devops/forge.ts'
 import { createGithubForge } from '#cli/adapters/github/forge.ts'
@@ -19,7 +19,7 @@ function fake(tool: ForgeTool, scenario: Scenario) {
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'forge-'))
+  root = tempFolder('forge-')
   state = join(root, 'state')
   // biome-ignore lint/style/noProcessEnv: the fakes run on the machine's node
   env = { PATH: `${join(root, 'bin')}:${process.env.PATH}`, FAKE_FORGE: state }

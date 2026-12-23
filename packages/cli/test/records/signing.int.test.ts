@@ -1,9 +1,9 @@
-import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSecrets } from '#cli/secrets.ts'
 import { git, project } from '#cli-test/helpers/local-project.ts'
@@ -14,7 +14,7 @@ const retry: RecordLine = { kind: 'event', event: { type: 'retry' } }
 
 /** A gpg that logs its calls, and signs with a dummy signature unless `fails`. */
 function fakeGpg({ fails = false } = {}) {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'bernard-gpg-')))
+  const dir = tempFolder('bernard-gpg-')
   const program = join(dir, 'gpg')
   const calls = join(dir, 'calls')
   const body = fails
@@ -57,7 +57,7 @@ describe('the signature of a record commit', () => {
 
   it('signs when commit.gpgsign is true in the global config only', async () => {
     const gpg = fakeGpg()
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'bernard-home-')))
+    const home = tempFolder('bernard-home-')
     writeFileSync(join(home, '.gitconfig'), `[commit]\n\tgpgsign = yes\n[gpg]\n\tprogram = ${gpg.program}\n`)
     const root = project()
     vi.stubEnv('HOME', home)
@@ -75,7 +75,7 @@ describe('the signature of a record commit', () => {
     const gpg = fakeGpg()
     const root = project()
     git(root, 'config', 'gpg.program', gpg.program)
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'bernard-home-')))
+    const home = tempFolder('bernard-home-')
     vi.stubEnv('HOME', home)
     vi.resetModules()
     const records = await adapterOn(root)

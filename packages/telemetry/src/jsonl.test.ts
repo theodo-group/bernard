@@ -1,17 +1,8 @@
-import {
-  appendFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from './jsonl.ts'
 
@@ -44,7 +35,7 @@ const identityOf = (run: string) => aRunIdentity({ pid: Number(run.slice(6, 8)) 
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-telemetry-'))
+  dir = tempFolder('bernard-telemetry-')
 })
 
 afterEach(() => {

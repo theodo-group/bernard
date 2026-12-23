@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { cliProject } from '#cli-test/helpers/cli-project.ts'
 import { git, otherCheckout, remoteOf } from '#cli-test/helpers/local-project.ts'
@@ -32,7 +32,7 @@ const check = (remote: string) => spawnSync(CHECK, [remote], { encoding: 'utf8' 
 type Collections = { records: number; record_files: string[] }
 
 const fakeDocker = (collections: Collections, { failFiles = false }: { failFiles?: boolean } = {}) => {
-  const dir = mkdtempSync(join(tmpdir(), 'fake-docker-'))
+  const dir = tempFolder('fake-docker-')
   const script = join(dir, 'docker')
   const target = `*"exec bernard-demo-mongo mongosh "*"getSiblingDB('bernard')"*`
   writeFileSync(

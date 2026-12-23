@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { checkGuides, checkHome, checkPage } from './check-guides.ts'
 
-const repo = mkdtempSync(join(tmpdir(), 'guides-'))
+const repo = tempFolder('guides-')
 mkdirSync(join(repo, 'docs', 'assets'), { recursive: true })
 writeFileSync(join(repo, 'docs', 'assets', 'x-light.svg'), '<svg/>')
 

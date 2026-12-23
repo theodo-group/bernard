@@ -1,16 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import {
-  chmodSync,
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, cpSync, mkdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 
 const REPO = join(import.meta.dirname, '../../..')
@@ -38,7 +29,7 @@ interface Given {
 }
 
 function repo(files: Record<string, string> = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'hooks-'))
+  const root = tempFolder('hooks-')
   const git = (...args: string[]) =>
     execFileSync('git', ['-C', root, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], {
       encoding: 'utf8',

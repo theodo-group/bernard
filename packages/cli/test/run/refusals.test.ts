@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
 import { preflight } from '#cli/preflight.ts'
@@ -14,7 +14,7 @@ const SINCE = new Date().toISOString()
 const PIPELINE = `{ upstream: { start: 'plan', steps: { plan: { prompt: 'Plan.', onPass: 'tickets' }, tickets: { prompt: 'Do the step.', onPass: 'DELIVER' } } }, downstream: { start: 'wrap-up', steps: { 'wrap-up': { segment: 'ready-for-review', exits: { ready: 'DONE' } } } }, delivery: { graphs: { ticket: { start: 'implement', steps: { implement: { prompt: 'Do the step.', onPass: 'report' }, report: { prompt: 'Do the step.', onPass: 'DONE' } } } } } }`
 
 function project({ done = 'Done', defaultPipeline = 'main' }: { done?: string; defaultPipeline?: string | null } = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-run-'))
+  const cwd = tempFolder('factory-run-')
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),

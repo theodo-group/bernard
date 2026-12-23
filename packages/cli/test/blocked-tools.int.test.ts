@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { expect, it } from 'vitest'
 import { BLOCKED_TOOLS, blockedTools, blockTools } from './helpers/blocked-tools.ts'
 import { testEnv } from './helpers/test-env.ts'
@@ -16,7 +16,7 @@ it.each(BLOCKED_TOOLS)('blocks %s on the PATH of the process and on the one a te
 })
 
 it('finds the fake of a test before the blocked tool', () => {
-  const fakes = mkdtempSync(join(tmpdir(), 'bernard-fakes-'))
+  const fakes = tempFolder('bernard-fakes-')
   writeFileSync(join(fakes, 'claude'), '#!/bin/sh\n', { mode: 0o755 })
 
   expect(found('claude', testEnv({ fakes: [fakes] }))).toBe(join(fakes, 'claude'))
