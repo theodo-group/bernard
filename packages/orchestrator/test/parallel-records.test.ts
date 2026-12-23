@@ -5,7 +5,8 @@ import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import type { StepRunner } from '#orchestrator/ports.ts'
-import { RecordDivergence, replayed, resumeFeature } from '#orchestrator/record/record.ts'
+import { RecordDivergence } from '#orchestrator/record/divergence.ts'
+import { replayed, resumeFeature } from '#orchestrator/record/record.ts'
 import { oneTicket, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
 
 const pipelineOf = (lanes: string[]) =>
