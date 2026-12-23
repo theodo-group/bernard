@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-26-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 3,
+      "reviewed": 3
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 225,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`dateLine` hand-rolls a deferred: it declares `resolve` as a no-op and then reassigns it inside a Promise executor. The project runs on Node >= 24, where `Promise.withResolvers` does this in one line, and `runners/git/turns.test.ts` already uses it. No other production source uses this mutable-`let` pattern.",
+      "fix": "const { promise: since, resolve } = Promise.withResolvers<string | undefined>()",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/coder/run/mirror.ts",
+      "line": 169,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Inside one file, `dated` names the date-line reader handle `{ since, detach }` in `copy` (line 169) and a boolean in `dateLine` (line 241). `dateLine`'s local `ended` stream handler (line 247) also shadows the module-level `ended(code)` that formats an exit code (line 256). Each name is exact where it is used, but a reader of the file meets the same word for two different things.",
+      "fix": "Rename the handle in `copy` to `dateReader` (or similar), and the local handler in `dateLine` to `onEnd`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/coder/run-mirror.int.test.ts",
+      "line": 435,
+      "rule": null,
+      "finding": "Acceptance criterion 2 and the test's title are about the run's folder (`into/refunds`), but the test asserts the mtime of the attempt's folder `into/refunds/attempts/1`. That mtime moves forward only because tar, extracting `log`, unlinks and re-creates the file in that folder on the laptop, not because the pass sent a folder: the second pass lists only `./refunds/attempts/1/log`. Failure scenario: change the remote find to `find . -type f -newerct ...` so that no folder is ever sent, and this test stays green. Meanwhile `into/refunds` keeps the mtime the first pass restored, so the outcome the criterion names is never checked, and as this pass is built it does not hold.",
+      "fix": "Assert on the folder the criterion names, `statSync(join(into, 'refunds')).mtimeMs`, and arrange the scenario so a folder entry really is sent, for example a new file created in the run's folder between the passes. If the outcome cannot hold when only a log grew, take the criterion back to plan instead of asserting a neighbouring folder, and retitle the test after what it asserts.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/coder/run-mirror.int.test.ts",
+      "line": 119,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The new helpers repeat paths that `workspace` builds inline. `runsOf` copies the runs-folder path from line 110, `setState` copies the state-file write from line 113, and `setFault` copies the fault-file path from line 115. A change to the fake workspace layout now has to be made in two places.",
+      "fix": "Declare `runsOf`, `setState` and `setFault` before `workspace` and have `workspace` call them: `mkdirSync(runsOf(name), ...)`, `setState(name, state)`, `if (fault) setFault(name, fault)`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 3
+  }
+}
