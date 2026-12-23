@@ -2,22 +2,19 @@ import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { InboxAnswer } from '@bernard/contracts/record/inbox'
 import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
-import { featureView, snapshotOf } from '@bernard/orchestrator/status/status'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import { type Inbox, readAnswers, removeAnswer } from './inbox.ts'
 import { actorsOf, gateStep } from './waits.ts'
 
-type FeatureState = ReturnType<FeatureRun['actor']['getSnapshot']>
-
 export interface Drain {
-  featureRun: Pick<FeatureRun, 'replaying' | 'settling'>
+  featureRun: Pick<FeatureRun, 'replaying' | 'settling' | 'view' | 'actorOf'>
   feature: FeatureName
   inbox: Inbox
   warn: (line: string) => void
   send: (sent: SentEvent) => void
 }
 
-export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
+export function drainInbox(drain: Drain): boolean {
   const { featureRun, inbox } = drain
   if (featureRun.replaying().length > 0 || featureRun.settling().length > 0 || inbox.taking.size > 0) {
     return false
@@ -34,7 +31,7 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
     }
     const { answer } = file
     const actorId = ActorId.of(drain.feature, answer.ticket)
-    const reason = staleness(actorId, { answer, snapshot })
+    const reason = staleness(actorId, { answer, featureRun })
     if (reason !== undefined) {
       drop(reason)
       continue
@@ -55,11 +52,11 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
 
 function staleness(
   actorId: ActorId,
-  { answer, snapshot }: { answer: InboxAnswer; snapshot: FeatureState },
+  { answer, featureRun }: { answer: InboxAnswer; featureRun: Drain['featureRun'] },
 ): string | undefined {
   const { step, event } = answer
   const { feature, ticket } = actorId
-  const view = featureView(snapshot)
+  const view = featureRun.view()
   const named = actorsOf(view).find((actor) => actor.actorId.ticket === ticket)
   if (named === undefined) {
     return `feature ${feature} has no ticket ${ticket}`
@@ -67,7 +64,7 @@ function staleness(
   if (gateStep(view, ticket) !== step) {
     return `${actorId.label} no longer waits at its ${step} gate`
   }
-  return snapshotOf(snapshot, actorId)?.can(event) === true
+  return featureRun.actorOf(actorId).takes(event)
     ? undefined
     : `the ${step} gate of ${actorId.label} takes no ${event.type}`
 }

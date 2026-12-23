@@ -1,7 +1,6 @@
 import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchName } from '@bernard/contracts/ids'
-import { Delivery } from './delivery.ts'
-import type { FeatureContext } from './feature.ts'
+import type { Delivery } from './delivery.ts'
 
 export interface FreshReset {
   actorId: TicketActorId
@@ -11,14 +10,13 @@ export interface FreshReset {
 export type FreshStart = { refused: string } | { resets: FreshReset[] }
 
 export function freshStartOf(
-  context: FeatureContext,
+  delivery: Delivery,
   {
     actorId,
     baseBranchOf,
   }: { actorId: TicketActorId; baseBranchOf: (actorId: TicketActorId) => BranchName | undefined },
 ): FreshStart {
   const { feature, ticket } = actorId
-  const delivery = new Delivery(context)
   if (!delivery.has(ticket)) {
     return { refused: `the record of feature ${feature} holds no ticket ${ticket}` }
   }

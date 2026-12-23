@@ -7,7 +7,7 @@ import { idleRunner } from '#orchestrator/ports.ts'
 import { type LaunchOptions, launch, replayed } from '#orchestrator/record/record.ts'
 import { type Records, startOf } from '#orchestrator/record/records.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
-import { type FeatureView, featureView, snapshotOf, stepOf, viewOf } from '#orchestrator/status/status.ts'
+import type { FeatureView } from '#orchestrator/status/status.ts'
 import { currentAttempt } from '#orchestrator/step/history.ts'
 import { ticketRequest } from '#orchestrator/step/request.ts'
 import { stepStateOf } from '#orchestrator/step/state.ts'
@@ -32,12 +32,12 @@ export async function blockFeature(
   run.actor.start()
   try {
     await replayed(run)
-    const refused = refuse(featureView(run.actor.getSnapshot()))
+    const refused = refuse(run.view())
     if (refused !== undefined) {
       throw new Error(refused)
     }
     const event: HumanEvent = { type: 'block', reason }
-    const step = stepOf(run.actor.getSnapshot(), actorId)
+    const step = run.actorOf(actorId).step
     await run.send(commandTo(actorId, event))
     return { run, step }
   } catch (error) {
@@ -63,8 +63,7 @@ export async function parkedAttempt(options: {
   run.actor.start()
   try {
     await replayed(run)
-    const snapshot = snapshotOf(run.actor.getSnapshot(), options.actorId)
-    const view = snapshot === undefined ? undefined : viewOf(snapshot)
+    const { snapshot, view } = run.actorOf(options.actorId)
     if (snapshot === undefined || view?.state !== 'waiting' || view.on !== 'retry') {
       return undefined
     }

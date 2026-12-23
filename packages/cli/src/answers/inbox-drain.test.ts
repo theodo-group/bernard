@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import type { InboxAnswer } from '@bernard/contracts/record/inbox'
 import { StateName } from '@bernard/contracts/step/step'
+import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
 import { startFeature } from '@bernard/orchestrator/record/record'
-import { featureView } from '@bernard/orchestrator/status/status'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -36,7 +36,7 @@ async function atItsGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(gateStep(featureView(run.actor.getSnapshot()), id.FIRST_TICKET)).toBe(humanReview)
+    expect(gateStep(run.view(), id.FIRST_TICKET)).toBe(humanReview)
   })
   return run
 }
@@ -62,7 +62,7 @@ async function atItsUpstreamGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(gateStep(featureView(run.actor.getSnapshot()), undefined)).toBe('spec')
+    expect(gateStep(run.view(), undefined)).toBe('spec')
   })
   return run
 }
@@ -90,6 +90,13 @@ function draining(
   return { drain, inbox, sent, warned, left }
 }
 
+const readsOf = (run: FeatureRun): Drain['featureRun'] => ({
+  replaying: () => run.replaying(),
+  settling: () => run.settling(),
+  view: () => run.view(),
+  actorOf: (actorId) => run.actorOf(actorId),
+})
+
 const ANSWER = '1765000000100-aaaa.json'
 
 describe("draining a feature's inbox", () => {
@@ -97,7 +104,7 @@ describe("draining a feature's inbox", () => {
     const run = await atItsGate()
     const { drain, inbox, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(approval) } })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
+    expect(drainInbox(drain)).toBe(true)
     expect(sent).toMatchObject([{ actorId: { ticket: id.FIRST_TICKET }, event: { type: 'gate.approved' } }])
     expect(left()).toEqual([ANSWER])
 
@@ -114,7 +121,7 @@ describe("draining a feature's inbox", () => {
       answers: { [ANSWER]: JSON.stringify({ ...feature, step: 'spec' }) },
     })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
+    expect(drainInbox(drain)).toBe(true)
     expect(sent).toHaveLength(1)
     expect(sent[0]).not.toHaveProperty('ticket')
     expect(sent[0]?.event).toEqual({ type: 'gate.approved' })
@@ -130,7 +137,7 @@ describe("draining a feature's inbox", () => {
       answers: { '1765000000200-bbbb.json': JSON.stringify(approval), [ANSWER]: JSON.stringify(merged) },
     })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
+    expect(drainInbox(drain)).toBe(true)
     expect(sent).toMatchObject([{ event: { type: 'pr.merged' } }])
     expect(left()).toEqual([ANSWER, '1765000000200-bbbb.json'])
   })
@@ -139,8 +146,8 @@ describe("draining a feature's inbox", () => {
     const run = await atItsGate()
     const { drain, sent } = draining(run, { answers: { [ANSWER]: JSON.stringify(approval) } })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(drainInbox(drain)).toBe(true)
+    expect(drainInbox(drain)).toBe(false)
     expect(sent).toHaveLength(1)
   })
 
@@ -149,7 +156,7 @@ describe("draining a feature's inbox", () => {
     const changes = { ...approval, event: { type: 'gate.changesRequested', feedback: 'Round the totals.' } }
     const { drain, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(changes) } })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(drainInbox(drain)).toBe(false)
     expect(sent).toEqual([])
     expect(left()).toEqual([])
     expect(warned).toEqual([
@@ -162,7 +169,7 @@ describe("draining a feature's inbox", () => {
     const elsewhere = { ...approval, step: 'merge-wait' }
     const { drain, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(elsewhere) } })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(drainInbox(drain)).toBe(false)
     expect(sent).toEqual([])
     expect(left()).toEqual([])
     expect(warned).toEqual(['answer 1765000000100-aaaa dropped: ticket 01 no longer waits at its merge-wait gate'])
@@ -173,7 +180,7 @@ describe("draining a feature's inbox", () => {
     const unknown = { ...approval, ticket: '09' }
     const { drain, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(unknown) } })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(drainInbox(drain)).toBe(false)
     expect(sent).toEqual([])
     expect(left()).toEqual([])
     expect(warned).toEqual(['answer 1765000000100-aaaa dropped: feature invoices has no ticket 09'])
@@ -185,7 +192,7 @@ describe("draining a feature's inbox", () => {
       answers: { [ANSWER]: '{"feature":', '1765000000200-bbbb.json': JSON.stringify(approval) },
     })
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
+    expect(drainInbox(drain)).toBe(true)
     expect(sent).toMatchObject([{ actorId: { ticket: id.FIRST_TICKET }, event: { type: 'gate.approved' } }])
     expect(left()).toEqual(['1765000000200-bbbb.json'])
     expect(warned).toHaveLength(1)
@@ -195,11 +202,11 @@ describe("draining a feature's inbox", () => {
   it('takes no answer while a record is still replayed', async () => {
     const run = await atItsGate()
     const { drain, sent, left } = draining(
-      { replaying: () => [id.FIRST_TICKET], settling: () => [] },
+      { ...readsOf(run), replaying: () => [id.FIRST_TICKET] },
       { answers: { [ANSWER]: JSON.stringify(approval) } },
     )
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(drainInbox(drain)).toBe(false)
     expect(sent).toEqual([])
     expect(left()).toEqual([ANSWER])
   })
@@ -207,11 +214,11 @@ describe("draining a feature's inbox", () => {
   it('takes no answer while a record settles', async () => {
     const run = await atItsGate()
     const { drain, sent, left } = draining(
-      { replaying: () => [], settling: () => [id.FIRST_TICKET] },
+      { ...readsOf(run), settling: () => [id.FIRST_TICKET] },
       { answers: { [ANSWER]: JSON.stringify(approval) } },
     )
 
-    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(drainInbox(drain)).toBe(false)
     expect(sent).toEqual([])
     expect(left()).toEqual([ANSWER])
   })

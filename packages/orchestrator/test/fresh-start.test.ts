@@ -5,6 +5,7 @@ import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernar
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { Delivery } from '#orchestrator/feature/delivery.ts'
 import { freshStartOf } from '#orchestrator/feature/fresh-start.ts'
 import { observeFeature, observeFreshStart } from '#orchestrator/record/observe.ts'
 import { oneTicket, resumed, settle, start, startRecorded, ticketAt, tickets, until } from './helpers.ts'
@@ -255,7 +256,7 @@ describe('starting a ticket afresh', () => {
         done,
       }
       return (target: TicketId) =>
-        freshStartOf(context, {
+        freshStartOf(new Delivery(context), {
           actorId: ActorId.forTicket(id.FEATURE, target),
           baseBranchOf: ({ ticket: t }) => (started.includes(t) ? base(t) : undefined),
         })

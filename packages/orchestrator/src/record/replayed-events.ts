@@ -3,7 +3,6 @@ import type { TicketId } from '@bernard/contracts/ids'
 import type { ActorRefLike, InspectionEvent } from 'xstate'
 import type { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
-import { snapshotOf } from '#orchestrator/status/status.ts'
 import { humanEvent, type RecordLine } from './layout.ts'
 import type { PersistentActor } from './persistent-actor.ts'
 
@@ -18,10 +17,7 @@ export function replayedEvents(run: FeatureRun): (event: InspectionEvent) => voi
     if (actorId.ticket !== undefined || event.type !== 'block') {
       return false
     }
-    const snapshot = run.actor.getSnapshot()
-    return !(event.parked ?? []).every(
-      (id) => snapshotOf(snapshot, ActorId.forTicket(actorId.feature, id)) !== undefined,
-    )
+    return (event.parked ?? []).some((id) => run.actorOf(ActorId.forTicket(actorId.feature, id)).snapshot === undefined)
   }
   const replayEvents = (actor: PersistentActor, machine: ActorRefLike) => {
     const { name } = actor.id

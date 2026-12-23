@@ -1,5 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
+import type { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
@@ -242,17 +242,4 @@ export function snapshotOf(snapshot: FeatureSnapshot, actorId: ActorId): ActorSn
   }
   const child = snapshot.children[actorId.machineId]?.getSnapshot()
   return child !== undefined && 'context' in child ? child : undefined
-}
-
-export function stepOf(snapshot: FeatureSnapshot, actorId: ActorId): StepId | undefined {
-  const target = snapshotOf(snapshot, actorId)
-  if (target === undefined) {
-    return undefined
-  }
-  const view = viewOf(target)
-  if (view.state !== 'running' && view.state !== 'left' && view.state !== 'waiting') {
-    return undefined
-  }
-  const step = StepId.safeParse(view.step)
-  return step.success ? step.data : undefined
 }
