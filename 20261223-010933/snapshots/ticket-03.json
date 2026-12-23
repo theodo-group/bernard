@@ -1,0 +1,175 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-90",
+    "ticket": "03",
+    "graph": "viewer",
+    "naming": {},
+    "slug": "log-agent-decisions",
+    "featureTrackerKey": "#90",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ui-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "shoot-failed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "screenshots",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 2,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        },
+        "laneEnd": "passed"
+      },
+      "ui-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        },
+        "laneEnd": "passed"
+      },
+      "screenshots": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
