@@ -1,0 +1,118 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-115-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 26,
+      "reviewed": 26
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 26,
+      "reviewed": 26
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 26,
+      "reviewed": 26
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/coder/host-release.ts",
+      "line": 22,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "WAIT_THEN_STOP re-implements the feature lock in a shell string: it parses the holder's pid out of the lock JSON with a sed regex and judges it live with `kill -0`. The lock's format (HolderSchema) and its liveness rule (`holds`, which also checks the process's start time against `since`) belong to lock.ts. Now two modules know them, and the copy is weaker than the original: a pid reused since the lock was written counts as a live holder here but not in lock.ts. A change to the lock's serialization breaks the sed without any error, and the waiter then stops a workspace that a new run drives (information leakage, Ousterhout ch. 5).",
+      "fix": "Keep the lock's knowledge in lock.ts: export a shell snippet built next to HolderSchema (e.g. `liveHolderCheck(lockVar)`, which returns the `holder=...; kill -0` lines) or a function that renders the whole guard, and have WAIT_THEN_STOP compose it instead of spelling out the JSON shape itself.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/coder/host-release.ts",
+      "line": 13,
+      "rule": null,
+      "finding": "The stop grace assumes the viewer copies the runs every MIRROR_EVERY_MS, but followMirror schedules the next pass 2 s after the previous one finishes. One pass is a `coder ssh` plus a tar, and can take up to its 60 s PASS_TIMEOUT. Say a pass takes 4 s and starts just before `run.end` is written, with the jsonl telemetry or a refused archive: the next pass starts about 6 s later, after the waiter has run `coder stop` at 5 s. From then on mirror.ts skips the workspace because it is not `running`, so the viewer's last copy of an unarchived run never holds its `run.end`.",
+      "fix": "Don't derive the grace from the interval alone. Either have the waiter stop only after it sees a copy taken after the run's end (e.g. a marker the mirror pass writes), or let mirror.ts take one last copy of a `-plan` workspace that has just stopped before it drops the workspace.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/coder/runner.ts",
+      "line": 192,
+      "rule": "docs/adr/0057-how-a-detached-step-is-found-again.md § Decision",
+      "finding": "parkFeature stops every ticket workspace in `held`, and the feature's own one, without checking whether a detached step still runs there. With `supervisor: 'tmux'`, take a run that a fatal error or a Ctrl-C ends while ticket T's build step runs in `<feature>-t` (stopAttached leaves tmux steps running, and after a fatal error leftOnFatal leaves them unsettled for a resume to rejoin). parkFeature runs `coder stop` on that workspace, which kills the tmux session. The resume then finds no tmux and runs the step again as a crash, so the agent's work is lost, when ADR-0057 says it is followed while its session runs.",
+      "fix": "Before stopping a workspace, skip it (or wait) while a step a detached supervisor runs is still live there: check the step folders for an attempt with no `exit` under a running supervisor, the way rejoinStep does, and apply the same check in the WAIT_THEN_STOP waiter for the feature's workspace. Alternatively, have the plan record in an ADR that an undone run's stop takes its detached steps with it.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/coder/runner.ts",
+      "line": 192,
+      "rule": null,
+      "finding": "`tickets` holds a `Promise` of the stops of the held ticket workspaces, not tickets. At line 194, `Promise.all([tickets, stopWorkspace(where)])` and at line 205, `await tickets` read as awaiting tickets.",
+      "fix": "Rename it to `ticketsStopped`, or `stoppingTickets`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/drive.ts",
+      "line": 81,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The caught failure of `parkFeature` at the end of a run that did not finish (it says `stop of the feature's working copies failed` and lets the run settle) is reached by no scenario: every `parkFeature` in drive.test.ts resolves. If the `.catch` were dropped, a `coder stop` that fails after its retries would make `finish` throw inside the promise executor, so the run would neither resolve nor reject, and no test would turn red.",
+      "fix": "Add a case to 'the working copies of the feature at the end of a run' in drive.test.ts: `parkFeature: async () => { throw new Error('coder stop failed') }`. Assert that `drive` still settles as the run ends (stalled, or rejecting with the fatal error), that `say` received `stop of the feature's working copies failed: Error: coder stop failed`, and that the inbox is closed.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/session.ts",
+      "line": 134,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`parkRun`'s caught failure on the failure path of `open` (a run that throws, then fails to stop its working copies) is reached by no scenario. stopping-an-undone-run.int.test.ts only drives a fake `coder` whose `stop` always succeeds. A regression that rethrew here would replace the run's own error and skip `close()`, and no test would catch it.",
+      "fix": "In stopping-an-undone-run.int.test.ts, add a case where the watching `coder` exits 1 on `stop` (for example, a `refuse-stop` file it checks). Run `bernard resume invoices` on a feature that was never run, then assert the exit status is 1, the output holds both the original failure and `stop of the feature's working copies failed`, and `deleted` is empty.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/session.ts",
+      "line": 128,
+      "rule": null,
+      "finding": "`parkRun` calls `runner.parkFeature`, which parks the feature's working copies, not the run. The concept travels as `parkFeature` on the port, in drive.ts and in the adapters, and only takes a second name here. A reader of `open` expects `parkRun` to do something to the run itself, such as hold or pause it.",
+      "fix": "Rename `parkRun` to `parkFeature`, or to `parkWorkingCopies`, so it matches the port method it wraps.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/session.ts",
+      "line": 134,
+      "rule": null,
+      "finding": "The failure message `stop of the feature's working copies failed: ${error}` and the catch around `parkFeature` are written twice, here and in drive.ts:81. Both are exact, but the wording can drift between the stalled path and the failed or signalled path.",
+      "fix": "Have drive.ts take the session's park (e.g. a `park(archived)` on DriveSession), or move the catch-and-say into one helper that both call.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/trap-signals.ts",
+      "line": 42,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Two new branches of the signal path are reached by no scenario. When the archive hits its ceiling, `archived` is undefined and the park gets `false`. When the park itself hangs, `PARK_CEILING_MS` bounds it so the run still exits. The end-to-end SIGINT/SIGTERM tests only cover an archive and a stop that both complete promptly.",
+      "fix": "Make the ceilings injectable in `trapSignals` (or test `within` directly), then add a unit case: with an archive that never resolves, `park` is called with `false`; with a `park` that never resolves, `close` and `process.exit` still run once the ceiling has passed.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 5,
+    "minor": 3,
+    "nit": 1
+  }
+}
