@@ -1,6 +1,6 @@
 # What a run that ends undone leaves running
 
-Proposed · 2026-12-23
+Accepted · 2026-12-23
 
 ## Context
 
