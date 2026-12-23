@@ -28,11 +28,15 @@ export function StopAction() {
     }
   }
   return (
-    <div className="flex flex-col items-start gap-2">
+    <>
       <Button isPending={stopped === driver.pid} onPress={stop} size="sm" variant="danger-soft">
         Arrêter
       </Button>
-      {refused !== undefined && <RefusalAlert refused={{ refused: refused.refused }} />}
-    </div>
+      {refused !== undefined && (
+        <div className="w-full">
+          <RefusalAlert refused={{ refused: refused.refused }} />
+        </div>
+      )}
+    </>
   )
 }
