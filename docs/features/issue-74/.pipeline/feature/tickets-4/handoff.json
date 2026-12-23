@@ -1,0 +1,3 @@
+{
+  "summary": "The four ticket files were already written, committed and pushed in docs/features/issue-74/tickets/ (01 contract, 02 CLI name and flow, 03 viewer, 04 demo and docs). Attempt 3 failed only because it returned no tickets, so this attempt re-reads the files and returns them with their ids, titles, dependencies and graphs. Each ticket's scope fits its graph's writable paths. No tracker keys, because the plan names no per-ticket issue."
+}
