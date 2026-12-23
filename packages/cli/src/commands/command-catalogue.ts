@@ -8,7 +8,7 @@ export interface Command {
 }
 
 export const TERMINAL =
-  "At a terminal, a value left out is picked or asked for: the command, init's harness, forge and name, run's feature and its pipeline when the project sets no defaultPipeline, the feature of resume, attach and status, and what resume answers when the feature waits on a human. Without a terminal, it is a usage error."
+  "At a terminal, a value left out is picked or asked for: the command, init's harness, forge and name, run's pipeline when the project sets no defaultPipeline, then its feature when that pipeline's feature is required, the feature of resume, attach and status, and what resume answers when the feature waits on a human. Without a terminal, it is a usage error."
 
 export const COMMANDS = {
   init: {
@@ -45,7 +45,7 @@ export const COMMANDS = {
       'bernard run [<slug|tracker key>] [-p <name>] [--fresh [-t <id>]] [-m <model>] [--upstream-done] [--handoffs] [-y] [--foreground | --forward <NAME>...] [-C <project>]',
     ],
     summary: 'run a feature through a pipeline',
-    description: `Run one feature through one of the project's pipelines, --pipeline's or its defaultPipeline, each step on the project's runner, its trace and session logs written to the project's telemetry. Refused when the feature has a record: resume it, or start again with --fresh. With the project's tracker, a tracker key, as in \`bernard run DATA-12\`, starts the feature data-12 from that issue. It checks the config, the credentials and the runner's setup, asking what they need at the terminal, then starts the feature's run session in the feature's working copy, and returns: the checkout with the local runner, a process of its own there or with supervisor tmux the tmux session run-<feature>; the feature's workspace on Coder, its tmux session run-<feature>. The run goes on there, and outlives this terminal. ${TERMINAL}`,
+    description: `Run one feature through one of the project's pipelines, --pipeline's or its defaultPipeline, each step on the project's runner, its trace and session logs written to the project's telemetry. Refused when the feature has a record: resume it, or start again with --fresh. A pipeline whose feature is generated, as maintenance and optimise, names a feature left out <pipeline>-<YYYY-MM-DD>, on the UTC date, then -2, -3… when that name has records, prints it and asks nothing; --fresh needs the feature to restart. With the project's tracker, a tracker key, as in \`bernard run DATA-12\`, starts the feature data-12 from that issue. It checks the config, the credentials and the runner's setup, asking what they need at the terminal, then starts the feature's run session in the feature's working copy, and returns: the checkout with the local runner, a process of its own there or with supervisor tmux the tmux session run-<feature>; the feature's workspace on Coder, its tmux session run-<feature>. The run goes on there, and outlives this terminal. ${TERMINAL}`,
     options: [
       'pipeline',
       'fresh',
