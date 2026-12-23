@@ -17,6 +17,8 @@ export interface Supervisor {
   start: (step: SupervisedStep) => string
   running: (step: SupervisedStep) => string
   stop: (step: SupervisedStep) => string
+  /** A script that succeeds while a step this supervisor detached from the run still runs in the working copy. */
+  detachedRunning: string
   stopAll: (stepsFolder: string, keep: string[]) => string
 }
 

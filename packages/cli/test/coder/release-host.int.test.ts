@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import { FeatureName } from '@bernard/contracts/ids'
+import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aLaunch } from '@bernard/testing/step'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -23,12 +23,19 @@ beforeEach(() => {
 const FEATURE = FeatureName.parse('demo')
 const ORCHESTRATOR = 4242
 
-function hostedRunner(hostName: string | undefined, pid = ORCHESTRATOR) {
+function hostedRunner(
+  hostName: string | undefined,
+  {
+    pid = ORCHESTRATOR,
+    supervisor = 'none',
+    stopGraceSeconds,
+  }: { pid?: number; supervisor?: 'none' | 'tmux'; stopGraceSeconds?: number } = {},
+) {
   const events: RunnerEvent[] = []
   const said: string[] = []
   const waiters: Parameters<typeof spawnDetached>[0][] = []
   const runner = createCoderRunner(
-    { template: 'bernard', repo: remoteOf(dir), supervisor: 'none' },
+    { template: 'bernard', repo: remoteOf(dir), supervisor },
     {
       context: {
         naming: DEFAULT_BRANCH_NAMING,
@@ -46,15 +53,36 @@ function hostedRunner(hostName: string | undefined, pid = ORCHESTRATOR) {
       },
       setup: { yes: true, env: {}, say: (line) => said.push(line) },
       supervisors: SUPERVISORS,
-      host: { pid, spawn: (waiter) => waiters.push(waiter) },
+      host: { pid, spawn: (waiter) => waiters.push(waiter), stopGraceSeconds },
     },
   )
   return { runner, events, said, waiters }
 }
 
-const deleted = () => {
-  const file = join(dir, 'deleted')
+const recorded = (name: string) => () => {
+  const file = join(dir, name)
   return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []
+}
+const deleted = recorded('deleted')
+const stopped = recorded('stopped')
+
+const LOCK = () => join(dir, 'tmp/factory/locks/demo.lock')
+
+const exited = (waiter: Parameters<typeof spawnDetached>[0]) =>
+  new Promise<number | null>((resolve) => {
+    spawn(waiter.command, waiter.args, { env: waiter.env, stdio: 'ignore' }).on('close', resolve)
+  })
+
+const STOP_GRACE = 5000
+
+const STEP = { name: 'build-1', script: '' }
+
+function runStepIn(folder: string): () => void {
+  const script = join(folder, 'step.sh')
+  writeFileSync(script, 'sleep 60\n')
+  const options = { cwd: folder, env: { PATH: coderEnv(dir).PATH } }
+  execFileSync('bash', ['-c', SUPERVISORS.tmux.start({ ...STEP, script })], options)
+  return () => execFileSync('bash', ['-c', SUPERVISORS.tmux.stop(STEP)], options)
 }
 
 describe('the Coder runner releases the feature’s workspace', () => {
@@ -123,7 +151,7 @@ describe('the detached waiter', () => {
     const exited = new Promise<number>((resolve) => {
       orchestrator.on('close', () => resolve(Date.now()))
     })
-    const { runner, waiters } = hostedRunner('demo-plan', orchestrator.pid ?? 0)
+    const { runner, waiters } = hostedRunner('demo-plan', { pid: orchestrator.pid ?? 0 })
     fakeWorkspace(dir, { name: 'demo-plan', branch: 'feat/demo' })
     await runner.releaseFeature(FEATURE, { archived: true })
 
@@ -139,5 +167,204 @@ describe('the detached waiter', () => {
     }
     expect(deleted()).toEqual(['demo-plan'])
     expect(Date.now() - closedAt).toBeGreaterThanOrEqual(afterGrace - 100)
+  }, 20_000)
+})
+
+describe('the Coder runner parks the workspaces of a feature over undone', () => {
+  beforeEach(() => {
+    fakeWorkspace(dir, { name: 'demo-plan', branch: 'feat/demo' })
+  })
+
+  it('stops the feature’s workspace at once, and the running ticket workspaces it holds, when the run is not driven from it', async () => {
+    fakeWorkspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })
+    fakeWorkspace(dir, { name: 'demo-02', branch: 'ticket/demo-02' })
+    const { runner, waiters } = hostedRunner(undefined)
+    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('01') })
+
+    await runner.parkFeature(FEATURE, { archived: true })
+
+    expect(stopped().sort()).toEqual(['demo-01', 'demo-plan'])
+    expect(deleted()).toEqual([])
+    expect(waiters).toEqual([])
+  })
+
+  it('stops the running ticket workspaces it holds at once, and its own once the run has exited, when it is driven from it', async () => {
+    fakeWorkspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })
+    const { runner, events, said, waiters } = hostedRunner('demo-plan')
+    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('01') })
+
+    await runner.parkFeature(FEATURE, { archived: true })
+
+    expect(stopped()).toEqual(['demo-01'])
+    expect(waiters).toEqual([
+      {
+        command: 'sh',
+        args: [
+          '-c',
+          expect.stringContaining('coder stop "$2" --yes'),
+          'park',
+          String(ORCHESTRATOR),
+          'demo-plan',
+          LOCK(),
+          '65',
+          dir,
+        ],
+        log: join(dir, 'tmp/factory/park-demo-plan.log'),
+        env: expect.objectContaining({ CODER_WORKSPACE_NAME: 'demo-plan' }),
+      },
+    ])
+    expect(events.filter((event) => event.type === 'warning')).toEqual([])
+    expect(said).toEqual(['workspace demo-plan is stopped once this run has exited'])
+  })
+
+  it('keeps running a ticket workspace where a step of the tmux supervisor still runs, and stops the others', async () => {
+    fakeWorkspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })
+    fakeWorkspace(dir, { name: 'demo-02', branch: 'ticket/demo-02' })
+    const { runner, events } = hostedRunner(undefined, { supervisor: 'tmux' })
+    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('01') })
+    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('02') })
+    const endStep = runStepIn(join(dir, 'workspaces/demo-01/work'))
+
+    try {
+      await runner.parkFeature(FEATURE, { archived: true })
+    } finally {
+      endStep()
+    }
+
+    expect(stopped().sort()).toEqual(['demo-02', 'demo-plan'])
+    expect(events.filter((event) => event.type === 'warning')).toEqual([
+      {
+        type: 'warning',
+        message: 'workspace demo-01 is kept running: a step still runs in it, which a resumed run follows',
+      },
+    ])
+  })
+
+  it('keeps running the feature’s workspace where a step of the tmux supervisor still runs', async () => {
+    const { runner } = hostedRunner(undefined, { supervisor: 'tmux' })
+    const endStep = runStepIn(join(dir, 'workspaces/demo-plan/work'))
+
+    try {
+      await runner.parkFeature(FEATURE, { archived: true })
+    } finally {
+      endStep()
+    }
+
+    expect(stopped()).toEqual([])
+  })
+
+  it('stops, never deletes, its own workspace when the run’s trace is not archived, saying it keeps the trace', async () => {
+    const { runner, events, waiters } = hostedRunner('demo-plan')
+
+    await runner.parkFeature(FEATURE, { archived: false })
+
+    expect(waiters.map(({ args }) => args.slice(2))).toEqual([
+      ['park', String(ORCHESTRATOR), 'demo-plan', LOCK(), '65', dir],
+    ])
+    expect(events.filter((event) => event.type === 'warning')).toEqual([
+      { type: 'warning', message: "workspace demo-plan is stopped, never deleted: it holds this run's trace" },
+    ])
+  })
+
+  it('spawns one waiter when the run parks it again, as a stalled run that then throws or is signalled does', async () => {
+    const { runner, waiters } = hostedRunner('demo-plan')
+
+    await runner.parkFeature(FEATURE, { archived: true })
+    await runner.parkFeature(FEATURE, { archived: false })
+
+    expect(waiters).toHaveLength(1)
+  })
+
+  it('spawns no stop once the run released the delivered feature', async () => {
+    const { runner, waiters } = hostedRunner('demo-plan')
+
+    await runner.releaseFeature(FEATURE, { archived: true })
+    await runner.parkFeature(FEATURE, { archived: true })
+
+    expect(waiters.map(({ args }) => args[2])).toEqual(['release'])
+  })
+})
+
+describe('the detached waiter of a parked feature', () => {
+  async function parkedWaiter(orchestrator: number, supervisor: 'none' | 'tmux' = 'none') {
+    fakeWorkspace(dir, { name: 'demo-plan', branch: 'feat/demo' })
+    const { runner, waiters } = hostedRunner('demo-plan', { pid: orchestrator, supervisor, stopGraceSeconds: 5 })
+    await runner.parkFeature(FEATURE, { archived: false })
+    const [waiter] = waiters
+    if (waiter === undefined) {
+      throw new Error('no waiter was spawned')
+    }
+    return waiter
+  }
+
+  const holdLock = (pid: number) => {
+    mkdirSync(join(dir, 'tmp/factory/locks'), { recursive: true })
+    writeFileSync(LOCK(), JSON.stringify({ pid, since: '2026-12-23T08:00:00.000Z' }))
+  }
+
+  it('stops the workspace only after the process it waits for has exited, and the grace, and deletes nothing', async () => {
+    const orchestrator = spawn('sleep', ['1'], { stdio: 'ignore' })
+    const closed = new Promise<number>((resolve) => {
+      orchestrator.on('close', () => resolve(Date.now()))
+    })
+    const waiter = await parkedWaiter(orchestrator.pid ?? 0)
+
+    const waited = exited(waiter)
+    const closedAt = await closed
+    expect(stopped()).toEqual([])
+    await waited
+
+    expect(stopped()).toEqual(['demo-plan'])
+    expect(deleted()).toEqual([])
+    expect(Date.now() - closedAt).toBeGreaterThanOrEqual(STOP_GRACE - 100)
+  }, 20_000)
+
+  it('stops the workspace when the feature’s lock names a process that is gone', async () => {
+    const gone = spawn('true')
+    await new Promise((resolve) => gone.on('close', resolve))
+    holdLock(gone.pid ?? 0)
+    const waiter = await parkedWaiter(gone.pid ?? 0)
+
+    await exited(waiter)
+
+    expect(stopped()).toEqual(['demo-plan'])
+  }, 20_000)
+
+  it('leaves the workspace running when a step of the tmux supervisor still runs in the run’s folder', async () => {
+    const gone = spawn('true')
+    await new Promise((resolve) => gone.on('close', resolve))
+    const waiter = await parkedWaiter(gone.pid ?? 0, 'tmux')
+    const endStep = runStepIn(dir)
+
+    try {
+      await exited(waiter)
+    } finally {
+      endStep()
+    }
+
+    expect(stopped()).toEqual([])
+    expect(deleted()).toEqual([])
+  }, 20_000)
+
+  it('stops the workspace under the tmux supervisor when no step runs', async () => {
+    const gone = spawn('true')
+    await new Promise((resolve) => gone.on('close', resolve))
+    const waiter = await parkedWaiter(gone.pid ?? 0, 'tmux')
+
+    await exited(waiter)
+
+    expect(stopped()).toEqual(['demo-plan'])
+  }, 20_000)
+
+  it('leaves the workspace running when a live process holds the feature’s lock as it wakes', async () => {
+    const gone = spawn('true')
+    await new Promise((resolve) => gone.on('close', resolve))
+    holdLock(process.pid)
+    const waiter = await parkedWaiter(gone.pid ?? 0)
+
+    await exited(waiter)
+
+    expect(stopped()).toEqual([])
+    expect(deleted()).toEqual([])
   }, 20_000)
 })

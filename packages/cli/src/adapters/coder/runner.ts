@@ -3,6 +3,7 @@ import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { AttemptId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
+import { lockOf } from '#cli/lock.ts'
 import { type Exec, exec } from '#cli/process.ts'
 import { type Checkout, createGitRunner, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
 import { lines } from '#cli/runners/lines.ts'
@@ -51,6 +52,8 @@ export function createCoderRunner(
   const checked = new Set<string>()
   const ready = new Set<string>()
   const current = new Set<string>()
+  const held = new Set<string>()
+  let ended = false
   const workspaceSupervisors = new Map<string, Promise<Supervisor>>()
   const supervisorIn = (name: string) =>
     workspaceSupervisor(name, {
@@ -63,6 +66,7 @@ export function createCoderRunner(
   const deleteWorkspace = async (where: string) => {
     checked.delete(where)
     ready.delete(where)
+    held.delete(where)
     workspaceSupervisors.delete(where)
     // A resumed run releases again the tickets that were done before: their workspace is gone.
     if (!(await workspaces(env)).has(where)) {
@@ -71,6 +75,34 @@ export function createCoderRunner(
     emit({ type: 'environment', where, action: 'stop' })
     await withRetries({ name: where, emit }, async () => {
       await coder(['delete', where, '--yes'], { env })
+    })
+  }
+  const detachedStepRuns = async (where: string) => {
+    const { code } = await ssh(
+      { env, workspace: where },
+      {
+        script: `cd ~/work || exit 2\n${supervisors[settings.supervisor].detachedRunning}`,
+        timeout: GIT_SCRIPT_TIMEOUT,
+      },
+    )
+    return code === 0
+  }
+  const stopWorkspace = async (where: string, { keepDetached = false }: { keepDetached?: boolean } = {}) => {
+    checked.delete(where)
+    ready.delete(where)
+    if ((await workspaces(env)).get(where)?.status !== 'running') {
+      return
+    }
+    if (keepDetached && (await detachedStepRuns(where))) {
+      emit({
+        type: 'warning',
+        message: `workspace ${where} is kept running: a step still runs in it, which a resumed run follows`,
+      })
+      return
+    }
+    emit({ type: 'environment', where, action: 'stop' })
+    await withRetries({ name: where, emit }, async () => {
+      await coder(['stop', where, '--yes'], { env })
     })
   }
   const settle = async ({ name, created }: { name: string; created: boolean }, checkout: Checkout) => {
@@ -114,6 +146,7 @@ export function createCoderRunner(
             onFatal,
           },
         )
+        held.add(name)
         if (update) {
           current.add(name)
         }
@@ -145,6 +178,7 @@ export function createCoderRunner(
         const where = workspaceName(feature, ticket)
         checked.delete(where)
         ready.delete(where)
+        held.delete(where)
         workspaceSupervisors.delete(where)
         if (!(await workspaces(env)).has(where)) {
           return
@@ -152,29 +186,47 @@ export function createCoderRunner(
         emit({ type: 'environment', where, action: 'stop' })
         await coder(['delete', where, '--yes'], { env })
       },
-      async park(feature, ticket) {
-        const where = workspaceName(feature, ticket)
-        checked.delete(where)
-        ready.delete(where)
-        if ((await workspaces(env)).get(where)?.status !== 'running') {
-          return
-        }
-        emit({ type: 'environment', where, action: 'stop' })
-        await withRetries({ name: where, emit }, async () => {
-          await coder(['stop', where, '--yes'], { env })
-        })
-      },
+      park: (feature, ticket) => stopWorkspace(workspaceName(feature, ticket)),
       // The workspace goes with its containers, volume and network: its branch is on the remote.
       release: ({ feature, ticket }) => deleteWorkspace(workspaceName(feature, ticket)),
       releaseFeature: async (feature, { archived }) => {
+        ended = true
         const where = workspaceName(feature, undefined)
         if (!runsIn(where, env)) {
           return deleteWorkspace(where)
         }
         keepHost(
-          { workspace: where, archived },
+          { workspace: where, archived, end: { mode: 'delete' } },
           { emit, say: setup.say, host, log: join(root, context.scratch, `release-${where}.log`), env },
         )
+      },
+      parkFeature: async (feature, { archived }) => {
+        if (ended) {
+          return
+        }
+        ended = true
+        const where = workspaceName(feature, undefined)
+        const ticketsStopped = Promise.all(
+          [...held].filter((name) => name !== where).map((name) => stopWorkspace(name, { keepDetached: true })),
+        )
+        if (!runsIn(where, env)) {
+          await Promise.all([ticketsStopped, stopWorkspace(where, { keepDetached: true })])
+          return
+        }
+        keepHost(
+          {
+            workspace: where,
+            archived,
+            end: {
+              mode: 'stop',
+              lock: lockOf({ root, scratch: context.scratch }, feature),
+              dir: root,
+              detachedRunning: supervisors[settings.supervisor].detachedRunning,
+            },
+          },
+          { emit, say: setup.say, host, log: join(root, context.scratch, `park-${where}.log`), env },
+        )
+        await ticketsStopped
       },
     },
     context,

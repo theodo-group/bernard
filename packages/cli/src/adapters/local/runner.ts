@@ -167,6 +167,7 @@ export function createLocalRunner(
       // A worktree holds nothing but its files.
       park: async () => {},
       releaseFeature: (feature) => removeWorktree({ feature }),
+      parkFeature: async () => {},
     },
     context,
   )

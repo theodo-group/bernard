@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import type { TicketId } from '@bernard/contracts/ids'
 import { startFeature } from '@bernard/orchestrator/record/record'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
@@ -19,6 +20,7 @@ const unusedRunner: Runner = {
   release: unused,
   park: unused,
   releaseFeature: async () => {},
+  parkFeature: async () => {},
   packFiles: unused,
   placeFile: unused,
   publishDocuments: unused,
@@ -73,5 +75,113 @@ describe('the end of a run', () => {
       'answer 1765000000100-aaaa dropped: the run ended before it took it, `bernard resume` sends it again',
     )
     expect(readdirSync(inbox)).toEqual(['closed'])
+  })
+})
+
+const UNGATED = {
+  start: 'build',
+  steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
+}
+
+const ONE_TICKET = { id: id.FIRST_TICKET, dependsOn: [] }
+
+describe('the working copies of the feature at the end of a run', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function ended({
+    tickets,
+    fatal,
+    parkFails = false,
+  }: {
+    tickets: { id: TicketId; dependsOn: TicketId[] }[]
+    fatal?: Error
+    parkFails?: boolean
+  }) {
+    const { runner } = fakeRunner({ tickets: [{ tickets }] })
+    const featureRun = await startFeature({
+      feature: id.FEATURE,
+      naming: DEFAULT_BRANCH_NAMING,
+      name: 'bugfix',
+      pipeline: aPipeline({ upstream: aLinearUpstream('plan'), delivery: { graphs: { ticket: UNGATED } } }),
+      runner,
+      append: fakeRecords().append,
+    })
+    const inbox = join(mkdtempSync(join(tmpdir(), 'inbox-')), id.FEATURE)
+    mkdirSync(inbox)
+    const order: string[] = []
+    const said: string[] = []
+    const session: DriveSession = {
+      runner: tracked({
+        ...unusedRunner,
+        publishDocuments: async () => {},
+        release: async () => {},
+        readTicketFile: async () => undefined,
+        releaseFeature: async (feature, { archived }) => {
+          order.push(`release ${feature}, archived: ${archived}`)
+        },
+        parkFeature: async (feature, { archived }) => {
+          order.push(`park ${feature}, archived: ${archived}`)
+          if (parkFails) {
+            throw new Error('coder stop failed')
+          }
+        },
+      }),
+      tracker: undefined,
+      records: { settled: async () => {}, close: async () => {} },
+      telemetry: { machines: () => {} },
+      fatal: () => fatal,
+      say: (line) => {
+        said.push(line)
+      },
+      trace: (event) => {
+        if (event.type === 'run.end') {
+          order.push(`run.end ${event.status}`)
+        }
+      },
+      warn: () => {},
+      archive: async () => {
+        order.push('archive')
+        return true
+      },
+    }
+    const options = { feature: id.FEATURE, resumeFlags: [], upstreamDone: false }
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const driven = drive(featureRun, { session, options, inbox }).catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(5000)
+    await driven
+    return { order, said }
+  }
+
+  it('parks them once the run that stalled has written its end and archived it, and releases nothing', async () => {
+    expect((await ended({ tickets: [] })).order).toEqual([
+      'run.end stalled',
+      'archive',
+      `park ${id.FEATURE}, archived: true`,
+    ])
+  })
+
+  it('parks them once the run that a fatal error stopped has written its end and archived it', async () => {
+    expect((await ended({ tickets: [ONE_TICKET], fatal: new Error('the run stops') })).order).toEqual([
+      'run.end stalled',
+      'archive',
+      `park ${id.FEATURE}, archived: true`,
+    ])
+  })
+
+  it('releases them once the delivered run has written its end and archived it, and parks nothing', async () => {
+    expect((await ended({ tickets: [ONE_TICKET] })).order).toEqual([
+      'run.end done',
+      'archive',
+      `release ${id.FEATURE}, archived: true`,
+    ])
+  })
+
+  it('settles the run that stalled, saying so, when the stop of the working copies fails', async () => {
+    const { order, said } = await ended({ tickets: [], parkFails: true })
+
+    expect(order).toEqual(['run.end stalled', 'archive', `park ${id.FEATURE}, archived: true`])
+    expect(said).toContain("stop of the feature's working copies failed: Error: coder stop failed")
   })
 })

@@ -35,6 +35,13 @@ export interface Runner extends StepRunner {
    */
   releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
   /**
+   * Frees what the feature's own working copy, and the tickets' it still holds, take once the run is over undone, such
+   * as a workspace's CPU and memory: their disk and branch stay, and a resumed run starts them again (ADR-0081). Once
+   * per run: a later call does nothing. `archived` tells whether the run's trace was archived where it outlives its
+   * host.
+   */
+  parkFeature: (feature: FeatureName, park: { archived: boolean }) => Promise<void>
+  /**
    * The files of a folder of the owner's working copy, as a base64 tar of paths from its root, for `Records.append`
    * (ADR-0063). An empty text when the folder or the working copy is missing.
    */

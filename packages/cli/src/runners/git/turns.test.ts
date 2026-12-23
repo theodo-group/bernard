@@ -22,6 +22,7 @@ function turnsOn(shell: (script: string) => Promise<Exec>) {
     release: async () => {},
     park: async () => {},
     releaseFeature: async () => {},
+    parkFeature: async () => {},
     discard: async () => {},
   }
   const turns = gitTurns(place, { timeout: 60_000, emit: (event) => events.push(event) })

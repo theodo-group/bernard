@@ -2,13 +2,32 @@ import { spawn as spawnProcess } from 'node:child_process'
 import { closeSync, mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { readEnv } from '@bernard/contracts/env'
+import { holderPidShell } from '#cli/lock.ts'
+import { MIRROR_EVERY_MS } from '#cli/runners/run-mirror.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { CODER_ENV } from './env.ts'
+import { PASS_TIMEOUT } from './run/mirror.ts'
 
 /** Seconds the delete waits after the orchestrator is gone: the run session writes its exit file by then. */
 const EXIT_GRACE_SECONDS = 3
 
+/** Seconds the stop waits after the orchestrator is gone: the viewer's copy that follows ends, however long it takes, holding the run's end. */
+const STOP_GRACE_SECONDS = EXIT_GRACE_SECONDS + (MIRROR_EVERY_MS + PASS_TIMEOUT) / 1000
+
 const WAIT_THEN_DELETE = `while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; sleep ${EXIT_GRACE_SECONDS}; exec coder delete "$2" --yes`
+
+// Warning: a run started on the feature in the meantime holds its lock and drives from the workspace, and a step a
+// detached supervisor still runs there is one a resumed run follows: the stop leaves the workspace running. A run that
+// takes the feature between the check and the stop is stopped with it.
+const waitThenStop = (detachedRunning: string) =>
+  [
+    'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done',
+    'sleep "$4"',
+    `holder=${holderPidShell('$3')}`,
+    'if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null; then echo "workspace $2 is not stopped: process $holder drives its feature"; exit 0; fi',
+    `if (\ncd "$5" || exit 1\n${detachedRunning}\n); then echo "workspace $2 is not stopped: a step still runs in it"; exit 0; fi`,
+    'exec coder stop "$2" --yes',
+  ].join('\n')
 
 interface Waiter {
   command: string
@@ -19,12 +38,28 @@ interface Waiter {
 
 export type SpawnWaiter = (waiter: Waiter) => void
 
-/** The detached process that deletes the workspace once the process `pid` has exited. */
+/** What the waiter does to the workspace: deletes it, or stops it unless a live process holds the feature's `lock` or a detached step runs in `dir`. */
+export type HostEnd = { mode: 'delete' } | { mode: 'stop'; lock: string; dir: string; detachedRunning: string }
+
+/** The detached process that deletes or stops the workspace once the process `pid` has exited. */
 function waiterOf(
-  { workspace, pid }: { workspace: string; pid: number },
+  { workspace, pid, end, graceSeconds }: { workspace: string; pid: number; end: HostEnd; graceSeconds: number },
   { log, env }: { log: string; env: Record<string, string | undefined> },
 ): Waiter {
-  return { command: 'sh', args: ['-c', WAIT_THEN_DELETE, 'release', String(pid), workspace], log, env }
+  const args =
+    end.mode === 'delete'
+      ? ['-c', WAIT_THEN_DELETE, 'release', String(pid), workspace]
+      : [
+          '-c',
+          waitThenStop(end.detachedRunning),
+          'park',
+          String(pid),
+          workspace,
+          end.lock,
+          String(graceSeconds),
+          end.dir,
+        ]
+  return { command: 'sh', args, log, env }
 }
 
 // Warning: the waiter outlives the orchestrator and the run session's pane: it has its own session, no terminal, and
@@ -42,15 +77,19 @@ export const spawnDetached: SpawnWaiter = ({ command, args, log, env }) => {
 export interface HostRelease {
   pid: number
   spawn: SpawnWaiter
+  stopGraceSeconds?: number | undefined
 }
 
 /** Whether the run is driven from inside the workspace: Coder names it in the environment of its sessions. */
 export const runsIn = (workspace: string, env: Record<string, string | undefined>): boolean =>
   readEnv(CODER_ENV, env).workspaceName === workspace
 
-/** Releases the workspace the run is driven from: its trace is in it until the run has exited and been archived. */
+/**
+ * Deletes or stops the workspace the run is driven from, once the run has exited: its trace is in it until then. A
+ * deleted one goes only once the trace is archived; a stopped one keeps its disk, the trace with it.
+ */
 export function keepHost(
-  { workspace, archived }: { workspace: string; archived: boolean },
+  { workspace, archived, end }: { workspace: string; archived: boolean; end: HostEnd },
   {
     emit,
     say,
@@ -65,13 +104,24 @@ export function keepHost(
     env: Record<string, string | undefined>
   },
 ): void {
-  if (!archived) {
+  if (end.mode === 'delete' && !archived) {
     emit({
       type: 'warning',
       message: `workspace ${workspace} is kept: it holds this run's trace. Delete it with \`coder delete ${workspace} --yes\``,
     })
     return
   }
-  host.spawn(waiterOf({ workspace, pid: host.pid }, { log, env }))
-  say(`workspace ${workspace} is deleted once this run has exited`)
+  if (!archived) {
+    emit({
+      type: 'warning',
+      message: `workspace ${workspace} is stopped, never deleted: it holds this run's trace`,
+    })
+  }
+  host.spawn(
+    waiterOf(
+      { workspace, pid: host.pid, end, graceSeconds: host.stopGraceSeconds ?? STOP_GRACE_SECONDS },
+      { log, env },
+    ),
+  )
+  say(`workspace ${workspace} is ${end.mode === 'delete' ? 'deleted' : 'stopped'} once this run has exited`)
 }
