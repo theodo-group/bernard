@@ -8,8 +8,9 @@ import { branchRecordReads, branchRecords } from './helpers/branch-records.ts'
 import { failed, mergedProject, parking, plain, reviewed } from './helpers/merged-records.ts'
 import type { ScratchProject } from './helpers/scratch-project.ts'
 import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { testEnv } from './helpers/test-env.ts'
 
-const ENV = { PATH: '/usr/local/bin:/usr/bin:/bin' }
+const ENV = testEnv()
 
 const SUMMARY_HEADER = 'first_pass_rate,tickets_clean,tickets_delivered'
 

@@ -3,10 +3,9 @@ import { join } from 'node:path'
 import type { TestContext } from 'vitest'
 import { type BernardCli, bernardCli } from './bernard-cli.ts'
 import { type FakeClaude, fakeClaude } from './fake-claude.ts'
-import { gitDir } from './git.ts'
 import { type Overlay, type ScratchProject, scratchProject } from './scratch-project.ts'
-import { timeoutDir } from './timeout.ts'
-import { stopLeftAttemptsIn, tmuxDir } from './tmux.ts'
+import { testEnv, tmuxDir } from './test-env.ts'
+import { stopLeftAttemptsIn } from './tmux.ts'
 
 export interface CliProject extends ScratchProject, Omit<BernardCli, 'stopAll'> {
   claude: FakeClaude
@@ -25,7 +24,7 @@ export function cliProject(overlay: Overlay, onTestFinished: TestContext['onTest
   )
   chmodSync(join(tmuxBin, 'tmux'), 0o755)
   const env = {
-    PATH: `${claude.bin}:${tmuxBin}:${gitDir}:/usr/local/bin:/usr/bin:/bin:${timeoutDir}`,
+    ...testEnv({ fakes: [claude.bin, tmuxBin] }),
     HOME: project.root,
     CLAUDE_CODE_OAUTH_TOKEN: 'token',
   }

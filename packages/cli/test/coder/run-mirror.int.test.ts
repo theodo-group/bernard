@@ -19,6 +19,7 @@ import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
 import type { MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { runsDir } from '#cli/telemetry.ts'
+import { testEnv } from '#cli-test/helpers/test-env.ts'
 
 // A fake `coder`: each folder of `workspaces` is a workspace, its `state` file holds its build status, its agent's
 // status and lifecycle. Every call is logged in `calls`. `ssh` logs the workspace it reaches, prints the notice of a
@@ -178,7 +179,7 @@ beforeEach(async () => {
   writeFileSync(join(dir, 'vanishing', 'find'), VANISHING_FIND)
   chmodSync(join(dir, 'vanishing', 'find'), 0o755)
   mirrorRuns = createCoderRunMirror()
-  env = { PATH: `${dir}:/usr/bin:/bin`, FAKE_DIR: dir }
+  env = { ...testEnv({ fakes: [dir] }), FAKE_DIR: dir }
   root = join(dir, 'project')
   mkdirSync(configDir(), { recursive: true })
   writeFileSync(

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { cliProject } from '#cli-test/helpers/cli-project.ts'
 import { git, otherCheckout, remoteOf } from '#cli-test/helpers/local-project.ts'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records-on-remote.ts'
+import { testEnv } from '#cli-test/helpers/test-env.ts'
 
 const CHECK = join(import.meta.dirname, '../../../../demo/scripts/check-records.sh')
 
@@ -60,7 +61,7 @@ const checkMongodb = (
 ) => {
   const dir = fakeDocker(collections, { failFiles })
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
-  return spawnSync(CHECK, [remote, ...args], { encoding: 'utf8', env: { PATH: `${dir}:/usr/bin:/bin` } })
+  return spawnSync(CHECK, [remote, ...args], { encoding: 'utf8', env: testEnv({ fakes: [dir] }) })
 }
 
 const pushRecord = (cwd: string, { branch, cutFrom, paths }: { branch: string; cutFrom?: string; paths: string[] }) => {

@@ -15,9 +15,8 @@ import { aLaunch } from '@bernard/testing/step'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { Runner } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { gitDir } from './git.ts'
 import { SUPERVISORS } from './supervisors.ts'
-import { tmuxDir } from './tmux.ts'
+import { testEnv } from './test-env.ts'
 
 const RUN_IDENTITY = aRunIdentity()
 
@@ -79,7 +78,7 @@ const IDENTITY = {
   GIT_COMMITTER_EMAIL: 'test@example.com',
 }
 export const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', env: { PATH: `${gitDir}:/usr/bin:/bin`, ...IDENTITY } }).trim()
+  execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...testEnv(), ...IDENTITY } }).trim()
 export const result = (step: string, outcome: Partial<StepOutcome>): RecordLine => ({
   kind: 'result',
   step: StepId.parse(step),
@@ -113,7 +112,7 @@ export function fake() {
   git(root, 'config', 'user.name', 'Test')
   git(root, 'config', 'user.email', 'test@example.com')
   const env = {
-    PATH: `${join(root, 'bin')}:${tmuxDir}:${gitDir}:/usr/bin:/bin`,
+    ...testEnv({ fakes: [join(root, 'bin')] }),
     FAKE_CODER_ROOT: root,
     FAKE_REMOTE: remote,
     ...IDENTITY,

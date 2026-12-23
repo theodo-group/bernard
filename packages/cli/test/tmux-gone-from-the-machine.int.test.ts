@@ -11,7 +11,6 @@ import { checkoutHost, killRunServer } from './helpers/run-sessions.ts'
 import { gated, stoppedWhileBuilding } from './helpers/stopped-run.ts'
 import { SUPERVISORS } from './helpers/supervisors.ts'
 import { createJsonlTelemetry } from './helpers/telemetry.ts'
-import { timeoutDir } from './helpers/timeout.ts'
 
 describe('a run set to tmux on a machine without it, and no terminal', { timeout: 120_000 }, () => {
   it('runs its steps attached, with one warning in its progress', async ({ onTestFinished }) => {
@@ -44,9 +43,8 @@ describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', { t
     const actions = viewerActions(await loadConfig(join(project.cwd, '.factory')), {
       cwd: project.cwd,
       env: {
-        PATH: `${bin}:${project.claude.bin}:${join(project.root, 'tmux-bin')}:/usr/local/bin:/usr/bin:/bin:${timeoutDir}`,
-        HOME: project.root,
-        CLAUDE_CODE_OAUTH_TOKEN: 'token',
+        ...project.env,
+        PATH: `${bin}:${project.env.PATH}`,
       },
       adapterEnvs: [],
       createRunner: () => {

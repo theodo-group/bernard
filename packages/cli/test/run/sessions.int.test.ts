@@ -22,7 +22,7 @@ import type { RunSession } from '#cli/runners/run-host.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
 import { cliProject } from '#cli-test/helpers/cli-project.ts'
 import { checkoutHost, checkoutShellHost, killRunServer, runServerOf } from '#cli-test/helpers/run-sessions.ts'
-import { tmuxDir } from '#cli-test/helpers/tmux.ts'
+import { testEnv, tmuxDir } from '#cli-test/helpers/test-env.ts'
 
 // The process a run session starts, played by a script: it takes the feature's lock unless told not to, writes its
 // lines, prints the variable FAKE_ECHO names, waits while the file hold exists, then lets the lock go.
@@ -63,7 +63,7 @@ async function session(
   const bernard = onBin ? join(root, bin, 'bernard') : join(root, 'fake-bernard')
   writeFileSync(bernard, FAKE_BERNARD)
   chmodSync(bernard, 0o755)
-  const settings = { bernard: onBin ? ['bernard'] : [bernard], env: { PATH: '/usr/bin:/bin', HOME: root, ...env } }
+  const settings = { bernard: onBin ? ['bernard'] : [bernard], env: { ...testEnv(), HOME: root, ...env } }
   const host =
     kind === 'tmux'
       ? checkoutHost(root, { ...settings, bin: onBin ? [bin] : [] })
@@ -96,7 +96,7 @@ function serverPid(root: string): string {
 function withTmux(root: string, { run, tmux }: { run: RunSession; tmux: string }): RunSession {
   const shell = checkoutShellHost(root, {
     bernard: [join(root, 'fake-bernard')],
-    env: { PATH: '/usr/bin:/bin', HOME: root },
+    env: { ...testEnv(), HOME: root },
   })
   return {
     ...run,
@@ -323,7 +323,7 @@ describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
     const env = { FAKE_LOCK: '0', FAKE_ECHO: 'TOKEN' }
     const { root, session: run } = await session(context, { env: { ...env, TOKEN: 'stale' } })
     await startRunSession(run, start)
-    const settings = { bernard: [join(root, 'fake-bernard')], env: { PATH: '/usr/bin:/bin', HOME: root, ...env } }
+    const settings = { bernard: [join(root, 'fake-bernard')], env: { ...testEnv(), HOME: root, ...env } }
 
     const started = await startRunSession({ ...run, host: checkoutHost(root, settings) }, start)
 
@@ -367,7 +367,7 @@ describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
 
   it('refuses to start where tmux is missing, naming the working copy', async (context) => {
     const { root, session: run } = await session(context)
-    const shell = checkoutShellHost(root, { bernard: [], env: { PATH: '/usr/bin:/bin' } })
+    const shell = checkoutShellHost(root, { bernard: [], env: testEnv() })
     const bare = {
       ...run,
       host: tmuxRunHost({
@@ -385,7 +385,7 @@ describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
     'cannot tell who drives the feature when the shell of the run host fails, asking its %s',
     async (ask, context) => {
       const { root, session: run } = await session(context)
-      const shell = checkoutShellHost(root, { bernard: [], env: { PATH: '/usr/bin:/bin' } })
+      const shell = checkoutShellHost(root, { bernard: [], env: testEnv() })
       const lost = {
         ...run,
         host: tmuxRunHost({
@@ -406,7 +406,7 @@ describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
     'refuses to ask its %s where tmux is missing, naming the working copy',
     async (ask, context) => {
       const { root, session: run } = await session(context)
-      const shell = checkoutShellHost(root, { bernard: [], env: { PATH: '/usr/bin:/bin' } })
+      const shell = checkoutShellHost(root, { bernard: [], env: testEnv() })
       const bare = {
         ...run,
         host: tmuxRunHost({

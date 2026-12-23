@@ -62,6 +62,20 @@ const RULES: Rule[] = [
     says: 'A unit test spawns no process',
   },
   {
+    rule: 'a PATH an integration test builds by hand',
+    file: 'packages/cli/test/a.int.test.ts',
+    refused: [
+      "export const a = '/usr/local/bin:/usr/bin:/bin'",
+      'export const a = { PATH: `${b}:/usr/bin:/bin` }',
+      "vi.stubEnv('PATH', '/usr/bin:/bin')",
+    ],
+    accepted: [
+      'export const a = testEnv({ fakes: [b] })',
+      'export const a = `#!/bin/sh\nPATH=/usr/bin:/bin exec tar "$@"`',
+    ],
+    says: 'A PATH built by hand',
+  },
+  {
     rule: 'a title that names the function under test',
     file: 'packages/cli/src/b.test.ts',
     refused: [

@@ -2,8 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { gitDir } from './git.ts'
-import { tmuxDir } from './tmux.ts'
+import { testEnv } from './test-env.ts'
 
 // A \`drop\` file in the fake's folder makes its next \`ssh\` drop its connection after a second, exit 255, and
 // leave the script running in the workspace, as a dropped \`coder ssh\` leaves it. A \`drop\` file that holds text drops
@@ -84,9 +83,15 @@ export function fakeCoder(): string {
 
 /** The environment a runner runs the fake `coder` of `dir` in: first on the PATH. */
 export const coderEnv = (dir: string) => ({
-  PATH: `${join(dir, 'bin')}:${tmuxDir}:${gitDir}:/usr/bin:/bin`,
+  ...testEnv({ fakes: [join(dir, 'bin')] }),
   FAKE_CODER_DIR: dir,
 })
+
+export function refusingCoder(bin: string): string {
+  mkdirSync(bin, { recursive: true })
+  writeFileSync(join(bin, 'coder'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  return bin
+}
 
 function seeded(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))
