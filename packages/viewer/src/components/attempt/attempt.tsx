@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import type { ToOptions } from '@tanstack/react-router'
 import type { Subagent } from '#viewer/shared/api.ts'
 import { subagentsQuery } from '#viewer/src/api.ts'
+import { STATUS } from '#viewer/src/components/status.tsx'
+import type { Tone } from '#viewer/src/components/tone.ts'
+import { TooltipLink } from '#viewer/src/components/tooltip-link.tsx'
 import { duration, useNow } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, attemptKey, supervisorLabel } from '#viewer/src/run/derive.ts'
 import { machineUsageLabel } from '#viewer/src/run/usage.ts'
-import { STATUS } from './status.tsx'
-import type { Tone } from './tone.ts'
-import { TooltipLink } from './tooltip-link.tsx'
 
 /** Opens an attempt in the drawer, on whichever page of the run the viewer is. */
 export const attemptHref = (attempt: Attempt): ToOptions => ({

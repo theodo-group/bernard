@@ -1,5 +1,5 @@
+import { Picker } from '#viewer/src/components/project/charts.tsx'
 import type { FeatureFilter } from '#viewer/src/feature-filter.ts'
-import { Picker } from './project/charts.tsx'
 
 type Whose = 'all' | 'mine'
 

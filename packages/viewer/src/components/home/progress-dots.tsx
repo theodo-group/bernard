@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Peek, type Peeking } from './bernard/peek.tsx'
-import { type Progress, standingAt } from './bernard/standing.ts'
-import type { Tone } from './tone.ts'
+import { Peek, type Peeking } from '#viewer/src/components/bernard/peek.tsx'
+import { type Progress, standingAt } from '#viewer/src/components/bernard/standing.ts'
+import type { Tone } from '#viewer/src/components/tone.ts'
 
 const MOOD: Record<Exclude<Tone, 'success'>, Peeking> = {
   accent: 'fired-up',

@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { runsQuery } from '#viewer/src/api.ts'
+import { SlowBadge } from '#viewer/src/components/slow-badge.tsx'
+import { StatusChip } from '#viewer/src/components/status.tsx'
+import { WorkTotal } from '#viewer/src/components/work-total.tsx'
 import { activityLabel, clock } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, supervisorLabel } from '#viewer/src/run/derive.ts'
 import { usageLabel } from '#viewer/src/run/usage.ts'
 import { workAround } from '#viewer/src/run/work.ts'
 import { attemptDuration } from './attempt.tsx'
-import { SlowBadge } from './slow-badge.tsx'
-import { StatusChip } from './status.tsx'
-import { WorkTotal } from './work-total.tsx'
 
 export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; running: boolean; now: number }) {
   const { view } = useRun()

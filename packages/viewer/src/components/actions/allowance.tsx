@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
+import { Dialog } from '#viewer/src/components/dialog.tsx'
 import type { WaitAction } from '#viewer/src/run/waits.ts'
-import { Dialog } from './dialog.tsx'
 
 export function AllowButton(props: { actions: WaitAction[]; disabled: boolean; onOpen: () => void }) {
   if (!props.actions.includes('allow')) {

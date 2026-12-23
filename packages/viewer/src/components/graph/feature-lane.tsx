@@ -2,6 +2,7 @@ import type { DeliveryGraph } from '@bernard/contracts/pipeline/graph'
 import { isParallel, type StepKind, stepKind } from '@bernard/contracts/step/step'
 import { isIn } from '@bernard/telemetry/runs/lanes'
 import { featureLabel } from '#viewer/shared/labels.ts'
+import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { featureGraphs, graphLayout } from '#viewer/src/run/derive.ts'
 import { isInLane } from '#viewer/src/run/lanes.ts'
@@ -9,7 +10,6 @@ import { ranKind, ranSteps } from '#viewer/src/run/ran-steps.ts'
 import { inFlight } from '#viewer/src/run/work.ts'
 import { Detours, DoneBox, Flow, Lane, LaneBadge, WorkChip } from './pipeline.tsx'
 import { ParallelNode, StepNode } from './step-node.tsx'
-import { WaitActions } from './wait-actions.tsx'
 
 /**
  * The feature's own steps: the upstream graph, its main path to DELIVER then its detours, then the downstream graph,

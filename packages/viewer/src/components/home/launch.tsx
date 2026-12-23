@@ -2,13 +2,13 @@ import { Alert, Button, Card, Chip, Modal } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
 import { useLayoutEffect, useRef } from 'react'
 import { activeLaunch, type Launch, type LaunchState } from '#viewer/shared/actions.ts'
+import { LaunchScene } from '#viewer/src/components/bernard/launch/scene.tsx'
+import { Loading } from '#viewer/src/components/bernard/loading.tsx'
+import type { Tone } from '#viewer/src/components/tone.ts'
 import { duration, useNow } from '#viewer/src/format.ts'
 import { guideUrl } from '#viewer/src/run/guide.ts'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
-import { LaunchScene } from './bernard/launch/scene.tsx'
-import { Loading } from './bernard/loading.tsx'
 import { type Mark, markOf, ORDER } from './launch-steps.ts'
-import type { Tone } from './tone.ts'
 
 const STEPS: { state: LaunchState; label: (launch: Launch) => string }[] = [
   { state: 'checking', label: () => 'Vérifications : tracker, accès, runner' },

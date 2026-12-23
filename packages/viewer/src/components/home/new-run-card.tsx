@@ -10,8 +10,8 @@ import {
   TRACKER_ISSUES_STALE_MS,
   trackerIssuesQuery,
 } from '#viewer/src/api.ts'
+import { Dialog } from '#viewer/src/components/dialog.tsx'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
-import { Dialog } from './dialog.tsx'
 import { RefusalAlert } from './launch.tsx'
 
 const LOST = 'Ses branches, records compris, sont remises à la base : le travail déjà fait est perdu.'

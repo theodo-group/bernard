@@ -1,6 +1,6 @@
 import { Card, Table, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { attemptDuration, attemptHref } from '#viewer/src/components/attempt.tsx'
+import { attemptDuration, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'
 import { StatusChip } from '#viewer/src/components/status.tsx'
 import { WorkTotal } from '#viewer/src/components/work-total.tsx'
 import { clock, useNow } from '#viewer/src/format.ts'

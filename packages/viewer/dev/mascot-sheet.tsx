@@ -4,9 +4,9 @@ import { Loading } from '#viewer/src/components/bernard/loading.tsx'
 import type { Mood } from '#viewer/src/components/bernard/looks.tsx'
 import { Peek } from '#viewer/src/components/bernard/peek.tsx'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
-import { ProgressDots } from '#viewer/src/components/progress-dots.tsx'
+import { StepMark } from '#viewer/src/components/graph/step-mark.tsx'
+import { ProgressDots } from '#viewer/src/components/home/progress-dots.tsx'
 import { LiveDot } from '#viewer/src/components/status.tsx'
-import { StepMark } from '#viewer/src/components/step-mark.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 
 const MOODS: Mood[] = ['neutral', 'asleep', 'fired-up', 'happy', 'starry', 'impatient', 'dizzy', 'shocked', 'crying']

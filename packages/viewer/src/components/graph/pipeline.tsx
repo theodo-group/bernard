@@ -4,6 +4,8 @@ import { isIn, type TicketStanding, ticketLane } from '@bernard/telemetry/runs/l
 import { ArrowRight, Check } from '@gravity-ui/icons'
 import { Chip, Tooltip } from '@heroui/react'
 import type { ReactNode } from 'react'
+import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
+import { LiveDot, StatusChip } from '#viewer/src/components/status.tsx'
 import { useNow } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, graphLayout, graphOf } from '#viewer/src/run/derive.ts'
@@ -12,9 +14,7 @@ import { ranKind, ranSteps } from '#viewer/src/run/ran-steps.ts'
 import type { TicketRef } from '#viewer/src/run/trace.ts'
 import { usageLabel, usageOf } from '#viewer/src/run/usage.ts'
 import { inFlight, type Work, workLabel } from '#viewer/src/run/work.ts'
-import { LiveDot, StatusChip } from './status.tsx'
 import { ParallelNode, StepNode } from './step-node.tsx'
-import { WaitActions } from './wait-actions.tsx'
 
 const Arrow = () => <ArrowRight aria-hidden className="size-3.5 shrink-0 self-center text-border" />
 

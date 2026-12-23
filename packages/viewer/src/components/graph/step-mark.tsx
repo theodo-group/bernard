@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Tone } from './tone.ts'
+import type { Tone } from '#viewer/src/components/tone.ts'
 
 interface Mark {
   color: string

@@ -2,9 +2,9 @@ import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { Button, Description, Label, Radio, RadioGroup, TextArea, TextField } from '@heroui/react'
 import { useState } from 'react'
 import type { resumeRun } from '#viewer/src/api.ts'
-import { Allowance } from '#viewer/src/components/allowance.tsx'
 import { Dialog } from '#viewer/src/components/dialog.tsx'
 import { type AnswersWait, answersEvent } from '#viewer/src/run/waits.ts'
+import { Allowance } from './allowance.tsx'
 
 const OTHER = '#autre-réponse'
 
