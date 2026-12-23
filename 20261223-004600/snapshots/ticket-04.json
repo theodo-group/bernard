@@ -1,0 +1,61 @@
+{
+  "status": "active",
+  "value": {
+    "ticket": {
+      "implement": "failed"
+    }
+  },
+  "context": {
+    "feature": "issue-90",
+    "ticket": "04",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "log-agent-decisions",
+    "featureTrackerKey": "#90",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "04",
+        "attempt": 3,
+        "result": "crashed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 2,
+        "error": "Error: the run stopped while the step ran"
+      }
+    }
+  },
+  "waiting": {
+    "step": "implement",
+    "on": "retry",
+    "error": "Error: the run stopped while the step ran",
+    "graph": "ticket",
+    "retrySteps": [
+      "implement",
+      "validate",
+      "code-review",
+      "apply-review",
+      "merge--prepare",
+      "merge--land",
+      "merge--ci-fix"
+    ]
+  }
+}
