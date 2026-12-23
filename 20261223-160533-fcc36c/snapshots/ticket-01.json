@@ -1,0 +1,220 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-133",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "vertex-credential-mode",
+    "featureTrackerKey": "#133",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does the Vertex mode deserve an ADR?",
+        "choice": "No ADR; the rule goes in the IDR",
+        "why": "Vertex-wins and one-place-decides follow the existing credential design, with no real alternative to log.",
+        "status": "taken-alone",
+        "detail": "Does the Vertex mode deserve an ADR? No ADR; the rule goes in the IDR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "region-family",
+        "question": "How to carry the VERTEX_REGION_* family that EnvSpec cannot declare?",
+        "choice": "A driver helper (prefix, vertexRegions, claudeCodeVariables) and a regions field on ClaudeCodeEnv",
+        "why": "Simple over complex: generalising EnvSpec would touch every reader of it.",
+        "status": "taken-alone",
+        "detail": "How to carry the VERTEX_REGION_* family that EnvSpec cannot declare? A driver helper (prefix, vertexRegions, claudeCodeVariables) and a regions field on ClaudeCodeEnv"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "selector",
+        "question": "Which values of CLAUDE_CODE_USE_VERTEX select Vertex?",
+        "choice": "Only 1",
+        "why": "The ticket says =1, and it matches Claude Code.",
+        "status": "taken-alone",
+        "detail": "Which values of CLAUDE_CODE_USE_VERTEX select Vertex? Only 1"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "probe-models-channel",
+        "question": "How does the check learn the project's models?",
+        "choice": "A models field on CredentialsSetup, filled from claudeCodeModels(config) by run, resume and view",
+        "why": "The three commands share one setup, so they try the same models.",
+        "status": "taken-alone",
+        "detail": "How does the check learn the project's models? A models field on CredentialsSetup, filled from claudeCodeModels(config) by run, resume and view"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "vertex-no-prompt",
+        "question": "What happens on Vertex when a probe refuses, at a terminal?",
+        "choice": "Refuse with CredentialsError, never prompt; 401 is treated as 403",
+        "why": "The ticket says never to offer claude setup-token on Vertex.",
+        "status": "taken-alone",
+        "detail": "What happens on Vertex when a probe refuses, at a terminal? Refuse with CredentialsError, never prompt; 401 is treated as 403"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "two-tickets",
+        "question": "How to split the feature?",
+        "choice": "Two tickets: the code (driver, credentials, check, tests), then the docs, IDR and demo",
+        "why": "The docs and demo belong to a dedicated ticket and depend on the code; the code is one cohesive layer.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Two tickets: the code (driver, credentials, check, tests), then the docs, IDR and demo"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "docs-graph",
+        "question": "Which graph for the docs and demo ticket?",
+        "choice": "`ticket`, not `docs-demo`",
+        "why": "The demo needs the `demo:vertex` script in `package.json`, which `docs-demo` may not write.",
+        "status": "taken-alone",
+        "detail": "Which graph for the docs and demo ticket? `ticket`, not `docs-demo`"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "vertex-say-when-checked",
+        "question": "Does the Vertex branch say 'Claude Code sessions use Google Vertex AI, project <id>' when setup.checked skips the check?",
+        "choice": "No: like a token, the line (with the unused credentials) is said only after the check, and a checked run session returns the settings silently",
+        "why": "The process that started the run session already said it; this keeps the token and Vertex branches alike.",
+        "status": "taken-alone",
+        "detail": "Does the Vertex branch say 'Claude Code sessions use Google Vertex AI, project <id>' when setup.checked skips the check? No: like a token, the line (with the unused credentials) is said only after the check, and a checked run session returns the settings silently",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "probe-file",
+        "question": "Where does the probe shared by the token check and the Vertex check live, given the 300-line limit on credentials.ts?",
+        "choice": "A new file packages/cli/src/claude-probe.ts (probeClaude, returning { model, status, message } for any API error status), with credentials.ts deciding what each status means",
+        "why": "One concept per file; credentials.ts stays under 300 lines and the two checks read the same probe.",
+        "status": "taken-alone",
+        "detail": "Where does the probe shared by the token check and the Vertex check live, given the 300-line limit on credentials.ts? A new file packages/cli/src/claude-probe.ts (probeClaude, returning { model, status, message } for any API error status), with credentials.ts deciding what each status means",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "fake-claude-env",
+        "question": "How to prove through `bernard run` that the step sessions get the Vertex settings and no token?",
+        "choice": "The shared fake claude (test/helpers/fake-claude.ts) now records the Claude Code and Vertex variables of each step session in env/<step>-<ticket>, read with claude.variables(); a new vertex-run.int.test.ts runs `bernard run --foreground` with Vertex, an OAuth token and an API key set",
+        "why": "CONTRIBUTING asks for a criterion about what `bernard run` does to be proven through `bernard run`; only a step session's environment shows what reaches the sessions.",
+        "status": "taken-alone",
+        "detail": "How to prove through `bernard run` that the step sessions get the Vertex settings and no token? The shared fake claude (test/helpers/fake-claude.ts) now records the Claude Code and Vertex variables of each step session in env/<step>-<ticket>, read with claude.variables(); a new vertex-run.int.test.ts runs `bernard run --foreground` with Vertex, an OAuth token and an API key set",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "vertex-say-when-checked",
+              "question": "Does the Vertex branch say 'Claude Code sessions use Google Vertex AI, project <id>' when setup.checked skips the check?",
+              "choice": "No: like a token, the line (with the unused credentials) is said only after the check, and a checked run session returns the settings silently",
+              "why": "The process that started the run session already said it; this keeps the token and Vertex branches alike."
+            },
+            {
+              "id": "probe-file",
+              "question": "Where does the probe shared by the token check and the Vertex check live, given the 300-line limit on credentials.ts?",
+              "choice": "A new file packages/cli/src/claude-probe.ts (probeClaude, returning { model, status, message } for any API error status), with credentials.ts deciding what each status means",
+              "why": "One concept per file; credentials.ts stays under 300 lines and the two checks read the same probe."
+            },
+            {
+              "id": "fake-claude-env",
+              "question": "How to prove through `bernard run` that the step sessions get the Vertex settings and no token?",
+              "choice": "The shared fake claude (test/helpers/fake-claude.ts) now records the Claude Code and Vertex variables of each step session in env/<step>-<ticket>, read with claude.variables(); a new vertex-run.int.test.ts runs `bernard run --foreground` with Vertex, an OAuth token and an API key set",
+              "why": "CONTRIBUTING asks for a criterion about what `bernard run` does to be proven through `bernard run`; only a step session's environment shows what reaches the sessions."
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

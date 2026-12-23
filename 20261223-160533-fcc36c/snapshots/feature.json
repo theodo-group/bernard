@@ -1,0 +1,303 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-133",
+    "naming": {},
+    "trackerKey": "#133",
+    "input": "# Claude Code harness: support Google Vertex AI as a credential mode\n\n## Why\n\nA team whose host reaches Claude only through Google Vertex AI cannot run Bernard on Claude Code. Bernard accepts only an OAuth token or an Anthropic API key, and refuses the run without one. Its sessions also get a fixed list of variables, so Vertex settings never reach them.\n\n## What\n\nOn the local runner:\n\n1. Bernard accepts Vertex settings as the Claude Code credential, with no token, no API key and no login prompt.\n2. The step sessions get those settings.\n3. The check before a run tries the project's own models instead of always `haiku`, and shows Vertex's error when it refuses one.\n4. The docs explain how to run on Vertex, and how to choose the models there.\n\n## Expected output\n\n1. With `CLAUDE_CODE_USE_VERTEX=1` and `ANTHROPIC_VERTEX_PROJECT_ID` set, `bernard run`, `bernard resume` and `bernard view` start on the local runner with no token, no API key and no prompt. They say that the sessions use Vertex, and with which project.\n2. The step sessions get the Vertex settings that are set:\n   - the project, the regions (`CLOUD_ML_REGION`, `VERTEX_REGION_*`) and `ANTHROPIC_VERTEX_BASE_URL`;\n   - `GOOGLE_APPLICATION_CREDENTIALS`, the path of the Google key. Without it, Google's default login in the home folder works too;\n   - the model pins, `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`, and `CLAUDE_CODE_AUTO_MODE_MODEL`, the model of auto mode's classifier.\n3. `CLAUDE_CODE_USE_VERTEX=1` without a project is refused, naming the missing variable.\n4. Vertex wins over an OAuth token, a saved token and an API key. Bernard says which one it leaves unused, and does not pass it to the sessions.\n5. On Vertex, the check before a run tries the model of each tier, `fast`, `balanced` and `deep`, at the same time:\n   - a 403 or a 404 refuses the run, with the model and Vertex's message, and never offers `claude setup-token`;\n   - a 429 is shown as a warning, and the run goes on.\n6. Without `CLAUDE_CODE_USE_VERTEX`, only one thing changes: the check tries the project's `fast` model, not always `haiku`.\n7. The requester confirms on their host, with a pre-release, that a step answers through Vertex.\n\n## Macro-strategy\n\n1. Declare the Vertex variables next to the two credentials, in `packages/harness-claude-code/src/driver.ts`: the sessions' script exports what is declared there. `sessionEnv` keeps every other variable out of the sessions, on purpose. `VERTEX_REGION_*` is a family of names, which `EnvSpec` cannot declare today.\n2. Choose between Vertex and a token in one place, `claudeCodeCredentials` (`packages/cli/src/credentials.ts`), which `run`, `resume` and `view` share.\n3. Give the check the project's models (`claudeCodeModels`).\n4. Test with the fake `claude` of `packages/cli/test/harness-credentials.int.test.ts`.\n5. Docs: a section on Vertex, for the local runner only, with the regions and the choice of models. Auto mode's classifier needs a model the project can use too.\n\n## Out of scope\n\n- The Coder runner (#134): Google's key is a file, and `--forward` sends only the variable that holds its path. The docs say that Vertex runs on the local runner only.\n- Amazon Bedrock (#134).\n\n## Notes: the original request\n\n### Need\n\nRun Bernard's `claude-code` harness on a host where Claude is reachable **only through Google Vertex AI** (Google Cloud's Agent Platform), with a GCP service account. The host has no Anthropic OAuth token or API key, and no route to `api.anthropic.com` or the GitHub Copilot API.\n\nClaude Code itself supports this natively ([docs](https://code.claude.com/docs/en/google-vertex-ai)). We verified it on such a host: `rawPredict` on the Vertex EU multi-region endpoint returns 200 for the Claude 5.5 models with a service-account key.\n\n### What blocks today (checked on `v0.2.0`)\n\n- `packages/cli/src/credentials.ts` `claudeCodeCredentials()` resolves only `CLAUDE_CODE_OAUTH_TOKEN`, a saved OAuth token, or `ANTHROPIC_API_KEY`. Without a TTY it throws `no Claude Code token: set CLAUDE_CODE_OAUTH_TOKEN … or ANTHROPIC_API_KEY`.\n- `packages/harness-claude-code/src/driver.ts`:\n  - `CLAUDE_CODE_ENV` lists only those two variables.\n  - `environment()` throws `set CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY for the sessions` when both are empty.\n\nSo a run is refused even when the step sessions could reach Claude through Vertex.\n\n### Proposal\n\nA Vertex credential mode for the `claude-code` harness:\n\n1. **Detection.** Treat `CLAUDE_CODE_USE_VERTEX=1` plus `ANTHROPIC_VERTEX_PROJECT_ID` (and Application Default Credentials, e.g. `GOOGLE_APPLICATION_CREDENTIALS`) as a valid credential: no OAuth token or API key required, no `claude setup-token` prompt.\n2. **Forwarding to step sessions.**\n   - Credential and routing: `CLAUDE_CODE_USE_VERTEX`, `ANTHROPIC_VERTEX_PROJECT_ID`, `CLOUD_ML_REGION`, `VERTEX_REGION_*`, `ANTHROPIC_VERTEX_BASE_URL`, `GOOGLE_APPLICATION_CREDENTIALS` (as a path, marked secret if relevant).\n   - Model pins: `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL`.\n3. **Probe.**\n   - `rejected()` already runs `claude -p ok --model haiku`. In Vertex mode, keep it, but report Vertex-specific failures clearly. We hit each of these:\n     - 403 from org-policy endpoint restrictions;\n     - 404 when a model is not enabled for the project;\n     - 429 when a model is called on a regional endpoint that does not serve it;\n     - 403 \"requires data sharing\" for Claude Opus 5.6.\n   - Today only 401/403 are surfaced.\n4. **Docs.** A short section on running with Vertex:\n   - `CLOUD_ML_REGION` can be `global`, a multi-region (`eu`, `us`) or a region.\n   - Claude 4.7+ / 5.x are served only on global or multi-region endpoints, never regional ones.\n   - The default Opus (5.6) needs data sharing on Vertex, so pinning models matters. Either use the `ANTHROPIC_DEFAULT_*_MODEL` env vars, or `models.claudeCode` in `factory.config.ts` with full ids such as `claude-sonnet-5-5`.\n\nAn Amazon Bedrock mode (`CLAUDE_CODE_USE_BEDROCK`) would likely follow the same shape, if you want it generic.\n\n### Acceptance\n\nOn a host with only a GCP service-account key and the env vars above, `bernard run` with `harness: 'claude-code'`:\n- starts without prompting;\n- passes the credential probe;\n- executes a pipeline step whose `claude -p` session answers through Vertex.\n\n### Context\n\nWe currently run Bernard 0.1.4 and checked the `v0.2.0` sources for this request. Happy to test a pre-release on our host.",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does the Vertex mode deserve an ADR?",
+        "choice": "No ADR; the rule goes in the IDR",
+        "why": "Vertex-wins and one-place-decides follow the existing credential design, with no real alternative to log.",
+        "status": "taken-alone",
+        "detail": "Does the Vertex mode deserve an ADR? No ADR; the rule goes in the IDR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "region-family",
+        "question": "How to carry the VERTEX_REGION_* family that EnvSpec cannot declare?",
+        "choice": "A driver helper (prefix, vertexRegions, claudeCodeVariables) and a regions field on ClaudeCodeEnv",
+        "why": "Simple over complex: generalising EnvSpec would touch every reader of it.",
+        "status": "taken-alone",
+        "detail": "How to carry the VERTEX_REGION_* family that EnvSpec cannot declare? A driver helper (prefix, vertexRegions, claudeCodeVariables) and a regions field on ClaudeCodeEnv"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "selector",
+        "question": "Which values of CLAUDE_CODE_USE_VERTEX select Vertex?",
+        "choice": "Only 1",
+        "why": "The ticket says =1, and it matches Claude Code.",
+        "status": "taken-alone",
+        "detail": "Which values of CLAUDE_CODE_USE_VERTEX select Vertex? Only 1"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "probe-models-channel",
+        "question": "How does the check learn the project's models?",
+        "choice": "A models field on CredentialsSetup, filled from claudeCodeModels(config) by run, resume and view",
+        "why": "The three commands share one setup, so they try the same models.",
+        "status": "taken-alone",
+        "detail": "How does the check learn the project's models? A models field on CredentialsSetup, filled from claudeCodeModels(config) by run, resume and view"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "vertex-no-prompt",
+        "question": "What happens on Vertex when a probe refuses, at a terminal?",
+        "choice": "Refuse with CredentialsError, never prompt; 401 is treated as 403",
+        "why": "The ticket says never to offer claude setup-token on Vertex.",
+        "status": "taken-alone",
+        "detail": "What happens on Vertex when a probe refuses, at a terminal? Refuse with CredentialsError, never prompt; 401 is treated as 403"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "two-tickets",
+        "question": "How to split the feature?",
+        "choice": "Two tickets: the code (driver, credentials, check, tests), then the docs, IDR and demo",
+        "why": "The docs and demo belong to a dedicated ticket and depend on the code; the code is one cohesive layer.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Two tickets: the code (driver, credentials, check, tests), then the docs, IDR and demo"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "docs-graph",
+        "question": "Which graph for the docs and demo ticket?",
+        "choice": "`ticket`, not `docs-demo`",
+        "why": "The demo needs the `demo:vertex` script in `package.json`, which `docs-demo` may not write.",
+        "status": "taken-alone",
+        "detail": "Which graph for the docs and demo ticket? `ticket`, not `docs-demo`"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "home-helper",
+        "question": "How to resolve the credentials.test.ts conflict?",
+        "choice": "Kept main's tempFolder helper and made the shared home() helper use it",
+        "why": "Main replaced mkdtempSync with tempFolder; both sides' intent survives.",
+        "status": "taken-alone",
+        "detail": "How to resolve the credentials.test.ts conflict? Kept main's tempFolder helper and made the shared home() helper use it"
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "conflict"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 2,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Vertex as a Claude Code credential, and the check of the project's models",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "Docs, IDR and demo of the Vertex credential mode",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02"
+    ],
+    "done": [
+      "01",
+      "02"
+    ],
+    "merged": [
+      "01",
+      "02"
+    ],
+    "landed": [
+      "01",
+      "02"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "vertex-credential-mode",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "no-adr",
+              "question": "Does the Vertex mode deserve an ADR?",
+              "choice": "No ADR; the rule goes in the IDR",
+              "why": "Vertex-wins and one-place-decides follow the existing credential design, with no real alternative to log."
+            },
+            {
+              "id": "region-family",
+              "question": "How to carry the VERTEX_REGION_* family that EnvSpec cannot declare?",
+              "choice": "A driver helper (prefix, vertexRegions, claudeCodeVariables) and a regions field on ClaudeCodeEnv",
+              "why": "Simple over complex: generalising EnvSpec would touch every reader of it."
+            },
+            {
+              "id": "selector",
+              "question": "Which values of CLAUDE_CODE_USE_VERTEX select Vertex?",
+              "choice": "Only 1",
+              "why": "The ticket says =1, and it matches Claude Code."
+            },
+            {
+              "id": "probe-models-channel",
+              "question": "How does the check learn the project's models?",
+              "choice": "A models field on CredentialsSetup, filled from claudeCodeModels(config) by run, resume and view",
+              "why": "The three commands share one setup, so they try the same models."
+            },
+            {
+              "id": "vertex-no-prompt",
+              "question": "What happens on Vertex when a probe refuses, at a terminal?",
+              "choice": "Refuse with CredentialsError, never prompt; 401 is treated as 403",
+              "why": "The ticket says never to offer claude setup-token on Vertex."
+            }
+          ],
+          "slug": "vertex-credential-mode"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "two-tickets",
+              "question": "How to split the feature?",
+              "choice": "Two tickets: the code (driver, credentials, check, tests), then the docs, IDR and demo",
+              "why": "The docs and demo belong to a dedicated ticket and depend on the code; the code is one cohesive layer."
+            },
+            {
+              "id": "docs-graph",
+              "question": "Which graph for the docs and demo ticket?",
+              "choice": "`ticket`, not `docs-demo`",
+              "why": "The demo needs the `demo:vertex` script in `package.json`, which `docs-demo` may not write."
+            }
+          ],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Vertex as a Claude Code credential, and the check of the project's models",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "Docs, IDR and demo of the Vertex credential mode",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "home-helper",
+              "question": "How to resolve the credentials.test.ts conflict?",
+              "choice": "Kept main's tempFolder helper and made the shared home() helper use it",
+              "why": "Main replaced mkdtempSync with tempFolder; both sides' intent survives."
+            }
+          ]
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

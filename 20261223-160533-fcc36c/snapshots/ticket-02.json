@@ -1,0 +1,259 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-133",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "vertex-credential-mode",
+    "featureTrackerKey": "#133",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does the Vertex mode deserve an ADR?",
+        "choice": "No ADR; the rule goes in the IDR",
+        "why": "Vertex-wins and one-place-decides follow the existing credential design, with no real alternative to log.",
+        "status": "taken-alone",
+        "detail": "Does the Vertex mode deserve an ADR? No ADR; the rule goes in the IDR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "region-family",
+        "question": "How to carry the VERTEX_REGION_* family that EnvSpec cannot declare?",
+        "choice": "A driver helper (prefix, vertexRegions, claudeCodeVariables) and a regions field on ClaudeCodeEnv",
+        "why": "Simple over complex: generalising EnvSpec would touch every reader of it.",
+        "status": "taken-alone",
+        "detail": "How to carry the VERTEX_REGION_* family that EnvSpec cannot declare? A driver helper (prefix, vertexRegions, claudeCodeVariables) and a regions field on ClaudeCodeEnv"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "selector",
+        "question": "Which values of CLAUDE_CODE_USE_VERTEX select Vertex?",
+        "choice": "Only 1",
+        "why": "The ticket says =1, and it matches Claude Code.",
+        "status": "taken-alone",
+        "detail": "Which values of CLAUDE_CODE_USE_VERTEX select Vertex? Only 1"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "probe-models-channel",
+        "question": "How does the check learn the project's models?",
+        "choice": "A models field on CredentialsSetup, filled from claudeCodeModels(config) by run, resume and view",
+        "why": "The three commands share one setup, so they try the same models.",
+        "status": "taken-alone",
+        "detail": "How does the check learn the project's models? A models field on CredentialsSetup, filled from claudeCodeModels(config) by run, resume and view"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "vertex-no-prompt",
+        "question": "What happens on Vertex when a probe refuses, at a terminal?",
+        "choice": "Refuse with CredentialsError, never prompt; 401 is treated as 403",
+        "why": "The ticket says never to offer claude setup-token on Vertex.",
+        "status": "taken-alone",
+        "detail": "What happens on Vertex when a probe refuses, at a terminal? Refuse with CredentialsError, never prompt; 401 is treated as 403"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "two-tickets",
+        "question": "How to split the feature?",
+        "choice": "Two tickets: the code (driver, credentials, check, tests), then the docs, IDR and demo",
+        "why": "The docs and demo belong to a dedicated ticket and depend on the code; the code is one cohesive layer.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Two tickets: the code (driver, credentials, check, tests), then the docs, IDR and demo"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "docs-graph",
+        "question": "Which graph for the docs and demo ticket?",
+        "choice": "`ticket`, not `docs-demo`",
+        "why": "The demo needs the `demo:vertex` script in `package.json`, which `docs-demo` may not write.",
+        "status": "taken-alone",
+        "detail": "Which graph for the docs and demo ticket? `ticket`, not `docs-demo`"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-file",
+        "question": "The ticket puts the Vertex rule in docs/idr/decisions.md, but that IDR covers an agent step's decisions, not credentials. Where does the rule go?",
+        "choice": "A new IDR, docs/idr/harness-credentials.md, holding the choice, the check and what reaches the sessions",
+        "why": "The idr skill keeps one subject per file and makes a new one when no IDR covers the subject; decisions.md is about agent decisions, not credentials.",
+        "options": [
+          "Append it to docs/idr/decisions.md as the ticket says"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket puts the Vertex rule in docs/idr/decisions.md, but that IDR covers an agent step's decisions, not credentials. Where does the rule go? A new IDR, docs/idr/harness-credentials.md, holding the choice, the check and what reaches the sessions",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "maintenance-vertex",
+        "question": "What does docs/recipes/maintenance.md say about Vertex, given that the GitHub Actions maintenance job runs the local runner?",
+        "choice": "The secrets table says Vertex's variables plus a Google login work instead of a token, linking to the overlay section",
+        "why": "The workflow writes a factory.local.ts with the local runner, so Vertex works in that job; only the Coder runner lacks it.",
+        "options": [
+          "Say Vertex is not supported there"
+        ],
+        "status": "taken-alone",
+        "detail": "What does docs/recipes/maintenance.md say about Vertex, given that the GitHub Actions maintenance job runs the local runner? The secrets table says Vertex's variables plus a Google login work instead of a token, linking to the overlay section",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "maintenance-vertex-fix",
+        "question": "review-security-bugs named a collision with review-quality on docs/recipes/maintenance.md:27 and offered two fixes for its minor finding (that file's line 27, finding 1): drop the Vertex mention, or document what the workflow needs. Which one should apply-review make?",
+        "choice": "Keep the Vertex mention and document what the maintenance workflow needs for it: the Vertex variables in the env of its last step, and a step that writes the service-account key to the file GOOGLE_APPLICATION_CREDENTIALS points to.",
+        "why": "The implement step's maintenance-vertex decision chose to document Vertex for the maintenance job. Completing the guide keeps that decision, and dropping the mention would reverse it. review-quality raised no finding there, so there is no contradictory finding to weigh.",
+        "options": [
+          "Drop the Vertex mention from the secrets table"
+        ],
+        "status": "taken-alone",
+        "detail": "review-security-bugs named a collision with review-quality on docs/recipes/maintenance.md:27 and offered two fixes for its minor finding (that file's line 27, finding 1): drop the Vertex mention, or document what the workflow needs. Which one should apply-review make? Keep the Vertex mention and document what the maintenance workflow needs for it: the Vertex variables in the env of its last step, and a step that writes the service-account key to the file GOOGLE_APPLICATION_CREDENTIALS points to.",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "idr-file",
+              "question": "The ticket puts the Vertex rule in docs/idr/decisions.md, but that IDR covers an agent step's decisions, not credentials. Where does the rule go?",
+              "choice": "A new IDR, docs/idr/harness-credentials.md, holding the choice, the check and what reaches the sessions",
+              "why": "The idr skill keeps one subject per file and makes a new one when no IDR covers the subject; decisions.md is about agent decisions, not credentials.",
+              "options": [
+                "Append it to docs/idr/decisions.md as the ticket says"
+              ]
+            },
+            {
+              "id": "maintenance-vertex",
+              "question": "What does docs/recipes/maintenance.md say about Vertex, given that the GitHub Actions maintenance job runs the local runner?",
+              "choice": "The secrets table says Vertex's variables plus a Google login work instead of a token, linking to the overlay section",
+              "why": "The workflow writes a factory.local.ts with the local runner, so Vertex works in that job; only the Coder runner lacks it.",
+              "options": [
+                "Say Vertex is not supported there"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "maintenance-vertex-fix",
+              "question": "review-security-bugs named a collision with review-quality on docs/recipes/maintenance.md:27 and offered two fixes for its minor finding (that file's line 27, finding 1): drop the Vertex mention, or document what the workflow needs. Which one should apply-review make?",
+              "choice": "Keep the Vertex mention and document what the maintenance workflow needs for it: the Vertex variables in the env of its last step, and a step that writes the service-account key to the file GOOGLE_APPLICATION_CREDENTIALS points to.",
+              "why": "The implement step's maintenance-vertex decision chose to document Vertex for the maintenance job. Completing the guide keeps that decision, and dropping the mention would reverse it. review-quality raised no finding there, so there is no contradictory finding to weigh.",
+              "options": [
+                "Drop the Vertex mention from the secrets table"
+              ]
+            }
+          ]
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
