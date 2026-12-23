@@ -559,7 +559,7 @@ describe('replaying a block', () => {
     await settle()
     expect(again.divergence()).toBeUndefined()
     expect(again.replaying()).toEqual([])
-    expect(calls.map((call) => `${call.ref.label}`)).toEqual([])
+    expect(calls.map((call) => call.ref.label)).toEqual([])
     expect(records.lines(id.FIRST_TICKET).some((line) => line.kind === 'crash')).toBe(false)
 
     await again.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })

@@ -76,9 +76,9 @@ async function blockRun(
       }
       const event: HumanEvent = { type: 'block', reason }
       const unwritten: string[] = []
-      const append: AppendRecord = (actorId, line) =>
-        session.append(actorId, line).catch((error: unknown) => {
-          unwritten.push(`a ${line.kind} line of ${actorId.label}'s record was not written: ${String(error)}`)
+      const append: AppendRecord = (recordOf, line) =>
+        session.append(recordOf, line).catch((error: unknown) => {
+          unwritten.push(`a ${line.kind} line of ${recordOf.label}'s record was not written: ${String(error)}`)
         })
       const { run: featureRun, step } = await blockFeature({
         actorId,

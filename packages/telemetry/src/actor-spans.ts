@@ -4,7 +4,7 @@ import { OPEN } from './span-attributes.ts'
 export type EndReason = 'interrupted' | 'failed'
 
 /** A feature's or a ticket's span, the steps it is in, and their open attempts: several while the lanes of a parallel step run. */
-export interface OwnerSpan {
+export interface ActorSpan {
   span: Span
   steps: Map<string, StepSpan>
 }
@@ -50,47 +50,47 @@ const closeStep = (step: StepSpan, { at: closeAt, error }: { at: Date; error?: E
   step.span.end(step.endAt)
 }
 
-export const endSteps = (owner: OwnerSpan, options: { at: Date; error?: EndReason | undefined }) => {
-  for (const step of owner.steps.values()) {
+export const endSteps = (actor: ActorSpan, options: { at: Date; error?: EndReason | undefined }) => {
+  for (const step of actor.steps.values()) {
     closeStep(step, options)
   }
-  owner.steps.clear()
+  actor.steps.clear()
 }
 
-export const endOwner = (owner: OwnerSpan, { at, error }: { at: Date; error?: EndReason | undefined }) => {
-  endSteps(owner, { at, error })
-  endOpen(owner.span, { at, error })
+export const endActor = (actor: ActorSpan, { at, error }: { at: Date; error?: EndReason | undefined }) => {
+  endSteps(actor, { at, error })
+  endOpen(actor.span, { at, error })
 }
 
-export const innermost = (owner: OwnerSpan): Span => {
-  const step = [...owner.steps.values()].at(-1)
-  return [...(step?.open.values() ?? [])].at(-1) ?? step?.span ?? owner.span
+export const innermost = (actor: ActorSpan): Span => {
+  const step = [...actor.steps.values()].at(-1)
+  return [...(step?.open.values() ?? [])].at(-1) ?? step?.span ?? actor.span
 }
 
 // Unusual pattern: the lanes of a parallel step run at once, so a lane's step span stays open next to its siblings'. Any other
 // step closes every step before it.
 export const stepOf = (
-  owner: OwnerSpan,
+  actor: ActorSpan,
   { tracer, id, at, lane = false }: { tracer: Tracer; id: string; at: Date; lane?: boolean },
 ): StepSpan => {
-  const open = owner.steps.get(id)
+  const open = actor.steps.get(id)
   if (open !== undefined) {
     return open
   }
-  for (const [other, step] of owner.steps) {
+  for (const [other, step] of actor.steps) {
     if (!lane || !step.lane) {
       closeStep(step, { at })
-      owner.steps.delete(other)
+      actor.steps.delete(other)
     }
   }
   const step: StepSpan = {
     id,
-    span: openSpan(`step ${id}`, { tracer, parent: owner.span, at, attributes: { 'bernard.step': id } }),
+    span: openSpan(`step ${id}`, { tracer, parent: actor.span, at, attributes: { 'bernard.step': id } }),
     attempts: 0,
     lane,
     endAt: at,
     open: new Map(),
   }
-  owner.steps.set(id, step)
+  actor.steps.set(id, step)
   return step
 }
