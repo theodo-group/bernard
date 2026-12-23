@@ -1,7 +1,7 @@
 import { RunnerError } from '#cli/records.ts'
 import type { Shell } from '#cli/runners/shell.ts'
 import { agentFix } from '../agent.ts'
-import { ssh } from '../runner.ts'
+import { ssh } from '../ssh.ts'
 
 const CALL_TIMEOUT = 60_000
 
