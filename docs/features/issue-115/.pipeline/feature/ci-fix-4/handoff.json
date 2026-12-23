@@ -1,0 +1,3 @@
+{
+  "summary": "The failed int-tests log (tmp/factory/int-tests.log) predates commit b0ef910. That commit gives the viewer's tests the environment with the fake claude. The log showed three files red, launch-ended-at-once, viewer-answers-against-records and viewer-without-tmux, because the real claude rejected the token (401). I reran those three files on the current HEAD: 7 of 7 tests pass. lint, typecheck, test, check:consumers, check:sync and check:docs are all green. I made no new change, so there is nothing new to commit."
+}
