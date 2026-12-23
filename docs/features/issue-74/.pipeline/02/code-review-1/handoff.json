@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 10,
+      "reviewed": 10
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 10,
+      "reviewed": 10
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 10,
+      "reviewed": 10
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/commands/feature.ts",
+      "line": 213,
+      "rule": null,
+      "finding": "The value `pipelineOf` returns, the loaded config and the chosen pipeline, is called `chosenRun` here, `ranOn` in `chooseFeature` (line 68) and is destructured as `{ config, pipeline }` in `generatedName` (line 93). That is three names for one concept, and `chosenRun` names a run, which nothing here has started. A reader of `runFeature` who trusts `chosenRun?.pipeline.given` would take it for something a run recorded, when it is only the pipeline name passed on the command line or picked at the terminal.",
+      "fix": "Name the concept once, after its content, e.g. `const chosen = command === 'run' ? await pipelineOf(cli) : undefined` passed as `{ ..., pipeline: chosen }` (or `pipelineChoice`), and use that same name for the `chooseFeature` parameter instead of `ranOn`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/commands/usage.test.ts",
+      "line": 42,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The new test copies the whole new sentence of the run description and the new TERMINAL clause from command-catalogue.ts and asserts that the guide contains them. That is the constant asserted against itself: whoever rewords the catalogue rewords the test in the same edit, so it can never catch a behaviour regression. Its title ('say a generated pipeline names the feature left out...') promises a behaviour, but what it checks is that a string has not changed.",
+      "fix": "Assert what the guide rendering adds, or anchor on a short stable fragment (for example `expect(guide).toContain('<pipeline>-<YYYY-MM-DD>')`, which shows that the run guide carries the generated-name rule). The behaviour itself is already proven end to end by generated-feature-name.int.test.ts, so you can also drop the verbatim copy.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/records.ts",
+      "line": 62,
+      "rule": null,
+      "finding": "`clearRecords` now calls `featureTaken`, which reads the feature's record and lists its tickets' records, then reads the record again (line 65) and lists the tickets again (line 73). Every run on a taken feature pays for both reads twice through the records port, which can be a git-backed remote. The behaviour is correct.",
+      "fix": "Keep the shared rule but read once: e.g. have `clearRecords` read `record` and `ticketRecords` first and return early when `record === undefined && ticketRecords.length === 0`, and express `featureTaken` through a pure helper over those two values that both callers use.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/generated-feature-name.int.test.ts",
+      "line": 64,
+      "rule": null,
+      "finding": "`utcDay()` reads the date once, before the runs, while the CLI reads its own clock as each run starts. If this test starts at 23:58 UTC, the three foreground runs (each one a full faked pipeline, up to 300 s for the test) cross midnight. The second run is then named `maintenance-<next day>` with no suffix, and the test fails even though the code is correct. Every test that compares a printed name to `utcDay()` has the same race (lines 52, 82, 131, 181, 194, 215, 251).",
+      "fix": "Read the date from what the CLI prints, e.g. `const day = /✓ feature maintenance-(\\d{4}-\\d{2}-\\d{2})\\n/.exec(output)?.[1]`. Check that it equals the UTC day read just before or just after the run, then reuse it for the later suffix assertions.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/terminal.ts",
+      "line": 8,
+      "rule": null,
+      "finding": "The new helper declares its own `BIN` path to `dist/bin.mjs`, but `helpers/bin-fixtures.ts` already exports it as `bin`. That makes a fourth copy of the same path among the CLI test helpers.",
+      "fix": "Import `bin` from `./bin-fixtures.ts` instead of redeclaring the path.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 2,
+    "nit": 2
+  }
+}
