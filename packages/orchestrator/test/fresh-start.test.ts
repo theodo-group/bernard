@@ -1,10 +1,10 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import { freshStartOf } from '#orchestrator/feature/fresh-start.ts'
 import { observeFeature, observeFreshStart } from '#orchestrator/record/observe.ts'
 import { oneTicket, resumed, settle, start, startRecorded, ticketAt, tickets, until } from './helpers.ts'
@@ -38,7 +38,7 @@ describe('starting a ticket afresh', () => {
       await ticketAt(run.actor, { ticket, path })
       await settle()
       const context = () => {
-        const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
+        const child = run.actor.getSnapshot().children[new Owner(id.FEATURE, ticket).actorId]?.getSnapshot()
         return child !== undefined && 'context' in child ? child.context : undefined
       }
       const before = { attempts: attempts(ticket, 'implement').length }
@@ -60,7 +60,7 @@ describe('starting a ticket afresh', () => {
     const { runner } = fakeRunner({ ...oneTicket, '01:validate': failing, '01:implement': [{}, {}, {}, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
     const ticketContext = () => {
-      const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
+      const child = run.actor.getSnapshot().children[new Owner(id.FEATURE, ticket).actorId]?.getSnapshot()
       return child !== undefined && 'context' in child ? child.context : undefined
     }
     await until(() => ticketContext()?.exhausted.length === 1)
@@ -103,7 +103,7 @@ describe('starting a ticket afresh', () => {
 
   describe('forgets what a human told the ticket', () => {
     const context = (run: Awaited<ReturnType<typeof startRecorded>>) => {
-      const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
+      const child = run.actor.getSnapshot().children[new Owner(id.FEATURE, ticket).actorId]?.getSnapshot()
       return child !== undefined && 'context' in child ? child.context : undefined
     }
 
@@ -193,7 +193,7 @@ describe('starting a ticket afresh', () => {
       await run.send(fresh)
       await ticketAt(run.actor, { ticket, path: 'human-review' })
       const context = () => {
-        const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
+        const child = run.actor.getSnapshot().children[new Owner(id.FEATURE, ticket).actorId]?.getSnapshot()
         return child !== undefined && 'context' in child ? child.context : undefined
       }
 

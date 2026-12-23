@@ -1,10 +1,11 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, type TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, TrackLive } from '#orchestrator/ports.ts'
 import { type FeatureRun, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
 import { isAt } from '#orchestrator/status/status.ts'
@@ -41,8 +42,9 @@ export async function ticketAt(
   actor: FeatureActor | FeatureRun['actor'],
   { ticket, path }: { ticket: TicketId; path: string },
 ): Promise<{ context: TicketContext }> {
-  const parent = await waitFor(actor, (s) => ticketActorId(ticket) in s.children, { timeout: 2000 })
-  const child = parent.children[ticketActorId(ticket)]
+  const { actorId } = new Owner(id.FEATURE, ticket)
+  const parent = await waitFor(actor, (s) => actorId in s.children, { timeout: 2000 })
+  const child = parent.children[actorId]
   if (!child) {
     throw new Error(`ticket ${ticket} has no actor`)
   }

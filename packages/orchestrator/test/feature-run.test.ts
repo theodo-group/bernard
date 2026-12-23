@@ -1,6 +1,7 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { tickets } from '@bernard/contracts/core/prompts/tickets'
 import { DecisionId, StepId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { defineAgent } from '@bernard/contracts/prompt/subagent'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
@@ -8,7 +9,7 @@ import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import { StepCrash, type StepRunner } from '#orchestrator/ports.ts'
 import { attemptDir } from '#orchestrator/record/layout.ts'
 import { commandOutcome } from '#orchestrator/session/command-step.ts'
@@ -35,7 +36,7 @@ describe('feature pipeline', () => {
     actor.send({ type: 'step.completed', outcome: anOutcome() })
 
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(actor.getSnapshot().children[ticketActorId(id.SECOND_TICKET)]).toBeUndefined()
+    expect(actor.getSnapshot().children[new Owner(id.FEATURE, id.SECOND_TICKET).actorId]).toBeUndefined()
     expect(steps(id.FIRST_TICKET)).toEqual([
       'implement',
       'validate',

@@ -1,4 +1,5 @@
 import { TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import { StepNotFoundError, type StepRunner, type WorkingCopy } from '@bernard/orchestrator/ports'
 import { parseRecord, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
@@ -128,16 +129,17 @@ export function fakeRecords(before?: (owner: RecordOwner, line: RecordLine) => P
   const files = new Map<string, string>()
   const append = async (owner: RecordOwner, line: RecordLine) => {
     await before?.(owner, line)
-    const name = owner.ticket ?? 'feature'
+    const { name } = Owner.of(owner)
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
+  const featureOwner = new Owner(id.FEATURE)
   const lines = (name: string) =>
-    parseRecord(files.get(name) ?? '', {
-      feature: id.FEATURE,
-      ...(name === 'feature' ? {} : { ticket: TicketId.parse(name) }),
-    })
+    parseRecord(
+      files.get(name) ?? '',
+      name === featureOwner.name ? featureOwner : new Owner(id.FEATURE, TicketId.parse(name)),
+    )
   const records = (): Records => {
-    const feature = lines('feature')
+    const feature = lines(featureOwner.name)
     return { feature, tickets: Object.fromEntries(ticketsOf(feature).map((ticket) => [ticket, lines(ticket)])) }
   }
   return { append, lines, records }

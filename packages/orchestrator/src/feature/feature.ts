@@ -1,5 +1,6 @@
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import {
   deliversTickets,
   deliveryGraphs,
@@ -58,7 +59,7 @@ export interface FeatureInput {
   input?: string
 }
 
-type TicketDone = DoneActorEvent<TicketOutput, `${typeof TICKET_ACTOR_PREFIX}${string}`>
+type TicketDone = DoneActorEvent<TicketOutput>
 
 export type FeatureEvent =
   | HumanEvent
@@ -138,7 +139,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         }
       }),
       markDone: assign(({ context, event }) => {
-        if (!isTicketDone(event)) {
+        if (!isTicketDone(context.feature, event)) {
           throw new Error(`expected a ticket's done event, got ${event.type}`)
         }
         const { ticket, merged } = event.output
@@ -166,7 +167,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         for (const t of starting) {
           const stackOn = delivery.stackOn(t)
           enqueue.spawnChild('ticket', {
-            id: ticketActorId(t.id),
+            id: new Owner(context.feature, t.id).actorId,
             input: {
               feature: context.feature,
               ticket: t.id,
@@ -189,9 +190,9 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         })
       }),
       forwardToTicket: sendTo(
-        ({ event }) => {
+        ({ context, event }) => {
           assertEvent(event, 'ticket')
-          return ticketActorId(event.ticket)
+          return new Owner(context.feature, event.ticket).actorId
         },
         ({ event }) => {
           assertEvent(event, 'ticket')
@@ -271,11 +272,15 @@ const TRACK_ACTOR_ID = 'track'
 /** The id the feature's actor runs under. */
 export const FEATURE_ACTOR_ID = 'feature'
 
-const isTicketDone = (event: FeatureEvent): event is TicketDone =>
-  event.type.startsWith(`xstate.done.actor.${TICKET_ACTOR_PREFIX}`)
+const DONE_ACTOR = 'xstate.done.actor.'
+
+const isTicketDone = (feature: FeatureName, event: FeatureEvent): event is TicketDone =>
+  event.type.startsWith(DONE_ACTOR) && actorOwner(feature, event.type.slice(DONE_ACTOR.length))?.ticket !== undefined
 
 const PARKED = `#${FEATURE_ACTOR_ID}.${BLOCK}`
 
-export const TICKET_ACTOR_PREFIX = 'ticket-'
-
-export const ticketActorId = (ticket: TicketId) => `${TICKET_ACTOR_PREFIX}${ticket}`
+/** The feature or the ticket whose machine runs under `actorId`, or undefined for an actor that runs a step. */
+export function actorOwner(feature: FeatureName, actorId: string): Owner | undefined {
+  const owner = Owner.ofActor(actorId, feature)
+  return owner.actorId === actorId ? owner : undefined
+}

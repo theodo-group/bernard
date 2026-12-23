@@ -1,4 +1,5 @@
 import { DecisionId, FeatureName, type StepId, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { insideBase } from '@bernard/contracts/path'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import {
@@ -75,7 +76,7 @@ export interface RecordOwner {
 
 /** Where an owner's record lives in the project's repo: `<features>/<feature>/.pipeline/<ticket>/` (ADR-0017). */
 export function recordDir(features: string, owner: RecordOwner): string {
-  return dirOf(features, { feature: owner.feature, record: owner.ticket ?? 'feature' })
+  return dirOf(features, { feature: owner.feature, record: Owner.of(owner).name })
 }
 
 export function attemptDir(
@@ -135,7 +136,7 @@ function dirOf(features: string, { feature, record }: { feature: string; record:
 
 /** The record's log, one JSON line per event: `<record>/log.jsonl`. */
 export function recordLog(features: string, owner: RecordOwner): string {
-  return logOf(features, { feature: owner.feature, record: owner.ticket ?? 'feature' })
+  return logOf(features, { feature: owner.feature, record: Owner.of(owner).name })
 }
 
 function logOf(features: string, { feature, record }: { feature: string; record: string }): string {
@@ -144,9 +145,7 @@ function logOf(features: string, { feature, record }: { feature: string; record:
 
 /** The feature whose own record's log `path` is, as {@link recordLog} lays it out, or undefined for any other path. */
 export function featureOfRecordLog(features: string, path: string): FeatureName | undefined {
-  const [prefix = '', suffix = ''] = logOf(features, { feature: FEATURE_PLACEHOLDER, record: 'feature' }).split(
-    FEATURE_PLACEHOLDER,
-  )
+  const [prefix = '', suffix = ''] = recordLog(features, { feature: FEATURE_PLACEHOLDER }).split(FEATURE_PLACEHOLDER)
   if (!path.startsWith(prefix) || !path.endsWith(suffix)) {
     return undefined
   }
@@ -154,7 +153,7 @@ export function featureOfRecordLog(features: string, path: string): FeatureName 
   return feature === '' || feature.includes('/') ? undefined : FeatureName.parse(feature)
 }
 
-const FEATURE_PLACEHOLDER = '<feature>'
+const FEATURE_PLACEHOLDER = FeatureName.parse('<feature>')
 
 /** The ticket whose record's log `path` is, in the feature's folder, or undefined for any other path, the feature's own log included. */
 export function ticketOfRecordLog(
@@ -166,7 +165,9 @@ export function ticketOfRecordLog(
     return undefined
   }
   const ticket = path.slice(prefix.length, path.length - suffix.length)
-  return ticket === '' || ticket === 'feature' || ticket.includes('/') ? undefined : TicketId.parse(ticket)
+  return ticket === '' || ticket === new Owner(feature).name || ticket.includes('/')
+    ? undefined
+    : TicketId.parse(ticket)
 }
 
 const TICKET_PLACEHOLDER = '<ticket>'
@@ -176,8 +177,7 @@ export function parseRecord(text: string, owner: RecordOwner): RecordLine[] {
   return parseRecordLines(text, logNameOf(owner))
 }
 
-const logNameOf = (owner: RecordOwner) =>
-  logOf('<features>', { feature: owner.feature, record: owner.ticket ?? 'feature' })
+const logNameOf = (owner: RecordOwner) => logOf('<features>', { feature: owner.feature, record: Owner.of(owner).name })
 
 export function parsePast(text: string, owner: RecordOwner): { start: PastStart; lines: PastProgressLine[] } {
   return parsePastLog(text, logNameOf(owner))

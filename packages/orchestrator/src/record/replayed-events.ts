@@ -1,15 +1,17 @@
-import type { TicketId } from '@bernard/contracts/ids'
+import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { ActorRefLike, InspectionEvent } from 'xstate'
-import { FEATURE_ACTOR_ID, TICKET_ACTOR_PREFIX } from '#orchestrator/feature/feature.ts'
+import { actorOwner } from '#orchestrator/feature/feature.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
 import { ticketSnapshot } from '#orchestrator/status/status.ts'
 import { humanEvent } from './layout.ts'
-import { FEATURE, type RecordReplay } from './replay.ts'
+import type { RecordReplay } from './replay.ts'
 
 type ReplayedEvent = HumanEvent | { type: 'ticket.landed'; ticket: TicketId }
 
 export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) => void {
   const { queue } = replay
+  const featureName = new Owner(replay.feature).name
   // Sends a record's next line to its actor once the actor can take it. Sending moves the actor, whose next
   // snapshot asks for the line after.
   const sending = new Set<string>()
@@ -22,7 +24,7 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
   }
   // A feature block replayed before a ticket it parked has started would hold back that ticket for good.
   const awaitsParked = (name: string, event: ReplayedEvent) => {
-    if (name !== FEATURE || event.type !== 'block') {
+    if (name !== featureName || event.type !== 'block') {
       return false
     }
     const snapshot = replay.actor().getSnapshot()
@@ -61,7 +63,7 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
     if (event.type !== '@xstate.snapshot') {
       return
     }
-    const name = recordOf(event.actorRef)
+    const name = recordOf(replay.feature, event.actorRef)
     if (name === undefined) {
       return
     }
@@ -71,12 +73,9 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
 }
 
 /** The record an actor's lines are in: the feature's, or a ticket's. */
-function recordOf(ref: ActorRefLike): string | undefined {
+function recordOf(feature: FeatureName, ref: ActorRefLike): string | undefined {
   const id = 'id' in ref && typeof ref.id === 'string' ? ref.id : ''
-  if (id === FEATURE_ACTOR_ID) {
-    return FEATURE
-  }
-  return id.startsWith(TICKET_ACTOR_PREFIX) ? id.slice(TICKET_ACTOR_PREFIX.length) : undefined
+  return actorOwner(feature, id)?.name
 }
 
 function canTake(snapshot: unknown, event: ReplayedEvent): boolean {

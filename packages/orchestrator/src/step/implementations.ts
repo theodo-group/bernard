@@ -1,4 +1,5 @@
 import type { StepId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { assign, type ErrorActorEvent, fromPromise } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
@@ -36,10 +37,7 @@ export type SharedImplementation = any
 
 export type Exhausted = { exhausted?: true }
 
-interface CheckInput {
-  request: StepRequest
-  session: NonNullable<StepState['session']>
-}
+type CheckInput = { request: StepRequest; session: NonNullable<StepState['session']> }
 
 export interface MachineOptions {
   runner?: StepRunner
@@ -55,9 +53,7 @@ export function stepImplementations(
   actors: {
     runStep: ReturnType<typeof fromPromise<SessionOutcome, StepRequest>>
     takeCheckpoint: ReturnType<typeof fromPromise<string | undefined, { request: StepRequest; needed: boolean }>>
-    checkScope: ReturnType<
-      typeof fromPromise<ScopeVerdict, { request: StepRequest; session: NonNullable<StepState['session']> }>
-    >
+    checkScope: ReturnType<typeof fromPromise<ScopeVerdict, CheckInput>>
   }
   guards: Record<string, SharedImplementation>
   actions: Record<string, SharedImplementation>
@@ -73,7 +69,7 @@ export function stepImplementations(
   }
   const liveRuns = new Set<string>()
   const sessions = liveSessions()
-  const runKey = ({ ticket, step, attempt }: StepRequest) => `${ticket ?? ''}/${step}/${attempt}`
+  const runKey = (request: StepRequest) => Owner.of(request).attemptKey(request.step, request.attempt)
   return {
     actors: {
       runStep: fromPromise<SessionOutcome, StepRequest>(({ input, signal }) => {

@@ -1,16 +1,11 @@
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
 import type { TrackerEvent } from '@bernard/contracts/tracker'
 import type { InspectionEvent } from 'xstate'
 import { Delivery } from '#orchestrator/feature/delivery.ts'
-import {
-  FEATURE_ACTOR_ID,
-  type FeatureContext,
-  TICKET_ACTOR_PREFIX,
-  TRACKING,
-  ticketActorId,
-} from '#orchestrator/feature/feature.ts'
+import { actorOwner, type FeatureContext, TRACKING } from '#orchestrator/feature/feature.ts'
 import { retrySteps } from '#orchestrator/graph/retry-steps.ts'
 import { nextAttempt } from '#orchestrator/step/history.ts'
 import { stepStateOf } from '#orchestrator/step/state.ts'
@@ -74,7 +69,7 @@ export interface ActorSnapshot {
 
 export interface FeatureSnapshot extends ActorSnapshot {
   context: FeatureContext
-  /** The ticket machines under their {@link ticketActorId}, beside the actors that run the feature's own steps. */
+  /** The ticket machines under their {@link Owner.actorId}, beside the actors that run the feature's own steps. */
   children: Record<string, { getSnapshot: () => ActorSnapshot | { status: string } } | undefined>
 }
 
@@ -84,14 +79,14 @@ export function pipelineSnapshot(event: InspectionEvent): { actor: string; snaps
     return undefined
   }
   const actor = 'id' in event.actorRef && typeof event.actorRef.id === 'string' ? event.actorRef.id : ''
-  if (actor !== FEATURE_ACTOR_ID && !actor.startsWith(TICKET_ACTOR_PREFIX)) {
-    return undefined
-  }
-  return isActorSnapshot(event.snapshot) ? { actor, snapshot: event.snapshot } : undefined
+  const { snapshot } = event
+  return isActorSnapshot(snapshot) && actorOwner(snapshot.context.feature, actor) !== undefined
+    ? { actor, snapshot }
+    : undefined
 }
 
-// WARNING: inspection events are untyped; the context is trusted once the snapshot is a machine's, since the
-// feature and ticket ids are only given to the pipeline's machines.
+// WARNING: inspection events are untyped; the context is trusted once the snapshot is a machine's and its actor runs
+// under the id of the feature or a ticket, since those ids are only given to the pipeline's machines.
 function isActorSnapshot(snapshot: object): snapshot is ActorSnapshot {
   return 'value' in snapshot && 'context' in snapshot && 'getMeta' in snapshot && 'can' in snapshot
 }
@@ -178,7 +173,9 @@ function upstreamView(snapshot: ActorSnapshot & { context: Pick<FeatureContext, 
 }
 
 export function viewOf(actor: string, snapshot: ActorSnapshot): ActorView {
-  return actor === FEATURE_ACTOR_ID ? upstreamView(snapshot) : actorView(snapshot, insideGraph(snapshot.value))
+  return actor === new Owner(snapshot.context.feature).actorId
+    ? upstreamView(snapshot)
+    : actorView(snapshot, insideGraph(snapshot.value))
 }
 
 export function waitingOf(actor: string, snapshot: ActorSnapshot): WaitingView | undefined {
@@ -249,7 +246,7 @@ function trackerEventOf(view: ActorView): TrackerEvent | undefined {
 
 /** The snapshot of a ticket's machine, once the feature has started it. */
 export function ticketSnapshot(snapshot: FeatureSnapshot, ticket: TicketId): ActorSnapshot | undefined {
-  const child = snapshot.children[ticketActorId(ticket)]?.getSnapshot()
+  const child = snapshot.children[new Owner(snapshot.context.feature, ticket).actorId]?.getSnapshot()
   return child !== undefined && 'context' in child ? child : undefined
 }
 
@@ -258,7 +255,7 @@ export function stepOf(snapshot: FeatureSnapshot, ticket: TicketId | undefined):
   if (target === undefined) {
     return undefined
   }
-  const view = viewOf(ticket === undefined ? FEATURE_ACTOR_ID : ticketActorId(ticket), target)
+  const view = viewOf(new Owner(snapshot.context.feature, ticket).actorId, target)
   if (view.state !== 'running' && view.state !== 'left' && view.state !== 'waiting') {
     return undefined
   }

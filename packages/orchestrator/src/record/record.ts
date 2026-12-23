@@ -1,9 +1,10 @@
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import { Owner } from '@bernard/contracts/owner'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
 import { type Actor, createActor, type InspectionEvent } from 'xstate'
-import { createFeatureMachine, FEATURE_ACTOR_ID } from '#orchestrator/feature/feature.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import { type FeatureCommand, sendCommand } from '#orchestrator/feature/feature-command.ts'
 import {
   type AppendRecord,
@@ -18,7 +19,7 @@ import type { ScopeVerdict } from '#orchestrator/step/step.ts'
 import { describeLine, type RecordLine } from './layout.ts'
 import { interruptedByBlockOrFresh, lineFor, replayKey, takeLine, waitsForEvent } from './lines.ts'
 import { type Records, type Start, startOf } from './records.ts'
-import { attemptKey, FEATURE, nameOf, parked, type RecordReplay, recordReplay, type StepAt } from './replay.ts'
+import { parked, type RecordReplay, recordReplay, type StepAt } from './replay.ts'
 import { replayedEvents } from './replayed-events.ts'
 import { trackRecorder } from './track-recorder.ts'
 
@@ -134,7 +135,7 @@ export function launch(
       tracks: trackRecorder(replay, { live: options.track, createsIssues }),
     }),
     {
-      id: FEATURE_ACTOR_ID,
+      id: new Owner(feature).actorId,
       input: { feature, pipeline, naming: options.naming, ...input },
       inspect: (event) => {
         options.inspect?.(event)
@@ -149,11 +150,12 @@ export function launch(
     actor,
     send: (command) => sendCommand(replay, command),
     async land(ticket) {
-      const pending = replay.queue(FEATURE).some((line) => line.kind === 'landed' && line.ticket === ticket)
+      const { name } = new Owner(feature)
+      const pending = replay.queue(name).some((line) => line.kind === 'landed' && line.ticket === ticket)
       if (pending || actor.getSnapshot().context.landed.includes(ticket)) {
         return
       }
-      const written = replay.append(FEATURE, { kind: 'landed', ticket })
+      const written = replay.append(name, { kind: 'landed', ticket })
       actor.send({ type: 'ticket.landed', ticket })
       await written
     },
@@ -168,9 +170,9 @@ export function launch(
 
 function stepRecorder(replay: RecordReplay): StepRecorder {
   return {
-    replaying: (request) => replay.observing || replay.queue(nameOf(request.ticket)).length > 0,
+    replaying: (request) => replay.observing || replay.queue(Owner.of(request).name).length > 0,
     async run(request, { live: runLive, rejoin, ...options }) {
-      const name = nameOf(request.ticket)
+      const { name } = Owner.of(request)
       const at = { step: request.step, attempt: request.attempt }
       while (waitsForEvent(replay.queue(name), { at, request, kinds: ['result', 'crash'] })) {
         await replay.eventTaken(name)
@@ -195,7 +197,7 @@ function stepRecorder(replay: RecordReplay): StepRecorder {
       return runStep(replay, { name, at, work: stopped ? rejoin : runLive, signal: options?.signal })
     },
     async check(request, { live: runLive, ...options }) {
-      const name = nameOf(request.ticket)
+      const { name } = Owner.of(request)
       const at = { step: request.step, attempt: request.attempt }
       while (waitsForEvent(replay.queue(name), { at, request, kinds: ['scope'] })) {
         await replay.eventTaken(name)
@@ -229,7 +231,10 @@ function replayStep(replay: RecordReplay, { name, at, next }: Replayed) {
   if ((next.kind === 'result' || next.kind === 'crash') && next.step === at.step && next.attempt === at.attempt) {
     takeLine(replay.queue(name), next)
     if (next.kind === 'result') {
-      replay.replayedResults.set(attemptKey(name, next), replay.lineNumbers.get(next) ?? 0)
+      replay.replayedResults.set(
+        replay.ownerOf(name).attemptKey(next.step, next.attempt),
+        replay.lineNumbers.get(next) ?? 0,
+      )
     }
     if (next.kind === 'crash') {
       throw new ReplayedCrash(next.error)
@@ -250,7 +255,7 @@ function divergedFromStep(replay: RecordReplay, { name, at, next }: Replayed) {
       ? {
           step: next.step,
           attempt: next.attempt,
-          line: replay.replayedResults.get(attemptKey(name, next)),
+          line: replay.replayedResults.get(replay.ownerOf(name).attemptKey(next.step, next.attempt)),
         }
       : undefined
   return replay.diverge(
