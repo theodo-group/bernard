@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-107/plan.md. Owner class in packages/contracts/src/owner.ts with name, label, actorId, ofActor (reads back), workingCopyKey and attemptKey. No ADR. Four stacked tickets: contracts class and tests, orchestrator, CLI, telemetry plus viewer. Stored names stay unchanged (ADR-0075). The five attempt-key sites may differ in format: the implementer lists each format and keeps persisted ones. gh issue view returned no output, so the plan relies on the issue text given in the prompt."
+}
