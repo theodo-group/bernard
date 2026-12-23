@@ -1,3 +1,4 @@
+import { Owner } from '@bernard/contracts/owner'
 import { Card, Disclosure, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
@@ -41,14 +42,14 @@ const rootOf = (kind: 'feature' | 'ticket', graph: string | undefined) =>
 /** The run's XState machines, the chosen actor's active states highlighted, and its raw snapshot. */
 function MachinesPage() {
   const { id: runId, view, live } = useRun()
-  const { actor = 'feature' } = Route.useSearch()
+  const { actor = Owner.actorIdOf(undefined) } = Route.useSearch()
   const navigate = Route.useNavigate()
   const machines = useQuery(machinesQuery(runId))
   const { data: snapshots } = useQuery(snapshotsQuery(runId, live))
 
-  const actors = ['feature', ...view.tickets.map((t) => `ticket-${t.id}`)]
-  const kind = actor === 'feature' ? 'feature' : 'ticket'
-  const ticket = view.tickets.find((t) => `ticket-${t.id}` === actor)
+  const actors = [Owner.actorIdOf(undefined), ...view.tickets.map((t) => Owner.actorIdOf(t.id))]
+  const kind = actor === Owner.actorIdOf(undefined) ? 'feature' : 'ticket'
+  const ticket = view.tickets.find((t) => Owner.actorIdOf(t.id) === actor)
   const graph = ticket && view.start?.pipeline && graphOf(view.start.pipeline.delivery, ticket)
   const machine = kind === 'feature' ? machines.data?.feature : graph && machines.data?.tickets[graph]
   const paths = view.actors[actor] ?? []

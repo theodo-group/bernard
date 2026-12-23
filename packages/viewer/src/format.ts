@@ -1,6 +1,9 @@
+import { Owner } from '@bernard/contracts/owner'
 import type { ActorSummary } from '@bernard/telemetry/runs/summary'
 import { useEffect, useState } from 'react'
 import { utcDay } from '#viewer/shared/day.ts'
+
+export const actorName = (actor: string) => Owner.ticketOfActor(actor) ?? actor
 
 export const clock = (iso: string | undefined) => (iso ? new Date(iso).toLocaleTimeString('fr-FR') : '')
 

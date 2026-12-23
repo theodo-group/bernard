@@ -12,7 +12,7 @@ import { LiveDot, STATUS, StatusChip } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { TooltipLink } from '#viewer/src/components/tooltip-link.tsx'
 import { startedByLabel } from '#viewer/src/feature-filter.ts'
-import { activityLabel, day, duration, useNow } from '#viewer/src/format.ts'
+import { activityLabel, actorName, day, duration, useNow } from '#viewer/src/format.ts'
 import { attemptKey } from '#viewer/src/run/derive.ts'
 import { runEnvironmentLine } from '#viewer/src/run/environment-line.ts'
 import { LaunchCard } from './launch.tsx'
@@ -118,7 +118,7 @@ function NowLine(props: {
         <LiveDot />
       </span>
       <span className="truncate">
-        {`${actor.replace('ticket-', '')} · ${attempt.step} #${attempt.attempt} · ${duration({ from: attempt.startedAt, to: undefined }, now)}`}
+        {`${actorName(actor)} · ${attempt.step} #${attempt.attempt} · ${duration({ from: attempt.startedAt, to: undefined }, now)}`}
         {activity && <span className="text-muted"> · {activity}</span>}
       </span>
       <SlowBadge attempt={attempt} now={now} />

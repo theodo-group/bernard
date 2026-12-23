@@ -1,3 +1,4 @@
+import { Owner } from '@bernard/contracts/owner'
 import { Card, Chip } from '@heroui/react'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
@@ -17,7 +18,11 @@ const BADGE: Record<Badge, { label: string; tone: Tone }> = {
 const badgeOf = (decision: RunDecision): Badge => (decision.kind === 'agent' ? decision.status : decision.kind)
 
 const placeOf = ({ ticket, step, attempt }: DecisionGroup) =>
-  [ticket === undefined ? 'feature' : `ticket ${ticket}`, step, attempt !== undefined && `tentative ${attempt}`]
+  [
+    ticket === undefined ? Owner.nameOf(ticket) : Owner.labelOf(ticket),
+    step,
+    attempt !== undefined && `tentative ${attempt}`,
+  ]
     .filter(Boolean)
     .join(' · ')
 

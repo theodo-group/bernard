@@ -1,3 +1,4 @@
+import { Owner } from '@bernard/contracts/owner'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { isParallel, stepKind } from '@bernard/contracts/step/step'
 import { isIn, type TicketStanding, ticketLane } from '@bernard/telemetry/runs/lanes'
@@ -61,7 +62,7 @@ export function TicketLane({ ticket }: { ticket: TicketRef }) {
   }
   const own = attempts.filter((a) => a.ticket === ticket.id)
   const { path, detours, lanes } = delivery ? graphLayout(delivery) : { path: ranSteps(own), detours: [], lanes: {} }
-  const actor = `ticket-${ticket.id}`
+  const actor = Owner.actorIdOf(ticket.id)
   const paths = actors[actor] ?? []
   const isDone = done.has(ticket.id) || paths.includes('DONE')
   const lane = ticketLane(views[actor], { driven: live })
