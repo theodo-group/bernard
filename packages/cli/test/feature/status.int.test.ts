@@ -91,7 +91,7 @@ describe.concurrent('the status of a feature', () => {
       ['--cwd', 'app'],
     )
     expect(detail.slice(2)).toEqual([
-      '  the feature  its own steps are done',
+      '  the feature  upstream steps done',
       '  ticket 01    DONE',
       '  ticket 02    implement #1 left by a stopped run, no result recorded',
       '',
@@ -122,7 +122,7 @@ describe.concurrent('the status of a feature', () => {
         [],
       ).slice(2, 5),
     ).toEqual([
-      '  the feature  its own steps are done',
+      '  the feature  upstream steps done',
       '  ticket 01    implement #2 left by a stopped run after its retry, no result recorded',
       '  ticket 02    not started, after 01',
     ])

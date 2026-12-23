@@ -17,7 +17,7 @@ export class PersistentActor {
   // queued: only its count is kept, so that it is not recorded twice.
   readonly #pending: RecordLine[]
   #decisionsLogged: number
-  // A record is live once its replay is over: its steps run on the runner, and humans may send it events.
+  // The steps this run started on the runner: one asked for again is not rejoined.
   // Unusual pattern: a lane is kept by its step, and any plain step, which runs alone, as undefined.
   readonly #live = new Set<StepId | undefined>()
   #waiting: (() => void)[] = []

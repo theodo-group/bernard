@@ -173,12 +173,12 @@ export interface NamedActor {
 }
 
 export function describeNamed({ actor, delivering }: NamedActor, driven = false): string {
-  return delivering && actor.state === 'done' ? 'its own steps are done' : describeActor(actor, driven)
+  return delivering && actor.state === 'done' ? 'upstream steps done' : describeActor(actor, driven)
 }
 
 /** The feature's own actor, then each ticket's, each as it stands: a running step no process drives is left. */
 export function actorsOf(view: FeatureView, { driven = false }: { driven?: boolean } = {}): NamedActor[] {
-  const delivering = view.delivering === true || view.tickets.some(({ state }) => state !== 'done')
+  const delivering = view.delivering === true
   return [
     { actorId: new ActorId(view.feature), actor: standing(view.upstream, { driven }), delivering },
     ...view.tickets.map(({ ticket, ...actor }) => ({

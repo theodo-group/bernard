@@ -19,6 +19,7 @@ const decision = {
 const view: FeatureView = {
   feature: id.FEATURE,
   upstream: { state: 'done' },
+  delivering: true,
   tickets: [
     {
       ticket: id.FIRST_TICKET,
@@ -61,15 +62,17 @@ describe('the status of a feature whose own steps are done', () => {
   const ticket = { ticket: id.FIRST_TICKET, state: 'done' as const }
 
   it('does not say the feature is DONE while a ticket is left to deliver', () => {
-    expect(featureLine(view)).toBe('the feature  its own steps are done')
+    expect(featureLine(view)).toBe('the feature  upstream steps done')
   })
 
   it('does not say the feature is DONE while it still delivers, its last ticket done', () => {
-    expect(featureLine({ ...view, delivering: true, tickets: [ticket] })).toBe('the feature  its own steps are done')
+    expect(featureLine({ ...view, tickets: [ticket] })).toBe('the feature  upstream steps done')
   })
 
-  it('says the feature is DONE once every ticket is', () => {
-    expect(featureLine({ ...view, tickets: [ticket] })).toBe('the feature  DONE')
+  it('says the feature is DONE once its delivery is over', () => {
+    expect(featureLine({ feature: id.FEATURE, upstream: { state: 'done' }, tickets: [ticket] })).toBe(
+      'the feature  DONE',
+    )
   })
 })
 
