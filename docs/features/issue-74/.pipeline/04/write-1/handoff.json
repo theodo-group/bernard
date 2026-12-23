@@ -1,0 +1,17 @@
+{
+  "demos": [
+    {
+      "command": "pnpm demo:maintenance",
+      "proves": "`bernard run --pipeline maintenance` with no feature names the first run of the day `maintenance-<date>` and the second `maintenance-<date>-2`, and leaves the first run's records on `bernard/records` untouched. The next-day run still looks back past them. The demo throws if either name is wrong or if the records change.",
+      "needs": []
+    },
+    {
+      "command": "demo/scripts/viewer-generated.sh",
+      "proves": "In the viewer's Nouveau run card, picking `maintenance` disables Feature, which shows the placeholder 'généré par Bernard', disables Repartir de zéro and enables Lancer. On `feature`, the Feature field stays enabled and Lancer stays disabled until a name is typed. The script throws on any other state.",
+      "needs": [
+        "chromium"
+      ]
+    }
+  ],
+  "verdicts": []
+}
