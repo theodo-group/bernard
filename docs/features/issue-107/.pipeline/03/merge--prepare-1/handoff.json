@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the 19 changed CLI files as one commit, dfae303 `refactor(cli): name work units with the Owner class`. The tree is clean. There was no conflict, so I ran no merge and no checks. The handoff schema has no description field, so I wrote none."
+}
