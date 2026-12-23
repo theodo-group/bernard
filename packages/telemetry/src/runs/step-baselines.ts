@@ -51,3 +51,27 @@ export function baselinesOf(durations: StepDuration[]): Map<StepId, StepBaseline
   }
   return baselines
 }
+
+type PastDecision = Extract<PastTraceEvent, { type: 'decision' }>['decision']
+
+export type StepDecisions = { count: number; keptShare?: number }
+
+export function decisionsByStep(decisions: PastDecision[]): Map<StepId, StepDecisions> {
+  const byStep = new Map<StepId, { count: number; confirmed: number; settled: number }>()
+  for (const decision of decisions) {
+    if (decision.kind !== 'agent') {
+      continue
+    }
+    const tally = byStep.get(decision.step) ?? { count: 0, confirmed: 0, settled: 0 }
+    tally.count += 1
+    tally.confirmed += decision.status === 'confirmed' ? 1 : 0
+    tally.settled += decision.status === 'taken-alone' ? 0 : 1
+    byStep.set(decision.step, tally)
+  }
+  return new Map(
+    [...byStep].map(([step, { count, confirmed, settled }]) => [
+      step,
+      { count, ...(settled > 0 && { keptShare: confirmed / settled }) },
+    ]),
+  )
+}
