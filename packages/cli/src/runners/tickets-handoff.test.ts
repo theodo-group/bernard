@@ -5,7 +5,7 @@ import { id } from '@bernard/testing/ids'
 import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RecordReads } from '#cli/records/port.ts'
-import { checkoutOf } from './git/checkout.ts'
+import { workingCopyOf } from './git/working-copy-ref.ts'
 import type { Runner } from './runner.ts'
 import { withTicketsHandoff } from './tickets-handoff.ts'
 
@@ -102,7 +102,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).run(aStepRequest())
 
-    expect(placed).toEqual([{ checkout: checkoutOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: workingCopyOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(placedBeforeRun).toEqual([1])
     expect(ran).toHaveLength(1)
   })
@@ -115,7 +115,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).rejoin(aStepRequest())
 
-    expect(placed).toEqual([{ checkout: checkoutOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: workingCopyOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(ran).toEqual([{ ...aStepRequest(), ticketsHandoffDir: DIR }])
   })
 

@@ -1,10 +1,10 @@
-import type { Checkout } from './git/checkout.ts'
 import type { GitWork } from './git/git.ts'
+import type { WorkingCopyRef } from './git/working-copy-ref.ts'
 import { quote } from './shell.ts'
 
 export async function placeFile(
   { turns }: GitWork,
-  { checkout, path, content }: { checkout: Checkout; path: string; content: string },
+  { checkout, path, content }: { checkout: WorkingCopyRef; path: string; content: string },
 ): Promise<void> {
   await turns.git(checkout, {
     kind: 'other',

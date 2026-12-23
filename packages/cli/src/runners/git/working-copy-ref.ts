@@ -5,9 +5,9 @@ import type { StepRequest } from '@bernard/orchestrator/step/step'
  * What picks a working copy and its branches: a step's request, or an actor's id alone. A request names the
  * branches. An id does not: a ticket's working copy is on the ticket's branch, and a feature's on its own.
  */
-export type Checkout = { actorId: ActorId } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
+export type WorkingCopyRef = { actorId: ActorId } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
 
-export const checkoutOf = ({ ref, branch, baseBranch }: StepRequest): Checkout => ({
+export const workingCopyOf = ({ ref, branch, baseBranch }: StepRequest): WorkingCopyRef => ({
   actorId: ref.actorId,
   branch,
   baseBranch,

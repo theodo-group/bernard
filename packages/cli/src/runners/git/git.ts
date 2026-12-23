@@ -12,9 +12,9 @@ import type { ShellOptions } from '#cli/runners/shell.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
 import { readTicketFileOf } from '#cli/runners/ticket-files.ts'
 import { gitWorkingCopy } from '#cli/runners/working-copy.ts'
-import type { Checkout } from './checkout.ts'
 import { gitSteps } from './steps.ts'
 import { type GitTurns, gitTurns, NoBranchError } from './turns.ts'
+import type { WorkingCopyRef } from './working-copy-ref.ts'
 
 export { NoBranchError }
 
@@ -39,7 +39,7 @@ export interface Place {
    * `script` reaches it with nothing run in it. To `rejoin` a step, an existing working copy is reached as it is, and a
    * missing one is a `StepNotFoundError`.
    */
-  prepare: (checkout: Checkout, options: { name: string; purpose: Purpose }) => Promise<void>
+  prepare: (checkout: WorkingCopyRef, options: { name: string; purpose: Purpose }) => Promise<void>
   /** Runs a bash script at the root of the actor's working copy, once it is ready. */
   shell: (actorId: ActorId, run: ShellOptions & { script: string }) => Promise<Exec>
   supervisor: (name: string) => Promise<Supervisor>

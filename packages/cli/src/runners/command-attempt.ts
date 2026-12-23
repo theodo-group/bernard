@@ -3,8 +3,8 @@ import { type CommandRequest, requestJson, type Session, type StepAnswer } from 
 import { messageOf } from '#cli/errors.ts'
 import { spoken } from '#cli/time.ts'
 import { Attempt, type AttemptAt, type Ended } from './attempt.ts'
-import { checkoutOf } from './git/checkout.ts'
 import type { GitWork } from './git/git.ts'
+import { workingCopyOf } from './git/working-copy-ref.ts'
 import { machineUsage, measureScript, splitMeasured } from './meter/machine-usage.ts'
 import { quote } from './shell.ts'
 
@@ -94,7 +94,7 @@ export class CommandAttempt extends Attempt<CommandRequest> {
     let text: string
     try {
       const read = splitMeasured(
-        await this.work.turns.git(checkoutOf(this.request), {
+        await this.work.turns.git(workingCopyOf(this.request), {
           kind: 'other',
           script: [measureScript(folder), `cat -- ${quote(`${folder}/result.json`)} 2>/dev/null || true`].join('\n'),
         }),

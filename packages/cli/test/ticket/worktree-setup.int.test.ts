@@ -6,7 +6,7 @@ import { id } from '@bernard/testing/ids'
 import { anAttemptRef } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { checkoutOf } from '#cli/runners/git/checkout.ts'
+import { workingCopyOf } from '#cli/runners/git/working-copy-ref.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { localRunner, machine, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
@@ -93,7 +93,7 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     const root = project()
     const { ready, events } = localRunner(root, { worktree: { setup: 'echo "no database" >&2; exit 3' } })
     const runner = await ready
-    await runner.readyWorkingCopy(checkoutOf(step()))
+    await runner.readyWorkingCopy(workingCopyOf(step()))
 
     await expect(runner.run(step())).rejects.toThrow(/setup failed \(exit 3\): no database/)
 
