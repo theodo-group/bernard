@@ -6,6 +6,7 @@ import { aLinearUpstream, aPipeline, GATED_STEPS, MERGED_DELIVERY } from '@berna
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
+import type { ActorView } from '#orchestrator/status/standing.ts'
 import type { DeliveredTicket } from '#orchestrator/ticket/ticket-ref.ts'
 import { Delivery, type DeliveryContext } from './delivery.ts'
 import { createFeatureMachine } from './feature.ts'
@@ -229,6 +230,29 @@ describe('the landing of a ticket', () => {
     const delivery = deliveryOf({ tickets: [landing(first), landing(second)], done: [first, second], landed: [first] })
 
     expect([delivery.hasLanded(first), delivery.hasLanded(second)]).toEqual([true, false])
+  })
+})
+
+describe('the view of each ticket', () => {
+  const running: ActorView = { state: 'running', step: id.defaultStep('implement'), attempt: 1, crashes: 0 }
+  const delivery = deliveryOf({
+    tickets: [{ ...reviewed(first), trackerKey: 'DATA-14' }, reviewed(second), reviewed(third, first, second)],
+    started: [first, second],
+    done: [first],
+  })
+
+  it('is done once the ticket is, even while its machine still stands somewhere, with its tracker key', () => {
+    expect(delivery.ticketViews(() => running)[0]).toEqual({ ticket: first, trackerKey: 'DATA-14', state: 'done' })
+  })
+
+  it('is where its machine stands for a ticket that runs', () => {
+    const [, view] = delivery.ticketViews((ticket) => (ticket === second ? running : undefined))
+
+    expect(view).toEqual({ ticket: second, ...running })
+  })
+
+  it('names only the dependencies left to deliver for a ticket with no machine', () => {
+    expect(delivery.ticketViews(() => undefined)[2]).toEqual({ ticket: third, state: 'not started', after: [second] })
   })
 })
 

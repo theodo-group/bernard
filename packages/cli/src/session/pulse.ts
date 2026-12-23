@@ -55,7 +55,7 @@ type Landing = Pick<Pulse, 'released' | 'releasing' | 'landing'> & {
 type Done = { context: Pick<FeatureState['context'], 'done' | 'tickets'> }
 
 export function advance(pulse: Pulse) {
-  const { featureRun, session, options } = pulse
+  const { featureRun, session } = pulse
   if (stopRun(pulse)) {
     return
   }
@@ -74,14 +74,14 @@ export function advance(pulse: Pulse) {
   }
   releaseDone(pulse, snapshot)
   parkIdle(pulse, snapshot)
-  pulse.mirror?.follow(options.feature, featureRun)
+  pulse.mirror?.follow(featureRun)
   if (snapshot.status === 'done') {
     return void pulse.finish({ status: 'done', waiting: [] })
   }
   if (session.runner.busy() || pulse.landing > 0 || pulse.parking > 0 || pulse.putting > 0) {
     return
   }
-  const stalled = { view: featureView(options.feature, snapshot), value: snapshot.value, error: snapshot.context.error }
+  const stalled = { view: featureView(snapshot), value: snapshot.value, error: snapshot.context.error }
   void pulse.finish({ status: 'stalled', waiting: stalledWaiting(pulse, stalled) })
 }
 
@@ -232,7 +232,7 @@ function parkIdle(pulse: Pulse, snapshot: FeatureState) {
     ...(unsent?.actorId.ticket === undefined ? [] : [unsent.actorId.ticket]),
   ])
   const { parked } = pulse
-  for (const ticket of ticketsToPark(featureView(options.feature, snapshot), { parked, busy })) {
+  for (const ticket of ticketsToPark(featureView(snapshot), { parked, busy })) {
     // Warning: the ticket's last lines are committed in its workspace before it stops, or the commit would start it again.
     pulse.parking += 1
     pulse.releasing.push(

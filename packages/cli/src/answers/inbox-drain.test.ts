@@ -36,7 +36,7 @@ async function atItsGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), approval)).toBe(humanReview)
+    expect(stepWaitingOn(featureView(run.actor.getSnapshot()), approval)).toBe(humanReview)
   })
   return run
 }
@@ -63,7 +63,7 @@ async function parkedAtImplement() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), retry)).toBe('implement')
+    expect(stepWaitingOn(featureView(run.actor.getSnapshot()), retry)).toBe('implement')
   })
   return run
 }
@@ -89,7 +89,7 @@ async function atItsUpstreamGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), { event: approval.event })).toBe('spec')
+    expect(stepWaitingOn(featureView(run.actor.getSnapshot()), { event: approval.event })).toBe('spec')
   })
   return run
 }

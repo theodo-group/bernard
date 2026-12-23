@@ -21,7 +21,7 @@ export function observeFeature(options: {
   records: Records
   createsIssues?: boolean
 }): Promise<FeatureView> {
-  return observed(options, (snapshot) => withStartingEvents(featureView(options.feature, snapshot), options.records))
+  return observed(options, (snapshot) => withStartingEvents(featureView(snapshot), options.records))
 }
 
 export function observeFreshStart(options: {
