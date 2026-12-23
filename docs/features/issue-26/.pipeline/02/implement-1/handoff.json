@@ -1,0 +1,39 @@
+{
+  "criteria": [
+    {
+      "criterion": "`pnpm demo:run-mirror` exits 0 and runs the second-pass-sends-only-the-changed-file, folder-time, failed-pass and failing-`find` scenarios, and no other test.",
+      "tests": [
+        "pnpm demo:run-mirror (exit 0; 4 passed, 25 skipped, via a -t filter on 'a pass copies only what changed > (...)')",
+        "packages/cli/test/coder/run-mirror.int.test.ts > the run mirror on Coder > a pass copies only what changed > copies the whole runs folder first, then only the files that changed",
+        "packages/cli/test/coder/run-mirror.int.test.ts > the run mirror on Coder > a pass copies only what changed > moves forward the modification time of the run's folder when only a log grew",
+        "packages/cli/test/coder/run-mirror.int.test.ts > the run mirror on Coder > a pass copies only what changed > copies the whole runs folder after a failed pass",
+        "packages/cli/test/coder/run-mirror.int.test.ts > the run mirror on Coder > a pass copies only what changed > reports a find that fails, then copies the whole runs folder"
+      ]
+    },
+    {
+      "criterion": "The script needs neither Coder nor a token and sources `demo/scripts/env.sh` like its siblings.",
+      "tests": [
+        "demo/scripts/run-mirror.sh sources env.sh and runs only vitest on the fake coder; pnpm demo:run-mirror passed with no Coder or token in the environment"
+      ]
+    },
+    {
+      "criterion": "`demo/README.md` lists it under _What it shows_ and in the commands.",
+      "tests": [
+        "demo/README.md: the 'A run mirror that copies only what changed' bullet and the `pnpm demo:run-mirror` command line; pnpm check:docs green"
+      ]
+    },
+    {
+      "criterion": "Existing demo scripts and their README entries stay unchanged.",
+      "tests": [
+        "git diff: the only changes are added lines in demo/README.md and package.json, plus the new demo/scripts/run-mirror.sh"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm demo:run-mirror",
+    "green": true
+  },
+  "shots": []
+}
