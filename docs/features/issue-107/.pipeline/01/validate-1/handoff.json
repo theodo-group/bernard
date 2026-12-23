@@ -1,0 +1,51 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Owner of a feature alone gives name feature, label the feature, actorId feature; with ticket 01 gives 01, ticket 01, ticket-01",
+      "tests": [
+        "packages/contracts/src/owner.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Owner.ofActor(owner.actorId, feature) round trip",
+      "tests": [
+        "packages/contracts/src/owner.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Owner.ofActor reads past actor ids and returns no ticket otherwise",
+      "tests": [
+        "packages/contracts/src/owner.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "workingCopyKey and each attempt key equal the strings the code writes today, for a feature and a ticket",
+      "tests": [
+        "packages/contracts/src/owner.test.ts"
+      ],
+      "holds": false
+    },
+    {
+      "criterion": "Owner holds no zod schema; contracts tests pass unmodified; CONTEXT.md states Owner once",
+      "tests": [],
+      "holds": true
+    }
+  ],
+  "findings": [
+    {
+      "class": "acceptance-gap",
+      "criterion": "workingCopyKey and each attempt key equal the strings the code writes today, for a feature and a ticket",
+      "file": "packages/contracts/src/owner.ts",
+      "line": 44,
+      "finding": "Only one attempt-key method exists (attemptKey -> `<name> <step> #<n>`). The ticket requires one method per distinct persisted format; the slash format `${ticket ?? ''}/${step}/${attempt}` is written today in packages/cli/src/run/trace.ts:22 (attemptKey), packages/orchestrator/src/step/implementations.ts:76 (runKey), packages/telemetry/src/runs/step-baselines.ts:11. It uses the ticket id, not Owner.name: for a feature it is `/<step>/<n>`, not `feature/<step>/<n>`. No method nor test covers it, so tickets 02-04 cannot move those callers onto Owner.",
+      "fix": "Add a second method on Owner (e.g. traceKey(step, attempt)) returning `${this.ticket ?? ''}/${step}/${attempt}`, and test it for a feature (`/plan/2`) and a ticket (`01/implement/3`). Also confirm the `<name> <step> #<n>` format against its orchestrator replay site."
+    }
+  ]
+}
