@@ -1,0 +1,158 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 17,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 17,
+      "reviewed": 16
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "fixtures/viewer-run/20261102-160000/events.jsonl",
+      "line": 5,
+      "rule": null,
+      "finding": "The run's pipeline (line 1) sets `\"decisions\":\"block\"`, yet research's decision is recorded `taken-alone` and the run moves on to spec without waiting. The orchestrator writes `taken-alone` only from `logDecisions`, the decide-and-log path, so under `block` this decision would park research on answers. The viewer tests that assert `prise seule` (decisions.test.ts:225, feature-page.int.test.ts:889) therefore assert on a trace no real run can write.",
+      "fix": "Set the fixture pipeline's `decisions` to `decide-and-log` and have spec's wait come from a step that blocks, or keep `block` and record research's decision as awaiting and then confirmed. Either way, keep the fixture consistent with the policy it declares.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "fixtures/viewer-run/20261102-160000/events.jsonl",
+      "line": 6,
+      "rule": null,
+      "finding": "Several timestamps go backwards in file order. The `running spec` state is at 16:03:01, before research's `step.end` (16:03:30) and its decision (16:03:31). Spec's wait on answers is at 16:06:01, before spec attempt 1 ended (16:06:30). The plan wait is at 16:12:01, before the auto-approval (16:12:31). Anything derived from `at`, including `decisionGroups`, which sorts by it, works from a timeline in which a step waits on answers before the attempt that produced them has ended.",
+      "fix": "Make every `at` increase down the file, as in 20261103-141000/events.jsonl: for example 16:03:32 for line 6, 16:06:32 for line 9 and 16:12:32 for line 17.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/decisions-card.tsx",
+      "line": 9,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario renders the `awaiting` badge (`en attente`). The vat-rates fixture records spec's decisions as already confirmed and changed, and the `answering` helper injects the wait into the snapshot only, so the card never shows a decision still waiting on a human. A wrong label or tone for the one state a human must act on would go unseen.",
+      "fix": "In the answering scenario, or in a fixture copy whose trace stops at spec attempt 1's `step.end`, assert that the `feature · spec · tentative 1` region shows `en attente` for both decisions.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/decisions-card.tsx",
+      "line": 20,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The `ticket ${ticket}` branch of `placeOf` is never reached by a viewer test: every decision in the fixture belongs to the feature. Grouping by ticket, which acceptance criterion 1 names, is tested only in `decisionGroups`, and never as the card labels it.",
+      "fix": "Add a ticket decision to the vat-rates fixture, or reuse a ticket attempt of 20261104-091500, and assert a region named `ticket 01 · implement · tentative 1`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/src/components/wait-dialogs.tsx",
+      "line": 17,
+      "rule": null,
+      "finding": "`choices` concatenates the agent's `choice` with `options` without deduplicating, and `AgentDecisionSchema.options` (packages/contracts/src/handoff.ts) does not forbid an option equal to the choice. When an agent returns `{ choice: 'Half up, per line', options: ['Half up, per line', 'Half even, per invoice'] }`, the dialog renders two radios with the same React key and the same value: the choice shows twice, both appear selected, and React reports a duplicate key.",
+      "fix": "Deduplicate the list: `const choices = [...new Set([decision.choice, ...(decision.options ?? [])])]`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 42,
+      "rule": "docs/glossary/pipeline.md § Trace",
+      "finding": "`record` names the function that folds a decision event of the run's trace into the card's groups. It writes no record, and the glossary lists \"record\" as a word to avoid for the trace, so a reader expects it to touch the Records port.",
+      "fix": "Rename it after what it does, e.g. `applyDecision(groups, event)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 40,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`Taken` and the array `taken` (line 72) hold timeline entries that are either an attempt or a decision event, while `taken` also names a `RunDecision` at lines 32, 61, 85 and 86. One word stands for two concepts in the same file, and an attempt is not something \"taken\".",
+      "fix": "Name the timeline entry after what it is, e.g. `type Entry = { at: string; attempt: Attempt } | { at: string; event: DecisionEvent }` and `const timeline: Entry[]`, and keep `taken`/`decision` for a RunDecision only.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 38,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`type Decided = RunView['decisions'][number]` gives a second name to the concept `packages/viewer/src/run/trace.ts` already exports as `DecisionEvent`, which `derive.ts` and `step-node.tsx` use.",
+      "fix": "Import `type DecisionEvent` from `./trace.ts` and drop the `Decided` alias.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 5,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The change adds new JSDoc comments that are neither a warning, an unusual pattern, a TODO nor config JSDoc: `decisions.ts` lines 5 and 66-69, `waits.ts` line 56. They are accurate, but the rule admits no new comment of this kind. The one on `DecisionsCard` replaces the comment of the card it moved, which is fine.",
+      "fix": "Drop the three comments, or keep only the part that states a non-obvious invariant (an agent decision stays `awaiting` until a human answers) if it qualifies as an unusual pattern.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 62,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`decisions.splice(index === -1 ? decisions.length : index, index === -1 ? 0 : 1, recorded)` switches between insert and replace through two parallel ternaries, which the reader has to decode.",
+      "fix": "Branch explicitly: `if (index === -1) { decisions.push(recorded) } else { decisions[index] = recorded }`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/waits.ts",
+      "line": 54,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`type Answers = Extract<Waiting, { on: 'answers' }>` names a wait, not answers: the parameter reads `waiting: Answers` while `given` holds the actual answers. The same name is the answers dialog component in `wait-dialogs.tsx`, so `Answers` denotes two different things across the change.",
+      "fix": "Rename it `AnswersWaiting` (or inline `Extract<Waiting, { on: 'answers' }>`) and reuse it in `wait-dialogs.tsx` lines 12 and 45 instead of repeating the `Extract`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 868,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`const Decisions = '20261102-160000'` holds a run id, not decisions, and is PascalCase like a component; the file names its other run ids `EARLIER` and `LATER`.",
+      "fix": "Rename it after the run, e.g. `const DECIDING = '20261102-160000'`, next to `EARLIER` and `LATER` at the top of the file.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 950,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises each decision's choice picked and its other options, but the test asserts the radios and the checked choice of `rounding` alone. `reduced-rates`, the decision with no `options` (the `decision.options ?? []` branch of `DecisionField`), is never checked: if it opened with no choice picked or lost its fallback, the test would stay green.",
+      "fix": "Also assert on the `Are reduced rates in scope?` radiogroup: its radio values equal `['Standard rates only', '#autre-réponse']` and `Standard rates only` is checked.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 10,
+    "nit": 3
+  }
+}
