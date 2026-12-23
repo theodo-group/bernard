@@ -1,0 +1,274 @@
+{
+  "status": "active",
+  "value": "BLOCK",
+  "context": {
+    "feature": "issue-115",
+    "naming": {},
+    "trackerKey": "#115",
+    "input": "# Stop a feature's workspace when its run ends without being done\n\n## Why\n\nWhen a run ends without being `done` (`stalled` on a gate, a question or a retry, `failed`, or interrupted), the feature's own workspace, `<feature>-plan`, keeps running. The workspaces of its waiting tickets are stopped, but nothing stops this one: it holds memory for days, until someone resumes the feature or deletes it by hand.\n\nIt also blocks #10: a workspace nobody works in would hold a slot of the cap.\n\nSplit out of #20, where it was the second of three layers.\n\n## What\n\nA run that ends without being `done` stops every workspace it still holds, its feature's included. A stopped workspace keeps its disk and its branch, and `bernard resume` starts it again.\n\n## Expected output\n\n1. A run hosted on Coder that ends `stalled` or `failed` leaves none of its workspaces running, once its records are pushed and its trace is archived.\n2. SIGINT and SIGTERM do the same. `kill -9` and a power cut are out of scope: the first layer of #20 covers them.\n3. If the archive fails, or with the `jsonl` telemetry only, the workspace is stopped, never deleted, so its trace stays on its disk.\n4. `bernard resume`, and an answer given in the viewer, start the workspace again and go on from the record.\n5. The viewer still shows the stalled run and what it waits on while the workspace is stopped.\n6. A run that ends `done` behaves as today.\n7. On the local runner, nothing changes: a worktree has nothing to stop.\n\n## Macro-strategy\n\n- The run is hosted in the workspace it must stop. `packages/cli/src/adapters/coder/host-release.ts` already solves this for the deletion of a delivered feature: a detached process waits for the orchestrator to exit, then acts. Reuse it with `coder stop`.\n- Order at the end of a run: write `run.end`, archive, stop (ADR-0073).\n- The detached process must not stop a workspace that a new run took over in the meantime: it checks that no run holds the feature first.\n- Point 5: the viewer copies runs from running workspaces only (`adapters/coder/run/mirror.ts`). Make sure the last copy, or the archive, holds `run.end`.\n- ADR-0024 says that a stalled run keeps every workspace. They are kept, but stopped: write an ADR if the `adr` skill finds it deserves one.\n- Docs: `docs/overlay/coder.md` and `docs/overlay/runner.md`, on when a workspace is stopped.\n- Tests: the fake `coder` of `packages/cli/test/helpers/fake-coder.ts`, next to `packages/cli/test/coder/release-host.int.test.ts`.\n- Demo: the stall of `pnpm demo:replay --gates` shows the feature's workspace stopped, then started again by the resume.\n\n## Cost to accept\n\nAnswering a gate now waits for the workspace to start again. Three restarts of stopped ticket workspaces on one local Coder took 22, 46 and 114 s, up to the end of the first work in them.",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "adr-proposed"
+      },
+      {
+        "step": "adr--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--accept",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "blocked"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 3,
+        "result": "blocked",
+        "failureClass": "environment-credential"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 4,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "conflict"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "ci-red"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Stop the workspaces of a run that ends undone",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "Document and demo the stopped workspace",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "docs-demo"
+      }
+    ],
+    "started": [
+      "01",
+      "02"
+    ],
+    "done": [
+      "01",
+      "02"
+    ],
+    "merged": [
+      "01",
+      "02"
+    ],
+    "landed": [
+      "01",
+      "02"
+    ],
+    "failureCounts": {
+      "adr--proposed": 1,
+      "ready-for-review--publish": 2
+    },
+    "exhausted": [
+      "ready-for-review--publish"
+    ],
+    "slug": "stop-undone-run-workspace",
+    "failures": [
+      {
+        "step": {
+          "id": "ready-for-review--publish",
+          "attempt": 3
+        },
+        "class": "ci-red",
+        "error": "1 check(s) failed: check"
+      }
+    ],
+    "resume": "ready-for-review--ci-fix",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "stop-undone-run-workspace"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "adr-proposed",
+          "error": "a human accepts the Proposed ADRs: docs/adr/0081-what-a-run-that-ends-undone-leaves-running.md",
+          "openQuestions": []
+        },
+        "error": "a human accepts the Proposed ADRs: docs/adr/0081-what-a-run-that-ends-undone-leaves-running.md"
+      },
+      "adr--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "adr--accept": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Stop the workspaces of a run that ends undone",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "Document and demo the stopped workspace",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "docs-demo"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "ci-red",
+          "error": "1 check(s) failed: check",
+          "openQuestions": []
+        },
+        "error": "1 check(s) failed: check"
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  },
+  "waiting": {
+    "step": "ready-for-review--publish",
+    "on": "retry",
+    "error": "1 check(s) failed: check"
+  }
+}
