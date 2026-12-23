@@ -1,0 +1,53 @@
+{
+  "criteria": [
+    {
+      "criterion": "Owner of a feature alone gives name `feature`, label `the feature`, actorId `feature`; with ticket 01 gives `01`, `ticket 01`, `ticket-01`",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > the owner of a feature alone > is named feature, labelled the feature, and run by the actor feature",
+        "packages/contracts/src/owner.test.ts > the owner of a ticket > is named after the ticket's id, labelled ticket <id>, and run by the actor ticket-<id>"
+      ]
+    },
+    {
+      "criterion": "Owner.ofActor(owner.actorId, feature) equals the owner it was built from, for a feature and a ticket",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > equals the owner of the feature it was built from",
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > equals the owner of a ticket it was built from"
+      ]
+    },
+    {
+      "criterion": "Owner.ofActor reads the past actor ids `feature` and `ticket-<id>`, and returns no ticket for an id that is not a ticket's actor",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > reads the ticket of the past actor id feature / ticket-01 / ticket-add-login",
+        "packages/contracts/src/owner.test.ts > an owner read back from its actor's id > reads no ticket from \"runStep\" / \"feature-01\" / \"ticket\" / \"ticket-\" / \"ticket-Not Kebab\", which no ticket runs"
+      ]
+    },
+    {
+      "criterion": "workingCopyKey and each attempt key equal the strings the code writes today, for a feature and a ticket. The five attempt-key sites (orchestrator record/replay.ts `<name> <step> #<n>`, step/implementations.ts runKey, cli run/trace.ts, telemetry runs/actors.ts and runs/step-baselines.ts) build only in-memory Map/Set keys, and none is persisted, so per plan decision 3 a single `attemptKey(step, attempt)` keeps the replay format",
+      "tests": [
+        "packages/contracts/src/owner.test.ts > the owner of a feature alone > keys its working copy and its attempts as the records and replay do",
+        "packages/contracts/src/owner.test.ts > the owner of a ticket > keys its working copy and its attempts as the records and replay do"
+      ]
+    },
+    {
+      "criterion": "Owner holds no zod schema and no stored shape changes: contracts' existing tests pass unmodified",
+      "tests": [
+        "packages/contracts (vitest run: 602 tests passed, no existing test modified)"
+      ]
+    },
+    {
+      "criterion": "Typecheck, lint and the tests of packages/contracts pass; CONTEXT.md states Owner once (index line of Work units; the term is defined in docs/glossary/work-units.md § Owner)",
+      "tests": [
+        "pnpm typecheck",
+        "pnpm lint",
+        "packages/contracts/src/owner.test.ts"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs (lint, typecheck, consumers, sync and docs were green. The full `pnpm test` had 14 failures under load in orchestrator/cli files that do not import owner.ts. All 9 of those files pass when rerun alone: 137/137)",
+    "green": true
+  },
+  "shots": []
+}
