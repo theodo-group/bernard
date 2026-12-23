@@ -1,0 +1,3 @@
+{
+  "summary": "Four tickets in docs/features/issue-74/tickets/, already committed and pushed (a42664c): 01 contract (ticket graph), 02 CLI name and flow (ticket), 03 viewer (viewer graph), 04 demo and docs (docs-demo). Each depends on the earlier ones. The previous attempt wrote them but did not return them in the outcome; this attempt checked them and returns them."
+}
