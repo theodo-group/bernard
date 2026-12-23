@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-74-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 7,
+      "reviewed": 7
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/contracts/test/core/pipelines-in-a-config.test.ts",
+      "line": 143,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The assertion that the default pipeline requires its feature is appended to 'keeps the default pipeline as it was', which already checks the default name, its resolution and its upstream steps; a failure on `feature` reads as a broken default pipeline rather than a wrong feature mode. The title is generic enough not to promise less, hence a nit.",
+      "fix": "Move the `default` pipeline into the test at line 146 instead: parse `{}` as well, or assert `default: 'required'` alongside `optimise` and `maintenance` there, and drop line 143.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 1
+  }
+}
