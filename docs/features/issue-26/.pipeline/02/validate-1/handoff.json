@@ -1,0 +1,37 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm check:docs && pnpm check:sync && pnpm check:consumers; pnpm demo:run-mirror",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "pnpm demo:run-mirror exits 0 and runs the four scenarios and no other test",
+      "tests": [
+        "pnpm demo:run-mirror: 4 passed, 25 skipped"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Script needs neither Coder nor a token and sources env.sh",
+      "tests": [
+        "demo/scripts/run-mirror.sh sources env.sh"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "README lists it under What it shows and in the commands",
+      "tests": [
+        "demo/README.md diff"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing demo scripts and README entries unchanged",
+      "tests": [
+        "git diff: only additions"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
