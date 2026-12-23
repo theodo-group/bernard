@@ -3,9 +3,9 @@ import { type Duration, durationMs } from '@bernard/contracts/duration'
 import type { HandoffName, StepId } from '@bernard/contracts/ids'
 import { isLivePrompt, type Prompt, type PromptRecord } from '@bernard/contracts/prompt/prompt'
 import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/step/step'
-import { ticketBaseBranch } from '#orchestrator/feature/branch.ts'
 import { graphsOfRequest } from '#orchestrator/graph/request-graphs.ts'
 import type { Decision } from '#orchestrator/status/answer.ts'
+import { checkoutOf } from './checkout.ts'
 import { nextAttempt } from './history.ts'
 import { stepStateOf } from './state.ts'
 import type { StepContext, StepRequest, TakenDecision } from './step.ts'
@@ -56,12 +56,14 @@ export function stepRequest(
     siblingSteps?: StepId[] | undefined
   },
 ): StepRequest {
+  const { branch, baseBranch } = checkoutOf(context)
   const { feedback, answers } = stepStateOf(context, step)
   const failures = (lane === undefined ? undefined : stepStateOf(context, lane).failures) ?? context.failures
   return {
     ref: new AttemptRef(context.actorId, { step, attempt: nextAttempt(context, step) }),
     ...workFields(context, work),
-    ...branches(context),
+    branch,
+    baseBranch,
     ...(failures !== undefined && { failures }),
     ...scopeFields(context, { step, siblingSteps }),
     ...(laneOf !== undefined && { laneOf }),
@@ -143,18 +145,4 @@ function ticketFields(context: StepContext) {
     ...(context.pipeline.delivery.pullRequests === 'per-ticket' && { perTicket: true as const }),
     ...(context.featureTrackerKey !== undefined && { featureTrackerKey: context.featureTrackerKey }),
   }
-}
-
-/**
- * A ticket starts from the branch of the ticket it stacks on, or from its feature's branch, or from the pipeline's base
- * branch under `per-ticket` (ADR-0051): a ticket that ends on merge never stacks (ADR-0041), so its base branch is its
- * merge target.
- */
-function branches(context: StepContext): Pick<StepRequest, 'branch' | 'baseBranch'> {
-  const { slug, pipeline, naming } = context
-  const { feature, ticket } = context.actorId
-  if (ticket === undefined) {
-    return { branch: naming.featureBranch(feature, slug), baseBranch: pipeline.baseBranch }
-  }
-  return { branch: naming.ticketBranch(feature, ticket), baseBranch: ticketBaseBranch(context) }
 }

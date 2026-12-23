@@ -1,7 +1,6 @@
 import type { TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { ticketBaseBranch } from '#orchestrator/feature/branch.ts'
 import type { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import { type FreshStart, freshStartOf } from '#orchestrator/feature/fresh-start.ts'
 import { idleRunner } from '#orchestrator/ports.ts'
@@ -34,10 +33,7 @@ export function observeFreshStart(options: {
   return observed({ ...options, feature: options.actorId.feature }, (run) =>
     freshStartOf(run.delivery, {
       actorId: options.actorId,
-      baseBranchOf: (actorId) => {
-        const { snapshot } = run.actorOf(actorId)
-        return snapshot === undefined ? undefined : ticketBaseBranch(snapshot.context)
-      },
+      baseBranchOf: (actorId) => run.actorOf(actorId).checkout()?.baseBranch,
     }),
   )
 }
