@@ -33,6 +33,7 @@ import { parkedNode } from '#orchestrator/step/node.ts'
 import { stepStateOf, withStepState } from '#orchestrator/step/state.ts'
 import { createTicketMachine, type TicketOutput } from '#orchestrator/ticket/ticket.ts'
 import { type DeliveredTicket, INVALID_TICKETS, type TicketRef, validTickets } from '#orchestrator/ticket/ticket-ref.ts'
+import { actorOwner } from './actor-owner.ts'
 import { Delivery } from './delivery.ts'
 
 export interface FeatureContext extends FailureBudgetContext, LanesContext {
@@ -278,9 +279,3 @@ const isTicketDone = (feature: FeatureName, event: FeatureEvent): event is Ticke
   event.type.startsWith(DONE_ACTOR) && actorOwner(feature, event.type.slice(DONE_ACTOR.length))?.ticket !== undefined
 
 const PARKED = `#${FEATURE_ACTOR_ID}.${BLOCK}`
-
-/** The feature or the ticket whose machine runs under `actorId`, or undefined for an actor that runs a step. */
-export function actorOwner(feature: FeatureName, actorId: string): Owner | undefined {
-  const owner = Owner.ofActor(actorId, feature)
-  return owner.actorId === actorId ? owner : undefined
-}
