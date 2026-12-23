@@ -120,6 +120,7 @@ const DeliveryDefinitionSchema = z.strictObject({
 })
 
 const PipelineFields = {
+  feature: z.enum(['required', 'generated']).default('required'),
   baseBranch: BranchName.prefault('main'),
   upstream: UpstreamSchema.prefault(() => DEFAULT_UPSTREAM),
   downstream: DownstreamSchema.prefault(() => DEFAULT_DOWNSTREAM),

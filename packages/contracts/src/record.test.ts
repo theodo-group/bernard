@@ -235,6 +235,12 @@ describe('the start line of a record', () => {
     })
   })
 
+  it('reads a pipeline recorded before it said whether it needs a feature, as one that requires it', () => {
+    const { feature: _, ...recorded } = PipelineSchema.parse({ feature: 'generated' })
+    const [line] = parsed({ ...start, pipeline: recorded })
+    expect(line?.kind === 'start' ? line.pipeline.feature : undefined).toBe('required')
+  })
+
   it('refuses a pipeline recorded with its open questions policy, which a resume cannot take', () => {
     const { decisions: _, ...recorded } = PipelineSchema.parse({})
     expect(() => parsed({ ...start, pipeline: { ...recorded, openQuestions: 'block' } })).toThrow(/openQuestions/)

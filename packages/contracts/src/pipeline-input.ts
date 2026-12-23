@@ -10,6 +10,13 @@ import type {
 
 /** A pipeline of `.factory/pipelines.ts`. Written out for its docs, like `FactoryConfigInput`. */
 interface PipelineInput {
+  /**
+   * Whether `bernard run` needs a feature from the caller. `required`: the caller names the feature, and with a
+   * terminal `bernard run` asks for it when left out. `generated`: a feature left out is named
+   * `<pipeline>-<YYYY-MM-DD>`, on the UTC date, then `-2`, `-3`… when that name already has records; a given feature
+   * is used as is. Default: `required`.
+   */
+  feature?: 'required' | 'generated' | undefined
   /** The branch the pipeline's feature branches start from and merge into (ADR-0022). Default: `main`. */
   baseBranch?: string | undefined
   /**

@@ -140,6 +140,16 @@ describe('the config', () => {
         expect(config?.defaultPipeline).toBe('default')
         expect(config && resolvePipeline(config)).toMatchObject({ name: 'default' })
         expect(Object.keys(config?.pipelines.default?.upstream.steps ?? {})).toEqual(['tickets'])
+        expect(config?.pipelines.default?.feature).toBe('required')
+      })
+
+      it('generates the feature of the maintenance and optimise pipelines, and requires it of the others', () => {
+        const config = parse({ pipelines: { bugfix: {}, feature: {} }, defaultPipeline: 'feature' }).data
+        expect(
+          Object.fromEntries(
+            Object.entries(config?.pipelines ?? {}).map(([name, pipeline]) => [name, pipeline.feature]),
+          ),
+        ).toEqual({ bugfix: 'required', feature: 'required', optimise: 'generated', maintenance: 'generated' })
       })
 
       it('refuses a segment or a pipeline with a name of the core', () => {

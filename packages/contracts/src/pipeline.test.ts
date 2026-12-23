@@ -188,6 +188,22 @@ describe('whether a pipeline delivers tickets', () => {
   })
 })
 
+describe('whether a pipeline needs a feature from the caller', () => {
+  it('requires a feature when the definition leaves it out', () => {
+    expect(PipelineDefinitionSchema.parse({}).feature).toBe('required')
+  })
+
+  it('takes a pipeline that generates its feature', () => {
+    expect(PipelineDefinitionSchema.parse({ feature: 'generated' }).feature).toBe('generated')
+  })
+
+  it('refuses a feature mode other than required or generated', () => {
+    expect(PipelineDefinitionSchema.safeParse({ feature: 'other' }).error?.issues.map((issue) => issue.path)).toEqual([
+      ['feature'],
+    ])
+  })
+})
+
 describe('the model tier of a step', () => {
   it('sets no model on a step of the core default pipeline', () => {
     const { upstream, delivery } = PipelineSchema.parse({})
