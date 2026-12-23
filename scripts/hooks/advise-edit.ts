@@ -1,8 +1,8 @@
 // Tells Claude Code what is worth a second look in the edit it just made. It blocks nothing: the session decides.
 // Usage: the `PostToolUse` hook of .claude/settings.json, with the edit on stdin.
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { avoidedWords } from './glossary.ts'
 
@@ -89,11 +89,17 @@ function avoided(change: Change, root: string): string[] {
       ]
 }
 
+function rootOf(file: string): string | undefined {
+  const { status, stdout } = spawnSync('git', ['-C', dirname(file), 'rev-parse', '--show-toplevel'], {
+    encoding: 'utf8',
+  })
+  const root = stdout.trim()
+  return status === 0 && existsSync(join(root, 'docs/glossary')) ? root : undefined
+}
+
 const change = changeOf(Payload.parse(JSON.parse(readFileSync(0, 'utf8'))))
-const root = execFileSync('git', ['-C', dirname(change.file), 'rev-parse', '--show-toplevel'], {
-  encoding: 'utf8',
-}).trim()
-const advice = [...removedComments(change), ...newIgnores(change), ...avoided(change, root)]
+const root = rootOf(change.file)
+const advice = root === undefined ? [] : [...removedComments(change), ...newIgnores(change), ...avoided(change, root)]
 if (advice.length > 0) {
   process.stdout.write(
     JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: advice.join('\n\n') } }),

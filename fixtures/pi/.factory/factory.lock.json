@@ -1,5 +1,5 @@
 {
-  "factoryVersion": "0.2.0",
+  "factoryVersion": "0.3.0-beta.0",
   "harness": "pi",
   "files": {
     ".pi/agents/review-quality.md": "e463932dcb814530e0665d16a3608fe3331ff63ec60f12474ba362fe5409afa5",

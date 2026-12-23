@@ -108,6 +108,19 @@ describe('the hook that advises on an edit', () => {
     expect(adviceOn({ file, before: '', after: 'The workflow starts.' })).toContain('"workflow": _Pipeline_')
     expect(adviceOn({ file, before: '', after: 'Edit `.github/workflow/`.' })).toBe('')
   })
+
+  it.each([
+    ['outside any git repository', () => tempFolder('hooks-')],
+    ['in another repository', () => repo().root],
+  ])('says nothing on a file %s', (_, folder) => {
+    const input = { file_path: join(folder(), 'a.md'), content: 'The workflow starts.' }
+
+    expect(hook('scripts/hooks/advise-edit.ts', { input: { tool_input: input } })).toEqual({
+      status: 0,
+      stdout: '',
+      stderr: '',
+    })
+  })
 })
 
 describe('the hook on the integration suite', () => {
