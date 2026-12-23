@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as three commits: feat(contracts) for the new Owner name helpers, refactor(telemetry) and refactor(viewer) for the callers that now use them. The tree is clean. There was no `conflict` failure, so I merged nothing and ran no checks. The handoff schema has no `description`, so I wrote none."
+}
