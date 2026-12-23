@@ -1,0 +1,66 @@
+{
+  "criteria": [
+    {
+      "criterion": "Actor ids in span attributes and in the runs read from past traces are the same (existing telemetry tests and the past-trace fixtures of packages/testing/src/past-traces.ts pass unmodified, ADR-0075).",
+      "tests": [
+        "packages/telemetry/test/past-traces.test.ts (unmodified)",
+        "packages/telemetry/test/spans/runs.test.ts (unmodified)",
+        "packages/telemetry/src/runs/actors.test.ts (unmodified)",
+        "packages/telemetry/src/runs/features.test.ts (unmodified)",
+        "packages/telemetry/src/runs/step-baselines.test.ts (unmodified)",
+        "packages/telemetry/test/spans/actors.test.ts › puts the state of a ticket-<id> actor on the ticket it names"
+      ]
+    },
+    {
+      "criterion": "The viewer lists the same actors, features and steps for a feature and a ticket (existing derive and component tests pass unmodified).",
+      "tests": [
+        "packages/viewer/src/run/derive.test.ts (unmodified)",
+        "packages/viewer/src/run/lanes.test.ts (unmodified)",
+        "packages/viewer/src/run/work.test.ts (existing cases unmodified)"
+      ]
+    },
+    {
+      "criterion": "An actor id that is no ticket's (neither feature nor ticket-<id>) is read as it was before (a test per site that parsed one).",
+      "tests": [
+        "packages/telemetry/test/spans/actors.test.ts › puts the state of \"runStep\", which is no ticket's, on the feature",
+        "packages/telemetry/test/spans/actors.test.ts › puts the state of a ticket-<id> actor whose id is no kebab-case on the ticket it names, as before",
+        "packages/telemetry/test/spans/actors.test.ts › puts a decision naming no ticket on the step of the ticket its actor names, even no kebab-case, as before",
+        "packages/viewer/src/run/work.test.ts › stops once the actor \"runStep\", which is no ticket's, entered another state",
+        "packages/viewer/src/run/work.test.ts › goes on when the ticket’s actor \"ticket-Not Kebab\" entered another state",
+        "packages/viewer/src/format.test.ts › an actor's name in the viewer › names ticket-Not Kebab as Not Kebab / runStep as runStep",
+        "packages/contracts/src/owner.test.ts › reads from the actor's id \"ticket-Not Kebab\" the ticket \"Not Kebab\", unchecked as past traces were read"
+      ]
+    },
+    {
+      "criterion": "git grep over packages/ finds no hand-written ticket-${, 'ticket-', startsWith('ticket-'), ticket ?? 'feature', `ticket ${ outside owner.ts and tests of past formats.",
+      "tests": [
+        "git grep over packages/telemetry and packages/viewer: no match left (fixture-server.ts now builds its names with Owner.actorIdOf). The remaining matches are in packages/cli, packages/orchestrator and packages/testing/src/doubles.ts (orchestrator's RecordOwner), which the ticket leaves to tickets 02 and 03."
+      ]
+    },
+    {
+      "criterion": "Typecheck, lint, unit tests of telemetry and the viewer pass; pnpm demo:replay shows the same records, traces and messages.",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test (218 files, 2885 tests passed)",
+        "pnpm demo:replay not run here: it needs Coder, or Docker with --local, and neither is available"
+      ]
+    }
+  ],
+  "findingsFrom": "docs/features/issue-107/.pipeline/04/validate-1/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
