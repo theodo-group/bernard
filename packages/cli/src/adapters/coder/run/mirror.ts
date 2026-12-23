@@ -11,7 +11,7 @@ import { agentFix, SHUT_DOWN } from '../agent.ts'
 import { failure } from '../cli.ts'
 import { listed } from '../list.ts'
 
-export const PASS_TIMEOUT = 60_000
+const PASS_TIMEOUT = 60_000
 const KILL_GRACE = 5_000
 
 export function createCoderRunMirror(): MirrorRuns {

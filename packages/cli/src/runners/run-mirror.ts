@@ -26,7 +26,7 @@ interface RunMirror {
 
 export type FindRunMirror = (runner: FactoryConfig['adapters']['runner']) => RunMirror | undefined
 
-export const MIRROR_EVERY_MS = 2000
+const EVERY_MS = 2000
 
 export function followMirror(
   { mirror, prepare }: Pick<RunMirror, 'mirror' | 'prepare'>,
@@ -74,7 +74,7 @@ export function followMirror(
   }
   const next = () => {
     if (!aborter.signal.aborted) {
-      timer = setTimeout(() => void once().then(next), MIRROR_EVERY_MS).unref()
+      timer = setTimeout(() => void once().then(next), EVERY_MS).unref()
     }
   }
   const prepared = async (prepare: PrepareMirror) => {

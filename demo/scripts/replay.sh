@@ -12,9 +12,9 @@
 # With --gates, the human-review gates block instead of deciding and logging: the run stalls at the first ticket's
 # gate, and prints the command that answers it. With --resume, the human event flags (--approve,
 # --request-changes, --retry, --answer, --ticket) go to bernard resume (ADR-0007). On Coder, a run that ends undone
-# stops the feature's workspace, <feature>-plan, and deletes none (ADR-0082): the replay prints it stopped once the run
-# has stalled, and fails when it is deleted or still runs 4 min later; a resume prints it stopped before, and fails
-# unless its build number moved by a start and a stop.
+# stops the feature's workspace, <feature>-plan, 30 min later, and deletes none (ADR-0082): the replay prints its state
+# once the run has stalled, and fails when it is deleted; a resume prints its state before, and fails when it was stopped
+# and its build number did not move. To see the stop without the wait: coder stop <feature>-plan --yes.
 # With --local, runs it on the local runner instead of Coder (ADR-0030): the feature and each ticket in a worktree of
 # the app's checkout, each with a database of its own on one shared Postgres. A resumed run keeps the runner it had.
 # With --tracker jira, starts the feature from the Jira issue EXP-1 of a local Jira REST stub: the feature
@@ -320,37 +320,23 @@ run_status=$status
 if [ "$local" != true ] && [ "$run_status" -eq 0 ]; then
   echo "==> the feature is delivered: its workspace $plan_ws is deleted once the run has exited"
 elif [ "$local" != true ] && [ "$started" = true ]; then
-  # The feature's own workspace stops 65 s after the run has exited (ADR-0082).
   plan_after=
-  plan_listed=unknown
-  for _ in $(seq 1 48); do
-    if ! plan_listed="$(plan_build)"; then
-      echo "FAIL: coder list failed: the state of $plan_ws after a run that ended undone is unknown" >&2
-      status=1
-      plan_listed=unknown
-      break
-    fi
-    read -r plan_after plan_after_build <<<"$plan_listed" || true
-    case "$plan_after" in stopped | '') break ;; esac
-    sleep 5
-  done
-  if [ -z "$plan_listed" ]; then
-    echo "FAIL: $plan_ws is deleted after a run that ended undone: it should be stopped" >&2
+  if ! plan_listed="$(plan_build)"; then
+    echo "FAIL: coder list failed: the state of $plan_ws after a run that ended undone is unknown" >&2
     status=1
-  elif [ -n "$plan_after" ]; then
-    echo "==> the run ended undone: the feature's workspace $plan_ws is $plan_after, its disk and branch kept (build #$plan_after_build)"
-    if [ "$plan_after" != stopped ]; then
-      echo "FAIL: $plan_ws is still $plan_after 4 min after a run that ended undone: it should be stopped" >&2
-      status=1
-    fi
+  elif [ -z "$plan_listed" ]; then
+    echo "FAIL: $plan_ws is deleted after a run that ended undone: it should be kept" >&2
+    status=1
+  else
+    read -r plan_after plan_after_build <<<"$plan_listed"
+    echo "==> the run ended undone: the feature's workspace $plan_ws is $plan_after (build #$plan_after_build), and stops 30 min after the run unless it is resumed"
   fi
-  # A start, then the stop at the end of the resumed run: two builds at least.
-  if [ "$plan_before" = stopped ] && [ "$plan_after" = stopped ]; then
-    if [ "$plan_after_build" -lt $((plan_before_build + 2)) ]; then
-      echo "FAIL: $plan_ws went from build #$plan_before_build to #$plan_after_build: the resume did not start it" >&2
+  if [ "$plan_before" = stopped ] && [ -n "$plan_after" ]; then
+    if [ "$plan_after_build" -le "$plan_before_build" ]; then
+      echo "FAIL: $plan_ws is still at build #$plan_before_build: the resume did not start it" >&2
       status=1
     else
-      echo "==> the resume started $plan_ws again, from build #$plan_before_build, and the run stopped it at its end"
+      echo "==> the resume started $plan_ws again, from build #$plan_before_build"
     fi
   fi
 fi

@@ -219,6 +219,7 @@ export function createCoderRunner(
             end: {
               mode: 'stop',
               lock: lockOf({ root, scratch: context.scratch }, feature),
+              latest: join(root, context.scratch, `park-${where}.pid`),
               dir: root,
               detachedRunning: supervisors[settings.supervisor].detachedRunning,
             },

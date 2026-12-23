@@ -74,7 +74,7 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | `pnpm demo:left` | A step that a stopped run left |
 | `pnpm demo:missing-variables` | A launch refused for missing tracker variables |
 | `pnpm demo:run-archive` | A trace that outlives its workspace |
-| `demo/scripts/stopped-workspace.sh` | The workspace of a run that ends undone, stopped and never deleted; `pnpm demo:replay --gates` shows it on Coder, then `--resume --ticket 02 --approve` starts it again |
+| `demo/scripts/stopped-workspace.sh` | The workspace of a run that ends undone, stopped and never deleted; on Coder, `pnpm demo:replay --gates` leaves it running for 30 min, and `--resume --ticket 02 --approve` goes on in it, or starts it again once stopped |
 | `pnpm demo:old-records` | Records an older version wrote |
 | `pnpm demo:otel` | A run's spans in Jaeger |
 | `pnpm demo:machine-usage` | The CPU time and the peak memory of an attempt |

@@ -67,6 +67,7 @@ const deleted = recorded('deleted')
 const stopped = recorded('stopped')
 
 const LOCK = () => join(dir, 'tmp/factory/locks/demo.lock')
+const LATEST = () => join(dir, 'tmp/factory/park-demo-plan.pid')
 
 const exited = (waiter: Parameters<typeof spawnDetached>[0]) =>
   new Promise<number | null>((resolve) => {
@@ -206,15 +207,18 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
           String(ORCHESTRATOR),
           'demo-plan',
           LOCK(),
-          '65',
+          '1800',
           dir,
+          LATEST(),
         ],
         log: join(dir, 'tmp/factory/park-demo-plan.log'),
         env: expect.objectContaining({ CODER_WORKSPACE_NAME: 'demo-plan' }),
       },
     ])
     expect(events.filter((event) => event.type === 'warning')).toEqual([])
-    expect(said).toEqual(['workspace demo-plan is stopped once this run has exited'])
+    expect(said).toEqual([
+      'workspace demo-plan is stopped 30 min after this run has exited, unless a run drives its feature by then',
+    ])
   })
 
   it('keeps running a ticket workspace where a step of the tmux supervisor still runs, and stops the others', async () => {
@@ -259,7 +263,7 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
     await runner.parkFeature(FEATURE, { archived: false })
 
     expect(waiters.map(({ args }) => args.slice(2))).toEqual([
-      ['park', String(ORCHESTRATOR), 'demo-plan', LOCK(), '65', dir],
+      ['park', String(ORCHESTRATOR), 'demo-plan', LOCK(), '1800', dir, LATEST()],
     ])
     expect(events.filter((event) => event.type === 'warning')).toEqual([
       { type: 'warning', message: "workspace demo-plan is stopped, never deleted: it holds this run's trace" },
@@ -287,7 +291,10 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
 
 describe('the detached waiter of a parked feature', () => {
   async function parkedWaiter(orchestrator: number, supervisor: 'none' | 'tmux' = 'none') {
-    fakeWorkspace(dir, { name: 'demo-plan', branch: 'feat/demo' })
+    mkdirSync(join(dir, 'tmp/factory'), { recursive: true })
+    if (!existsSync(join(dir, 'workspaces/demo-plan'))) {
+      fakeWorkspace(dir, { name: 'demo-plan', branch: 'feat/demo' })
+    }
     const { runner, waiters } = hostedRunner('demo-plan', { pid: orchestrator, supervisor, stopGraceSeconds: 5 })
     await runner.parkFeature(FEATURE, { archived: false })
     const [waiter] = waiters
@@ -352,6 +359,23 @@ describe('the detached waiter of a parked feature', () => {
     const waiter = await parkedWaiter(gone.pid ?? 0, 'tmux')
 
     await exited(waiter)
+
+    expect(stopped()).toEqual(['demo-plan'])
+  }, 20_000)
+
+  it('leaves the stop to the waiter of a later run that ended undone while it waited', async () => {
+    const gone = spawn('true')
+    await new Promise((resolve) => gone.on('close', resolve))
+    const later = spawn('sleep', ['3'], { stdio: 'ignore' })
+    const waiter = await parkedWaiter(gone.pid ?? 0)
+    const laterWaiter = await parkedWaiter(later.pid ?? 0)
+
+    const waited = exited(waiter)
+    await expect.poll(() => existsSync(LATEST())).toBe(true)
+    const laterWaited = exited(laterWaiter)
+    await waited
+    expect(stopped()).toEqual([])
+    await laterWaited
 
     expect(stopped()).toEqual(['demo-plan'])
   }, 20_000)
