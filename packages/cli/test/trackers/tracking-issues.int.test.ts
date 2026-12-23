@@ -72,15 +72,15 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     featureSlug: async () => undefined,
   }
   const recordsPort: RecordsPort = {
-    append: async (owner, { line }) => {
+    append: async (ref, { line }) => {
       records.push(line)
-      if (owner.ticket === undefined) {
+      if (ref.ticket === undefined) {
         featureLines.push(line)
       }
     },
-    read: async (owner) => {
+    read: async (ref) => {
       const text = [held ?? '', ...featureLines.map((line) => `${JSON.stringify(line)}\n`)].join('')
-      return owner.ticket === undefined && text !== '' ? text : undefined
+      return ref.ticket === undefined && text !== '' ? text : undefined
     },
     tickets: async () => [],
     features: async () => [],

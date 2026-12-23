@@ -42,7 +42,7 @@ function records(log: string | undefined, handoffs: Record<number, string> = {})
 /** A runner that keeps the requests it ran or rejoined, and the files it placed. */
 function recordingRunner() {
   const ran: StepRequest[] = []
-  const placed: { owner: unknown; path: string; content: string }[] = []
+  const placed: { checkout: unknown; path: string; content: string }[] = []
   const runner: Runner = {
     run: async (request) => {
       ran.push(request)
@@ -52,8 +52,8 @@ function recordingRunner() {
       ran.push(request)
       return { outcome: { result: 'passed', decisions: [] } }
     },
-    placeFile: async (owner, file) => {
-      placed.push({ owner, ...file })
+    placeFile: async (checkout, file) => {
+      placed.push({ checkout, ...file })
     },
     prepare: unused,
     release: unused,
@@ -101,7 +101,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).run(aStepRequest())
 
-    expect(placed).toEqual([{ owner: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(placedBeforeRun).toEqual([1])
     expect(ran).toHaveLength(1)
   })
@@ -114,7 +114,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).rejoin(aStepRequest())
 
-    expect(placed).toEqual([{ owner: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(ran).toEqual([{ ...aStepRequest(), ticketsHandoffDir: DIR }])
   })
 
@@ -173,9 +173,9 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     const { reader } = records(log, { 2: HANDOFF })
     let reachable = true
     const flaky: typeof reader = {
-      read: async (owner) => (reachable ? reader.read(owner) : Promise.reject(new Error('origin unreachable'))),
-      readAttempt: async (owner, attempt) =>
-        reachable ? reader.readAttempt(owner, attempt) : Promise.reject(new Error('origin unreachable')),
+      read: async (ref) => (reachable ? reader.read(ref) : Promise.reject(new Error('origin unreachable'))),
+      readAttempt: async (ref, attempt) =>
+        reachable ? reader.readAttempt(ref, attempt) : Promise.reject(new Error('origin unreachable')),
     }
     const handed = withTicketsHandoff(runner, { features: 'docs/features', records: flaky })
     await handed.run(aStepRequest())

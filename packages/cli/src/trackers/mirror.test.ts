@@ -1,4 +1,3 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
@@ -240,8 +239,7 @@ describe('the tracker mirror', () => {
           outcome: { result: 'passed', decisions: [], ...outcomes[request.step] },
         }),
       },
-      append: async (owner, line) => {
-        const name = ActorRef.of(owner).name
+      append: async ({ name }, line) => {
         files.set(name, [...(files.get(name) ?? []), line])
       },
     })
