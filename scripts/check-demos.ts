@@ -7,7 +7,7 @@ const SCRIPTS = 'demo/scripts'
 const README = 'demo/README.md'
 
 const sourced = (text: string) => !text.startsWith('#!')
-const lax = readdirSync(SCRIPTS)
+const lax = readdirSync(SCRIPTS, { encoding: 'utf8', recursive: true })
   .filter((name) => name.endsWith('.sh'))
   .map((name) => join(SCRIPTS, name))
   .filter((file) => {

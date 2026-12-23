@@ -12,7 +12,7 @@ const guides = [
 ]
   .map((file) => readFileSync(file, 'utf8'))
   .join('\n')
-const fields = readdirSync(TYPES)
+const fields = readdirSync(TYPES, { encoding: 'utf8', recursive: true })
   .filter((name) => name.endsWith('-input.ts'))
   .flatMap((name) =>
     [...readFileSync(join(TYPES, name), 'utf8').matchAll(/^ {2}(\w+)\??:/gm)].map(([, field = '']) => ({
