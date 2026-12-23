@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean and the branch already holds its commits beyond origin/main; no conflict failure, so no merge or check. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "refactor(runners): hold the context of an attempt in an Attempt object",
+    "featureSection": "An attempt, one run of a step, now has an `Attempt` object in the runner's memory, with `CommandAttempt` and `AgentAttempt` extending it, instead of local variables and two `crash` closures in `runAgent` and `runCommand`. The number of an attempt is computed in one place, `nextAttempt` and `currentAttempt` of `step/history.ts`, which `status.ts`, `stopped-feature.ts`, `step/request.ts` and `lane-implementations.ts` use. Trace events, records, handoffs and messages do not change. Tickets: `docs/features/issue-108/tickets/01-attempt-number-in-history.md` the number of an attempt in the history; `docs/features/issue-108/tickets/02-attempt-class-in-runners.md` the Attempt class in the runners; `docs/features/issue-108/tickets/03-docs-attempt-glossary-idr.md` the glossary and IDR of the attempt.\n\n**Tested:** the runners' existing tests, under both supervisors and on a rejoin, and the unit tests of `nextAttempt` and `currentAttempt`; validated and reviewed in earlier steps.",
+    "featureCloses": "Closes #108"
+  }
+}
