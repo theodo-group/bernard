@@ -5,7 +5,7 @@ import { AgentAttempt } from '#cli/runners/agent-attempt.ts'
 import type { Attempt, AttemptAt } from '#cli/runners/attempt.ts'
 import { withFeatureDocuments } from '#cli/runners/branch-scripts.ts'
 import { CommandAttempt } from '#cli/runners/command-attempt.ts'
-import { checkoutOf } from '#cli/runners/git/checkout.ts'
+import { workingCopyOf } from '#cli/runners/git/working-copy-ref.ts'
 import type { Runner } from '#cli/runners/runner.ts'
 import { stoppedOnFailure } from '#cli/runners/step-run.ts'
 import { foundAttempt, type SupervisedAttempt, supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
@@ -72,7 +72,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
   }
 
   const rejoinStep = async (request: StepRequest, signal: AbortSignal | undefined) => {
-    const where = await turns.placeFor(checkoutOf(request), 'rejoin')
+    const where = await turns.placeFor(workingCopyOf(request), 'rejoin')
     const { label } = request.ref
     const found = await foundAttempt((script, given) => place.shell(request.ref.actorId, { script, ...given }), {
       scratch,
@@ -110,9 +110,9 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
     },
 
     async run(request, options) {
-      const where = await turns.placeFor(checkoutOf(request), 'step')
+      const where = await turns.placeFor(workingCopyOf(request), 'step')
       if (request.ref.actorId.ticket !== undefined && request.featureBranch !== undefined) {
-        await turns.git(checkoutOf(request), {
+        await turns.git(workingCopyOf(request), {
           kind: 'prepare',
           script: withFeatureDocuments(place.ticketBranches, {
             folder: `${features}/${request.ref.actorId.feature}`,

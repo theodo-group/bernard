@@ -49,8 +49,8 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
     const root = project()
     const { ready, events } = localRunner(root)
     const runner = await ready
-    await began(runner, { feature: id.FEATURE })
-    await began(runner, { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    await began(runner, { actorId: new ActorId(id.FEATURE) })
+    await began(runner, { actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET) })
     writeFileSync(join(worktree(root), 'draft.md'), 'left by a step\n')
     const seen = events.length
 

@@ -9,7 +9,7 @@ import { id } from '@bernard/testing/ids'
 import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it, type TestContext, vi } from 'vitest'
 import { exec } from '#cli/processes/process.ts'
-import { checkoutOf } from '#cli/runners/git/checkout.ts'
+import { workingCopyOf } from '#cli/runners/git/working-copy-ref.ts'
 import { none } from '#cli/runners/none.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
@@ -411,7 +411,7 @@ describe.concurrent('the attempts a killed run left in a working copy', { timeou
     const runner = await localRunner(root, {
       session: session('true', () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} })),
     }).ready
-    await runner.readyWorkingCopy(checkoutOf(step()))
+    await runner.readyWorkingCopy(workingCopyOf(step()))
     const where = worktree(root, id.FIRST_TICKET)
     inWorktree(
       root,
@@ -445,7 +445,7 @@ describe.concurrent('the attempts a killed run left in a working copy', { timeou
 
   it('are stopped before the worktree’s setup runs', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
-    await (await localRunner(root).ready).readyWorkingCopy(checkoutOf(step()))
+    await (await localRunner(root).ready).readyWorkingCopy(workingCopyOf(step()))
     inWorktree(root, `${TMUX_SERVER} -f /dev/null new-session -d -s step-implement-1 'sleep 30'`)
     expect(runs(root, 'tmux')).toBe(true)
     const runner = await localRunner(root, {
@@ -494,7 +494,7 @@ describe.concurrent('the pid file of a step run attached', { timeout: 60_000 }, 
 
   it('stops no step of another working copy, whose process has the pid it names', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
-    await (await localRunner(root).ready).readyWorkingCopy(checkoutOf(step()))
+    await (await localRunner(root).ready).readyWorkingCopy(workingCopyOf(step()))
     const left = { name: 'build-1', script: 'tmp/factory/steps/build-1/launch.sh' }
     const launch = `mkdir -p tmp/factory/steps/build-1 && printf 'sleep 30\\n' > ${quote(left.script)}`
     inWorktree(root, launch)
@@ -528,7 +528,7 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', { 
   const leftRunning = async (root: string, supervisor: SupervisorKind) => {
     const where = worktree(root, id.FIRST_TICKET)
     const first = await localRunner(root).ready
-    await first.readyWorkingCopy(checkoutOf(step()))
+    await first.readyWorkingCopy(workingCopyOf(step()))
     await first.workingCopy?.checkpoint(step())
     await supervisedAttempt(shellIn(where), {
       scratch: 'tmp/factory',
@@ -624,7 +624,7 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', { 
     const log = join(root, 'setup.log')
     const runner = await localRunner(root, { worktree: { setup: `echo setup >> ${quote(log)}` } }).ready
 
-    await runner.readyWorkingCopy(checkoutOf(step()))
+    await runner.readyWorkingCopy(workingCopyOf(step()))
     await runner.packFiles(
       ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
       'docs/features/invoices/.pipeline/01/implement-1',

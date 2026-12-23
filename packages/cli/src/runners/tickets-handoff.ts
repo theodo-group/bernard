@@ -5,7 +5,7 @@ import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'
 import type { StepRun } from '@bernard/orchestrator/step/step'
 import type { RecordReads } from '#cli/records/port.ts'
-import { checkoutOf } from './git/checkout.ts'
+import { workingCopyOf } from './git/working-copy-ref.ts'
 import type { Runner } from './runner.ts'
 
 type Reads = Pick<RecordReads, 'read' | 'readAttempt'>
@@ -69,7 +69,7 @@ export function withTicketsHandoff(
       if ('error' in handoff) {
         return { outcome: { result: 'blocked', decisions: [], error: handoff.error } }
       }
-      await runner.placeFile(checkoutOf(request), { path: `${handoff.dir}/handoff.json`, content: handoff.content })
+      await runner.placeFile(workingCopyOf(request), { path: `${handoff.dir}/handoff.json`, content: handoff.content })
       return go({ ...request, ticketsHandoffDir: handoff.dir }, options)
     }
   return { ...runner, run: handedOff(runner.run), rejoin: handedOff(runner.rejoin) }

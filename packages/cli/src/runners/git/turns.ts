@@ -6,9 +6,9 @@ import { messageOf } from '#cli/errors.ts'
 import type { WorkEvent } from '#cli/runners/runner.ts'
 import { redactUserinfo } from '#cli/secrets.ts'
 import { spoken } from '#cli/time.ts'
-import type { Checkout } from './checkout.ts'
 import { excludeFromGit, RECORDS_EXCLUDE } from './exclude.ts'
 import type { Place, Purpose } from './git.ts'
+import type { WorkingCopyRef } from './working-copy-ref.ts'
 
 type GitShell = (script: string) => Promise<string>
 
@@ -47,11 +47,11 @@ export interface GitTurns {
   /** Runs the work once the earlier work on the same working copy is done, so their git commands never mix. */
   inTurn: <T>(piece: WorkPiece, work: () => Promise<T>) => Promise<T>
   /** The actor's working copy, made ready if needed. */
-  placeFor: (checkout: Checkout, purpose: Purpose) => Promise<string>
+  placeFor: (checkout: WorkingCopyRef, purpose: Purpose) => Promise<string>
   /** Runs the work in the actor's working copy, in its turn, with a function that runs one git script there. */
-  gitTurn: <T>(checkout: Checkout, turn: Turn<T>) => Promise<T>
-  gitWithin: (checkout: Checkout, run: GitScript & { timeout: number | undefined }) => Promise<string>
-  git: (checkout: Checkout, run: GitScript) => Promise<string>
+  gitTurn: <T>(checkout: WorkingCopyRef, turn: Turn<T>) => Promise<T>
+  gitWithin: (checkout: WorkingCopyRef, run: GitScript & { timeout: number | undefined }) => Promise<string>
+  git: (checkout: WorkingCopyRef, run: GitScript) => Promise<string>
   timeout: number
 }
 
@@ -96,13 +96,13 @@ export function gitTurns(
     return done
   }
 
-  const placeFor = async (checkout: Checkout, purpose: Purpose): Promise<string> => {
+  const placeFor = async (checkout: WorkingCopyRef, purpose: Purpose): Promise<string> => {
     const name = place.name(checkout.actorId)
     await inTurn({ actorId: checkout.actorId, kind: 'prepare' }, () => place.prepare(checkout, { name, purpose }))
     return name
   }
 
-  const gitTurn = async <T>(checkout: Checkout, { kind, ticket, work, timeout = scriptTimeout }: Turn<T>) => {
+  const gitTurn = async <T>(checkout: WorkingCopyRef, { kind, ticket, work, timeout = scriptTimeout }: Turn<T>) => {
     const where = place.name(checkout.actorId)
     return inTurn({ actorId: checkout.actorId, kind, ticket }, async () => {
       await place.prepare(checkout, { name: where, purpose: 'script' })
@@ -135,10 +135,12 @@ export function gitTurns(
     })
   }
 
-  const gitWithin = (checkout: Checkout, { kind, script, timeout }: GitScript & { timeout: number | undefined }) =>
-    gitTurn(checkout, { kind, work: (shell) => shell(script), timeout })
+  const gitWithin = (
+    checkout: WorkingCopyRef,
+    { kind, script, timeout }: GitScript & { timeout: number | undefined },
+  ) => gitTurn(checkout, { kind, work: (shell) => shell(script), timeout })
 
-  const git = (checkout: Checkout, { kind, script }: GitScript) =>
+  const git = (checkout: WorkingCopyRef, { kind, script }: GitScript) =>
     gitWithin(checkout, { kind, script, timeout: undefined })
 
   return { inTurn, placeFor, gitTurn, gitWithin, git, timeout: scriptTimeout }

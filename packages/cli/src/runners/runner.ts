@@ -12,7 +12,7 @@ import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { Secrets } from '#cli/secrets.ts'
 import type { Choose } from '#cli/terminal/pick.ts'
-import type { Checkout } from './git/checkout.ts'
+import type { WorkingCopyRef } from './git/working-copy-ref.ts'
 
 /** A runner adapter (ADR-0004): it runs the harness's sessions where each ticket's working copy lives. */
 export interface Runner extends StepRunner {
@@ -51,7 +51,7 @@ export interface Runner extends StepRunner {
    * Writes a file at a path from the root of the actor's working copy, made ready from the base branch when it has
    * none yet, and replaces the one there. Under `.pipeline/`, it is git-excluded: no code branch holds it.
    */
-  placeFile: (checkout: Checkout, file: { path: string; content: string }) => Promise<void>
+  placeFile: (checkout: WorkingCopyRef, file: { path: string; content: string }) => Promise<void>
   /**
    * Commits the documents of the feature's folder a passed upstream step wrote, on the feature's branch, and pushes it,
    * naming it with the slug the step returned: its tickets start from it (ADR-0029). The line is the one that closes the
@@ -59,7 +59,7 @@ export interface Runner extends StepRunner {
    */
   publishDocuments: (feature: FeatureName, line: RecordLine) => Promise<void>
   /** Makes the actor's working copy ready, from the base branch when it has none yet. */
-  readyWorkingCopy: (checkout: Pick<Checkout, 'actorId' | 'baseBranch'>) => Promise<void>
+  readyWorkingCopy: (checkout: Pick<WorkingCopyRef, 'actorId' | 'baseBranch'>) => Promise<void>
   /**
    * Stops the run's steps: none starts or settles any more, and the ones attached to the run, which a signal sent to the
    * run alone would leave running, are stopped.

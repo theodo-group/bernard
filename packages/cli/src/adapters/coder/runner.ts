@@ -3,8 +3,8 @@ import type { SupervisorKind } from '@bernard/contracts/config'
 import { AttemptId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { lockOf } from '#cli/processes/lock.ts'
-import type { Checkout } from '#cli/runners/git/checkout.ts'
 import { createGitRunner, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
+import type { WorkingCopyRef } from '#cli/runners/git/working-copy-ref.ts'
 import { lines } from '#cli/runners/lines.ts'
 import type { Runner, RunnerContext } from '#cli/runners/runner.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
@@ -105,7 +105,7 @@ export function createCoderRunner(
       await coder(['stop', where, '--yes'], { env })
     })
   }
-  const settle = async ({ name, created }: { name: string; created: boolean }, checkout: Checkout) => {
+  const settle = async ({ name, created }: { name: string; created: boolean }, checkout: WorkingCopyRef) => {
     if (!checked.has(name)) {
       await waitForAgent(name, { emit, onFatal, env })
     }

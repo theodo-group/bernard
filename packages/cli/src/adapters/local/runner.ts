@@ -5,8 +5,8 @@ import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { recordDir } from '@bernard/orchestrator/record/layout'
 import { ConfigError } from '#cli/config.ts'
 import { exec } from '#cli/processes/process.ts'
-import type { Checkout } from '#cli/runners/git/checkout.ts'
 import { createGitRunner, TIMEOUT_PROBE } from '#cli/runners/git/git.ts'
+import type { WorkingCopyRef } from '#cli/runners/git/working-copy-ref.ts'
 import type { Runner, RunnerContext, RunnerSetup } from '#cli/runners/runner.ts'
 import { stopLeftAttempts } from '#cli/runners/supervised-attempt.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
@@ -52,7 +52,7 @@ export function createLocalRunner(
       env: sessionEnv(env, { root }),
     })
 
-  const createWorktree = async (checkout: Checkout, { name, folder }: { name: string; folder: string }) => {
+  const createWorktree = async (checkout: WorkingCopyRef, { name, folder }: { name: string; folder: string }) => {
     const { branch, from } = await branchesOf(checkout)
     // A branch without a worktree is a resumed run's, or a released ticket's: its worktree comes back on it.
     // One at a time with the fetches: a fetch reads the HEAD of every worktree, one of which may be half made.

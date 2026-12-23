@@ -2,14 +2,14 @@ import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { BranchName, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { ConfigError } from '#cli/config.ts'
 import { type Exec, exec } from '#cli/processes/process.ts'
-import type { Checkout } from '#cli/runners/git/checkout.ts'
 import { NoBranchError } from '#cli/runners/git/git.ts'
+import type { WorkingCopyRef } from '#cli/runners/git/working-copy-ref.ts'
 
 export interface Branches {
   inRoot: (...args: string[]) => Promise<Exec>
   hasBranch: (branch: BranchName) => Promise<boolean>
   oneFetchAtATime: <T>(work: () => Promise<T>) => Promise<T>
-  branchesOf: (checkout: Checkout) => Promise<{ branch: BranchName; from: string | undefined }>
+  branchesOf: (checkout: WorkingCopyRef) => Promise<{ branch: BranchName; from: string | undefined }>
 }
 
 export function createBranches(root: string, naming: BranchNaming): Branches {
@@ -63,7 +63,7 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
     })
 
   const ticketBranchesOf = async (
-    checkout: Checkout,
+    checkout: WorkingCopyRef,
     ticket: TicketId,
   ): Promise<{ branch: BranchName; from: string | undefined }> => {
     const { actorId, baseBranch } = checkout
@@ -95,7 +95,9 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
     )
   }
 
-  const featureBranchesOf = async (checkout: Checkout): Promise<{ branch: BranchName; from: string | undefined }> => {
+  const featureBranchesOf = async (
+    checkout: WorkingCopyRef,
+  ): Promise<{ branch: BranchName; from: string | undefined }> => {
     const { baseBranch } = checkout
     const { feature } = checkout.actorId
     // A feature without a named branch in its request takes the one a step named, if any (ADR-0029), the
@@ -124,7 +126,7 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
   }
 
   /** The branch a new worktree is on, and the one it starts from when the branch is new. */
-  const branchesOf = (checkout: Checkout): Promise<{ branch: BranchName; from: string | undefined }> =>
+  const branchesOf = (checkout: WorkingCopyRef): Promise<{ branch: BranchName; from: string | undefined }> =>
     checkout.actorId.ticket === undefined
       ? featureBranchesOf(checkout)
       : ticketBranchesOf(checkout, checkout.actorId.ticket)
