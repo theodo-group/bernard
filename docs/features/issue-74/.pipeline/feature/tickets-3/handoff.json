@@ -1,0 +1,3 @@
+{
+  "summary": "Four tickets are committed and pushed in docs/features/issue-74/tickets/: 01-feature-property (contract, graph ticket), 02-generated-name-cli (graph ticket, depends on 01), 03-viewer-generated-feature (graph viewer, depends on 01 and 02), 04-demo-and-docs (graph docs-demo, depends on 01, 02 and 03). No tracker keys are returned."
+}
