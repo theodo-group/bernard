@@ -1,0 +1,11 @@
+{
+  "findings": [
+    {
+      "file": "demo/scripts/replay.sh",
+      "line": 348,
+      "severity": "minor",
+      "summary": "The resume only checks that the build number moved by a start and a stop when the workspace was `stopped` before the resume. When it was still running, or gone, the replay prints its state and never fails, while demo/README.md says the resume 'fails when its build number did not move by both'.",
+      "evidence": "if [ \"$plan_before\" = stopped ] && [ \"$plan_after\" = stopped ]; then ... fi  (there is no else: a `running` plan_before skips the check without a word)"
+    }
+  ]
+}
