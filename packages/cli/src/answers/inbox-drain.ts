@@ -1,7 +1,7 @@
 import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { InboxAnswer } from '@bernard/contracts/record/inbox'
-import type { FeatureRun } from '@bernard/orchestrator/record/record'
+import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
 import { featureView, snapshotOf } from '@bernard/orchestrator/status/status'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import { type Inbox, readAnswers, removeAnswer } from './inbox.ts'
@@ -10,7 +10,7 @@ import { actorsOf, gateStep } from './waits.ts'
 type FeatureState = ReturnType<FeatureRun['actor']['getSnapshot']>
 
 export interface Drain {
-  featureRun: FeatureRun
+  featureRun: Pick<FeatureRun, 'replaying' | 'settling'>
   feature: FeatureName
   inbox: Inbox
   warn: (line: string) => void

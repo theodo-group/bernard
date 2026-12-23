@@ -4,9 +4,9 @@ import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
-import { StepCrash } from '@bernard/orchestrator/ports'
+import { idleRunner, StepCrash } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
-import { recordReplay } from '@bernard/orchestrator/record/replay'
+import { launch } from '@bernard/orchestrator/record/record'
 import { runStep } from '@bernard/orchestrator/session/live-step'
 import type { StepRun } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -115,22 +115,22 @@ describe('the Coder runner’s usage', () => {
       )
       expect(end?.usage).toEqual(ran?.session?.usage)
       const lines: RecordLine[] = []
-      const replay = recordReplay(undefined, {
-        actorId: new ActorId(FeatureName.parse('demo')),
-        pipeline: aPipeline(),
-        observing: false,
-        actor: () => {
-          throw new Error('no actor')
+      const featureRun = launch(
+        {
+          feature: FeatureName.parse('demo'),
+          naming: DEFAULT_BRANCH_NAMING,
+          runner: idleRunner,
+          append: async (_ref, line) => {
+            lines.push(line)
+          },
         },
-        append: async (_ref, line) => {
-          lines.push(line)
-        },
-      })
+        { start: { name: 'bugfix', pipeline: aPipeline() }, records: undefined },
+      )
       const stepRun = ran
       if (stepRun === undefined) {
         throw new Error('the step did not settle')
       }
-      await runStep(replay, {
+      await runStep(featureRun, {
         ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
           step: id.defaultStep('implement'),
           attempt: 1,

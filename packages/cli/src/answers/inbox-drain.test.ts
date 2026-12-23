@@ -195,7 +195,7 @@ describe("draining a feature's inbox", () => {
   it('takes no answer while a record is still replayed', async () => {
     const run = await atItsGate()
     const { drain, sent, left } = draining(
-      { ...run, replaying: () => [id.FIRST_TICKET] },
+      { replaying: () => [id.FIRST_TICKET], settling: () => [] },
       { answers: { [ANSWER]: JSON.stringify(approval) } },
     )
 
@@ -207,7 +207,7 @@ describe("draining a feature's inbox", () => {
   it('takes no answer while a record settles', async () => {
     const run = await atItsGate()
     const { drain, sent, left } = draining(
-      { ...run, settling: () => [id.FIRST_TICKET] },
+      { replaying: () => [], settling: () => [id.FIRST_TICKET] },
       { answers: { [ANSWER]: JSON.stringify(approval) } },
     )
 

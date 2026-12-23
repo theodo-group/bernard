@@ -4,7 +4,7 @@ import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { BLOCK } from '@bernard/contracts/step/step'
 import { idleRunner } from '#orchestrator/ports.ts'
-import { type FeatureRun, type LaunchOptions, launch, replayed } from '#orchestrator/record/record.ts'
+import { type LaunchOptions, launch, replayed } from '#orchestrator/record/record.ts'
 import { type Records, startOf } from '#orchestrator/record/records.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
 import { type FeatureView, featureView, snapshotOf, stepOf, viewOf } from '#orchestrator/status/status.ts'
@@ -13,6 +13,7 @@ import { ticketRequest } from '#orchestrator/step/request.ts'
 import { stepStateOf } from '#orchestrator/step/state.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { commandTo } from './feature-command.ts'
+import type { FeatureRun } from './feature-run.ts'
 
 // Warning: the run this returns is started; the caller settles it and stops its actor.
 export async function blockFeature(

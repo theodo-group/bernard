@@ -1,37 +1,16 @@
 import { ActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { FeatureName } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
-import { type Actor, createActor, type InspectionEvent } from 'xstate'
-import { Delivery } from '#orchestrator/feature/delivery.ts'
+import { createActor, type InspectionEvent } from 'xstate'
 import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
-import { type FeatureCommand, sendCommand } from '#orchestrator/feature/feature-command.ts'
+import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import type { AppendRecord, CrashListener, StepRunner, TrackLive } from '#orchestrator/ports.ts'
 import { type Records, type Start, startOf } from './records.ts'
-import { recordReplay } from './replay.ts'
 import { replayedEvents } from './replayed-events.ts'
 import { stepRecorder } from './step-recorder.ts'
 import { trackRecorder } from './track-recorder.ts'
-
-export interface FeatureRun {
-  /** The name of the pipeline the feature runs on, as the config declares it, kept in the record (ADR-0045). */
-  name: string
-  /** The pipeline the feature runs on: the one it started with. */
-  pipeline: Pipeline
-  /** The feature's actor, not started yet. */
-  actor: Actor<ReturnType<typeof createFeatureMachine>>
-  /** Records the event in its actor's record, then sends it. Refused while that record is still replayed. */
-  send: (command: FeatureCommand) => Promise<void>
-  land: (ticket: TicketId) => Promise<void>
-  /** The records that still have lines to replay: `feature`, or a ticket's id. */
-  replaying: () => string[]
-  settling: () => string[]
-  /** Why the replay stopped the run: a record that does not match the machines. */
-  divergence: () => Error | undefined
-  /** Settles once every line sent so far to a record, or to all of them, is committed. */
-  settled: (record?: string) => Promise<void>
-}
 
 export interface LaunchOptions {
   feature: FeatureName
@@ -102,44 +81,24 @@ export function launch(
   }: { start: Start; records: Records | undefined; observing?: boolean; createsIssues?: boolean },
 ): FeatureRun {
   const actorId = new ActorId(options.feature)
-  const { name: pipelineName, pipeline, factory: _factory, ...input } = start
-  const replay = recordReplay(records, { actorId, pipeline, observing, append: options.append, actor: () => actor })
-  const inspectReplay = replayedEvents(replay)
-  const actor = createActor(
-    createFeatureMachine(pipeline, {
-      runner: options.runner,
-      recorder: stepRecorder(replay),
-      onCrash: options.onCrash,
-      tracks: trackRecorder(replay, { live: options.track, createsIssues }),
-    }),
-    {
-      id: actorId.machineId,
-      input: { actorId, pipeline, naming: options.naming, ...input },
-      inspect: (event) => {
-        options.inspect?.(event)
-        inspectReplay(event)
+  const { name: _name, pipeline, factory: _factory, ...input } = start
+  return new FeatureRun({ actorId, start, records, observing, append: options.append }, (run) => {
+    const inspectReplay = replayedEvents(run)
+    return createActor(
+      createFeatureMachine(pipeline, {
+        runner: options.runner,
+        recorder: stepRecorder(run),
+        onCrash: options.onCrash,
+        tracks: trackRecorder(run, { live: options.track, createsIssues }),
+      }),
+      {
+        id: actorId.machineId,
+        input: { actorId, pipeline, naming: options.naming, ...input },
+        inspect: (event) => {
+          options.inspect?.(event)
+          inspectReplay(event)
+        },
       },
-    },
-  )
-
-  return {
-    name: pipelineName,
-    pipeline,
-    actor,
-    send: (command) => sendCommand(replay, command),
-    async land(ticket) {
-      const persistent = replay.actorOf(actorId)
-      const pending = persistent.pending.some((line) => line.kind === 'landed' && line.ticket === ticket)
-      if (pending || new Delivery(actor.getSnapshot().context).hasLanded(ticket)) {
-        return
-      }
-      const written = persistent.logRecord({ kind: 'landed', ticket })
-      actor.send({ type: 'ticket.landed', ticket })
-      await written
-    },
-    replaying: replay.replaying,
-    settling: replay.settling,
-    divergence: () => replay.divergence,
-    settled: replay.settled,
-  }
+    )
+  })
 }

@@ -1,15 +1,15 @@
 import { ActorId } from '@bernard/contracts/actor-id'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { ActorRefLike, InspectionEvent } from 'xstate'
+import type { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
 import { snapshotOf } from '#orchestrator/status/status.ts'
 import { humanEvent, type RecordLine } from './layout.ts'
 import type { PersistentActor } from './persistent-actor.ts'
-import type { RecordReplay } from './replay.ts'
 
 type ReplayedEvent = HumanEvent | { type: 'ticket.landed'; ticket: TicketId }
 
-export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) => void {
+export function replayedEvents(run: FeatureRun): (event: InspectionEvent) => void {
   // Sends a record's next line to its actor once the actor can take it. Sending moves the actor, whose next
   // snapshot asks for the line after.
   const sending = new Set<string>()
@@ -18,7 +18,7 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
     if (actorId.ticket !== undefined || event.type !== 'block') {
       return false
     }
-    const snapshot = replay.actor().getSnapshot()
+    const snapshot = run.actor.getSnapshot()
     return !(event.parked ?? []).every(
       (id) => snapshotOf(snapshot, ActorId.forTicket(actorId.feature, id)) !== undefined,
     )
@@ -50,11 +50,11 @@ export function replayedEvents(replay: RecordReplay): (event: InspectionEvent) =
     if (event.type !== '@xstate.snapshot') {
       return
     }
-    const actorId = actorIdOf(replay.actorId, event.actorRef)
+    const actorId = actorIdOf(run.actorId, event.actorRef)
     if (actorId === undefined) {
       return
     }
-    const actor = replay.actorOf(actorId)
+    const actor = run.actorOf(actorId)
     // Warning: the event's own snapshot and machine: the feature may not have committed this child yet.
     actor.logDecisions(decisionsOf(event.snapshot))
     replayEvents(actor, event.actorRef)

@@ -1,17 +1,17 @@
 import { StepId } from '@bernard/contracts/ids'
 import { messageOf } from '#orchestrator/error-message.ts'
+import type { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import type { TrackedKeys, TrackLive, TrackRecorder } from '#orchestrator/ports.ts'
 import type { TicketRef } from '#orchestrator/ticket/ticket-ref.ts'
 import { parked } from './parked.ts'
-import type { RecordReplay } from './replay.ts'
 
 const TRACKING = StepId.parse('tracking')
 
 export function trackRecorder(
-  replay: RecordReplay,
+  run: FeatureRun,
   { live = async () => {}, createsIssues }: { live?: TrackLive | undefined; createsIssues: boolean },
 ): TrackRecorder {
-  const actor = replay.actorOf(replay.actorId)
+  const actor = run.actorOf(run.actorId)
   const keys: TrackedKeys = {}
   let failures = 0
   const consumeReplayed = () => {
@@ -33,8 +33,8 @@ export function trackRecorder(
       consumeReplayed()
       const keyed = tickets.map((ticket) => ({ ...ticket, trackerKey: ticket.trackerKey ?? keys[ticket.id] }))
       const missing = keyed.filter((ticket) => ticket.trackerKey === undefined)
-      const pastTracking = replay.replaying().length > 0
-      if (replay.observing) {
+      const pastTracking = run.replaying().length > 0
+      if (run.observing) {
         return createsIssues && missing.length > 0 && !pastTracking ? parked() : keys
       }
       if (pastTracking) {
@@ -46,13 +46,13 @@ export function trackRecorder(
           recorded: keyed.filter((ticket) => keys[ticket.id] !== undefined).map((ticket) => ticket.id),
           created: async (ticket, trackerKey) => {
             keys[ticket] = trackerKey
-            replay.progressed = true
+            run.progressed = true
             await actor.logRecord({ kind: 'tracked', ticket, trackerKey })
           },
         })
       } catch (error) {
         failures += 1
-        replay.progressed = true
+        run.progressed = true
         await actor.logRecord({ kind: 'crash', step: TRACKING, attempt: failures, error: messageOf(error) })
         throw error
       }
