@@ -1,8 +1,8 @@
 import { chmodSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { calls, installFake, type Scenario, writeScenario } from '#cli-test/fake-forges.ts'
 import type { FakeClaude } from './claude.ts'
+import { calls, installFake, type Scenario, writeScenario } from './forges.ts'
 
 const BIN = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 

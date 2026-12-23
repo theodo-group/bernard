@@ -31,4 +31,4 @@ for lane in 'verify (command)' proofread; do
 done
 
 echo "==> verify runs every check and demo even after a failure, and leaves a demo whose needs are missing not run"
-pnpm exec vitest run --project int packages/cli/test/verify-script.int.test.ts --reporter verbose
+pnpm exec vitest run --project int packages/cli/test/repo/verify-script.int.test.ts --reporter verbose

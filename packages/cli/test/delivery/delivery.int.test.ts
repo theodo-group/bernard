@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createGithubForge } from '#cli/adapters/github/forge.ts'
-import { calls, writeScenario } from '#cli-test/fake-forges.ts'
+import { calls, writeScenario } from '#cli-test/helpers/fakes/forges.ts'
 import { type DriveOptions, drive, type Fixture, setUp } from './suite.ts'
 
 /** The git half of the commands, the same on every forge: run on GitHub's. */

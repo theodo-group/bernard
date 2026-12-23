@@ -19,7 +19,7 @@ import {
   readCount,
   type Scenario,
   writeScenario,
-} from '#cli-test/fake-forges.ts'
+} from '#cli-test/helpers/fakes/forges.ts'
 
 /** Each forge, with its fake tool, and the state it gives each neutral state of a check in. */
 export interface ForgeUnderTest {

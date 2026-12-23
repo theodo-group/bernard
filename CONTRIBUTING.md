@@ -62,7 +62,7 @@ The style is in the checks, not in this guide, and each error says what to do in
 
 Biome's `noSecrets` sees a secret in the strings of the code only: CI looks for one in every file and commit, with gitleaks.
 
-A new rule goes in a check rather than in prose. A Biome plugin comes with a case in [lint-rules.int.test.ts](packages/cli/test/lint-rules.int.test.ts), as Biome skips one it cannot run without failing.
+A new rule goes in a check rather than in prose. A Biome plugin comes with a case in [lint-rules.int.test.ts](packages/cli/test/repo/lint-rules.int.test.ts), as Biome skips one it cannot run without failing.
 
 ## Tests
 

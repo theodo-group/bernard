@@ -50,4 +50,4 @@ fi
 grep -n -F '`assets/<feature>`' "$project/docs/github.md"
 
 echo "==> the screenshots script pushes the PNGs of the latest ui-review to assets/<feature>, one folder per ticket"
-pnpm exec vitest run --project int packages/cli/test/screenshots-script.int.test.ts --reporter verbose
+pnpm exec vitest run --project int packages/cli/test/repo/screenshots-script.int.test.ts --reporter verbose

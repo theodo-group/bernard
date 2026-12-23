@@ -22,4 +22,4 @@ for step in adr--proposed adr--review adr--pull adr--accept; do
 done
 
 echo "==> a Proposed ADR waits at adr--review, approving it accepts it on origin, a change request runs plan again"
-pnpm exec vitest run --project int packages/cli/test/adr-detour.int.test.ts --reporter verbose
+pnpm exec vitest run --project int packages/cli/test/repo/adr-detour.int.test.ts --reporter verbose
