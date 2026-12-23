@@ -124,19 +124,26 @@ function scriptSessions(feature: string, manifest: { dependencies: Record<string
   claude.commit('address-comments')
 }
 
-async function maintain(feature: string) {
-  console.log(`==> bernard run ${feature} --pipeline maintenance`)
-  const { status, output } = await cli.bernard(['run', feature, '--pipeline', 'maintenance', '--foreground', '--yes'])
-  if (status !== 0) {
-    throw new Error(`the maintenance run of ${feature} exited ${status}:\n${output}`)
+async function maintain(given?: string) {
+  const named = given === undefined ? [] : [given]
+  console.log(`==> bernard run ${[...named, ''].join(' ')}--pipeline maintenance`)
+  const { status, output } = await cli.bernard(['run', ...named, '--pipeline', 'maintenance', '--foreground', '--yes'])
+  const feature = given ?? output.match(/✓ feature (\S+)/)?.[1]
+  if (status !== 0 || feature === undefined) {
+    throw new Error(`the maintenance run exited ${status}:\n${output}`)
+  }
+  if (given === undefined) {
+    console.log(`    ✓ feature ${feature}: bernard run named it, and asked nothing`)
   }
   project.git('fetch', '-q', 'origin')
   const scope = JSON.parse(
     project.git('show', `origin/bernard/records:docs/features/${feature}/.pipeline/feature/scope-1/handoff.json`),
   )
   console.log(`    the scope step looks back to ${scope.since}, and counts ${JSON.stringify(scope.counts)}`)
-  return scope
+  return { feature, scope }
 }
+
+const recordsOf = (feature: string) => project.git('rev-parse', `origin/bernard/records:docs/features/${feature}`)
 
 const pullRequests = () => gh().filter((call) => call[1] === 'pr' && call[2] === 'create')
 
@@ -156,7 +163,8 @@ try {
   const first = `maintenance-${day(0)}`
   fakeAudit(AUDIT)
   scriptSessions(first, seedApp())
-  const scope = await maintain(first)
+  const { feature: named, scope } = await maintain()
+  expect(`the first run of the day named ${first}, not ${named}`, named === first)
   expect('the vulnerability in the scope', scope.vulnerabilities.toFix[0]?.package === 'lodash')
   expect('the unresolved thread in the scope', scope.reviewThreads[0]?.path === COMMENTED)
   for (const file of ['01-vulnerabilities.md', '02-stale-comments.md']) {
@@ -183,13 +191,19 @@ try {
 
   fakeAudit({ advisories: {} })
   claude.answerTickets()
-  const next = await maintain(`maintenance-${day(1)}`)
+  const records = recordsOf(first)
+  const { feature: second } = await maintain()
+  expect(`the second run of the day named ${first}-2, not ${second}`, second === `${first}-2`)
+  expect(`the records of ${first} untouched by the second run`, recordsOf(first) === records)
+  console.log(`==> the second run of the day is ${second}: the records of ${first} are as the first run left them`)
+
+  const { scope: next } = await maintain(`maintenance-${day(1)}`)
   expect('no pull request for a day with no work', pullRequests().length === 2)
   expect('a lookback from the first run', next.since > scope.since)
   const unread: string[] = next.files.app.map(({ path }: { path: string }) => path)
   expect('the files left unread, without the one read', unread.length > 0 && !unread.includes(COMMENTED))
   console.log(`==> app-hygiene read ${COMMENTED} the first day: the next run gives it only what it left unread`)
-  console.log('==> the next run looks back to the start of the first, finds nothing, and opens no pull request')
+  console.log('==> the next day looks back to the start of the last run, finds nothing, and opens no pull request')
 } finally {
   await cli.stopAll()
   project.remove()

@@ -6,7 +6,7 @@
 # `optimise.json` in a feature's folder removes the feature from the next digest. It then follows up a cause that
 # `optimise.json` records `unproven`: `resolved` once a later feature ran 3 attempts of its step, `recurred` once one
 # fails by it. Needs neither Coder nor a token. `replay.sh` followed by
-# `bernard run optimise-<date> --pipeline optimise` in the app runs the whole segment for real.
+# `bernard run --pipeline optimise` in the app runs the whole segment for real, on the feature it names `optimise-<date>`.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$REPO_DIR"
