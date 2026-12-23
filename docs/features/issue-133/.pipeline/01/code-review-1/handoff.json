@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-133-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 11,
+      "reviewed": 11
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 11,
+      "reviewed": 11
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 11,
+      "reviewed": 11
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/claude-probe.ts",
+      "line": 30,
+      "rule": null,
+      "finding": "No scenario reaches the `!name.startsWith(VERTEX_REGION_PREFIX)` filter of the probe's environment. If it is deleted, every test stays green: on Vertex the credential's `regions` put back the same non-empty values, no token-mode test sets a `VERTEX_REGION_*` variable on the machine, and the fake `claude` logs only `VERTEX_REGION_CLAUDE_HAIKU_4_5`. So a machine `VERTEX_REGION_CLAUDE_OPUS_5_5=''`, or a region left over in a token-mode probe, would reach `claude -p` without any test noticing.",
+      "fix": "Add a scenario in harness-credentials.int.test.ts: an OAuth token credential with `VERTEX_REGION_CLAUDE_HAIKU_4_5: 'us-east5'` set on the machine, asserting `lines('probes')` equals `['claude-haiku-4-5 vertex= project= region= token=cc key=']`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/claude-probe.ts",
+      "line": 11,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "New JSDoc `/** The API's refusal of a one-turn session on a model. */` on `ProbeRefusal` restates the type. It is not a warning, an unusual pattern, a TODO or JSDoc of `@theodo/bernard/config`.",
+      "fix": "Remove the comment. The moved JSDoc on `probeClaude` (lines 18-22) can stay.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/credentials.ts",
+      "line": 164,
+      "rule": null,
+      "finding": "`ProbeRefusal` and the `refusals` array hold every API error status, including a 500 the run ignores (harness-credentials.int.test.ts:447). Line 167 then names the subset that actually refuses `refused`. With a 500 on opus, `refusals` holds an entry that the code then treats as no refusal, and `refusals` and `refused` look alike but mean different sets.",
+      "fix": "Name the probe's result after what it is, for example `ProbeError` / `apiErrors`, and keep `refused` for the 401/403/404 subset.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/helpers/fake-claude.ts",
+      "line": 102,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "New JSDoc on the `variables` member of `FakeClaude`. No other member of the interface has one, and the fake's header comment (lines 16-17) already describes the `env/<step>-<ticket>` file it reads.",
+      "fix": "Remove the comment on line 102.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/harness-claude-code/src/driver.test.ts",
+      "line": 174,
+      "rule": null,
+      "finding": "The refusal is checked over three environments in a `for` loop inside one test. When it fails, the report does not say which environment (none, `useVertex: '0'`, or a region alone) stopped being refused.",
+      "fix": "Use `it.each([{}, { useVertex: '0', vertexProject: 'acme-ai' }, { region: 'global' }])('refuses to start a session with %j, naming the token, the API key and Vertex', ...)`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/harness-claude-code/src/driver.ts",
+      "line": 41,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "New JSDoc on `vertexRegions` (line 41) and on `claudeCodeVariables` (line 50) restates what the one-line bodies say. Neither is a warning, an unusual pattern or a TODO. The comment on `VERTEX_REGION_PREFIX` (line 36) explains why `EnvSpec` cannot declare the family, so it is kept.",
+      "fix": "Remove the comments on lines 41 and 50.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 5
+  }
+}
