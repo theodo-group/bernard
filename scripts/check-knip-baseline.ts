@@ -1,10 +1,11 @@
 // Fails when knip.json ignores something the base revision did not: the baseline only shrinks (ADR-0013).
+// A file moved since the base keeps its entry.
 // Usage: node scripts/check-knip-baseline.ts [base-ref]   (default: origin/main)
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 const base = process.argv[2] ?? 'origin/main'
-const before = parseJson(readAt(base))
+const before = parseJson(withMovedPaths(readAt(base)))
 const after = parseJson(readFileSync('knip.json', 'utf8'))
 const growth = addedIgnores({ before, after }, 'knip.json')
 
@@ -33,6 +34,16 @@ function readAt(ref: string): string | undefined {
   } catch {
     return undefined
   }
+}
+
+function withMovedPaths(text: string | undefined): string | undefined {
+  const moves = execFileSync('git', ['diff', '--name-status', '-M', '-l0', '--diff-filter=R', base], {
+    encoding: 'utf8',
+  })
+  return moves
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .reduce((moved, [, from, to]) => (from && to ? moved?.replaceAll(`"${from}"`, `"${to}"`) : moved), text)
 }
 
 function parseJson(text: string | undefined): unknown {
