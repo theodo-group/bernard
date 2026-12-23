@@ -1,0 +1,47 @@
+{
+  "criteria": [
+    {
+      "criterion": "For a step with 4 decisions, 3 confirmed and 1 changed, the aggregate reports 4 and a kept share of 0.75 (step-baselines.test.ts)",
+      "tests": [
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > counts 4 decisions and a kept share of 0.75 when a human confirmed 3 and changed 1",
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > keeps the steps apart by id"
+      ]
+    },
+    {
+      "criterion": "Decisions taken alone under decide-and-log count in the total and not in the kept share",
+      "tests": [
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > counts a decision taken alone in the total and leaves it out of the kept share",
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > gives no kept share to a step whose decisions were all taken alone"
+      ]
+    },
+    {
+      "criterion": "A record with openQuestions counts as zero decisions and does not throw (telemetry fixtures)",
+      "tests": [
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > counts zero decisions for a past run whose step returned an open question",
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > reads every line of the past trace %s, written with open questions, without a decision",
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > counts no decision for a gate approved without a human"
+      ]
+    },
+    {
+      "criterion": "The digest shows the aggregate (pnpm test:int packages/cli/test/digest.int.test.ts)",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > gives each step the count of its decisions and the share whose choice a human kept"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: the other step baselines (duration, attempts, cost) are unchanged on the existing fixtures",
+      "tests": [
+        "packages/cli/src/step-profile.test.ts > profileSteps > adds the decisions of a step to its profile and leaves its other figures as they were",
+        "packages/telemetry/src/runs/step-baselines.test.ts > the decisions of steps > keeps the durations of a past run with an open question",
+        "packages/cli/test/digest.int.test.ts > counts the attempts of records without usage in withoutUsage and gives them no duration (unchanged toEqual profiles)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm test:int packages/cli/test/digest.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
