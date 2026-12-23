@@ -1,0 +1,112 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-90",
+    "ticket": "05",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "log-agent-decisions",
+    "featureTrackerKey": "#90",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "code-review",
+        "kind": "open-questions",
+        "detail": "Delete packages/cli/test/demo/checks/decisions.int.test.ts, or keep it and rename its describe title?",
+        "ticket": "05"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "05",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
