@@ -197,7 +197,12 @@ describe('the stopped workspace of a run that ended undone', { timeout: 120_000 
     const bin = join(dir, 'workspaces/invoices-plan/work/.factory/node_modules/.bin')
     mkdirSync(bin, { recursive: true })
     writeFileSync(join(bin, 'bernard'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
-    const env = { ...coderEnv(dir), HOME: project.root, CLAUDE_CODE_OAUTH_TOKEN: 'token' }
+    const env = {
+      ...coderEnv(dir),
+      PATH: `${project.claude.bin}:${coderEnv(dir).PATH}`,
+      HOME: project.root,
+      CLAUDE_CODE_OAUTH_TOKEN: 'token',
+    }
     const actions = viewerActions(await loadConfig(join(project.cwd, '.factory')), {
       cwd: project.cwd,
       env,
