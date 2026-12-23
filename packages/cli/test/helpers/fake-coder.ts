@@ -82,6 +82,12 @@ export const coderEnv = (dir: string) => ({
   FAKE_CODER_DIR: dir,
 })
 
+export function refusingCoder(bin: string): string {
+  mkdirSync(bin, { recursive: true })
+  writeFileSync(join(bin, 'coder'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  return bin
+}
+
 function seeded(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))
   mkdirSync(join(dir, 'bin'))
