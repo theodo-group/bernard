@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The demo's `bernard merge`: lands the branch on its merge target, by a push that is never forced (ADR-0056).
+# The demo's `bernard merge`: lands the branch on its merge target, by a push that is never forced (IDR steps-and-endings).
 # shellcheck disable=SC2154
 set -euo pipefail
 # shellcheck source=/dev/null

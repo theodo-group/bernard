@@ -19,6 +19,7 @@ const MergeRequest = z.object({
   web_url: z.string(),
   project_id: z.number(),
   source_project_id: z.number(),
+  draft: z.boolean(),
   /** The merge request's last commit. */
   sha: z.string(),
   head_pipeline: z.object({ id: z.number(), sha: z.string() }).nullish(),
@@ -53,17 +54,14 @@ type Discussion = z.output<typeof Discussion>
  * status is their downstream pipeline's. `glab api` resolves `:id` to the project of the working copy's remote.
  */
 export function createGitlabForge(config: GitlabConfig, { cwd, env }: ForgeContext): Forge {
-  const glab = async (endpoint: string, ...args: string[]): Promise<string> => {
-    const result = await exec('glab', {
-      args: ['api', endpoint, ...args],
-      cwd,
-      env: { ...env, GITLAB_HOST: config.host },
-    })
+  const run = async (...args: string[]): Promise<string> => {
+    const result = await exec('glab', { args, cwd, env: { ...env, GITLAB_HOST: config.host } })
     if (result.code !== 0) {
       throw new Error(result.stderr)
     }
     return result.stdout
   }
+  const glab = (endpoint: string, ...args: string[]) => run('api', endpoint, ...args)
   const api = async <Schema extends z.ZodType>(
     schema: Schema,
     { endpoint, args = [] }: { endpoint: string; args?: string[] },
@@ -96,7 +94,7 @@ export function createGitlabForge(config: GitlabConfig, { cwd, env }: ForgeConte
       )
       // A merge request from a fork targets this project from another one: it is never edited.
       const open = listed.find((mr) => mr.source_project_id === mr.project_id)
-      return open === undefined ? undefined : { id: String(open.iid), url: open.web_url }
+      return open === undefined ? undefined : { id: String(open.iid), url: open.web_url, draft: open.draft }
     },
 
     async createPullRequest({ branch, base, title, body }) {
@@ -108,19 +106,33 @@ export function createGitlabForge(config: GitlabConfig, { cwd, env }: ForgeConte
         ['description', body],
         ['assignee_id', String(user.id)],
       ].flatMap(([name, value]) => ['-f', `${name}=${value}`])
-      const created = await api(MergeRequest.pick({ iid: true, web_url: true }).partial().nullable(), {
+      const created = await api(MergeRequest.pick({ iid: true, web_url: true, draft: true }).partial().nullable(), {
         endpoint: 'projects/:id/merge_requests',
         args: ['-X', 'POST', ...fields],
       }).catch(forgeError('refused'))
       if (created?.iid === undefined || !created.web_url) {
         throw new ForgeError('refused', 'GitLab answered without a merge request')
       }
-      return { id: String(created.iid), url: created.web_url }
+      return { id: String(created.iid), url: created.web_url, draft: created.draft === true }
     },
 
     async updatePullRequest(pr, { base, body }) {
       const fields = [...(base === undefined ? [] : ['-f', `target_branch=${base}`]), '-f', `description=${body}`]
       await glab(`projects/:id/merge_requests/${pr.id}`, '-X', 'PUT', ...fields).catch(forgeError('refused'))
+    },
+
+    async markReady(pr) {
+      await run('mr', 'update', pr.id, '--ready').catch(forgeError('refused'))
+      // Warning: a draft is a prefix of the title, and an older glab exits 0 on one it does not know, such as `[Draft]`.
+      const { draft } = await api(MergeRequest, { endpoint: `projects/:id/merge_requests/${pr.id}` }).catch(
+        forgeError('refused'),
+      )
+      if (draft) {
+        throw new ForgeError(
+          'refused',
+          `glab left the draft prefix of the title of ${pr.url}: remove it, or update glab`,
+        )
+      }
     },
 
     async description(pr) {

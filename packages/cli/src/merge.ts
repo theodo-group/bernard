@@ -4,13 +4,13 @@ import { TIMING, waitForChecks } from './green-checks.ts'
 
 /**
  * `bernard merge`: lands the branch on its merge target, the feature's branch or the base branch for a ticket
- * (ADR-0051), the base branch for a feature (ADR-0056). It merges the target into the branch, pushes it, waits for the
+ * (ADR-0051), the base branch for a feature (IDR steps-and-endings). It merges the target into the branch, pushes it, waits for the
  * green checks a project's CI runs on a push, unless `adapters.forge.waitForPushChecks` is `false`, in which case it
  * reads no check at all, then lands the branch by a push that is never forced. When the target moved meanwhile, it
  * merges it again, pushes, waits for the checks of that new commit, and tries again. A branch already merged, or whose files are on the target already as after a squash merge, passes without a push, so the command keeps no state
  * and running it twice is safe.
  *
- * Exit codes (ADR-0052): 0 landed · 1 with the class `conflict` or `uncommitted`, or `ci-red` with the failed checks ·
+ * Exit codes (IDR steps-and-endings): 0 landed · 1 with the class `conflict` or `uncommitted`, or `ci-red` with the failed checks ·
  * 75 blocked: the remote or the forge cannot be reached, the push is refused, no check is registered or none concludes ·
  * 2 usage.
  */

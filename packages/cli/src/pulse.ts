@@ -202,7 +202,7 @@ export function releaseDone(pulse: Landing, snapshot: Done) {
 
 function land(pulse: Landing, { ticket, snapshot }: { ticket: TicketId; snapshot: Done }) {
   const { featureRun, session, options } = pulse
-  // A ticket whose graph ends on `merge` landed its commits on its merge target inside that step (ADR-0056).
+  // A ticket whose graph ends on `merge` landed its commits on its merge target inside that step (IDR steps-and-endings).
   const delivered = snapshot.context.tickets.find((t) => t.id === ticket)
   const lands = delivered !== undefined && ticketLands(featureRun.pipeline.delivery, delivered)
   // The ticket's last lines are committed in its workspace before the workspace stops.

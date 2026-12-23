@@ -25,7 +25,7 @@ type FailureClass = (typeof FAILURE_CLASSES)[number]
 export interface DeliveryOptions {
   /** The working copy, on the branch to deliver. */
   cwd: string
-  /** The branch it merges and goes into, which the request names as `baseBranch` (ADR-0051, ADR-0056). */
+  /** The branch it merges and goes into, which the request names as `baseBranch` (ADR-0051, IDR steps-and-endings). */
   base: BranchName
   feature: FeatureName
   /** Absent for the feature's downstream. */
@@ -47,7 +47,7 @@ export interface DeliveryOptions {
   timing?: Timing
 }
 
-/** How a command ends: its exit code and the `result.json` that goes with it (ADR-0052). */
+/** How a command ends: its exit code and the `result.json` that goes with it (IDR steps-and-endings). */
 export interface Concluded {
   code: number
   answer: CommandAnswer

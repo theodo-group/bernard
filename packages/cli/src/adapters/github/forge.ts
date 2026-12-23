@@ -98,17 +98,19 @@ export function createGithubForge({ cwd, env }: ForgeContext): Forge {
         'open',
         ...(app === undefined ? ['--author', '@me'] : ['--app', app]),
         '--json',
-        'number,url,isCrossRepository',
+        'number,url,isCrossRepository,isDraft',
       ).catch(forgeError('unknown'))
       if (listed.code !== 0) {
         throw new ForgeError('unknown', listed.stderr)
       }
       const prs = parseJson(
-        z.array(z.object({ number: z.number(), url: z.string(), isCrossRepository: z.boolean() })),
+        z.array(
+          z.object({ number: z.number(), url: z.string(), isCrossRepository: z.boolean(), isDraft: z.boolean() }),
+        ),
         { text: listed.stdout || '[]', file: 'the answer of gh pr list' },
       )
       const open = prs.find((pr) => !pr.isCrossRepository)
-      return open === undefined ? undefined : { id: String(open.number), url: open.url }
+      return open === undefined ? undefined : { id: String(open.number), url: open.url, draft: open.isDraft }
     },
 
     async createPullRequest({ branch, base, title, body }) {
@@ -131,7 +133,7 @@ export function createGithubForge({ cwd, env }: ForgeContext): Forge {
       if (created.code !== 0 || !url) {
         throw new ForgeError('refused', created.stderr)
       }
-      return { id: url, url }
+      return { id: url, url, draft: false }
     },
 
     async updatePullRequest(pr, { base, body }) {
@@ -145,6 +147,13 @@ export function createGithubForge({ cwd, env }: ForgeContext): Forge {
       ).catch(forgeError('refused'))
       if (edited.code !== 0) {
         throw new ForgeError('refused', edited.stderr)
+      }
+    },
+
+    async markReady(pr) {
+      const marked = await gh('pr', 'ready', pr.id).catch(forgeError('refused'))
+      if (marked.code !== 0) {
+        throw new ForgeError('refused', marked.stderr)
       }
     },
 

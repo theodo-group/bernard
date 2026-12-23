@@ -56,7 +56,7 @@ merge: { segment: 'merge', exits: { merged: 'DONE' } },
 
 The tickets then land on the feature branch (the base branch under `per-ticket`), and the team reviews the feature's pull request only.
 
-To keep a gate but let it decide alone, set its `policy: 'decide-and-log'` instead. `DONE` cannot follow a gate: the gate sits before the ending ([ADR-0041](../adr/0041-who-opens-the-features-pull-request.md), [ADR-0056](../adr/0056-how-a-ticket-ends.md)).
+To keep a gate but let it decide alone, set its `policy: 'decide-and-log'` instead. `DONE` cannot follow a gate: the gate sits before the ending ([ADR-0056](../adr/0056-how-a-ticket-ends.md)).
 
 ## Route a failure by its class
 
@@ -188,33 +188,52 @@ defaultPipeline: 'feature',
 
 ## Have a human accept an ADR before the tickets
 
-In this repo, only `plan` writes an ADR, as `Proposed`. Its `feature` upstream takes a detour through a gate when one is `Proposed`, so a human accepts it before any ticket is built on it:
+In this repo, only `plan` writes an ADR, as `Proposed`. An `adr` [segment](segments.md) of `.factory/pipelines.ts` has a human accept it before any ticket is built on it. Any pipeline can call it after the step that writes its ADRs:
 
 ```ts
-upstream: {
-  start: 'plan',
-  steps: {
-    plan: agent(plan(), { onPass: 'proposed-adrs' }),
-    'proposed-adrs': {
-      script: 'proposed-adrs.sh',
-      onPass: 'tickets',
-      onFail: { 'adr-proposed': 'adr-review' },
-      maxFailures: 10,
+import { agent, definePipelines, SYNC_SEGMENT } from '@theodo/bernard/config'
+
+export default definePipelines({
+  pipelines: {
+    feature: {
+      upstream: {
+        start: 'plan',
+        steps: {
+          plan: agent(plan(), { onPass: 'adr' }),
+          adr: { segment: 'adr', exits: { accepted: 'tickets', 'changes-requested': 'plan' } },
+          tickets: agent(tickets(), { onPass: 'DELIVER' }),
+        },
+      },
     },
-    'adr-review': { gate: true, onPass: 'adr-sync', onChanges: 'plan' },
-    'adr-sync': { segment: 'sync', exits: { synced: 'accept-adrs' } },
-    'accept-adrs': { script: 'accept-adrs.sh', onPass: 'tickets' },
-    tickets: agent(tickets(), { onPass: 'DELIVER' }),
   },
-},
+  segments: {
+    adr: {
+      start: 'proposed',
+      exits: ['accepted', 'changes-requested'],
+      steps: {
+        proposed: {
+          script: 'proposed-adrs.sh',
+          onPass: 'accepted',
+          onFail: { 'adr-proposed': 'review' },
+          maxFailures: 10,
+        },
+        review: { gate: true, onPass: 'pull', onChanges: 'changes-requested' },
+        pull: { ...SYNC_SEGMENT.steps.pull, onPass: 'accept' },
+        prepare: SYNC_SEGMENT.steps.prepare,
+        accept: { script: 'accept-adrs.sh', onPass: 'accepted' },
+      },
+    },
+  },
+})
 ```
 
-- **`proposed-adrs`**, a script of `.factory/scripts/`, commits and pushes what `plan` changed under `docs/adr/`, a removal included. It fails with the class `adr-proposed` when an ADR holds a `Proposed · ` line, and passes otherwise.
-- **`adr-review`** waits for the human. Approve it, request changes with feedback, or rework the ADR and the plan by hand on the feature branch, push, then approve.
-- **`adr-sync`** calls the core's `sync` segment, which takes in what the human pushed. **`accept-adrs`** switches each `Proposed · ` line to `Accepted · `, commits and pushes: the tickets start from the accepted ADR.
-- **`maxFailures: 10`**: each trip to the gate counts as a failure of `proposed-adrs`. With the default budget of 2, the third would block the feature instead of asking.
+- **`proposed`** runs a script of `.factory/scripts/`, which commits and pushes what `plan` changed under `docs/adr/`, a removal included. It fails with the class `adr-proposed` when an ADR holds a `Proposed · ` line, and its handoff then holds the text of each `Proposed` ADR under its path, which the viewer shows in the *Handoff* tab of the step's attempt. Otherwise it passes, and the segment is left at once.
+- **`review`**, `adr--review` in the run, waits for the human. Approve it, request changes with feedback, or rework the ADR and the plan by hand on the feature branch, push, then approve.
+- **`pull`** and **`prepare`** are the steps of the core's `sync` segment, which take in what the human pushed. They are spread because no segment calls a segment.
+- **`accept`** switches each `Proposed · ` line to `Accepted · `, commits and pushes: the tickets start from the accepted ADR.
+- **`maxFailures: 10`**: each trip to the gate counts as a failure of `proposed`. With the default budget of 2, the third would block the feature instead of asking.
 
-`pnpm demo:adr-review` draws the detour and runs its integration test on fakes.
+`pnpm demo:adr-review` draws the segment and runs its integration test on fakes.
 
 ## Send a gate's changes back to an agent step
 
@@ -224,7 +243,7 @@ A gate's `onChanges` names the step a change request goes to. That step runs aga
 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' },
 ```
 
-The `plan` prompt then applies its `feedback`, as this repo's does for `adr-review`. A gate with no `onChanges` leaves the changes to the team.
+The `plan` prompt then applies its `feedback`, as this repo's does for `adr--review`. A gate with no `onChanges` leaves the changes to the team.
 
 ## End a graph
 

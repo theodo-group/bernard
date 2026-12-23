@@ -7,6 +7,7 @@ import {
   type ForgeContext,
   ForgeError,
   forgeError,
+  type PullRequest,
   type ReviewThread,
 } from '#cli/forges/forge.ts'
 import { exec } from '#cli/process.ts'
@@ -15,7 +16,11 @@ import { exec } from '#cli/process.ts'
 const BUILD = '0609b952-1397-4640-95ec-e00a01b2c241'
 const STATUS = 'cbdc66da-9728-4af8-aada-9a5a32e4a226'
 
-const AzurePullRequest = z.object({ pullRequestId: z.number(), repository: z.object({ webUrl: z.string() }) })
+const AzurePullRequest = z.object({
+  pullRequestId: z.number(),
+  isDraft: z.boolean().nullish(),
+  repository: z.object({ webUrl: z.string() }),
+})
 type AzurePullRequest = z.output<typeof AzurePullRequest>
 
 const CompletedPullRequest = AzurePullRequest.extend({
@@ -114,6 +119,11 @@ export function createAzureDevopsForge({ cwd, env }: ForgeContext): Forge {
       .filter(({ comments }) => comments.length > 0)
   }
   const urlOf = (pr: AzurePullRequest) => `${pr.repository.webUrl}/pullrequest/${pr.pullRequestId}`
+  const pullRequestOf = (pr: AzurePullRequest): PullRequest => ({
+    id: String(pr.pullRequestId),
+    url: urlOf(pr),
+    draft: pr.isDraft === true,
+  })
 
   return {
     async findPullRequest(branch) {
@@ -132,7 +142,7 @@ export function createAzureDevopsForge({ cwd, env }: ForgeContext): Forge {
         me,
       ).catch(forgeError('unknown'))
       const open = listed[0]
-      return open === undefined ? undefined : { id: String(open.pullRequestId), url: urlOf(open) }
+      return open === undefined ? undefined : pullRequestOf(open)
     },
 
     async createPullRequest({ branch, base, title, body }) {
@@ -153,7 +163,7 @@ export function createAzureDevopsForge({ cwd, env }: ForgeContext): Forge {
       if (!created) {
         throw new ForgeError('refused', 'Azure DevOps answered without a pull request')
       }
-      return { id: String(created.pullRequestId), url: urlOf(created) }
+      return pullRequestOf(created)
     },
 
     async updatePullRequest(pr, { base, body }) {
@@ -161,6 +171,10 @@ export function createAzureDevopsForge({ cwd, env }: ForgeContext): Forge {
       await az(z.unknown(), 'repos', 'pr', 'update', '--id', pr.id, ...target, '--description', body).catch(
         forgeError('refused'),
       )
+    },
+
+    async markReady(pr) {
+      await az(z.unknown(), 'repos', 'pr', 'update', '--id', pr.id, '--draft', 'false').catch(forgeError('refused'))
     },
 
     async description(pr) {

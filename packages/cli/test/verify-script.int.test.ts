@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -16,11 +17,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 const VERIFY = join(import.meta.dirname, '../../../.factory/scripts/verify')
 const HANDOFF_DIR = 'docs/features/invoices/.pipeline/02/verify-1'
-const CHECKS_SLOT = [
-  '`pnpm lint`, `pnpm typecheck` and `pnpm test`.',
-  'If relevant, also run `pnpm test:int <file-path>`.',
-  '',
-].join('\n')
+const CHECKS = "export const checks = ['pnpm lint', 'pnpm typecheck', 'pnpm test']\n"
 
 interface Demo {
   command: string
@@ -28,15 +25,17 @@ interface Demo {
   needs: string[]
 }
 
-function workingCopy(slot = CHECKS_SLOT) {
+function workingCopy() {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'verify-')))
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
   const bin = join(cwd, 'bin')
   mkdirSync(bin)
   symlinkSync(execFileSync('bash', ['-c', 'command -v bash'], { encoding: 'utf8' }).trim(), join(bin, 'bash'))
   script(join(bin, 'pnpm'), 'echo "$*" >> "$PNPM_LOG"\n[ "$1" != "$RED_CHECK" ]')
-  mkdirSync(join(cwd, '.factory/slots'), { recursive: true })
-  writeFileSync(join(cwd, '.factory/slots/checks.command.md'), slot)
+  mkdirSync(join(cwd, '.factory/scripts'), { recursive: true })
+  copyFileSync(VERIFY, join(cwd, '.factory/scripts/verify'))
+  writeFileSync(join(cwd, '.factory/package.json'), '{ "type": "module" }\n')
+  writeFileSync(join(cwd, '.factory/checks.ts'), CHECKS)
   mkdirSync(join(cwd, HANDOFF_DIR), { recursive: true })
   return { cwd, bin }
 }
@@ -66,7 +65,8 @@ function verify(
     bin,
     env = {},
     handoffDir = HANDOFF_DIR,
-  }: { bin: string; env?: Record<string, string>; handoffDir?: string | null },
+    file = join(cwd, '.factory/scripts/verify'),
+  }: { bin: string; env?: Record<string, string>; handoffDir?: string | null; file?: string },
 ) {
   const request = join(cwd, 'request.json')
   writeFileSync(
@@ -78,7 +78,7 @@ function verify(
       ...(handoffDir === null ? {} : { handoffDir }),
     }),
   )
-  const { status, stderr } = spawnSync(process.execPath, [VERIFY], {
+  const { status } = spawnSync(process.execPath, [file], {
     cwd,
     encoding: 'utf8',
     env: {
@@ -91,7 +91,7 @@ function verify(
   })
   const resultFile = join(cwd, HANDOFF_DIR, 'result.json')
   const result = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, 'utf8')) : undefined
-  return { status, stderr, result }
+  return { status, result }
 }
 
 const passedChecks = [
@@ -395,7 +395,7 @@ describe('the verify script', () => {
     })
   })
 
-  it('runs the checks of the slot, never its placeholder form', () => {
+  it('runs the checks of the overlay, in order', () => {
     const { cwd, bin } = workingCopy()
     writeHandoff(cwd, { write: 'write-1', content: handoffOf([]) })
 
@@ -404,18 +404,17 @@ describe('the verify script', () => {
     expect(readFileSync(join(cwd, 'pnpm.log'), 'utf8')).toBe('lint\ntypecheck\ntest\n')
   })
 
-  it('blocks loudly on a checks slot that names no pnpm command', () => {
-    const { cwd, bin } = workingCopy('Run `pnpm test:int <file-path>` and `make check`.\n')
-    writeHandoff(cwd, { write: 'write-1', content: handoffOf([demo(cwd, { name: 'never', code: 0 })]) })
+  it('finds checks to run in this repo’s own overlay', () => {
+    const { cwd, bin } = workingCopy()
+    writeHandoff(cwd, { write: 'write-1', content: handoffOf([]) })
 
-    const { status, stderr, result } = verify(cwd, { bin })
+    const { status, result } = verify(cwd, { bin, file: VERIFY })
 
-    expect(status).toBe(75)
-    expect(stderr).toBe('.factory/slots/checks.command.md names no `pnpm` command: verify has no check to run\n')
-    expect(result).toEqual({
-      error: '.factory/slots/checks.command.md names no `pnpm` command: verify has no check to run',
+    expect(status).toBe(0)
+    expect(result.handoff.results).toContainEqual({
+      kind: 'check',
+      name: expect.stringMatching(/^pnpm /),
+      state: 'passed',
     })
-    expect(existsSync(join(cwd, 'never.ran'))).toBe(false)
-    expect(existsSync(join(cwd, 'pnpm.log'))).toBe(false)
   })
 })

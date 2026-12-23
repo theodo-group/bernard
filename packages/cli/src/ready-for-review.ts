@@ -3,19 +3,20 @@ import { join } from 'node:path'
 import type { Description } from '@bernard/contracts/handoffs/describe'
 import { type Concluded, conclude, type DeliveryOptions, readDescribeHandoff, type Tools } from './delivery.ts'
 import { fetchOrigin, mergeBase, preflight, pushBranch, requireOnOrigin } from './delivery-git.ts'
+import { callForge } from './forge-calls.ts'
 import { TIMING, waitForChecks } from './green-checks.ts'
 import { keepPullRequest } from './pull-request.ts'
 
 /**
  * `bernard ready-for-review`: opens the branch's pull request against its base, or updates the open one, and waits
- * until it is ready for the team: its checks green and no conflict with its base (ADR-0056). It is the only writer of
+ * until it is ready for the team: its checks green and no conflict with its base, then out of draft (IDR steps-and-endings). It is the only writer of
  * the description, from the `description` of the latest handoff of `describe`, by its `kind`: a ticket's `title` and
  * `body`, or the feature's `featureTitle`, `featureCloses` and `featureSection`, so that no free text goes on the
  * command line. It merges
  * the base into the branch and pushes it first, and again once when the pull request conflicts with its base. It keeps
  * no state, so running it again is safe.
  *
- * Exit codes (ADR-0052): 0 ready · 1 with the class `conflict` or `uncommitted`, or `ci-red` with the failed checks ·
+ * Exit codes (IDR steps-and-endings): 0 ready · 1 with the class `conflict` or `uncommitted`, or `ci-red` with the failed checks ·
  * 75 blocked: the remote or the forge cannot be reached or refuses, no check is registered, none concludes or one
  * waits on an approval · 2 usage.
  */
@@ -57,4 +58,8 @@ async function drive(tools: Tools) {
     },
     { started, timing, out, showStderr: tools.showStderr, blocked: tools.blocked, failed: tools.failed },
   )
+  if (pr.draft) {
+    await callForge(tools, { promise: forge.markReady(pr), doing: `take the pull request ${pr.url} out of draft` })
+    out(`took ${pr.url} out of draft`)
+  }
 }

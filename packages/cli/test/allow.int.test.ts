@@ -27,7 +27,7 @@ const CONFIG = {
 // The pipeline parks a failed step at once
 const ATTEMPTS = 1
 const WORKFLOW = '.github/workflows/x.yml'
-const DOC = 'docs/x.md'
+const DOC = 'docs/café "x".md'
 const RECORD = 'docs/features/invoices/.pipeline/01'
 
 // biome-ignore lint/style/noProcessEnv: `pnpm demo:allow` sets BERNARD_DEMO to print what a human types and reads
@@ -74,10 +74,10 @@ describe('bernard resume --allow', { timeout: 120_000 }, () => {
     expect(existsSync(worktree(project, WORKFLOW))).toBe(false)
     const patch = recordFile(project.cwd, `${RECORD}/build-${ATTEMPTS}/out-of-scope.patch`) ?? ''
     expect(patch).toContain(WORKFLOW)
-    expect(patch).toContain(DOC)
+    expect(patch).toContain(String.raw`docs/caf\303\251 \"x\".md`)
     const status = (await bernard(['status', 'invoices'])).stdout
     expect(status).toContain(`-t 01 --retry`)
-    expect(status).toContain(`-t 01 --allow ${WORKFLOW}`)
+    expect(status).toContain(`-t 01 --allow ${WORKFLOW} --allow '${DOC}'`)
     rmSync(join(project.root, 'claude/writes'), { recursive: true })
 
     const allowed = await bernard(['resume', 'invoices', '-t', '01', '--allow', WORKFLOW, '--foreground'])

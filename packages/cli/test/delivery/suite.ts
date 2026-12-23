@@ -15,6 +15,7 @@ import {
   conflictReadCount,
   type ForgeTool,
   installFake,
+  madeReady,
   readCount,
   type Scenario,
   writeScenario,
@@ -340,6 +341,63 @@ export function describeForge(forge: ForgeUnderTest) {
         expect(update.some((arg) => arg.endsWith('feat/base'))).toBe(true)
         expect(update.some((arg) => arg.endsWith('The body'))).toBe(true)
         expect(forgeCalls().some(forge.isCreate)).toBe(false)
+      })
+
+      it('takes an open draft out of draft once it is green with no conflict', async () => {
+        scenario({ prs: [{ id: 12, draft: true }], reads: reads(['passed build']) })
+        const driven = await reviewing()
+        expect(driven.code).toBe(0)
+        expect(madeReady(fixture.state)).toEqual([12])
+        expect(driven.stdout).toContain(`took ${forge.url(12)} out of draft`)
+      })
+
+      it.each([
+        { title: 'it opened', prs: [] },
+        { title: 'already open that is not a draft', prs: [{ id: 12 }] },
+      ])('leaves out of the draft change a pull request $title', async ({ prs }) => {
+        scenario({ prs, reads: reads(['passed build']), fail: { ready: true } })
+        const driven = await reviewing()
+        expect(driven.code).toBe(0)
+        expect(driven.stdout).not.toContain('out of draft')
+      })
+
+      it.each([
+        { title: 'a red check', code: 1, watched: { reads: reads(['failed lint']) } },
+        { title: 'no registered check', code: 75, watched: { reads: reads('NONE') } },
+        {
+          title: 'a check that never concludes',
+          code: 75,
+          watched: { reads: reads(['pending build']) },
+          watchMs: 1_000,
+        },
+        {
+          title: 'a conflict with its base',
+          code: 1,
+          watched: { reads: reads(['passed build']), conflicts: ['CONFLICT'] },
+        },
+      ])('keeps a draft on $title', async ({ code, watched, watchMs }) => {
+        scenario({ prs: [{ id: 12, draft: true }], ...watched })
+        expect((await reviewing({ ...(watchMs && { watchMs }) })).code).toBe(code)
+        expect(madeReady(fixture.state)).toEqual([])
+      })
+
+      it('is blocked when the forge refuses to take the draft out of draft, then ready on a retry', async () => {
+        const draft = { prs: [{ id: 12, draft: true }], reads: reads(['passed build']) }
+        scenario({ ...draft, fail: { ready: true } })
+        const refused = await reviewing()
+        expect(refused.code).toBe(75)
+        expect(refused.stderr).toContain('ready refused')
+        expect(refused.answer.error).toContain('out of draft')
+        scenario(draft)
+        expect((await reviewing()).code).toBe(0)
+        expect(madeReady(fixture.state)).toEqual([12])
+      })
+
+      it('takes a draft out of draft once, however many times it runs', async () => {
+        scenario({ prs: [{ id: 12, draft: true }], reads: reads(['passed build']) })
+        expect((await reviewing()).code).toBe(0)
+        expect((await reviewing()).code).toBe(0)
+        expect(madeReady(fixture.state)).toEqual([12])
       })
 
       it("never edits a fork's or a colleague's pull request from a branch of the same name, and opens its own", async () => {

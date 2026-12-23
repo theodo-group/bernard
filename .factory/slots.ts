@@ -1,8 +1,11 @@
 import { fillSlots } from '@theodo/bernard/config'
+import { checks } from './checks.ts'
+
+const quoted = checks.map((check) => `\`${check}\``)
 
 export const slots = fillSlots({
   checks: {
-    command: `\`pnpm lint\`, \`pnpm typecheck\`, \`pnpm test\`, \`pnpm check:consumers\`, \`pnpm check:sync\` and \`pnpm check:docs\`.
+    command: `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}.
 Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`: the \`int-tests\` step runs the whole suite, then its red files again, one at a time. An integration file red on a timeout, which the branch's diff does not explain, is therefore no cause to block: once you have checked that the branch did not cause it, pass, and \`int-tests\` decides.`,
   },
   context: {

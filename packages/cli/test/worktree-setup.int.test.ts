@@ -119,6 +119,18 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     expect(readFileSync(join(where, 'README.md'), 'utf8')).toBe('hello\n')
   })
 
+  it('copies an ignored file whose name git quotes', async () => {
+    const root = project()
+    writeFileSync(join(root, '.gitignore'), 'tmp/\n*.pem\n')
+    git(root, 'commit', '-q', '-am', 'ignore the keys')
+    writeFileSync(join(root, 'clé "x".pem'), 'key\n')
+    const runner = await localRunner(root, { worktree: { copy: ['*.pem'] } }).ready
+
+    await runner.run(step())
+
+    expect(readFileSync(join(worktree(root, id.FIRST_TICKET), 'clé "x".pem'), 'utf8')).toBe('key\n')
+  })
+
   it('leaves the copies of a worktree a resumed run reuses as they are', async () => {
     const root = project()
     writeFileSync(join(root, '.gitignore'), 'tmp/\n.env\n')

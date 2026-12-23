@@ -88,6 +88,10 @@ Runs that wrote no machines show none.
 
 Each `state` event of the trace carries the actor's `ActorView`. The viewer shows an actor through `standing(view, { driven })`, the rule `bernard status` applies (`@bernard/orchestrator/standing`), with `driven` true while the run is live: a running step no run drives reads *laissé par le run arrêté*, in the lane, on the home page and in the tab title, never *en cours*. A ticket with no actor at all stays idle. The pipeline's paths only place an actor on the machines and in its lane.
 
+### A feature's marks on the home page
+
+The *Features* column, and the card of a live feature, show the feature's own steps, its upstream then its downstream, as a row of marks: one per step as its pipeline declares it, a segment call counting as one, whichever of its steps runs. The steps on the way from the graph's `start` to its end by `onPass` always have one. Any other step, a detour or a step of the downstream, has one only once a run of the feature took it, after the step that ran before it. A step at whose gate the feature waits reads *attend un humain*.
+
 ### Line times, last activity and slowness
 
 The telemetry stamps each line of a session's readable log with the time it wrote it, `<ISO time> <line>` (`telemetry/src/log-stamp.ts`); the raw output and the trace carry no stamp. The drawer shows each line's time, `HH:MM:SS`, in front of it; a call paired with its result shows the call's time. A log written before the stamp existed has no times, and shows no activity: there is no fallback.

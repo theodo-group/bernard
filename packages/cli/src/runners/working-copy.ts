@@ -7,7 +7,10 @@ import { stepFolder } from './supervised-attempt.ts'
 
 // A checkpoint commits the whole working tree, untracked files included, so a step is judged on what it
 // changed itself, not on the uncommitted work of the steps before it.
-const DIFF_MARKER = '@@@@ path '
+const DIFF_MARKER = '@@@@ path'
+
+const DIFF =
+  'git --literal-pathspecs diff --no-renames --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/'
 
 const WORKING_TREE = 'export GIT_INDEX_FILE="$(mktemp -u)"; git add -A; git write-tree; rm -f "$GIT_INDEX_FILE"'
 
@@ -72,15 +75,15 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
       (
         await gitWithin(request, {
           kind: 'scope-check',
-          script: `tree=$(${WORKING_TREE})\ngit diff --no-renames --name-only ${quote(checkpoint)} "$tree"`,
+          script: `tree=$(${WORKING_TREE})\ngit diff --no-renames --name-only -z ${quote(checkpoint)} "$tree"`,
           timeout,
         })
       )
-        .split('\n')
+        .split('\0')
         .filter(Boolean),
     restore: async (request, { checkpoint, paths, timeout }) => {
       const restoreOne = (path: string) =>
-        `if git cat-file -e ${quote(`${checkpoint}:${path}`)} 2>/dev/null; then git checkout ${quote(checkpoint)} -- ${quote(path)} && git reset -q -- ${quote(path)}; else rm -f -- ${quote(path)}; fi`
+        `if git cat-file -e ${quote(`${checkpoint}:${path}`)} 2>/dev/null; then git --literal-pathspecs checkout ${quote(checkpoint)} -- ${quote(path)} && git --literal-pathspecs reset -q -- ${quote(path)}; else rm -f -- ${quote(path)}; fi`
       await gitWithin(request, { kind: 'restore', script: paths.map(restoreOne).join('\n'), timeout })
     },
     saveOutside: async (request, { checkpoint, paths }) => {
@@ -91,27 +94,25 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
       const scan = await git(request, {
         kind: 'restore',
         script: `tree=$(${WORKING_TREE})\nprintf '%s\\n' "$tree"\n${paths
-          .map(
-            (path) =>
-              `printf '${DIFF_MARKER}%s\\n' ${quote(path)}\ngit diff --no-renames ${quote(checkpoint)} "$tree" -- ${quote(path)}`,
-          )
+          .map((path) => `printf '${DIFF_MARKER}\\n'\n${DIFF} ${quote(checkpoint)} "$tree" -- ${quote(path)}`)
           .join('\n')}`,
       })
-      const [tree = '', ...chunks] = scan.split(`\n${DIFF_MARKER}`)
-      const kept = chunks.flatMap((chunk) => {
-        const [path = '', ...lines] = chunk.split('\n')
-        const diff = lines.join('\n')
+      const [tree = '', ...diffs] = scan.split(`\n${DIFF_MARKER}`)
+      const kept = paths.filter((path, index) => {
+        const diff = diffs[index] ?? ''
+        const [nameRule] = secrets.scan(path)
+        if (nameRule !== undefined) {
+          refuseLeak(onFatal, { file: '[file name]', rule: nameRule })
+        }
         const [rule] = secrets.scan(diff)
         if (rule !== undefined) {
           refuseLeak(onFatal, { file: path, rule })
         }
-        return /^Binary files .* differ$/m.test(diff) ? [] : [path]
+        return !diff.split('\n').some((line) => line.startsWith('Binary files '))
       })
       const file = quote(`${handoffDir}/out-of-scope`)
       const diff =
-        kept.length > 0
-          ? `git diff --no-renames ${quote(checkpoint)} ${quote(tree.trim())} -- ${kept.map(quote).join(' ')}`
-          : ':'
+        kept.length > 0 ? `${DIFF} ${quote(checkpoint)} ${quote(tree.trim())} -- ${kept.map(quote).join(' ')}` : ':'
       await git(request, {
         kind: 'restore',
         script: `mkdir -p ${quote(handoffDir)}\nn=1\nname=${file}.patch\nwhile [ -e "$name" ]; do n=$((n+1)); name=${file}-$n.patch; done\n${diff} > "$name"`,

@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -9,7 +9,7 @@ import { join } from 'node:path'
  */
 export interface Scenario {
   /** The open pull requests from the branch: `fork` for one from another repository, `mine: false` for a colleague's. */
-  prs?: { id: number; fork?: boolean; mine?: boolean }[]
+  prs?: { id: number; fork?: boolean; mine?: boolean; draft?: boolean }[]
   /** GitHub: the login `gh` is signed in as, `<app>[bot]` for a GitHub App. Default: `dev`. */
   signedInAs?: string
   /** The commit a push's checks are registered for: a read of the checks of any other commit finds none. */
@@ -28,6 +28,8 @@ export interface Scenario {
     create?: boolean
     createEmpty?: boolean
     edit?: boolean
+    ready?: boolean
+    readyIgnored?: boolean
     checks?: boolean
     conflicts?: boolean
     conflictsUnparseable?: boolean
@@ -95,11 +97,18 @@ const nextConflict = (words) => {
 }
 const onlyForCommit = (sha, read) => scenario.commit === undefined || scenario.commit === sha ? read() : 'NONE'
 const prs = scenario.prs ?? []
+const readyLog = path.join(dir, 'ready.jsonl')
+const madeReady = () => fs.existsSync(readyLog) ? fs.readFileSync(readyLog, 'utf8').split('\\n').filter(Boolean).map(Number) : []
+const makeReady = (id) => {
+  if (fail.ready) die('ready refused')
+  if (!fail.readyIgnored) fs.appendFileSync(readyLog, id + '\\n')
+}
+const isDraft = (id) => prs.some((pr) => pr.id === id && pr.draft) && !madeReady().includes(id)
 const mergedInto = (base) => (scenario.merged ?? []).filter((pr) => (pr.base ?? 'main') === base)
 const mergedPr = (id) => scenario.merged.find((pr) => pr.id === id)
 `
 
-/** \`gh\`: \`pr list\`, \`pr create\`, \`pr edit\`, \`pr view\`, \`pr checks\`, \`api\` check runs, \`run view --log-failed\`. */
+/** \`gh\`: \`pr list\`, \`pr create\`, \`pr edit\`, \`pr ready\`, \`pr view\`, \`pr checks\`, \`api\` check runs, \`run view --log-failed\`. */
 const GH = `${COMMON}
 const cmd = args.slice(0, 2).join(' ')
 const login = scenario.signedInAs ?? 'dev'
@@ -120,13 +129,15 @@ if (cmd === 'pr list' && flag('--state') === 'merged') {
   print(pages)
 } else if (cmd === 'pr list') {
   if (fail.list) die('api error')
-  print(prs.filter((pr) => pr.mine !== false).map((pr) => ({ number: pr.id, url: 'https://github.test/o/r/pull/' + pr.id, isCrossRepository: !!pr.fork })))
+  print(prs.filter((pr) => pr.mine !== false).map((pr) => ({ number: pr.id, url: 'https://github.test/o/r/pull/' + pr.id, isCrossRepository: !!pr.fork, isDraft: isDraft(pr.id) })))
 } else if (cmd === 'pr create') {
   if (fail.create) die('No commits between')
   if (login.endsWith('[bot]') && args.includes('--assignee')) die('could not assign user: ' + login + ' not found')
   if (!fail.createEmpty) print('https://github.test/o/r/pull/7\\n')
 } else if (cmd === 'pr edit') {
   if (fail.edit) die('edit refused')
+} else if (cmd === 'pr ready') {
+  makeReady(Number(args[2]))
 } else if (cmd === 'pr view') {
   if (args.includes('mergeable')) print({ mergeable: nextConflict({ CONFLICT: 'CONFLICTING', UNKNOWN: 'UNKNOWN', CLEAN: 'MERGEABLE', BLOCKED: 'BLOCKED' }).native })
   else print({ body: scenario.body ?? '' })
@@ -148,14 +159,15 @@ if (cmd === 'pr list' && flag('--state') === 'merged') {
 } else die('unexpected gh ' + args.join(' '))
 `
 
-/** \`glab api\`, on the merge requests, pipelines and jobs of the project of the remote. */
+/** \`glab mr update --ready\`, and \`glab api\` on the merge requests, pipelines and jobs of the project of the remote. */
 const GLAB = `${COMMON}
 const method = flag('-X') ?? 'GET'
 const endpoint = args.find((a, i) => i > 0 && !a.startsWith('-') && !['-X', '-f'].includes(args[i - 1]))
 const fields = Object.fromEntries(args.flatMap((a, i) => args[i - 1] === '-f' ? [[a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]] : []))
-const mr = (iid) => ({ iid, description: scenario.body ?? null, web_url: 'https://gitlab.test/g/p/-/merge_requests/' + iid, project_id: 1, source_project_id: 1, sha: 'new', head_pipeline: { id: 900 + iid, sha: scenario.stalePipeline ? 'old' : 'new' } })
+const mr = (iid) => ({ iid, description: scenario.body ?? null, web_url: 'https://gitlab.test/g/p/-/merge_requests/' + iid, project_id: 1, source_project_id: 1, draft: isDraft(iid), sha: 'new', head_pipeline: { id: 900 + iid, sha: scenario.stalePipeline ? 'old' : 'new' } })
 const page = () => Number(new URLSearchParams(endpoint.split('?')[1] ?? '').get('page') ?? 1)
-if (endpoint === 'user') print({ id: 5, username: 'dev' })
+if (args.slice(0, 2).join(' ') === 'mr update' && args.includes('--ready')) makeReady(Number(args[2]))
+else if (endpoint === 'user') print({ id: 5, username: 'dev' })
 else if (method === 'GET' && /^projects\\/:id\\/merge_requests\\?state=merged/.test(endpoint)) {
   print(mergedInto(new URLSearchParams(endpoint.split('?')[1]).get('target_branch')).map((m) => ({ iid: m.id, web_url: mr(m.id).web_url, merged_at: m.mergedAt })).slice((page() - 1) * 100, page() * 100))
 } else if (method === 'GET' && /^projects\\/:id\\/merge_requests\\/\\d+\\/discussions/.test(endpoint)) {
@@ -201,7 +213,7 @@ else if (method === 'GET' && /^projects\\/:id\\/merge_requests\\?state=merged/.t
 /** \`az\`: \`repos pr\` \`list\`, \`create\`, \`update\`, \`show\`, \`policy list\`, and \`pipelines runs list\`, newest run first. */
 const AZ = `${COMMON}
 const cmd = args.slice(0, 3).join(' ')
-const pr = (id) => ({ pullRequestId: id, repository: { webUrl: 'https://dev.azure.test/org/proj/_git/repo' }, createdBy: { uniqueName: 'dev@example.test' } })
+const pr = (id) => ({ pullRequestId: id, isDraft: isDraft(id), repository: { webUrl: 'https://dev.azure.test/org/proj/_git/repo' }, createdBy: { uniqueName: 'dev@example.test' } })
 if (args.slice(0, 3).join(' ') === 'account show --query') print('"dev@example.test"')
 else if (cmd === 'repos pr list' && flag('--status') === 'completed') {
   const skip = Number(flag('--skip'))
@@ -226,6 +238,9 @@ else if (cmd === 'repos pr list' && flag('--status') === 'completed') {
 } else if (cmd === 'repos pr create') {
   if (fail.create) die('TF401179: no commits between')
   print(fail.createEmpty ? '' : pr(7))
+} else if (cmd === 'repos pr update' && flag('--draft') === 'false') {
+  makeReady(Number(flag('--id')))
+  print(pr(Number(flag('--id'))))
 } else if (cmd === 'repos pr update') {
   if (fail.edit) die('edit refused')
   print(pr(Number(flag('--id'))))
@@ -285,4 +300,9 @@ export function conflictReadCount(state: string): number {
 
 export function readCount(state: string): number {
   return Number(readFileSync(join(state, 'reads'), 'utf8'))
+}
+
+export function madeReady(state: string): number[] {
+  const log = join(state, 'ready.jsonl')
+  return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).map(Number) : []
 }
