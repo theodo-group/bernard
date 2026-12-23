@@ -1,0 +1,78 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. No core prompt contains \"open question\" or tells the agent to return one; each says to log a decision or return `blocked`.",
+      "tests": [
+        "packages/contracts/test/core-prompts.test.ts › the core prompts › cover every prompt and reviewer the core exports",
+        "packages/contracts/test/core-prompts.test.ts › the core prompts › never speak of an open question",
+        "packages/contracts/test/core-prompts.test.ts › the core prompts › tell every headless agent to log the decision it takes, or to return blocked",
+        "packages/contracts/test/core-prompts.test.ts › the core prompts › return blocked on a file outside the scope, rather than leave a criterion open"
+      ]
+    },
+    {
+      "criterion": "2. The `questioned` verdict of `implement` and `apply-review` and the arbitrations of `code-review` are answered with a logged decision, never a dropped finding.",
+      "tests": [
+        "packages/contracts/src/core-handoffs.test.ts › a finding the agent will not fix › is answered in implement by the decision the outcome logs",
+        "packages/contracts/src/core-handoffs.test.ts › a finding the agent will not fix › is refused in implement when its decision is not logged, so no finding is dropped",
+        "packages/contracts/src/core-handoffs.test.ts › a finding the agent will not fix › is answered in apply-review by the decision the outcome logs",
+        "packages/contracts/src/core-handoffs.test.ts › a finding the agent will not fix › is refused in apply-review when the outcome logs no decision",
+        "packages/contracts/test/core-prompts.test.ts › the core prompts › answer a finding implement and apply-review will not fix with a logged decision",
+        "packages/contracts/test/core-prompts.test.ts › the core prompts › raise an arbitration of the code review as a logged decision, keeping both findings",
+        "packages/contracts/src/answer.test.ts › the answer of a step › requires a proof on a contested verdict, and the decision on a questioned one"
+      ]
+    },
+    {
+      "criterion": "3. The common instruction of every agent step contains the decisions line and the threshold text.",
+      "tests": [
+        "packages/contracts/src/answer.test.ts › the instructions of a step › tells the session to log every decision the request and the documents did not settle, under the threshold the project sets",
+        "packages/contracts/src/answer.test.ts › the instructions of a step › renders the request of a step sent back with its list of failures, and tells the session to read each one's handoff",
+        "packages/harness-claude-code/src/driver.test.ts › gives the session the decision threshold of its launch in the common instruction",
+        "packages/harness-copilot/src/driver.test.ts › gives the session the decision threshold of its launch in the common instruction"
+      ]
+    },
+    {
+      "criterion": "4. A project extending or replacing `decisionThreshold` in its slots changes the prompt of every step; without it the default shows.",
+      "tests": [
+        "packages/cli/src/prompts.test.ts › the decision threshold of a step › gives every step the core's default when the project leaves the slot",
+        "packages/cli/src/prompts.test.ts › the decision threshold of a step › gives every step the text a project puts in place of the default",
+        "packages/cli/src/prompts.test.ts › the decision threshold of a step › gives every step the core's default with what a project adds to it",
+        "packages/cli/src/prompts.test.ts › the decision threshold of a step › refuses to start a step whose prompt context has no text for the threshold"
+      ]
+    },
+    {
+      "criterion": "5. The slot has a description visible to projects on hover.",
+      "tests": [
+        "packages/contracts/test/slot-descriptions.test.ts › the descriptions of the core slots › are what an editor shows on each slot",
+        "packages/contracts/test/slot-descriptions.test.ts › the descriptions of the core slots › are the ones the guide gives, a row per slot"
+      ]
+    },
+    {
+      "criterion": "6. Existing behaviour kept: the other slots render unchanged, and the rendered `.claude/` folder equals a fresh render. The stale .claude/skills/{write,proofread,ui-review}/SKILL.md, which no render produces since 914b350 (render only the skills a config declares: .factory/skills.ts declares adr, idr, refine, code-review), are deleted like the other step skills that commit removed; no file under .claude/ or .factory/ says \"open question\" any more.",
+      "tests": [
+        "pnpm check:sync",
+        "packages/contracts/src/core/prompts/code-review.test.ts › the checks of the code review › leaves the other prompts that read the check command without it",
+        "packages/cli/src/prompts.test.ts › the prompt of an agent step › starts a step of free text from its text, with no subagent"
+      ]
+    }
+  ],
+  "findingsFrom": "docs/features/issue-90/.pipeline/02/validate-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs",
+    "green": true
+  },
+  "shots": []
+}
