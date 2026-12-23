@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the reviewed working copy as one commit, 8f2d2d7 `feat(viewer): generate the feature name server-side and let the new run form leave it blank`. It covers the CLI and viewer changes and their tests. I used one commit because the viewer contract in `packages/viewer/shared/actions.ts`, the CLI's viewer actions and the test helpers depend on each other, so splitting them would leave a commit that doesn't build. The tree is clean. There was no `conflict` failure, so I did no merge and ran no checks. I wrote no description."
+}
