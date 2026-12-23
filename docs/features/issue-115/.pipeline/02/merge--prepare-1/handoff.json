@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the remaining working-copy changes in two commits: docs(cli) for the IDR, observability and overlay docs, and feat(demo) for the stopped-workspace script, its replay step and the demo README. The tree is clean. There was no conflict to merge, so I ran no checks. I wrote no description because the handoff schema has no description field."
+}
