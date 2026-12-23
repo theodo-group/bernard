@@ -123,12 +123,15 @@ export function waitLines(view: FeatureView, flags: string[]): string[] {
 
 function linesOf(rows: NamedActor[], { flags, driven = false }: { flags: string[]; driven?: boolean }): string[] {
   const width = Math.max(0, ...rows.map(({ actorId }) => actorId.label.length))
-  return rows.flatMap(({ actorId, actor }) => [
-    `${actorId.label.padEnd(width)}  ${describeActor(actor, driven)}`,
-    ...(actor.state === 'waiting'
-      ? resumeLines(actorId, { actor, flags }).map((line) => `${' '.repeat(width + 2)}${line}`)
-      : []),
-  ])
+  return rows.flatMap((named) => {
+    const { actorId, actor } = named
+    return [
+      `${actorId.label.padEnd(width)}  ${describeNamed(named, driven)}`,
+      ...(actor.state === 'waiting'
+        ? resumeLines(actorId, { actor, flags }).map((line) => `${' '.repeat(width + 2)}${line}`)
+        : []),
+    ]
+  })
 }
 
 export function rerunQuestion(view: FeatureView, ticket: TicketId | undefined): string | undefined {
@@ -166,15 +169,22 @@ const STARTING_NOUNS: Record<HumanEvent['type'], string> = {
 export interface NamedActor {
   actorId: ActorId
   actor: ActorView
+  delivering: boolean
+}
+
+export function describeNamed({ actor, delivering }: NamedActor, driven = false): string {
+  return delivering && actor.state === 'done' ? 'its own steps are done' : describeActor(actor, driven)
 }
 
 /** The feature's own actor, then each ticket's, each as it stands: a running step no process drives is left. */
 export function actorsOf(view: FeatureView, { driven = false }: { driven?: boolean } = {}): NamedActor[] {
+  const delivering = view.delivering === true || view.tickets.some(({ state }) => state !== 'done')
   return [
-    { actorId: new ActorId(view.feature), actor: standing(view.upstream, { driven }) },
+    { actorId: new ActorId(view.feature), actor: standing(view.upstream, { driven }), delivering },
     ...view.tickets.map(({ ticket, ...actor }) => ({
       actorId: ActorId.forTicket(view.feature, ticket),
       actor: standing(actor, { driven }),
+      delivering: false,
     })),
   ]
 }

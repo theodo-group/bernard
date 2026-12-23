@@ -56,6 +56,23 @@ describe('the lines of a stalled run', () => {
   })
 })
 
+describe('the status of a feature whose own steps are done', () => {
+  const featureLine = (feature: FeatureView) => actorLines(feature, { flags: [] })[0]
+  const ticket = { ticket: id.FIRST_TICKET, state: 'done' as const }
+
+  it('does not say the feature is DONE while a ticket is left to deliver', () => {
+    expect(featureLine(view)).toBe('the feature  its own steps are done')
+  })
+
+  it('does not say the feature is DONE while it still delivers, its last ticket done', () => {
+    expect(featureLine({ ...view, delivering: true, tickets: [ticket] })).toBe('the feature  its own steps are done')
+  })
+
+  it('says the feature is DONE once every ticket is', () => {
+    expect(featureLine({ ...view, tickets: [ticket] })).toBe('the feature  DONE')
+  })
+})
+
 describe('the status of a step left without a result after the human event that started it', () => {
   const started = (startedOn: HumanEvent['type']): FeatureView => ({
     feature: id.FEATURE,

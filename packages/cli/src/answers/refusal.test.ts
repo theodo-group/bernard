@@ -167,7 +167,7 @@ describe('checking a human event against the records', () => {
       `ticket 04 waits on no human: implement #2 left by a stopped run, no result recorded${elsewhere}`,
     )
     expect(refusal(view, { sent: { event: { type: 'gate.approved' } }, flags: FLAGS })).toBe(
-      `the feature waits on no human: DONE${elsewhere}`,
+      `the feature waits on no human: its own steps are done${elsewhere}`,
     )
   })
 
