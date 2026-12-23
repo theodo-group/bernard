@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-106/plan.md: a Delivery class (packages/orchestrator/src/delivery.ts) built on demand from FeatureContext with isDone/isStarted/isDelivered/allDelivered/ready/stackOn/stuck/dependents/waitingFor; feature.ts, fresh-start.ts, status.ts move onto it in that order; status `after` becomes not-delivered (the only behaviour change). No ADR; IDR line in steps-and-endings.md. Tests: delivery.test.ts plus a status.test.ts case for a dependency done and not landed."
+}
