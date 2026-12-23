@@ -1,0 +1,32 @@
+{
+  "findings": [
+    {
+      "file": "demo/scripts/replay.sh",
+      "line": 319,
+      "severity": "blocking",
+      "summary": "The replay's check of 'deletes none' cannot fail. When no workspace is found after the run, it prints 'deleted: the feature is delivered' and passes, even after a --gates stall, so a run that wrongly deletes expense-reports-plan on a stall would pass. A failing `coder list` also leaves the output empty (`|| true`) and passes the same way.",
+      "evidence": "read -r plan_after plan_after_build <<<\"$(plan_build)\" || true\nif [ -z \"$plan_after\" ]; then\n  echo \"==> the feature's workspace $plan_ws is deleted: the feature is delivered\"\nThis never checks that the run ended done: run_status, or the 'feature delivered' outcome, is not consulted. demo/README.md and the write handoff's `proves` claim that the replay deletes none of the workspaces after the stall."
+    },
+    {
+      "file": "docs/overlay/runner.md",
+      "line": 121,
+      "severity": "major",
+      "summary": "The new in-page link points to the text of a <summary> element, which gets no heading anchor, so the link goes nowhere. Every other `](#...)` link in docs/overlay points at a `##` heading.",
+      "evidence": "- ... The orchestrator exits on each human wait, then the workspace stops: [below](#when-the-features-workspace-is-stopped-or-deleted).\nThe target is `<summary>When the feature's workspace is stopped or deleted</summary>` (line 137), not a heading."
+    },
+    {
+      "file": "docs/observability.md",
+      "line": 42,
+      "severity": "minor",
+      "summary": "'counts it as failed' can be read as the run's status becoming failed. In fact only the archive counts as failed (not archived), and the run's exit code stays its own (run/end.ts archiver).",
+      "evidence": "Any other archive has 2 min: past it, the run says so and counts it as failed."
+    },
+    {
+      "file": "docs/idr/steps-and-endings.md",
+      "line": 36,
+      "severity": "minor",
+      "summary": "The order 'run exited, then the stop' holds only for the feature's own workspace when the run is driven from inside it. Ticket workspaces, and the feature's own when the run is driven from outside it (such as with --foreground), are stopped inside parkFeature before the exit, as the bullet two lines below says.",
+      "evidence": "- The order is: `run.end` written, the trace archived, the run exited, then the stop (ADR-0081).\nrunner.ts parkFeature: `await Promise.all([ticketsStopped, stopWorkspace(where, ...)])` when !runsIn(where)"
+    }
+  ]
+}
