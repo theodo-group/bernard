@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with commits already beyond origin/main, no conflict failure: nothing to commit, merge or check. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(#90): log every decision an agent takes, and block on them under block",
+    "featureSection": "Agent steps now return `outcome.decisions` (`{ id, question, choice, why, options? }`, `choice` required) in place of `outcome.openQuestions`. Under `block` a step with decisions waits for a human, who keeps every choice (the run goes on without running the step again, by the route its result gives), picks another option or writes an answer (the step runs again with the answers); under `decide-and-log` the decisions are recorded and the run goes on. Later steps' requests hold the decisions already taken, the viewer lists them all as taken alone, confirmed or changed, `bernard resume` can keep them, and past records with `openQuestions` stay readable (ADR-0075). Tickets delivered:\n- `01-decisions-contract-and-kept-path` Decisions replace open questions: contract, orchestrator, CLI\n- `02-prompts-and-threshold-slot` Core prompts log decisions, and the decision threshold slot\n- `03-viewer-decisions-card-and-confirm` Viewer: the decisions card and confirming all choices\n- `04-decisions-measure` Measure: decisions per step and how often the choice is kept\n- `05-decisions-docs-and-demo` Docs, glossary, IDRs and the demo of decisions (ADR-0080, `pnpm demo:decisions`)\n\n**Tested:** unit and integration tests for the contract, the `awaitingAnswers` keep-all path and its failure route, `bernard resume --keep`, the viewer card and confirm action, the telemetry baseline and the digest profile; the validate and int-tests steps ran green.\n\n**Not run:** none known.",
+    "featureCloses": "Closes #90"
+  }
+}
