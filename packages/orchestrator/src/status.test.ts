@@ -42,7 +42,7 @@ describe('tracker events', () => {
       event: 'started',
     },
     { name: 'a gate', ticket: atGate, event: 'inReview' },
-    { name: 'open questions', ticket: onAnswers, event: 'blocked' },
+    { name: 'decisions to settle', ticket: onAnswers, event: 'blocked' },
     { name: 'a retry', ticket: onRetry, event: 'blocked' },
     { name: 'the end', ticket: { state: 'done' }, event: 'done' },
   ] as const)("puts a ticket at $name's event", ({ ticket, event }) => {
@@ -68,7 +68,7 @@ describe('tracker events', () => {
   it.each([
     { name: 'runs a step of its own', upstream: running, event: 'started' },
     { name: 'waits at its own gate', upstream: atGate, event: 'inReview' },
-    { name: 'waits on its own open questions', upstream: onAnswers, event: 'blocked' },
+    { name: 'waits on its own decisions', upstream: onAnswers, event: 'blocked' },
   ] as const)('puts the feature’s issue where the feature stands while it $name', ({ upstream, event }) => {
     expect(trackerEvents(view(upstream))).toEqual([{ trackerKey: 'DATA-12', event }])
   })
