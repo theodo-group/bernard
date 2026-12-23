@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { type TicketId, WorkId } from '@bernard/contracts/ids'
 import type { WorkKind } from '@bernard/contracts/record/trace'
 import { messageOf } from '#cli/errors.ts'
@@ -16,7 +16,7 @@ type GitShell = (script: string) => Promise<string>
  * for when that is not the actor's, such as a ticket's record committed in the feature's working copy.
  */
 interface WorkPiece {
-  ref: ActorRef
+  actorId: ActorId
   kind: WorkKind
   ticket?: TicketId | undefined
 }
@@ -61,8 +61,8 @@ export function gitTurns(
   const pending = new Map<string, Promise<unknown>>()
   let sequence = 0
 
-  const inTurn = <T>({ ref, kind, ticket = ref.ticket }: WorkPiece, work: () => Promise<T>): Promise<T> => {
-    const where = place.name(ref)
+  const inTurn = <T>({ actorId, kind, ticket = actorId.ticket }: WorkPiece, work: () => Promise<T>): Promise<T> => {
+    const where = place.name(actorId)
     sequence += 1
     const workId = WorkId.parse(`${where}/${sequence}-${kind}`)
     const traced = { workId, where, kind, ...(ticket !== undefined && { ticket }) }
@@ -96,14 +96,14 @@ export function gitTurns(
   }
 
   const placeFor = async (checkout: Checkout, purpose: Purpose): Promise<string> => {
-    const name = place.name(checkout.ref)
-    await inTurn({ ref: checkout.ref, kind: 'prepare' }, () => place.prepare(checkout, { name, purpose }))
+    const name = place.name(checkout.actorId)
+    await inTurn({ actorId: checkout.actorId, kind: 'prepare' }, () => place.prepare(checkout, { name, purpose }))
     return name
   }
 
   const gitTurn = async <T>(checkout: Checkout, { kind, ticket, work, timeout = scriptTimeout }: Turn<T>) => {
-    const where = place.name(checkout.ref)
-    return inTurn({ ref: checkout.ref, kind, ticket }, async () => {
+    const where = place.name(checkout.actorId)
+    return inTurn({ actorId: checkout.actorId, kind, ticket }, async () => {
       await place.prepare(checkout, { name: where, purpose: 'script' })
       return work(async (script) => {
         // Warning: `timeout` kills the whole script, git included, so no orphan keeps `.git/index.lock`; the shell's own timeout is only the backstop.
@@ -119,7 +119,7 @@ export function gitTurns(
           end,
           `timeout -s TERM -k 5s ${timeout / 1000}s bash "$file" </dev/null`,
         ].join('\n')
-        const { code, stdout, stderr, timedOut } = await place.shell(checkout.ref, {
+        const { code, stdout, stderr, timedOut } = await place.shell(checkout.actorId, {
           script: guarded,
           timeout: timeout + 10_000,
         })

@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { type BranchNaming, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { type AttemptId, BranchName, HandoffName, StepId, type TicketId } from '@bernard/contracts/ids'
@@ -116,16 +116,16 @@ export function localRunner(
 
 /** A ticket's step, on the ticket's branch from `main`, as the orchestrator names them. */
 export const step = (request: Partial<StepRequest> = {}): StepRequest => {
-  const ref = request.ref ?? new ActorRef(id.FEATURE, id.FIRST_TICKET)
+  const actorId = request.actorId ?? new ActorId(id.FEATURE, id.FIRST_TICKET)
   return {
-    ref,
+    actorId,
     step: id.defaultStep('implement'),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,
-    branch: BranchName.parse(`ticket/invoices-${ref.ticket}`),
+    branch: BranchName.parse(`ticket/invoices-${actorId.ticket}`),
     baseBranch: id.MAIN_BRANCH,
     ...request,
   }
@@ -136,7 +136,7 @@ export const worktree = (root: string, ticket?: TicketId) =>
 
 /** The feature's step, on its unnamed branch until a step names it. */
 export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => ({
-  ref: new ActorRef(id.FEATURE),
+  actorId: new ActorId(id.FEATURE),
   step: StepId.parse('plan'),
   prompt: { params: {} },
   subagents: [],
@@ -152,19 +152,22 @@ export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => 
 export const began = (
   runner: Runner,
   {
-    ref,
+    actorId,
     baseBranch = id.MAIN_BRANCH,
     naming = DEFAULT_BRANCH_NAMING,
-  }: { ref: ActorRef; baseBranch?: BranchName; naming?: BranchNaming },
+  }: { actorId: ActorId; baseBranch?: BranchName; naming?: BranchNaming },
 ) =>
   runner.workingCopy?.checkpoint({
-    ref,
+    actorId,
     step: id.defaultStep('implement'),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
     attempt: 1,
-    branch: ref.ticket === undefined ? naming.featureBranch(ref.feature) : naming.ticketBranch(ref.feature, ref.ticket),
+    branch:
+      actorId.ticket === undefined
+        ? naming.featureBranch(actorId.feature)
+        : naming.ticketBranch(actorId.feature, actorId.ticket),
     baseBranch,
   })

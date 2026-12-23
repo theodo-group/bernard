@@ -346,8 +346,8 @@ describe('write scopes', () => {
 
     it('refuses a block while the scope line is being recorded', async () => {
       let commit: (() => void) | undefined
-      const records = fakeRecords(async (ref, line) => {
-        if (ref.ticket === id.FIRST_TICKET && line.kind === 'scope') {
+      const records = fakeRecords(async (actorId, line) => {
+        if (actorId.ticket === id.FIRST_TICKET && line.kind === 'scope') {
           await new Promise<void>((resolve) => {
             commit = resolve
           })
@@ -511,7 +511,7 @@ describe('write scopes', () => {
       expect(restored).toEqual([['.github/x.yml'], ['.github/x.yml']])
       expect(calls.find((call) => call.step === 'validate')).not.toHaveProperty('writeScope')
       expect(
-        calls.find((call) => call.ref.ticket === id.SECOND_TICKET && call.step === 'implement')?.writeScope,
+        calls.find((call) => call.actorId.ticket === id.SECOND_TICKET && call.step === 'implement')?.writeScope,
       ).toEqual(['src/**'])
     })
   })

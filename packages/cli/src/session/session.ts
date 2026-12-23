@@ -287,7 +287,7 @@ async function assemble(
       const event: RunnerEvent = ended.has(attemptKey(request))
         ? {
             type: 'warning',
-            message: `${request.ref.ticket === undefined ? 'feature' : request.ref.label}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
+            message: `${request.actorId.ticket === undefined ? 'feature' : request.actorId.label}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
           }
         : { type: 'step.end', request, error: error.message }
       trace(serialize(event))

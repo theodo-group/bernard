@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { tmux } from '#cli/adapters/tmux/supervisor.ts'
@@ -30,13 +30,13 @@ function turnsOn(shell: (script: string) => Promise<Exec>) {
   return { turns, events }
 }
 
-const ref = ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET)
+const actorId = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
 
 describe('the orchestrator’s work in a working copy’s turn', () => {
   it('traces each piece of work as queued, started and ended under one id, with its working copy, ticket and kind', async () => {
     const { turns, events } = turnsOn(async () => ok)
 
-    await turns.git({ ref }, { kind: 'record', script: 'git commit' })
+    await turns.git({ actorId }, { kind: 'record', script: 'git commit' })
 
     expect(events).toEqual([
       { type: 'work.queued', workId: 'invoices-01/1-record', where: 'invoices-01', ticket: '01', kind: 'record' },
@@ -53,8 +53,8 @@ describe('the orchestrator’s work in a working copy’s turn', () => {
       return finish.promise
     })
 
-    const first = turns.git({ ref }, { kind: 'record', script: 'git commit' })
-    const second = turns.inTurn({ ref, kind: 'push' }, async () => {})
+    const first = turns.git({ actorId }, { kind: 'record', script: 'git commit' })
+    const second = turns.inTurn({ actorId, kind: 'push' }, async () => {})
     await running.promise
 
     expect(events.map(({ type, kind }) => `${type} ${kind}`)).toEqual([
@@ -74,8 +74,8 @@ describe('the orchestrator’s work in a working copy’s turn', () => {
   it('starts the work of another working copy without waiting', async () => {
     const { turns, events } = turnsOn(() => new Promise<Exec>(() => {}))
 
-    void turns.git({ ref }, { kind: 'record', script: 'git commit' })
-    await turns.inTurn({ ref: new ActorRef(id.FEATURE), kind: 'land' }, async () => {})
+    void turns.git({ actorId }, { kind: 'record', script: 'git commit' })
+    await turns.inTurn({ actorId: new ActorId(id.FEATURE), kind: 'land' }, async () => {})
 
     expect(events.filter(({ type }) => type === 'work.end')).toEqual([
       { type: 'work.end', workId: 'invoices/2-land', where: 'invoices', kind: 'land' },
@@ -85,7 +85,7 @@ describe('the orchestrator’s work in a working copy’s turn', () => {
   it('ends a piece of work whose script fails with its error', async () => {
     const { turns, events } = turnsOn(async () => ({ ...ok, code: 1, stderr: 'rejected' }))
 
-    await expect(turns.git({ ref }, { kind: 'push', script: 'git push' })).rejects.toThrow('rejected')
+    await expect(turns.git({ actorId }, { kind: 'push', script: 'git push' })).rejects.toThrow('rejected')
 
     expect(events.at(-1)).toEqual({
       type: 'work.end',
@@ -100,7 +100,7 @@ describe('the orchestrator’s work in a working copy’s turn', () => {
   it('ends a piece of work whose script ran past its time limit as timed out', async () => {
     const { turns, events } = turnsOn(async () => ({ ...ok, timedOut: true }))
 
-    await expect(turns.git({ ref }, { kind: 'scope-check', script: 'git diff' })).rejects.toThrow('timed out')
+    await expect(turns.git({ actorId }, { kind: 'scope-check', script: 'git diff' })).rejects.toThrow('timed out')
 
     expect(events.at(-1)).toMatchObject({ type: 'work.end', kind: 'scope-check', timedOut: true })
   })
@@ -108,7 +108,7 @@ describe('the orchestrator’s work in a working copy’s turn', () => {
   it('never traces the script the work runs', async () => {
     const { turns, events } = turnsOn(async () => ok)
 
-    await turns.git({ ref }, { kind: 'record', script: 'git commit -m secret-script' })
+    await turns.git({ actorId }, { kind: 'record', script: 'git commit -m secret-script' })
 
     expect(JSON.stringify(events)).not.toContain('secret-script')
   })
@@ -117,7 +117,7 @@ describe('the orchestrator’s work in a working copy’s turn', () => {
     const { turns, events } = turnsOn(async () => ok)
 
     await expect(
-      turns.inTurn({ ref: new ActorRef(id.FEATURE), kind: 'other' }, async () => {
+      turns.inTurn({ actorId: new ActorId(id.FEATURE), kind: 'other' }, async () => {
         throw new NoBranchError('no branch')
       }),
     ).rejects.toThrow(NoBranchError)

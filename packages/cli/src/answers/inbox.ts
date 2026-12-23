@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
 import { type GateAnswer, GateAnswerSchema, type InboxAnswer, InboxAnswerSchema } from '@bernard/contracts/record/inbox'
@@ -125,15 +125,15 @@ export async function answerDriven(
   if (status === undefined) {
     return { refused: `feature ${feature} has no record yet: no gate waits on an answer` }
   }
-  const ref = new ActorRef(feature, sent.ticket)
+  const actorId = new ActorId(feature, sent.ticket)
   const refused = refusal(status.view, { sent, flags: options.flags, driven: true })
   const step = gateStep(status.view, sent.ticket)
   if (refused !== undefined || step === undefined) {
     return {
-      refused: refused ?? `${ref.label} waits at no gate`,
+      refused: refused ?? `${actorId.label} waits at no gate`,
     }
   }
-  const answer = { ...ref, step, event: sent.event }
+  const answer = { ...actorId, step, event: sent.event }
   const folder = inboxOf(project, feature)
   if (isClosed(folder)) {
     return undefined

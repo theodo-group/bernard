@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import { aPipeline } from '@bernard/testing/feature'
@@ -21,7 +21,7 @@ const silentWriter: RunWriter = {
 
 const history: { step: string; ticket: string }[] = []
 const context = {
-  ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
+  actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
   pipeline: aPipeline(),
   steps: {},
   allowed: [],

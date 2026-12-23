@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, StateName, TICKETS_STEP } from '@bernard/contracts/step/step'
@@ -69,7 +69,7 @@ export interface ActorSnapshot {
 
 export interface FeatureSnapshot extends ActorSnapshot {
   context: FeatureContext
-  /** The ticket machines under their {@link ActorRef.actorId}, beside the actors that run the feature's own steps. */
+  /** The ticket machines under their {@link ActorId.machineId}, beside the actors that run the feature's own steps. */
   children: Record<string, { getSnapshot: () => ActorSnapshot | { status: string } } | undefined>
 }
 
@@ -80,7 +80,7 @@ export function pipelineSnapshot(event: InspectionEvent): ActorSnapshot | undefi
   }
   const actor = 'id' in event.actorRef && typeof event.actorRef.id === 'string' ? event.actorRef.id : ''
   const { snapshot } = event
-  return isActorSnapshot(snapshot) && snapshot.context.ref.actorId === actor ? snapshot : undefined
+  return isActorSnapshot(snapshot) && snapshot.context.actorId.machineId === actor ? snapshot : undefined
 }
 
 // WARNING: inspection events are untyped; the context is trusted once the snapshot is a machine's and its actor runs
@@ -171,7 +171,7 @@ function upstreamView(snapshot: ActorSnapshot & { context: Pick<FeatureContext, 
 }
 
 export function viewOf(snapshot: ActorSnapshot): ActorView {
-  return snapshot.context.ref.ticket === undefined
+  return snapshot.context.actorId.ticket === undefined
     ? upstreamView(snapshot)
     : actorView(snapshot, insideGraph(snapshot.value))
 }
@@ -193,7 +193,7 @@ export function featureView(feature: FeatureName, snapshot: FeatureSnapshot): Fe
     tickets: context.tickets.map((delivered) => {
       const { id, trackerKey } = delivered
       const ticket = { ticket: id, ...(trackerKey !== undefined && { trackerKey }) }
-      const child = snapshotOf(snapshot, ActorRef.forTicket(feature, id))
+      const child = snapshotOf(snapshot, ActorId.forTicket(feature, id))
       if (delivery.isDone(id)) {
         return { ...ticket, state: 'done' }
       }
@@ -243,16 +243,16 @@ function trackerEventOf(view: ActorView): TrackerEvent | undefined {
 }
 
 /** The snapshot of an actor of the feature: the feature's own, or a ticket's once the feature has started it. */
-export function snapshotOf(snapshot: FeatureSnapshot, ref: ActorRef): ActorSnapshot | undefined {
-  if (ref.ticket === undefined) {
+export function snapshotOf(snapshot: FeatureSnapshot, actorId: ActorId): ActorSnapshot | undefined {
+  if (actorId.ticket === undefined) {
     return snapshot
   }
-  const child = snapshot.children[ref.actorId]?.getSnapshot()
+  const child = snapshot.children[actorId.machineId]?.getSnapshot()
   return child !== undefined && 'context' in child ? child : undefined
 }
 
-export function stepOf(snapshot: FeatureSnapshot, ref: ActorRef): StepId | undefined {
-  const target = snapshotOf(snapshot, ref)
+export function stepOf(snapshot: FeatureSnapshot, actorId: ActorId): StepId | undefined {
+  const target = snapshotOf(snapshot, actorId)
   if (target === undefined) {
     return undefined
   }

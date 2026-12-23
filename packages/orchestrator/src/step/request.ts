@@ -58,7 +58,7 @@ export function stepRequest(
   const { feedback, answers } = stepStateOf(context, step)
   const failures = (lane === undefined ? undefined : stepStateOf(context, lane).failures) ?? context.failures
   return {
-    ref: context.ref,
+    actorId: context.actorId,
     step,
     ...workFields(context, work),
     attempt: nextAttempt(context, step),
@@ -71,9 +71,9 @@ export function stepRequest(
     ...(answers !== undefined && { answers }),
     ...decisionsFields(context, { step, answers }),
     ...(context.trackerKey !== undefined && { trackerKey: context.trackerKey }),
-    ...(step === TICKETS_STEP && context.ref.ticket === undefined && { graphs: graphsOfRequest(context.pipeline) }),
+    ...(step === TICKETS_STEP && context.actorId.ticket === undefined && { graphs: graphsOfRequest(context.pipeline) }),
     ...ticketFields(context),
-    ...(context.input !== undefined && context.ref.ticket === undefined && { input: context.input }),
+    ...(context.input !== undefined && context.actorId.ticket === undefined && { input: context.input }),
   }
 }
 
@@ -82,7 +82,7 @@ function decisionsFields(
   { step, answers }: { step: StepId; answers: ReadonlyMap<string, string> | undefined },
 ): { decisions?: TakenDecision[] } {
   const own = (taken: Extract<Decision, { kind: 'agent' }>) =>
-    taken.step === step && taken.ticket === context.ref.ticket && answers?.has(taken.id) === true
+    taken.step === step && taken.ticket === context.actorId.ticket && answers?.has(taken.id) === true
   const decisions = [...(context.featureDecisions ?? []), ...context.decisions].flatMap((taken) =>
     taken.kind !== 'agent' || own(taken)
       ? []
@@ -135,11 +135,11 @@ function workFields(context: StepContext, work: Work) {
 }
 
 function ticketFields(context: StepContext) {
-  if (context.ref.ticket === undefined) {
+  if (context.actorId.ticket === undefined) {
     return {}
   }
   return {
-    featureBranch: context.naming.featureBranch(context.ref.feature, context.slug),
+    featureBranch: context.naming.featureBranch(context.actorId.feature, context.slug),
     featureBase: context.pipeline.baseBranch,
     ...(context.pipeline.delivery.pullRequests === 'per-ticket' && { perTicket: true as const }),
     ...(context.featureTrackerKey !== undefined && { featureTrackerKey: context.featureTrackerKey }),
@@ -153,7 +153,7 @@ function ticketFields(context: StepContext) {
  */
 function branches(context: StepContext): Pick<StepRequest, 'branch' | 'baseBranch'> {
   const { slug, pipeline, naming } = context
-  const { feature, ticket } = context.ref
+  const { feature, ticket } = context.actorId
   if (ticket === undefined) {
     return { branch: naming.featureBranch(feature, slug), baseBranch: pipeline.baseBranch }
   }

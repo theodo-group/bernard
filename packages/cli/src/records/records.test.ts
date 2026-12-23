@@ -105,9 +105,9 @@ describe('the records a command reads', () => {
     const read: (string | undefined)[] = []
     const records = await readFeatureRecords(
       {
-        read: async (ref) => {
-          read.push(ref.ticket)
-          return ref.ticket === undefined ? `${START}\n${TICKETS}\n` : ''
+        read: async (actorId) => {
+          read.push(actorId.ticket)
+          return actorId.ticket === undefined ? `${START}\n${TICKETS}\n` : ''
         },
       },
       id.FEATURE,
@@ -125,7 +125,7 @@ describe('the records a command reads', () => {
 describe('a resume of a feature on a pipeline this version refuses', () => {
   const read = (ticket: string) =>
     readFeatureRecords(
-      { read: async (ref) => (ref.ticket === undefined ? `${PAST_START}\n${TICKETS}\n` : ticket) },
+      { read: async (actorId) => (actorId.ticket === undefined ? `${PAST_START}\n${TICKETS}\n` : ticket) },
       id.FEATURE,
     )
   const Implemented = JSON.stringify({
@@ -157,7 +157,7 @@ describe('a resume of a feature on a pipeline this version refuses', () => {
       },
     })
     const refusal = readFeatureRecords(
-      { read: async (ref) => (ref.ticket === undefined ? `${skillStart}\n${TICKETS}\n` : '') },
+      { read: async (actorId) => (actorId.ticket === undefined ? `${skillStart}\n${TICKETS}\n` : '') },
       id.FEATURE,
     )
 

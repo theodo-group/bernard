@@ -1,4 +1,4 @@
-import { ActorRef, type TicketActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { UsageRunner } from '@bernard/contracts/record/usage'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
@@ -19,10 +19,10 @@ import { type GitTurns, gitTurns, NoBranchError } from './turns.ts'
 export { NoBranchError }
 
 /**
- * What picks a working copy and its branches: a step's request, or an actor's ref alone. A request names the
- * branches. A ref does not: a ticket's working copy is on the ticket's branch, and a feature's on its own.
+ * What picks a working copy and its branches: a step's request, or an actor's id alone. A request names the
+ * branches. An id does not: a ticket's working copy is on the ticket's branch, and a feature's on its own.
  */
-export type Checkout = { ref: ActorRef } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
+export type Checkout = { actorId: ActorId } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
 
 export type Purpose = 'step' | 'rejoin' | 'script'
 
@@ -36,7 +36,7 @@ export const TIMEOUT_PROBE = 'timeout -s TERM -k 1s 1s true'
  */
 export interface Place {
   /** The name of the actor's working copy, as the run's events show it. */
-  name: (ref: ActorRef) => string
+  name: (actorId: ActorId) => string
   /**
    * Makes the actor's working copy ready: creates it, or starts it. Called before each git script, never twice at
    * once for a name. A feature's working copy created without a named branch is on the branch a step named, if one
@@ -47,7 +47,7 @@ export interface Place {
    */
   prepare: (checkout: Checkout, options: { name: string; purpose: Purpose }) => Promise<void>
   /** Runs a bash script at the root of the actor's working copy, once it is ready. */
-  shell: (ref: ActorRef, run: ShellOptions & { script: string }) => Promise<Exec>
+  shell: (actorId: ActorId, run: ShellOptions & { script: string }) => Promise<Exec>
   supervisor: (name: string) => Promise<Supervisor>
   supervisors: Supervisors
   runner: UsageRunner
@@ -57,15 +57,15 @@ export interface Place {
    * Frees the working copy of a ticket that is `DONE`. Its branch stays, unless the ticket `landed` on the
    * feature's branch: its local branch goes too, once the working copy is gone.
    */
-  release: (ref: TicketActorRef, options?: { landed?: boolean }) => Promise<void>
+  release: (actorId: TicketActorId, options?: { landed?: boolean }) => Promise<void>
   /** Frees what the working copy of a ticket that waits on a human holds, and keeps it: `prepare` makes it ready again. */
-  park: (ref: TicketActorRef) => Promise<void>
+  park: (actorId: TicketActorId) => Promise<void>
   /** Frees the working copy of a delivered feature. Its branch stays. */
   releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
   /** Frees what the working copies of a feature over undone hold, and keeps them: `prepare` makes them ready again. */
   parkFeature: (feature: FeatureName, park: { archived: boolean }) => Promise<void>
   /** Drops a ticket's working copy and its local branch, for a run that starts the feature again. */
-  discard: (ref: TicketActorRef) => Promise<void>
+  discard: (actorId: TicketActorId) => Promise<void>
 }
 
 export interface GitWork {
@@ -89,7 +89,7 @@ export function createGitRunner(place: Place, context: RunnerContext): Omit<Runn
   const work: GitWork = { place, context, turns, timeoutProbe: TIMEOUT_PROBE, live: liveAttempts() }
   const { inTurn } = turns
 
-  const featureSlug = (feature: FeatureName) => orNone(currentSlug(work, new ActorRef(feature)), undefined)
+  const featureSlug = (feature: FeatureName) => orNone(currentSlug(work, new ActorId(feature)), undefined)
 
   return {
     ...gitSteps(work),
@@ -98,35 +98,35 @@ export function createGitRunner(place: Place, context: RunnerContext): Omit<Runn
       await turns.placeFor(checkout, 'script')
     },
 
-    packFiles: (ref, dir) => orNone(packFiles(work, { ref, dir }), ''),
+    packFiles: (actorId, dir) => orNone(packFiles(work, { actorId, dir }), ''),
 
     placeFile: (checkout, { path, content }) => placeFile(work, { checkout, path, content }),
 
-    publishDocuments: (feature, line) => publishDocuments(work, { ref: new ActorRef(feature), line }),
+    publishDocuments: (feature, line) => publishDocuments(work, { actorId: new ActorId(feature), line }),
 
     workingCopy: gitWorkingCopy(work),
 
-    readTicketFile: (ref) => orNone(readTicketFileOf(work, ref), undefined),
+    readTicketFile: (actorId) => orNone(readTicketFileOf(work, actorId), undefined),
 
     // The feature's working copy, created again, is on the branch a step named.
     featureSlug,
 
-    discard: (ref, baseBranch) => discardTicket(work, { ref, baseBranch }),
+    discard: (actorId, baseBranch) => discardTicket(work, { actorId, baseBranch }),
 
-    restartFeature: (feature, baseBranch) => restartFeature(work, { ref: new ActorRef(feature), baseBranch }),
+    restartFeature: (feature, baseBranch) => restartFeature(work, { actorId: new ActorId(feature), baseBranch }),
 
-    async park(ref) {
-      await inTurn({ ref, kind: 'release' }, () => place.park(ref))
+    async park(actorId) {
+      await inTurn({ actorId, kind: 'release' }, () => place.park(actorId))
     },
 
     async releaseFeature(feature, release) {
-      await inTurn({ ref: new ActorRef(feature), kind: 'release' }, () => place.releaseFeature(feature, release))
+      await inTurn({ actorId: new ActorId(feature), kind: 'release' }, () => place.releaseFeature(feature, release))
     },
 
     async parkFeature(feature, park) {
-      await inTurn({ ref: new ActorRef(feature), kind: 'release' }, () => place.parkFeature(feature, park))
+      await inTurn({ actorId: new ActorId(feature), kind: 'release' }, () => place.parkFeature(feature, park))
     },
 
-    release: (ref, { landed = false } = {}) => releaseTicket(work, { ref, landed }),
+    release: (actorId, { landed = false } = {}) => releaseTicket(work, { actorId, landed }),
   }
 }

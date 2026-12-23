@@ -1,10 +1,10 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 
-export function recordMessage(ref: ActorRef, line: RecordLine): string {
-  const of = ref.ticket ? ` of ticket ${ref.ticket}` : ''
+export function recordMessage(actorId: ActorId, line: RecordLine): string {
+  const of = actorId.ticket ? ` of ticket ${actorId.ticket}` : ''
   if (line.kind === 'start') {
-    return `chore(pipeline): record the start of ${ref.feature}`
+    return `chore(pipeline): record the start of ${actorId.feature}`
   }
   if (line.kind === 'result') {
     return `chore(pipeline): record ${line.step} #${line.attempt}${of}`

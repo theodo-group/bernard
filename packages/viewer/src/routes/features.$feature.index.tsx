@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { Alert, Card, Chip, Tooltip } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { DecisionsCard } from '#viewer/src/components/actions/decisions-card.tsx'
@@ -134,7 +134,7 @@ function ResumesCard() {
                 {index > 0 &&
                   segment.human.map((human, humanIndex) => (
                     <div className="mt-1 font-mono text-xs" key={`${human.at}-${humanIndex}`}>
-                      {human.event} · {ActorRef.nameOf(human.ticket)}
+                      {human.event} · {ActorId.nameOf(human.ticket)}
                       {human.step && ` · ${human.step}`}
                     </div>
                   ))}

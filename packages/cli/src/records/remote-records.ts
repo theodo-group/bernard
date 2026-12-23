@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { baseBranchesOf } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
@@ -43,7 +43,7 @@ function fixOf(
   const edit = divergence.remove
     ? `Remove line ${divergence.line}${where}`
     : `Make line ${divergence.line}${where} follow the pipeline, or remove it`
-  return `${edit}, ${copy === undefined ? '' : 'push, '}then \`${resumeCommand({ ref: new ActorRef(feature), flags: [] })}\` carries the run on`
+  return `${edit}, ${copy === undefined ? '' : 'push, '}then \`${resumeCommand({ actorId: new ActorId(feature), flags: [] })}\` carries the run on`
 }
 
 type RecordCopies = Record<string, RecordCopy>
@@ -133,8 +133,8 @@ export async function openRecords({
       return last
     },
 
-    handoff: ({ ref, step, attempt }: { ref: ActorRef; step: string; attempt: number }): Promise<string> =>
-      reads.readAttempt(ref, { step, attempt }),
+    handoff: ({ actorId, step, attempt }: { actorId: ActorId; step: string; attempt: number }): Promise<string> =>
+      reads.readAttempt(actorId, { step, attempt }),
 
     features: reads.features,
 
@@ -142,18 +142,18 @@ export async function openRecords({
 
     async read(feature: FeatureName): Promise<FeatureRecords> {
       const copies: RecordCopies = {}
-      const records = await readReplayable(feature, async (ref) => {
-        const text = (await reads.read(ref)) ?? ''
+      const records = await readReplayable(feature, async (actorId) => {
+        const text = (await reads.read(actorId)) ?? ''
         if (text.trim() !== '') {
-          const copy = reads.copyOf(ref)
+          const copy = reads.copyOf(actorId)
           if (copy !== undefined) {
-            copies[ref.name] = copy
+            copies[actorId.name] = copy
           }
         }
         return text
       })
       if (records === undefined) {
-        const refs = reads.copyOf(new ActorRef(feature))?.refs ?? []
+        const refs = reads.copyOf(new ActorId(feature))?.refs ?? []
         throw new NoRecordError(
           `feature ${feature} has no record${refs.length === 0 ? '' : ` on ${refs.join(' and ')}`}`,
         )

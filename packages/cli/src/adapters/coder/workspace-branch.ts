@@ -6,12 +6,12 @@ import { ssh } from './ssh.ts'
 import type { WorkspaceBranches } from './workspace.ts'
 
 /**
- * The branch a workspace is on, and the one it starts from when the remote has none. A request names them. A
- * ref alone does not: a ticket's workspace is on the ticket's branch, and a feature's on its unnamed one.
+ * The branch a workspace is on, and the one it starts from when the remote has none. A request names them. An
+ * actor id alone does not: a ticket's workspace is on the ticket's branch, and a feature's on its unnamed one.
  */
 export function branchesOf(naming: BranchNaming, checkout: Checkout): WorkspaceBranches {
   const { branch, baseBranch } = checkout
-  const { feature, ticket } = checkout.ref
+  const { feature, ticket } = checkout.actorId
   if (ticket !== undefined) {
     return { branch: branch ?? naming.ticketBranch(feature, ticket), base: baseBranch, withDb: true }
   }
@@ -35,10 +35,12 @@ export async function assertBranch(
   }
   const current = stdout.trim()
   const { branch } = branchesOf(naming, checkout)
-  const unnamedFeature = checkout.ref.ticket === undefined && checkout.branch === undefined
-  const expected = unnamedFeature ? `${branch} or ${naming.featureBranchPrefix(checkout.ref.feature)}<slug>` : branch
+  const unnamedFeature = checkout.actorId.ticket === undefined && checkout.branch === undefined
+  const expected = unnamedFeature
+    ? `${branch} or ${naming.featureBranchPrefix(checkout.actorId.feature)}<slug>`
+    : branch
   const matches = unnamedFeature
-    ? current === branch || naming.branchSlug(checkout.ref.feature, current) !== undefined
+    ? current === branch || naming.branchSlug(checkout.actorId.feature, current) !== undefined
     : current === branch
   if (!matches) {
     throw new Error(

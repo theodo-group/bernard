@@ -1,4 +1,4 @@
-import type { ActorRef, TicketActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId, TicketActorId } from '@bernard/contracts/actor-id'
 import type { FactoryConfig, SupervisorKind } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { AttemptId, BranchName, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
@@ -22,12 +22,12 @@ export interface Runner extends StepRunner {
    * also loses its branch, on the remote and locally, once its working copy is gone: its commits are on the
    * feature's branch (ADR-0041).
    */
-  release: (ref: TicketActorRef, options?: { landed?: boolean }) => Promise<void>
+  release: (actorId: TicketActorId, options?: { landed?: boolean }) => Promise<void>
   /**
    * Frees what a ticket that waits on a human holds while it waits, such as a workspace's CPU and memory, and keeps
    * its disk, branch and database: the next step that reaches its working copy starts it again. It records no Block.
    */
-  park: (ref: TicketActorRef) => Promise<void>
+  park: (actorId: TicketActorId) => Promise<void>
   /**
    * Frees what the feature's own working copy holds once the feature is delivered. Its branch stays. `archived` tells
    * whether the run's trace was archived where it outlives its host, once the run wrote its end.
@@ -44,13 +44,13 @@ export interface Runner extends StepRunner {
    * The files of a folder of the actor's working copy, as a base64 tar of paths from its root, for `Records.append`
    * (ADR-0063). An empty text when the folder or the working copy is missing.
    */
-  packFiles: (ref: ActorRef, dir: string) => Promise<string>
+  packFiles: (actorId: ActorId, dir: string) => Promise<string>
   /**
    * Writes a file at a path from the root of the actor's working copy, made ready from the base branch when it has
    * none yet, and replaces the one there. Under `.pipeline/`, it is git-excluded: no code branch holds it.
    */
   placeFile: (
-    checkout: { ref: ActorRef } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>,
+    checkout: { actorId: ActorId } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>,
     file: { path: string; content: string },
   ) => Promise<void>
   /**
@@ -60,18 +60,18 @@ export interface Runner extends StepRunner {
    */
   publishDocuments: (feature: FeatureName, line: RecordLine) => Promise<void>
   /** Makes the actor's working copy ready, from the base branch when it has none yet. */
-  readyWorkingCopy: (checkout: { ref: ActorRef } & Partial<Pick<StepRequest, 'baseBranch'>>) => Promise<void>
+  readyWorkingCopy: (checkout: { actorId: ActorId } & Partial<Pick<StepRequest, 'baseBranch'>>) => Promise<void>
   /**
    * Stops the run's steps: none starts or settles any more, and the ones attached to the run, which a signal sent to the
    * run alone would leave running, are stopped.
    */
   stopAttached: () => Promise<void>
-  readTicketFile: (ref: TicketActorRef) => Promise<string | undefined>
+  readTicketFile: (actorId: TicketActorId) => Promise<string | undefined>
   /**
    * Forgets a ticket, for a run that starts the feature again: its working copy and its local branch go, and its
    * branch on the remote is reset to the given base branch, so that it starts again from its base.
    */
-  discard: (ref: TicketActorRef, baseBranch: BranchName) => Promise<void>
+  discard: (actorId: TicketActorId, baseBranch: BranchName) => Promise<void>
   /**
    * Resets the feature's branch to the given base branch, for a run that starts the feature again: every
    * commit of an earlier run goes, its name stays (ADR-0029). Pushed when the branch has an upstream.
@@ -89,7 +89,7 @@ export interface Runner extends StepRunner {
  * attempt wrote its own: `<step>-<attempt>` in the ticket's record (ADR-0017).
  */
 export function withHandoffDirs(features: string, request: StepRequest): StepRequest {
-  const dir = (step: StepId, attempt: number) => attemptDir(features, { ref: request.ref, step, attempt })
+  const dir = (step: StepId, attempt: number) => attemptDir(features, { actorId: request.actorId, step, attempt })
   const { failures } = request
   return {
     ...request,
@@ -212,7 +212,7 @@ export interface RunnerSetup {
   say: (line: string) => void
 }
 
-export type LeftAttempt = { ref: ActorRef; step: StepId; attempt: number }
+export type LeftAttempt = { actorId: ActorId; step: StepId; attempt: number }
 
 export type Stranded = LeftAttempt & { package: string }
 

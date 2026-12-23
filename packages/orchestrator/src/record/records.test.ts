@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName, StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { aPipeline } from '@bernard/testing/feature'
@@ -25,13 +25,13 @@ describe('reading records', () => {
   })
 
   it('reads the feature’s record, then each of its tickets’', async () => {
-    const read: ActorRef[] = []
-    const records = await readRecords(FeatureName.parse('login'), async (ref) => {
-      read.push(ref)
-      if (ref.ticket === undefined) {
+    const read: ActorId[] = []
+    const records = await readRecords(FeatureName.parse('login'), async (actorId) => {
+      read.push(actorId)
+      if (actorId.ticket === undefined) {
         return `${start}\n${tickets}\n`
       }
-      return ref.ticket === '01' ? `${start}\n` : undefined
+      return actorId.ticket === '01' ? `${start}\n` : undefined
     })
     expect(read).toEqual([
       { feature: 'login' },

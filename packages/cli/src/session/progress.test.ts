@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { AttemptId, BranchName, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
@@ -7,7 +7,7 @@ import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { progressLine } from './progress.ts'
 
 const request: StepRequest = {
-  ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
+  actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
   step: id.defaultStep('validate'),
   prompt: { params: {} },
   subagents: [],

@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { TicketId } from '@bernard/contracts/ids'
 import { blockFeature } from '@bernard/orchestrator/feature/stopped-feature'
 import type { AppendRecord } from '@bernard/orchestrator/ports'
@@ -21,21 +21,21 @@ export type BlockOptions = SessionOptions & {
   createRunHost: CreateRunHost
 }
 
-export async function block(given: BlockOptions): Promise<ActorRef> {
+export async function block(given: BlockOptions): Promise<ActorId> {
   const project = await openProject(given)
-  const ref = new ActorRef(featureId(given.feature, project.tracker), given.ticket)
-  await whileTaken(featureLock(project, ref.feature), {
-    refused: heldBy(ref.feature, ' (stop that process, or wait for it to stall)'),
+  const actorId = new ActorId(featureId(given.feature, project.tracker), given.ticket)
+  await whileTaken(featureLock(project, actorId.feature), {
+    refused: heldBy(actorId.feature, ' (stop that process, or wait for it to stall)'),
     work: async () => {
-      await refuseRunSession(ref, { options: given, project })
-      await blockRun(ref, { options: given, project })
+      await refuseRunSession(actorId, { options: given, project })
+      await blockRun(actorId, { options: given, project })
     },
   })
-  return ref
+  return actorId
 }
 
 async function refuseRunSession(
-  { feature }: ActorRef,
+  { feature }: ActorId,
   { options: { env, createRunHost }, project }: { options: BlockOptions; project: Project },
 ): Promise<void> {
   const session = await hostedRunSession(feature, { root: project.root, config: project.config, env, createRunHost })
@@ -58,10 +58,10 @@ const isOwn = (holder: Holder, own: Holder | undefined) =>
   own !== undefined && holder.pid === own.pid && holder.since === own.since
 
 async function blockRun(
-  ref: ActorRef,
+  actorId: ActorId,
   { options, project }: { options: BlockOptions; project: Project },
 ): Promise<void> {
-  const { feature, ticket } = ref
+  const { feature, ticket } = actorId
   const { reason } = options
   await open(options, {
     project,
@@ -76,12 +76,12 @@ async function blockRun(
       }
       const event: HumanEvent = { type: 'block', reason }
       const unwritten: string[] = []
-      const append: AppendRecord = (actorRef, line) =>
-        session.append(actorRef, line).catch((error: unknown) => {
-          unwritten.push(`a ${line.kind} line of ${actorRef.label}'s record was not written: ${String(error)}`)
+      const append: AppendRecord = (actorId, line) =>
+        session.append(actorId, line).catch((error: unknown) => {
+          unwritten.push(`a ${line.kind} line of ${actorId.label}'s record was not written: ${String(error)}`)
         })
       const { run: featureRun, step } = await blockFeature({
-        ref,
+        actorId,
         naming: project.naming,
         records,
         reason,
@@ -93,7 +93,7 @@ async function blockRun(
         throw new RecordError(messageOf(error))
       })
       try {
-        const to = ticket === undefined ? 'feature' : ref.label
+        const to = ticket === undefined ? 'feature' : actorId.label
         session.say(`${to}: block recorded: ${reason}`)
         session.trace({
           type: 'human',

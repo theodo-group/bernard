@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -59,7 +59,7 @@ describe('the Coder runner’s usage', () => {
       },
     )
     const request = {
-      ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+      actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
       branch: BranchName.parse('ticket/demo-01'),
       baseBranch: id.MAIN_BRANCH,
       step: id.defaultStep('implement'),
@@ -114,7 +114,7 @@ describe('the Coder runner’s usage', () => {
       expect(end?.usage).toEqual(ran?.session?.usage)
       const lines: RecordLine[] = []
       const replay = recordReplay(undefined, {
-        ref: new ActorRef(FeatureName.parse('demo')),
+        actorId: new ActorId(FeatureName.parse('demo')),
         pipeline: aPipeline(),
         observing: false,
         actor: () => {
@@ -129,7 +129,7 @@ describe('the Coder runner’s usage', () => {
         throw new Error('the step did not settle')
       }
       await runStep(replay, {
-        ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+        actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
         at: { step: id.defaultStep('implement'), attempt: 1 },
         work: async () => stepRun,
         signal: undefined,

@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ActorRef, type TicketActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -93,20 +93,20 @@ const PAST_IMPLEMENTS = 5
 const PAST_DURATION_MS = 5 * 60_000
 const LIVE_SINCE_MS = 25 * 60_000
 
-const ticketRef = (n: number) => ActorRef.forTicket(PREPARING.feature, TicketId.parse(String(n).padStart(2, '0')))
+const ticketActorId = (n: number) => ActorId.forTicket(PREPARING.feature, TicketId.parse(String(n).padStart(2, '0')))
 
-const stepEvent = (type: 'step.start' | 'step.end', { ref, at }: { ref: TicketActorRef; at: string }) => ({
+const stepEvent = (type: 'step.start' | 'step.end', { actorId, at }: { actorId: TicketActorId; at: string }) => ({
   at,
   type,
-  where: ref.actorId,
-  ...(type === 'step.start' ? { attemptId: `${ref.actorId}/implement-1`, supervisor: 'none' } : {}),
+  where: actorId.machineId,
+  ...(type === 'step.start' ? { attemptId: `${actorId.machineId}/implement-1`, supervisor: 'none' } : {}),
   step: 'implement',
-  ticket: ref.ticket,
+  ticket: actorId.ticket,
   attempt: 1,
   request: {
-    ...ref,
-    branch: `ticket/${ref.feature}-${ref.ticket}`,
-    baseBranch: `feat/${ref.feature}`,
+    ...actorId,
+    branch: `ticket/${actorId.feature}-${actorId.ticket}`,
+    baseBranch: `feat/${actorId.feature}`,
     step: 'implement',
     attempt: 1,
     prompt: { params: {} },
@@ -118,13 +118,16 @@ const stepEvent = (type: 'step.start' | 'step.end', { ref, at }: { ref: TicketAc
 function writePassedImplements(writer: RunWriter) {
   const start = Date.parse(PREPARING.startedAt)
   for (let n = 1; n <= PAST_IMPLEMENTS; n += 1) {
-    const ref = ticketRef(n)
+    const actorId = ticketActorId(n)
     const at = start + n * 60_000
-    writer.append({ kind: 'trace' }, JSON.stringify(stepEvent('step.start', { ref, at: new Date(at).toISOString() })))
+    writer.append(
+      { kind: 'trace' },
+      JSON.stringify(stepEvent('step.start', { actorId, at: new Date(at).toISOString() })),
+    )
     writer.append(
       { kind: 'trace' },
       JSON.stringify({
-        ...stepEvent('step.end', { ref, at: new Date(at + PAST_DURATION_MS).toISOString() }),
+        ...stepEvent('step.end', { actorId, at: new Date(at + PAST_DURATION_MS).toISOString() }),
         outcome: { result: 'passed', decisions: [] },
         usage: { durationMs: PAST_DURATION_MS },
       }),
@@ -133,16 +136,16 @@ function writePassedImplements(writer: RunWriter) {
 }
 
 function writeLiveAttempt(writer: RunWriter) {
-  const ref = ticketRef(PAST_IMPLEMENTS + 1)
+  const actorId = ticketActorId(PAST_IMPLEMENTS + 1)
   const startedAt = new Date(Date.now() - LIVE_SINCE_MS)
-  writer.append({ kind: 'trace' }, JSON.stringify(stepEvent('step.start', { ref, at: startedAt.toISOString() })))
+  writer.append({ kind: 'trace' }, JSON.stringify(stepEvent('step.start', { actorId, at: startedAt.toISOString() })))
   const lines = [
     'I read the plan before touching the payroll model.',
     '→ Read#r0 src/payroll/export.ts',
     '←#r0 (80 lines)',
     '→ Bash#b1 pnpm test',
   ]
-  const folder = join(writer.location, 'attempts', ref.actorId)
+  const folder = join(writer.location, 'attempts', actorId.machineId)
   mkdirSync(folder, { recursive: true })
   const stamped = lines.map((line, minute) => stampLine(line, new Date(startedAt.getTime() + (minute + 1) * 60_000)))
   writeFileSync(join(folder, 'implement-1.log'), `${stamped.join('\n')}\n`)

@@ -36,7 +36,7 @@ function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string 
 }
 
 function whoOf(event: StepEvent): string {
-  return event.request.ref.ticket === undefined ? 'feature' : event.request.ref.label
+  return event.request.actorId.ticket === undefined ? 'feature' : event.request.actorId.label
 }
 
 function usageOf(event: StepEnd): string {

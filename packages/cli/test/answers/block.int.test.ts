@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
@@ -114,14 +114,14 @@ function runHostDrivenBy(driver: Holder | undefined): CreateRunHost {
   })
 }
 
-function blockIn(project: CliProject, createRunHost: CreateRunHost): Promise<ActorRef> {
+function blockIn(project: CliProject, createRunHost: CreateRunHost): Promise<ActorId> {
   return blockParking(project, { createRunHost, parked: [] })
 }
 
 function blockParking(
   project: CliProject,
   { createRunHost, parked }: { createRunHost: CreateRunHost; parked: string[] },
-): Promise<ActorRef> {
+): Promise<ActorId> {
   return block({
     cwd: project.cwd,
     feature: FeatureName.parse('invoices'),
@@ -333,7 +333,7 @@ suite('bernard block', { timeout: 120_000 }, () => {
     await stalled(project, 'ticket 01  waiting on a human at review')
 
     expect(await blockIn(project, createRunHost)).toEqual(
-      ActorRef.forTicket(FeatureName.parse('invoices'), TicketId.parse('01')),
+      ActorId.forTicket(FeatureName.parse('invoices'), TicketId.parse('01')),
     )
     expect(await project.quietStatus()).toContain('ticket 01  review blocked by a human: x')
   })

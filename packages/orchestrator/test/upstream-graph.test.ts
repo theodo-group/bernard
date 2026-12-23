@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { fakeRunner, pendingRunner } from '@bernard/testing/doubles'
@@ -30,7 +30,7 @@ describe('an upstream graph in the feature machine', () => {
     await at(actor, 'delivering')
 
     expect([...new Set(visited)].slice(-3)).toEqual(['tickets', 'tracking', 'delivering'])
-    expect(calls.filter((call) => call.ref.ticket === undefined).map((call) => call.step)).toEqual([
+    expect(calls.filter((call) => call.actorId.ticket === undefined).map((call) => call.step)).toEqual([
       'research',
       'spec',
       'tickets',
@@ -104,7 +104,7 @@ describe('an upstream graph in the feature machine', () => {
 
       actor.send({ type: 'step.completed', outcome: anOutcome() })
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ref.ticket === undefined).map((call) => call.step)).toEqual(['tickets'])
+      expect(calls.filter((call) => call.actorId.ticket === undefined).map((call) => call.step)).toEqual(['tickets'])
       expect(actor.getSnapshot().context.history.filter((attempt) => attempt.step === 'spec')).toHaveLength(1)
     })
 
@@ -153,7 +153,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ref.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.actorId.ticket === undefined).map((call) => call.step)).toEqual([
         'spec',
         'repair',
         'spec',
@@ -176,7 +176,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ref.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.actorId.ticket === undefined).map((call) => call.step)).toEqual([
         'spec',
         'repair',
         'spec',
@@ -195,7 +195,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ref.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.actorId.ticket === undefined).map((call) => call.step)).toEqual([
         'spec',
         'spec',
         'spec',
@@ -243,7 +243,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ref.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.actorId.ticket === undefined).map((call) => call.step)).toEqual([
         'tickets',
         'rework',
         'tickets',
@@ -280,7 +280,7 @@ describe('an upstream graph in the feature machine', () => {
     it('runs its lanes at once, and passes once every lane passed', async () => {
       const double = pendingRunner()
       const actor = createActor(createFeatureMachine(checked, { runner: double.runner }), {
-        input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
+        input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
       }).start()
       await until(() => double.started('spec') === 1)
       double.pass('spec')
@@ -298,7 +298,7 @@ describe('an upstream graph in the feature machine', () => {
     it('routes the first failed lane through the onFail of the step, once the other lane ended', async () => {
       const double = pendingRunner()
       const actor = createActor(createFeatureMachine(checked, { runner: double.runner }), {
-        input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
+        input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
       }).start()
       await until(() => double.started('spec') === 1)
       double.pass('spec')

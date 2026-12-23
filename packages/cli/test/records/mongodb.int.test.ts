@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { readEnv, secretsOf } from '@bernard/contracts/env'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -97,7 +97,7 @@ const pathsIn = async (database: string) => {
   const lines = await db.collection('records').find().toArray()
   const files = await db.collection('record_files').find().toArray()
   return [
-    ...lines.map(({ feature: name, ticket }) => recordLog(FEATURES, new ActorRef(name, ticket ?? undefined))),
+    ...lines.map(({ feature: name, ticket }) => recordLog(FEATURES, new ActorId(name, ticket ?? undefined))),
     ...files.map(({ path }) => path),
   ].sort()
 }
@@ -111,11 +111,11 @@ describeRecordsPort('a mongodb database', async ({ onFatal, secret }) => {
       await client.db(database).createCollection('records', REJECTING)
     },
     writeError: /a record was written but not stored: demo: .*Document failed validation/,
-    stored: async (ref) => {
+    stored: async (actorId) => {
       const found = await client
         .db(database)
         .collection('records')
-        .find({ feature: ref.feature, ticket: ref.ticket ?? null })
+        .find({ feature: actorId.feature, ticket: actorId.ticket ?? null })
         .sort({ seq: 1 })
         .toArray()
       return found.map(({ at, line }) => `${JSON.stringify({ at, ...line })}\n`).join('')
@@ -209,7 +209,7 @@ describe('the records in a mongodb database', () => {
     const database = newDatabase()
     const uri = replSet.getUri()
     const records = adapterOn({ uri, database })
-    await recordFeature(id.FEATURE, (ref, line) => records.append(ref, { line }))
+    await recordFeature(id.FEATURE, (actorId, line) => records.append(actorId, { line }))
     await records.settled()
     await records.close()
     const lines = client.db(database).collection('records')
@@ -270,7 +270,7 @@ describe('the records in a mongodb database', () => {
     const records = adapterOn({ uri: replSet.getUri(), database })
 
     await records.append(first, { line: result(1), files: filesOf({ [`${ATTEMPT_DIR}/handoff.json`]: '{"a":1}' }) })
-    await records.append(new ActorRef(feature), { line: result(2) })
+    await records.append(new ActorId(feature), { line: result(2) })
     await records.settled()
 
     const db = client.db(database)

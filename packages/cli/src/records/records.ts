@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
 import { type History, outcomeOf, readHistory } from '@bernard/orchestrator/history/history'
@@ -53,15 +53,15 @@ export async function clearRecords(
     say,
   }: { feature: FeatureName; baseBranch: BranchName; fresh: boolean; say: (line: string) => void },
 ): Promise<void> {
-  const ref = new ActorRef(feature)
-  const record = await records.read(ref)
+  const actorId = new ActorId(feature)
+  const record = await records.read(actorId)
   // A feature with a record refuses a plain run before any ticket's workspace is looked at.
   if (record !== undefined && !fresh) {
     throw refused(feature, { of: `a record`, resumable: true })
   }
   const tickets = [
     ...new Set([
-      ...(record === undefined ? [] : ticketsOf(parsePast(record, ref).lines)),
+      ...(record === undefined ? [] : ticketsOf(parsePast(record, actorId).lines)),
       ...(await records.tickets(feature)),
     ]),
   ]
@@ -73,7 +73,7 @@ export async function clearRecords(
   }
   await records.clear(feature)
   for (const ticket of tickets) {
-    await runner.discard(ActorRef.forTicket(feature, ticket), baseBranch)
+    await runner.discard(ActorId.forTicket(feature, ticket), baseBranch)
   }
   await runner.restartFeature(feature, baseBranch)
   say(
@@ -90,17 +90,17 @@ export function readFeatureRecords(
   records: Pick<RecordsPort, 'read'>,
   feature: FeatureName,
 ): Promise<Records | undefined> {
-  return readReplayable(feature, (ref) => records.read(ref))
+  return readReplayable(feature, (actorId) => records.read(actorId))
 }
 
 export async function readReplayable(
   feature: FeatureName,
-  read: (ref: ActorRef) => Promise<string | undefined>,
+  read: (actorId: ActorId) => Promise<string | undefined>,
 ): Promise<Records | undefined> {
   const texts = new Map<string | undefined, Promise<string | undefined>>()
-  const once = (ref: ActorRef) => {
-    const text = texts.get(ref.ticket) ?? read(ref)
-    texts.set(ref.ticket, text)
+  const once = (actorId: ActorId) => {
+    const text = texts.get(actorId.ticket) ?? read(actorId)
+    texts.set(actorId.ticket, text)
     return text
   }
   try {
@@ -112,7 +112,7 @@ export async function readReplayable(
     const history = await readHistory(feature, once).catch(() => undefined)
     throw history === undefined
       ? error
-      : new PastRecordError(feature, { history, ranSkills: ranSkills(await once(new ActorRef(feature))) })
+      : new PastRecordError(feature, { history, ranSkills: ranSkills(await once(new ActorId(feature))) })
   }
 }
 

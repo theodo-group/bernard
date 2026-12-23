@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
@@ -119,11 +119,11 @@ describe('writing a feature’s record', () => {
 
   it('sends the lines of a ticket to the record of the ticket', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
-    const refs: ActorRef[] = []
+    const actorIds: ActorId[] = []
     const records = fakeRecords()
-    const append = async (ref: ActorRef, line: RecordLine) => {
-      refs.push(ref)
-      await records.append(ref, line)
+    const append = async (actorId: ActorId, line: RecordLine) => {
+      actorIds.push(actorId)
+      await records.append(actorId, line)
     }
     const run = await startFeature({
       feature: id.FEATURE,
@@ -137,9 +137,9 @@ describe('writing a feature’s record', () => {
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
-    const ticketRefs = refs.filter((ref) => ref.ticket !== undefined)
-    expect(ticketRefs.length).toBeGreaterThan(0)
-    expect(ticketRefs).toEqual(ticketRefs.map(() => ({ feature: id.FEATURE, ticket: id.FIRST_TICKET })))
+    const ticketActorIds = actorIds.filter((actorId) => actorId.ticket !== undefined)
+    expect(ticketActorIds.length).toBeGreaterThan(0)
+    expect(ticketActorIds).toEqual(ticketActorIds.map(() => ({ feature: id.FEATURE, ticket: id.FIRST_TICKET })))
   })
 
   it('stops the run, and writes no more lines, once a line of a record is not written', async () => {
@@ -147,11 +147,11 @@ describe('writing a feature’s record', () => {
       upstream: aLinearUpstream('plan'),
     })
     const records = fakeRecords()
-    const append = async (ref: ActorRef, line: RecordLine) => {
+    const append = async (actorId: ActorId, line: RecordLine) => {
       if (line.kind === 'result' && line.step === 'plan') {
         throw new Error('ssh: handshake failed')
       }
-      await records.append(ref, line)
+      await records.append(actorId, line)
     }
     const { runner, calls } = fakeRunner()
     const run = await startFeature({
@@ -340,7 +340,7 @@ describe('resuming a feature', () => {
     const again = resumed(runner, { records })
     const ticket = await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     // The steps before it are replayed: only it and the ones after run.
-    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(calls.map((call) => `${call.actorId.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:validate #2',
       '01:code-review #1',
       '01:pull-request #1',
@@ -375,8 +375,10 @@ describe('resuming a feature', () => {
     await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
-    expect(rejoined.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual(['01:validate #1'])
-    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(rejoined.map((call) => `${call.actorId.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+      '01:validate #1',
+    ])
+    expect(calls.map((call) => `${call.actorId.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:code-review #1',
       '01:pull-request #1',
     ])
@@ -467,7 +469,7 @@ describe('resuming a feature', () => {
       attempt: 1,
       error: 'the run stopped while the step ran',
     })
-    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(calls.map((call) => `${call.actorId.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:validate #2',
       '01:code-review #1',
       '01:pull-request #1',
@@ -494,7 +496,7 @@ describe('resuming a feature', () => {
       attempt: 1,
       error: 'no outcome (exit 1)',
     })
-    expect(calls.map((call) => `${call.ref.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
+    expect(calls.map((call) => `${call.actorId.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
       '01:validate #2',
       '01:code-review #1',
       '01:pull-request #1',
@@ -554,15 +556,15 @@ describe('resuming a feature', () => {
       pipeline: recordedPipeline(pipeline),
       slug: 'old',
     })
-    expect(calls.find((call) => call.ref.ticket === '01')?.baseBranch).toBe('feat/invoices-old')
+    expect(calls.find((call) => call.actorId.ticket === '01')?.baseBranch).toBe('feat/invoices-old')
 
     const again = fakeRunner()
     const resumedRun = resumed(again.runner, { records })
     await waitFor(resumedRun.actor, (s) => s.status === 'done', { timeout: 2000 })
     expect(
       again.calls
-        .filter((call) => call.ref.ticket !== undefined && call.step !== 'report')
-        .map((call) => [call.ref.ticket, call.baseBranch]),
+        .filter((call) => call.actorId.ticket !== undefined && call.step !== 'report')
+        .map((call) => [call.actorId.ticket, call.baseBranch]),
     ).toEqual([['01', 'feat/invoices-old']])
   })
 
@@ -770,7 +772,7 @@ describe('observing a feature', () => {
     run.actor.start()
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'validate.running' })
     run.actor.stop()
-    expect(new Set(calls.filter((call) => call.ref.ticket === id.FIRST_TICKET).map((call) => call.branch))).toEqual(
+    expect(new Set(calls.filter((call) => call.actorId.ticket === id.FIRST_TICKET).map((call) => call.branch))).toEqual(
       new Set(['feat/invoices.01']),
     )
 
@@ -1192,7 +1194,7 @@ describe('what an actor’s snapshot waits on', () => {
       inspect: (event) => {
         const snapshot = pipelineSnapshot(event)
         if (snapshot !== undefined) {
-          waits.set(snapshot.context.ref.actorId, waitingOf(snapshot))
+          waits.set(snapshot.context.actorId.machineId, waitingOf(snapshot))
         }
       },
     })
@@ -1201,7 +1203,7 @@ describe('what an actor’s snapshot waits on', () => {
     await settle()
     run.actor.stop()
 
-    expect(waits.get(new ActorRef(id.FEATURE, id.FIRST_TICKET).actorId)).toEqual({
+    expect(waits.get(new ActorId(id.FEATURE, id.FIRST_TICKET).machineId)).toEqual({
       state: 'waiting',
       step: id.defaultStep('human-review'),
       on: 'human',
@@ -1222,7 +1224,7 @@ describe('what an actor’s snapshot waits on', () => {
       inspect: (event) => {
         const snapshot = pipelineSnapshot(event)
         if (snapshot !== undefined) {
-          waits.set(snapshot.context.ref.actorId, waitingOf(snapshot))
+          waits.set(snapshot.context.actorId.machineId, waitingOf(snapshot))
         }
       },
     })
@@ -1285,7 +1287,7 @@ describe('a feature started from a tracker issue', () => {
     await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     const of = (ticket: TicketId | undefined, step: string) =>
-      calls.find((call) => call.ref.ticket === ticket && call.step === step)
+      calls.find((call) => call.actorId.ticket === ticket && call.step === step)
     expect(of(undefined, 'plan')).toMatchObject({
       trackerKey: 'DATA-12',
       input: '# Export invoices\n\nAs CSV.',

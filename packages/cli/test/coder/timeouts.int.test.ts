@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -38,7 +38,7 @@ const driver: HarnessDriver = {
 describe('the Coder runner’s working copy', () => {
   it('runs changedSince and restore under the timeout the caller passes, and the other scripts under five minutes', async () => {
     const request = aStepRequest({
-      ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+      actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
       branch: BranchName.parse('ticket/demo-01'),
     })
     workspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })

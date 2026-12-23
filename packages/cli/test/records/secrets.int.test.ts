@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -14,7 +14,7 @@ import { filesOf } from '#cli-test/helpers/records/record-files.ts'
 import { resultLine } from '#cli-test/helpers/suites/secrets-fixtures.ts'
 
 const BRANCH = 'bernard/records'
-const ref = ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET)
+const actorId = ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET)
 const DIR = 'docs/features/demo/.pipeline/01/implement-1'
 
 function adapterOn(root: string, onFatal: (error: Error) => void) {
@@ -42,7 +42,7 @@ describe('the secrets of the records on a branch', () => {
       outcome: { result: 'failed', decisions: [], error: `${SECRET} ${GITHUB_SECRET}` },
     }
 
-    await records.append(ref, { line })
+    await records.append(actorId, { line })
     await records.settled()
 
     const log = git(remoteOf(root), 'show', `${BRANCH}:docs/features/demo/.pipeline/01/log.jsonl`)
@@ -72,7 +72,7 @@ describe('the secrets of the records on a branch', () => {
     const root = project()
     const onFatal = vi.fn()
     const records = adapterOn(root, onFatal)
-    await records.append(ref, { line: resultLine })
+    await records.append(actorId, { line: resultLine })
     await records.settled()
     const before = git(remoteOf(root), 'rev-parse', BRANCH)
     if (color) {
@@ -86,7 +86,7 @@ describe('the secrets of the records on a branch', () => {
       [`${DIR}/${name}`]: content,
     })
     const failure = await records
-      .append(ref, { line: { ...resultLine, attempt: 2 }, files })
+      .append(actorId, { line: { ...resultLine, attempt: 2 }, files })
       .catch((error: Error) => error)
     await records.settled()
 
@@ -139,7 +139,7 @@ describe('the secrets of the records on a branch', () => {
   it('scans only the lines an attempt adds: a secret an older commit holds does not block it', async () => {
     const root = project()
     const records = adapterOn(root, () => {})
-    await records.append(ref, { line: resultLine })
+    await records.append(actorId, { line: resultLine })
     await records.settled()
     const file = `${DIR}/notes.txt`
     const clone = `${root}/tmp/factory/records/demo`
@@ -147,7 +147,7 @@ describe('the secrets of the records on a branch', () => {
     git(clone, 'add', 'older.txt')
     git(clone, 'commit', '-q', '-m', 'an older version missed it')
 
-    await records.append(ref, { line: { ...resultLine, attempt: 2 }, files: filesOf({ [file]: 'a clean line\n' }) })
+    await records.append(actorId, { line: { ...resultLine, attempt: 2 }, files: filesOf({ [file]: 'a clean line\n' }) })
     await records.settled()
 
     expect(git(remoteOf(root), 'show', `${BRANCH}:${file}`)).toBe('a clean line')

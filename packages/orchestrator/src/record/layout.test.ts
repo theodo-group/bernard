@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -16,7 +16,7 @@ import {
 
 describe('record folders', () => {
   it('puts a ticket record inside its feature', () => {
-    expect(recordDir('docs/features', ActorRef.forTicket(FeatureName.parse('login'), TicketId.parse('t-1')))).toBe(
+    expect(recordDir('docs/features', ActorId.forTicket(FeatureName.parse('login'), TicketId.parse('t-1')))).toBe(
       'docs/features/login/.pipeline/t-1',
     )
   })
@@ -25,7 +25,7 @@ describe('record folders', () => {
 describe('record logs', () => {
   it('names the feature of a feature’s own record log', () => {
     expect(
-      featureOfRecordLog('docs/features', recordLog('docs/features', new ActorRef(FeatureName.parse('login')))),
+      featureOfRecordLog('docs/features', recordLog('docs/features', new ActorId(FeatureName.parse('login')))),
     ).toBe('login')
   })
 
@@ -40,8 +40,8 @@ describe('record logs', () => {
 
   it('names the ticket of a ticket’s record log', () => {
     const feature = FeatureName.parse('login')
-    const path = recordLog('docs/features', ActorRef.forTicket(feature, TicketId.parse('t-1')))
-    expect(ticketOfRecordLog('docs/features', { ref: new ActorRef(feature), path })).toBe('t-1')
+    const path = recordLog('docs/features', ActorId.forTicket(feature, TicketId.parse('t-1')))
+    expect(ticketOfRecordLog('docs/features', { actorId: new ActorId(feature), path })).toBe('t-1')
   })
 
   it.each([
@@ -50,7 +50,9 @@ describe('record logs', () => {
     'docs/features/login/.pipeline/a/b/log.jsonl',
     'docs/features/other/.pipeline/t-1/log.jsonl',
   ])('names no ticket for %s', (path) => {
-    expect(ticketOfRecordLog('docs/features', { ref: new ActorRef(FeatureName.parse('login')), path })).toBeUndefined()
+    expect(
+      ticketOfRecordLog('docs/features', { actorId: new ActorId(FeatureName.parse('login')), path }),
+    ).toBeUndefined()
   })
 })
 
@@ -73,13 +75,13 @@ describe('reading a record', () => {
   it('replays the pull request mode of the pipeline a record started on', () => {
     const pipeline = aPipeline({ delivery: { pullRequests: 'per-ticket' } })
     const line = JSON.stringify({ kind: 'start', name: 'default', pipeline })
-    const [started] = parseRecord(`${line}\n`, new ActorRef(FeatureName.parse('login')))
+    const [started] = parseRecord(`${line}\n`, new ActorId(FeatureName.parse('login')))
     expect(started).toMatchObject({ kind: 'start', pipeline: { delivery: { pullRequests: 'per-ticket' } } })
   })
 
   it('parses a record’s lines to branded identifiers', () => {
-    const ref = new ActorRef(FeatureName.parse('login'))
-    const [, result] = parseRecord(`${start}\n${tickets}\n`, ref)
+    const actorId = new ActorId(FeatureName.parse('login'))
+    const [, result] = parseRecord(`${start}\n${tickets}\n`, actorId)
     const expected: RecordLine = {
       kind: 'result',
       step: StepId.parse('tickets'),
@@ -97,25 +99,25 @@ describe('reading a record', () => {
   })
 
   it('refuses a line that does not parse, naming the record’s file, the line and the field', () => {
-    const ref = ActorRef.forTicket(FeatureName.parse('login'), id.FIRST_TICKET)
+    const actorId = ActorId.forTicket(FeatureName.parse('login'), id.FIRST_TICKET)
     const crash = JSON.stringify({ kind: 'crash', step: 'Not A Step', attempt: 1, error: 'boom' })
-    expect(() => parseRecord(`${start}\n${crash}\n`, ref)).toThrow(
+    expect(() => parseRecord(`${start}\n${crash}\n`, actorId)).toThrow(
       /<features>\/login\/\.pipeline\/01\/log\.jsonl, line 2, does not parse:\n.*\n {2}→ at step/,
     )
   })
 
   it('refuses a line that is not JSON, naming the record’s file and the line', () => {
-    expect(() => parseRecord(`${start}\n{`, new ActorRef(FeatureName.parse('login')))).toThrow(
+    expect(() => parseRecord(`${start}\n{`, new ActorId(FeatureName.parse('login')))).toThrow(
       '<features>/login/.pipeline/feature/log.jsonl, line 2, is not JSON',
     )
   })
 
   describe('attemptOfPath', () => {
-    const ref = ActorRef.forTicket(FeatureName.parse('login'), id.FIRST_TICKET)
-    const folder = recordDir('docs/features', ref)
+    const actorId = ActorId.forTicket(FeatureName.parse('login'), id.FIRST_TICKET)
+    const folder = recordDir('docs/features', actorId)
 
     it('reads the step and attempt of a file in the folder of an attempt', () => {
-      expect(attemptOfPath('docs/features', { ref, path: `${folder}/code-review-12/handoff.json` })).toEqual({
+      expect(attemptOfPath('docs/features', { actorId, path: `${folder}/code-review-12/handoff.json` })).toEqual({
         step: 'code-review',
         attempt: 12,
       })
@@ -128,7 +130,7 @@ describe('reading a record', () => {
       ['the record folder itself', 'docs/features/login/.pipeline/01'],
       ['an attempt folder with no file in it', 'docs/features/login/.pipeline/01/implement-1'],
     ])('is undefined for %s', (_, path) => {
-      expect(attemptOfPath('docs/features', { ref, path })).toBeUndefined()
+      expect(attemptOfPath('docs/features', { actorId, path })).toBeUndefined()
     })
   })
 })

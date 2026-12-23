@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { AttemptId } from '@bernard/contracts/ids'
 import { ticketLane } from '@bernard/telemetry/runs/lanes'
 import { toast } from '@heroui/react'
@@ -17,7 +17,7 @@ function runTitle({ view, status, live }: Run): string {
     return `${STATUS[status].symbol} ${STATUS[status].label} · ${feature}`
   }
   const inFlight = view.tickets.flatMap((ticket) => {
-    const lane = ticketLane(view.views[ActorRef.actorIdOf(ticket.id)], { driven: live })
+    const lane = ticketLane(view.views[ActorId.machineIdOf(ticket.id)], { driven: live })
     return lane ? [`${ticket.id} ${lane.step}`] : []
   })
   const featureStep = view.actors.feature?.[0]?.split('.')[0]
@@ -35,7 +35,7 @@ export function useDocumentTitle(run: Run): void {
   }, [title])
 }
 
-const who = (event: StepEndEvent) => (event.ticket ? ActorRef.labelOf(event.ticket) : 'feature')
+const who = (event: StepEndEvent) => (event.ticket ? ActorId.labelOf(event.ticket) : 'feature')
 
 type ToastAction = { children: string; variant: 'tertiary'; onPress: () => void } | undefined
 

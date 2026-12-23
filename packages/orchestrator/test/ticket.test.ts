@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
@@ -60,7 +60,7 @@ function pipelineOf(
 
 async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) {
   const files = new Map<string, string>()
-  const append = async ({ name }: ActorRef, line: RecordLine) => {
+  const append = async ({ name }: ActorId, line: RecordLine) => {
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
   const started = await startFeature({
@@ -73,14 +73,14 @@ async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) 
   })
   started.actor.start()
   const ticketLines = () =>
-    parseRecord(files.get(id.FIRST_TICKET) ?? '', ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET))
+    parseRecord(files.get(id.FIRST_TICKET) ?? '', ActorId.forTicket(id.FEATURE, id.FIRST_TICKET))
   return { started, ticketLines }
 }
 
 async function ticketAt(started: FeatureRun, path: string) {
-  const { actorId } = new ActorRef(id.FEATURE, id.FIRST_TICKET)
-  const parent = await waitFor(started.actor, (s) => actorId in s.children, { timeout: 2000 })
-  const child = parent.children[actorId]
+  const { machineId } = new ActorId(id.FEATURE, id.FIRST_TICKET)
+  const parent = await waitFor(started.actor, (s) => machineId in s.children, { timeout: 2000 })
+  const child = parent.children[machineId]
   if (!child) {
     throw new Error('the ticket has no actor')
   }
@@ -171,7 +171,7 @@ describe('a command step in a ticket graph', () => {
     const { started, ticketLines } = await run(pipelineOf({}), runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    expect(calls.filter((call) => call.ref.ticket).map((call) => call.step)).toEqual([
+    expect(calls.filter((call) => call.actorId.ticket).map((call) => call.step)).toEqual([
       'implement',
       'lint',
       'implement',
@@ -270,7 +270,7 @@ describe('a command step in the upstream steps', () => {
 
     const [setup, plan] = calls
     expect(setup).toMatchObject({ step: 'setup', command: 'pnpm install', timeout: 600_000 })
-    expect(setup?.ref.ticket).toBeUndefined()
+    expect(setup?.actorId.ticket).toBeUndefined()
     expect(plan?.step).toBe('plan')
   })
 

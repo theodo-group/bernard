@@ -65,15 +65,15 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
     checkout: Checkout,
     ticket: TicketId,
   ): Promise<{ branch: BranchName; from: string | undefined }> => {
-    const { ref, baseBranch } = checkout
-    const branch = checkout.branch ?? naming.ticketBranch(ref.feature, ticket)
+    const { actorId, baseBranch } = checkout
+    const branch = checkout.branch ?? naming.ticketBranch(actorId.feature, ticket)
     // A branch the checkout has needs no base: a released ticket's worktree comes back on it.
     if (await hasBranch(branch)) {
       return { branch, from: undefined }
     }
     if (baseBranch === undefined) {
       throw new NoBranchError(
-        `${ref.label} of feature ${ref.feature} has no branch and no base branch to start it from`,
+        `${actorId.label} of feature ${actorId.feature} has no branch and no base branch to start it from`,
       )
     }
     return { branch, from: await freshest(baseBranch) }
@@ -96,7 +96,7 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
 
   const featureBranchesOf = async (checkout: Checkout): Promise<{ branch: BranchName; from: string | undefined }> => {
     const { baseBranch } = checkout
-    const { feature } = checkout.ref
+    const { feature } = checkout.actorId
     // A feature without a named branch in its request takes the one a step named, if any (ADR-0029), the
     // checkout's or the one another checkout pushed. A checkout without a remote, or offline, has only its own.
     const named = await namedBranchesOf(feature)
@@ -124,7 +124,9 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
 
   /** The branch a new worktree is on, and the one it starts from when the branch is new. */
   const branchesOf = (checkout: Checkout): Promise<{ branch: BranchName; from: string | undefined }> =>
-    checkout.ref.ticket === undefined ? featureBranchesOf(checkout) : ticketBranchesOf(checkout, checkout.ref.ticket)
+    checkout.actorId.ticket === undefined
+      ? featureBranchesOf(checkout)
+      : ticketBranchesOf(checkout, checkout.actorId.ticket)
 
   return { inRoot, hasBranch, oneFetchAtATime, branchesOf }
 }

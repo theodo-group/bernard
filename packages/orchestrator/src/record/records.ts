@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
@@ -49,17 +49,17 @@ export function startOf(feature: FeatureName, records: Records): Start {
  */
 export async function readRecords(
   feature: FeatureName,
-  read: (ref: ActorRef) => Promise<string | undefined>,
+  read: (actorId: ActorId) => Promise<string | undefined>,
 ): Promise<Records | undefined> {
-  const ref = new ActorRef(feature)
-  const text = await read(ref)
+  const actorId = new ActorId(feature)
+  const text = await read(actorId)
   if (text === undefined || text.trim() === '') {
     return undefined
   }
-  const records: Records = { feature: parseRecord(text, ref), tickets: {} }
+  const records: Records = { feature: parseRecord(text, actorId), tickets: {} }
   for (const ticket of ticketsOf(records.feature)) {
-    const ticketRef = ActorRef.forTicket(feature, ticket)
-    records.tickets[ticket] = parseRecord((await read(ticketRef)) ?? '', ticketRef)
+    const ticketActorId = ActorId.forTicket(feature, ticket)
+    records.tickets[ticket] = parseRecord((await read(ticketActorId)) ?? '', ticketActorId)
   }
   return records
 }

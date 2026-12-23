@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { branchNamingOf } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
@@ -20,12 +20,12 @@ describe('the branches of a Coder workspace of a project that names its branches
   const feature = FeatureName.parse('372')
 
   it('puts a ticket’s workspace on the configured ticket branch', () => {
-    expect(branchesOf(naming, { ref: ActorRef.forTicket(feature, TicketId.parse('02')) })).toMatchObject({
+    expect(branchesOf(naming, { actorId: ActorId.forTicket(feature, TicketId.parse('02')) })).toMatchObject({
       branch: 'feat/372.02',
     })
   })
 
   it('puts a feature’s workspace on its unnamed branch of the configured template', () => {
-    expect(branchesOf(naming, { ref: new ActorRef(feature) })).toMatchObject({ branch: 'feature/372' })
+    expect(branchesOf(naming, { actorId: new ActorId(feature) })).toMatchObject({ branch: 'feature/372' })
   })
 })

@@ -54,7 +54,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     park: done,
     run: async (request) => {
       requests.push(request)
-      events.push(`${request.step} ${request.ref.ticket ?? ''}`.trim())
+      events.push(`${request.step} ${request.actorId.ticket ?? ''}`.trim())
       return { outcome: request.step === 'tickets' ? TICKETS_OUTCOME : { result: 'passed', decisions: [] } }
     },
     rejoin: () => Promise.reject(new Error('nothing to rejoin')),
@@ -72,15 +72,15 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     featureSlug: async () => undefined,
   }
   const recordsPort: RecordsPort = {
-    append: async (ref, { line }) => {
+    append: async (actorId, { line }) => {
       records.push(line)
-      if (ref.ticket === undefined) {
+      if (actorId.ticket === undefined) {
         featureLines.push(line)
       }
     },
-    read: async (ref) => {
+    read: async (actorId) => {
       const text = [held ?? '', ...featureLines.map((line) => `${JSON.stringify(line)}\n`)].join('')
-      return ref.ticket === undefined && text !== '' ? text : undefined
+      return actorId.ticket === undefined && text !== '' ? text : undefined
     },
     tickets: async () => [],
     features: async () => [],

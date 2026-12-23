@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -129,12 +129,12 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
   it('starts a stacked ticket’s branch from the branch of the ticket it stacks on', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    await began(runner, { ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET) })
+    await began(runner, { actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET) })
     git(worktree(root, id.FIRST_TICKET), 'commit', '-q', '--allow-empty', '-m', 'work')
 
     await runner.run(
       step({
-        ref: ActorRef.forTicket(id.FEATURE, id.SECOND_TICKET),
+        actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET),
         baseBranch: BranchName.parse('ticket/invoices-01'),
       }),
     )
@@ -200,7 +200,7 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
 
     await Promise.all(
       ['02', '03', '04'].map((ticket) =>
-        runner.run(step({ ref: ActorRef.forTicket(id.FEATURE, TicketId.parse(ticket)) })),
+        runner.run(step({ actorId: ActorId.forTicket(id.FEATURE, TicketId.parse(ticket)) })),
       ),
     )
 

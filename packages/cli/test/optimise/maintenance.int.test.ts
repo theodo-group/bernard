@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { MaintenanceSchema } from '@bernard/contracts/config/maintenance'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { HYGIENE_STEPS } from '@bernard/contracts/pipeline/core-pipelines'
@@ -321,7 +321,7 @@ describe('the lookback of the maintenance', () => {
   const recordOf = async (name: string, script: Pick<Script, 'name' | 'at'>) => {
     const feature = FeatureName.parse(name)
     const logs = await recordsOf(feature, { pipeline: maintained, ...script })
-    return { feature, record: logs.get(recordLog('docs/features', new ActorRef(feature))) ?? '' }
+    return { feature, record: logs.get(recordLog('docs/features', new ActorId(feature))) ?? '' }
   }
   const scan = (
     features: { feature: FeatureName; record: string }[],
@@ -358,7 +358,7 @@ describe('the lookback of the maintenance', () => {
   it('looks back further when the hygiene of the last scan did not run', async () => {
     const skimmed = FeatureName.parse('maintenance-2026-12-15')
     const logs = await recordsOf(skimmed, { pipeline: plain, name: 'maintenance', at: '2026-12-15T03:00:00.000Z' })
-    const record = logs.get(recordLog('docs/features', new ActorRef(skimmed))) ?? ''
+    const record = logs.get(recordLog('docs/features', new ActorId(skimmed))) ?? ''
     const { scope } = await scan([await monday(), { feature: skimmed, record }])
     expect(scope.since).toBe('2026-12-14T03:00:00.000Z')
   })

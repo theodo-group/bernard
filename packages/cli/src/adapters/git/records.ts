@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName } from '@bernard/contracts/ids'
 import { type RecordLine, recordDir, recordLog } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
@@ -80,23 +80,23 @@ export function createBranchRecords({ branch }: { branch: string }, context: Rec
 
   const commitLine = async (
     clone: Clone,
-    { actorRef, line, files }: { actorRef: ActorRef; line: RecordLine; files?: string | undefined },
+    { actorId, line, files }: { actorId: ActorId; line: RecordLine; files?: string | undefined },
   ) => {
     const { dir } = clone
-    const log = recordLog(features, actorRef)
+    const log = recordLog(features, actorId)
     const json = JSON.stringify(secrets.redact({ at: new Date().toISOString(), ...line }))
     try {
       if (files !== undefined && files !== '') {
-        await unpack(dir, { files, recordDir: recordDir(features, actorRef) })
+        await unpack(dir, { files, recordDir: recordDir(features, actorId) })
       }
       await writeLog(dir, { log, text: `${await committedLog(dir, log)}${json}\n` })
-      const staged = await succeeded(bash(dir, { script: stageAndShow(recordDir(features, actorRef), log) }))
+      const staged = await succeeded(bash(dir, { script: stageAndShow(recordDir(features, actorId), log) }))
       const [head = '', tree = ''] = staged.split('\n', 2)
       const leak = findLeak(staged, secrets.scan)
       if (leak !== undefined) {
         refuseLeak(onFatal, leak)
       }
-      await commitStaged(dir, { head, tree, message: recordMessage(actorRef, line) })
+      await commitStaged(dir, { head, tree, message: recordMessage(actorId, line) })
     } catch (error) {
       await discardWork(dir)
       throw error
@@ -106,11 +106,11 @@ export function createBranchRecords({ branch }: { branch: string }, context: Rec
   return {
     ...reads,
 
-    async append(actorRef, { line, files }) {
-      const clone = await cloneOf(actorRef.feature)
-      await queue.run(actorRef.feature, async () => {
-        await commitLine(clone, { actorRef, line, files })
-        pushLater(actorRef.feature, clone)
+    async append(actorId, { line, files }) {
+      const clone = await cloneOf(actorId.feature)
+      await queue.run(actorId.feature, async () => {
+        await commitLine(clone, { actorId, line, files })
+        pushLater(actorId.feature, clone)
       })
     },
 

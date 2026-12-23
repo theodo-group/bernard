@@ -21,7 +21,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
   const unsettled = new Promise<never>(() => undefined)
 
   const attemptOf = (request: StepRequest, supervisor: Supervisor): SupervisedAttempt =>
-    supervisedAttempt((script, options) => place.shell(request.ref, { script, ...options }), {
+    supervisedAttempt((script, options) => place.shell(request.actorId, { script, ...options }), {
       scratch: scratch,
       at: request,
       supervisor: supervisor,
@@ -75,7 +75,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
   const rejoinStep = async (request: StepRequest, signal: AbortSignal | undefined) => {
     const where = await turns.placeFor(request, 'rejoin')
     const label = `${request.step} #${request.attempt}`
-    const found = await foundAttempt((script, given) => place.shell(request.ref, { script, ...given }), {
+    const found = await foundAttempt((script, given) => place.shell(request.actorId, { script, ...given }), {
       scratch,
       at: request,
     })
@@ -89,7 +89,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
     }
     if (
       !found.ended &&
-      !(await supervisorPresent((script, given) => place.shell(request.ref, { script, ...given }), {
+      !(await supervisorPresent((script, given) => place.shell(request.actorId, { script, ...given }), {
         supervisor,
         where,
         timeout: turns.timeout,
@@ -112,11 +112,11 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
 
     async run(request, options) {
       const where = await turns.placeFor(request, 'step')
-      if (request.ref.ticket !== undefined && request.featureBranch !== undefined) {
+      if (request.actorId.ticket !== undefined && request.featureBranch !== undefined) {
         await turns.git(request, {
           kind: 'prepare',
           script: withFeatureDocuments(place.ticketBranches, {
-            folder: `${features}/${request.ref.feature}`,
+            folder: `${features}/${request.actorId.feature}`,
             featureBranch: request.featureBranch,
           }),
         })

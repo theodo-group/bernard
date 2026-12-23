@@ -18,8 +18,8 @@ export function traceWriter(telemetry: RunWriter, say: (line: string) => void): 
   }
 }
 
-export function attemptKey({ ref, step, attempt }: StepRequest): string {
-  return ref.traceKey(step, attempt)
+export function attemptKey({ actorId, step, attempt }: StepRequest): string {
+  return actorId.traceKey(step, attempt)
 }
 
 export function serialize(event: RunnerEvent): TraceEntry {
@@ -30,7 +30,7 @@ export function serialize(event: RunnerEvent): TraceEntry {
   return {
     ...rest,
     step: request.step,
-    ticket: request.ref.ticket,
+    ticket: request.actorId.ticket,
     attempt: request.attempt,
     request: requestJson(request),
   }

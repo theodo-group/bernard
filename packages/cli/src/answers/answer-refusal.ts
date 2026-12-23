@@ -14,7 +14,7 @@ export function answerRefusal(
   if (refused !== undefined || answer.type !== 'allow') {
     return refused
   }
-  const target = actorsOf(view).find(({ ref }) => ref.ticket === ticket)
+  const target = actorsOf(view).find(({ actorId }) => actorId.ticket === ticket)
   const actor = target?.actor
   const restored = actor?.state === 'waiting' && actor.on === 'retry' ? (actor.restored ?? []) : []
   const unrestored = answer.paths.filter((glob) => !restored.some((path) => inScope(path, glob)))

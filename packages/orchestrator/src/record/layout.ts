@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DecisionId, FeatureName, type StepId, TicketId } from '@bernard/contracts/ids'
 import { insideBase } from '@bernard/contracts/path'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
@@ -69,15 +69,15 @@ export function humanEvent(event: RecordedEvent): HumanEvent {
 }
 
 /** Where an actor's record lives in the project's repo: `<features>/<feature>/.pipeline/<ticket>/` (ADR-0017). */
-export function recordDir(features: string, ref: ActorRef): string {
-  return dirOf(features, { feature: ref.feature, record: ref.name })
+export function recordDir(features: string, actorId: ActorId): string {
+  return dirOf(features, { feature: actorId.feature, record: actorId.name })
 }
 
 export function attemptDir(
   features: string,
-  { ref, step, attempt }: { ref: ActorRef; step: string; attempt: number },
+  { actorId, step, attempt }: { actorId: ActorId; step: string; attempt: number },
 ): string {
-  return `${recordDir(features, ref)}/${attemptFolder({ step, attempt })}`
+  return `${recordDir(features, actorId)}/${attemptFolder({ step, attempt })}`
 }
 
 /** The name of an attempt's folder in its record: `<step>-<attempt>`. */
@@ -110,9 +110,9 @@ const HANDOFF_FILE = 'handoff.json'
 /** The step and attempt whose folder `path` is in, as {@link attemptDir} lays it out, or undefined for a path outside an attempt's folder. */
 export function attemptOfPath(
   features: string,
-  { ref, path }: { ref: ActorRef; path: string },
+  { actorId, path }: { actorId: ActorId; path: string },
 ): { step: string; attempt: number } | undefined {
-  const prefix = `${recordDir(features, ref)}/`
+  const prefix = `${recordDir(features, actorId)}/`
   if (!path.startsWith(prefix)) {
     return undefined
   }
@@ -129,8 +129,8 @@ function dirOf(features: string, { feature, record }: { feature: string; record:
 }
 
 /** The record's log, one JSON line per event: `<record>/log.jsonl`. */
-export function recordLog(features: string, ref: ActorRef): string {
-  return logOf(features, { feature: ref.feature, record: ref.name })
+export function recordLog(features: string, actorId: ActorId): string {
+  return logOf(features, { feature: actorId.feature, record: actorId.name })
 }
 
 function logOf(features: string, { feature, record }: { feature: string; record: string }): string {
@@ -139,7 +139,7 @@ function logOf(features: string, { feature, record }: { feature: string; record:
 
 /** The feature whose own record's log `path` is, as {@link recordLog} lays it out, or undefined for any other path. */
 export function featureOfRecordLog(features: string, path: string): FeatureName | undefined {
-  const [prefix = '', suffix = ''] = recordLog(features, new ActorRef(FEATURE_PLACEHOLDER)).split(FEATURE_PLACEHOLDER)
+  const [prefix = '', suffix = ''] = recordLog(features, new ActorId(FEATURE_PLACEHOLDER)).split(FEATURE_PLACEHOLDER)
   if (!path.startsWith(prefix) || !path.endsWith(suffix)) {
     return undefined
   }
@@ -149,36 +149,36 @@ export function featureOfRecordLog(features: string, path: string): FeatureName 
 
 const FEATURE_PLACEHOLDER = FeatureName.parse('<feature>')
 
-/** The ticket whose record's log `path` is, in the folder of the feature `ref` names, or undefined for any other path, the feature's own log included. */
+/** The ticket whose record's log `path` is, in the folder of the feature `actorId` names, or undefined for any other path, the feature's own log included. */
 export function ticketOfRecordLog(
   features: string,
-  { ref, path }: { ref: ActorRef; path: string },
+  { actorId, path }: { actorId: ActorId; path: string },
 ): TicketId | undefined {
-  const [prefix = '', suffix = ''] = logOf(features, { feature: ref.feature, record: TICKET_PLACEHOLDER }).split(
+  const [prefix = '', suffix = ''] = logOf(features, { feature: actorId.feature, record: TICKET_PLACEHOLDER }).split(
     TICKET_PLACEHOLDER,
   )
   if (!path.startsWith(prefix) || !path.endsWith(suffix)) {
     return undefined
   }
   const ticket = path.slice(prefix.length, path.length - suffix.length)
-  return ticket === '' || ticket === ref.name || ticket.includes('/') ? undefined : TicketId.parse(ticket)
+  return ticket === '' || ticket === actorId.name || ticket.includes('/') ? undefined : TicketId.parse(ticket)
 }
 
 const TICKET_PLACEHOLDER = '<ticket>'
 
 /** The lines of a record's log. A line that does not parse is an error naming the record's file, the line and the field. */
-export function parseRecord(text: string, ref: ActorRef): RecordLine[] {
-  return parseRecordLines(text, logNameOf(ref))
+export function parseRecord(text: string, actorId: ActorId): RecordLine[] {
+  return parseRecordLines(text, logNameOf(actorId))
 }
 
-const logNameOf = (ref: ActorRef) => logOf('<features>', { feature: ref.feature, record: ref.name })
+const logNameOf = (actorId: ActorId) => logOf('<features>', { feature: actorId.feature, record: actorId.name })
 
-export function parsePast(text: string, ref: ActorRef): { start: PastStart; lines: PastProgressLine[] } {
-  return parsePastLog(text, logNameOf(ref))
+export function parsePast(text: string, actorId: ActorId): { start: PastStart; lines: PastProgressLine[] } {
+  return parsePastLog(text, logNameOf(actorId))
 }
 
-export function parseProgress(text: string, ref: ActorRef): PastProgressLine[] {
-  return parsePastProgressLines(text, logNameOf(ref))
+export function parseProgress(text: string, actorId: ActorId): PastProgressLine[] {
+  return parsePastProgressLines(text, logNameOf(actorId))
 }
 
 /**

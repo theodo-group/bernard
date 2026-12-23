@@ -32,5 +32,5 @@ export function answersCheck(open: string[], given: Iterable<string>): { unknown
 type Placed<D> = D extends D ? Omit<D, 'ticket'> : never
 
 export function decision(context: StepContext, taken: Placed<Decision>): Decision {
-  return { ...taken, ...(context.ref.ticket !== undefined && { ticket: context.ref.ticket }) }
+  return { ...taken, ...(context.actorId.ticket !== undefined && { ticket: context.actorId.ticket }) }
 }

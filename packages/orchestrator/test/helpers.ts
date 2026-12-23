@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, type TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
@@ -30,7 +30,7 @@ export const oneTicket = tickets([id.FIRST_TICKET, []])
 
 export function start(pipeline: Pipeline, runner: StepRunner) {
   return createActor(createFeatureMachine(pipeline, { runner }), {
-    input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
+    input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
   }).start()
 }
 
@@ -42,9 +42,9 @@ export async function ticketAt(
   actor: FeatureActor | FeatureRun['actor'],
   { ticket, path }: { ticket: TicketId; path: string },
 ): Promise<{ context: TicketContext }> {
-  const { actorId } = new ActorRef(id.FEATURE, ticket)
-  const parent = await waitFor(actor, (s) => actorId in s.children, { timeout: 2000 })
-  const child = parent.children[actorId]
+  const { machineId } = new ActorId(id.FEATURE, ticket)
+  const parent = await waitFor(actor, (s) => machineId in s.children, { timeout: 2000 })
+  const child = parent.children[machineId]
   if (!child) {
     throw new Error(`ticket ${ticket} has no actor`)
   }

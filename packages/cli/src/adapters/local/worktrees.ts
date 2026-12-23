@@ -1,15 +1,15 @@
 import { cpSync, globSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { insideBase } from '@bernard/contracts/path'
 import { exec } from '#cli/processes/process.ts'
 
 // A ticket id read from a record must not lead the folder, which discard removes with --force, out of worktrees/.
-export const worktreeName = ({ feature, ticket }: ActorRef) =>
+export const worktreeName = ({ feature, ticket }: ActorId) =>
   ticket === undefined ? feature : `${feature}-${insideBase(ticket, 'the ticket')}`
 
-export const worktreeOf = ({ root, scratch }: { root: string; scratch: string }, ref: ActorRef) =>
-  join(root, scratch, 'worktrees', worktreeName(ref))
+export const worktreeOf = ({ root, scratch }: { root: string; scratch: string }, actorId: ActorId) =>
+  join(root, scratch, 'worktrees', worktreeName(actorId))
 
 /**
  * Copies into a new worktree the checkout's files that match the globs and that git ignores, such as `.env`: a

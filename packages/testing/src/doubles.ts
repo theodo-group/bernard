@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { TicketId } from '@bernard/contracts/ids'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import { StepNotFoundError, type StepRunner, type WorkingCopy } from '@bernard/orchestrator/ports'
@@ -48,7 +48,8 @@ export function fakeRunner(
   }
   const nextOf = <T>(scripted: Record<string, T[]>, request: AgentRequest | CommandRequest) => {
     for (const key of keysOf(request.step)) {
-      const next = (request.ref.ticket && scripted[`${request.ref.ticket}:${key}`]?.shift()) || scripted[key]?.shift()
+      const next =
+        (request.actorId.ticket && scripted[`${request.actorId.ticket}:${key}`]?.shift()) || scripted[key]?.shift()
       if (next !== undefined) {
         return next
       }
@@ -75,9 +76,11 @@ export function fakeRunner(
     }),
   }
   const steps = (ticket?: TicketId) =>
-    calls.filter((c) => c.ref.ticket === ticket).map((c) => (c.feedback !== undefined ? `${c.step} (revise)` : c.step))
+    calls
+      .filter((c) => c.actorId.ticket === ticket)
+      .map((c) => (c.feedback !== undefined ? `${c.step} (revise)` : c.step))
   const attempts = (ticket: TicketId, step: string) =>
-    calls.filter((call) => call.ref.ticket === ticket && call.step === step).map((call) => call.attempt)
+    calls.filter((call) => call.actorId.ticket === ticket && call.step === step).map((call) => call.attempt)
   return { runner, calls, commands, rejoined, steps, attempts }
 }
 
@@ -125,21 +128,21 @@ export function pendingRunner() {
 }
 
 /** The feature's records, kept as their logs are: one JSON line each. */
-export function fakeRecords(before?: (ref: ActorRef, line: RecordLine) => Promise<void>) {
+export function fakeRecords(before?: (actorId: ActorId, line: RecordLine) => Promise<void>) {
   const files = new Map<string, string>()
-  const append = async (ref: ActorRef, line: RecordLine) => {
-    await before?.(ref, line)
-    const { name } = ref
+  const append = async (actorId: ActorId, line: RecordLine) => {
+    await before?.(actorId, line)
+    const { name } = actorId
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
-  const featureRef = new ActorRef(id.FEATURE)
+  const featureActorId = new ActorId(id.FEATURE)
   const lines = (name: string) =>
     parseRecord(
       files.get(name) ?? '',
-      name === featureRef.name ? featureRef : ActorRef.forTicket(id.FEATURE, TicketId.parse(name)),
+      name === featureActorId.name ? featureActorId : ActorId.forTicket(id.FEATURE, TicketId.parse(name)),
     )
   const records = (): Records => {
-    const feature = lines(featureRef.name)
+    const feature = lines(featureActorId.name)
     return { feature, tickets: Object.fromEntries(ticketsOf(feature).map((ticket) => [ticket, lines(ticket)])) }
   }
   return { append, lines, records }
@@ -174,7 +177,7 @@ export function fakeWorkingCopy(
         throw new Error('git failed')
       }
       return (
-        (request.ref.ticket && changes[`${request.ref.ticket}:${request.step}`]?.shift()) ||
+        (request.actorId.ticket && changes[`${request.actorId.ticket}:${request.step}`]?.shift()) ||
         changes[request.step]?.shift() ||
         []
       )

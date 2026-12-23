@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { Actor } from 'xstate'
 import { messageOf } from '#orchestrator/error-message.ts'
@@ -13,7 +13,7 @@ export const parked = () => new Promise<never>(() => {})
 export type StepAt = Pick<StepRequest, 'step' | 'attempt'>
 
 export interface RecordReplay {
-  ref: ActorRef
+  actorId: ActorId
   pipeline: Pipeline
   observing: boolean
   actor: () => Actor<ReturnType<typeof createFeatureMachine>>
@@ -30,13 +30,13 @@ export interface RecordReplay {
   takeEvent: (name: string) => void
   eventTaken: (name: string) => Promise<void>
   diverge: (error: Error) => Error
-  append: (ref: ActorRef, line: RecordLine) => Promise<void>
-  whileSettling: (ref: ActorRef, write: () => Promise<void>) => Promise<void>
+  append: (actorId: ActorId, line: RecordLine) => Promise<void>
+  whileSettling: (actorId: ActorId, write: () => Promise<void>) => Promise<void>
 }
 
 export function recordReplay(
   records: Records | undefined,
-  run: Pick<RecordReplay, 'ref' | 'pipeline' | 'observing' | 'actor'> & { append: AppendRecord },
+  run: Pick<RecordReplay, 'actorId' | 'pipeline' | 'observing' | 'actor'> & { append: AppendRecord },
 ): RecordReplay {
   // The lines each record has left to replay. A decision is replayed by the machine itself, so it is not
   // queued: only its count is kept, so that it is not recorded twice.
@@ -45,7 +45,7 @@ export function recordReplay(
   const lineNumbers = new Map<RecordLine, number>()
   for (const [name, lines] of Object.entries<RecordLine[]>({
     ...records?.tickets,
-    [run.ref.name]: records?.feature ?? [],
+    [run.actorId.name]: records?.feature ?? [],
   })) {
     for (const [index, line] of lines.entries()) {
       lineNumbers.set(line, index + 1)
@@ -92,15 +92,15 @@ export function recordReplay(
       queueMicrotask(() => replay.actor().stop())
       return error
     },
-    append: (ref, line) => {
-      const { name } = ref
+    append: (actorId, line) => {
+      const { name } = actorId
       const next = (replay.chains.get(name) ?? Promise.resolve()).then(async () => {
         // Warning: a line written after a lost one leaves a record no resume can replay: the run stops, and writes no more.
         if (replay.divergence !== undefined) {
           return
         }
         try {
-          await run.append(ref, line)
+          await run.append(actorId, line)
         } catch (error) {
           replay.diverge(new Error(`a ${line.kind} line of ${name}'s record was not written: ${messageOf(error)}`))
         }

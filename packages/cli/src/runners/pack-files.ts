@@ -1,10 +1,10 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import type { GitWork } from './git/git.ts'
 import { quote } from './shell.ts'
 
-export function packFiles({ turns }: GitWork, { ref, dir }: { ref: ActorRef; dir: string }): Promise<string> {
+export function packFiles({ turns }: GitWork, { actorId, dir }: { actorId: ActorId; dir: string }): Promise<string> {
   return turns.git(
-    { ref },
+    { actorId },
     {
       kind: 'record',
       script: [

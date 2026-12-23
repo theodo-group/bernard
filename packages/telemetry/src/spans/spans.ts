@@ -2,7 +2,7 @@
 // appends. Times are the lines' own `at`, so a recorded trace keeps its real durations. Attributes come from names, ids
 // and outcomes only, never from a prompt, a handoff, an output or a crash's message (ADR-0042).
 
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import { type Span, SpanStatusCode, type Tracer } from '@opentelemetry/api'
 import {
@@ -73,7 +73,7 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
     if (owner === undefined && feature !== undefined) {
       const ref = refs.get(ticket)
       owner = {
-        span: openSpan(ActorRef.labelOf(ticket), {
+        span: openSpan(ActorId.labelOf(ticket), {
           tracer,
           parent: feature.span,
           at,
@@ -204,7 +204,7 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
   }
 
   const onDecision = (event: Extract<TraceEvent, { type: 'decision' }>, { at }: { at: Date }) => {
-    const owner = ownerOf(event.decision.ticket ?? ActorRef.ticketOfActor(event.actor), at)
+    const owner = ownerOf(event.decision.ticket ?? ActorId.ticketOfMachine(event.actor), at)
     if (owner !== undefined) {
       stepOf(owner, { tracer, id: event.decision.step, at }).span.setAttributes({
         'bernard.gate.decision': 'autonomous',
@@ -244,7 +244,7 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
         onHuman(event, { at })
         return
       case 'state': {
-        const ticket = ActorRef.ticketOfActor(event.actor)
+        const ticket = ActorId.ticketOfMachine(event.actor)
         work.moved(ticket)
         const owner = ownerOf(ticket, at)
         if (owner !== undefined) {

@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import { standing } from '@bernard/orchestrator/status/standing'
@@ -65,16 +65,16 @@ function summarize(
   feature: FeatureName,
   { latest, runs }: { latest: RunSummary; runs: RunSummary[] },
 ): Omit<FeatureSummary, 'startedBy'> {
-  const actorNamed = (ref: ActorRef) => {
+  const actorNamed = (actorId: ActorId) => {
     for (const run of runs) {
-      const found = run.actors.find((a) => a.actor === ref.actorId)
+      const found = run.actors.find((a) => a.actor === actorId.machineId)
       if (found) {
         return { run, actor: found }
       }
     }
     return undefined
   }
-  const featureActor = actorNamed(new ActorRef(feature))?.actor
+  const featureActor = actorNamed(new ActorId(feature))?.actor
   const featurePaths = (featureActor?.paths ?? []).map((path) => path.split(CALL_SEPARATOR)[0] ?? path)
   const gate = gateWaitedAt(featureActor?.view)
   const steps = runs.toReversed().reduce<StepId[]>(
@@ -105,7 +105,7 @@ function summarize(
     }),
     tickets: tickets.map(({ id, title }) => {
       const lastAttempt = lastTicketAttempt(id)
-      const found = actorNamed(ActorRef.forTicket(feature, id))
+      const found = actorNamed(ActorId.forTicket(feature, id))
       if (!found) {
         return { id, title, state: 'idle', lastAttempt }
       }

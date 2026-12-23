@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { InboxAnswer } from '@bernard/contracts/record/inbox'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
@@ -33,15 +33,15 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
       continue
     }
     const { answer } = file
-    const ref = new ActorRef(drain.feature, answer.ticket)
-    const reason = staleness(ref, { answer, snapshot })
+    const actorId = new ActorId(drain.feature, answer.ticket)
+    const reason = staleness(actorId, { answer, snapshot })
     if (reason !== undefined) {
       drop(reason)
       continue
     }
     inbox.taking.add(path)
     drain.send({
-      ref,
+      actorId,
       event: answer.event,
       afterSend: async () => {
         removeAnswer(path)
@@ -54,20 +54,20 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
 }
 
 function staleness(
-  ref: ActorRef,
+  actorId: ActorId,
   { answer, snapshot }: { answer: InboxAnswer; snapshot: FeatureState },
 ): string | undefined {
   const { step, event } = answer
-  const { feature, ticket } = ref
+  const { feature, ticket } = actorId
   const view = featureView(feature, snapshot)
-  const named = actorsOf(view).find((actor) => actor.ref.ticket === ticket)
+  const named = actorsOf(view).find((actor) => actor.actorId.ticket === ticket)
   if (named === undefined) {
     return `feature ${feature} has no ticket ${ticket}`
   }
   if (gateStep(view, ticket) !== step) {
     return `${named.name} no longer waits at its ${step} gate`
   }
-  return snapshotOf(snapshot, ref)?.can(event) === true
+  return snapshotOf(snapshot, actorId)?.can(event) === true
     ? undefined
     : `the ${step} gate of ${named.name} takes no ${event.type}`
 }

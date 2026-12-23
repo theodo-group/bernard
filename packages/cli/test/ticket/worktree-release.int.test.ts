@@ -1,6 +1,6 @@
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { clearRecords } from '#cli/records/records.ts'
@@ -21,7 +21,7 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
     const runner = await ready
     await runner.run(step())
 
-    await expect(runner.release(ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET))).rejects.toThrow(/the worktree stays/)
+    await expect(runner.release(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET))).rejects.toThrow(/the worktree stays/)
 
     expect(existsSync(join(worktree(root, id.FIRST_TICKET), 'implement.where'))).toBe(true)
     expect(events.filter((event) => event.type === 'environment').at(-1)).toMatchObject({
@@ -35,7 +35,7 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
     const root = project()
     const { ready, events } = localRunner(root)
     const runner = await ready
-    await began(runner, { ref: new ActorRef(id.FEATURE) })
+    await began(runner, { actorId: new ActorId(id.FEATURE) })
 
     await runner.releaseFeature(id.FEATURE, { archived: false })
     await runner.releaseFeature(id.FEATURE, { archived: false })
@@ -64,10 +64,10 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
   it('brings a released ticket’s worktree back on its branch', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    await began(runner, { ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET) })
+    await began(runner, { actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET) })
     git(worktree(root, id.FIRST_TICKET), 'commit', '-q', '--allow-empty', '-m', 'work')
     const head = git(root, 'rev-parse', 'ticket/invoices-01')
-    await runner.release(ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET))
+    await runner.release(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET))
 
     await runner.run(step())
 
@@ -78,15 +78,15 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
     const root = project()
     const { ready, events } = localRunner(root, { worktree: { setup: 'mkdir -p tmp && touch tmp/setup.done' } })
     const runner = await ready
-    await began(runner, { ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET) })
-    await began(runner, { ref: ActorRef.forTicket(id.FEATURE, id.SECOND_TICKET) })
-    await runner.release(ActorRef.forTicket(id.FEATURE, id.SECOND_TICKET))
+    await began(runner, { actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET) })
+    await began(runner, { actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET) })
+    await runner.release(ActorId.forTicket(id.FEATURE, id.SECOND_TICKET))
     // The uncommitted work of ticket 01: a modified file, and an untracked one.
     writeFileSync(join(worktree(root, id.FIRST_TICKET), 'README.md'), 'changed\n')
     writeFileSync(join(worktree(root, id.FIRST_TICKET), 'wip.txt'), 'wip\n')
 
-    await runner.discard(ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET), id.MAIN_BRANCH)
-    await runner.discard(ActorRef.forTicket(id.FEATURE, id.SECOND_TICKET), id.MAIN_BRANCH)
+    await runner.discard(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), id.MAIN_BRANCH)
+    await runner.discard(ActorId.forTicket(id.FEATURE, id.SECOND_TICKET), id.MAIN_BRANCH)
 
     expect(existsSync(worktree(root, id.FIRST_TICKET))).toBe(false)
     expect(git(root, 'branch', '--list', 'ticket/*')).toBe('')
@@ -101,10 +101,10 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
   it('discards, for a fresh run, a released ticket the feature’s record does not list', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    const ref = ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET)
-    await began(runner, { ref: new ActorRef(id.FEATURE) })
-    await began(runner, { ref })
-    await runner.release(ref)
+    const actorId = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
+    await began(runner, { actorId: new ActorId(id.FEATURE) })
+    await began(runner, { actorId })
+    await runner.release(actorId)
     const records = {
       read: async () => undefined,
       tickets: async () => [id.FIRST_TICKET],
@@ -122,16 +122,16 @@ describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, 
   it('replaces the branch a ticket pushed, once a fresh run starts it again', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    const ref = ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET)
-    await began(runner, { ref })
+    const actorId = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
+    await began(runner, { actorId })
     const pushed = pushCommit(worktree(root, id.FIRST_TICKET), 'work of the earlier run')
 
-    await runner.discard(ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET), id.MAIN_BRANCH)
+    await runner.discard(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), id.MAIN_BRANCH)
 
     // The remote branch is reset to the base, so the pull request open on it stays.
     expect(git(remoteOf(root), 'rev-parse', 'ticket/invoices-01')).toBe(git(root, 'rev-parse', 'main'))
     await runner.run(step())
-    await began(runner, { ref })
+    await began(runner, { actorId })
     pushCommit(worktree(root, id.FIRST_TICKET), 'work of the fresh run')
     expect(git(remoteOf(root), 'rev-parse', 'ticket/invoices-01')).toBe(git(root, 'rev-parse', 'ticket/invoices-01'))
     expect(git(remoteOf(root), 'rev-list', 'ticket/invoices-01').split('\n')).not.toContain(pushed)

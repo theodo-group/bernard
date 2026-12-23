@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
@@ -132,7 +132,7 @@ async function keyProblems({
   const keyed = (outcome.tickets ?? []).flatMap((ticket) =>
     ticket.trackerKey === undefined
       ? []
-      : [{ ref: ActorRef.forTicket(request.ref.feature, ticket.id), key: ticket.trackerKey }],
+      : [{ actorId: ActorId.forTicket(request.actorId.feature, ticket.id), key: ticket.trackerKey }],
   )
   if (keyed.length === 0) {
     return []
@@ -140,16 +140,16 @@ async function keyProblems({
   const trackedBy =
     tracker === undefined
       ? new Map<string, string>()
-      : await keysOfOtherFeatures(records, { feature: request.ref.feature, warn })
+      : await keysOfOtherFeatures(records, { feature: request.actorId.feature, warn })
   const problems: string[] = []
-  for (const { ref, key } of keyed) {
-    const of = `${ref.label}'s tracker key ${key}`
+  for (const { actorId, key } of keyed) {
+    const of = `${actorId.label}'s tracker key ${key}`
     const holder = trackedBy.get(key)
     if (tracker === undefined) {
       problems.push(`${of}: the project sets no \`adapters.tracker\``)
     } else if (key === request.trackerKey) {
       problems.push(`${of} is the feature's own issue`)
-    } else if (keyed.some((other) => other.key === key && other.ref.ticket !== ref.ticket)) {
+    } else if (keyed.some((other) => other.key === key && other.actorId.ticket !== actorId.ticket)) {
       problems.push(`${of} is shared with another ticket`)
     } else if (holder !== undefined) {
       problems.push(`${of} is already tracked by feature ${holder}`)
@@ -176,7 +176,7 @@ export async function keysOfOtherFeatures(
     }
     let keys: string[]
     try {
-      keys = trackerKeysOf(parsePast(record, new ActorRef(other)))
+      keys = trackerKeysOf(parsePast(record, new ActorId(other)))
     } catch (error) {
       warn(`the tracker keys of feature ${other} are not checked: its record cannot be read: ${String(error)}`)
       continue

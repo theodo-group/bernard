@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { parkedAttempt } from '@bernard/orchestrator/feature/stopped-feature'
@@ -57,11 +57,11 @@ async function resumeIn(
   { options, project }: { options: RunOptions & { event?: CommandLineEvent | undefined }; project: Project },
 ): Promise<RunReport> {
   const { runner } = session
-  const target = new ActorRef(options.feature, options.event?.ticket)
+  const target = new ActorId(options.feature, options.event?.ticket)
   if (target.ticket !== undefined && options.freshTicket === undefined) {
     // Warning: readied while the records are read, so that the event's line and the step it starts find it ready.
     // A failure is left to that work, which meets it again and stops the run with it.
-    void runner.readyWorkingCopy({ ref: target }).catch(() => undefined)
+    void runner.readyWorkingCopy({ actorId: target }).catch(() => undefined)
   }
   const records = await readFeatureRecords(session.records, options.feature)
   if (records === undefined) {
@@ -89,17 +89,19 @@ async function resumeIn(
           options,
           naming: project.naming,
           records,
-          ref: ActorRef.forTicket(options.feature, freshTicket),
+          actorId: ActorId.forTicket(options.feature, freshTicket),
         })
   const event = await checkedEvent(view, options)
   const sent: SentEvent | undefined =
     fresh ??
-    (event === undefined ? undefined : { ref: target, event: await withAuthor(event, { project, env: options.env }) })
-  if (sent?.ref.ticket !== undefined && sent.event.type === 'allow') {
+    (event === undefined
+      ? undefined
+      : { actorId: target, event: await withAuthor(event, { project, env: options.env }) })
+  if (sent?.actorId.ticket !== undefined && sent.event.type === 'allow') {
     sent.beforeSend = await putBack({
       runner,
       features: project.config.paths.features,
-      ref: sent.ref,
+      actorId: sent.actorId,
       naming: project.naming,
       records,
       paths: sent.event.paths,
@@ -171,14 +173,14 @@ async function withAuthor(
 async function putBack(options: {
   runner: Runner
   features: string
-  ref: ActorRef
+  actorId: ActorId
   naming: BranchNaming
   records: Records
   paths: string[]
 }): Promise<(() => Promise<void>) | undefined> {
-  const { runner, features, ref, naming, records, paths } = options
+  const { runner, features, actorId, naming, records, paths } = options
   const { workingCopy } = runner
-  const parked = await parkedAttempt({ ref, naming, records })
+  const parked = await parkedAttempt({ actorId, naming, records })
   if (parked === undefined || !parked.outOfScope || workingCopy === undefined) {
     return undefined
   }

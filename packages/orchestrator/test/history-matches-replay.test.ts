@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords } from '@bernard/testing/doubles'
@@ -91,14 +91,14 @@ function drawnRun(drawn: number): StepRun {
   return { outcome: anOutcome({ result: drawn < 0.45 ? 'blocked' : 'passed' }) }
 }
 
-const FIRST = ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET)
+const FIRST = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
 
 function randomRunner(random: () => number) {
   const running: (() => void)[] = []
   const runner: StepRunner = {
     run: async (request) => {
       await new Promise<void>((resolve) => running.push(resolve))
-      if (request.ref.ticket === undefined) {
+      if (request.actorId.ticket === undefined) {
         const tickets = request.step === 'tickets' ? { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } : {}
         return { outcome: anOutcome(tickets) }
       }

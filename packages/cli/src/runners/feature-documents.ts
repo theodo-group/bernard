@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { slugOf } from '@bernard/orchestrator/feature/branch'
 import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { GitWork } from './git/git.ts'
@@ -12,12 +12,12 @@ export function publishes(line: ReadLine): boolean {
   )
 }
 
-export async function publishDocuments(work: GitWork, { ref, line }: { ref: ActorRef; line: ReadLine }) {
+export async function publishDocuments(work: GitWork, { actorId, line }: { actorId: ActorId; line: ReadLine }) {
   if (!publishes(line)) {
     return
   }
   const { context, turns } = work
-  const { feature } = ref
+  const { feature } = actorId
   const { features, secrets, onFatal } = context
   const folder = `${features}/${feature}`
   const settled = settledOutcome(line)
@@ -29,7 +29,7 @@ export async function publishDocuments(work: GitWork, { ref, line }: { ref: Acto
   }
   // Staging and committing are one turn, so that no other git work slips between the scan and the commit.
   await turns.gitTurn(
-    { ref },
+    { actorId },
     {
       kind: 'push',
       work: async (shell) => {

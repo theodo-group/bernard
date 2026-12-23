@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { attemptDir } from '@bernard/orchestrator/record/layout'
 import type { RecordReads } from '#cli/records/port.ts'
@@ -9,10 +9,10 @@ export function readsOver(
   features: string,
   { open, close }: { open: () => Promise<MongodbCollections>; close: () => Promise<void> },
 ): RecordReads {
-  const read = async (ref: ActorRef): Promise<string | undefined> => {
+  const read = async (actorId: ActorId): Promise<string | undefined> => {
     const { lines } = await open()
     const found = await lines
-      .find({ feature: ref.feature, ticket: ref.ticket ?? null })
+      .find({ feature: actorId.feature, ticket: actorId.ticket ?? null })
       .sort({ seq: 1 })
       .toArray()
     return found.length === 0 ? undefined : found.map(({ at, line }) => `${JSON.stringify({ at, ...line })}\n`).join('')
@@ -38,19 +38,19 @@ export function readsOver(
 
     async all() {
       const reads = await Promise.all(
-        (await featuresOf()).map(async (feature) => ({ feature, record: await read(new ActorRef(feature)) })),
+        (await featuresOf()).map(async (feature) => ({ feature, record: await read(new ActorId(feature)) })),
       )
       return reads.flatMap(({ feature, record }) => (record === undefined ? [] : [{ feature, record }]))
     },
 
-    async readAttempt(ref, attempt) {
+    async readAttempt(actorId, attempt) {
       const { files } = await open()
       const found = await files.findOne({
-        feature: ref.feature,
-        ticket: ref.ticket ?? null,
+        feature: actorId.feature,
+        ticket: actorId.ticket ?? null,
         step: attempt.step,
         attempt: attempt.attempt,
-        path: `${attemptDir(features, { ref, ...attempt })}/handoff.json`,
+        path: `${attemptDir(features, { actorId, ...attempt })}/handoff.json`,
       })
       return found?.content ?? ''
     },

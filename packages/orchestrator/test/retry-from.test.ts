@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
@@ -30,7 +30,7 @@ function startTicket({
   const machine = createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner: double.runner })
   const actor = createActor(machine, {
     input: {
-      ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
+      actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
       naming: DEFAULT_BRANCH_NAMING,
       graph: 'ticket',
       pipeline,
