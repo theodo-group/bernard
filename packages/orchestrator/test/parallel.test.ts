@@ -9,7 +9,7 @@ import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { actorView, insideGraph, isAt } from '#orchestrator/status/status.ts'
+import { isAt, viewOf } from '#orchestrator/status/status.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
 import { settle, until } from './helpers.ts'
@@ -453,7 +453,7 @@ describe('a parallel step in the ticket machine', () => {
     const parked = await waitFor(actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
     expect(parked.context.blocked?.step).toBe('validate')
     expect(parked.can({ type: 'retry', from: StepId.parse('implement') })).toBe(false)
-    expect(actorView(parked, insideGraph(parked.value))).not.toHaveProperty('retrySteps')
+    expect(viewOf(parked)).not.toHaveProperty('retrySteps')
     actor.send({ type: 'retry' })
 
     await until(() => checks === 2)

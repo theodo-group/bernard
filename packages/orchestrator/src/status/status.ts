@@ -90,7 +90,7 @@ function isActorSnapshot(snapshot: object): snapshot is ActorSnapshot {
 }
 
 /** Where one actor stands, read from its snapshot. */
-export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.value)): ActorView {
+function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.value)): ActorView {
   const { status, context } = snapshot
   if (status === 'done') {
     return { state: 'done' }
@@ -200,7 +200,7 @@ export function featureView(feature: FeatureName, snapshot: FeatureSnapshot): Fe
       if (child === undefined) {
         return { ...ticket, state: 'not started', after: delivery.waitingFor(delivered) }
       }
-      return { ...ticket, ...actorView(child, insideGraph(child.value)) }
+      return { ...ticket, ...viewOf(child) }
     }),
   }
 }
