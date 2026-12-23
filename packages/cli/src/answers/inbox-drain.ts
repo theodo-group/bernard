@@ -65,12 +65,12 @@ function staleness(
     return `feature ${feature} has no ticket ${ticket}`
   }
   if (stepWaitingOn(view, answer) !== step) {
-    return `${named.name} no longer waits ${event.type === 'retry' ? `for a retry of ${step}` : `at its ${step} gate`}`
+    return `${actorId.label} no longer waits ${event.type === 'retry' ? `for a retry of ${step}` : `at its ${step} gate`}`
   }
   if (snapshotOf(snapshot, actorId)?.can(event) === true) {
     return undefined
   }
   return event.type === 'retry'
-    ? `${named.name} cannot retry ${step}${event.from === undefined ? '' : ` from ${event.from}`}`
-    : `the ${step} gate of ${named.name} takes no ${event.type}`
+    ? `${actorId.label} cannot retry ${step}${event.from === undefined ? '' : ` from ${event.from}`}`
+    : `the ${step} gate of ${actorId.label} takes no ${event.type}`
 }

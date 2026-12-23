@@ -167,7 +167,7 @@ describe('checking a human event against the records', () => {
       `ticket 04 waits on no human: implement #2 left by a stopped run, no result recorded${elsewhere}`,
     )
     expect(refusal(view, { sent: { event: { type: 'gate.approved' } }, flags: FLAGS })).toBe(
-      `upstream waits on no human: DONE${elsewhere}`,
+      `the feature waits on no human: DONE${elsewhere}`,
     )
   })
 
@@ -222,7 +222,7 @@ describe('checking a human event against the records', () => {
     }
     expect(refusal(approving, { sent: { event: { type: 'pr.merged' } }, flags: FLAGS })).toBe(
       [
-        'upstream waits for no merged pull request: waiting on a human at plan. Answer it with:',
+        'the feature waits for no merged pull request: waiting on a human at plan. Answer it with:',
         `  ${RESUME} --approve`,
         `  ${RESUME} --request-changes "<feedback>"`,
       ].join('\n'),
@@ -392,7 +392,7 @@ describe('checking a block against the records', () => {
       upstream: { state: 'waiting', step: StepId.parse('tickets'), on: 'retry', reason: 'x' },
     }
     expect(refusal(held, { sent: { event: block }, flags: FLAGS })).toContain(
-      'upstream is already blocked, tickets blocked by a human: x',
+      'the feature is already blocked, tickets blocked by a human: x',
     )
   })
 

@@ -27,7 +27,7 @@ export function refusal(
   if (target === undefined) {
     return noTicketRefusal(view, { ticket: sent.ticket, elsewhere })
   }
-  const { name, actorId, actor } = target
+  const { actorId, actor } = target
   if (sent.event.type === 'block') {
     return blockRefusal(view, { named: target, flags })
   }
@@ -35,31 +35,30 @@ export function refusal(
     const rerun = crashed(actor)
       ? `. \`${resumeCommand({ actorId: actorId.featureActorId, flags })}\` rejoins it when its supervisor still runs it, or runs it again`
       : ''
-    return `${name} waits on no human: ${describeActor(actor, driven)}${rerun}${elsewhere}`
+    return `${actorId.label} waits on no human: ${describeActor(actor, driven)}${rerun}${elsewhere}`
   }
   const commands = `. Answer it with:\n${resumeLines(actorId, { actor, flags })
     .map((line) => `  ${line}`)
     .join('\n')}`
-  return waitingRefusal(actor, { name, actorId, event: sent.event, commands })
+  return waitingRefusal(actor, { actorId, event: sent.event, commands })
 }
 
 function waitingRefusal(
   actor: WaitingView,
   {
-    name,
     actorId,
     event,
     commands,
   }: {
-    name: string
     actorId: ActorId
     event: Exclude<CommandLineEvent['event'] | BlockEvent, BlockEvent>
     commands: string
   },
 ): string | undefined {
+  const { label } = actorId
   if (event.type === 'decisions.answered' && actor.on === 'answers') {
     const open = actor.decisions.map(({ id }) => id)
-    return answersRefusal(event.answers, { open, said: name, commands })
+    return answersRefusal(event.answers, { open, said: label, commands })
   }
   if (event.type === 'decisions.confirmed' && actor.on === 'answers') {
     return undefined
@@ -67,32 +66,32 @@ function waitingRefusal(
   if (event.type === 'retry' && actor.on === 'retry') {
     return event.from === undefined || actor.retrySteps?.includes(event.from) === true
       ? undefined
-      : fromRefusal(actor, { name, from: event.from, commands })
+      : fromRefusal(actor, { label, from: event.from, commands })
   }
   if (event.type === 'allow' && actor.on === 'retry') {
     return actorId.ticket === undefined
       ? `the feature's steps take no allowance: it holds for one ticket, add --ticket${commands}`
       : undefined
   }
-  const gate = gateRefusal(actor, { name, event, commands })
+  const gate = gateRefusal(actor, { label, event, commands })
   if (gate !== undefined) {
     return gate.refusal
   }
-  return `${name} waits for no ${EVENT_NOUNS[event.type]}: ${describeActor(actor)}${commands}`
+  return `${label} waits for no ${EVENT_NOUNS[event.type]}: ${describeActor(actor)}${commands}`
 }
 
 function fromRefusal(
   { retrySteps: steps = [], graph }: Extract<WaitingView, { on: 'retry' }>,
-  { name, from, commands }: { name: string; from: string; commands: string },
+  { label, from, commands }: { label: string; from: string; commands: string },
 ) {
   return steps.length === 0
-    ? `${name} takes no --from: it offers no step to retry from${commands}`
+    ? `${label} takes no --from: it offers no step to retry from${commands}`
     : `${from} is no run step of ${graph}: it has ${steps.join(', ')}${commands}`
 }
 
 function gateRefusal(
   actor: WaitingView,
-  { name, event, commands }: { name: string; event: CommandLineEvent['event']; commands: string },
+  { label, event, commands }: { label: string; event: CommandLineEvent['event']; commands: string },
 ): { refusal: string | undefined } | undefined {
   const { type } = event
   if ((type !== 'gate.approved' && type !== 'gate.changesRequested' && type !== 'pr.merged') || actor.on !== 'human') {
@@ -103,7 +102,7 @@ function gateRefusal(
   }
   if (type === 'gate.changesRequested') {
     return {
-      refusal: `the ${actor.step} gate of ${name} sends no change request back: the team acts on its review itself${commands}`,
+      refusal: `the ${actor.step} gate of ${label} sends no change request back: the team acts on its review itself${commands}`,
     }
   }
   return undefined
@@ -135,19 +134,20 @@ function answersRefusal(
 
 function blockRefusal(
   view: FeatureView,
-  { named: { name, actorId, actor }, flags }: { named: NamedActor; flags: string[] },
+  { named: { actorId, actor }, flags }: { named: NamedActor; flags: string[] },
 ): string | undefined {
+  const { label } = actorId
   if (actor.state === 'waiting' && actor.on === 'retry' && actor.reason !== undefined) {
     const commands = resumeLines(actorId, { actor, flags })
       .map((line) => `  ${line}`)
       .join('\n')
-    return `${name} is already blocked, ${describeActor(actor)}. Revive it with:\n${commands}`
+    return `${label} is already blocked, ${describeActor(actor)}. Revive it with:\n${commands}`
   }
   if (actorId.ticket !== undefined && actor.state === 'done') {
-    return `${name} is DONE: nothing to block`
+    return `${label} is DONE: nothing to block`
   }
   if (actorId.ticket !== undefined && actor.state === 'not started') {
-    return `${name} has not started${actor.after.length > 0 ? `, it waits for ${actor.after.join(', ')}` : ''}: block the feature to hold it back`
+    return `${label} has not started${actor.after.length > 0 ? `, it waits for ${actor.after.join(', ')}` : ''}: block the feature to hold it back`
   }
   if (actorId.ticket === undefined && actor.state === 'done' && view.tickets.every((other) => other.state === 'done')) {
     return `feature ${view.feature} has nothing left to block: every step is done`

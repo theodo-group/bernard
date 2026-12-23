@@ -35,12 +35,10 @@ export function useDocumentTitle(run: Run): void {
   }, [title])
 }
 
-const who = (event: StepEndEvent) => (event.ticket ? ActorId.labelOf(event.ticket) : 'feature')
-
 type ToastAction = { children: string; variant: 'tertiary'; onPress: () => void } | undefined
 
 function toastStep(event: StepEndEvent, action: ToastAction) {
-  const step = `${who(event)} : ${event.step} #${event.attempt}`
+  const step = `${ActorId.labelOf(event.ticket)} : ${event.step} #${event.attempt}`
   if (event.error !== undefined) {
     toast.danger(`${step} a planté`, { description: event.error.slice(0, 200), actionProps: action })
   } else if (event.outcome?.result === 'failed') {

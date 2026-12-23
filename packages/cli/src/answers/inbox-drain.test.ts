@@ -155,7 +155,7 @@ describe("draining a feature's inbox", () => {
     const { drain, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(retry) } })
 
     expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
-    expect(sent).toMatchObject([{ ref: { ticket: id.FIRST_TICKET }, event: { type: 'retry' } }])
+    expect(sent).toMatchObject([{ actorId: { ticket: id.FIRST_TICKET }, event: { type: 'retry' } }])
 
     await sent[0]?.afterSend?.()
     expect(left()).toEqual([])

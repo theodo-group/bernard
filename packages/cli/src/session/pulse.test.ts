@@ -89,6 +89,6 @@ describe('the lines of a stalled run', () => {
   })
 
   it('names where the feature stands when nothing waits and it has no error', () => {
-    expect(stalledWaiting(pulse, { view, value: 'delivering', error: undefined })).toEqual(['feature: delivering'])
+    expect(stalledWaiting(pulse, { view, value: 'delivering', error: undefined })).toEqual(['the feature: delivering'])
   })
 })

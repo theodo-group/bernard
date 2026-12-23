@@ -102,7 +102,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     expect(code, resumed.output()).toBe(1)
     expect(project.claude.started('plan')).toBe(1)
     expect(setUp(log).filter((line) => line === feature)).toHaveLength(1)
-    expect(resumed.output()).toContain('feature: tickets #1 started in invoices')
+    expect(resumed.output()).toContain('the feature: tickets #1 started in invoices')
     expect(setUp(log)).toContain(join(project.cwd, 'tmp/factory/worktrees/invoices-01'))
   })
 
