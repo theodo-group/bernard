@@ -13,10 +13,10 @@ import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
-import type { Choose } from '#cli/pick.ts'
 import type { Runner, RunnerEvent } from '#cli/runners/runner.ts'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
 import { createSecrets } from '#cli/secrets.ts'
+import type { Choose } from '#cli/terminal/pick.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 
 const IDENTITY = aRunIdentity()

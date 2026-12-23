@@ -31,9 +31,9 @@ Which credential the sessions of a harness run with, how it is checked before a 
 
 ## Where it lives
 
-- `packages/cli/src/credentials.ts`: the choice, the check's rules and the prompts.
-- `packages/cli/src/claude-probe.ts`: the one-turn session and its environment.
-- `packages/cli/src/harness.ts`, `packages/cli/src/view.ts`: the setup with the project's models.
+- `packages/cli/src/credentials/credentials.ts`: the choice, the check's rules and the prompts.
+- `packages/cli/src/credentials/claude-probe.ts`: the one-turn session and its environment.
+- `packages/cli/src/credentials/harness.ts`, `packages/cli/src/viewer/view.ts`: the setup with the project's models.
 - `packages/harness-claude-code/src/driver.ts`: `CLAUDE_CODE_ENV`, the regions and what the sessions get.
 - `packages/cli/src/adapters/local/session-env.ts`: the machine's variables a local session keeps.
 

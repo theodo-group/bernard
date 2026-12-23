@@ -8,8 +8,8 @@ import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createBranchRecords } from '#cli/adapters/git/records.ts'
-import { appendThroughRecords } from '#cli/append-record.ts'
 import { createSecrets } from '#cli/secrets.ts'
+import { appendThroughRecords } from '#cli/session/append-record.ts'
 import { git as coderGit, fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
 import {
   featureStep,

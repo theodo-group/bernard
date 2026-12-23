@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { RecordError } from '#cli/records.ts'
+import { RecordError } from '#cli/records/records.ts'
 import { isMovedBase, LAND_ROUNDS } from '#cli/runners/push-scripts.ts'
 import { bash, failureOf, git, succeeded } from './git-exec.ts'
 import { fetchRecords, hasOrigin, REMOTE } from './remote.ts'

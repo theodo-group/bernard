@@ -9,8 +9,8 @@ import { isCommand } from '@bernard/contracts/step'
 import { RenderError, renderSkills } from '@bernard/render/render'
 import { createJiti, type Jiti } from 'jiti'
 import { z } from 'zod'
-import { promptContext } from './prompts.ts'
-import { RENDERED_FOLDERS } from './targets.ts'
+import { promptContext } from './overlay/prompts.ts'
+import { RENDERED_FOLDERS } from './overlay/targets.ts'
 
 export class ConfigError extends Error {
   override name = 'ConfigError'

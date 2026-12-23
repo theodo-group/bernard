@@ -8,8 +8,8 @@ import type { FeatureView } from '@bernard/orchestrator/status'
 import type { AgentRequest, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
-import type { Choose } from '#cli/pick.ts'
 import type { Secrets } from '#cli/secrets.ts'
+import type { Choose } from '#cli/terminal/pick.ts'
 
 export type TicketOwner = Required<Pick<RecordOwner, 'feature' | 'ticket'>>
 

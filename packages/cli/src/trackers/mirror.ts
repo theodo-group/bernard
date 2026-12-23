@@ -3,7 +3,7 @@ import type { Tracker, TrackerEvent } from '@bernard/contracts/tracker'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
 import { type FeatureView, featureView, trackerEvents } from '@bernard/orchestrator/status'
 import { messageOf } from '#cli/errors.ts'
-import type { PulseSession } from '#cli/pulse.ts'
+import type { PulseSession } from '#cli/session/pulse.ts'
 
 /** One move of an issue, done or failed, as the run's trace keeps it. */
 interface TrackerMove {

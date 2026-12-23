@@ -9,7 +9,7 @@ import {
   claudeCodeCredentials,
   copilotCredentials,
   harnessCredentials,
-} from '#cli/credentials.ts'
+} from '#cli/credentials/credentials.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 
 // A fake `gh` and `claude` on PATH: they log their calls, and `gh` serves a token once logged in. A probe of `claude`

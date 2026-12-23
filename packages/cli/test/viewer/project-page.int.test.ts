@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadConfig } from '#cli/config.ts'
-import { projectPage } from '#cli/project-page.ts'
+import { projectPage } from '#cli/project-page/project-page.ts'
 import type { ScratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
 import {

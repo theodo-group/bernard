@@ -2,7 +2,7 @@ import { cpSync, globSync } from 'node:fs'
 import { join } from 'node:path'
 import { insideBase } from '@bernard/contracts/path'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 
 // A ticket id read from a record must not lead the folder, which discard removes with --force, out of worktrees/.
 export const worktreeName = ({ feature, ticket }: RecordOwner) =>

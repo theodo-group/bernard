@@ -53,7 +53,7 @@ How an agent step logs the decisions it took, how a human confirms or changes th
 - `packages/contracts/src/record.ts`, `packages/contracts/src/trace.ts`: the `decision` line, the events and the loose reads.
 - `packages/orchestrator/src/step/routes.ts`, `packages/orchestrator/src/step/node.ts`, `packages/orchestrator/src/step/guards.ts`: `awaitingAnswers` and `settling`.
 - `packages/orchestrator/src/step/implementations.ts`: the statuses; `packages/orchestrator/src/step/request.ts`: the request's `decisions`.
-- `packages/cli/src/command-line-event.ts`, `packages/cli/src/refusal.ts`: `--keep`, `--answer` and the refusals.
+- `packages/cli/src/answers/command-line-event.ts`, `packages/cli/src/answers/refusal.ts`: `--keep`, `--answer` and the refusals.
 - `packages/telemetry/src/runs/step-baselines.ts`: the measure.
 
 ## Decisions

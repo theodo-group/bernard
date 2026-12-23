@@ -5,11 +5,11 @@ import type { CommandAnswer } from '@bernard/contracts/command-answer'
 import { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { DeliveryOptions } from '#cli/delivery.ts'
+import type { DeliveryOptions } from '#cli/delivery/delivery.ts'
+import { merge } from '#cli/delivery/merge.ts'
+import { pull } from '#cli/delivery/pull.ts'
+import { readyForReview } from '#cli/delivery/ready-for-review.ts'
 import type { Forge } from '#cli/forges/forge.ts'
-import { merge } from '#cli/merge.ts'
-import { pull } from '#cli/pull.ts'
-import { readyForReview } from '#cli/ready-for-review.ts'
 import {
   calls,
   conflictReadCount,

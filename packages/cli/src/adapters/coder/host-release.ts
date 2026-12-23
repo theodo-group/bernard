@@ -2,7 +2,7 @@ import { spawn as spawnProcess } from 'node:child_process'
 import { closeSync, mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { readEnv } from '@bernard/contracts/env'
-import { holderPidShell } from '#cli/lock.ts'
+import { holderPidShell } from '#cli/processes/lock.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { CODER_ENV } from './env.ts'
 

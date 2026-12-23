@@ -5,15 +5,15 @@ import { FeatureName } from '@bernard/contracts/ids'
 import { beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'
 import { coderRunShell } from '#cli/adapters/coder/run/shell.ts'
-import { HolderUnknownError } from '#cli/lock.ts'
-import { exec } from '#cli/process.ts'
-import { RunnerError } from '#cli/records.ts'
+import { HolderUnknownError } from '#cli/processes/lock.ts'
+import { exec } from '#cli/processes/process.ts'
+import { RunnerError } from '#cli/records/records.ts'
 import type { RunHost, RunSession } from '#cli/runners/run-host.ts'
 import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
-vi.mock('#cli/process.ts', async (original) => {
-  const module = await original<typeof import('#cli/process.ts')>()
+vi.mock('#cli/processes/process.ts', async (original) => {
+  const module = await original<typeof import('#cli/processes/process.ts')>()
   return { ...module, exec: vi.fn(module.exec) }
 })
 

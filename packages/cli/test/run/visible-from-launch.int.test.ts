@@ -4,17 +4,17 @@ import { FeatureName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { createApi } from '@bernard/viewer/server/api'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { claudeCodeCredentials } from '#cli/credentials.ts'
-import { heldFeatures } from '#cli/lock.ts'
+import { claudeCodeCredentials } from '#cli/credentials/credentials.ts'
+import { heldFeatures } from '#cli/processes/lock.ts'
 import type { RecordsPort } from '#cli/records/port.ts'
-import { resume } from '#cli/resume.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
 import type { Runner } from '#cli/runners/runner.ts'
+import { resume } from '#cli/session/resume.ts'
 import { type ScratchProject, scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 
-vi.mock('#cli/credentials.ts', async (importOriginal) => {
-  const credentials = await importOriginal<typeof import('#cli/credentials.ts')>()
+vi.mock('#cli/credentials/credentials.ts', async (importOriginal) => {
+  const credentials = await importOriginal<typeof import('#cli/credentials/credentials.ts')>()
   return { ...credentials, claudeCodeCredentials: vi.fn(credentials.claudeCodeCredentials) }
 })
 

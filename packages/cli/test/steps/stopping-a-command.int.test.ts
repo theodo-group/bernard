@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { describe, expect, it } from 'vitest'
-import { exec, stoppable } from '#cli/process.ts'
+import { exec, stoppable } from '#cli/processes/process.ts'
 
 const KILL_GRACE = 100
 const LONG_GRACE = 60_000

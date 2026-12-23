@@ -2,7 +2,7 @@ import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
 import type { Actions, StopResult } from '@bernard/viewer/shared/actions'
-import { type Holder, HolderUnknownError, heldFeatures, lockOf, stopHolder } from '#cli/lock.ts'
+import { type Holder, HolderUnknownError, heldFeatures, lockOf, stopHolder } from '#cli/processes/lock.ts'
 import { hostedRunSession, runSessionDriver } from '#cli/run/session.ts'
 import type { CreateRunHost } from '#cli/runners/run-host.ts'
 

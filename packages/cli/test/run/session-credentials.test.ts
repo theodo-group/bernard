@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { preflight } from '#cli/preflight.ts'
 import type { RunHost } from '#cli/runners/run-host.ts'
+import { preflight } from '#cli/session/preflight.ts'
 
 function project() {
   const cwd = tempFolder('factory-run-host-')

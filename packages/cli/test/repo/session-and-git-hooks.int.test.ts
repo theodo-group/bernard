@@ -85,7 +85,7 @@ describe('the hook that advises on an edit', () => {
 
   it('names a comment the edit removed, not one it kept', () => {
     const advice = adviceOn({
-      file: 'packages/cli/src/lock.ts',
+      file: 'packages/cli/src/processes/lock.ts',
       before: '// Warning: kept\n// Warning: lost\nconst a = 1',
       after: '  // Warning: kept\n  const a = 2',
     })
@@ -95,7 +95,7 @@ describe('the hook that advises on an edit', () => {
   })
 
   it('questions an ignore of a rule this repo rarely ignores, not the usual ones', () => {
-    const file = 'packages/cli/src/lock.ts'
+    const file = 'packages/cli/src/processes/lock.ts'
     const ignore = (rule: string) => ({ file, before: '', after: `// biome-ignore lint/${rule}: a need` })
 
     expect(adviceOn(ignore('complexity/noExcessiveCognitiveComplexity'))).toContain('noExcessiveCognitiveComplexity')

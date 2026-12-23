@@ -1,6 +1,6 @@
 import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { init } from '../../packages/cli/src/init.ts'
+import { init } from '../../packages/cli/src/overlay/init.ts'
 import { fakeClaude } from '../../packages/cli/test/helpers/fakes/claude.ts'
 import { fakeSteps } from '../../packages/cli/test/helpers/fakes/steps.ts'
 import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'

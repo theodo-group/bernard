@@ -1,7 +1,7 @@
 import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import { BranchName, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { ConfigError } from '#cli/config.ts'
-import { type Exec, exec } from '#cli/process.ts'
+import { type Exec, exec } from '#cli/processes/process.ts'
 import { type Checkout, NoBranchError } from '#cli/runners/git/git.ts'
 
 export interface Branches {

@@ -1,4 +1,4 @@
-import { type Exec, type ExecOptions, exec } from '#cli/process.ts'
+import { type Exec, type ExecOptions, exec } from '#cli/processes/process.ts'
 
 /** A `coder` command that failed. */
 export class CoderError extends Error {}

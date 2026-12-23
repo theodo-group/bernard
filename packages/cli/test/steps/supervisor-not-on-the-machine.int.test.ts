@@ -6,9 +6,9 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { supervisorOnMachine } from '#cli/adapters/local/missing-supervisor.ts'
 import { loadConfig } from '#cli/config.ts'
-import type { Choose } from '#cli/pick.ts'
 import { StrandedError, settleStranded } from '#cli/runners/missing-supervisor.ts'
 import type { Stranded } from '#cli/runners/runner.ts'
+import type { Choose } from '#cli/terminal/pick.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 
 const ATTACHED_LINE = "adapters: { runner: { type: 'local', supervisor: 'none' } }"

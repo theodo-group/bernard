@@ -78,8 +78,8 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - `packages/contracts/src/lane-problems.ts` and `ending.ts`: what the config load refuses.
 - `packages/orchestrator/src/feature.ts`: when a dependent and the downstream start.
 - `packages/contracts/src/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
-- `packages/cli/src/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
-- `packages/cli/src/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
+- `packages/cli/src/delivery/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
+- `packages/cli/src/session/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
 - `packages/cli/src/adapters/coder/runner.ts` and `host-release.ts`: the stops, and the detached waiter with its checks.
 
 ## Decisions

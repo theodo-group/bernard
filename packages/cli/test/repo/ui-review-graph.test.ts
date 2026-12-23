@@ -7,8 +7,8 @@ import type { Pipeline } from '@bernard/contracts/pipeline'
 import { graphsOfRequest } from '@bernard/orchestrator/request-graphs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTeamConfig } from '#cli/config.ts'
-import { pipelinePage } from '#cli/pipeline.ts'
-import { promptAt, promptContext } from '#cli/prompts.ts'
+import { pipelinePage } from '#cli/overlay/pipeline.ts'
+import { promptAt, promptContext } from '#cli/overlay/prompts.ts'
 
 type Config = Awaited<ReturnType<typeof loadTeamConfig>>
 

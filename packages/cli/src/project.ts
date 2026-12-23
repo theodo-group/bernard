@@ -5,7 +5,7 @@ import type { FeatureName } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import { namingOf } from '@bernard/orchestrator/branch'
 import { ConfigError, loadConfig } from './config.ts'
-import { lockOf } from './lock.ts'
+import { lockOf } from './processes/lock.ts'
 import type { RunOptions } from './run/run.ts'
 
 export interface Project {

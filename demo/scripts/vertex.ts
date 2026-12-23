@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { loadConfig } from '../../packages/cli/src/config.ts'
-import { claudeCodeCredentials } from '../../packages/cli/src/credentials.ts'
+import { claudeCodeCredentials } from '../../packages/cli/src/credentials/credentials.ts'
 import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { claudeCodeDriver } from '../../packages/harness-claude-code/src/driver.ts'
 import { claudeCodeModels } from '../../packages/harness-claude-code/src/models.ts'

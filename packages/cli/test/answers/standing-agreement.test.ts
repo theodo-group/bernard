@@ -5,7 +5,7 @@ import { featureSummaries } from '@bernard/telemetry/runs/features'
 import type { RunSummary } from '@bernard/telemetry/runs/summary'
 import type { PastTraceEvent } from '@bernard/telemetry/trace'
 import { describe, expect, it } from 'vitest'
-import { describeActor } from '#cli/waits.ts'
+import { describeActor } from '#cli/answers/waits.ts'
 
 const at = (minute: number) => `2026-11-03T14:0${minute}:00.000Z`
 const implement = StepId.parse('implement')

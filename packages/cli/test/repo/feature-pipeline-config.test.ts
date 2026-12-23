@@ -5,7 +5,7 @@ import type { Pipeline } from '@bernard/contracts/pipeline'
 import { inScope } from '@bernard/orchestrator/write-scope'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadTeamConfig } from '#cli/config.ts'
-import { pipelinePage } from '#cli/pipeline.ts'
+import { pipelinePage } from '#cli/overlay/pipeline.ts'
 
 const REPO = fileURLToPath(new URL('../../../..', import.meta.url))
 

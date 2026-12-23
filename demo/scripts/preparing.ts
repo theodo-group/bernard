@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { lockOf, takeFeature } from '../../packages/cli/src/lock.ts'
+import { lockOf, takeFeature } from '../../packages/cli/src/processes/lock.ts'
 import { scratchProject } from '../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { FeatureName } from '../../packages/contracts/src/ids.ts'
 import { jsonlTelemetry } from '../../packages/telemetry/src/jsonl.ts'

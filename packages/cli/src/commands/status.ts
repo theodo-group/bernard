@@ -2,8 +2,7 @@ import { join, resolve } from 'node:path'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { namingOf } from '@bernard/orchestrator/branch'
 import { loadConfig } from '#cli/config.ts'
-import { interactive } from '#cli/pick.ts'
-import { PastRecordError } from '#cli/records.ts'
+import { PastRecordError } from '#cli/records/records.ts'
 import { attach, runSessionDriver, runSessionOf } from '#cli/run/session.ts'
 import {
   drivenFeatures,
@@ -17,6 +16,7 @@ import {
   unreadableLines,
   withRunSessions,
 } from '#cli/status.ts'
+import { interactive } from '#cli/terminal/pick.ts'
 import type { Cli } from './cli.ts'
 import { pickDriven, pickStatus } from './feature-picks.ts'
 import { usage } from './usage.ts'

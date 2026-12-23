@@ -4,7 +4,7 @@ import { dirname } from 'node:path'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { lockOf, stopHolder } from '#cli/lock.ts'
+import { lockOf, stopHolder } from '#cli/processes/lock.ts'
 
 describe('the holder of a feature’s lock', () => {
   it('is stopped with SIGTERM while it lives, and answered', async () => {

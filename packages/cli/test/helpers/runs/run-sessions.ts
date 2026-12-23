@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import type { RunHost } from '#cli/runners/run-host.ts'
 import { type ShellHost, tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
 import { testEnv, tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
