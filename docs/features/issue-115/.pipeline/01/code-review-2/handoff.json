@@ -1,0 +1,27 @@
+{
+  "bundle": "not built: pnpm test red before the bundle step",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 0,
+      "reviewed": 0
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 0,
+      "reviewed": 0
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 0,
+      "reviewed": 0
+    }
+  ],
+  "findings": [],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 0
+  }
+}
