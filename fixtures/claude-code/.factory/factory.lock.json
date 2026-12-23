@@ -1,5 +1,5 @@
 {
-  "factoryVersion": "0.2.0",
+  "factoryVersion": "0.3.0-beta.0",
   "harness": "claude-code",
   "files": {
     ".claude/agents/review-quality.md": "d275a3265b405ef58f0f2e3093e8a8556f61126512eddcb355e38b0f983ce559",
