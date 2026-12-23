@@ -1,6 +1,6 @@
 import { Tooltip } from '@heroui/react'
-import { useNow } from '../format.ts'
-import { type Work, workLabel } from '../run/work.ts'
+import { useNow } from '#viewer/src/format.ts'
+import { type Work, workLabel } from '#viewer/src/run/work.ts'
 
 export function WorkMarkers({ work }: { work: Work[] }) {
   const now = useNow(work.length > 0)

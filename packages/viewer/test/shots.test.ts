@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { docShots, shotsOf } from '../screenshots/shoot.ts'
-import { DeclaredShotsSchema, readShots, toShots } from '../screenshots/shots.ts'
+import { docShots, shotsOf } from '#viewer/screenshots/shoot.ts'
+import { DeclaredShotsSchema, readShots, toShots } from '#viewer/screenshots/shots.ts'
 
 const SAMPLE = join(import.meta.dirname, '..', 'screenshots', 'sample-shots.json')
 const SERVED = { run: '20261104-091500', feature: 'expense-reports' }

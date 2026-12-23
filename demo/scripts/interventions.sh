@@ -20,7 +20,7 @@ trap 'rm -rf "$out"' EXIT
 echo "==> bernard interventions export --format csv --by week: one row per week, use case and step, then the first-pass rate"
 "$bernard" interventions export -C "$app" --format csv --by week --output "$out/interventions.csv"
 cat "$out/interventions.csv"
-head -1 "$out/interventions.csv" | grep -qx 'period,tracker_key,title,step,interventions' ||
+[ "$(head -1 "$out/interventions.csv")" = 'period,tracker_key,title,step,interventions' ] ||
   { echo "✗ the CSV does not start with its header" >&2; exit 1; }
 grep -qx 'first_pass_rate,tickets_clean,tickets_delivered' "$out/interventions.csv" ||
   { echo "✗ the CSV holds no first-pass rate" >&2; exit 1; }

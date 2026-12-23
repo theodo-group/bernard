@@ -1,4 +1,4 @@
-import type { Launch, LaunchState } from '../../shared/actions.ts'
+import type { Launch, LaunchState } from '#viewer/shared/actions.ts'
 
 export const ORDER: LaunchState[] = ['checking', 'spawning', 'booting', 'started']
 

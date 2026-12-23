@@ -1,6 +1,6 @@
 import { aPipeline } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
-import { perTicketBaseBranch } from '#orchestrator/branch.ts'
+import { perTicketBaseBranch } from './branch.ts'
 
 describe('the branch an unstacked ticket merges into', () => {
   const pipeline = (baseBranch: string, pullRequests: string) => aPipeline({ baseBranch, delivery: { pullRequests } })

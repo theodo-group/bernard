@@ -4,9 +4,9 @@ import { join } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { freePort, serveFixture } from '../screenshots/fixture-server.ts'
-import { serveViewer } from '../server/serve.ts'
-import type { Actions } from '../shared/actions.ts'
+import { freePort, serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import { serveViewer } from '#viewer/server/serve.ts'
+import type { Actions } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
-import { serveFixture } from '../screenshots/fixture-server.ts'
+import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')

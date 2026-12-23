@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Subagent } from '../../shared/api.ts'
+import type { Subagent } from '#viewer/shared/api.ts'
 import { type Finding, type ReviewHandoff, reviewerRows, reviewOf, reviewTotals } from './review-rows.ts'
 
 const finding = (reviewer: string, { severity, line }: { severity: Finding['severity']; line: number }): Finding => ({

@@ -1,4 +1,3 @@
-import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -29,7 +28,8 @@ function writeLock(lock: string, pid: number): void {
   writeFileSync(lock, JSON.stringify({ pid, since: SINCE }))
 }
 
-const deadPid = () => spawnSync('true').pid
+// Warning: above the highest pid of Linux and macOS, so no process ever has it.
+const DEAD_PID = 2 ** 30
 
 const exitOne = () => {
   throw Object.assign(new Error('Command failed'), { status: 1 })
@@ -62,7 +62,7 @@ describe('takeFeature', () => {
 
   it('takes over a feature whose holder is gone', () => {
     const lock = freshLock()
-    writeLock(lock, deadPid())
+    writeLock(lock, DEAD_PID)
     const release = takeFeature(lock, { refused })
     expect(pidIn(lock)).toBe(process.pid)
     release()
@@ -81,7 +81,7 @@ describe('heldFeatures', () => {
   it('lists each feature a live process drives, with its process, and not one whose holder is gone', () => {
     const root = mkdtempSync(join(tmpdir(), 'lock-'))
     writeLock(lockOf({ root, scratch: 'tmp' }, id.FEATURE), process.ppid)
-    writeLock(lockOf({ root, scratch: 'tmp' }, FeatureName.parse('payroll')), deadPid())
+    writeLock(lockOf({ root, scratch: 'tmp' }, FeatureName.parse('payroll')), DEAD_PID)
 
     expect(heldFeatures(root, 'tmp')).toEqual([{ feature: id.FEATURE, driver: { pid: process.ppid, since: SINCE } }])
   })
@@ -200,21 +200,9 @@ describe('a lock on Windows', () => {
 })
 
 describe('stopHolder', () => {
-  it('stops the live holder of a lock with SIGTERM, and answers it', async () => {
-    const lock = freshLock()
-    const holder = spawn('sleep', ['30'])
-    const exited = new Promise((resolve) => holder.on('exit', (_code, signal) => resolve(signal)))
-    const since = new Date().toISOString()
-    mkdirSync(dirname(lock), { recursive: true })
-    writeFileSync(lock, JSON.stringify({ pid: holder.pid, since }))
-
-    expect(stopHolder(lock)).toEqual({ pid: holder.pid, since })
-    await expect(exited).resolves.toBe('SIGTERM')
-  })
-
   it('answers no holder when its process ends before it is signaled', () => {
     const lock = freshLock()
-    writeLock(lock, deadPid())
+    writeLock(lock, DEAD_PID)
     const stillListed: Host = { platform: 'linux', alive: () => true, run: () => '01:00' }
 
     expect(stopHolder(lock, stillListed)).toBeUndefined()

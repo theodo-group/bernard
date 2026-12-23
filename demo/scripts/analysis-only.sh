@@ -19,8 +19,8 @@ if grep -nE '^\| `tickets`|DELIVER|^### Downstream' <<<"$feature"; then
 fi
 
 echo "==> the load refuses an upstream with no tickets step that never reaches DONE"
-pnpm vitest run packages/contracts/src/upstream-problems.test.ts -t 'is required when no step reaches DONE'
-pnpm vitest run packages/contracts/src/config-checks.test.ts -t 'no tickets step and no step reaching DONE'
+pnpm vitest run packages/contracts/test/upstream-refusals.test.ts -t 'is required when no step reaches DONE'
+pnpm vitest run packages/contracts/test/refused-config.test.ts -t 'no tickets step and no step reaching DONE'
 
 echo "==> the feature ends on report, then on ready-for-review: no ticket tracked, no ticket run, no downstream"
 pnpm vitest run packages/orchestrator/test/feature-run.test.ts -t 'ends on (report after its gate|ready-for-review: it opens)'

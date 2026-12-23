@@ -24,7 +24,10 @@ describe('optimise scope with merged records', () => {
     scratch = await mergedProject({
       beta: { script: { pipeline: plain } },
       alpha: { script: { pipeline: plain } },
-      analysed: { script: { pipeline: plain }, files: { 'optimise.json': '{}' } },
+      analysed: {
+        script: { pipeline: plain },
+        files: { 'optimise.json': JSON.stringify({ analysedAt: '2026-10-01T00:00:00.000Z', causes: [] }) },
+      },
       live: { script: { pipeline: plain, steps: { '01:implement': ['hang'] } } },
     })
     handoffs = mkdtempSync(join(tmpdir(), 'factory-handoff-'))

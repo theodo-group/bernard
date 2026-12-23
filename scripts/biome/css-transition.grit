@@ -1,0 +1,7 @@
+language css
+
+CssDeclaration() as $declaration where {
+  $declaration <: r"(?s)\s*transition(?:-property)?\s*:.*",
+  ! $declaration <: r"(?s)\s*transition(?:-property)?\s*:\s*(?:none|transform|opacity|box-shadow|color|(?:background|border)-color)\b[^,(]*(?:\([^)]*\)[^,(]*)?(?:,\s*(?:transform|opacity|box-shadow|color|(?:background|border)-color)\b[^,(]*(?:\([^)]*\)[^,(]*)?)*",
+  register_diagnostic(span=$declaration, message="A transition moves `transform`, `opacity`, a color or a shadow only: anything else lays the page out at each frame.", severity="error")
+}

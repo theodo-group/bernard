@@ -10,6 +10,7 @@ const DOCS = join(import.meta.dirname, '../../../docs/overlay/prompts.md')
 
 const ctx = {
   harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Agent', contextFile: 'CLAUDE.md' },
+  forge: {},
   project: { name: 'Acme', language: 'English' },
   paths: { features: 'docs/features', scratch: 'tmp/factory' },
 }

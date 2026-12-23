@@ -3,9 +3,9 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import type { Telemetry } from '@bernard/telemetry/telemetry'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { createApi } from '../../server/api.ts'
-import { serveViewer } from '../../server/serve.ts'
-import { dir, getWithHost, listen, portOf, recorded, setUpViewer, telemetry } from '../helpers.ts'
+import { createApi } from '#viewer/server/api.ts'
+import { serveViewer } from '#viewer/server/serve.ts'
+import { dir, getWithHost, listen, portOf, recorded, setUpViewer, telemetry } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

@@ -16,8 +16,8 @@ import { dirname, join } from 'node:path'
 import type { Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
-import { serveFixture } from '../screenshots/fixture-server.ts'
-import { shoot as shootPages } from '../screenshots/shoot.ts'
+import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import { shoot as shootPages } from '#viewer/screenshots/shoot.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')

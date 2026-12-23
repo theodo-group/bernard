@@ -1,7 +1,7 @@
 import { slowOf } from '@bernard/telemetry/runs/slow'
 import type { ActorSummary } from '@bernard/telemetry/runs/summary'
 import { Chip, Tooltip } from '@heroui/react'
-import { durationOfMs } from '../format.ts'
+import { durationOfMs } from '#viewer/src/format.ts'
 
 const minutes = (ms: number) => Math.round(ms / 60_000)
 

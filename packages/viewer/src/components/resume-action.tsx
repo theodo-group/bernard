@@ -1,9 +1,9 @@
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
-import { actionsQuery, resumeRun, snapshotsQuery } from '../api.ts'
-import { useRun } from '../run/current-run.ts'
-import { useAct } from '../run/launch.tsx'
-import { canResume } from '../run/waits.ts'
+import { actionsQuery, resumeRun, snapshotsQuery } from '#viewer/src/api.ts'
+import { useRun } from '#viewer/src/run/current-run.ts'
+import { useAct } from '#viewer/src/run/launch.tsx'
+import { canResume } from '#viewer/src/run/waits.ts'
 
 export function ResumeAction() {
   const { id, status, live, view, superseded, resuming } = useRun()

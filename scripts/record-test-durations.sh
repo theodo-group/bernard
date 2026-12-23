@@ -11,7 +11,7 @@ if ! git rev-parse --is-inside-work-tree > /dev/null 2>&1 || [ "$(git rev-parse 
 fi
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-for attempt in 1 2 3; do
+for _ in 1 2 3; do
   for suite in "$@"; do
     node ../../scripts/test-durations.ts record --report "../vitest-$suite.json" --suite "$suite" --history test-durations.csv --sha "${GITHUB_SHA:-local}"
   done

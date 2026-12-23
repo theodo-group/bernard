@@ -1,13 +1,13 @@
 import { Card, Table, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { attemptDuration, attemptHref } from '../components/attempt.tsx'
-import { StatusChip } from '../components/status.tsx'
-import { WorkTotal } from '../components/work-total.tsx'
-import { clock, useNow } from '../format.ts'
-import { useRun } from '../run/current-run.ts'
-import { type Attempt, attemptKey, reasonOf } from '../run/derive.ts'
-import { usageLabel } from '../run/usage.ts'
-import { workAround } from '../run/work.ts'
+import { attemptDuration, attemptHref } from '#viewer/src/components/attempt.tsx'
+import { StatusChip } from '#viewer/src/components/status.tsx'
+import { WorkTotal } from '#viewer/src/components/work-total.tsx'
+import { clock, useNow } from '#viewer/src/format.ts'
+import { useRun } from '#viewer/src/run/current-run.ts'
+import { type Attempt, attemptKey, reasonOf } from '#viewer/src/run/derive.ts'
+import { usageLabel } from '#viewer/src/run/usage.ts'
+import { workAround } from '#viewer/src/run/work.ts'
 
 /** Whose attempts, and which results, the table keeps. */
 interface AttemptsSearch {

@@ -1,7 +1,7 @@
 import { ArrowDownToLine } from '@gravity-ui/icons'
 import { Button, Dropdown } from '@heroui/react'
-import { EXPORT_FORMATS, type ProjectFilters } from '../../../shared/project.ts'
-import { interventionsExportUrl } from '../../api.ts'
+import { EXPORT_FORMATS, type ProjectFilters } from '#viewer/shared/project.ts'
+import { interventionsExportUrl } from '#viewer/src/api.ts'
 
 const LABELS = { csv: 'Interventions, CSV', html: 'Interventions, HTML page' } as const
 

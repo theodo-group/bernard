@@ -1,7 +1,7 @@
 import type { PairedLine, PairedToolLine, ResultLine } from '@bernard/telemetry/log-line'
 import { type ReactNode, useState } from 'react'
-import { clock } from '../format.ts'
-import { holds, isShown, type LogFilter, shownText } from '../run/log-filter.ts'
+import { clock } from '#viewer/src/format.ts'
+import { holds, isShown, type LogFilter, shownText } from '#viewer/src/run/log-filter.ts'
 
 // A session's readable log, as the drivers write it (harness-claude-code/src/session-log.ts, harness-copilot/src/session-log.ts),
 // each line stored by the telemetry as `<ISO time> <line>` (telemetry/src/log-stamp.ts): `▶ session …` and `■ success in …` around the session, `→ <Tool>#<id> <input>` for a tool call, `←#<id> <output>`

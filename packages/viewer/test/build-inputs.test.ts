@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { type BuildInputs, changedSinceBuild, recordBuildInputs } from '../build-inputs.ts'
+import { type BuildInputs, changedSinceBuild, recordBuildInputs } from '#viewer/build-inputs.ts'
 
 const aRepo = (files: Record<string, string>) => {
   const root = mkdtempSync(join(tmpdir(), 'bernard-build-inputs-'))

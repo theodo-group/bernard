@@ -4,7 +4,7 @@ This guide is for changing the factory itself. To set it up in a project, start 
 
 ## Set up
 
-Node 24, pnpm, `jq`, `tmux` and a `timeout` that takes `-s` and `-k` (on macOS, `brew install coreutils`), then `pnpm install`. The integration tests run steps under both supervisors, attached and in a `tmux` session (ADR-0057), and runs in a run session: CI installs `tmux` for them. A project needs it in its Coder workspaces, and on its machine only with the local runner's `supervisor: 'tmux'` (ADR-0068). The tests and the Claude Code hooks of [.claude/settings.json](.claude/settings.json) need `jq`: one formats each file a session edits as `pnpm format` does ([scripts/format-edited.sh](scripts/format-edited.sh)), so its edits pass `pnpm lint`, and one installs a worktree a session enters, `.factory/` included, so the sync hook (ADR-0053) renders an edit of `.factory/` there too. To try your clone's CLI on a project, run `pnpm bernard <command> --cwd <project>`. To try it as a project gets it, `pnpm pack`, then `pnpm --dir .factory --ignore-workspace add -E <tarball>` from the project's root.
+Node 24, pnpm, `jq`, `tmux`, `shellcheck` and a `timeout` that takes `-s` and `-k` (on macOS, `brew install coreutils`), then `pnpm install`, which also sets up the git hooks of [.githooks/](.githooks/). The integration tests run steps under both supervisors, attached and in a `tmux` session (ADR-0057), and runs in a run session: CI installs `tmux` for them. A project needs it in its Coder workspaces, and on its machine only with the local runner's `supervisor: 'tmux'` (ADR-0068). The tests and the Claude Code hooks of [.claude/settings.json](.claude/settings.json) need `jq`. One of them installs a worktree a session enters, `.factory/` included, so the sync hook (ADR-0053) renders an edit of `.factory/` there too: [the others](#style-rules) hold a session to the checks. To try your clone's CLI on a project, run `pnpm bernard <command> --cwd <project>`. To try it as a project gets it, `pnpm pack`, then `pnpm --dir .factory --ignore-workspace add -E <tarball>` from the project's root.
 
 ### Set this repo's variables
 
@@ -19,11 +19,13 @@ Your own variables and secrets go in `.env`, at the root: git ignores it, and `.
 CI runs them on every pull request ([ci.yml](.github/workflows/ci.yml)):
 
 ```sh
-pnpm lint                  # Biome, and shellcheck over .factory/scripts/ and demo/**/.factory/scripts/ when they hold a shell script; pnpm format fixes Biome's findings
+pnpm lint                  # Biome, shellcheck and check:conventions; pnpm format fixes Biome's findings
 pnpm typecheck
-pnpm test                  # the unit tests, in a few seconds: no test spawns a process, and the files share their modules, so no test leaves a module changed
+pnpm test                  # the unit tests, in a few seconds: the files share their modules, so no test leaves a module changed
 pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs, dist/bin.mjs and the viewer's page in dist/viewer/, which each run builds first, in minutes
 pnpm test:int <path> -t <name>  # a subset. No `--`: vitest ignores the files after it
+pnpm test:int:all          # every one, from a Claude Code session, which is refused `pnpm test:int` with no path
+pnpm check:conventions     # where a test goes, the demo scripts, the dependencies' three places, and a guide for each config field
 pnpm check:consumers       # knip: code lands only when production source uses it (ADR-0013), and every export of packages/testing is used by a test
 pnpm check:knip-baseline   # the exceptions in knip.json only shrink
 pnpm check:file-size       # every production .ts and .tsx file the change adds or changes has at most 300 lines
@@ -34,8 +36,8 @@ pnpm docs:diagrams         # redraws docs/assets/*.svg from packages/docs/diagra
 pnpm docs:screenshots      # CI's job, not yours: only the runner's pixels are committed (screenshots.yml: `check` on a pull request, `update` on main)
 pnpm check:package         # the package installs and runs in a project outside this repo
 pnpm check:records         # every record committed under docs/features/ parses with today's schema
-pnpm check:adrs            # the ADRs of docs/adr/ are numbered from 0001 with no gap and no duplicate, none is still Proposed, and every ADR cited in the repo exists
-pnpm check:playwright      # the workspace image of .factory/coder/Dockerfile and screenshots.yml's container pin pnpm-lock.yaml's Playwright
+pnpm check:adrs            # the ADRs of docs/adr/ are numbered from 0001 with no gap and no duplicate, none is still Proposed, an accepted one is as it was, and every ADR cited in the repo exists
+pnpm check:image-pins      # the workspace image of .factory/coder/Dockerfile and screenshots.yml's container pin pnpm-lock.yaml's Playwright and mongodb-memory-server
 ```
 
 A feature run of the factory runs `pnpm test:int` once, in the `int-tests` step of its downstream ([.factory/scripts/int-tests.sh](.factory/scripts/int-tests.sh)): its other steps run the other checks, and an integration test only by its file.
@@ -50,28 +52,27 @@ When `check:sync` fails, run `pnpm sync:all`; when `check:docs` fails on the pip
 
 ### Style rules
 
-On top of Biome's `recommended`, [biome.json](biome.json) turns more rules on at `error`, among them:
+The style is in the checks, not in this guide, and each error says what to do instead: [biome.json](biome.json), the Biome plugins of [scripts/biome/](scripts/biome/), and `scripts/check-*`. A Claude Code session meets them as it works:
 
-- `useMaxParams`, at 2: a function, method or callback takes at most two parameters. Keep the subject first and group the rest in one options object.
-- `noExcessiveCognitiveComplexity`, at 14: split a function that goes over into named helpers, each reading as one step.
+| When | What it gets |
+| --- | --- |
+| It edits a file | The errors Biome cannot fix ([format-edited.sh](scripts/format-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/advise-edit.ts)) |
+| It stops | `pnpm lint` and `pnpm typecheck`, when the working tree changed since the last time ([check-before-stop.sh](scripts/check-before-stop.sh)) |
+| It commits, as you do | A refusal of a title that is no Conventional Commit ([commit-msg](.githooks/commit-msg)) |
 
-Fix a hit; never add a `biome-ignore` without a reason that says why the rule cannot hold there. Two cases qualify: a `useMaxParams` ignore whose reason names the library or API that fixes the signature (`// biome-ignore lint/complexity/useMaxParams: Connect fixes this signature`), and a `noProcessEnv` or `noExplicitAny` ignore whose reason states the need (a test that reads the environment, a type the library leaves open). A callback a closure can rewrite is rewritten, not ignored. `noExcessiveCognitiveComplexity` takes no ignore.
+Biome's `noSecrets` sees a secret in the strings of the code only: CI looks for one in every file and commit, with gitleaks.
 
-No cast but `as const`. An identifier, such as a `FeatureName` or a `TicketId`, is a branded type of [packages/contracts/src/ids.ts](packages/contracts/src/ids.ts): a string becomes one only by its schema's `parse`, where it enters the factory, and a test builds one the same way.
+A new rule goes in a check rather than in prose. A Biome plugin comes with a case in [lint-rules.int.test.ts](packages/cli/test/lint-rules.int.test.ts), as Biome skips one it cannot run without failing.
 
 ## Tests
 
-A unit test sits beside its source: `src/gates.ts` has `src/gates.test.ts`, which imports its subject relatively (`./gates.ts`). A test that drives several files together, and every `*.int.test.ts`, sits in the package's `test/`, in a file named after the behaviour (`feature-run.test.ts`), never after a file, and imports sources through `#<package>/…`. Types-only files, schemas-only files and the viewer's `.tsx` components have no test of their own. A new test goes beside its source unless it spans several files.
+A test in a package's `test/` is named after the behaviour (`feature-run.test.ts`), never after a file. Types-only files, schemas-only files and the viewer's `.tsx` components have no test of their own. A new test goes beside its source unless it spans several files.
 
-A title states a behaviour in the glossary's words (`blocks a ticket whose step asks a question`), not the function under test.
-
-The builders and doubles several packages need live in `@bernard/testing` ([packages/testing/](packages/testing/)), a private devDependency of `render`, `orchestrator`, the harnesses, `telemetry`, `viewer` and `cli`: `aBlockedTicket()`, `aStepRequest()`, `aPipeline()`, `fakeRunner()`. A factory is named after a domain state, returns fixed values (no random, no clock) and takes a partial override, so a test spells out only what its rule is about. Add one in the ticket whose tests use it first: knip refuses an export no test uses. Helpers only the CLI needs stay in `packages/cli/test/helpers/`.
-
-Biome bans `@bernard/testing` from production code: a `src/*.ts` that is not a `*.test.ts` fails `pnpm lint` on the import. `contracts` imports no package, so its tests build their values locally.
+The builders and doubles several packages need live in `@bernard/testing` ([packages/testing/](packages/testing/)), a private devDependency of `render`, `orchestrator`, the harnesses, `telemetry`, `viewer` and `cli`: `aBlockedTicket()`, `aStepRequest()`, `aPipeline()`, `fakeRunner()`. A factory takes a partial override, so a test spells out only what its rule is about. Helpers only the CLI needs stay in `packages/cli/test/helpers/`.
 
 ### Demo scripts
 
-A demo script fails by itself when its claim is false, and has no test of its own: `set -euo pipefail`, and an explicit `exit 1` when the output it checks is wrong. A demo that needs Docker, Coder, a token or Chromium declares it in `needs` of the `write` handoff, one of `docker`, `coder`, `claude-token`, `copilot-token` and `chromium`, and is `not-run`, with the reason, where one is missing. A `not-run` demo does not block its ticket: the feature's pull request lists it, with its reason.
+A demo script fails by itself when its claim is false, and has no test of its own: it ends on an explicit `exit 1` when the output it checks is wrong. A demo that needs Docker, Coder, a token or Chromium declares it in `needs` of the `write` handoff, one of `docker`, `coder`, `claude-token`, `copilot-token` and `chromium`, and is `not-run`, with the reason, where one is missing. A `not-run` demo does not block its ticket: the feature's pull request lists it, with its reason.
 
 ## Run the factory on this repo
 
@@ -129,13 +130,9 @@ bernard/
 
 The root of this repo is the one package projects install, `@theodo/bernard` (ADR-0011). `pnpm build` bundles `packages/*` into `dist/` with tsdown ([tsdown.config.ts](tsdown.config.ts)), and builds the viewer's page into `dist/viewer/` with Vite: its React packages are the viewer's `devDependencies`, inputs of that build, never installed by a project. It then builds the documentation site into `dist/docs/` with VitePress, a `devDependency` of `packages/docs` likewise (ADR-0037). The package ships all three; `files` in `package.json` adds `core/` and the starter overlays. A project's config imports two modules: `@theodo/bernard/config`, the builders (`defineConfig`, `definePipelines`, `agent`, `definePrompt`, `defineSlots`, `defineAgent`), and `@theodo/bernard/prompts`, the core's prompts, `coreSlots` and `coreReviewers`, from [packages/contracts/src/core/core.ts](packages/contracts/src/core/core.ts). The CLI finds them, and `core/`, through [packages/cli/src/package.ts](packages/cli/src/package.ts), from its source as from `dist/`.
 
-A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline.ts` or `step.ts`, and in `FactoryConfigInput` of `config-input.ts`, or `PipelineInput` of `pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it. Its row goes in the tables of [docs/overlay.md](docs/overlay.md), or of the page of `docs/overlay/` that covers it.
+A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline.ts` or `step.ts`, and in `FactoryConfigInput` of `config-input.ts`, or `PipelineInput` of `pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it.
 
-A third-party package the CLI imports goes in three places: the catalog of `pnpm-workspace.yaml`, which the workspace packages use, the root's `dependencies`, which a project installs, and `neverBundle` in `tsdown.config.ts`. The build fails on a package it would bundle instead.
-
-An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool. Code outside `adapters/` never imports one, and an adapter never imports another. Only [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder plus one branch there. Biome refuses such an import (ADR-0038). A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. A production file a change touches has at most 300 lines (`pnpm check:file-size`): a longer one is split by concept, each function going to the file of what it acts on. Tests are exempt. When 3 or more files of a folder share the first word of their name, that word names a concept: they move into a folder named after it and drop it from their names, the file named after the word alone keeping its name inside (`sync/sync.ts`, `sync/hook.ts`). Tests in a subfolder of `packages/cli/test/` import its helpers through `#cli-test/…`. Layouts imposed by a framework or a target tool (TanStack's flat routes, rendered agents, fixtures) and `scripts/check-*` are exempt (`pnpm check:file-prefixes`).
-
-A file imports relatively only inside the top-level folder of `src/` or `test/` it sits in. The rest of its package it reaches through the package's subpath import, `#<package>/`, which the `imports` of its `package.json` maps to `src/`: `#cli/runners/runner.ts`, never `../../runners/runner.ts`. Another package it imports by its name, declared in `package.json`. Biome refuses a relative import that climbs to the package root, with one pattern per folder depth: `../**` for the files of `src/`, `src/<folder>/` and `test/`, `../../**` for `src/adapters/<tool>/`. A folder nested deeper needs its own override in [biome.json](biome.json).
+An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool (ADR-0038). [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder plus one branch there. A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. One the checks find too long is split by concept, each function going to the file of what it acts on.
 
 ## Release
 
@@ -181,10 +178,10 @@ The decisions behind it: ports (ADR-0004), write scopes (ADR-0014), records (ADR
 
 - **A ticket** on the project board: [docs/github.md](docs/github.md).
 - **The vocabulary** of [CONTEXT.md](CONTEXT.md), whose terms live in `docs/glossary/`.
-- **An ADR** in [docs/adr/](docs/adr/), written with the `/adr` skill, for a decision that is hard to reverse: one decision and its reasons, never edited once accepted. A later ADR that reverses it supersedes it. In a run, only the `plan` step writes one, as `Proposed`, and the `adr--review` gate stops the `feature` upstream before the tickets are split: approve it and `adr--accept` switches the ADR to `Accepted`; request changes and `plan` reworks the plan and the ADR with your feedback; or rework both by hand on the feature branch, push, then approve ([recipe](docs/recipes/graphs.md#have-a-human-accept-an-adr-before-the-tickets)). Any other step that meets such a decision returns `blocked`.
+- **An ADR** in [docs/adr/](docs/adr/), written with the `/adr` skill, for a decision that is hard to reverse: one decision and its reasons. A later ADR that reverses it supersedes it. In a run, only the `plan` step writes one, as `Proposed`, and the `adr--review` gate stops the `feature` upstream before the tickets are split: approve it and `adr--accept` switches the ADR to `Accepted`; request changes and `plan` reworks the plan and the ADR with your feedback; or rework both by hand on the feature branch, push, then approve ([recipe](docs/recipes/graphs.md#have-a-human-accept-an-adr-before-the-tickets)). Any other step that meets such a decision returns `blocked`.
 - **An IDR** in `docs/idr/`, written with the `/idr` skill, in every change that alters a rule of how the factory is built: the rules of a subject as they stand today, rewritten in place. It is written with the code or after it, by the `docs-demo` graph. Code is reviewed against the IDRs, and an ADR is read for the reasons.
 - **The guides** in `docs/` and the starters in [fixtures/starters/](fixtures/starters/) follow every change a project sees.
 - **The rules** of [CLAUDE.md](CLAUDE.md), for humans too.
-- **Core prompts** in English, following [core/README.md](core/README.md), and no secrets in the core or an overlay.
-- **Commits** in Conventional Commits, merged after peer review with CI green.
+- **Core prompts** in English, following [core/README.md](core/README.md).
+- **Commits** merged after peer review with CI green.
 - **Under the Apache License 2.0**, like the rest of the repo ([LICENSE](LICENSE)): no CLA to sign, no DCO sign-off, and you keep the copyright on your change (ADR-0070).

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Subagent } from '../shared/api.ts'
+import type { Subagent } from '#viewer/shared/api.ts'
 
 /** The parts of a Claude Code stream event this file reads. */
 const StreamEventSchema = z.object({

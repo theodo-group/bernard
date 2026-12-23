@@ -7,8 +7,8 @@ import { createActor, setup } from 'xstate'
 import type { HumanEvent } from '#orchestrator/answer.ts'
 import type { MachineTypes } from '#orchestrator/machine-types.ts'
 import { stepGuards } from '#orchestrator/step/guards.ts'
-import { blockable, parkedNode, type RetryFrom, stepNode } from '#orchestrator/step/node.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
+import { blockable, parkedNode, type RetryFrom, stepNode } from './node.ts'
 
 const implement = id.defaultStep('implement')
 const validate = id.defaultStep('validate')

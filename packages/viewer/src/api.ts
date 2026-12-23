@@ -12,9 +12,9 @@ import {
   type RunRequestSchema,
   type StopRequestSchema,
   type StopResult,
-} from '../shared/actions.ts'
-import type { Factory, Machines, Snapshots, Subagent } from '../shared/api.ts'
-import type { ExportFormat, Project, ProjectFilters } from '../shared/project.ts'
+} from '#viewer/shared/actions.ts'
+import type { Factory, Machines, Snapshots, Subagent } from '#viewer/shared/api.ts'
+import type { ExportFormat, Project, ProjectFilters } from '#viewer/shared/project.ts'
 
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(path)

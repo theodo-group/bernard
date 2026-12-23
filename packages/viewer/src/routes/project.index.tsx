@@ -2,14 +2,14 @@ import { CircleCheck, CircleDollar, Clock, HandStop, Ticket } from '@gravity-ui/
 import { Table } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import type { FactoryFigures } from '../../shared/project.ts'
-import { BarList, ChartCard, KpiCard, Meter, Picker } from '../components/project/charts.tsx'
-import { useProject } from '../components/project/context.tsx'
-import { FeaturesTable } from '../components/project/features-table.tsx'
-import { InterventionsTable } from '../components/project/interventions-table.tsx'
-import { InterventionsTrend } from '../components/project/interventions-trend.tsx'
-import { aiCredits, durationOfMs, money, NONE, orNone, percent, tokens, utcDayOf } from '../format.ts'
-import { comparisonOf, firstPassOf } from '../interventions.ts'
+import type { FactoryFigures } from '#viewer/shared/project.ts'
+import { BarList, ChartCard, KpiCard, Meter, Picker } from '#viewer/src/components/project/charts.tsx'
+import { useProject } from '#viewer/src/components/project/context.tsx'
+import { FeaturesTable } from '#viewer/src/components/project/features-table.tsx'
+import { InterventionsTable } from '#viewer/src/components/project/interventions-table.tsx'
+import { InterventionsTrend } from '#viewer/src/components/project/interventions-trend.tsx'
+import { aiCredits, durationOfMs, money, NONE, orNone, percent, tokens, utcDayOf } from '#viewer/src/format.ts'
+import { comparisonOf, firstPassOf } from '#viewer/src/interventions.ts'
 
 export const Route = createFileRoute('/project/')({
   component: Overview,

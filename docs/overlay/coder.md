@@ -85,9 +85,11 @@ The workspace also has, before the runner connects:
 <details>
 <summary>What the reference template sets up</summary>
 
-- It runs a container of the image its folder's Dockerfile builds, a clone from GitHub, and a Postgres at `DATABASE_URL` with a password generated per workspace.
+- It runs a container of the image its folder's two Dockerfiles build, a clone from GitHub, and a Postgres at `DATABASE_URL` with a password generated per workspace.
 - Its `github_token` variable is the token the workspaces clone and push with: git reads it from `GH_TOKEN` through a credential helper at each call, so it never lands on disk.
-- Claude Code, `gh` and `jq` install at pinned versions, from npm and from checksum-verified releases; bump them in the template. The `coder` CLI downloads from the Coder itself, at the server's version.
+- Claude Code, `gh` and `jq` are in the image, at pinned versions, from npm and from checksum-verified releases: its [`tools.Dockerfile`](../../core/coder/template/tools.Dockerfile) adds them on top of the Dockerfile's image. Bump them there.
+- At a workspace's first start, only the `coder` CLI, from the Coder itself at the server's version, the repository, pnpm and the project's packages download.
+- Its `.terraform.lock.hcl` pins the Terraform providers. The Coder server runs Terraform, not the workspace: with the lock file it downloads each provider once, and only asks the registry about it at the next builds. Without it, it downloads them at every build. After a change of a provider, run `terraform providers lock -platform=linux_amd64 -platform=linux_arm64` in the folder.
 - `CODER_URL` is the Coder's access URL and `CODER_SESSION_TOKEN` the session token Coder gives the workspace's owner: every process in the workspace, the steps' agents among them, can act on Coder as that owner.
 
 </details>
@@ -104,15 +106,16 @@ adapters: {
 
 Start from the reference [Dockerfile](../../core/coder/template/Dockerfile), `node:24-trixie` with `tmux`, then:
 
-- **Copy nothing:** your Dockerfile is alone with `main.tf` in its build context. Install from the network, at pinned versions.
+- **Copy nothing:** your Dockerfile's build context holds only the template's files. Install from the network, at pinned versions.
 - **Install outside `/home/node`:** that volume outlives the image and hides what the image puts there. Put a browser under `/opt`, with `PLAYWRIGHT_BROWSERS_PATH`.
+- **Leave out Claude Code, `gh` and `jq`:** the template adds them on top of your image.
 - **Set variables with `ENV`:** they reach the steps, except `PATH`, which the template replaces.
 
 <details>
 <summary>How the image reaches Coder</summary>
 
-- Bernard writes the reference template's `main.tf` and your Dockerfile to `<scratch>/coder/template/`, the folder it pushes as the template ([ADR-0064](../adr/0064-where-a-workspaces-image-comes-from.md)).
-- The folder's version is a hash of its two files, the name it is pushed under. The [setup check](#what-bernard-checks-before-a-run) compares it with the template's active version.
+- Bernard writes the reference template's files, with your Dockerfile in place of its own, to `<scratch>/coder/template/`, the folder it pushes as the template ([ADR-0064](../adr/0064-where-a-workspaces-image-comes-from.md)).
+- The folder's version is a hash of its files, the name it is pushed under. The [setup check](#what-bernard-checks-before-a-run) compares it with the template's active version.
 - The contract stays the four parameters above: the Dockerfile changes the image, never the template's logic.
 - The Coder agent runs in the container, and its sessions inherit its environment: that is how `ENV` reaches the steps.
 
@@ -121,8 +124,8 @@ Start from the reference [Dockerfile](../../core/coder/template/Dockerfile), `no
 <details>
 <summary>An example: this repo's Dockerfile</summary>
 
-- This repo's [Dockerfile](../../.factory/coder/Dockerfile) adds the Chromium of its Playwright, and `pnpm check:playwright` fails when its version differs from `pnpm-lock.yaml`'s.
-- It sets `MONGOMS_DISTRO=ubuntu-22.04`: MongoDB publishes no arm64 build for Debian, so `mongodb-memory-server` downloads the Ubuntu one for the integration tests.
+- This repo's [Dockerfile](../../.factory/coder/Dockerfile) adds the Chromium of its Playwright and the `mongod` of its `mongodb-memory-server`. `pnpm check:image-pins` fails when a version differs from `pnpm-lock.yaml`'s.
+- It sets `MONGOMS_DISTRO=ubuntu-22.04`: MongoDB publishes no arm64 build for Debian, so the image takes the Ubuntu one. `MONGOMS_DOWNLOAD_DIR=/opt/mongodb` is where the integration tests find it.
 
 </details>
 

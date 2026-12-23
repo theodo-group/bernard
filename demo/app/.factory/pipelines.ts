@@ -228,6 +228,9 @@ export default definePipelines({
         .describe(
           'Each figure measured, with its unit, such as `{ what: "monthly totals, 100,000 expenses", value: "42 ms" }`.',
         ),
+      sourceUrl: z
+        .url({ protocol: /^https?$/ })
+        .describe('The page of the documentation or the issue the measure answers, as an `http(s)` URL.'),
     },
     // The core's `prepare` and `describe` skills answer with these on top of their own: the sessions fill them from their descriptions alone.
     prepare: CHECKS_HANDOFF,

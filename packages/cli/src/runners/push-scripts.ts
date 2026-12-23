@@ -8,6 +8,11 @@ export const LAND_ROUNDS = 5
 /** What git's refusal of a push says when the branch moved since the merge, a lock race on its ref included: the one refusal a landing tries again. */
 const MOVED_PATTERNS = ['non-fast-forward', 'fetch first', 'cannot lock ref', 'failed to update ref']
 
+/** How many times a fetch is tried when another worktree's fetch updates the same refs. */
+export const FETCH_TRIES = 5
+
+export const isLostRefLock = (stderr: string) => stderr.includes('cannot lock ref')
+
 export const isMovedBase = (stderr: string) => MOVED_PATTERNS.some((pattern) => stderr.includes(pattern))
 
 export const PUSH = 'git push -q -u origin HEAD'

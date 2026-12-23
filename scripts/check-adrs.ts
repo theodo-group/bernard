@@ -1,5 +1,7 @@
+// Fails when the ADRs are misnumbered, one is still Proposed, one cited does not exist, or one accepted on the base revision changed.
+// Usage: node scripts/check-adrs.ts [base-ref]   (default: origin/main)
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const FOLDER = 'docs/adr'
@@ -49,6 +51,26 @@ numbers.forEach((number, index) => {
   }
 })
 
+const git = (...args: string[]) =>
+  execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
+const STATUS_LINE = 2
+const decision = (text: string) => text.split('\n').toSpliced(STATUS_LINE, 1).join('\n')
+
+const base = mergeBase(process.argv[2] ?? 'origin/main')
+for (const path of git('ls-tree', '--name-only', base, `${FOLDER}/`).split('\n').filter(Boolean)) {
+  const before = git('show', `${base}:${path}`)
+  if (PROPOSED.test(before.split('\n')[STATUS_LINE] ?? '')) {
+    continue
+  }
+  if (!existsSync(path)) {
+    problems.push(`${path}: an accepted ADR is never removed nor renamed. Restore it`)
+  } else if (decision(readFileSync(path, 'utf8')) !== decision(before)) {
+    problems.push(
+      `${path}: an accepted ADR is never edited, but for its status on line 3. Restore it, and write a new ADR that supersedes it`,
+    )
+  }
+}
+
 const cited = execFileSync('git', ['grep', '-I', '-n', '-o', '-E', 'ADR-[0-9]{4}'], {
   encoding: 'utf8',
   maxBuffer: 64 * 1024 * 1024,
@@ -67,6 +89,15 @@ if (problems.length > 0) {
   process.exitCode = 1
 } else {
   process.stdout.write(
-    `✓ ${numbers.length} ADRs, numbered from 0001 with no gap and no duplicate, none Proposed, and every ADR cited exists\n`,
+    `✓ ${numbers.length} ADRs, numbered from 0001 with no gap and no duplicate, none Proposed, every accepted one as it was, and every ADR cited exists\n`,
   )
+}
+
+function mergeBase(ref: string): string {
+  try {
+    return git('merge-base', ref, 'HEAD').trim()
+  } catch {
+    process.stderr.write(`✗ no history shared with ${ref}: fetch it before comparing with it\n`)
+    process.exit(2)
+  }
 }

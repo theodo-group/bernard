@@ -21,6 +21,10 @@ echo "==> bernard slots: each slot, what to put there, whether the app fills it,
 echo "==> bernard slots checks.command: one slot whole, with the default the app replaced"
 "${bernard[@]}" slots checks.command --cwd demo/app
 
+echo "==> bernard slots forge.description: a default that follows the project's forge, GitHub's in the app, then GitLab's in a starter"
+"${bernard[@]}" slots forge.description --cwd demo/app
+"${bernard[@]}" slots forge.description --cwd fixtures/starters/gitlab | grep -F 'https://gitlab.com/<group>/<project>/-/raw/<branch>/<file>'
+
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 

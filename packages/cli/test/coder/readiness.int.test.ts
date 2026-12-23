@@ -23,7 +23,7 @@ case "$1" in
     case "$2" in
       list) printf '['; sep=''; for n in $(ls "$t"); do printf '%s{"Template":{"name":"%s","active_version_id":"%s"}}' "$sep" "$n" "$(cat "$t/$n/.active")"; sep=','; done; printf ']' ;;
       pull) mkdir -p "$4" && cp "$t/$3/versions/$(cat "$t/$3/.active")"/*.tf "$4"/ ;;
-      push) mkdir -p "$t/$3/versions/$7" && cp "$5"/* "$t/$3/versions/$7"/ && echo "$7" > "$t/$3/.active" ;;
+      push) mkdir -p "$t/$3/versions/$7" && cp "$5"/* "$5"/.terraform.lock.hcl "$t/$3/versions/$7"/ && echo "$7" > "$t/$3/.active" ;;
       versions)
         case "$3" in
           list) printf '['; sep=''; for v in $(ls "$t/$4/versions"); do printf '%s{"TemplateVersion":{"id":"%s","name":"%s"}}' "$sep" "$v" "$v"; sep=','; done; printf ']' ;;
@@ -194,6 +194,14 @@ describe('the workspace image', () => {
     expect(pushed('bernard', 'Dockerfile')).toBe(PROJECT_DOCKERFILE)
     expect(pushed('bernard', 'main.tf')).toBe(REFERENCE)
   })
+
+  it.each(['tools.Dockerfile', '.terraform.lock.hcl'])(
+    'keeps the reference template’s %s under the project’s Dockerfile',
+    async (file) => {
+      await check(setup({ yes: true, env: { ghToken: 'secret' } }), { dockerfile: projectDockerfile() })
+      expect(pushed('bernard', file)).toBe(readFileSync(join(CORE_TEMPLATE, file), 'utf8'))
+    },
+  )
 
   it('is the reference template’s when the runner names no Dockerfile', async () => {
     await check(setup({ yes: true, env: { ghToken: 'secret' } }))

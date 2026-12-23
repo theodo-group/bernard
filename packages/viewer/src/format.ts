@@ -1,6 +1,6 @@
 import type { ActorSummary } from '@bernard/telemetry/runs/summary'
 import { useEffect, useState } from 'react'
-import { utcDay } from '../shared/day.ts'
+import { utcDay } from '#viewer/shared/day.ts'
 
 export const clock = (iso: string | undefined) => (iso ? new Date(iso).toLocaleTimeString('fr-FR') : '')
 

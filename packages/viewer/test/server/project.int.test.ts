@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createApi } from '../../server/api.ts'
-import type { ExportInterventions, Project, ProjectFilters, ReadProject } from '../../shared/project.ts'
-import { listen, setUpViewer, telemetry } from '../helpers.ts'
+import { createApi } from '#viewer/server/api.ts'
+import type { ExportInterventions, Project, ProjectFilters, ReadProject } from '#viewer/shared/project.ts'
+import { listen, setUpViewer, telemetry } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

@@ -1,6 +1,6 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
-import { utcDay } from '../../../shared/day.ts'
-import { FEATURE_STATES, type FeatureState, type ProjectFilters } from '../../../shared/project.ts'
+import { utcDay } from '#viewer/shared/day.ts'
+import { FEATURE_STATES, type FeatureState, type ProjectFilters } from '#viewer/shared/project.ts'
 
 const ALL = 'all'
 

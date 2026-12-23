@@ -4,15 +4,8 @@ import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import type { RecordLine, RecordOwner } from '#orchestrator/record/layout.ts'
-import {
-  lastPassedTicketsAttempt,
-  readRecords,
-  startOf,
-  ticketsOf,
-  trackedKeys,
-  trackerKeysOf,
-} from '#orchestrator/records.ts'
 import type { StepOutcome } from '#orchestrator/step/step.ts'
+import { lastPassedTicketsAttempt, readRecords, startOf, ticketsOf, trackedKeys, trackerKeysOf } from './records.ts'
 
 describe('reading records', () => {
   const start = JSON.stringify({ kind: 'start', name: 'default', pipeline: {} })

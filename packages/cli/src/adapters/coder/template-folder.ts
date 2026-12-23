@@ -18,6 +18,8 @@ export function templateFolder(
 ): TemplateFolder {
   const files = {
     'main.tf': readFileSync(join(REFERENCE_TEMPLATE, 'main.tf'), 'utf8'),
+    '.terraform.lock.hcl': readFileSync(join(REFERENCE_TEMPLATE, '.terraform.lock.hcl'), 'utf8'),
+    'tools.Dockerfile': readFileSync(join(REFERENCE_TEMPLATE, 'tools.Dockerfile'), 'utf8'),
     Dockerfile: readFileSync(dockerfilePath(root, dockerfile), 'utf8'),
   }
   const dir = join(root, scratch, 'coder', 'template')

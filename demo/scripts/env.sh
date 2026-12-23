@@ -1,3 +1,6 @@
+# shellcheck shell=bash
+# The scripts that source this file read its variables, and zsh its own expansion:
+# shellcheck disable=SC2034,SC2296
 # Sourced by every demo script: the local Coder that `bernard coder up` starts in Docker.
 # zsh has no BASH_SOURCE: ${(%):-%x} is the sourced file there.
 DEMO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)"

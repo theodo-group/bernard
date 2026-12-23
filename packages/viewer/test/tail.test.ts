@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { followTail, type Tail } from '../src/run/follow-tail.ts'
+import { followTail, type Tail } from '#viewer/src/run/follow-tail.ts'
 
 class FakeEventSource {
   static CONNECTING = 0

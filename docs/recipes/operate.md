@@ -182,7 +182,7 @@ delivery: {
 },
 ```
 
-- **Once per feature:** the digest skips a feature only once its `optimise.json` is on a base branch. In a graph that runs several times, each ticket would analyse the same features again.
+- **Once per feature:** the digest skips a feature only once an `optimise.json` that matches the schema is on a base branch. In a graph that runs several times, each ticket would analyse the same features again.
 - **The scope:** a call's steps take the scope of their pipeline. Without it, the session writes anywhere.
 - **The folders:** `.claude/**` is Claude Code's. Put `.pi/**` on Pi, `.github/agents/**` and `.github/skills/**` on GitHub Copilot. The `optimise` pipeline sets its own scope.
 
@@ -223,8 +223,9 @@ Each cause recorded `changed` or `unproven` is followed from the day its change 
 <details>
 <summary>Which features are analysed, and what is recorded</summary>
 
-- A feature whose folder holds an `optimise.json` on the base branch is never analysed again. A pull request left unmerged leaves its features for the next run.
-- Each `optimise.json` holds `{ analysedAt, causes }`, its `analysedAt` the same in every file of one run, each cause with its `key`, `rank`, `action` and the fields of that action, and its `followUps`. The digest lists a file of another shape as skipped.
+- A feature whose folder holds, on the base branch, an `optimise.json` that matches today's schema is not analysed again. A pull request left unmerged leaves its features for the next run.
+- Each `optimise.json` holds `{ analysedAt, causes }`, its `analysedAt` the same in every file of one run, each cause with its `key`, `rank`, `action` and the fields of that action.
+- A feature whose `optimise.json` does not match the schema, one an older version wrote or a damaged one, is analysed as if it had none: the digest lists it among its features, ignores the causes the file held, and the next `optimise` run replaces the file. A cause the new file records `changed` with no `since` is followed from the last commit of the base branch that added or modified the file.
 - `bernard optimise digest` prints what the `optimise` step reads.
 
 </details>

@@ -304,6 +304,20 @@ describe('bernard merge, pull and ready-for-review, their git', { timeout: 20_00
   })
 
   describe('ready-for-review', () => {
+    it('fetches origin again when the fetch of another worktree held the lock of a ref', async () => {
+      fixture.pushBase('c.txt', 'base moved\n')
+      const driven = await review({ env: { FAKE_GIT_FETCH_LOCKED: '1' } })
+      expect(driven.code).toBe(0)
+      expect(fixture.remote('show', 'ticket/01:c.txt')).toBe('base moved\n')
+    })
+
+    it('is blocked, with the message of git, when the lock of a ref is never released', async () => {
+      const driven = await review({ env: { FAKE_GIT_FETCH_LOCKED: '99' } })
+      expect(driven.code).toBe(75)
+      expect(driven.stderr).toContain('cannot lock ref')
+      expect(pushes()).toEqual([])
+    })
+
     it('merges the base into the branch before pushing it', async () => {
       fixture.pushBase('c.txt', 'base moved\n')
       expect((await review()).code).toBe(0)

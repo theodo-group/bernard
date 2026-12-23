@@ -15,6 +15,15 @@ export const deliverySlots = defineSlots({
       `The documents the ticket refers to, in \`${paths.features}/<feature>/\`, such as the plan, with its decisions and gotchas and the reference implementations it names.`,
     closes: 'The feature has no issue the forge closes: leave it out.',
   },
+  forge: {
+    description: ({ forge: { imageUrl, descriptionLimit } }) =>
+      [
+        imageUrl === undefined
+          ? 'An image shows by its URL on the forge.'
+          : `An image shows by its URL, \`${imageUrl}\`.`,
+        ...(descriptionLimit === undefined ? [] : [`The forge cuts a description at ${descriptionLimit} characters.`]),
+      ].join(' '),
+  },
   ticket: {
     format: ({ paths }) =>
       `\`${paths.features}/<feature>/tickets/<ticket>-*.md\`, \`<feature>\` and \`<ticket>\` being the request's. It states its goal, its scope (the files and modules it may change) and its numbered acceptance criteria.`,
