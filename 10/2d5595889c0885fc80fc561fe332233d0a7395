@@ -1,0 +1,19 @@
+demo/README.md
+  s_0ee637f070e693::t_433498962cd75b 3,6-13,16,20,23-26,29-43,45,47-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "102d5595889c0885fc80fc561fe332233d0a7395",
+  "prompts": {},
+  "sessions": {
+    "s_0ee637f070e693": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f84df5b-72a8-48a4-a8c0-370444959d45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
