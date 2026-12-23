@@ -1,0 +1,158 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 22,
+      "reviewed": 20
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 22,
+      "reviewed": 20
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 22,
+      "reviewed": 20
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/viewer/src/components/wait-dialogs.tsx",
+      "line": 18,
+      "rule": null,
+      "finding": "Whether 'Autre réponse' is selected comes from the typed answer itself: `picked = choices.includes(answer) ? answer : OTHER`. With the agent's choice 'Standard rates only', a human who picks 'Autre réponse' and types 'Standard rates only, plus 5.5%' sees the text field vanish the moment the typed text equals 'Standard rates only', the agent's radio becoming checked, so a free answer that starts with an offered choice cannot be typed (refining the agent's choice, the most likely free answer, is the case it breaks).",
+      "fix": "Keep the 'other' mode in its own state (e.g. `const [other, setOther] = useState(false)` in DecisionField, set by the radio group's onChange) and render the TextField while `other` is true, instead of deriving it from whether the answer matches a choice.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/run/decisions.test.ts",
+      "line": 177,
+      "rule": null,
+      "finding": "The test covers the branch where a decision event is recorded before its attempt ends (decisions.ts:85-86), but it only asserts the kinds. If a regression kept the attempt's `awaiting` entry and dropped the recorded `taken-alone` one, there would still be one `agent` entry, so the test would still pass. The `start ?? {}` / `end ?? {}` fallbacks also add noise.",
+      "fix": "Assert the whole list, `toEqual([{ kind: 'agent', ...pdf, status: 'taken-alone' }])` minus `options`, and build the three lines directly rather than destructuring `attempt(...)` with fallbacks.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/run/decisions.test.ts",
+      "line": 104,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The title says the status comes from the gate policy ('under decide-and-log'), but the viewer never reads a policy. The input records `status: 'taken-alone'` directly, and the test checks that the recorded status replaces the attempt's `awaiting`.",
+      "fix": "Rename to `takes the status a recorded decision carries over the attempt's awaiting one, here taken alone`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 8,
+      "rule": "docs/glossary/pipeline.md § Open question",
+      "finding": "The `RunDecision` variant for an open question is `kind: 'asked'`, while the glossary's term is Open question and the trace the same code reads calls it `open-questions`: one concept now travels under two names between the record and the viewer (also the `Badge` key in decisions-card.tsx:13 and the local `asked` at decisions.ts:29).",
+      "fix": "Name the variant after the glossary term, `kind: 'open-question'`, and key the badge on it; the French label `posée` can stay.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 42,
+      "rule": "docs/glossary/pipeline.md § Record",
+      "finding": "The function `record` writes nothing to a Record: it folds one decision event of the trace into the in-memory groups. In this codebase `record` names the event log on `bernard/records`, so a reader expects a write.",
+      "fix": "Rename it after what it does, e.g. `applyDecisionEvent(groups, event)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 40,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`Taken` / `taken` (lines 40, 72) names the timeline entries, each an attempt or a decision event, while the same word `taken` names a `RunDecision` in the callbacks at lines 61, 85 and 86 and in decisions.test.ts:222. One name carries two concepts in one file, and an attempt is not something taken.",
+      "fix": "Call the timeline entry what it is (`type TimelineEntry`, `const timeline: TimelineEntry[]`) and keep `taken`, or better `decision`, for the decisions.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 38,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`type Decided = RunView['decisions'][number]` re-derives under a new name the type `run/trace.ts` already exports as `DecisionEvent`, which derive.ts and step-node.tsx use.",
+      "fix": "`import type { DecisionEvent } from './trace.ts'` and drop `Decided`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 3,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`AgentStatus` restates the contract's `status` enum of `DecisionSchema` (packages/contracts/src/record.ts) by hand, plus `awaiting`; a status added to the contract would not reach the viewer's type.",
+      "fix": "`type AgentStatus = Extract<RecordedDecision, { kind: 'agent' }>['status'] | 'awaiting'`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 66,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The change adds JSDoc that is neither a warning, an unusual pattern, a TODO nor config JSDoc: decisions.ts:5 and 66-69, waits.ts:56, decisions-card.tsx:52 (which replaces the removed card's comment with a new text).",
+      "fix": "Drop the new comments, or keep only the one that states a non-obvious invariant (an agent decision stays `awaiting` until its latest record) if it qualifies as a warning.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/viewer/src/run/waits.ts",
+      "line": 61,
+      "rule": null,
+      "finding": "answersEvent trims every answer but compares it to the untrimmed `choice`, and AgentDecisionSchema (packages/contracts/src/handoff.ts) does not trim choices. With an agent choice of 'Half up ' (trailing space), a human who keeps the preselected radio and presses 'Envoyer les réponses' sends `decisions.answered` with 'Half up'; the orchestrator (implementations.ts `given === choice`) then records the decision as `changed` with answer 'Half up' and runs the step again instead of confirming it.",
+      "fix": "Compare trimmed values on both sides (`answers[id] === choice.trim()`), or only trim answers that differ from the choice (`given[id] === choice ? choice : (given[id] ?? choice).trim()`).",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/waits.ts",
+      "line": 54,
+      "rule": "docs/glossary/pipeline.md § Answer",
+      "finding": "The alias `Answers` names `Extract<Waiting, { on: 'answers' }>`, a wait, not answers, and the glossary reserves Answer for what a step's session ends with. `answersEvent(waiting: Answers, given)` reads as if its first argument were the answers, when the answers are `given`.",
+      "fix": "Rename the alias after what it holds, e.g. `type AnswersWait = Extract<Waiting, { on: 'answers' }>`, and reuse it in wait-dialogs.tsx (`Answers` props and `DecisionField`) instead of repeating the `Extract`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 868,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`const Decisions = '20261102-160000'` holds a run id but is named, in PascalCase, like a component or a type, beside the file's run-id constants `EARLIER` and `LATER`.",
+      "fix": "Name it after the run it points at, with the file's casing: `const DECIDING = '20261102-160000'` (or `VAT_RATES_RUN`), declared next to `EARLIER` and `LATER`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 927,
+      "rule": null,
+      "finding": "`answering` copies the fixture and rewrites the vat-rates snapshot into a waiting state, restating the fixture's questions, choices and reasons inline. The result is a state that contradicts the run's own trace, where those decisions are already answered. The fuel-cards fixture (20261101-090000) already exists as a run waiting on answers.",
+      "fix": "Give the fuel-cards fixture a second decision with an option, and drive the dialog tests from it with `open(FIXTURE, '/features/fuel-cards')`. The inline snapshot rewrite can then go.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 1,
+    "minor": 5,
+    "nit": 6
+  }
+}
