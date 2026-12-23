@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-115-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 31,
+      "reviewed": 31
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 31,
+      "reviewed": 31
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 31,
+      "reviewed": 31
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/coder/host-release.ts",
+      "line": 15,
+      "rule": null,
+      "finding": "STOP_GRACE_SECONDS (3 + (2000 + 60000) / 1000 = 65 s) leaves room for the pass already in flight when `run.end` is written and the 2 s pause. It does not leave room for the next pass, the one that copies the end, so the comment's 'however long it takes' is false. Take jsonl telemetry, or an archive the remote refused, and a workspace whose passes each take 50 s (the slow `coder ssh` connect mirror.ts warns about). Pass P1 starts at T0-1 s and ends at T0+49 without `run.end`. P2 starts at T0+51 and would end at T0+101, but the waiter runs `coder stop` at about T0+65 plus the archive's few seconds. P2 is cut, every later pass skips the workspace because it is no longer `running`, and the viewer's copy of the run never gets its end.",
+      "fix": "Budget for the pass in flight and the pass that follows: `EXIT_GRACE_SECONDS + (MIRROR_EVERY_MS + 2 * (PASS_TIMEOUT + KILL_GRACE)) / 1000`, exporting KILL_GRACE next to PASS_TIMEOUT. Or have the waiter stop only once a copy taken after the run's end exists.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/src/adapters/coder/host-release.ts",
+      "line": 21,
+      "rule": "docs/adr/0081-what-a-run-that-ends-undone-leaves-running.md § Decision",
+      "finding": "ADR-0081 decides that a stop never takes a workspace a new run holds in the meantime. The waiter reads the lock holder, then runs `coder stop` with nothing in between that keeps a new run out, and its own Warning admits that a run taking the feature between the check and the stop is stopped with it. The decision is met in most cases but not always, and the gap is recorded as accepted instead of closed.",
+      "fix": "Have the waiter hold the feature's lock for the length of the stop: create it atomically, the way `takeFeature` does (for example `ln` of a temp holder file naming the waiter's pid), run `coder stop`, then remove it. A run that starts in that window is then refused, not stopped. If the race is accepted instead, that is a change to the decision and needs an ADR, not a code comment.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/coder/host-release.ts",
+      "line": 46,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`waiterOf` takes `graceSeconds` for both modes, but only the stop branch reads it: the delete branch hard-codes `EXIT_GRACE_SECONDS` into `WAIT_THEN_DELETE`. A caller that builds a delete has to pass a grace that is silently ignored.",
+      "fix": "Move the grace into the stop variant of `HostEnd` (`{ mode: 'stop'; lock; dir; detachedRunning; graceSeconds }`), filled by `keepHost` from `host.stopGraceSeconds ?? STOP_GRACE_SECONDS`, and drop the separate `graceSeconds` parameter.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/coder/runner.ts",
+      "line": 209,
+      "rule": null,
+      "finding": "`ticketsStopped` starts before `keepHost` and is awaited only after it (line 229). If `keepHost` throws, the promise is never awaited: `host.spawn` → `spawnDetached` → `mkdirSync`/`openSync` on the scratch folder can fail with ENOSPC or EACCES. Say a ticket's `coder stop` then also fails after its retries. Its rejection is unhandled, the CLI installs no `unhandledRejection` handler, and Node kills the process. drive's `finish` then never reaches `actor.stop()`, the resolve or reject of the run, or the telemetry close.",
+      "fix": "Make sure `ticketsStopped` is always awaited. Wrap the `keepHost` call: `try { keepHost(...) } finally { await ticketsStopped }`. Or call `keepHost` before you start the ticket stops.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/session.ts",
+      "line": 129,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`open` already lets each caller state what its session does through explicit options (`sessions`, `spans`), and `bernard block` passes them. Whether to park is instead decided inside `open` by comparing `command` to `'block'`. A later command that opens a session parks the feature's working copies by default, without its caller ever choosing that.",
+      "fix": "Add an option next to `sessions` and `spans`, such as `park?: boolean` defaulting to true, have `blockRun` pass `park: false`, and drop the `command === 'block'` test.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts",
+      "line": 103,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says the run 'fails with its own failure, saying the stop failed too', but the test checks only exit status 1 and the stop-failure line. It never checks the resume's own error (`feature invoices has no record to resume`). If the refused `coder stop` replaced or hid the run's own failure, the test would still pass.",
+      "fix": "Also assert the run's own failure: `expect(output).toContain('feature invoices has no record to resume')`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts",
+      "line": 138,
+      "rule": null,
+      "finding": "These scenarios run `bernard run` without `CODER_WORKSPACE_NAME`, so `parkFeature` takes the not-driven-from-the-workspace branch (runner.ts:212), which never reads `archived`. Both tests go through the same code as the archived case at line 77. If `keepHost` in stop mode treated `archived: false` like delete mode (kept the workspace running with a warning), both would stay green: the 'trace not archived' variant shows nothing beyond line 77.",
+      "fix": "Either drive the run from inside the workspace (set `CODER_WORKSPACE_NAME: 'invoices-plan'` and keep the waiter's grace short) so `keepHost`'s not-archived stop is reached end to end, or merge these into the line-77 scenario and leave the not-archived branch to release-host.int.test.ts:256.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 3,
+    "minor": 2,
+    "nit": 2
+  }
+}
