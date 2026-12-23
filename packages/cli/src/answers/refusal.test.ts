@@ -1,6 +1,6 @@
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
+import { type FeatureStanding, FeatureView } from '@bernard/orchestrator/status/feature-view'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { refusal } from './refusal.ts'
@@ -19,7 +19,7 @@ const decision = {
   options: ['USD'],
 }
 
-const view: FeatureView = {
+const standing: FeatureStanding = {
   feature: id.FEATURE,
   upstream: { state: 'done' },
   delivering: true,
@@ -43,6 +43,7 @@ const view: FeatureView = {
     { ticket: TicketId.parse('05'), state: 'not started', after: [TicketId.parse('04')] },
   ],
 }
+const view = new FeatureView(standing)
 
 describe('checking a human event against the records', () => {
   it('takes an event the actor waits on', () => {
@@ -69,8 +70,8 @@ describe('checking a human event against the records', () => {
 
   describe('--from', () => {
     const steps = ['implement', 'validate'].map((step) => StepId.parse(step))
-    const retried: FeatureView = {
-      ...view,
+    const retried = new FeatureView({
+      ...standing,
       tickets: [
         ...view.tickets.slice(0, 2),
         {
@@ -84,7 +85,7 @@ describe('checking a human event against the records', () => {
         ...view.tickets.slice(3),
         { ticket: TicketId.parse('06'), state: 'done' },
       ],
-    }
+    })
     const from = (ticket: string, step: string) => ({
       sent: { ticket: TicketId.parse(ticket), event: { type: 'retry' as const, from: StepId.parse(step) } },
       flags: FLAGS,
@@ -127,11 +128,11 @@ describe('checking a human event against the records', () => {
   })
 
   it("refuses an allowance to the feature's own step, which holds for one ticket", () => {
-    const parked: FeatureView = {
+    const parked = new FeatureView({
       feature: id.FEATURE,
       upstream: { state: 'waiting', step: id.defaultStep('implement'), on: 'retry' },
       tickets: [],
-    }
+    })
     expect(refusal(parked, { sent: { event: { type: 'allow', paths: ['a'] } }, flags: FLAGS })).toBe(
       [
         "the feature's steps take no allowance: it holds for one ticket, add --ticket. Answer it with:",
@@ -157,7 +158,7 @@ describe('checking a human event against the records', () => {
     expect(refusal(view, { sent: { ticket: TicketId.parse('09'), event: { type: 'retry' } }, flags: FLAGS })).toBe(
       `feature invoices has no ticket 09: its tickets are 01, 02, 03, 04, 05${elsewhere}`,
     )
-    const upstream: FeatureView = { feature: id.FEATURE, upstream: { state: 'done' }, tickets: [] }
+    const upstream = new FeatureView({ feature: id.FEATURE, upstream: { state: 'done' }, tickets: [] })
     expect(refusal(upstream, { sent: { ticket: id.FIRST_TICKET, event: { type: 'retry' } }, flags: FLAGS })).toBe(
       'feature invoices has no tickets yet',
     )
@@ -173,12 +174,12 @@ describe('checking a human event against the records', () => {
   })
 
   it('refuses an actor whose step crashed after the event that started it, with the resume that rejoins it', () => {
-    const crashed: FeatureView = {
-      ...view,
+    const crashed = new FeatureView({
+      ...standing,
       tickets: view.tickets.map((ticket) =>
         ticket.ticket === '04' && ticket.state === 'running' ? { ...ticket, startedOn: 'retry' } : ticket,
       ),
-    }
+    })
 
     expect(refusal(crashed, { sent: { ticket: TicketId.parse('04'), event: { type: 'retry' } }, flags: FLAGS })).toBe(
       `ticket 04 waits on no human: implement #2 left by a stopped run after its retry, no result recorded. \`${RESUME}\` rejoins it when its supervisor still runs it, or runs it again${elsewhere}`,
@@ -211,7 +212,7 @@ describe('checking a human event against the records', () => {
   })
 
   it('refuses a merge at a gate with no pull request, with the commands that fit', () => {
-    const approving: FeatureView = {
+    const approving = new FeatureView({
       feature: id.FEATURE,
       upstream: {
         state: 'waiting',
@@ -220,7 +221,7 @@ describe('checking a human event against the records', () => {
         accepts: ['gate.approved', 'gate.changesRequested'],
       },
       tickets: [],
-    }
+    })
     expect(refusal(approving, { sent: { event: { type: 'pr.merged' } }, flags: FLAGS })).toBe(
       [
         'the feature waits for no merged pull request: waiting on a human at plan. Answer it with:',
@@ -297,7 +298,7 @@ describe('checking a block against the records', () => {
     on: 'retry',
     reason: 'wait for the design',
   }
-  const parked: FeatureView = {
+  const parked = new FeatureView({
     feature: id.FEATURE,
     upstream: { state: 'done' },
     tickets: [
@@ -328,7 +329,7 @@ describe('checking a block against the records', () => {
       },
       { ticket: TicketId.parse('13'), state: 'running', step: id.defaultStep('implement'), attempt: 2, crashes: 0 },
     ],
-  }
+  })
 
   it('words a block as the step blocked by a human, with the reason and the command that retries it', () => {
     expect(waitLines(parked, FLAGS).slice(0, 2)).toEqual([
@@ -377,21 +378,22 @@ describe('checking a block against the records', () => {
   })
 
   it('refuses a feature with nothing left to block', () => {
-    const delivered: FeatureView = {
+    const delivered = new FeatureView({
       feature: id.FEATURE,
       upstream: { state: 'done' },
       tickets: [{ ticket: id.FIRST_TICKET, state: 'done' }],
-    }
+    })
     expect(refusal(delivered, { sent: { event: block }, flags: FLAGS })).toBe(
       'feature invoices has nothing left to block: every step is done',
     )
   })
 
   it('refuses a feature a human blocked already', () => {
-    const held: FeatureView = {
-      ...parked,
+    const held = new FeatureView({
+      feature: parked.feature,
+      tickets: parked.tickets,
       upstream: { state: 'waiting', step: StepId.parse('tickets'), on: 'retry', reason: 'x' },
-    }
+    })
     expect(refusal(held, { sent: { event: block }, flags: FLAGS })).toContain(
       'the feature is already blocked, tickets blocked by a human: x',
     )

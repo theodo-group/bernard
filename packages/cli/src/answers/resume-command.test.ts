@@ -1,8 +1,8 @@
 import { ActorId } from '@bernard/contracts/actor-id'
 import { DecisionId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { inScope } from '@bernard/orchestrator/session/write-scope'
+import { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { parseCommandLine } from '#cli/commands/command-line.ts'
@@ -29,10 +29,11 @@ function resumeLines(
   feature: FeatureName,
   { ticket, actor, flags }: { ticket: TicketId | undefined; actor: WaitingView; flags: string[] },
 ): string[] {
-  const view: FeatureView =
+  const view = new FeatureView(
     ticket === undefined
       ? { feature, upstream: actor, tickets: [] }
-      : { feature, upstream: { state: 'done' }, tickets: [{ ticket, ...actor }] }
+      : { feature, upstream: { state: 'done' }, tickets: [{ ticket, ...actor }] },
+  )
   return waitLines(view, flags)
     .slice(1)
     .map((line) => line.trimStart())

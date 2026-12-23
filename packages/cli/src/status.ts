@@ -1,9 +1,8 @@
 import { join, resolve } from 'node:path'
-import { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
 import { type History, type Outcome, outcomeOf } from '@bernard/orchestrator/history/history'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { resumeCommand } from './answers/resume-command.ts'
 import { actorLines } from './answers/waits.ts'
 import { loadConfig } from './config.ts'
@@ -181,15 +180,11 @@ export function withRunSessions(
 ): Promise<FeatureStatus[]> {
   return Promise.all(
     statuses.map(async (status) =>
-      status.driver === undefined && hasRunningStep(status.view)
+      status.driver === undefined && status.view.isRunning
         ? { ...status, driver: await driverOf(status.view.feature) }
         : status,
     ),
   )
-}
-
-function hasRunningStep(view: FeatureView): boolean {
-  return [view.upstream, ...view.tickets].some((actor) => actor.state === 'running')
 }
 
 export function recordlessLines(driven: { feature: FeatureName; driver: Holder }[]): string[] {
@@ -207,21 +202,15 @@ export function pastLines(past: PastFeature[]): string[] {
   })
 }
 
-export function isWaiting(view: FeatureView): boolean {
-  return [view.upstream, ...view.tickets].some((actor) => actor.state === 'waiting')
-}
-
 /** One line per feature, its tickets done, waiting on someone, or still in progress. */
 export function featureLines(statuses: FeatureStatus[]): string[] {
   const width = Math.max(0, ...statuses.map(({ view }) => view.feature.length))
   return statuses.map(({ view, lastActivity, driver }) => {
-    const all = [view.upstream, ...view.tickets]
-    const done = view.tickets.filter((ticket) => ticket.state === 'done').length
-    const waiting = all.filter((actor) => actor.state === 'waiting').length
-    const progress = all.every((actor) => actor.state === 'done')
+    const waiting = view.actors().filter(({ actor }) => actor.state === 'waiting').length
+    const progress = view.isDone
       ? 'DONE'
       : [
-          view.upstream.state === 'done' ? `${done}/${view.tickets.length} done` : 'upstream',
+          view.upstream.state === 'done' ? `${view.doneTickets.length}/${view.tickets.length} done` : 'upstream',
           ...(waiting > 0 ? [`${waiting} waiting`] : []),
           'in progress',
         ].join(', ')
@@ -235,7 +224,7 @@ export function featureLines(statuses: FeatureStatus[]): string[] {
  * a human. The commands repeat `flags` after the feature.
  */
 export function featureDetail({ view, lastActivity, driver }: FeatureStatus, flags: string[]): string[] {
-  const inProgress = driver === undefined && hasRunningStep(view)
+  const inProgress = driver === undefined && view.isRunning
   const running =
     driver === undefined
       ? ''
@@ -247,7 +236,7 @@ export function featureDetail({ view, lastActivity, driver }: FeatureStatus, fla
     ...(inProgress
       ? [
           '',
-          `A step without a result is running, or its run stopped: \`${resumeCommand({ actorId: new ActorId(view.feature), flags })}\` carries a stopped run on.`,
+          `A step without a result is running, or its run stopped: \`${resumeCommand({ actorId: view.actorId, flags })}\` carries a stopped run on.`,
         ]
       : []),
   ]

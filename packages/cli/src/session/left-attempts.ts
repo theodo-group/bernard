@@ -1,8 +1,6 @@
-import { ActorId } from '@bernard/contracts/actor-id'
 import { AttemptRef } from '@bernard/contracts/attempt-ref'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { resumeCommand } from '#cli/answers/resume-command.ts'
-import { actorsOf } from '#cli/answers/waits.ts'
 import type { Project } from '#cli/project.ts'
 import type { RunOptions } from '#cli/run/run.ts'
 import { settleStranded } from '#cli/runners/missing-supervisor.ts'
@@ -23,14 +21,12 @@ export async function settleLeftAttempts(
     choose: options.choose,
     env: options.env,
     say,
-    resume: resumeCommand({ actorId: new ActorId(view.feature), flags: options.resumeFlags }),
+    resume: resumeCommand({ actorId: view.actorId, flags: options.resumeFlags }),
     again: find,
   })
   return (await find()).length > 0
 }
 
 export function leftAttempts(view: FeatureView): AttemptRef[] {
-  return actorsOf(view).flatMap(({ actorId, actor }) =>
-    actor.state === 'left' ? [new AttemptRef(actorId, actor)] : [],
-  )
+  return view.actors().flatMap(({ actorId, actor }) => (actor.state === 'left' ? [new AttemptRef(actorId, actor)] : []))
 }

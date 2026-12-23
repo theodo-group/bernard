@@ -1,11 +1,10 @@
-import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { StepId, TicketId } from '@bernard/contracts/ids'
-import { ticketLands } from '@bernard/contracts/pipeline/pipeline'
 import { commandTo } from '@bernard/orchestrator/feature/feature-command'
 import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
 import { shownProse } from '@bernard/orchestrator/shown-text'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
-import { activePaths, type FeatureView } from '@bernard/orchestrator/status/status'
+import { activePaths } from '@bernard/orchestrator/status/status'
 import type { Inbox } from '#cli/answers/inbox.ts'
 import { drainInbox } from '#cli/answers/inbox-drain.ts'
 import { waitLines } from '#cli/answers/waits.ts'
@@ -44,45 +43,40 @@ export interface Pulse {
   finish: (report: RunReport, fatal?: Error) => Promise<void>
 }
 
-type FeatureState = ReturnType<FeatureRun['machine']['getSnapshot']>
-
 type Landing = Pick<Pulse, 'released' | 'releasing' | 'landing'> & {
-  featureRun: Pick<FeatureRun, 'pipeline' | 'settled' | 'land'>
+  featureRun: Pick<FeatureRun, 'delivery' | 'settled' | 'land'>
   session: Pick<Session, 'say' | 'trace'> & { runner: Pick<Session['runner'], 'release'> }
   options: Pick<RunOptions, 'feature'>
 }
-
-type Done = { context: Pick<FeatureState['context'], 'done' | 'tickets'> }
 
 export function advance(pulse: Pulse) {
   const { featureRun, session } = pulse
   if (stopRun(pulse)) {
     return
   }
-  const snapshot = featureRun.machine.getSnapshot()
+  const { snapshot, isDone, delivery } = featureRun
   const sentEvent = sendUnsent(pulse) || takeAnswer(pulse)
-  const sentStep = completeHumanSteps(pulse, snapshot)
+  const sentStep = completeHumanSteps(pulse, snapshot.value)
   // WARNING: the snapshot predates the events this tick sent, whose record lines are not written yet: the next
   // tick decides, from a fresh one.
   if (sentEvent || sentStep) {
     return
   }
   // A resumed run replays the tickets step without tracing its end: the tickets are traced once known.
-  if (!pulse.ticketsTraced && snapshot.context.tickets.length > 0) {
+  if (!pulse.ticketsTraced && delivery.tickets.length > 0) {
     pulse.ticketsTraced = true
-    session.trace({ type: 'tickets', tickets: snapshot.context.tickets })
+    session.trace({ type: 'tickets', tickets: [...delivery.tickets] })
   }
-  releaseDone(pulse, snapshot)
+  releaseDone(pulse)
   parkIdle(pulse)
   pulse.mirror?.follow(featureRun)
-  if (snapshot.status === 'done') {
+  if (isDone) {
     return void pulse.finish({ status: 'done', waiting: [] })
   }
   if (session.runner.busy() || pulse.landing > 0 || pulse.parking > 0 || pulse.putting > 0) {
     return
   }
-  const stalled = { view: featureRun.view(), value: snapshot.value, error: snapshot.context.error }
-  void pulse.finish({ status: 'stalled', waiting: stalledWaiting(pulse, stalled) })
+  void pulse.finish({ status: 'stalled', waiting: stalledWaiting(pulse) })
 }
 
 function stopRun(pulse: Pulse): boolean {
@@ -96,7 +90,7 @@ function stopRun(pulse: Pulse): boolean {
     }
     return true
   }
-  const divergence = featureRun.divergence()
+  const { divergence } = featureRun
   if (divergence !== undefined) {
     void pulse.finish({ status: 'stalled', waiting: [divergence.message] })
     return true
@@ -106,7 +100,7 @@ function stopRun(pulse: Pulse): boolean {
 
 function sendUnsent(pulse: Pulse): boolean {
   const { unsent, featureRun } = pulse
-  if (unsent === undefined || featureRun.replaying().length > 0 || featureRun.settling().length > 0) {
+  if (unsent === undefined || !featureRun.isReady) {
     return false
   }
   if (!featureRun.actorOf(unsent.actorId).takes(unsent.event)) {
@@ -166,10 +160,10 @@ function prepareThenSend(pulse: Pulse, { actorId, event, beforeSend, afterSend, 
     })
 }
 
-function completeHumanSteps(pulse: Pulse, snapshot: FeatureState): boolean {
+function completeHumanSteps(pulse: Pulse, state: unknown): boolean {
   const { featureRun, session } = pulse
   let sent = false
-  for (const path of activePaths(snapshot.value)) {
+  for (const path of activePaths(state)) {
     const step = pulse.upstreamInteractive.find((id) => id === path.split('.')[0])
     if (step !== undefined && doneBeforehand(pulse, { path, step })) {
       pulse.completed.add(step)
@@ -193,30 +187,28 @@ function doneBeforehand(pulse: Pulse, { path, step }: { path: string; step: Step
   )
 }
 
-export function releaseDone(pulse: Landing, snapshot: Done) {
-  for (const ticket of snapshot.context.done) {
+export function releaseDone(pulse: Landing) {
+  for (const ticket of pulse.featureRun.delivery.done) {
     if (pulse.released.has(ticket)) {
       continue
     }
     pulse.released.add(ticket)
-    const actorId = ActorId.forTicket(pulse.options.feature, ticket)
-    pulse.session.say(`${actorId.label}: DONE`)
+    pulse.session.say(`${ActorId.labelOf(ticket)}: DONE`)
     pulse.session.trace({ type: 'ticket.done', ticket })
-    land(pulse, { actorId, snapshot })
+    land(pulse, ticket)
   }
 }
 
-function land(pulse: Landing, { actorId, snapshot }: { actorId: TicketActorId; snapshot: Done }) {
-  const { featureRun, session } = pulse
-  const { ticket } = actorId
+function land(pulse: Landing, ticket: TicketId) {
+  const { featureRun, session, options } = pulse
+  const actorId = ActorId.forTicket(options.feature, ticket)
   // A ticket whose graph ends on `merge` landed its commits on its merge target inside that step (IDR steps-and-endings).
-  const delivered = snapshot.context.tickets.find((t) => t.id === ticket)
-  const lands = delivered !== undefined && ticketLands(featureRun.pipeline.delivery, delivered)
+  const lands = featureRun.delivery.lands(ticket)
   // The ticket's last lines are committed in its workspace before the workspace stops.
   pulse.landing += 1
   pulse.releasing.push(
     featureRun
-      .settled(ticket)
+      .settled(actorId)
       .then(() => (lands ? featureRun.land(ticket) : undefined))
       .then(() => session.runner.release(actorId, { landed: lands }))
       .catch((error) => session.say(`release ${ticket} failed: ${error}`))
@@ -227,7 +219,7 @@ function land(pulse: Landing, { actorId, snapshot }: { actorId: TicketActorId; s
 }
 
 function parkIdle(pulse: Pulse) {
-  const { featureRun, session, options, unsent } = pulse
+  const { featureRun, session, unsent } = pulse
   // Warning: a step a human blocked while it ran still cleans its working copy up: its ticket parks once that is done.
   const busy = new Set([
     ...featureRun.replaying(),
@@ -236,12 +228,13 @@ function parkIdle(pulse: Pulse) {
   ])
   const { parked } = pulse
   for (const ticket of ticketsToPark(featureRun.view(), { parked, busy })) {
+    const actorId = ActorId.forTicket(featureRun.actorId.feature, ticket)
     // Warning: the ticket's last lines are committed in its workspace before it stops, or the commit would start it again.
     pulse.parking += 1
     pulse.releasing.push(
       featureRun
-        .settled(ticket)
-        .then(() => session.runner.park(ActorId.forTicket(options.feature, ticket)))
+        .settled(actorId)
+        .then(() => session.runner.park(actorId))
         .catch((error) => session.say(`park ${ticket} failed: ${error}`))
         .finally(() => {
           pulse.parking -= 1
@@ -251,21 +244,22 @@ function parkIdle(pulse: Pulse) {
 }
 
 type Stall = Pick<Pulse, 'unsent'> & {
-  featureRun: Pick<FeatureRun, 'replaying'>
-  options: Pick<PulseOptions, 'feature' | 'resumeFlags'>
+  featureRun: Pick<FeatureRun, 'actorId' | 'replaying' | 'view' | 'error'> & {
+    snapshot: Pick<FeatureRun['snapshot'], 'value'>
+  }
+  options: Pick<PulseOptions, 'resumeFlags'>
 }
 
-export function stalledWaiting(
-  { unsent, featureRun, options }: Stall,
-  { view, value, error }: { view: FeatureView; value: FeatureState['value']; error: string | undefined },
-): string[] {
+export function stalledWaiting({ unsent, featureRun, options }: Stall): string[] {
   const replaying = featureRun.replaying()
   // The human waits first, each with the command that answers it, then what no human answers.
   const waiting = [
     ...(unsent === undefined ? [] : [`${unsent.event.type} not sent: ${unsent.actorId.label} never took it`]),
-    ...waitLines(view, options.resumeFlags),
-    ...(error === undefined ? [] : [shownProse(error)]),
+    ...waitLines(featureRun.view(), options.resumeFlags),
+    ...(featureRun.error === undefined ? [] : [shownProse(featureRun.error)]),
     ...(replaying.length === 0 ? [] : [`records not replayed to the end: ${replaying.join(', ')}`]),
   ]
-  return waiting.length > 0 ? waiting : [`${new ActorId(options.feature).label}: ${activePaths(value).join(', ')}`]
+  return waiting.length > 0
+    ? waiting
+    : [`${featureRun.actorId.label}: ${activePaths(featureRun.snapshot.value).join(', ')}`]
 }

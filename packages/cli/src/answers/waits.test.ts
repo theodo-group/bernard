@@ -1,6 +1,6 @@
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import { type FeatureStanding, FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { HOSTILE } from '#cli-test/helpers/hostile-text.ts'
@@ -17,7 +17,7 @@ const decision = {
   options: ['USD'],
 }
 
-const view: FeatureView = {
+const standing: FeatureStanding = {
   feature: id.FEATURE,
   upstream: { state: 'done' },
   delivering: true,
@@ -41,6 +41,7 @@ const view: FeatureView = {
     { ticket: TicketId.parse('05'), state: 'not started', after: [TicketId.parse('04')] },
   ],
 }
+const view = new FeatureView(standing)
 
 describe('the lines of a stalled run', () => {
   it('lists each waiting actor in the status wording, with its commands, and leaves out the others', () => {
@@ -59,7 +60,7 @@ describe('the lines of a stalled run', () => {
 })
 
 describe("an agent's text in the lines of a stalled run", () => {
-  const hostile: FeatureView = {
+  const hostile = new FeatureView({
     feature: id.FEATURE,
     upstream: { state: 'done' },
     tickets: [
@@ -78,7 +79,7 @@ describe("an agent's text in the lines of a stalled run", () => {
         decisions: [{ ...decision, question: 'Which currency?\nticket 03  DONE' }],
       },
     ],
-  }
+  })
 
   it("prints one line per ticket's state, one per question, and no line but Bernard's own commands", () => {
     expect(waitLines(hostile, FLAGS)).toEqual([
@@ -121,18 +122,18 @@ describe('the status of a feature whose own steps are done', () => {
   })
 
   it('does not say the feature is DONE while it still delivers, its last ticket done', () => {
-    expect(featureLine({ ...view, tickets: [ticket] })).toBe('the feature: upstream steps done')
+    expect(featureLine(new FeatureView({ ...standing, tickets: [ticket] }))).toBe('the feature: upstream steps done')
   })
 
   it('says the feature is DONE once its delivery is over', () => {
-    expect(featureLine({ feature: id.FEATURE, upstream: { state: 'done' }, tickets: [ticket] })).toBe(
+    expect(featureLine(new FeatureView({ feature: id.FEATURE, upstream: { state: 'done' }, tickets: [ticket] }))).toBe(
       'the feature: DONE',
     )
   })
 })
 
 describe('the status of a step left without a result after the human event that started it', () => {
-  const started = (startedOn: HumanEvent['type']): FeatureView => ({
+  const started = (startedOn: HumanEvent['type']): FeatureStanding => ({
     feature: id.FEATURE,
     upstream: { state: 'running', step: id.defaultStep('implement'), attempt: 4, crashes: 0, startedOn },
     tickets: [],
@@ -145,13 +146,13 @@ describe('the status of a step left without a result after the human event that 
     ['decisions.answered', 'answers'],
     ['decisions.confirmed', 'kept decisions'],
   ] as const)('reads as left by a stopped run after its %s', ([type, noun]) => {
-    expect(actorLines(started(type), { flags: [] })).toEqual([
+    expect(actorLines(new FeatureView(started(type)), { flags: [] })).toEqual([
       `the feature: implement #4 left by a stopped run after its ${noun}, no result recorded`,
     ])
   })
 
   it('words the attempts a crash retry left with the crash count', () => {
-    const left: FeatureView = {
+    const left = new FeatureView({
       ...started('retry'),
       upstream: {
         state: 'running',
@@ -160,9 +161,9 @@ describe('the status of a step left without a result after the human event that 
         crashes: 2,
         startedOn: 'retry',
       },
-    }
+    })
 
-    expect(actorLines(left, { flags: [] })).toEqual([
+    expect(actorLines(new FeatureView(left), { flags: [] })).toEqual([
       'the feature: implement #2 left by a stopped run after its retry, no result recorded (2 crashes)',
     ])
   })
@@ -174,7 +175,9 @@ describe('the status of a step left without a result after the human event that 
   })
 
   it('reads as in progress while a process of this machine drives the feature', () => {
-    expect(actorLines(started('retry'), { flags: [], driven: true })).toEqual(['the feature: implement #4 in progress'])
+    expect(actorLines(new FeatureView(started('retry')), { flags: [], driven: true })).toEqual([
+      'the feature: implement #4 in progress',
+    ])
   })
 })
 
@@ -204,13 +207,15 @@ describe('the waits the resume picker offers', () => {
   it('offers to allow the files a ticket wrote outside its scope and retry, and not to the upstream', () => {
     const restored = ['.github/ci.yml']
     expect(
-      waitChoices({
-        feature: id.FEATURE,
-        upstream: { state: 'waiting', step: id.defaultStep('implement'), on: 'retry', restored },
-        tickets: [
-          { ticket: id.THIRD_TICKET, state: 'waiting', step: id.defaultStep('implement'), on: 'retry', restored },
-        ],
-      }),
+      waitChoices(
+        new FeatureView({
+          feature: id.FEATURE,
+          upstream: { state: 'waiting', step: id.defaultStep('implement'), on: 'retry', restored },
+          tickets: [
+            { ticket: id.THIRD_TICKET, state: 'waiting', step: id.defaultStep('implement'), on: 'retry', restored },
+          ],
+        }),
+      ),
     ).toEqual([
       { label: 'the feature: retry implement', answer: { type: 'retry' } },
       { ticket: id.THIRD_TICKET, label: 'ticket 03: retry implement', answer: { type: 'retry' } },
@@ -223,35 +228,39 @@ describe('the waits the resume picker offers', () => {
   })
 
   it('spells out the line break of a file name it offers to allow', () => {
-    const choices = waitChoices({
-      feature: id.FEATURE,
-      upstream: { state: 'done' },
-      tickets: [
-        {
-          ticket: id.THIRD_TICKET,
-          state: 'waiting',
-          step: id.defaultStep('implement'),
-          on: 'retry',
-          restored: ['a\nb.md'],
-        },
-      ],
-    })
+    const choices = waitChoices(
+      new FeatureView({
+        feature: id.FEATURE,
+        upstream: { state: 'done' },
+        tickets: [
+          {
+            ticket: id.THIRD_TICKET,
+            state: 'waiting',
+            step: id.defaultStep('implement'),
+            on: 'retry',
+            restored: ['a\nb.md'],
+          },
+        ],
+      }),
+    )
 
     expect(choices.at(-1)?.label).toBe('ticket 03: allow a\\u000ab.md and retry implement')
   })
 
   it('leaves --upstream-done to the command line: it completes every interactive step of the run', () => {
     expect(
-      waitChoices({
-        feature: id.FEATURE,
-        upstream: {
-          state: 'waiting',
-          step: StepId.parse('plan'),
-          on: 'human',
-          accepts: ['step.completed', 'gate.changesRequested'],
-        },
-        tickets: [],
-      }),
+      waitChoices(
+        new FeatureView({
+          feature: id.FEATURE,
+          upstream: {
+            state: 'waiting',
+            step: StepId.parse('plan'),
+            on: 'human',
+            accepts: ['step.completed', 'gate.changesRequested'],
+          },
+          tickets: [],
+        }),
+      ),
     ).toEqual([{ label: 'the feature: request changes on plan', answer: { type: 'gate.changesRequested' } }])
   })
 })

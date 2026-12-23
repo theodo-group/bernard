@@ -1,10 +1,10 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
 import { answersCheck, type HumanEvent } from '@bernard/orchestrator/status/answer'
+import type { FeatureView, ViewedActor } from '@bernard/orchestrator/status/feature-view'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
 import type { CommandLineEvent } from './command-line-event.ts'
 import { resumeCommand, resumeLines } from './resume-command.ts'
-import { actorsOf, crashed, describeActor, describeNamed, type NamedActor, waitLines } from './waits.ts'
+import { crashed, describeActor, describeNamed, waitLines } from './waits.ts'
 
 type BlockEvent = Extract<HumanEvent, { type: 'block' }>
 
@@ -23,7 +23,7 @@ export function refusal(
   const waiting = waitLines(view, flags)
   const elsewhere =
     waiting.length === 0 ? '' : `. Waiting on a human:\n${waiting.map((line) => `  ${line}`).join('\n')}`
-  const target = actorsOf(view, { driven }).find(({ actorId }) => actorId.ticket === sent.ticket)
+  const target = view.actorOf(sent, { driven })
   if (target === undefined) {
     return noTicketRefusal(view, { ticket: sent.ticket, elsewhere })
   }
@@ -134,7 +134,7 @@ function answersRefusal(
 
 function blockRefusal(
   view: FeatureView,
-  { named: { actorId, actor }, flags }: { named: NamedActor; flags: string[] },
+  { named: { actorId, actor }, flags }: { named: ViewedActor; flags: string[] },
 ): string | undefined {
   const { label } = actorId
   if (actor.state === 'waiting' && actor.on === 'retry' && actor.reason !== undefined) {
@@ -149,7 +149,7 @@ function blockRefusal(
   if (actorId.ticket !== undefined && actor.state === 'not started') {
     return `${label} has not started${actor.after.length > 0 ? `, it waits for ${actor.after.join(', ')}` : ''}: block the feature to hold it back`
   }
-  if (actorId.ticket === undefined && actor.state === 'done' && view.tickets.every((other) => other.state === 'done')) {
+  if (actorId.ticket === undefined && view.isDone) {
     return `feature ${view.feature} has nothing left to block: every step is done`
   }
   return undefined

@@ -5,14 +5,14 @@ import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { reached } from '@bernard/testing/run'
 import { aDecision, anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
-import { waitFor } from 'xstate'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import { RecordDivergence } from '#orchestrator/record/divergence.ts'
 import type { RecordLine } from '#orchestrator/record/layout.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
-import { replayed, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
+import { resumeFeature, startFeature } from '#orchestrator/record/record.ts'
 import type { WaitingView } from '#orchestrator/status/standing.ts'
 import { isAt, pipelineSnapshot, waitingOf } from '#orchestrator/status/status.ts'
 import { at, oneTicket, resumed, settle, startRecorded, TWO_TICKETS, ticketAt, until } from './helpers.ts'
@@ -24,9 +24,9 @@ async function recordedCrashAndRerun() {
     runner: fakeRunner({ ...oneTicket, implement: [new Error('the session died')] }).runner,
     records,
   })
-  await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+  await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
   await run.settled()
-  run.machine.stop()
+  run.stop()
   const implemented = records
     .lines('01')
     .filter((line) => line.kind === 'crash' || (line.kind === 'result' && line.step === 'implement'))
@@ -67,7 +67,7 @@ async function startWatched(pipeline: Pipeline, runner: StepRunner) {
       }
     },
   })
-  run.machine.start()
+  run.start()
   return { run, waits }
 }
 
@@ -93,7 +93,7 @@ describe('writing a feature’s record', () => {
     const pipeline = aPipeline({ upstream: REVIEWED_UPSTREAM })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner().runner, records })
-    await at(run.machine, 'spec-review')
+    await at(run, 'spec-review')
     expect(records.lines('feature')[0]).toEqual({ kind: 'start', name: 'bugfix', pipeline: recordedPipeline(pipeline) })
   })
 
@@ -105,30 +105,30 @@ describe('writing a feature’s record', () => {
       runner: fakeRunner().runner,
       records: fakeRecords(),
     })
-    await at(run.machine, 'spec-review')
+    await at(run, 'spec-review')
     await run.send(event)
-    await at(run.machine, 'plan.with-human')
-    run.machine.stop()
+    await at(run, 'plan.with-human')
+    run.stop()
   })
 
   it('passes an interactive step on the completion of the human, with no approval after it', async () => {
     const pipeline = aPipeline({ upstream: INTERACTIVE_PLAN })
     const run = await startRecorded(pipeline, { runner: fakeRunner(oneTicket).runner, records: fakeRecords() })
-    await at(run.machine, 'plan.with-human')
+    await at(run, 'plan.with-human')
     await run.send({ type: 'step.completed', outcome: anOutcome() })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    run.stop()
   })
 
   it('records every human event, and each decision once', async () => {
     const pipeline = aPipeline({ upstream: AUTO_APPROVED_PLAN })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(oneTicket).runner, records })
-    await at(run.machine, 'plan.with-human')
+    await at(run, 'plan.with-human')
     await run.send({ type: 'step.completed', outcome: anOutcome() })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
-    await waitFor(run.machine, (s) => s.status === 'done', { timeout: 2000 })
+    await reached(run, (s) => s.status === 'done')
     await settle()
 
     expect(records.lines('feature').map((line) => line.kind)).toEqual([
@@ -161,8 +161,8 @@ describe('writing a feature’s record', () => {
       runner: fakeRunner(oneTicket).runner,
       append,
     })
-    run.machine.start()
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    run.start()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
     const ticketActorIds = actorIds.filter((actorId) => actorId.ticket !== undefined)
@@ -190,11 +190,11 @@ describe('writing a feature’s record', () => {
       runner,
       append,
     })
-    run.machine.start()
-    await until(() => run.machine.getSnapshot().status === 'stopped')
+    run.start()
+    await until(() => run.snapshot.status === 'stopped')
     await settle()
 
-    expect(run.divergence()?.message).toBe("a result line of feature's record was not written: ssh: handshake failed")
+    expect(run.divergence?.message).toBe("a result line of feature's record was not written: ssh: handshake failed")
     expect(calls.map((request) => request.ref.step)).toEqual(['plan'])
     expect(records.lines('feature').map((line) => line.kind)).toEqual(['start'])
   })
@@ -207,12 +207,12 @@ describe('resuming a feature', () => {
       runner: fakeRunner().runner,
       records,
     })
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    await at(run, 'spec-review')
+    run.stop()
 
     const again = resumed(fakeRunner().runner, { records })
     expect(again.name).toBe('bugfix')
-    again.machine.stop()
+    again.stop()
   })
 
   it('keeps the start line, and the factory it holds, as the feature started', async () => {
@@ -227,17 +227,17 @@ describe('resuming a feature', () => {
       runner: fakeRunner().runner,
       append: records.append,
     })
-    run.machine.start()
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    run.start()
+    await at(run, 'spec-review')
+    run.stop()
     const [started] = records.lines('feature')
     expect(started).toMatchObject({ kind: 'start', factory })
 
     const again = resumed(fakeRunner().runner, { records })
-    await at(again.machine, 'spec-review')
+    await at(again, 'spec-review')
     await again.send({ type: 'gate.approved' })
     await again.settled()
-    again.machine.stop()
+    again.stop()
     expect(records.lines('feature').filter((line) => line.kind === 'start')).toEqual([started])
   })
 
@@ -248,16 +248,16 @@ describe('resuming a feature', () => {
     const records = fakeRecords()
     const asking = fakeRunner({ plan: [{ decisions: [decision] }, 'hang'] })
     const run = await startRecorded(pipeline, { runner: asking.runner, records })
-    await at(run.machine, 'plan.awaitingAnswers')
+    await at(run, 'plan.awaitingAnswers')
     await run.send({ type: 'decisions.answered', answers })
     await until(() => asking.calls.length === 2)
-    run.machine.stop()
+    run.stop()
 
     const again = fakeRunner()
     const resumedRun = resumed(again.runner, { records })
     await until(() => again.calls.length > 0)
     expect(again.calls[0]).toMatchObject({ ref: { step: 'plan' }, answers })
-    resumedRun.machine.stop()
+    resumedRun.stop()
   })
 
   it('replays kept decisions, and goes on past the step without running it again', async () => {
@@ -265,10 +265,10 @@ describe('resuming a feature', () => {
     const records = fakeRecords()
     const asking = fakeRunner({ plan: [{ decisions: [aDecision()] }], tickets: ['hang'] })
     const run = await startRecorded(pipeline, { runner: asking.runner, records })
-    await at(run.machine, 'plan.awaitingAnswers')
+    await at(run, 'plan.awaitingAnswers')
     await run.send({ type: 'decisions.confirmed' })
     await until(() => asking.calls.length === 2)
-    run.machine.stop()
+    run.stop()
 
     const again = fakeRunner({ tickets: ['hang'] })
     const resumedRun = resumed(again.runner, { records })
@@ -277,7 +277,7 @@ describe('resuming a feature', () => {
     expect(records.lines('feature').filter((line) => line.kind === 'decision')).toEqual([
       expect.objectContaining({ decision: expect.objectContaining({ step: 'plan', status: 'confirmed' }) }),
     ])
-    resumedRun.machine.stop()
+    resumedRun.stop()
   })
 
   it('base branch: a resumed feature sends the base its first line recorded', async () => {
@@ -287,13 +287,13 @@ describe('resuming a feature', () => {
       runner: fakeRunner({ ...oneTicket, validate: ['hang'] }).runner,
       records,
     })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    run.stop()
     expect(records.lines('feature')[0]).toMatchObject({ kind: 'start', pipeline: { baseBranch: 'develop' } })
 
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
-    await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(calls.length).toBeGreaterThan(0)
     expect(new Set(calls.map((call) => call.featureBase))).toEqual(new Set(['develop']))
   })
@@ -302,23 +302,25 @@ describe('resuming a feature', () => {
     const pipeline = aPipeline({ upstream: REVIEWED_UPSTREAM })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner().runner, records })
-    await at(run.machine, 'spec-review')
+    await at(run, 'spec-review')
     await run.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
-    await waitFor(run.machine, (s) => isAt(s, 'spec-review') && s.context.history.length === 3)
-    run.machine.stop()
+    await reached(run, (s) => isAt(s, 'spec-review') && s.context.history.length === 3)
+    run.stop()
 
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
-    await at(again.machine, 'spec-review')
+    await at(again, 'spec-review')
     await settle()
     expect(calls).toEqual([])
     expect(again.replaying()).toEqual([])
-    expect(again.machine.getSnapshot().context.history.map((attempt) => `${attempt.step} #${attempt.attempt}`)).toEqual(
-      ['research #1', 'spec #1', 'spec #2'],
-    )
+    expect(again.snapshot.context.history.map((attempt) => `${attempt.step} #${attempt.attempt}`)).toEqual([
+      'research #1',
+      'spec #1',
+      'spec #2',
+    ])
 
     await again.send({ type: 'pr.merged' })
-    await at(again.machine, 'plan.with-human')
+    await at(again, 'plan.with-human')
   })
 
   it('replays a record whose lines hold usage to the same outcome as one whose lines hold none', async () => {
@@ -331,15 +333,15 @@ describe('resuming a feature', () => {
         run: async (request, options) => ({ ...(await inner.run(request, options)), ...(withSession && { session }) }),
       }
       const run = await startRecorded(pipeline, { runner: recorded, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       await run.settled()
-      run.machine.stop()
+      run.stop()
       const { runner, calls } = fakeRunner()
       const again = resumed(runner, { records })
-      const ticket = await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      const ticket = await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'human-review' })
       await settle()
-      again.machine.stop()
-      return { calls, divergence: again.divergence(), history: ticket.context.history, records }
+      again.stop()
+      return { calls, divergence: again.divergence, history: ticket.context.history, records }
     }
 
     const without = await replayedWith(false)
@@ -375,12 +377,12 @@ describe('resuming a feature', () => {
       runner: fakeRunner({ ...oneTicket, validate: ['hang'] }).runner,
       records,
     })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    run.stop()
 
     const { runner, calls } = fakeRunner({}, options)
     const again = resumed(runner, { records })
-    const ticket = await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    const ticket = await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'human-review' })
     // The steps before it are replayed: only it and the ones after run.
     expect(calls.map((call) => `${call.ref.actorId.ticket ?? ''}:${call.ref.label}`)).toEqual([
       '01:validate #2',
@@ -404,12 +406,12 @@ describe('resuming a feature', () => {
       runner: fakeRunner({ ...oneTicket, validate: ['hang'] }).runner,
       records,
     })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    run.stop()
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { validate: [{}] } })
     const again = resumed(runner, { records })
-    await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
     expect(rejoined.map((call) => `${call.ref.actorId.ticket ?? ''}:${call.ref.label}`)).toEqual(['01:validate #1'])
@@ -437,8 +439,8 @@ describe('resuming a feature', () => {
       runner: { ...stopped.runner, workingCopy: fakeWorkingCopy({}).workingCopy },
       records,
     })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    run.stop()
 
     const { runner } = fakeRunner({}, { rejoin: {} })
     const { workingCopy, restored, checkpoints } = fakeWorkingCopy({ validate: [['docs/notes.md']] })
@@ -474,12 +476,12 @@ describe('resuming a feature', () => {
       runner: { ...fakeRunner({ ...oneTicket, report: ['hang'] }).runner, workingCopy: first.workingCopy },
       records,
     })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'report.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'report.running' })
+    run.stop()
     expect(first.checkpoints).toContain('checks')
 
     const { workingCopy, checkpoints } = fakeWorkingCopy({})
-    await replayed(resumed({ ...fakeRunner({ report: ['hang'] }).runner, workingCopy }, { records }))
+    await resumed({ ...fakeRunner({ report: ['hang'] }).runner, workingCopy }, { records }).replayed()
 
     expect(checkpoints).toEqual([])
   })
@@ -488,16 +490,16 @@ describe('resuming a feature', () => {
     const pipeline = aPipeline({ upstream: AUTO_APPROVED_PLAN })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(oneTicket).runner, records })
-    await at(run.machine, 'plan.with-human')
+    await at(run, 'plan.with-human')
     await run.send({ type: 'step.completed', outcome: anOutcome() })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
-    run.machine.stop()
+    run.stop()
     const before = records.lines('feature')
 
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
-    await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
     expect(calls).toEqual([])
     expect(records.lines('feature')).toEqual(before)
@@ -519,9 +521,9 @@ describe('resuming a feature', () => {
       runner,
       append: records.append,
     })
-    run.machine.start()
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.running' })
-    run.machine.stop()
+    run.start()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.running' })
+    run.stop()
     expect(records.lines('feature')[0]).toEqual({
       kind: 'start',
       name: 'default',
@@ -532,7 +534,7 @@ describe('resuming a feature', () => {
 
     const again = fakeRunner()
     const resumedRun = resumed(again.runner, { records })
-    await waitFor(resumedRun.machine, (s) => s.status === 'done', { timeout: 2000 })
+    await reached(resumedRun, (s) => s.status === 'done')
     expect(
       again.calls
         .filter((call) => call.ref.actorId.ticket !== undefined && call.ref.step !== 'report')
@@ -550,11 +552,11 @@ describe('resuming a feature', () => {
       runner: fakeRunner({ ...TWO_TICKETS, implement: ['hang'] }).runner,
       records,
     })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.running' })
+    run.stop()
 
     const again = resumed(fakeRunner().runner, { records })
-    await waitFor(again.machine, (s) => s.status === 'done', { timeout: 2000 })
+    await reached(again, (s) => s.status === 'done')
     await settle()
     expect(records.lines('01').map((line) => line.kind)).toEqual(['crash', 'result', 'result'])
     expect(records.lines('02').map((line) => line.kind)).toEqual(['result', 'result'])
@@ -565,10 +567,10 @@ describe('resuming a feature', () => {
 
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
-    await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
-    expect(again.divergence()).toBeUndefined()
+    expect(again.divergence).toBeUndefined()
     expect(calls).toEqual([])
   })
 
@@ -577,7 +579,7 @@ describe('resuming a feature', () => {
 
     const crashed: string[] = []
     const again = resumed(fakeRunner().runner, { records, onCrash: (_, error) => crashed.push(error.message) })
-    await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
 
     expect(crashed).toEqual([])
@@ -592,11 +594,11 @@ describe('resuming a feature', () => {
     })
     await until(() => records.lines('01').length === 1)
     await settle()
-    run.machine.stop()
+    run.stop()
 
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
-    const ticket = await ticketAt(again.machine, { ticket: id.FIRST_TICKET, path: 'implement.failed' })
+    const ticket = await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'implement.failed' })
     expect(calls).toEqual([])
     expect(ticket.context.steps[id.defaultStep('implement')]?.error).toContain('the run stopped while the step ran')
   })
@@ -605,17 +607,17 @@ describe('resuming a feature', () => {
     const pipeline = aPipeline({ upstream: REVIEWED_UPSTREAM })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner().runner, records })
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    await at(run, 'spec-review')
+    run.stop()
 
     const tampered = records.records()
     tampered.feature = tampered.feature.map((line) =>
       line.kind === 'result' ? { ...line, step: StepId.parse('other') } : line,
     )
     const again = resumed(fakeRunner().runner, { records, recorded: tampered })
-    await until(() => again.machine.getSnapshot().status === 'stopped')
-    expect(again.machine.getSnapshot().status).toBe('stopped')
-    expect(again.divergence()?.message).toContain('holds the result of other #1 where the machine runs research #1')
+    await until(() => again.snapshot.status === 'stopped')
+    expect(again.snapshot.status).toBe('stopped')
+    expect(again.divergence?.message).toContain('holds the result of other #1 where the machine runs research #1')
   })
 
   it('names the line to remove when a step is recorded again after its result', async () => {
@@ -624,8 +626,8 @@ describe('resuming a feature', () => {
       runner: fakeRunner().runner,
       records,
     })
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    await at(run, 'spec-review')
+    run.stop()
 
     const recorded = records.records()
     const [start, result, ...rest] = recorded.feature
@@ -639,9 +641,9 @@ describe('resuming a feature', () => {
       ...rest,
     ]
     const again = resumed(fakeRunner().runner, { records, recorded })
-    await until(() => again.machine.getSnapshot().status === 'stopped')
+    await until(() => again.snapshot.status === 'stopped')
 
-    const divergence = again.divergence()
+    const divergence = again.divergence
     expect(divergence).toBeInstanceOf(RecordDivergence)
     expect(divergence).toMatchObject({ record: 'feature', line: 2, remove: true })
     expect(divergence?.message).toContain(
@@ -655,8 +657,8 @@ describe('resuming a feature', () => {
       runner: fakeRunner().runner,
       records,
     })
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    await at(run, 'spec-review')
+    run.stop()
     const again = resumed(fakeRunner().runner, { records })
     await expect(again.send({ type: 'pr.merged' })).rejects.toThrow('still being replayed')
   })
@@ -682,8 +684,8 @@ describe('observing a feature', () => {
       runner: fakeRunner({ ...TWO_TICKETS, validate: ['hang'] }).runner,
       records,
     })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    run.stop()
     const before = records.records()
 
     const view = await observed(before)
@@ -712,9 +714,9 @@ describe('observing a feature', () => {
       naming,
       append: records.append,
     })
-    run.machine.start()
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    run.machine.stop()
+    run.start()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    run.stop()
     expect(
       new Set(calls.filter((call) => call.ref.actorId.ticket === id.FIRST_TICKET).map((call) => call.branch)),
     ).toEqual(new Set(['feat/invoices.01']))
@@ -746,10 +748,10 @@ describe('observing a feature', () => {
       runner: fakeRunner({ ...TWO_TICKETS, [`${id.SECOND_TICKET}:validate`]: ['hang'] }).runner,
       records,
     })
-    await waitFor(run.machine, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+    await reached(run, (s) => s.context.done.includes(id.FIRST_TICKET))
     await run.land(id.FIRST_TICKET)
-    await ticketAt(run.machine, { ticket: id.SECOND_TICKET, path: 'validate.running' })
-    run.machine.stop()
+    await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'validate.running' })
+    run.stop()
 
     const view = await observed(records.records())
     expect(view.tickets).toEqual([
@@ -764,8 +766,8 @@ describe('observing a feature', () => {
       runner: fakeRunner().runner,
       records,
     })
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    await at(run, 'spec-review')
+    run.stop()
 
     const [start, ...rest] = records.records().feature
     if (start?.kind !== 'start') {
@@ -787,8 +789,8 @@ describe('observing a feature', () => {
       runner: fakeRunner().runner,
       records,
     })
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    await at(run, 'spec-review')
+    run.stop()
 
     const view = await observed(records.records())
     expect(view.upstream).toEqual({
@@ -815,10 +817,10 @@ describe('observing a feature', () => {
     }
     const crashing = { '02:implement': [new Error('the session died'), new Error('the session died')] }
     const run = await startRecorded(pipeline, { runner: fakeRunner({ ...parallel, ...crashing }).runner, records })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await ticketAt(run.machine, { ticket: id.SECOND_TICKET, path: 'implement.failed' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'implement.failed' })
     await settle()
-    run.machine.stop()
+    run.stop()
 
     const view = await observed(records.records())
     expect(view.tickets).toEqual([
@@ -854,9 +856,9 @@ describe('observing a feature', () => {
       ],
     }
     const run = await startRecorded(pipeline, { runner: fakeRunner({ ...oneTicket, ...failing }).runner, records })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await settle()
-    run.machine.stop()
+    run.stop()
 
     const view = await observed(records.records())
     expect(view.tickets).toEqual([
@@ -890,11 +892,11 @@ describe('observing a feature', () => {
       const records = fakeRecords()
       const script = fakeRunner({ ...oneTicket, ...failing })
       const run = await startRecorded(pipeline, { runner: script.runner, records })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await settle()
       await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
-      await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.running' })
-      run.machine.stop()
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.running' })
+      run.stop()
       return { records, script }
     }
 
@@ -918,7 +920,7 @@ describe('observing a feature', () => {
       const { records, script } = await retriedThenStopped()
       const again = resumed(script.runner, { records })
       await until(() => records.lines(id.FIRST_TICKET).at(-1)?.kind === 'crash')
-      again.machine.stop()
+      again.stop()
 
       const view = await observed(records.records())
       expect(view.tickets).toEqual([
@@ -936,9 +938,9 @@ describe('observing a feature', () => {
     const records = fakeRecords()
     const asking = { '01:implement': [{ decisions: [decision] }] }
     const run = await startRecorded(pipeline, { runner: fakeRunner({ ...oneTicket, ...asking }).runner, records })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.awaitingAnswers' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.awaitingAnswers' })
     await settle()
-    run.machine.stop()
+    run.stop()
 
     const view = await observed(records.records())
     expect(view.tickets).toEqual([
@@ -989,11 +991,11 @@ describe('observing a feature', () => {
     it('replays its landing from the feature’s record, so its dependent replays to the end', async () => {
       const records = fakeRecords()
       const run = await startRecorded(pipeline, { runner: fakeRunner(stacked).runner, records })
-      await waitFor(run.machine, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+      await reached(run, (s) => s.context.done.includes(id.FIRST_TICKET))
       await run.land(id.FIRST_TICKET)
-      await ticketAt(run.machine, { ticket: id.SECOND_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'human-review' })
       await settle()
-      run.machine.stop()
+      run.stop()
 
       expect(records.lines('feature').at(-1)).toMatchObject({ kind: 'landed', ticket: id.FIRST_TICKET })
       const view = await observed(records.records())
@@ -1012,19 +1014,19 @@ describe('observing a feature', () => {
     it('records a landing once, though a resumed run lands the ticket again', async () => {
       const records = fakeRecords()
       const run = await startRecorded(pipeline, { runner: fakeRunner(stacked).runner, records })
-      await waitFor(run.machine, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+      await reached(run, (s) => s.context.done.includes(id.FIRST_TICKET))
       await run.land(id.FIRST_TICKET)
-      await ticketAt(run.machine, { ticket: id.SECOND_TICKET, path: 'human-review' })
+      await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'human-review' })
       await settle()
-      run.machine.stop()
+      run.stop()
 
       const again = resumed(fakeRunner().runner, { records })
-      await ticketAt(again.machine, { ticket: id.SECOND_TICKET, path: 'human-review' })
+      await ticketAt(again, { ticket: id.SECOND_TICKET, path: 'human-review' })
       await again.land(id.FIRST_TICKET)
-      again.machine.stop()
+      again.stop()
 
       expect(records.lines('feature').filter((line) => line.kind === 'landed')).toHaveLength(1)
-      expect(again.machine.getSnapshot().context.landed).toEqual([id.FIRST_TICKET])
+      expect(again.snapshot.context.landed).toEqual([id.FIRST_TICKET])
     })
   })
 
@@ -1035,7 +1037,7 @@ describe('observing a feature', () => {
     })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(TWO_TICKETS).runner, records })
-    await waitFor(run.machine, (s) => s.status === 'done', { timeout: 2000 })
+    await reached(run, (s) => s.status === 'done')
     await settle()
 
     const view = await observed(records.records())
@@ -1052,9 +1054,9 @@ describe('what an actor’s snapshot waits on', () => {
       aPipeline({ upstream: aLinearUpstream('plan') }),
       fakeRunner(oneTicket).runner,
     )
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await settle()
-    run.machine.stop()
+    run.stop()
 
     expect(waits.get(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET).machineId)).toEqual({
       state: 'waiting',
@@ -1067,8 +1069,8 @@ describe('what an actor’s snapshot waits on', () => {
 
   it('reads the wait of the feature at its own gate', async () => {
     const { run, waits } = await startWatched(aPipeline({ upstream: REVIEWED_UPSTREAM }), fakeRunner().runner)
-    await at(run.machine, 'spec-review')
-    run.machine.stop()
+    await at(run, 'spec-review')
+    run.stop()
 
     expect(waits.get('feature')).toEqual({
       state: 'waiting',
@@ -1102,7 +1104,7 @@ describe('a feature started from a tracker issue', () => {
       runner,
       append: records.append,
     })
-    run.machine.start()
+    run.start()
     return run
   }
 
@@ -1116,14 +1118,14 @@ describe('a feature started from a tracker issue', () => {
       trackerKey: 'DATA-12',
       input: '# Export invoices\n\nAs CSV.',
     })
-    run.machine.stop()
+    run.stop()
   })
 
   it('gives its own steps the input and its key, and each ticket its own key and no input', async () => {
     const { runner, calls } = fakeRunner(keyed)
     const run = await begin(runner, fakeRecords())
-    await ticketAt(run.machine, { ticket: id.SECOND_TICKET, path: 'human-review' })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     const of = (ticket: TicketId | undefined, step: string) =>
       calls.find((call) => call.ref.actorId.ticket === ticket && call.ref.step === step)
     expect(of(undefined, 'plan')).toMatchObject({
@@ -1134,14 +1136,14 @@ describe('a feature started from a tracker issue', () => {
     expect(of(id.FIRST_TICKET, 'pull-request')).toMatchObject({ trackerKey: 'DATA-14' })
     expect(of(id.FIRST_TICKET, 'implement')).not.toHaveProperty('input')
     expect(of(id.SECOND_TICKET, 'pull-request')).not.toHaveProperty('trackerKey')
-    run.machine.stop()
+    run.stop()
   })
 
   it('keeps its input and its key on resume', async () => {
     const records = fakeRecords()
     const run = await begin(fakeRunner({ plan: ['hang'] }).runner, records)
-    await at(run.machine, 'plan.running')
-    run.machine.stop()
+    await at(run, 'plan.running')
+    run.stop()
 
     const { runner, calls } = fakeRunner({ tickets: ['hang'] })
     const again = resumeFeature({
@@ -1151,13 +1153,13 @@ describe('a feature started from a tracker issue', () => {
       runner,
       append: records.append,
     })
-    again.machine.start()
-    await at(again.machine, 'tickets.running')
+    again.start()
+    await at(again, 'tickets.running')
     expect(calls.map((call) => [call.ref.step, call.trackerKey, call.input])).toEqual([
       ['plan', 'DATA-12', '# Export invoices\n\nAs CSV.'],
       ['tickets', 'DATA-12', '# Export invoices\n\nAs CSV.'],
     ])
-    again.machine.stop()
+    again.stop()
   })
 })
 
@@ -1185,18 +1187,18 @@ describe('replaying a write scope check', () => {
     const records = fakeRecords()
     const first = fakeRunner(oneTicket)
     const run = await startRecorded(pipeline, { runner: { ...first.runner, workingCopy: hanging(3) }, records })
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
     await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'event'))
     await settle()
-    run.machine.stop()
+    run.stop()
     expect(records.lines(id.FIRST_TICKET).map((line) => line.kind)).toEqual(['result', 'scope', 'event'])
 
     const again = fakeRunner(oneTicket)
     const { calls, workingCopy } = counting()
     const resumedRun = resumed({ ...again.runner, workingCopy }, { records })
 
-    await ticketAt(resumedRun.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(again.attempts(id.FIRST_TICKET, 'implement')).toEqual([])
     expect(calls.git).toBe(1)
   })
@@ -1209,7 +1211,7 @@ describe('replaying a write scope check', () => {
     })
     await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
     await settle()
-    run.machine.stop()
+    run.stop()
 
     const again = fakeRunner(oneTicket)
     const resumedRun = resumed(
@@ -1217,7 +1219,7 @@ describe('replaying a write scope check', () => {
       { records },
     )
 
-    await ticketAt(resumedRun.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(again.attempts(id.FIRST_TICKET, 'implement')).toEqual([])
     expect(records.lines(id.FIRST_TICKET).map((line) => line.kind)).not.toContain('crash')
     expect(records.lines(id.FIRST_TICKET)).toContainEqual(
@@ -1238,12 +1240,12 @@ describe('replaying a write scope check', () => {
       { records, recorded },
     )
 
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(again.attempts(id.FIRST_TICKET, 'implement')).toEqual([2])
     expect(records.lines(id.FIRST_TICKET)).toContainEqual(
       expect.objectContaining({ kind: 'scope', step: 'implement', attempt: 1, restart: true }),
     )
-    run.machine.stop()
+    run.stop()
   })
 
   async function pendingRecord() {
@@ -1254,7 +1256,7 @@ describe('replaying a write scope check', () => {
     })
     await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
     await settle()
-    run.machine.stop()
+    run.stop()
     const recorded = records.records()
     const pending = recorded.tickets[id.FIRST_TICKET]?.[0]
     if (pending?.kind !== 'result') {
@@ -1289,10 +1291,10 @@ describe('replaying a write scope check', () => {
     const { calls, workingCopy } = counting()
     const run = resumed({ ...again.runner, workingCopy }, { records, recorded })
 
-    await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(again.attempts(id.FIRST_TICKET, 'implement')).toEqual([])
     expect(calls.git).toBe(0)
-    run.machine.stop()
+    run.stop()
   })
 
   it('reports a record whose line after a pending result is not that of the check', async () => {
@@ -1303,14 +1305,14 @@ describe('replaying a write scope check', () => {
     ]
     const { calls, workingCopy } = counting()
     const run = resumed({ ...fakeRunner(oneTicket).runner, workingCopy }, { records, recorded })
-    await until(() => run.divergence() !== undefined)
+    await until(() => run.divergence !== undefined)
 
-    expect(run.divergence()).toBeInstanceOf(RecordDivergence)
-    expect(run.divergence()?.message).toContain(
+    expect(run.divergence).toBeInstanceOf(RecordDivergence)
+    expect(run.divergence?.message).toContain(
       'its line 2 holds the crash of implement #1 where the machine checks the write scope of implement #1',
     )
     expect(calls.git).toBe(0)
-    run.machine.stop()
+    run.stop()
   })
 
   it('leaves the check of a step waiting while the next line of its record is a block', async () => {
@@ -1322,12 +1324,12 @@ describe('replaying a write scope check', () => {
     const { calls, workingCopy } = counting()
     const run = resumed({ ...fakeRunner(oneTicket).runner, workingCopy }, { records, recorded })
 
-    const parked = await ticketAt(run.machine, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-    expect(run.divergence()).toBeUndefined()
+    const parked = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    expect(run.divergence).toBeUndefined()
     expect(parked.context.blocked).toEqual({ step: 'implement', reason: 'the ticket is parked' })
     expect(calls.git).toBe(0)
     expect(records.lines(id.FIRST_TICKET)).toHaveLength(1)
-    run.machine.stop()
+    run.stop()
   })
 
   it('shows a step whose check is pending as running, and checks nothing', async () => {

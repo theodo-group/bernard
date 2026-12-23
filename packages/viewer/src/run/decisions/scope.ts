@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { actorName } from '#viewer/src/format.ts'
 import type { PlacedDecision } from './decisions.ts'
 
@@ -7,7 +8,8 @@ export const scopeOf = ({ ticket, step }: { ticket?: string | undefined; step: s
 
 export const scopeLabel = (scope: string) => actorName(scope).replace('/', ' · ')
 
-export const placeLabel = ({ step, attempt }: PlacedDecision) => (attempt === undefined ? step : `${step} #${attempt}`)
+export const placeLabel = ({ step, attempt }: PlacedDecision) =>
+  attempt === undefined ? step : AttemptRef.labelOf({ step, attempt })
 
 export const inScope = (decisions: PlacedDecision[], scope: string | undefined) =>
   scope === undefined ? decisions : decisions.filter((placed) => scopeOf(placed) === scope)
