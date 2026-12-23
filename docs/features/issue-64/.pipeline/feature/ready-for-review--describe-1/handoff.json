@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with the work already committed on the branch; nothing to commit, no conflict to merge. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(cli): analyse again the features whose optimise.json an older version wrote",
+    "featureSection": "`bernard optimise digest` no longer counts a feature as analysed when its `optimise.json` does not match today's schema: the feature is listed in `features` with its causes and its steps' profile, not in `skipped`, so projects that ran `optimise` on 0.1.2 or 0.1.3 get their old records analysed again without doing anything by hand. The findings of the old file are dropped, and the next `optimise` run replaces the file with one in today's format. The follow-up date now comes from the latest commit that adds or modifies the file, so a cause recorded `changed` in a replaced file is followed from the replacement, not from the old file. The old-records demo, the operate recipe and the demo README show the new rule. Tickets: see `docs/features/issue-64/tickets`.\n\n**Tested:** integration tests of the digest (`packages/cli/test/digest.int.test.ts`): a feature with a non-matching or old-format `optimise.json` is listed in `features`, and a replaced file is dated from its modifying commit. The optimise scope test now uses a record that matches the schema.\n\n**Not run:** nothing skipped in this step. The whole integration suite runs in the `int-tests` step.",
+    "featureCloses": "Closes #64"
+  }
+}
