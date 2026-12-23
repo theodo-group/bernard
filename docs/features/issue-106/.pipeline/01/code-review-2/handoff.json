@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-106-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 9,
+      "reviewed": 9
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 9,
+      "reviewed": 9
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "architecture",
+      "file": "docs/idr/steps-and-endings.md",
+      "line": 57,
+      "rule": "CLAUDE.md § Project stage",
+      "finding": "The IDR's 'Where it lives' still says `packages/orchestrator/src/feature.ts` decides when a dependent and the downstream start, but this change moves that rule (isDelivered, startable, stuck, stackOn, allDelivered) into the new `delivery.ts`. A reader who trusts the IDR looks in the wrong file. The change edits this IDR at line 31 and leaves this line alone.",
+      "fix": "Point the line at the new module: \"`packages/orchestrator/src/delivery.ts`: when a ticket is delivered, and when a dependent and the downstream start.\"",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/src/delivery.test.ts",
+      "line": 106,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises that a ticket stacks on its *first* dependency done but not merged, but the scenario leaves only one unmerged dependency (`01` is merged, `02` is not), so it cannot tell `#unmerged(ticket)[0]` from `.at(-1)` or from any other pick. The 'first' half of the title is never asserted.",
+      "fix": "Either drop 'first' from the title (`stacks a ticket on its dependency done but not merged`), or add a scenario with two unmerged dependencies in a declared order and assert that `stackOn` returns the one listed first, e.g. `stackOn(reviewed(third, second, first))` with neither merged, expecting `second`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/src/delivery.test.ts",
+      "line": 233,
+      "rule": "docs/glossary/pipeline.md § Upstream graph",
+      "finding": "`upstream` holds a whole `Pipeline` from `aPipeline(...)`, not an upstream graph. It is passed as both the machine's pipeline and `input.pipeline`, so the name points to the wrong glossary concept.",
+      "fix": "Rename it `linearPipeline` (or `delivering`), since the module-level `pipeline` already uses the plain name.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/orchestrator/src/delivery.test.ts",
+      "line": 40,
+      "rule": null,
+      "finding": "`const done = { tickets, started, done: [first], merged }` names a whole partial delivery context after one of its own fields. Line 43 then reads `{ ...done, landed: [first] }`, which looks like spreading a list of done tickets.",
+      "fix": "Rename it `doneNotLanded` or `context`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/orchestrator/src/delivery.test.ts",
+      "line": 231,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "'the context of a feature that delivers' drives `createFeatureMachine` and checks the feature machine's context and persisted snapshot. That is a test of `feature.ts`, which already has `feature.test.ts` beside it, but the test sits in `delivery.test.ts`.",
+      "fix": "Move the `nonPlainPaths` helper and this `describe` into `packages/orchestrator/src/feature.test.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/delivery.ts",
+      "line": 15,
+      "rule": null,
+      "finding": "The class interface is wider than its callers need. `has`, `isStarted` and `isDone` are one-line pass-throughs to `context.tickets`, `context.started` and `context.done`, so they are shallow by Ousterhout's measure. `ready()` and `dependents()` are public, but no production source calls them outside the class: only `startable`, `stuck` and `startedDependents` do.",
+      "fix": "Make `ready` and `dependents` private (`#ready`, `#dependents`) and test them through `startable`/`stuck`/`startedDependents`. Optionally let `fresh-start.ts` read `context.done`/`context.started` directly instead of going through the pass-throughs.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/src/status.ts",
+      "line": 192,
+      "rule": null,
+      "finding": "The change introduces `Delivery.isDelivered` (done, and landed when the graph ends on merge). On the same lines it names the mapped ticket `delivered`, which is exactly the kind of ticket that is not delivered on the branch that uses it. At line 199, `delivery.waitingFor(delivered)` runs only for a ticket that is not done, so `isDelivered` returns false for that same ticket, yet the code reads as 'what a delivered ticket waits for'.",
+      "fix": "Rename the callback parameter to `ticketRef` or `listed`, for example `context.tickets.map((listed) => { const { id, trackerKey } = listed; ... delivery.waitingFor(listed) })`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 4,
+    "nit": 3
+  }
+}
