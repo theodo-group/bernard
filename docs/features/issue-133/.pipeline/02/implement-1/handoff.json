@@ -1,0 +1,43 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `pnpm demo:vertex` exits 0 and prints the four cases; a changed claim makes it exit non-zero",
+      "tests": [
+        "pnpm demo:vertex (exits 0, prints cases a–d with a ✓ per claim)",
+        "demo/scripts/vertex.ts with the 404 answer moved off claude-opus-5-5 (deep then answers fine) exits 1 at the claim of case (c)"
+      ]
+    },
+    {
+      "criterion": "2. The docs state that Vertex runs on the local runner only and list the variables the sessions get; each one is declared in driver.ts or is VERTEX_REGION_*",
+      "tests": [
+        "docs/overlay.md § Run on Google Vertex AI: every variable named was checked by grep against CLAUDE_CODE_ENV in packages/harness-claude-code/src/driver.ts; all are declared, apart from the VERTEX_REGION_<MODEL> family and the ANTHROPIC_DEFAULT_*_MODEL shorthand for the three declared pins",
+        "demo/scripts/vertex.ts case (a) checks the driver's exact environment() output: the Vertex variables, VERTEX_REGION_CLAUDE_HAIKU_4_5, and no token or key"
+      ]
+    },
+    {
+      "criterion": "3. demo/README.md lists `demo:vertex`, and the existing demo rows and scripts are unchanged",
+      "tests": [
+        "node scripts/check-demos.ts (in pnpm lint): the 34 demo commands are in demo/README.md, and every script has set -euo pipefail",
+        "git status: only the new vertex.sh and vertex.ts under demo/scripts, and a single added row in demo/README.md"
+      ]
+    },
+    {
+      "criterion": "4. pnpm lint, typecheck, test and the docs site build pass, and no docs link breaks",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check:docs (VitePress build and check-site)",
+        "pnpm check:consumers",
+        "pnpm check:sync"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:consumers && pnpm check:sync && pnpm check:docs && pnpm demo:vertex",
+    "green": true
+  },
+  "shots": []
+}
