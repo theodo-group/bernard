@@ -1,0 +1,48 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check:consumers; pnpm check:sync; pnpm check:docs; pnpm test:int packages/cli/test/digest.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "4 decisions, 3 confirmed and 1 changed give count 4 and kept share 0.75",
+      "tests": [
+        "packages/telemetry/src/runs/step-baselines.test.ts > counts 4 decisions and a kept share of 0.75 when a human confirmed 3 and changed 1"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Decisions taken alone count in the total and not in the kept share",
+      "tests": [
+        "packages/telemetry/src/runs/step-baselines.test.ts > counts a decision taken alone in the total and leaves it out of the kept share",
+        "packages/telemetry/src/runs/step-baselines.test.ts > gives no kept share to a step whose decisions were all taken alone"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A record with openQuestions counts as zero decisions and does not throw",
+      "tests": [
+        "packages/telemetry/src/runs/step-baselines.test.ts > counts zero decisions for a past run whose step returned an open question",
+        "packages/telemetry/src/runs/step-baselines.test.ts > reads every line of the past trace ... without a decision"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The digest shows the aggregate",
+      "tests": [
+        "packages/cli/test/digest.int.test.ts > gives each step the count of its decisions and the share whose choice a human kept",
+        "packages/cli/src/step-profile.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Other step baselines (duration, attempts, cost) unchanged on existing fixtures",
+      "tests": [
+        "packages/telemetry/src/runs/step-baselines.test.ts > the baselines of steps",
+        "packages/cli/test/digest.int.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
