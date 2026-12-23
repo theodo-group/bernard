@@ -1,0 +1,25 @@
+{
+  "shots": [
+    "decisions-card",
+    "decisions-asked",
+    "decisions-empty",
+    "decisions-waiting",
+    "decisions-answers-dialog"
+  ],
+  "screenshots": [
+    "tmp/ui-review/decisions-card.png",
+    "tmp/ui-review/decisions-asked.png",
+    "tmp/ui-review/decisions-empty.png",
+    "tmp/ui-review/decisions-waiting.png",
+    "tmp/ui-review/decisions-answers-dialog.png"
+  ],
+  "findings": [
+    {
+      "shot": "decisions-answers-dialog",
+      "severity": "minor",
+      "criterion": "It fits the rest of the viewer: HeroUI components laid out as HeroUI lays them out",
+      "summary": "In the answers dialog, each radio's label still sits on the line below its circle, and both are now centred, while the question and its why above them are left-aligned. ui-review-2 finding 1 is marked fixed but is not.",
+      "evidence": "tmp/ui-review/decisions-answers-dialog.png: the circles at x≈640 are centred above 'At the end of each month', 'Per transaction' and 'Autre réponse'. In wait-dialogs.tsx, `<Radio.Control>` is a sibling of `<Radio.Content>`, and the added `className=\"flex items-center gap-2\"` on `<Radio>` only centres HeroUI's column. HeroUI 3.2.6's radio.css says `.radio` is the column wrapper and `.radio__content` is 'the clickable row (control + label)', `inline-flex items-center gap-3`. Fix: move `<Radio.Control>` inside `<Radio.Content>` before the `<Label>`, and drop the className on `<Radio>`. The page still reads: the agent's choice is picked and every button shows."
+    }
+  ]
+}
