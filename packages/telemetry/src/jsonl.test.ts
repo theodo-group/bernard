@@ -31,6 +31,12 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   }
 })
 
+vi.mock('node:timers/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:timers/promises')>()
+  const setTimeout: typeof actual.setTimeout = (...[, value, options]) => actual.setImmediate(value, options)
+  return { ...actual, setTimeout }
+})
+
 const IDENTITY = aRunIdentity()
 
 const identityOf = (run: string) => aRunIdentity({ pid: Number(run.slice(6, 8)) })
@@ -221,6 +227,25 @@ describe('the JSON lines telemetry of a run', () => {
     clearTimeout(lost)
 
     expect(read).toEqual(['{"n":1}', '{"n":2}', '{"n":3}'])
+  })
+
+  it('follows a line written in two parts, cut inside a character, as one', async () => {
+    const telemetry = jsonlTelemetry(dir)
+    const writer = telemetry.start(IDENTITY)
+    const trace = join(dir, writer.run, 'events.jsonl')
+    const line = Buffer.from('{"name":"café"}\n')
+    const cut = line.indexOf('é') + 1
+    writeFileSync(trace, line.subarray(0, cut))
+    afterStat.once = () => appendFileSync(trace, line.subarray(cut))
+    const aborter = new AbortController()
+    const read: string[] = []
+    for await (const each of telemetry.follow(writer.run, { stream: { kind: 'trace' }, signal: aborter.signal }) ??
+      []) {
+      read.push(each)
+      aborter.abort()
+    }
+
+    expect(read).toEqual(['{"name":"café"}'])
   })
 
   it('tells a stream or machines a run never wrote from empty ones', async () => {
