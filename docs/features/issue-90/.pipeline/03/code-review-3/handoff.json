@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 22,
+      "reviewed": 20
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 22,
+      "reviewed": 20
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "fixtures/viewer-run/20261102-160000/events.jsonl",
+      "line": 6,
+      "rule": null,
+      "finding": "The new run's timestamps are out of order, so the fixture describes a run the orchestrator cannot produce. Spec attempt 1 enters at 16:03:01 and starts at 16:03:02 (lines 6-7), before research attempt 1 ends at 16:03:30 (line 4). The spec step waits on answers at 16:06:01 (line 9), before its attempt ends at 16:06:30 (line 8). The plan waits at 16:12:01 (line 17), before spec attempt 2 ends at 16:12:30 (line 15). On /features/vat-rates the screenshots and every timing view built on this fixture show research and spec running at the same time, and a wait that begins before its step has ended.",
+      "fix": "Give each state line a time after the event before it, e.g. line 6 at 16:03:32, line 7 at 16:03:33, line 9 at 16:06:31, line 17 at 16:12:32, and shift the following lines to keep the order.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/decisions-card.tsx",
+      "line": 20,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the ticket branch of `placeOf` (`ticket ${ticket}`). Every decision in the fixture runs belongs to the feature, so no browser test ever renders a group label such as `ticket 01 · implement · tentative 1`. The grouping itself is covered in decisions.test.ts, but its rendering on the card is not.",
+      "fix": "Give the decisions fixture run (or a copy built in the test) one ticket attempt with a recorded decision, and assert the card's region label `ticket 01 · implement · tentative 1`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "architecture",
+      "file": "packages/viewer/src/components/wait-dialogs.tsx",
+      "line": 69,
+      "rule": "CLAUDE.md § Project stage",
+      "finding": "The answers dialog now preselects each agent's choice, offers the other options as radio buttons with a free answer, and adds 'Tout confirmer', which sends `decisions.confirmed`. The viewer's README still describes the old dialog: its What it drives table reads '*Répondre*: one form, every question required, sent as one event', and its opening line still says 'the decisions taken without a human' for a card that now lists every decision. Ticket 05 does not list packages/viewer/README.md in its scope, so nothing later updates it.",
+      "fix": "Update packages/viewer/README.md in this change. In the What it drives table, describe *Répondre* as each decision with its choice preselected, its options and a free answer, and add *Tout confirmer* (sends `decisions.confirmed`, the CLI's keep-all resume). In line 3 and under Pages, say the card lists every decision of the run: taken alone, confirmed, changed, awaiting, the open questions of past runs, and the gates' auto-approvals.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/src/components/wait-dialogs.tsx",
+      "line": 17,
+      "rule": null,
+      "finding": "`choices` is `[decision.choice, ...(decision.options ?? [])]` with no dedupe, and `AgentDecisionSchema.options` only describes 'the other choices', so nothing enforces it. When an agent returns `choice: 'EUR', options: ['EUR', 'USD']`, the dialog shows two 'EUR' radios with the same value and the same React key. React logs a duplicate-key warning, and both radios show as checked when the default answer is selected.",
+      "fix": "Build the radio list without duplicates: `const choices = [...new Set([decision.choice, ...(decision.options ?? [])])]`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/decisions.ts",
+      "line": 22,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`groupOf(groups, place)` reads as a lookup, but it also inserts a new empty group into the map when none exists. Three callers depend on that insertion (lines 43, 59, 79), and the name does not show it.",
+      "fix": "Name the side effect, e.g. `ensureGroup(groups, place)` or `openGroup(groups, place)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 998,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises only that a free answer typed under Autre réponse is sent. The test also asserts a second behaviour: the send button is disabled while that free answer is empty (line 1004). If that guard breaks, the failure reports under a title that never names it.",
+      "fix": "Move the `isDisabled` assertion into its own test, e.g. `it('keeps Envoyer les réponses disabled while a free answer is empty', …)`, or name both behaviours in this title.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 927,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The `answering` helper copies the whole fixture and rewrites the vat-rates snapshot with two decisions written out by hand. It drops the `options` that the fixture's trace gives `reduced-rates`, and the trace still says the run waits on the plan. A reader has to compare these hand-written decisions with events.jsonl to know what the dialog shows. Meanwhile the fuel-cards fixture already pins a run waiting on its answers.",
+      "fix": "Add the second decision to the fuel-cards fixture (20261101-090000 snapshot and trace), and open /features/fuel-cards in these tests instead of patching a snapshot of vat-rates.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 5,
+    "nit": 2
+  }
+}
