@@ -87,7 +87,6 @@ A human intervention is a human event that stepped into the run, and each weighs
 - **Only what the records hold**: what a human did outside the factory, a fix pushed by hand or a word on a pull request, is not counted.
 - **Not counted**: a gate's approval and a merge, the pipeline's planned checkpoints; an `interactive` step, such as a plan written with a human, which is human by design; a finding, the controller steps' own report. A feature's block or retry counts once, not once more per ticket it reaches.
 - **The step** of an intervention is the one its feature or ticket stood on when it landed, which the orchestrator writes on the event. An intervention recorded before the event carried its step shows an *unknown* step, never guessed.
-- **Per step**: the *Interventions* column of the *Steps* table.
 - **One by one**: on *Overview*, a table with one row per intervention, the latest first, and one column per property: its date, what it was, the step, the ticket, the feature, its tracker key and title, and the factory version it ran. A row opens the feature's page, and the export's HTML page keeps the counts per use case and step.
 - **Over time**: the interventions per ISO week or per month, a switch on the chart, for the step and use case the filters keep.
 - **First-pass rate**: the share of the tickets delivered whose record holds no intervention, with the counts, `82%`, `9 of 11 tickets delivered with no one stepping in`, never a rate per run. An intervention on the feature, its block or its retry, taints no ticket. With no ticket delivered, it shows `–`.
@@ -117,8 +116,7 @@ bernard interventions export --from 2026-11-01 --to 2026-11-30 --feature PROJ-12
 | `OTEL_RESOURCE_ATTRIBUTES` | The resource attributes every span carries, such as `deployment.environment=staging`. |
 
 - With no endpoint set, nothing is loaded, no connection opens, and the run behaves as it does today.
-- Only OTLP over HTTP with a JSON body is spoken: `OTEL_EXPORTER_OTLP_PROTOCOL` is not read.
-- A backend that takes OTLP/HTTP with protobuf only needs an OpenTelemetry collector in front.
+- Only OTLP over HTTP with a JSON body is spoken, and `OTEL_EXPORTER_OTLP_PROTOCOL` is not read: a backend that takes protobuf only needs an OpenTelemetry collector in front.
 - A backend that refuses the export never stops the run: the failure is said once, the run goes on, and the JSONL trace `bernard view` reads is written whatever happens.
 - The run's last spans are flushed before the process exits, within five seconds.
 
@@ -184,9 +182,7 @@ A ticket's and an attempt's span carries `bernard.open` while it is open. The ru
 | `environment` | `bernard.environment`, `bernard.environment.action` |
 | `warning` | none: a warning's message is not an attribute (ADR-0042) |
 
-A human event on a step sets `bernard.gate.decision` to `human` on its span instead.
-
-A gate decided without a human sets `bernard.gate.decision` to `autonomous` and `bernard.gate.decision.kind` on the step's span, rather than adding an event.
+A human event on a step sets `bernard.gate.decision` to `human` on its span instead of adding an event. A gate decided without a human sets it to `autonomous`, with `bernard.gate.decision.kind`.
 
 ## A ticket stuck in flight
 
@@ -283,7 +279,6 @@ Known limits:
 - The CPU time leaves out a process the attempt detached, and a process that outlived its parent without being waited for.
 - A stopped or crashed attempt keeps the peak measured until then, and has no CPU time.
 - A tool missing, a reading that fails or a platform with no meter gives no figure, never 0, and never changes the attempt's result or exit code.
-- The orchestrator's own cost is never measured.
 
 Where the figures show:
 
