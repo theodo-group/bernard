@@ -25,7 +25,7 @@ export const slots = fillSlots({
 })
 ```
 
-A value is text, or a function of the prompt's context: `slots`, `harness`, `project` and `paths`. Your editor completes the names, and describes each slot.
+A value is text, or a function of the prompt's context: `slots`, `harness`, `forge`, `project` and `paths`. Your editor completes the names, and describes each slot.
 
 `bernard slots` lists each slot with what to put there, the steps, subagents and skills of your config that read it, and the start of its text. `bernard slots checks.command` shows one whole, with its default.
 
@@ -37,6 +37,7 @@ A value is text, or a function of the prompt's context: `slots`, `harness`, `pro
 | `context.sources` | The documents that hold your standards, ADRs and glossary. | `CLAUDE.md` or `AGENTS.md`, `README.md`, and what they reference. |
 | `feature.documents` | Which documents a feature has, where, and which parts to read. | The documents in the feature's folder that the ticket refers to. |
 | `feature.closes` | The line of the feature's pull request that closes its issue when it merges, such as `Closes #<feature>`. | None: the description closes no issue. |
+| `forge.description` | How your forge shows an image in a pull request's description, and where it cuts one. | The image URL of GitHub or GitLab, and the 4,000 characters of Azure DevOps. |
 | `ticket.format` | Where a ticket's file lives, and where it states its goal, scope and acceptance criteria. | `<features>/<feature>/tickets/<ticket>-*.md` |
 | `ticket.sizing` | When `tickets` splits a feature into several tickets. | One ticket, unless a part needs another graph or too many layers. |
 | `tickets.documents` | What `tickets` reads before it splits the feature. | The feature's documents in its folder. |

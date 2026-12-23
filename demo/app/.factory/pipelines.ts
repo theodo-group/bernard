@@ -16,7 +16,7 @@ const planStep = interactive(plan(), {
   onPass: 'tickets',
 })
 
-// A graph that lands no code: it ends on the `report` step, so what it measured stays in its report (ADR-0056).
+// A graph that lands no code: it ends on the `report` step, so what it measured stays in its report (IDR steps-and-endings).
 const spike = {
   description:
     'A question to answer by measuring, not a change to land: it depends on a `storage` ticket when it measures its code, and it ends on a report.',
@@ -79,11 +79,11 @@ export default definePipelines({
                 onChanges: 'implement',
                 policy: 'decide-and-log',
               },
-              // The `api` ticket ends on `ready-for-review` (ADR-0056): the team merges its pull request, so its dependents stack on its branch.
+              // The `api` ticket ends on `ready-for-review` (IDR steps-and-endings): the team merges its pull request, so its dependents stack on its branch.
               'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
             },
           },
-          // A `storage` ticket ends on `merge` (ADR-0056): it lands, with no pull request of its own, on the
+          // A `storage` ticket ends on `merge` (IDR steps-and-endings): it lands, with no pull request of its own, on the
           // feature's branch (per-feature) or the base branch (per-ticket), and its dependents start from there (ADR-0041, ADR-0051).
           storage: {
             description: 'The data layer: it depends on no `api` ticket, and it ends on `merge`.',
@@ -180,7 +180,7 @@ export default definePipelines({
   segments: {
     // The demo has no forge: the core's `merge` and `ready-for-review` segments are spread as they are, down to their command
     // step, whose command gives way to a script of `.factory/scripts/`, which merges the target, plays the CI with `pnpm check` and pushes, with the
-    // exit codes and the `result.json` of `bernard merge` and `bernard ready-for-review` (ADR-0052, ADR-0056).
+    // exit codes and the `result.json` of `bernard merge` and `bernard ready-for-review` (IDR steps-and-endings).
     merge: { ...MERGE_SEGMENT, steps: { ...MERGE_SEGMENT.steps, land: { ...land, script: 'land.sh' } } },
     'ready-for-review': {
       ...READY_FOR_REVIEW_SEGMENT,
@@ -228,6 +228,9 @@ export default definePipelines({
         .describe(
           'Each figure measured, with its unit, such as `{ what: "monthly totals, 100,000 expenses", value: "42 ms" }`.',
         ),
+      sourceUrl: z
+        .url({ protocol: /^https?$/ })
+        .describe('The page of the documentation or the issue the measure answers, as an `http(s)` URL.'),
     },
     // The core's `prepare` and `describe` skills answer with these on top of their own: the sessions fill them from their descriptions alone.
     prepare: CHECKS_HANDOFF,

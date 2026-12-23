@@ -10,7 +10,7 @@ import {
   type RecordLine,
   recordDir,
   recordLog,
-} from '#orchestrator/record/layout.ts'
+} from './layout.ts'
 
 describe('record folders', () => {
   it('puts a ticket record inside its feature', () => {

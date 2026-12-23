@@ -6,6 +6,7 @@ import { definePrompt, freeText, isPrompt, PromptRecordSchema, promptRecord, toP
 const ctx: PromptContext = {
   slots: { checks: 'pnpm test' },
   harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Task', contextFile: 'CLAUDE.md' },
+  forge: {},
   project: { name: 'shop', language: 'en' },
   paths: { features: 'docs/features', scratch: '.scratch' },
 }

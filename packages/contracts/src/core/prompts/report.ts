@@ -7,7 +7,7 @@ export const report = definePrompt(
   (
     _params,
     { project }: CoreContext,
-  ) => `This is the last step of a graph that lands no code (ADR-0056): \`DONE\` follows it. Whatever the steps before it pushed stays on the remote, unmerged. A project that needs to reach outside the repository, such as a message on Slack or a page on Notion, runs its own prompt in this step.
+  ) => `This is the last step of a graph that lands no code (ADR-0056): \`DONE\` follows it. Whatever the steps before it pushed stays on the remote, unmerged. A project that needs to reach outside the repository, such as a message or a page in another tool, runs its own prompt in this step.
 
 You run headless: nobody answers a question. Decide and log the decision, or return \`blocked\`.
 

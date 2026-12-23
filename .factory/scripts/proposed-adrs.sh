@@ -10,13 +10,17 @@ if ! git diff --cached --quiet; then
 fi
 
 proposed=''
+handoff='{}'
 for adr in docs/adr/*.md; do
   if [ -f "$adr" ] && grep -q '^Proposed · ' "$adr"; then
     proposed="${proposed:+$proposed, }$adr"
+    handoff="$(jq -c --arg path "$adr" --rawfile text "$adr" '. + {($path): $text}' <<<"$handoff")"
   fi
 done
 if [ -z "$proposed" ]; then
   exit 0
 fi
-printf '%s\n' "{\"failureClass\":\"adr-proposed\",\"error\":\"a human accepts the Proposed ADRs at adr-review: $proposed\"}" >"$BERNARD_HANDOFF_DIR/result.json"
+jq -c --arg proposed "$proposed" \
+  '{failureClass: "adr-proposed", error: "a human accepts the Proposed ADRs: \($proposed)", handoff: .}' \
+  <<<"$handoff" >"$BERNARD_HANDOFF_DIR/result.json"
 exit 1

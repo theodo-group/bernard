@@ -1,0 +1,7 @@
+language css
+
+CssDeclaration() as $declaration where {
+  $declaration <: within CssKeyframesBlock(),
+  ! $declaration <: r"(?s)\s*(?:transform|opacity|animation-timing-function)\s*:.*",
+  register_diagnostic(span=$declaration, message="Keyframes animate `transform` and `opacity` only: anything else repaints the page at each frame.", severity="error")
+}

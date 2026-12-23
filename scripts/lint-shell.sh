@@ -18,11 +18,11 @@ if [[ ${#not_executable[@]} -gt 0 ]]; then
   echo "scripts without the executable bit: ${not_executable[*]}" >&2
   exit 1
 fi
-if [[ ${#files[@]} -eq 0 ]]; then
-  exit 0
-fi
 if ! command -v shellcheck >/dev/null; then
-  echo "shellcheck is not installed: install it to lint ${files[*]}" >&2
+  echo "shellcheck is not installed: install it to lint the shell scripts" >&2
   exit 1
 fi
-shellcheck "${files[@]}"
+if [[ ${#files[@]} -gt 0 ]]; then
+  shellcheck "${files[@]}"
+fi
+shellcheck -S warning scripts/*.sh demo/scripts/*.sh .githooks/*

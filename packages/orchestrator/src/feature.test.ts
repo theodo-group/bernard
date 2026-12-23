@@ -1,7 +1,7 @@
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
-import { createFeatureMachine } from '#orchestrator/feature.ts'
+import { createFeatureMachine } from './feature.ts'
 
 describe('the feature machine', () => {
   const scoped = aPipeline({ scopes: { implement: { write: ['src/**'] } } })

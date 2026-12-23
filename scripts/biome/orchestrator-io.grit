@@ -1,0 +1,9 @@
+language js
+
+or {
+  JsImport() as $io where { $io <: r"(?s).*['\"]node:.*", ! $io <: r"(?s).*['\"]node:path['\"].*" },
+  JsImportCallExpression() as $io where { $io <: r"(?s).*['\"]node:.*" },
+  `fetch($...)` as $io
+} where {
+  register_diagnostic(span=$io, message="The orchestrator does no I/O: declare what it needs on a port, which an adapter of packages/cli implements.", severity="error")
+}

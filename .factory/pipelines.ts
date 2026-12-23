@@ -1,4 +1,4 @@
-import { agent, definePipelines, z } from '@theodo/bernard/config'
+import { agent, definePipelines, SYNC_SEGMENT, z } from '@theodo/bernard/config'
 import { applyReview, ciFix, codeReview, coreReviewers, implement, tickets, validate } from '@theodo/bernard/prompts'
 import { DeclaredShotsSchema } from '../packages/viewer/screenshots/shots.ts'
 import { config } from './prompts/config.ts'
@@ -41,16 +41,8 @@ export default definePipelines({
       upstream: {
         start: 'plan',
         steps: {
-          plan: agent(plan(), { onPass: 'proposed-adrs' }),
-          'proposed-adrs': {
-            script: 'proposed-adrs.sh',
-            onPass: 'tickets',
-            onFail: { 'adr-proposed': 'adr-review' },
-            maxFailures: 10,
-          },
-          'adr-review': { gate: true, onPass: 'adr-sync', onChanges: 'plan' },
-          'adr-sync': { segment: 'sync', exits: { synced: 'accept-adrs' } },
-          'accept-adrs': { script: 'accept-adrs.sh', onPass: 'tickets' },
+          plan: agent(plan(), { onPass: 'adr' }),
+          adr: { segment: 'adr', exits: { accepted: 'tickets', 'changes-requested': 'plan' } },
           tickets: agent(tickets(), { onPass: 'DELIVER' }),
         },
       },
@@ -170,6 +162,24 @@ export default definePipelines({
             },
           },
         },
+      },
+    },
+  },
+  segments: {
+    adr: {
+      start: 'proposed',
+      exits: ['accepted', 'changes-requested'],
+      steps: {
+        proposed: {
+          script: 'proposed-adrs.sh',
+          onPass: 'accepted',
+          onFail: { 'adr-proposed': 'review' },
+          maxFailures: 10,
+        },
+        review: { gate: true, onPass: 'pull', onChanges: 'changes-requested' },
+        pull: { ...SYNC_SEGMENT.steps.pull, onPass: 'accept' },
+        prepare: SYNC_SEGMENT.steps.prepare,
+        accept: { script: 'accept-adrs.sh', onPass: 'accepted' },
       },
     },
   },

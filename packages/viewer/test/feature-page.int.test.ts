@@ -7,9 +7,9 @@ import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
 import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '../screenshots/fixture-server.ts'
-import { serveViewer } from '../server/serve.ts'
-import type { Actions } from '../shared/actions.ts'
+import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import { serveViewer } from '#viewer/server/serve.ts'
+import type { Actions } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
@@ -571,6 +571,23 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
   }, 60_000)
 
+  it('keeps Arrêter in line with the run select when its stop is refused', async () => {
+    const page = await openWith({
+      source: FIXTURE,
+      path: '/features/payroll-export',
+      actions: {
+        stop: () => Promise.resolve({ refused: 'no process drives feature payroll-export', why: 'idle' }),
+      },
+    })
+    await stopButton(page).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('alert').waitFor({ timeout: TIMEOUT_MS })
+    const distance = async () => {
+      const [stop, select] = [await stopButton(page).boundingBox(), await selectTrigger(page).boundingBox()]
+      return stop && select && Math.abs(stop.y + stop.height / 2 - (select.y + select.height / 2))
+    }
+    await expect.poll(distance, { timeout: TIMEOUT_MS }).toBeLessThan(1)
+  }, 60_000)
+
   it('shows a refusal, and lets Arrêter be pressed again, when the stop request fails', async () => {
     const page = await open(FIXTURE, '/features/payroll-export')
     await page.route('**/api/stop', (route) => route.abort())
@@ -822,9 +839,13 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       'findingsFrom',
       'verdicts',
       'checks',
+      'pullRequest',
+      'sources',
+      'reviews1 élément',
+      'pages2 éléments',
     ])
-    expect(await handoff.getByRole('term').allInnerTexts()).toEqual(['command', 'green'])
-    expect(await handoff.getByRole('definition').last().innerText()).toContain('oui')
+    expect(await handoff.getByRole('term').allInnerTexts()).toEqual(['command', 'green', 'issue'])
+    expect(await handoff.getByRole('definition').nth(1).innerText()).toContain('oui')
 
     const tests = 'src/reports/submit.test.ts › notifies the approver'
     expect(await handoff.getByText(tests).isVisible()).toBe(false)
@@ -838,6 +859,56 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       .filter(Boolean)
     const end = events.map((line) => JSON.parse(line)).find((e) => e.type === 'step.end' && e.where === 'ticket-02')
     expect(JSON.parse(await raw.innerText())).toEqual(end.handoff)
+  }, 60_000)
+
+  it('shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item, and as text in the JSON', async () => {
+    const copy = join(dir, 'links')
+    cpSync(FIXTURE, copy, { recursive: true })
+    const events = join(copy, LATER, 'events.jsonl')
+    const long = `https://github.com/theodo-group/bernard/pull/91/files#diff-${'a'.repeat(64)}`
+    const handoff = {
+      pullRequest: long,
+      sources: { issue: 'https://example.com/issues/91' },
+      tickets: [{ id: '01', pr: 'https://example.com/pull/1' }],
+      pages: ['https://example.com/docs'],
+      script: 'javascript:alert(1)',
+    }
+    const lines = readFileSync(events, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+      .map((e) => (e.type === 'step.end' && e.where === 'ticket-02' && e.step === 'implement' ? { ...e, handoff } : e))
+    writeFileSync(events, `${lines.map((e) => JSON.stringify(e)).join('\n')}\n`)
+    const page = await open(copy, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/implement-1`)
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('tab', { name: 'Handoff' }).click()
+    const shown = dialog.getByRole('region', { name: 'Handoff', exact: true })
+    await shown.getByRole('table', { name: 'tickets' }).waitFor({ timeout: TIMEOUT_MS })
+    const links = shown.getByRole('link')
+    expect(await links.allInnerTexts()).toEqual([
+      long,
+      'https://example.com/issues/91',
+      'https://example.com/pull/1',
+      'https://example.com/docs',
+    ])
+    expect(
+      await links.evaluateAll((all) =>
+        all.map((a) => [a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')]),
+      ),
+    ).toEqual(
+      [long, 'https://example.com/issues/91', 'https://example.com/pull/1', 'https://example.com/docs'].map((url) => [
+        url,
+        '_blank',
+        'noopener',
+      ]),
+    )
+    expect(await links.first().evaluate((a) => getComputedStyle(a).wordBreak)).toBe('break-all')
+    expect(await shown.getByText('javascript:alert(1)').evaluate((node) => node.tagName)).toBe('SPAN')
+
+    await dialog.getByText('JSON brut').click()
+    const raw = dialog.getByRole('region', { name: 'Handoff en JSON brut' })
+    expect(JSON.parse(await raw.innerText())).toEqual(handoff)
+    expect(await raw.getByRole('link').count()).toBe(0)
   }, 60_000)
 
   it('shows what a live session waits on and its slow badge on its card and in its drawer, with no last command', async () => {

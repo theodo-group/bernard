@@ -206,9 +206,21 @@ describe.concurrent('optimise digest', () => {
         },
       },
       emptied: { script: { pipeline: plain }, files: { 'optimise.json': '' } },
-      analysed: {
-        script: { pipeline: plain, steps: { '01:implement': [failed('only-analysed')] } },
+      unmatched: {
+        script: {
+          pipeline: plain,
+          steps: { '01:implement': [failed('only-analysed')] },
+          sessions: { '01:implement': [{ usage: { durationMs: 1000 }, model: 'opus' }] },
+        },
         files: { 'optimise.json': '{}' },
+      },
+      damaged: {
+        script: { pipeline: plain, steps: { '01:implement': [failed('only-damaged')] } },
+        files: { 'optimise.json': JSON.stringify({ analysedAt: '2026-10-01T00:00:00.000Z', causes: [] }).slice(0, -2) },
+      },
+      optimised: {
+        script: { pipeline: plain, steps: { '01:implement': [failed('only-optimised')] } },
+        files: { 'optimise.json': JSON.stringify({ analysedAt: '2026-10-01T00:00:00.000Z', causes: [] }) },
       },
       looped: { script: { pipeline: plain, name: 'optimise' } },
       stuck: {
@@ -368,8 +380,10 @@ describe.concurrent('optimise digest', () => {
       'failure:implement:checks-red',
       'changes-requested:review',
       'exhausted:implement',
+      'failure:implement:only-damaged',
       'failure:implement:review-major-findings',
       'crash:implement',
+      'failure:implement:only-analysed',
       'changes-requested:',
       'failure:implement:unclassified',
       'failure:validate:acceptance-gap',
@@ -441,9 +455,9 @@ describe.concurrent('optimise digest', () => {
     })
   })
 
-  it('leaves out a feature whose folder holds optimise.json on the base branch, even an empty one', () => {
-    expect(names).not.toContain('analysed')
-    expect(names).not.toContain('emptied')
+  it('leaves out a feature whose optimise.json on the base branch matches the schema, and its causes', () => {
+    expect(names).not.toContain('optimised')
+    expect(digested.causes.map(({ key }) => key)).not.toContain('failure:implement:only-optimised')
   })
 
   it('analyses a feature whose graph ends on report, its code branches never merged, from the records branch', () => {
@@ -484,20 +498,35 @@ describe.concurrent('optimise digest', () => {
 
   it('lists a feature whose records cannot be parsed as skipped, and digests the others', () => {
     expect(names).not.toContain('garbled')
-    expect(digested.skipped.map(({ feature }) => feature)).toEqual(['analysed', 'emptied', 'broken', 'garbled'])
+    expect(digested.skipped.map(({ feature }) => feature)).toEqual(['broken', 'garbled'])
   })
 
-  it('lists as skipped a feature whose optimise.json does not match the schema, and leaves its causes out', () => {
-    expect(digested.skipped).toContainEqual({
-      feature: FeatureName.parse('analysed'),
-      reason: expect.stringContaining('its optimise.json does not match the schema'),
-    })
-    expect(digested.causes.map(({ key }) => key)).not.toContain('failure:implement:only-analysed')
+  it('analyses again a feature whose optimise.json does not match the schema, with its causes and its profile', () => {
+    expect(names).toContain('unmatched')
+    expect(digested.skipped.map(({ feature }) => feature)).not.toContain('unmatched')
+    expect(digested.causes).toContainEqual(
+      expect.objectContaining({ key: 'failure:implement:only-analysed', count: 1, features: ['unmatched'] }),
+    )
+    expect(digested.profiled).toEqual(['unmatched'])
+  })
+
+  it('analyses again a feature whose optimise.json in the format of today is damaged, with its causes', () => {
+    expect(names).toContain('damaged')
+    expect(digested.skipped.map(({ feature }) => feature)).not.toContain('damaged')
+    expect(digested.causes).toContainEqual(
+      expect.objectContaining({ key: 'failure:implement:only-damaged', count: 1, features: ['damaged'] }),
+    )
+  })
+
+  it('analyses again a feature whose optimise.json is empty', () => {
+    expect(names).toContain('emptied')
   })
 
   it('lists the features it analysed', () => {
     expect(names).toEqual([
       'audited',
+      'damaged',
+      'emptied',
       'minor',
       'plain',
       'recovered',
@@ -505,6 +534,7 @@ describe.concurrent('optimise digest', () => {
       'retried',
       'rich',
       'scoped',
+      'unmatched',
       'unstepped',
       'untyped',
       'validated',
@@ -988,6 +1018,10 @@ describe('optimise digest of a ticket whose outcomes hold open questions', () =>
 })
 
 describe('optimise digest follow-up', () => {
+  const dated = (cwd: string, { date, args }: { date: string; args: string[] }) =>
+    // biome-ignore lint/style/noProcessEnv: git dates a commit by its environment only, and runs on the machine's PATH
+    execFileSync('git', args, { cwd, env: { ...process.env, GIT_COMMITTER_DATE: date } })
+
   const steady = PipelineSchema.parse({
     upstream: aLinearUpstream('plan'),
     downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
@@ -1207,9 +1241,6 @@ describe('optimise digest follow-up', () => {
 
   it('follows a changed entry from the merge that brought its optimise.json to the base branch, not from the commit that wrote it', async () => {
     const { cwd, git } = await project({ 'merged-late': { script: { pipeline: steady, at: at('01') } } })
-    const dated = (date: string, ...args: string[]) =>
-      // biome-ignore lint/style/noProcessEnv: git dates a commit by its environment only, and runs on the machine's PATH
-      execFileSync('git', args, { cwd, env: { ...process.env, GIT_COMMITTER_DATE: date } })
     git('checkout', '-q', '-b', 'optimise/merged-late')
     mkdirSync(join(cwd, 'docs/features/merged-late'), { recursive: true })
     writeFileSync(
@@ -1217,17 +1248,12 @@ describe('optimise digest follow-up', () => {
       optimised('2026-10-05T00:00:00.000Z', [entry('failure:implement:flaky', 'changed')])['optimise.json'] ?? '',
     )
     git('add', '-A')
-    dated('2026-10-05T00:00:00Z', 'commit', '-qm', 'analysis of merged-late')
+    dated(cwd, { date: '2026-10-05T00:00:00Z', args: ['commit', '-qm', 'analysis of merged-late'] })
     git('checkout', '-q', 'main')
-    dated(
-      '2026-10-09T00:00:00Z',
-      'merge',
-      '-q',
-      '--no-ff',
-      '-m',
-      'merges the analysis of merged-late',
-      'optimise/merged-late',
-    )
+    dated(cwd, {
+      date: '2026-10-09T00:00:00Z',
+      args: ['merge', '-q', '--no-ff', '-m', 'merges the analysis of merged-late', 'optimise/merged-late'],
+    })
     git('push', '-q', 'origin', 'main')
     const { followUps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
     expect(followUps).toEqual([
@@ -1235,11 +1261,40 @@ describe('optimise digest follow-up', () => {
     ])
   }, 60_000)
 
-  it('lists as skipped a feature whose optimise.json has the old format, follows none of its entries, and counts its attempts', () => {
-    expect(digested.skipped).toEqual([
-      { feature: 'old-format', reason: expect.stringContaining('its optimise.json does not match the schema') },
+  it('follows a changed entry from the latest commit that modifies its optimise.json on the base branch, a failure before it not recurring', async () => {
+    const { cwd, git } = await project({
+      replaced: { script: { pipeline: steady, at: at('01') } },
+      between: { script: { pipeline: steady, at: at('07'), steps: { '01:implement': [failed('flaky')] } } },
+    })
+    const commitAt = (date: string, analysedAt: string) => {
+      writeFileSync(
+        join(cwd, 'docs/features/replaced/optimise.json'),
+        optimised(analysedAt, [entry('failure:implement:flaky', 'changed')])['optimise.json'] ?? '',
+      )
+      git('add', '-A')
+      dated(cwd, { date, args: ['commit', '-qm', `analysis of replaced at ${date}`] })
+    }
+    mkdirSync(join(cwd, 'docs/features/replaced'), { recursive: true })
+    commitAt('2026-10-05T00:00:00Z', '2026-10-05T00:00:00.000Z')
+    commitAt('2026-10-09T00:00:00Z', '2026-10-09T00:00:00.000Z')
+    git('push', '-q', 'origin', 'main')
+    const { followUps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    expect(followUps).toEqual([
+      {
+        key: 'failure:implement:flaky',
+        action: 'changed',
+        date: '2026-10-09T00:00:00.000Z',
+        attempts: 0,
+        occurrences: 0,
+        runsSince: 0,
+        verdict: 'pending',
+      },
     ])
-    expect(digested.features).toEqual(['later-1', 'later-2'])
+  }, 60_000)
+
+  it('analyses again a feature whose optimise.json has the old format, follows none of its entries, and counts its attempts', () => {
+    expect(digested.skipped).toEqual([])
+    expect(digested.features).toEqual(['later-1', 'later-2', 'old-format'])
     expect(followUpOf('failure:implement:flaky')).toMatchObject({ action: 'unproven', attempts: 5 })
   })
 

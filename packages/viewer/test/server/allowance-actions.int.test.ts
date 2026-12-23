@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { api, post, recorded, setUpViewer, stalled } from '../helpers.ts'
+import { api, post, recorded, setUpViewer, stalled } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { agentStep } from '#contracts-test/agent.ts'
-import { factoryConfigSchema } from './config.ts'
-import { PipelineSchema } from './pipeline.ts'
+import { factoryConfigSchema } from '#contracts/config.ts'
+import { PipelineSchema } from '#contracts/pipeline.ts'
+import { agentStep } from './agent.ts'
 
 const ConfigSchema = factoryConfigSchema({
   'claude-code': ['.claude/**'],

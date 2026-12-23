@@ -13,6 +13,7 @@ import { isAgent } from '@bernard/contracts/step'
 import type { Launch, LaunchSubagent } from '@bernard/orchestrator/ports'
 import { promptRecordOf } from '@bernard/orchestrator/step/request'
 import type { AgentRequest } from '@bernard/orchestrator/step/step'
+import { forgeContext } from '#cli/forges/context.ts'
 import { TARGETS } from './targets.ts'
 
 export interface StepAt {
@@ -126,6 +127,7 @@ export function recordedPromptProblems(
 export function slotsOf(config: FactoryConfig) {
   const ctx = {
     harness: TARGETS[config.harness].context,
+    forge: forgeContext(config.adapters.forge),
     project: { name: config.project.name, language: config.project.language },
     paths: { features: config.paths.features, scratch: config.paths.scratch },
   }

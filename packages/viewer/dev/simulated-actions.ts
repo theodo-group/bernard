@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { FeatureName } from '@bernard/contracts/ids'
-import type { ActionResult, Actions, Launch, LaunchedRun } from '../shared/actions.ts'
+import type { ActionResult, Actions, Launch, LaunchedRun } from '#viewer/shared/actions.ts'
 import type { LaunchEnding } from './launch-endings.ts'
 
 const CHECKS_MS = 2_500

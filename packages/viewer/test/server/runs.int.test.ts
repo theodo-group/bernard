@@ -15,7 +15,7 @@ import {
   telemetry,
   trace,
   writtenRun,
-} from '../helpers.ts'
+} from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

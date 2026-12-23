@@ -1,6 +1,6 @@
 import { AttemptId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import { api, IDENTITY, setUpViewer, telemetry } from '../helpers.ts'
+import { api, IDENTITY, setUpViewer, telemetry } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

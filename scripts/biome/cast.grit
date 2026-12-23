@@ -1,0 +1,8 @@
+language js
+
+or {
+  TsAsExpression() as $cast where { ! $cast <: r"(?s).*\bas\s+const" },
+  TsTypeAssertionExpression() as $cast
+} where {
+  register_diagnostic(span=$cast, message="No cast but `as const`. A string becomes an identifier, such as a FeatureName, only by its schema's `parse`, in a test too. Any other value is narrowed by a type guard or a Zod schema.", severity="error")
+}

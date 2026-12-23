@@ -1,9 +1,16 @@
 import { Button, Card, Checkbox, ComboBox, Description, Input, Label, ListBox, Select, TextField } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
-import type { Launch } from '../../shared/actions.ts'
-import { actionsQuery, resumeRun, type Sent, startRun, TRACKER_ISSUES_STALE_MS, trackerIssuesQuery } from '../api.ts'
-import { type Refused, useLaunches } from '../run/launch.tsx'
+import type { Launch } from '#viewer/shared/actions.ts'
+import {
+  actionsQuery,
+  resumeRun,
+  type Sent,
+  startRun,
+  TRACKER_ISSUES_STALE_MS,
+  trackerIssuesQuery,
+} from '#viewer/src/api.ts'
+import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 import { Dialog } from './dialog.tsx'
 import { RefusalAlert } from './launch.tsx'
 
@@ -166,7 +173,7 @@ export function NewRunCard() {
       </Card.Header>
       <Card.Content>
         <form className="flex flex-col gap-4" onSubmit={submit}>
-          <div className="flex flex-wrap items-end gap-4">
+          <div className="flex flex-wrap items-start gap-4">
             {actions.tracker ? (
               <TrackerIssuesField feature={feature} onChange={setFeature} />
             ) : (
@@ -199,19 +206,21 @@ export function NewRunCard() {
                 </Select.Popover>
               </Select>
             )}
-            <Checkbox isSelected={fresh} onChange={setFresh}>
-              <Checkbox.Content className="flex-col items-start gap-1">
-                <Label>Repartir de zéro</Label>
-                <span className="flex h-9 items-center">
-                  <Checkbox.Control className="size-5">
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                </span>
-              </Checkbox.Content>
-            </Checkbox>
-            <Button isDisabled={feature.trim() === ''} type="submit">
-              Lancer
-            </Button>
+            <div className="flex items-end gap-4">
+              <Checkbox isSelected={fresh} onChange={setFresh}>
+                <Checkbox.Content className="flex-col items-start gap-1">
+                  <Label>Repartir de zéro</Label>
+                  <span className="flex h-9.5 items-center">
+                    <Checkbox.Control className="size-5">
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                  </span>
+                </Checkbox.Content>
+              </Checkbox>
+              <Button isDisabled={feature.trim() === ''} type="submit">
+                Lancer
+              </Button>
+            </div>
           </div>
           {shown.map((one) => (
             <RefusalAlert feature={one.feature} key={one.id} refused={one.refused} />

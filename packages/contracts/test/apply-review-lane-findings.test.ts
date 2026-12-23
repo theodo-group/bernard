@@ -5,6 +5,7 @@ import { resolveSlots } from '#contracts/prompt/slots.ts'
 
 const ctx = {
   harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Agent', contextFile: 'CLAUDE.md' },
+  forge: {},
   project: { name: 'Acme', language: 'English' },
   paths: { features: 'docs/features', scratch: 'tmp/factory' },
 }

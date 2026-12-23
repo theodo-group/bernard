@@ -1,7 +1,7 @@
 import { Chip, tableVariants } from '@heroui/react'
-import type { FeatureRow } from '../../shared/project.ts'
-import { oldFeatureLabel } from '../feature-label.ts'
-import { day } from '../format.ts'
+import type { FeatureRow } from '#viewer/shared/project.ts'
+import { oldFeatureLabel } from '#viewer/src/feature-label.ts'
+import { day } from '#viewer/src/format.ts'
 
 const TABLE = tableVariants({ variant: 'secondary' })
 

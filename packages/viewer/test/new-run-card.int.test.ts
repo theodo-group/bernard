@@ -1,8 +1,8 @@
 import { join } from 'node:path'
-import { type Browser, chromium, type Page } from 'playwright'
+import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
-import { serveFixture } from '../screenshots/fixture-server.ts'
-import type { ActionResult, Actions, OpenIssues } from '../shared/actions.ts'
+import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import type { ActionResult, Actions, OpenIssues } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
@@ -224,6 +224,19 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     expect(await page.getByText(/s3cr3t|atlassian|tracker unavailable/).count()).toBe(0)
     await launch(page, 'invoices')
     await expect.poll(() => runs.map(({ feature }) => feature), { timeout: TIMEOUT_MS }).toEqual(['invoices'])
+  }, 60_000)
+
+  it('keeps its fields on one line when a note shows under Feature', async () => {
+    const page = await home({ trackerIssues: () => Promise.reject(new Error('tracker down')) })
+    await page.getByText('Liste des tickets indisponible').waitFor({ timeout: TIMEOUT_MS })
+
+    const topOf = async (located: Locator) => (await located.boundingBox({ timeout: TIMEOUT_MS }))?.y
+    const label = (text: string) => page.locator('form [data-slot="label"]').filter({ hasText: text })
+    const labelTop = await topOf(label('Feature'))
+    expect(labelTop).toBeTypeOf('number')
+    expect(await topOf(label('Pipeline'))).toBe(labelTop)
+    expect(await topOf(label('Repartir de zéro'))).toBe(labelTop)
+    expect(await topOf(pipelineTrigger(page))).toBe(await topOf(issuesField(page)))
   }, 60_000)
 
   it('asks for the key of an absent issue when the list is partial', async () => {

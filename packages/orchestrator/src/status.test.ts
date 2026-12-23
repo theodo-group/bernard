@@ -5,8 +5,8 @@ import { id } from '@bernard/testing/ids'
 import { aBlockedTicket, aRunningTicket } from '@bernard/testing/ticket'
 import { describe, expect, it } from 'vitest'
 import type { ActorView } from '#orchestrator/standing.ts'
-import { activePaths, actorView, type FeatureView, isAt, trackerEvents } from '#orchestrator/status.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
+import { activePaths, actorView, type FeatureView, isAt, trackerEvents } from './status.ts'
 
 describe('the states a machine is in', () => {
   it('lists the active states as dotted paths', () => {

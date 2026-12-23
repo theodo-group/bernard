@@ -172,7 +172,7 @@ export const COMMANDS = {
     ],
     summary: "make a ticket's or a feature's pull request ready for review (run by the pipeline)",
     description:
-      'The command step of the core segment ready-for-review, which reads its request from $BERNARD_REQUEST and the title and description from the latest handoff of describe: merge the target branch into the branch, push it, open the pull request or update the open one, then wait until its checks are green and it has no conflict. It writes result.json in $BERNARD_HANDOFF_DIR and exits 0 when ready, 1 with the failure class conflict, uncommitted or ci-red (with the failed checks as handoff), 75 when blocked, 2 on a usage error. With --failed-log, print the log of the failed check at that link, or the link when the forge cannot serve it.',
+      'The command step of the core segment ready-for-review, which reads its request from $BERNARD_REQUEST and the title and description from the latest handoff of describe: merge the target branch into the branch, push it, open the pull request or update the open one, then wait until its checks are green and it has no conflict, and take an open draft out of draft. It writes result.json in $BERNARD_HANDOFF_DIR and exits 0 when ready, 1 with the failure class conflict, uncommitted or ci-red (with the failed checks as handoff), 75 when blocked, 2 on a usage error. With --failed-log, print the log of the failed check at that link, or the link when the forge cannot serve it.',
     options: ['failed-log', 'cwd'],
   },
   'review-bundle': {

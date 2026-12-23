@@ -1,7 +1,7 @@
 import { Card, Chip } from '@heroui/react'
-import { useRun } from '../run/current-run.ts'
-import { type DecisionGroup, decisionGroups, type RunDecision } from '../run/decisions.ts'
-import type { Tone } from './tone.ts'
+import type { Tone } from '#viewer/src/components/tone.ts'
+import { useRun } from '#viewer/src/run/current-run.ts'
+import { type DecisionGroup, decisionGroups, type RunDecision } from '#viewer/src/run/decisions.ts'
 
 type Badge = Extract<RunDecision, { kind: 'agent' }>['status'] | Exclude<RunDecision['kind'], 'agent'>
 

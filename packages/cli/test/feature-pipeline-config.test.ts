@@ -31,21 +31,23 @@ describe("this repo's feature pipeline", () => {
   })
 
   it('draws the ADR review detour between plan and tickets', () => {
-    expect(page).toContain('| `plan` | 2 failures | `proposed-adrs` | `plan` | `BLOCK` |')
+    expect(page).toContain('| `plan` | 2 failures | `adr--proposed` | `plan` | `BLOCK` |')
     expect(page).toContain(
-      '| `proposed-adrs`, runs a command | 10 failures | `tickets` | `proposed-adrs`, adr-proposed: `adr-review` | `BLOCK` |',
+      '| `adr--proposed` (segment `adr`), runs a command | 10 failures | `tickets` | `adr--proposed`, adr-proposed: `adr--review` | `BLOCK` |',
     )
-    expect(page).toContain('| `adr-review` | gate, block | `adr-sync--pull` | changes: `plan` | |')
-    expect(page).toContain('| `accept-adrs`, runs a command | 2 failures | `tickets` | `accept-adrs` | `BLOCK` |')
+    expect(page).toContain('| `adr--review` (segment `adr`) | gate, block | `adr--pull` | changes: `plan` | |')
+    expect(page).toContain(
+      '| `adr--accept` (segment `adr`), runs a command | 2 failures | `tickets` | `adr--accept` | `BLOCK` |',
+    )
     expect(page.split('\n')).toEqual(
       expect.arrayContaining([
-        '  feature_plan --> feature_proposed_adrs : passed',
-        '  feature_proposed_adrs --> feature_tickets : passed',
-        '  feature_proposed_adrs --> feature_adr_review : adr-proposed',
-        '  feature_adr_review --> feature_adr_sync__pull : gate.approved',
-        '  feature_adr_review --> feature_plan : gate.changesRequested',
-        '  feature_adr_sync__pull --> feature_accept_adrs : passed',
-        '  feature_accept_adrs --> feature_tickets : passed',
+        '  feature_plan --> feature_adr__proposed : passed',
+        '  feature_adr__proposed --> feature_tickets : passed',
+        '  feature_adr__proposed --> feature_adr__review : adr-proposed',
+        '  feature_adr__review --> feature_adr__pull : gate.approved',
+        '  feature_adr__review --> feature_plan : gate.changesRequested',
+        '  feature_adr__pull --> feature_adr__accept : passed',
+        '  feature_adr__accept --> feature_tickets : passed',
       ]),
     )
   })

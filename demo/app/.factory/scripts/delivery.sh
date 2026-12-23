@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The demo's stand-in for `bernard merge` and `bernard ready-for-review`, sourced by land.sh and publish.sh: the demo has no
 # forge, so it plays the continuous integration itself, with `pnpm check` on the branch merged with its base. It reads
-# BERNARD_REQUEST and BERNARD_HANDOFF_DIR and reports as the commands do (ADR-0052): exit 0 passed, 1 failed with the class
+# BERNARD_REQUEST and BERNARD_HANDOFF_DIR and reports as the commands do (IDR steps-and-endings): exit 0 passed, 1 failed with the class
 # `conflict`, `uncommitted` or `ci-red` (with the failed checks), 75 blocked, 2 usage; result.json only when it says something.
 set -euo pipefail
 

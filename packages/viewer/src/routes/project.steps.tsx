@@ -1,10 +1,10 @@
 import { Chip, Table } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Meter } from '../components/project/charts.tsx'
-import { useProject } from '../components/project/context.tsx'
-import { OutcomeBar, OutcomeLegend } from '../components/project/outcome-bar.tsx'
-import { PipelineFlow } from '../components/project/pipeline-flow.tsx'
-import { aiCredits, durationOfMs, money, NONE, orNone, tokens } from '../format.ts'
+import { Meter } from '#viewer/src/components/project/charts.tsx'
+import { useProject } from '#viewer/src/components/project/context.tsx'
+import { OutcomeBar, OutcomeLegend } from '#viewer/src/components/project/outcome-bar.tsx'
+import { PipelineFlow } from '#viewer/src/components/project/pipeline-flow.tsx'
+import { aiCredits, durationOfMs, money, NONE, orNone, tokens } from '#viewer/src/format.ts'
 
 export const Route = createFileRoute('/project/steps')({
   component: Steps,

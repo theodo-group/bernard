@@ -75,7 +75,7 @@ interface BaseRequest {
   baseBranch: BranchName
   /**
    * A ticket's: the feature's branch. The ticket lands there when its graph ends on `merge`, and the feature's pull
-   * request has it as its head (ADR-0041, ADR-0056).
+   * request has it as its head (IDR steps-and-endings).
    */
   featureBranch?: BranchName
   /** A ticket's: the tracker issue of its feature, the scope of the feature's pull request. `trackerKey` is the ticket's own. */

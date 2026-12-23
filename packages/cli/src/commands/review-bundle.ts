@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { REVIEW_BUNDLE_SCRIPT } from '#cli/package.ts'
 
-export function runReviewBundle(args: string[]): number {
+function runReviewBundle(args: string[]): number {
   const { status, error } = spawnSync(process.execPath, [REVIEW_BUNDLE_SCRIPT, ...args], { stdio: 'inherit' })
   if (error !== undefined) {
     throw error

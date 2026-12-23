@@ -3,7 +3,7 @@ import { lanesOf } from '@bernard/contracts/graph'
 import { deliveryGraphs, PipelineSchema } from '@bernard/contracts/pipeline'
 import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
-import { describePipelines, stepTable } from '#orchestrator/describe.ts'
+import { describePipelines, stepTable } from './describe.ts'
 
 describe('the page that describes pipelines', () => {
   it('names, in the page of a pipeline, the segment each step of its graphs belongs to', () => {

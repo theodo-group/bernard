@@ -1,83 +1,19 @@
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { type BranchNaming, branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { branchNamingOf } from '@bernard/contracts/branch-naming'
 import { BranchName } from '@bernard/contracts/ids'
-import type { HarnessDriver } from '@bernard/orchestrator/ports'
-import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
-import { aRunIdentity } from '@bernard/testing/run-identity'
-import { aLaunch, aStepRequest } from '@bernard/testing/step'
+import { aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
-import { tmux } from '#cli/adapters/tmux/supervisor.ts'
-import type { Exec } from '#cli/process.ts'
-import { readTar } from '#cli/records/tar.ts'
-import { none } from '#cli/runners/none.ts'
-import type { RunnerEvent } from '#cli/runners/runner.ts'
-import type { ShellOptions } from '#cli/runners/shell.ts'
-import { createSecrets } from '#cli/secrets.ts'
-import { createGitRunner, type Place } from './git.ts'
+import { done, gitRunnerSetup } from '#cli-test/helpers/git-runner.ts'
+import { createGitRunner } from './git.ts'
 
-const driver: HarnessDriver = {
-  command: () => [],
-  model: () => undefined,
-  effort: () => undefined,
-  environment: () => ({}),
-  answer: () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} }),
-  readable: () => ({}),
-}
-
-const done = (override: Partial<Exec> = {}): Exec => ({
-  code: 0,
-  stdout: '',
-  stderr: '',
-  timedOut: false,
-  ...override,
-})
-
-function runnerOn(
-  shell: (script: string, options?: ShellOptions) => Exec,
-  naming: BranchNaming = DEFAULT_BRANCH_NAMING,
-) {
-  const timeouts: (number | undefined)[] = []
-  const scripts: string[] = []
-  const events: RunnerEvent[] = []
-  const place: Place = {
-    name: ({ ticket }) => (ticket === undefined ? 'invoices' : `invoices-${ticket}`),
-    prepare: async () => {},
-    shell: async (_owner, { script, ...options }) => {
-      timeouts.push(options.timeout)
-      scripts.push(script)
-      return shell(script, options)
-    },
-    supervisor: async () => none,
-    supervisors: { none, tmux },
-    ticketBranches: 'local',
-    runner: 'local',
-    release: async () => {},
-    park: async () => {},
-    releaseFeature: async () => {},
-    discard: async () => {},
-  }
-  const runner = createGitRunner(place, {
-    naming,
-    driver,
-    launchOf: () => aLaunch(),
-    telemetry: jsonlTelemetry(join(tmpdir(), 'git-test-runs')).start(aRunIdentity()),
-    features: 'docs/features',
-    root: '/tmp',
-    scratch: 'tmp/factory',
-    env: {},
-    secrets: createSecrets([]),
-    onEvent: (event) => events.push(event),
-    onFatal: () => {},
-  })
+function runnerOn(...given: Parameters<typeof gitRunnerSetup>) {
+  const { place, options, ...seen } = gitRunnerSetup(...given)
+  const runner = createGitRunner(place, options)
   const workingCopy = runner.workingCopy
   if (!workingCopy) {
     throw new Error('no working copy')
   }
-  return { runner, workingCopy, timeouts, scripts, events }
+  return { runner, workingCopy, ...seen }
 }
 
 const request = aStepRequest()
@@ -116,6 +52,27 @@ describe('the git runner’s working copy', () => {
       'timeout -s TERM -k 5s 300s',
     ])
     expect(timeouts).toEqual([310_000, 70_000, 70_000, 310_000, 310_000])
+  })
+
+  it('lists each changed file by its name as it is on disk', async () => {
+    const { workingCopy } = runnerOn(() => done({ stdout: 'docs/café.md\0a"b.txt\0a\nb.txt\0' }))
+
+    expect(await workingCopy.changedSince(request, { checkpoint: 'abc' })).toEqual([
+      'docs/café.md',
+      'a"b.txt',
+      'a\nb.txt',
+    ])
+  })
+
+  it('ends each script with a line no file name can foresee', async () => {
+    const { workingCopy, scripts } = runnerOn(() => done())
+
+    await workingCopy.changedSince(request, { checkpoint: 'abc' })
+    await workingCopy.changedSince(request, { checkpoint: 'abc' })
+
+    const [first, second] = scripts.map((script) => /<<'([\w-]+)'/.exec(script)?.[1])
+    expect(first).toBeDefined()
+    expect(first).not.toBe(second)
   })
 
   it('treats the exit of the script’s own timeout as a timeout', async () => {
@@ -207,25 +164,6 @@ describe('the git runner’s working copy', () => {
 
     expect(events.flatMap((event) => (event.type === 'work.end' ? [event.kind] : []))).toEqual(['prepare', 'other'])
   })
-
-  it.runIf(process.platform === 'darwin')(
-    'packs an attempt’s files without the `._` files macOS makes of their extended attributes',
-    async () => {
-      const dir = 'docs/features/x/.pipeline/01/implement-1'
-      const cwd = mkdtempSync(join(tmpdir(), 'bernard-pack-'))
-      execFileSync('git', ['init', '-q'], { cwd })
-      mkdirSync(join(cwd, dir), { recursive: true })
-      writeFileSync(join(cwd, dir, 'handoff.json'), '{}')
-      execFileSync('xattr', ['-w', 'com.example.tag', 'tagged', join(cwd, dir, 'handoff.json')])
-      const { runner } = runnerOn((script) =>
-        done({ stdout: execFileSync('bash', ['-c', script], { cwd, encoding: 'utf8' }) }),
-      )
-
-      const packed = await runner.packFiles({ feature: id.FEATURE, ticket: id.FIRST_TICKET }, dir)
-
-      expect(readTar(Buffer.from(packed, 'base64')).map(({ path }) => path)).toEqual([`${dir}/handoff.json`])
-    },
-  )
 
   it('traces the packing of an attempt’s files as the orchestrator’s work, in the working copy of its owner', async () => {
     const { runner, events } = runnerOn(() => done({ stdout: 'dGFy' }))

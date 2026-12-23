@@ -183,7 +183,7 @@ steps: {
 <summary>How the lanes' write scopes work</summary>
 
 - One checkpoint serves every lane. Their write scopes (`scopes`) may not overlap: the config load compares the globs and refuses `src/**` next to `src/a/**`.
-- A lane with no scope is read-only, and its write outside its siblings' scopes is restored.
+- A lane with no scope is checked only beside one that has a scope: its write outside its siblings' scopes is then restored.
 
 </details>
 
@@ -236,6 +236,18 @@ export default definePipelines({
 ```
 
 `.describe()` tells the model what to put in the field. Here, `seed` runs the prompt `implement` but answers with the handoff `db-migration`.
+
+To make sure a field is a URL, declare it with `z.url({ protocol: /^https?$/ })`: the schema refuses anything but an `http://` or `https://` URL, `javascript:` included.
+
+```ts
+handoffs: {
+  'db-migration': {
+    mergeRequest: z.url({ protocol: /^https?$/ }).describe('The merge request the step opened.'),
+  },
+},
+```
+
+The viewer shows as a link any value of a handoff that is wholly an `http://` or `https://` URL, whatever its field: it reads the value, not the schema.
 
 <details>
 <summary>Which handoff a step answers with</summary>

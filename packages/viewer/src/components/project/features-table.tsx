@@ -1,7 +1,7 @@
 import { Chip, Table } from '@heroui/react'
-import type { FeatureState } from '../../../shared/project.ts'
-import { aiCredits, durationOfMs, money, NONE, orNone, utcDayOf } from '../../format.ts'
-import { interventionKinds, interventionOf } from '../../interventions.ts'
+import type { FeatureState } from '#viewer/shared/project.ts'
+import { aiCredits, durationOfMs, money, NONE, orNone, utcDayOf } from '#viewer/src/format.ts'
+import { interventionKinds, interventionOf } from '#viewer/src/interventions.ts'
 import { Meter } from './charts.tsx'
 import { useProject } from './context.tsx'
 

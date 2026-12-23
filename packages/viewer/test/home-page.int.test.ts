@@ -1,12 +1,12 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { freePort, serveFixture } from '../screenshots/fixture-server.ts'
-import { serveViewer } from '../server/serve.ts'
-import type { Actions } from '../shared/actions.ts'
+import { freePort, serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import { serveViewer } from '#viewer/server/serve.ts'
+import type { Actions } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from './browser.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
@@ -160,5 +160,84 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     const page = await openPage(`${served.url}/?mine=true`)
     await page.getByText('Aucun run pour l’instant').waitFor({ timeout: TIMEOUT_MS })
     expect(await page.getByText('Aucun run pour ce filtre.').count()).toBe(0)
+  }, 60_000)
+})
+
+const SEGMENT_UPSTREAM = {
+  upstream: {
+    start: 'plan',
+    steps: {
+      plan: { prompt: 'plan', onPass: 'adr' },
+      adr: { segment: 'adr', exits: { accepted: 'tickets', 'changes-requested': 'plan' } },
+      tickets: { prompt: 'tickets', onPass: 'DELIVER' },
+    },
+  },
+  delivery: {
+    graphs: {},
+    segments: {
+      adr: {
+        start: 'proposed',
+        exits: ['accepted', 'changes-requested'],
+        steps: {
+          proposed: { script: 'proposed.sh', onPass: 'accepted', onFail: { 'adr-proposed': 'review' } },
+          review: { gate: true, onPass: 'accept', onChanges: 'changes-requested' },
+          accept: { script: 'accept.sh', onPass: 'accepted' },
+        },
+      },
+    },
+  },
+}
+
+function waitingAtTheGateOfASegment() {
+  const at = '2026-11-04T10:00:00.000Z'
+  const attempt = (step: string, id: string) => ({
+    at,
+    where: 'invoices',
+    attemptId: `invoices/${id}`,
+    step,
+    attempt: 1,
+  })
+  const ran = (step: string, { id, result }: { id: string; result: string }) => [
+    { ...attempt(step, id), type: 'step.start', supervisor: 'none', request: { feature: 'invoices', step } },
+    { ...attempt(step, id), type: 'step.end', outcome: { result, openQuestions: [] } },
+  ]
+  const events = [
+    { at, type: 'run.pipeline', pipelineName: 'feature', pipeline: SEGMENT_UPSTREAM },
+    ...ran('plan', { id: '01-plan-1', result: 'passed' }),
+    ...ran('adr--proposed', { id: '02-adr--proposed-1', result: 'failed' }),
+    {
+      at,
+      type: 'state',
+      actor: 'feature',
+      paths: 'adr--review',
+      view: { state: 'waiting', step: 'adr--review', on: 'human', accepts: ['gate.approved'] },
+    },
+    { at, type: 'run.end', status: 'stalled', waiting: [], done: [] },
+  ]
+  const run = join(dir, 'runs', '20261104-100000')
+  mkdirSync(run, { recursive: true })
+  writeFileSync(join(run, 'run.json'), JSON.stringify({ feature: 'invoices', command: 'run', pid: 1, startedAt: at }))
+  writeFileSync(join(run, 'events.jsonl'), events.map((event) => `${JSON.stringify(event)}\n`).join(''))
+}
+
+describe.skipIf(skipsBrowserTests)('the upstream of a feature, on the home page', () => {
+  it('has one mark for a segment call, which waits on a human while the feature stands at its gate', async () => {
+    waitingAtTheGateOfASegment()
+    const served = await serveViewer({
+      telemetry: jsonlTelemetry(join(dir, 'runs')),
+      dist: DIST,
+      docs: join(DIST, 'no-docs'),
+      port: await freePort(),
+      warn: () => {},
+    })
+    close = served.close
+    const page = await openPage(served.url)
+    const marks = recentRow(page, 'invoices').getByRole('cell').nth(1).getByRole('link')
+    await marks.first().waitFor({ timeout: TIMEOUT_MS })
+    expect(await marks.evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')))).toEqual([
+      'plan : passé',
+      'adr : attend un humain',
+      'tickets : pas commencé',
+    ])
   }, 60_000)
 })

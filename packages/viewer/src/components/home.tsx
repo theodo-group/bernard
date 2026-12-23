@@ -3,12 +3,12 @@ import type { ActorSummary, AttemptRef } from '@bernard/telemetry/runs/summary'
 import { Card, Chip, Tooltip, tableVariants } from '@heroui/react'
 import { Link, type ToOptions } from '@tanstack/react-router'
 import type { SyntheticEvent } from 'react'
-import { activeLaunch, type Launch } from '../../shared/actions.ts'
-import { featureLabel } from '../../shared/labels.ts'
-import { startedByLabel } from '../feature-filter.ts'
-import { activityLabel, day, duration, useNow } from '../format.ts'
-import { attemptKey } from '../run/derive.ts'
-import { runEnvironmentLine } from '../run/environment-line.ts'
+import { activeLaunch, type Launch } from '#viewer/shared/actions.ts'
+import { featureLabel } from '#viewer/shared/labels.ts'
+import { startedByLabel } from '#viewer/src/feature-filter.ts'
+import { activityLabel, day, duration, useNow } from '#viewer/src/format.ts'
+import { attemptKey } from '#viewer/src/run/derive.ts'
+import { runEnvironmentLine } from '#viewer/src/run/environment-line.ts'
 import { Bernard } from './bernard.tsx'
 import { LaunchCard } from './launch.tsx'
 import { ProgressDots } from './progress-dots.tsx'
@@ -138,7 +138,7 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
           <table aria-label="Features" className={TABLE.content({ className: 'min-w-[52rem]' })}>
             <thead className={TABLE.header()}>
               <tr>
-                {['Feature', 'Lancé par', 'Amont', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
+                {['Feature', 'Lancé par', 'Features', 'Tickets', 'Statut', 'Dernière activité'].map((column) => (
                   <th className={TABLE.column()} key={column} scope="col">
                     {column}
                   </th>
@@ -193,29 +193,31 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
   )
 }
 
+const STEP = { ...STATUS, waiting: { label: 'attend un humain', tone: 'warning' } } as const
+
 function UpstreamProgress({ feature, steps }: { feature: string; steps: FeatureSummary['steps'] }) {
   return (
     <ProgressDots
       of="steps"
       steps={steps.map(({ step, status, current }) => ({
         name: step,
-        tone: status && STATUS[status].tone,
+        tone: status && STEP[status].tone,
         current: current || status === 'running',
       }))}
     >
       {steps.map(({ step, status, lastAttempt }) => (
         <Tooltip delay={150} key={step}>
           <TooltipLink
-            aria-label={`${step} : ${status ? STATUS[status].label : 'pas commencé'}`}
+            aria-label={`${step} : ${status ? STEP[status].label : 'pas commencé'}`}
             className={`grid size-6 place-items-center ${OPENS_SESSION}`}
             onClick={stop}
             onPointerDown={stop}
             to={attemptLink(feature, lastAttempt)}
           >
-            <StepMark tone={status && STATUS[status].tone} />
+            <StepMark tone={status && STEP[status].tone} />
           </TooltipLink>
           <Tooltip.Content>
-            {step} : {status ? STATUS[status].label : 'pas commencé'}
+            {step} : {status ? STEP[status].label : 'pas commencé'}
           </Tooltip.Content>
         </Tooltip>
       ))}

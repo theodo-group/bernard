@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { type CliProject, cliProject } from './helpers/cli-project.ts'
 import { fakeSteps } from './helpers/faked-steps.ts'
+import { recordFile } from './helpers/records-on-remote.ts'
 
 const FACTORY = join(import.meta.dirname, '../../../.factory')
 const BRANCH = 'feat/invoices'
@@ -30,7 +31,7 @@ export default { pipelines: {
     downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
-} }
+}, segments: repo.segments }
 `,
 }
 
@@ -82,7 +83,7 @@ async function waitingForReview(project: CliProject) {
   project.claude.write('plan', { path: ADR, content: adr('Proposed') })
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('upstream  waiting on a human at adr-review')
+  expect(output).toContain('upstream  waiting on a human at adr--review')
 }
 
 /** Resumes the feature with the answer, and returns once its `tickets` session started, which hangs until released. */
@@ -107,19 +108,32 @@ describe.concurrent('the ADR review detour of the feature upstream', { timeout: 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(0)
-    expect(output).toContain('feature: proposed-adrs #1 passed')
-    expect(output).not.toContain('adr-review')
+    expect(output).toContain('feature: adr--proposed #1 passed')
+    expect(output).not.toContain('adr--review')
     expect(project.claude.started('tickets')).toBe(1)
     expect(commitsOnOrigin(project).filter((subject) => subject.startsWith('docs(adr)'))).toEqual([])
   })
 
-  it('waits at adr-review with the Proposed ADR on origin, before tickets runs', async ({ onTestFinished }) => {
+  it('waits at adr--review with the Proposed ADR on origin, before tickets runs', async ({ onTestFinished }) => {
     const project = detourProject(onTestFinished)
 
     await waitingForReview(project)
 
     expect(onOrigin(project, ADR)).toBe(adr('Proposed'))
     expect(project.claude.started('tickets')).toBe(0)
+  })
+
+  it('hands off the text of each Proposed ADR, and of no other', async ({ onTestFinished }) => {
+    const project = detourProject(onTestFinished)
+    const refunds = 'docs/adr/0002-refund-by-card.md'
+    const quoted = adr('Proposed', 'Refund "by card", never `cash` or C:\\cash.')
+    project.claude.write('plan', { path: refunds, content: quoted })
+    project.claude.write('plan', { path: 'docs/adr/0003-keep-invoices.md', content: adr('Accepted') })
+
+    await waitingForReview(project)
+
+    const handoff = recordFile(project.cwd, 'docs/features/invoices/.pipeline/feature/adr--proposed-1/handoff.json')
+    expect(JSON.parse(handoff ?? '{}')).toEqual({ [ADR]: adr('Proposed'), [refunds]: quoted })
   })
 
   it('accepts the ADR on origin once the gate is approved, before tickets runs', async ({ onTestFinished }) => {
@@ -151,7 +165,7 @@ describe.concurrent('the ADR review detour of the feature upstream', { timeout: 
       ])
 
       expect(status, output).toBe(1)
-      expect(output).toContain('upstream  waiting on a human at adr-review')
+      expect(output).toContain('upstream  waiting on a human at adr--review')
       expect(onOrigin(project, ADR)).toBe(adr('Proposed', `Pay by card, round ${round}.`))
     }
     expect(project.claude.started('plan')).toBe(5)
@@ -212,7 +226,7 @@ describe.concurrent('the ADR review detour of the feature upstream', { timeout: 
 
     const run = await resumedUntilTickets(project, ['--approve'])
 
-    expect(run.output()).toContain('feature: accept-adrs #1 passed')
+    expect(run.output()).toContain('feature: adr--accept #1 passed')
     expect(commitsOnOrigin(project)[0]).toBe('docs: rework the ADR by hand')
     expect(inWorkingCopy(project, ADR)).toBe(adr('Accepted'))
     await delivered(project, run)

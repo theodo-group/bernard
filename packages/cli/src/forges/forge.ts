@@ -21,6 +21,7 @@ export interface Check {
 export interface PullRequest {
   url: string
   id: string
+  draft: boolean
 }
 
 export interface ReviewThread {
@@ -68,6 +69,7 @@ export interface Forge {
   }) => Promise<PullRequest>
   /** Replaces the description, and the base when given: never the title. Throws a `ForgeError` `refused`. */
   updatePullRequest: (pullRequest: PullRequest, update: { base?: BranchName; body: string }) => Promise<void>
+  markReady: (pullRequest: PullRequest) => Promise<void>
   /** The description, as the forge stores it. Throws a `ForgeError` `unknown`. */
   description: (pullRequest: PullRequest) => Promise<string>
   /**

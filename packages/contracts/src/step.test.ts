@@ -11,6 +11,7 @@ describe('an agent step', () => {
   const ctx: PromptContext = {
     slots: {},
     harness: { name: 'claude-code', skillsDir: '.claude/skills', subagentTool: 'Task', contextFile: 'CLAUDE.md' },
+    forge: {},
     project: { name: 'Acme', language: 'English' },
     paths: { features: 'docs/features', scratch: 'tmp/factory' },
   }

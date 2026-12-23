@@ -1,4 +1,4 @@
-import { aiCredits, cpuTime, memory, money, tokens } from '../format.ts'
+import { aiCredits, cpuTime, memory, money, tokens } from '#viewer/src/format.ts'
 import type { Usage } from './trace.ts'
 
 /**

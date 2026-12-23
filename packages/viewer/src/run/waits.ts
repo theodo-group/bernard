@@ -1,8 +1,8 @@
 import { StepId } from '@bernard/contracts/ids'
 import type { Waiting } from '@bernard/contracts/snapshot'
 import type { RunStatus } from '@bernard/telemetry/runs/summary'
-import type { HumanAnswer } from '../../shared/actions.ts'
-import type { Snapshots } from '../../shared/api.ts'
+import type { HumanAnswer } from '#viewer/shared/actions.ts'
+import type { Snapshots } from '#viewer/shared/api.ts'
 
 export type WaitAction = 'approve' | 'request-changes' | 'merged' | 'retry' | 'allow' | 'answer'
 

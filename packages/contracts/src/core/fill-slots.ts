@@ -5,7 +5,7 @@ type Fillable<OwnSlots> = NoInfer<SlotsInput<typeof coreSlots & OwnSlots>>
 
 /**
  * Typed helper for `.factory/slots.ts`: the text the project puts in the slots its prompts share. A value is text, or a
- * function of the prompt's context (`slots`, `harness`, `project`, `paths`) that returns it. A slot left out keeps its
+ * function of the prompt's context (`slots`, `harness`, `forge`, `project`, `paths`) that returns it. A slot left out keeps its
  * default. `bernard slots` lists each one, with its default and the prompts that read it. A project with slots of its
  * own gives their declaration as the second argument.
  *

@@ -1,14 +1,14 @@
 import { Alert, Card, Chip, Tooltip } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Bernard } from '../components/bernard.tsx'
-import { DecisionsCard } from '../components/decisions-card.tsx'
-import { FeatureLane } from '../components/feature-lane.tsx'
-import { TicketLane } from '../components/pipeline.tsx'
-import { STATUS, StatusChip } from '../components/status.tsx'
-import type { Tone } from '../components/tone.ts'
-import { clock, day } from '../format.ts'
-import { useRun } from '../run/current-run.ts'
-import type { EnvironmentEvent } from '../run/trace.ts'
+import { Bernard } from '#viewer/src/components/bernard.tsx'
+import { DecisionsCard } from '#viewer/src/components/decisions-card.tsx'
+import { FeatureLane } from '#viewer/src/components/feature-lane.tsx'
+import { TicketLane } from '#viewer/src/components/pipeline.tsx'
+import { STATUS, StatusChip } from '#viewer/src/components/status.tsx'
+import type { Tone } from '#viewer/src/components/tone.ts'
+import { clock, day } from '#viewer/src/format.ts'
+import { useRun } from '#viewer/src/run/current-run.ts'
+import type { EnvironmentEvent } from '#viewer/src/run/trace.ts'
 
 export const Route = createFileRoute('/features/$feature/')({
   component: PipelinePage,

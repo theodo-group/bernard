@@ -256,7 +256,7 @@ delivery: {
 
 | Ending | Who merges | What it does |
 |---|---|---|
-| `ready-for-review` | The team, on the forge | Opens the pull request, or updates it, and waits until it is green and has no conflict. The core's default. |
+| `ready-for-review` | The team, on the forge | Opens the pull request, or updates it, waits until it is green and has no conflict, and takes it out of draft. The core's default. |
 | `merge` | The factory | Lands the branch on its target, with no pull request. |
 | `report` | Nobody | An agent step named `report`, such as `agent(report(), { onPass: 'DONE' })`, which lands no code. |
 

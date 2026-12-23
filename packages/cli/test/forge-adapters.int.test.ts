@@ -28,7 +28,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 describe('the GitHub forge', () => {
   const forge = () => createGithubForge({ cwd: root, env })
-  const pr = { id: '7', url: 'https://github.test/o/r/pull/7' }
+  const pr = { id: '7', url: 'https://github.test/o/r/pull/7', draft: false }
 
   it.each([
     ['FAILURE', 'failed'],
@@ -73,6 +73,7 @@ describe('the GitHub forge', () => {
       name: 'ForgeError',
       kind: 'refused',
     })
+    await expect(missing.markReady(pr)).rejects.toMatchObject({ name: 'ForgeError', kind: 'refused' })
     await expect(missing.description(pr)).rejects.toMatchObject({ name: 'ForgeError', kind: 'unknown' })
   })
 
@@ -88,6 +89,7 @@ describe('the GitHub forge', () => {
     expect(await forge().findPullRequest(BranchName.parse('ticket/1'))).toEqual({
       id: '4',
       url: 'https://github.test/o/r/pull/4',
+      draft: false,
     })
     expect(calls(state).at(-1)).toEqual(
       expect.arrayContaining(['--head', 'ticket/1', '--state', 'open', '--author', '@me']),
@@ -134,6 +136,20 @@ describe('the GitHub forge', () => {
     fake('gh', {})
     await forge().updatePullRequest(pr, { body: 'B' })
     expect(calls(state)).toEqual([['gh', 'pr', 'edit', '7', '--body', 'B']])
+  })
+
+  it('takes a draft pull request out of draft', async () => {
+    fake('gh', { prs: [{ id: 7, draft: true }] })
+    const branch = BranchName.parse('ticket/1')
+    expect(await forge().findPullRequest(branch)).toMatchObject({ id: '7', draft: true })
+    await forge().markReady(pr)
+    expect(calls(state)).toContainEqual(['gh', 'pr', 'ready', '7'])
+    expect(await forge().findPullRequest(branch)).toMatchObject({ id: '7', draft: false })
+  })
+
+  it('fails with a forge error when gh refuses to take the pull request out of draft', async () => {
+    fake('gh', { prs: [{ id: 7, draft: true }], fail: { ready: true } })
+    await expect(forge().markReady(pr)).rejects.toMatchObject({ name: 'ForgeError', kind: 'refused' })
   })
 
   it('reads the description of a pull request', async () => {
@@ -185,7 +201,7 @@ describe('the GitHub forge', () => {
 
 describe('the GitLab forge', () => {
   const forge = (host = 'gitlab.com') => createGitlabForge({ type: 'gitlab', host }, { cwd: root, env })
-  const pr = { id: '7', url: 'https://gitlab.test/g/p/-/merge_requests/7' }
+  const pr = { id: '7', url: 'https://gitlab.test/g/p/-/merge_requests/7', draft: false }
 
   it.each([
     { native: 'success', allowFailure: false, neutral: 'passed' },
@@ -267,6 +283,25 @@ describe('the GitLab forge', () => {
     ])
   })
 
+  it('takes a draft merge request out of draft', async () => {
+    fake('glab', { prs: [{ id: 7, draft: true }] })
+    const branch = BranchName.parse('ticket/1')
+    expect(await forge().findPullRequest(branch)).toMatchObject({ id: '7', draft: true })
+    await forge().markReady(pr)
+    expect(calls(state)).toContainEqual(['glab', 'mr', 'update', '7', '--ready', 'GITLAB_HOST=gitlab.com'])
+    expect(await forge().findPullRequest(branch)).toMatchObject({ id: '7', draft: false })
+  })
+
+  it('fails with a forge error when glab refuses to take the merge request out of draft', async () => {
+    fake('glab', { prs: [{ id: 7, draft: true }], fail: { ready: true } })
+    await expect(forge().markReady(pr)).rejects.toMatchObject({ name: 'ForgeError', kind: 'refused' })
+  })
+
+  it('fails with a forge error when glab exits cleanly but leaves the merge request a draft', async () => {
+    fake('glab', { prs: [{ id: 7, draft: true }], fail: { readyIgnored: true } })
+    await expect(forge().markReady(pr)).rejects.toMatchObject({ name: 'ForgeError', kind: 'refused' })
+  })
+
   it('reads the description of a merge request, empty when it has none', async () => {
     fake('glab', { body: 'Plan: `plan.md`' })
     expect(await forge().description(pr)).toBe('Plan: `plan.md`')
@@ -310,7 +345,7 @@ describe('the GitLab forge', () => {
 
 describe('the Azure DevOps forge', () => {
   const forge = () => createAzureDevopsForge({ cwd: root, env })
-  const pr = { id: '7', url: 'https://dev.azure.test/org/proj/_git/repo/pullrequest/7' }
+  const pr = { id: '7', url: 'https://dev.azure.test/org/proj/_git/repo/pullrequest/7', draft: false }
 
   it.each([
     ['approved', 'passed'],
@@ -348,6 +383,7 @@ describe('the Azure DevOps forge', () => {
     expect(await forge().findPullRequest(BranchName.parse('ticket/1'))).toEqual({
       id: '4',
       url: 'https://dev.azure.test/org/proj/_git/repo/pullrequest/4',
+      draft: false,
     })
     expect(calls(state)[1]).toEqual(
       expect.arrayContaining(['--source-branch', 'ticket/1', '--status', 'active', '--creator', 'dev@example.test']),
@@ -358,6 +394,20 @@ describe('the Azure DevOps forge', () => {
     fake('az', {})
     await forge().updatePullRequest(pr, { body: 'B' })
     expect(calls(state)).toEqual([['az', 'repos', 'pr', 'update', '--id', '7', '--description', 'B', '-o', 'json']])
+  })
+
+  it('takes a draft pull request out of draft', async () => {
+    fake('az', { prs: [{ id: 7, draft: true }] })
+    const branch = BranchName.parse('ticket/1')
+    expect(await forge().findPullRequest(branch)).toMatchObject({ id: '7', draft: true })
+    await forge().markReady(pr)
+    expect(calls(state)).toContainEqual(['az', 'repos', 'pr', 'update', '--id', '7', '--draft', 'false', '-o', 'json'])
+    expect(await forge().findPullRequest(branch)).toMatchObject({ id: '7', draft: false })
+  })
+
+  it('fails with a forge error when az refuses to take the pull request out of draft', async () => {
+    fake('az', { prs: [{ id: 7, draft: true }], fail: { ready: true } })
+    await expect(forge().markReady(pr)).rejects.toMatchObject({ name: 'ForgeError', kind: 'refused' })
   })
 
   it('reads the description of a pull request', async () => {

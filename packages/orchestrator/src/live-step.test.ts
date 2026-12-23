@@ -1,8 +1,8 @@
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { runStep } from '#orchestrator/live-step.ts'
 import { recordReplay } from '#orchestrator/record/replay.ts'
+import { runStep } from './live-step.ts'
 
 describe('a step a stopped run started, that the runner cannot rejoin', () => {
   it('settles its record until its crash is written, then throws', async () => {

@@ -15,6 +15,7 @@ import {
   conflictReadCount,
   type ForgeTool,
   installFake,
+  madeReady,
   readCount,
   type Scenario,
   writeScenario,
@@ -36,7 +37,7 @@ export interface ForgeUnderTest {
  * A `git` that fails the fetch with a raw URL, or the abort of a merge, when asked, and is the real one otherwise. It
  * logs each push, and before the first push to the base branch, or before each one with `FAKE_MOVE_EVERY`, runs `FAKE_MOVE_CMD`, a ticket landing meanwhile:
  * after it, `FAKE_GIT_FETCH_FAIL_AFTER_MOVE` fails the fetch. Before the first push to the ticket's branch, which follows
- * the run's first merge of the base, it runs `FAKE_MOVE_TICKET_CMD`.
+ * the run's first merge of the base, it runs `FAKE_MOVE_TICKET_CMD`. `FAKE_GIT_FETCH_LOCKED` is how many fetches lose the lock of a ref.
  */
 const FAKE_GIT = `#!/usr/bin/env bash
 if [ "$1" = push ]; then echo "git $*" >> "$FAKE_FORGE/git.log"; fi
@@ -48,6 +49,12 @@ if [ "$1" = push ] && [ -n "\${FAKE_MOVE_CMD:-}" ] && { [ ! -e "$FAKE_FORGE/move
 fi
 if [ "$1" = push ] && [ -n "\${FAKE_MOVE_TICKET_CMD:-}" ] && [ ! -e "$FAKE_FORGE/moved-ticket" ] && [[ " $* " == *" HEAD:refs/heads/ticket/01 "* ]]; then
   touch "$FAKE_FORGE/moved-ticket"; bash -c "$FAKE_MOVE_TICKET_CMD"
+fi
+if [ "$1" = fetch ] && [ -n "\${FAKE_GIT_FETCH_LOCKED:-}" ]; then
+  echo "git $*" >> "$FAKE_FORGE/fetches.log"
+  if [ "$(wc -l < "$FAKE_FORGE/fetches.log")" -le "$FAKE_GIT_FETCH_LOCKED" ]; then
+    echo "error: cannot lock ref 'refs/remotes/origin/feat/base': is at a but expected b" >&2; exit 1
+  fi
 fi
 if [ "$1" = fetch ] && [ -n "\${FAKE_GIT_FETCH_FAIL:-}" ]; then
   echo "fatal: unable to access 'http://user:s3cret@zzz@127.0.0.1:1/gone.git/'" >&2; exit 1
@@ -340,6 +347,63 @@ export function describeForge(forge: ForgeUnderTest) {
         expect(update.some((arg) => arg.endsWith('feat/base'))).toBe(true)
         expect(update.some((arg) => arg.endsWith('The body'))).toBe(true)
         expect(forgeCalls().some(forge.isCreate)).toBe(false)
+      })
+
+      it('takes an open draft out of draft once it is green with no conflict', async () => {
+        scenario({ prs: [{ id: 12, draft: true }], reads: reads(['passed build']) })
+        const driven = await reviewing()
+        expect(driven.code).toBe(0)
+        expect(madeReady(fixture.state)).toEqual([12])
+        expect(driven.stdout).toContain(`took ${forge.url(12)} out of draft`)
+      })
+
+      it.each([
+        { title: 'it opened', prs: [] },
+        { title: 'already open that is not a draft', prs: [{ id: 12 }] },
+      ])('leaves out of the draft change a pull request $title', async ({ prs }) => {
+        scenario({ prs, reads: reads(['passed build']), fail: { ready: true } })
+        const driven = await reviewing()
+        expect(driven.code).toBe(0)
+        expect(driven.stdout).not.toContain('out of draft')
+      })
+
+      it.each([
+        { title: 'a red check', code: 1, watched: { reads: reads(['failed lint']) } },
+        { title: 'no registered check', code: 75, watched: { reads: reads('NONE') } },
+        {
+          title: 'a check that never concludes',
+          code: 75,
+          watched: { reads: reads(['pending build']) },
+          watchMs: 1_000,
+        },
+        {
+          title: 'a conflict with its base',
+          code: 1,
+          watched: { reads: reads(['passed build']), conflicts: ['CONFLICT'] },
+        },
+      ])('keeps a draft on $title', async ({ code, watched, watchMs }) => {
+        scenario({ prs: [{ id: 12, draft: true }], ...watched })
+        expect((await reviewing({ ...(watchMs && { watchMs }) })).code).toBe(code)
+        expect(madeReady(fixture.state)).toEqual([])
+      })
+
+      it('is blocked when the forge refuses to take the draft out of draft, then ready on a retry', async () => {
+        const draft = { prs: [{ id: 12, draft: true }], reads: reads(['passed build']) }
+        scenario({ ...draft, fail: { ready: true } })
+        const refused = await reviewing()
+        expect(refused.code).toBe(75)
+        expect(refused.stderr).toContain('ready refused')
+        expect(refused.answer.error).toContain('out of draft')
+        scenario(draft)
+        expect((await reviewing()).code).toBe(0)
+        expect(madeReady(fixture.state)).toEqual([12])
+      })
+
+      it('takes a draft out of draft once, however many times it runs', async () => {
+        scenario({ prs: [{ id: 12, draft: true }], reads: reads(['passed build']) })
+        expect((await reviewing()).code).toBe(0)
+        expect((await reviewing()).code).toBe(0)
+        expect(madeReady(fixture.state)).toEqual([12])
       })
 
       it("never edits a fork's or a colleague's pull request from a branch of the same name, and opens its own", async () => {

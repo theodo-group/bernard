@@ -2,12 +2,12 @@ import { ArrowRight } from '@gravity-ui/icons'
 import { Card, Chip, Table } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { MermaidDiagram } from '../components/mermaid.tsx'
-import { AdapterLogo, PORT_ICON } from '../components/project/adapter-logo.tsx'
-import { ChartCard, Picker } from '../components/project/charts.tsx'
-import { useProject } from '../components/project/context.tsx'
-import { markStepKinds, STEP_KINDS } from '../components/project/step-kinds.ts'
-import { NONE } from '../format.ts'
+import { MermaidDiagram } from '#viewer/src/components/mermaid.tsx'
+import { AdapterLogo, PORT_ICON } from '#viewer/src/components/project/adapter-logo.tsx'
+import { ChartCard, Picker } from '#viewer/src/components/project/charts.tsx'
+import { useProject } from '#viewer/src/components/project/context.tsx'
+import { markStepKinds, STEP_KINDS } from '#viewer/src/components/project/step-kinds.ts'
+import { NONE } from '#viewer/src/format.ts'
 
 export const Route = createFileRoute('/project/config')({
   component: Configuration,

@@ -92,4 +92,14 @@ describe('the write scope check as a step of its own', { timeout: 120_000 }, () 
     expect(diffs()).toBeGreaterThan(diffsWhenBlocked)
     say('bernard resume --retry checked again and routed the outcome, with 1 session in total')
   })
+
+  it('passes a step that writes a file with an accented name in its scope', async ({ onTestFinished }) => {
+    const project = cliProject(CONFIG, onTestFinished)
+    project.claude.write('build', { path: 'src/café.ts', content: 'export {}\n' })
+
+    const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
+
+    expect(status, output).toBe(0)
+    expect(project.claude.started('build', '01')).toBe(1)
+  })
 })

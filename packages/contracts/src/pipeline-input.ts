@@ -69,7 +69,7 @@ interface PipelineInput {
   maxSilence?: string | undefined
   /** How long a command step may run when it sets no `timeout`, as `'90s'`, `'2m'` or `'1h'`. Default: `'10m'`. */
   commandTimeout?: string | undefined
-  /** The graphs of steps a ticket goes through, up to the ending that `DONE` follows (ADR-0015, ADR-0028, ADR-0056). Default: the core's graph, which ends on `ready-for-review`. */
+  /** The graphs of steps a ticket goes through, up to the ending that `DONE` follows (ADR-0015, ADR-0028, IDR steps-and-endings). Default: the core's graph, which ends on `ready-for-review`. */
   delivery?: DeliveryInput | undefined
 }
 
@@ -127,7 +127,7 @@ interface DeliveryInput {
    * every ticket names the one it goes through in its `graph` (ADR-0028). `DONE` follows a call to the segment `merge`
    * or `ready-for-review`, or an agent step named `report`, all of one ending: a gate before `DONE`, or any
    * other step, is refused. A graph that ends on `merge` lands its tickets; to merge after a human, write
-   * `ready-for-review`, a gate, then `merge` (ADR-0056).
+   * `ready-for-review`, a gate, then `merge` (IDR steps-and-endings).
    */
   graphs?: Record<string, GraphInput> | undefined
 }

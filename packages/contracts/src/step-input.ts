@@ -122,7 +122,7 @@ export type CommandStepInput = CommandInput | ScriptInput
 
 /**
  * A step of a ticket's graph where the team reviews the pull request. It runs no agent. `DONE` cannot follow
- * a gate: to merge once the team approves, write `ready-for-review`, the gate, then `merge` (ADR-0056).
+ * a gate: to merge once the team approves, write `ready-for-review`, the gate, then `merge` (IDR steps-and-endings).
  */
 export interface GateStepInput {
   /** Makes the step a gate. */

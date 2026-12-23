@@ -2,7 +2,16 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId } from '@bernard/contracts/ids'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, dir, IDENTITY, replaceTelemetry, setUpViewer, telemetry, trace, writtenRun } from '../helpers.ts'
+import {
+  api,
+  dir,
+  IDENTITY,
+  replaceTelemetry,
+  setUpViewer,
+  telemetry,
+  trace,
+  writtenRun,
+} from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

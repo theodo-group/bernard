@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { agentStep } from '#contracts-test/agent.ts'
-import { HandoffName } from './ids.ts'
-import { deliveryGraphs, PipelineSchema } from './pipeline.ts'
+import { HandoffName } from '#contracts/ids.ts'
+import { deliveryGraphs, PipelineSchema } from '#contracts/pipeline.ts'
+import { agentStep } from './agent.ts'
 
 describe('segments shared between ticket graphs', () => {
   const review = {

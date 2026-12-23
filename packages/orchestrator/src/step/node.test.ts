@@ -10,8 +10,8 @@ import type { MachineTypes } from '#orchestrator/machine-types.ts'
 import { isAt } from '#orchestrator/status.ts'
 import { stepGuards } from '#orchestrator/step/guards.ts'
 import { stepImplementations } from '#orchestrator/step/implementations.ts'
-import { blockable, parkedNode, type RetryFrom, stepNode, type Transition } from '#orchestrator/step/node.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
+import { blockable, parkedNode, type RetryFrom, stepNode, type Transition } from './node.ts'
 
 const implement = id.defaultStep('implement')
 const validate = id.defaultStep('validate')

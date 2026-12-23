@@ -1,6 +1,6 @@
 import type { StepKind } from '@bernard/contracts/step'
 import { Person, Sparkles, Terminal } from '@gravity-ui/icons'
-import type { StepRow } from '../../../shared/project.ts'
+import type { StepRow } from '#viewer/shared/project.ts'
 
 // Warning: the icons follow the feature page's (components/step-node.tsx), and the marks stand for them in a Mermaid diagram,
 // which draws text only.

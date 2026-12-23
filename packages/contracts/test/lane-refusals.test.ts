@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { agentStep } from '#contracts-test/agent.ts'
-import { PipelineSchema } from './pipeline.ts'
+import { PipelineSchema } from '#contracts/pipeline.ts'
+import { agentStep } from './agent.ts'
 
 describe('the lanes of a parallel step in a pipeline', () => {
   const graph = {

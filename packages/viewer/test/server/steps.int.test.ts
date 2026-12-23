@@ -1,6 +1,6 @@
 import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import { api, IDENTITY, setUpViewer, telemetry, trace, writtenRun } from '../helpers.ts'
+import { api, IDENTITY, setUpViewer, telemetry, trace, writtenRun } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 
@@ -140,7 +140,7 @@ describe('the viewer API', () => {
     ])
   })
 
-  it('lists the steps only a failure leads to after the main path of the upstream', async () => {
+  it('leaves out a step only a failure leads to while the run has not taken it', async () => {
     const run = telemetry.start(IDENTITY)
     trace(run, {
       at: '2026-10-28T09:00:00.000Z',
@@ -161,9 +161,7 @@ describe('the viewer API', () => {
 
     const runs = await (await fetch(`${await api()}/api/runs`)).json()
 
-    expect(runs).toEqual([
-      expect.objectContaining({ steps: [{ step: 'plan' }, { step: 'tickets' }, { step: 'salvage' }] }),
-    ])
+    expect(runs).toEqual([expect.objectContaining({ steps: [{ step: 'plan' }, { step: 'tickets' }] })])
   })
 
   it('lists a declared tickets step once in the feature’s steps', async () => {

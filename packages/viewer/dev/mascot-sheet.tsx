@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
-import { LaunchScene } from '../src/components/bernard/launch/scene.tsx'
-import { Loading } from '../src/components/bernard/loading.tsx'
-import type { Mood } from '../src/components/bernard/looks.tsx'
-import { Peek } from '../src/components/bernard/peek.tsx'
-import { Bernard } from '../src/components/bernard.tsx'
-import { ProgressDots } from '../src/components/progress-dots.tsx'
-import { LiveDot } from '../src/components/status.tsx'
-import { StepMark } from '../src/components/step-mark.tsx'
-import type { Tone } from '../src/components/tone.ts'
+import { LaunchScene } from '#viewer/src/components/bernard/launch/scene.tsx'
+import { Loading } from '#viewer/src/components/bernard/loading.tsx'
+import type { Mood } from '#viewer/src/components/bernard/looks.tsx'
+import { Peek } from '#viewer/src/components/bernard/peek.tsx'
+import { Bernard } from '#viewer/src/components/bernard.tsx'
+import { ProgressDots } from '#viewer/src/components/progress-dots.tsx'
+import { LiveDot } from '#viewer/src/components/status.tsx'
+import { StepMark } from '#viewer/src/components/step-mark.tsx'
+import type { Tone } from '#viewer/src/components/tone.ts'
 
 const MOODS: Mood[] = ['neutral', 'asleep', 'fired-up', 'happy', 'starry', 'impatient', 'dizzy', 'shocked', 'crying']
 

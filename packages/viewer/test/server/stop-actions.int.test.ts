@@ -1,8 +1,8 @@
 import { FeatureName } from '@bernard/contracts/ids'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
 import { describe, expect, it } from 'vitest'
-import type { Actions } from '../../shared/actions.ts'
-import { api, DRIVEN, post, recorded, setUpViewer, writtenRun } from '../helpers.ts'
+import type { Actions } from '#viewer/shared/actions.ts'
+import { api, DRIVEN, post, recorded, setUpViewer, writtenRun } from '#viewer/test/helpers.ts'
 
 setUpViewer()
 

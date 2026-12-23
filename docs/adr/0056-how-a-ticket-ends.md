@@ -1,10 +1,10 @@
 # How a ticket ends
 
-Accepted, amended by ADR-0066 · 2026-11-18
+Accepted · 2026-11-18
 
 ## Context
 
-A ticket graph ends on the `DONE` keyword (ADR-0015), and whether the ticket lands is inferred from the graph's shape: a graph with a `pull-request` step and no gate after it merges itself (`mergesItself` in `packages/contracts/src/pipeline.ts`, ADR-0041). The landing is split in two. Inside the step, `bernard pull-request` fast-forwards the ticket's code onto its merge target, the feature's branch or the base branch under `per-ticket` (ADR-0051), then waits for the feature pull request's checks. At `DONE`, the runner lands the ticket's record commit the same way. That second landing is not a step: the viewer does not draw it, it has no attempt, no `onFail` and no budget, and when it fails the run stops.
+A ticket graph ends on the `DONE` keyword (ADR-0015), and whether the ticket lands is inferred from the graph's shape: a graph with a `pull-request` step and no gate after it merges itself (`mergesItself`, ADR-0041). The landing is split in two. Inside the step, `bernard pull-request` fast-forwards the ticket's code onto its merge target, the feature's branch or the base branch under `per-ticket` (ADR-0051), then waits for the feature pull request's checks. At `DONE`, the runner lands the ticket's record commit the same way. That second landing is not a step: the viewer does not draw it, it has no attempt, no `onFail` and no budget, and when it fails the run stops.
 
 A feature's ending is not drawn either: its pull request is opened and kept by its tickets' `pull-request` steps (ADR-0041), and no graph says how the feature reaches the base branch.
 
@@ -121,28 +121,21 @@ The team asks whether the end of a ticket should be a step the graph shows, the 
 
 ## Decision
 
-The last step says how the ticket ends. It is the only option with no 🔴: the landing is a drawn step that routes its failures and is known at load (1, 2, 3), and the team keeps the merge unless the graph ends on `merge` (5). Its cost is a `report` step in graphs with no code to land (4). Coupled with a feature's downstream, the same three endings say how a feature ends.
+The last step says how the ticket ends. It is the only option with no 🔴: the landing is a drawn step that routes its failures and is known at load (1, 2, 3), and the team keeps the merge unless the graph ends on `merge` (5). Its cost is a `report` step in graphs with no code to land (4). The same three endings say how a feature ends.
 
-- **The ending.** The elements an edge to `DONE` leaves from are each a call to a core segment, `merge` or `ready-for-review`, or a step that runs the core skill `report`, and all name the same one. `DONE` follows the ending directly: the config load refuses a graph where it follows anything else, a gate included. An overlay overrides them (ADR-0010), never renames them. `DONE` stays, as the keyword that follows the ending.
-- **`merge`**, a core segment in the forge-landing issue's shape, lands the branch on its merge target: a ticket's on the feature's branch, or on the base branch under `per-ticket` (ADR-0051), and a feature's on the base branch. It waits for green checks on the branch before it lands, a red CI or a conflict routes to a fix step inside the segment, and a branch already merged passes, so a retry or a replay runs it twice safely.
-- **`ready-for-review`**, a core segment, is `pull-request` renamed. It opens the pull request when none exists, then makes it ready for review: green checks, no conflicts, the description up to date, out of draft. It is the only writer of the description. The ticket is done once its pull request is ready, and the team merges it on the forge (ADR-0041's gate mode).
-- **`report`**, a barebone core skill, ends a graph that lands no code, such as an analysis, a spike or a monitoring graph. It touches no branch: what the steps before it pushed stays on the remote, unmerged. A project overrides it to reach outside the repo, such as a message on Slack or a page on Notion.
+- **The ending.** `DONE` follows one of three core endings directly, and a graph has one. The config load refuses a graph where it follows anything else, a gate included. A project replaces an ending (ADR-0010), never renames it.
+- **`merge`** lands the branch on its merge target: a ticket's on the feature's branch, or on the base branch under `per-ticket` (ADR-0051), and a feature's on the base branch. It lands what its checks found green, where the project's CI checks a push (ADR-0036), and routes a red CI or a conflict to a fix.
+- **`ready-for-review`** opens the pull request when none exists, then makes it ready for review: green checks, no conflicts, the description up to date, out of draft. The ticket is done once its pull request is ready, and the team merges it on the forge.
+- **`report`** ends a graph that lands no code, such as an analysis, a spike or a monitoring graph. It touches no branch: what the steps before it pushed stays on the remote, unmerged.
 - **Merging after a human is explicit**: `… → ready-for-review → human-review (gate) → merge → DONE`. Under `per-ticket` with a `decide-and-log` gate, it merges into the base branch with no human, as the graph wrote.
-- **A feature's downstream.** A pipeline's `downstream` is a graph, with a `start` and routed steps like a ticket graph, that runs on the feature's branch once every ticket is `DONE`, and ends on one of the same three: `ready-for-review` makes the feature pull request ready for the team, `merge` lands the feature on the base branch, `report` leaves the feature's branch on the remote. It names no branch: a feature always ends on the pipeline's base branch. Every pipeline has one, and the config load refuses a pipeline without it.
-- **No pull request before an ending.** The core opens no draft: a pull request exists once a `ready-for-review` runs. A project that wants a draft earlier adds its own upstream step.
-- **What goes.** `mergesItself`, `ticketMergesItself` and the request's `merge` field. The forge-landing issue's `landed` report, its `--merge` flag and its three guards: the orchestrator knows at load which tickets land. The core default graph's `human-review` gate.
+- **A feature ends as a ticket does.** Its downstream is a graph like a ticket's, that runs on the feature's branch once every ticket is `DONE`, and ends on one of the same three. It names no branch: a feature always ends on the pipeline's base branch.
+- **One pull request per feature**, opened by its downstream and not by its tickets. A ticket has one of its own only when its graph ends on `ready-for-review`.
+- **No pull request before an ending.** The core opens no draft. A project that wants a draft earlier adds its own upstream step.
 
 ## Consequences
 
-- Amends ADR-0015: `DONE` follows one of three endings, and the "core `merge` step" it rejected is adopted, since the merge stays the team's unless the graph ends on `merge`.
-- Amends ADR-0041: merge mode is a graph that ends on `merge`, gate mode one that ends on `ready-for-review`, and Bernard may merge after a gate when the graph says so. The feature pull request is made ready by the feature's downstream, no longer opened and kept by its tickets.
-- Amends ADR-0051: a ticket lands on the base branch under `per-ticket` when its graph ends on `merge`.
-- Amends ADR-0055: the `optimise` segment ends on `merge`, and the `optimise` pipeline's downstream on `ready-for-review`, so a human still merges its changes.
-- The forge-landing issue is reworked: `merge` and `ready-for-review` are its segments, and neither reports at run time whether it landed.
-- The records are not on the code's branches but in the records store (ADR-0063), so an ending lands code only, and a graph that ends on `report` loses no record.
-- In merge mode a ticket has no pull request, so `merge` waits on checks a project's CI runs on a push to the ticket's branch.
-- Stacking on unmerged branches (`stackedTooMuch`, `unmerged`, retargeting) stays for graphs that end on `ready-for-review`.
+- The core merges only where a graph ends on `merge`: its default ticket graph and its default downstream end on `ready-for-review`.
+- In merge mode a ticket has no pull request, so `merge` waits on the checks a project's CI runs on a push to the ticket's branch.
+- A ticket that ends on `ready-for-review` is not known to be merged, so its dependents stack on its branch.
 - A downstream `ready-for-review` may run while tickets' pull requests are still unmerged: a graph that wants its tickets merged first ends them on `merge`.
-- The core's default ticket graph ends on `ready-for-review`, and its default downstream is `ready-for-review → DONE`. This repo's `.factory/` ticket graphs, which merge themselves today, end on `merge`.
 - Steps take no parameters: a step that lands in another repo waits for the ADR on several repos.
-- The command step of `ready-for-review` is named `publish`, as a step cannot share its exit's name. ADR-0036 holds the segments' content.

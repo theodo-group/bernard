@@ -1,4 +1,4 @@
-import type { FactoryFigures, FirstPass, Intervention, InterventionRow, TrendPoint } from '../shared/project.ts'
+import type { FactoryFigures, FirstPass, Intervention, InterventionRow, TrendPoint } from '#viewer/shared/project.ts'
 import { NONE, percent, utcDayOf } from './format.ts'
 
 const LABEL: Record<Intervention, string> = {

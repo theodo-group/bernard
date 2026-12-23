@@ -32,18 +32,18 @@ Some steps of a ticket's graph need no model: running the linter, drafting a pul
 
 ## Decision
 
-A shell command, or a script, run through the runner's shell, with this contract.
+A shell command, or a script of the project, run through the runner's shell: the only option that is deterministic and runs where the skills run.
 
-1. **The step.** `command` (a shell string run by `bash -c`) or `script` (a file of `.factory/scripts/`, executable, run by its shebang), exactly one, with an optional `timeout` (`2m`, `90s`; `commandTimeout` of the pipeline, `10m`, by default) and the routing fields of a skill's step. It takes no `skill`, `model` or `handoff`. `upstream` takes the same step, with no routing.
-2. **What it reads.** `BERNARD_REQUEST`, the path of the request's JSON, and `BERNARD_HANDOFF_DIR`, the absolute path of the step's handoff directory. The request is kept in the scratch folder, never in the committed record.
-3. **Its result.** Exit `0` passes, `75` blocks, any other code but `126`, `127` and a signal fails with the class `default`. `126`, `127`, a signal and the timeout are a crash, which `maxCrashes` retries and then parks, as a harness crash. The timeout kills the command's process group.
-4. **Its detail.** An optional `result.json` in `BERNARD_HANDOFF_DIR`, `{ failureClass?, handoff?, error? }`, strict: a malformed one is a crash. The `handoff` is redacted and committed as `handoff.json`, and is any object, with no schema. `result.json` itself is not committed. A failure class on a `0` exit is ignored with a warning.
-5. **Its log.** Standard output and error, interleaved as they come, are the attempt's log and its raw output, live. The trace's `step.end` carries `exitCode`.
-6. **The checks.** The config load fails on a `script` that is missing or not executable. `pnpm lint` runs shellcheck over the scripts of `.factory/scripts/`.
+- **The same step as a skill's, without the model.** It takes the same routes and budget, and runs under the same write scope. It takes no skill and no model.
+- **It reads its request from a file**, and gets a folder for its handoff. The request never enters the committed record.
+- **Its exit code is its result**: passed, blocked or failed. A command that could not start, was killed or ran out of time is a crash, retried then parked as a harness crash is.
+- **It may add to its result** a failure class, a handoff and an error, in a file whose shape is strict: a malformed one is a crash, never a guess. The handoff is any object, with no schema.
+- **Its output is its log**, live.
+- **It is bounded**: every command has a timeout, which kills its children too.
+- **The config load refuses a script that cannot run.**
 
 ## Consequences
 
-- The forge-landing issue's contract paragraph on its step, which assumed a command step of another shape, is to follow this contract; the issue is edited by a human from the pull request's description.
-- `upstream` now holds two shapes, a skill's and a command's; ADR-0071 unifies them: `upstream` is a graph, written like a delivery graph.
+- A project's tools and scripts become steps with nothing to learn but the exit codes.
 - A script is the project's code: it runs with the runner's environment, so the secrets the runner passes reach it, and its output is redacted before the record is committed (ADR-0042).
 - A command cannot ask a question: it has no open questions.

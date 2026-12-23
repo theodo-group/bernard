@@ -6,7 +6,7 @@ This repo is Bernard the taktician, an agentic factory: a shared core (skills, a
 
 Development has just started, and the few projects outside this repo that run a released version upgrade by hand. Rename, reshape or delete contracts, config fields, CLI flags and rendered output freely. Do not add deprecation shims or migration paths.
 
-One exception: what past runs wrote stays readable. A command that only reads records or traces never depends on the schema of the recorded pipeline, and only a resume is strict (ADR-0075). Keep the docs (README, CONTEXT.md, the IDRs, the guides in `docs/`) in step with what changes. An accepted ADR is never edited: a decision that reverses it is a new ADR.
+One exception: what past runs wrote stays readable. A command that only reads records or traces never depends on the schema of the recorded pipeline, and only a resume is strict (ADR-0075). Keep the docs (README, CONTEXT.md, the IDRs, the guides in `docs/`) in step with what changes.
 
 ## Principles
 
@@ -15,11 +15,7 @@ One exception: what past runs wrote stays readable. A command that only reads re
 
 ## Comments
 
-Do not remove existing comments, and do not add new ones, except: a warning, an unusual pattern, a TODO, and the JSDoc of what `@theodo/bernard/config` exposes to projects, which their authors read on hover.
-
-## Tests
-
-Only run the integration tests you touched, `pnpm test:int <path>`: CI runs the whole suite.
+Do not add new comments, except: a warning, an unusual pattern, a TODO, and the JSDoc of what `@theodo/bernard/config` exposes to projects, which their authors read on hover.
 
 ## Demo
 

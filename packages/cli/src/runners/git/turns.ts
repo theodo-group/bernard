@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { type TicketId, WorkId } from '@bernard/contracts/ids'
 import type { WorkKind } from '@bernard/contracts/trace'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
@@ -106,14 +107,16 @@ export function gitTurns(
       await place.prepare(checkout, { name: where, purpose: 'script' })
       return work(async (script) => {
         // Warning: `timeout` kills the whole script, git included, so no orphan keeps `.git/index.lock`; the shell's own timeout is only the backstop.
+        // Warning: a script holds file names a session chose, and one may hold any line: a fixed end would let it run the rest as shell.
+        const end = `BERNARD_GIT_SCRIPT_${randomUUID()}`
         const guarded = [
           'file=$(mktemp) || exit 1',
           'trap \'rm -f "$file"\' EXIT',
-          'cat > "$file" <<\'BERNARD_GIT_SCRIPT_EOF\' || exit 1',
+          `cat > "$file" <<'${end}' || exit 1`,
           'set -euo pipefail',
           ...excludeFromGit(RECORDS_EXCLUDE),
           script,
-          'BERNARD_GIT_SCRIPT_EOF',
+          end,
           `timeout -s TERM -k 5s ${timeout / 1000}s bash "$file" </dev/null`,
         ].join('\n')
         const { code, stdout, stderr, timedOut } = await place.shell(checkout, {

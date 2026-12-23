@@ -1,7 +1,7 @@
 import { Tooltip } from '@heroui/react'
 import { Fragment } from 'react'
-import { durationOfMs } from '../format.ts'
-import { spentMs, type Work, workResult, workTimes } from '../run/work.ts'
+import { durationOfMs } from '#viewer/src/format.ts'
+import { spentMs, type Work, workResult, workTimes } from '#viewer/src/run/work.ts'
 
 const totalMs = (work: Work[], now: number) => work.reduce((sum, piece) => sum + spentMs(piece, now), 0)
 
