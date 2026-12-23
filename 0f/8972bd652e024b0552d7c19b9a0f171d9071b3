@@ -1,0 +1,19 @@
+packages/orchestrator/src/step/implementations.ts
+  s_e7d18529703655::t_aab02687857064 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f8972bd652e024b0552d7c19b9a0f171d9071b3",
+  "prompts": {},
+  "sessions": {
+    "s_e7d18529703655": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91ea210f-49ac-4401-8ba5-951bd8a644aa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
