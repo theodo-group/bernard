@@ -10,7 +10,6 @@ import { Delivery } from './delivery.ts'
 /** A human event for the feature, or for one of its tickets. */
 export type FeatureCommand = HumanEvent | { type: 'ticket'; ticket: TicketId; event: HumanEvent }
 
-/** The command that sends a human event to an actor of the feature. */
 export const commandTo = ({ ticket }: ActorRef, event: HumanEvent): FeatureCommand =>
   ticket === undefined ? event : { type: 'ticket', ticket, event }
 
