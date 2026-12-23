@@ -1,0 +1,202 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-64",
+    "naming": {},
+    "trackerKey": "#64",
+    "input": "# Analyse again the features whose optimise.json an older version wrote\n\n### Why\n\nProjects that used earlier versions of Bernard must be able to use their old records. A project that ran `optimise` on 0.1.2 or 0.1.3 has `optimise.json` files in the format of those versions. Today's digest cannot read them, yet still counts their features as analysed: it lists them as skipped, and their records are never analysed again.\n\n### What\n\nAn `optimise.json` that does not match today's schema no longer marks its feature as analysed. The records of the feature are analysed again, and the next `optimise` run replaces the file with one in today's format.\n\nThe findings of the old file are dropped, not converted. The records they came from are read again, and `optimise` already looks for a later change that removed a cause before it acts on it.\n\n#### Out of scope\n\n- Reading, converting or matching the findings of an old `optimise.json`.\n- Restoring this repo's own old `optimise.json` files: their features are in the archived repo.\n- Causes on steps no pipeline declares any more: #96.\n\n### Expected output\n\n1. `bernard optimise digest` lists a feature whose `optimise.json` does not match the schema in `features`, not in `skipped`, with its causes and its steps' profile.\n2. Once an `optimise` run has replaced the file and its pull request is merged, the next digest leaves the feature out.\n3. A cause recorded `changed` in a replaced file is followed from the day the replacement reached the base branch, not from the day the old file did.\n4. A project does nothing by hand.\n5. `pnpm demo:old-records` shows 1 and 2: a feature with a v0.1.3 `optimise.json` in the digest, then left out once the file is replaced.\n\n### Macro-strategy\n\n1. **The digest**, `packages/cli/src/digest.ts`: `analysesOf` adds a feature to `analysed` only when its file parses, and no longer adds it to `skipped`. `analysisOf` in `follow-up.ts` then has no reason to return.\n2. **The date**, `packages/cli/src/remote-records.ts`: `addedAt` looks only for the commit that adds the file (`--diff-filter=A`). A replaced file is modified, not added, so it would keep the old file's date, and failures from before the change would count as `recurred`. Take the latest commit that adds or modifies the file, and rename the function to match.\n3. **The tests**, `packages/cli/test/digest.int.test.ts`: two tests assert today's rule and change with it, \"lists as skipped a feature whose optimise.json does not match the schema…\" and \"lists as skipped a feature whose optimise.json has the old format…\". Add one for the date of a replaced file.\n4. **The docs**: `docs/recipes/operate.md`, \"never analysed again\" and \"The digest lists a file of another shape as skipped\", and the old records entry of `demo/README.md`. ADR-0055 states the old rule and is not edited: #61 writes today's rule in the IDR `optimise`.\n5. **The demo**: extend `demo/scripts/old-records.ts`.\n\n### Watch out\n\n- The digest reads `optimise.json` on `origin`'s base branches, never in the working tree: a file changed on a branch changes nothing in the digest until it is merged.\n- The old format has `step` and an optional `failureClass` in place of `key`.\n- A damaged file in today's format is analysed again too, by the same rule.\n\nThe first version of this ticket, which converted the old findings, is in the archive: theodo-group/bernard-archive#476.",
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "proposed-adrs",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 2,
+        "result": "blocked"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 3,
+        "result": "blocked"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 4,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "conflict"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 2,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Analyse again a feature whose optimise.json does not match the schema",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "Document and show the re-analysis of old optimise.json files",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "docs-demo"
+      }
+    ],
+    "started": [
+      "01",
+      "02"
+    ],
+    "done": [
+      "01",
+      "02"
+    ],
+    "merged": [
+      "01",
+      "02"
+    ],
+    "landed": [
+      "01",
+      "02"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "reanalyse-old-optimise",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "slug": "reanalyse-old-optimise"
+        }
+      },
+      "proposed-adrs": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Analyse again a feature whose optimise.json does not match the schema",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "Document and show the re-analysis of old optimise.json files",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "docs-demo"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "openQuestions": []
+        }
+      }
+    }
+  }
+}
