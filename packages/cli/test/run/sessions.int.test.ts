@@ -1,17 +1,8 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
 import { loadConfig } from '#cli/config.ts'
@@ -48,7 +39,7 @@ async function session(
   { onTestFinished }: Pick<TestContext, 'onTestFinished'>,
   { kind = 'tmux', env = {}, onBin = false }: { kind?: Kind; env?: Record<string, string>; onBin?: boolean } = {},
 ): Promise<{ root: string; session: RunSession }> {
-  const root = mkdtempSync(join(tmpdir(), 'run-session-'))
+  const root = tempFolder('run-session-')
   onTestFinished(() => {
     killRunServer(root)
     rmSync(root, { recursive: true, force: true })

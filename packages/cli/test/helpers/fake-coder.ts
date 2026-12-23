@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { testEnv } from './test-env.ts'
 
 // A \`drop\` file in the fake's folder makes its next \`ssh\` drop its connection after a second, exit 255, and
@@ -94,7 +94,7 @@ export function refusingCoder(bin: string): string {
 }
 
 function seeded(prefix: string): string {
-  const dir = mkdtempSync(join(tmpdir(), prefix))
+  const dir = tempFolder(prefix)
   mkdirSync(join(dir, 'bin'))
   mkdirSync(join(dir, 'workspaces'))
   mkdirSync(join(dir, 'agents'))

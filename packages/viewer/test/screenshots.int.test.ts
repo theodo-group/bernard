@@ -3,7 +3,6 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -13,6 +12,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import type { Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
@@ -29,7 +29,7 @@ let dir: string
 let dist: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-shoot-'))
+  dir = tempFolder('bernard-shoot-')
   dist = join(dir, 'dist')
   mkdirSync(dist)
   writeFileSync(join(dist, 'index.html'), 'the page')

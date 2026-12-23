@@ -1,16 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { gitDir } from './helpers/git.ts'
 import { testEnv } from './helpers/test-env.ts'
@@ -38,7 +29,7 @@ exec "$REAL_GIT" "$@"
 `
 
 function project() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'screenshots-')))
+  const root = tempFolder('screenshots-')
   onTestFinished(() => rmSync(root, { recursive: true, force: true }))
   const git = (...args: string[]) => execFileSync(REAL_GIT, args, { encoding: 'utf8', env: gitEnv(root) }).trim()
   const origin = join(root, 'origin.git')

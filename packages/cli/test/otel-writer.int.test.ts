@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { factoryConfigSchema } from '@bernard/contracts/config'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RENDERED_FOLDERS } from '#cli/targets.ts'
 import { startRunWriter } from '#cli/telemetry.ts'
@@ -28,7 +28,7 @@ describe('startRunWriter', () => {
     const before = handlers()
 
     const { writer, builder } = await startRunWriter(configOf(), {
-      root: mkdtempSync(join(tmpdir(), 'factory-writer-')),
+      root: tempFolder('factory-writer-'),
       env: {},
       say,
       identity: IDENTITY,
@@ -49,7 +49,7 @@ describe('startRunWriter', () => {
     ['blank', { OTEL_EXPORTER_OTLP_ENDPOINT: '  ', OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: '' }],
   ])('exports nothing when the variables are %s', async (_title, env) => {
     const { builder } = await startRunWriter(configOf(), {
-      root: mkdtempSync(join(tmpdir(), 'factory-writer-')),
+      root: tempFolder('factory-writer-'),
       env,
       say: vi.fn(),
       identity: IDENTITY,
@@ -66,7 +66,7 @@ describe('startRunWriter', () => {
     const say = vi.fn()
 
     const { writer, builder } = await startRunWriter(configOf(), {
-      root: mkdtempSync(join(tmpdir(), 'factory-writer-')),
+      root: tempFolder('factory-writer-'),
       env: envOf(backend.url),
       say,
       identity: IDENTITY,

@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ciFix } from '@bernard/contracts/core/prompts/ci-fix'
 import type { Prompt } from '@bernard/contracts/prompt/prompt'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { ConfigError, loadConfig } from '#cli/config.ts'
@@ -10,7 +10,7 @@ import { promptContext } from '#cli/prompts.ts'
 import { sync } from '#cli/sync/sync.ts'
 import { type InitReport, init } from './init.ts'
 
-const project = () => mkdtempSync(join(tmpdir(), 'factory-init-'))
+const project = () => tempFolder('factory-init-')
 
 const PINNED = '{ "devDependencies": { "@theodo/bernard": "file:./theodo-bernard.tgz" } }\n'
 

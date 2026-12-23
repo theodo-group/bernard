@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { readTar } from '#cli/records/tar.ts'
 
@@ -11,7 +11,7 @@ const archiveOf = (
   files: Record<string, string>,
   { format, roots }: { format?: 'gnu' | 'pax' | 'ustar'; roots?: string[] } = {},
 ) => {
-  const dir = mkdtempSync(join(tmpdir(), 'bernard-tar-'))
+  const dir = tempFolder('bernard-tar-')
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true })
     writeFileSync(join(dir, path), content)

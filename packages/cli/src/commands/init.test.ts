@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cli } from './cli.ts'
 import { parseCommandLine } from './command-line.ts'
@@ -34,7 +34,7 @@ async function printed({ harness, forge, cwd = project() }: { harness: string; f
   return log.mock.calls.flat().join('\n')
 }
 
-const project = () => mkdtempSync(join(tmpdir(), 'factory-init-'))
+const project = () => tempFolder('factory-init-')
 
 afterEach(() => {
   vi.restoreAllMocks()

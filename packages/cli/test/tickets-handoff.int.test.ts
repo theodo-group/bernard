@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest'
 import { type CliProject, cliProject } from './helpers/cli-project.ts'
@@ -27,7 +27,7 @@ afterAll(async () => {
 
 /** Where a command step copies the tickets handoff it reads through `$BERNARD_REQUEST`. */
 function readFolder({ onTestFinished }: TestContext): string {
-  const folder = mkdtempSync(join(tmpdir(), 'bernard-tickets-handoff-'))
+  const folder = tempFolder('bernard-tickets-handoff-')
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
   return folder
 }

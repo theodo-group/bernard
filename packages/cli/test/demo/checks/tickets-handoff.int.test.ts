@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const SCRIPT = join(import.meta.dirname, '../../../../../demo/scripts/tickets-handoff.mjs')
@@ -85,7 +85,7 @@ const PASSED = [
 ]
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'demo-tickets-handoff-'))
+  dir = tempFolder('demo-tickets-handoff-')
 })
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true })

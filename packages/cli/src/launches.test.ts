@@ -1,8 +1,8 @@
-import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { createLaunches } from './launches.ts'
 
@@ -21,7 +21,7 @@ const clock = (start: string) => {
   return { now: () => new Date(time), pass: (ms: number) => (time += ms) }
 }
 
-const progressLog = () => join(mkdtempSync(join(tmpdir(), 'launches-')), 'progress.log')
+const progressLog = () => join(tempFolder('launches-'), 'progress.log')
 
 const write = (log: string, lines: string[]) => writeFileSync(log, lines.map((line) => `${line}\n`).join(''))
 

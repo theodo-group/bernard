@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/report.mjs')
@@ -69,7 +69,7 @@ let dir: string
 let summary: string
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'demo-report-'))
+  dir = tempFolder('demo-report-')
   const run = join(dir, 'run')
   mkdirSync(run)
   writeFileSync(

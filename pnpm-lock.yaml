@@ -166,6 +166,9 @@ importers:
 
   packages/docs:
     devDependencies:
+      '@bernard/testing':
+        specifier: workspace:*
+        version: link:../testing
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2

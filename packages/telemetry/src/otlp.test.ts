@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from './jsonl.ts'
 import { withSpans } from './otlp.ts'
@@ -16,7 +16,7 @@ const TRACE = { kind: 'trace' } as const
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-otlp-'))
+  dir = tempFolder('bernard-otlp-')
 })
 
 const writerOf = (): RunWriter => jsonlTelemetry(join(dir, 'runs')).start(IDENTITY)

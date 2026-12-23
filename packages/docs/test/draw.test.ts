@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { type Diagram, draw, drawAll, stale, write } from '#docs/diagrams/draw.ts'
 
@@ -97,7 +97,7 @@ describe('draw', () => {
 
 describe('stale', () => {
   it('lists the missing files, then none once written, then the one that differs', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'diagrams-'))
+    const dir = tempFolder('diagrams-')
     expect(stale([diagram], dir)).toEqual(['demo-light.svg', 'demo-dark.svg'])
     write([diagram], dir)
     expect(stale([diagram], dir)).toEqual([])
@@ -106,7 +106,7 @@ describe('stale', () => {
   })
 
   it('lists an SVG no source draws, and write removes it', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'diagrams-'))
+    const dir = tempFolder('diagrams-')
     write([diagram], dir)
     writeFileSync(join(dir, 'old-dark.svg'), '<svg/>')
     expect(stale([diagram], dir)).toEqual(['old-dark.svg'])
@@ -115,14 +115,14 @@ describe('stale', () => {
   })
 
   it('lists every file as missing when the folder does not exist', () => {
-    const dir = join(mkdtempSync(join(tmpdir(), 'diagrams-')), 'absent')
+    const dir = join(tempFolder('diagrams-'), 'absent')
     expect(stale([diagram], dir)).toEqual(['demo-light.svg', 'demo-dark.svg'])
   })
 })
 
 describe('write', () => {
   it('creates the folder it writes to', () => {
-    const dir = join(mkdtempSync(join(tmpdir(), 'diagrams-')), 'nested', 'assets')
+    const dir = join(tempFolder('diagrams-'), 'nested', 'assets')
     write([diagram], dir)
     expect(existsSync(join(dir, 'demo-light.svg'))).toBe(true)
   })

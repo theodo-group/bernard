@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 
 const BRANCH = 'bernard/records'
 
@@ -40,7 +40,7 @@ export function commitRecordsOnRemote(
   { files, message }: { files: Record<string, string>; message: string },
 ): void {
   const remote = git(cwd, 'remote', 'get-url', 'origin').trim()
-  const dir = mkdtempSync(join(tmpdir(), 'bernard-records-'))
+  const dir = tempFolder('bernard-records-')
   const run = (...args: string[]) => git(dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args)
   run('init', '-q')
   run('remote', 'add', 'origin', remote)

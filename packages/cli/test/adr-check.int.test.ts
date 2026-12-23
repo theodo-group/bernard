@@ -1,13 +1,13 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 const CHECK = join(import.meta.dirname, '../../../scripts/check-adrs.ts')
 
 const checkAdr = (adr: string, { accepted }: { accepted?: string } = {}) => {
-  const dir = mkdtempSync(join(tmpdir(), 'adr-check-'))
+  const dir = tempFolder('adr-check-')
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, 'docs/adr'), { recursive: true })
   const git = (...args: string[]) =>

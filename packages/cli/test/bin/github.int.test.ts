@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { githubGitProject, runOnGithub } from '#cli-test/helpers/bin-fixtures.ts'
 import { recordFile } from '#cli-test/helpers/records-on-remote.ts'
@@ -54,7 +54,7 @@ describe('bernard run on a GitHub tracker', () => {
   })
 
   it('names the missing variables on a machine without gh', async () => {
-    const bin = mkdtempSync(join(tmpdir(), 'factory-no-gh-'))
+    const bin = tempFolder('factory-no-gh-')
     mkdirSync(bin, { recursive: true })
     symlinkSync(process.execPath, join(bin, 'node'))
     const { status, stderr } = await runOnGithub(githubGitProject(), {
@@ -120,7 +120,7 @@ describe('bernard run on a GitHub tracker', () => {
 
 /** A PATH whose `gh` runs `script`, in front of the machine's. */
 function withGh(script: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'factory-gh-'))
+  const dir = tempFolder('factory-gh-')
   writeFileSync(join(dir, 'gh'), `#!/bin/sh\n${script}\n`, { mode: 0o755 })
   // biome-ignore lint/style/noProcessEnv: the run finds node and git on the machine's PATH
   return `${dir}:${process.env.PATH}`

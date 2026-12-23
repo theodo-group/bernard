@@ -1,17 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
-import {
-  chmodSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const SCRIPTS = join(import.meta.dirname, '../../../../demo/scripts')
@@ -20,7 +10,7 @@ const VARIABLES = /^(JIRA_|GITHUB_|GH_TOKEN|ASANA_)/
 let demo: string
 
 beforeEach(() => {
-  demo = join(realpathSync(mkdtempSync(join(tmpdir(), 'tracker-env-'))), 'demo')
+  demo = join(tempFolder('tracker-env-'), 'demo')
   cpSync(SCRIPTS, join(demo, 'scripts'), { recursive: true })
 })
 

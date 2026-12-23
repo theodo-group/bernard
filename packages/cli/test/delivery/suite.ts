@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CommandAnswer } from '@bernard/contracts/command-answer'
 import { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DeliveryOptions } from '#cli/delivery.ts'
 import type { Forge } from '#cli/forges/forge.ts'
@@ -34,10 +34,10 @@ export interface ForgeUnderTest {
 }
 
 /**
- * A `git` that fails the fetch with a raw URL, or the abort of a merge, when asked, and is the real one otherwise. It
+ * A `git` that cannot reach origin, failing with a raw URL, or the abort of a merge, when asked, and is the real one otherwise. It
  * logs each push, and before the first push to the base branch, or before each one with `FAKE_MOVE_EVERY`, runs `FAKE_MOVE_CMD`, a ticket landing meanwhile:
  * after it, `FAKE_GIT_FETCH_FAIL_AFTER_MOVE` fails the fetch. Before the first push to the ticket's branch, which follows
- * the run's first merge of the base, it runs `FAKE_MOVE_TICKET_CMD`. `FAKE_GIT_FETCH_LOCKED` is how many fetches lose the lock of a ref.
+ * the run's first merge of the base, it runs `FAKE_MOVE_TICKET_CMD`.
  */
 const FAKE_GIT = `#!/usr/bin/env bash
 if [ "$1" = push ]; then echo "git $*" >> "$FAKE_FORGE/git.log"; fi
@@ -50,13 +50,7 @@ fi
 if [ "$1" = push ] && [ -n "\${FAKE_MOVE_TICKET_CMD:-}" ] && [ ! -e "$FAKE_FORGE/moved-ticket" ] && [[ " $* " == *" HEAD:refs/heads/ticket/01 "* ]]; then
   touch "$FAKE_FORGE/moved-ticket"; bash -c "$FAKE_MOVE_TICKET_CMD"
 fi
-if [ "$1" = fetch ] && [ -n "\${FAKE_GIT_FETCH_LOCKED:-}" ]; then
-  echo "git $*" >> "$FAKE_FORGE/fetches.log"
-  if [ "$(wc -l < "$FAKE_FORGE/fetches.log")" -le "$FAKE_GIT_FETCH_LOCKED" ]; then
-    echo "error: cannot lock ref 'refs/remotes/origin/feat/base': is at a but expected b" >&2; exit 1
-  fi
-fi
-if [ "$1" = fetch ] && [ -n "\${FAKE_GIT_FETCH_FAIL:-}" ]; then
+if { [ "$1" = fetch ] || [ "$1" = ls-remote ]; } && [ -n "\${FAKE_GIT_FETCH_FAIL:-}" ]; then
   echo "fatal: unable to access 'http://user:s3cret@zzz@127.0.0.1:1/gone.git/'" >&2; exit 1
 fi
 if [ "$1 $2" = "merge --abort" ] && [ -n "\${FAKE_GIT_ABORT_FAIL:-}" ]; then
@@ -69,7 +63,7 @@ const REAL_GIT = spawnSync('bash', ['-c', 'command -v git'], { encoding: 'utf8' 
 
 /** A ticket's branch, `ticket/01`, one commit ahead of its base, `feat/base`, pushed to a bare origin. */
 export function setUp(tool: ForgeTool) {
-  const root = mkdtempSync(join(tmpdir(), 'delivery-'))
+  const root = tempFolder('delivery-')
   seed(tool, root)
   const { state, recordDir, env, git, commit, work, origin } = gitIn(root)
   git(work, 'remote', 'set-url', 'origin', origin)

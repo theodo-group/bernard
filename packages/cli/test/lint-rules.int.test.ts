@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -74,6 +74,17 @@ const RULES: Rule[] = [
       'export const a = `#!/bin/sh\nPATH=/usr/bin:/bin exec tar "$@"`',
     ],
     says: 'A PATH built by hand',
+  },
+  {
+    rule: 'a temporary folder a test makes by hand',
+    file: 'packages/telemetry/src/a.test.ts',
+    refused: [
+      "export const a = mkdtempSync(join(tmpdir(), 'a-'))",
+      "export const a = await mkdtemp('a-')",
+      "export const a = fs.mkdtempSync('a-')",
+    ],
+    accepted: ["export const a = tempFolder('a-')"],
+    says: 'A temporary folder made by hand',
   },
   {
     rule: 'a title that names the function under test',
@@ -163,7 +174,7 @@ const nth = (file: string, name: string) =>
   join(dirname(file), file.slice(dirname(file).length + 1).replace(/^\w+/, name))
 
 function lintOf(rules: Rule[]) {
-  const root = mkdtempSync(join(tmpdir(), 'lint-rules-'))
+  const root = tempFolder('lint-rules-')
   execFileSync('git', ['init', '-q', root])
   cpSync(join(REPO, 'biome.json'), join(root, 'biome.json'))
   cpSync(join(REPO, 'scripts/biome'), join(root, 'scripts/biome'), { recursive: true })

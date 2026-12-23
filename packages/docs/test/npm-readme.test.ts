@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { npmReadme } from '#docs/npm-readme.ts'
 
-const repo = mkdtempSync(join(tmpdir(), 'npm-readme-'))
+const repo = tempFolder('npm-readme-')
 mkdirSync(join(repo, 'docs', 'assets'), { recursive: true })
 writeFileSync(join(repo, 'docs', 'assets', 'x-light.svg'), '<svg/>')
 writeFileSync(join(repo, 'docs', 'assets', 'x-dark.svg'), '<svg/>')

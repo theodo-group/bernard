@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 
 /** The files as `Records.append` takes them: a base64 tar of their paths. */
 export function filesOf(files: Record<string, string | Buffer>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'bernard-pack-'))
+  const dir = tempFolder('bernard-pack-')
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true })
     writeFileSync(join(dir, path), content)

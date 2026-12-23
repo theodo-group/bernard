@@ -1,9 +1,8 @@
 import { BranchName } from '@bernard/contracts/ids'
 import type { Tools } from './delivery.ts'
-import { FETCH_TRIES, isLostRefLock, isMovedBase, LAND_ROUNDS } from './runners/push-scripts.ts'
+import { isMovedBase, LAND_ROUNDS } from './runners/push-scripts.ts'
 
 export async function preflight(tools: Tools): Promise<BranchName> {
-  const { base } = tools.options
   const branch = await currentBranch(tools)
 
   // The pathspec starts at the root of the repository, whatever the folder the command runs in.
@@ -19,8 +18,6 @@ export async function preflight(tools: Tools): Promise<BranchName> {
     })
   }
 
-  await fetchOrigin(tools)
-  await requireOnOrigin(tools, base)
   return branch
 }
 
@@ -37,40 +34,46 @@ async function currentBranch(tools: Tools): Promise<BranchName> {
   return branch
 }
 
-// Pruned, so that a branch deleted on origin is missing here too, not read from a stale copy.
-// Warning: the worktrees of the tickets in parallel share the refs of origin, and each delivers in a process of its own:
-// a fetch that loses the race to update one fails, though the other fetch wrote it, so it is tried again.
-export async function fetchOrigin(tools: Tools) {
-  const fetch = () => tools.git('fetch', 'origin', '--quiet', '--prune')
-  let fetched = await fetch()
-  for (let tried = 1; tried < FETCH_TRIES && fetched.code !== 0 && isLostRefLock(fetched.stderr); tried++) {
-    fetched = await fetch()
-  }
-  if (fetched.code !== 0) {
-    tools.showStderr(fetched.stderr)
-    tools.blocked('the fetch of origin failed, with the message above')
-  }
+/** A branch of origin, at the commit just fetched. */
+export interface FetchedBranch {
+  name: BranchName
+  commit: string
 }
 
-export async function requireOnOrigin(tools: Tools, of: BranchName) {
-  if ((await tools.git('rev-parse', '--verify', '--quiet', `origin/${of}`)).code !== 0) {
-    tools.blocked(`the branch ${of} is not on origin`)
+// Warning: the worktrees of the tickets in parallel share the refs of origin, and each delivers in a process of its own:
+// two fetches that update the same ref collide on its lock. This one writes FETCH_HEAD only, which each worktree has to itself.
+export async function fetchBranch(tools: Tools, name: BranchName): Promise<FetchedBranch | undefined> {
+  const ref = `refs/heads/${name}`
+  const fetched = await tools.git('fetch', '--quiet', '--no-tags', '--refmap=', 'origin', ref)
+  if (fetched.code === 0) {
+    return { name, commit: (await tools.git('rev-parse', 'FETCH_HEAD')).stdout.trim() }
   }
+  if ((await tools.git('ls-remote', '--exit-code', '--quiet', '--heads', 'origin', ref)).code === 2) {
+    return undefined
+  }
+  tools.showStderr(fetched.stderr)
+  return tools.blocked('the fetch of origin failed, with the message above')
+}
+
+export async function fetchBase(tools: Tools): Promise<FetchedBranch> {
+  const { base } = tools.options
+  return (await fetchBranch(tools, base)) ?? tools.blocked(`the branch ${base} is not on origin`)
 }
 
 /** Whether the branch's commits are all on origin's `of`: it was merged already. */
-export async function isMerged(tools: Tools, of: BranchName): Promise<boolean> {
-  return (await tools.git('merge-base', '--is-ancestor', 'HEAD', `origin/${of}`)).code === 0
+export async function isMerged(tools: Tools, of: FetchedBranch): Promise<boolean> {
+  return (await tools.git('merge-base', '--is-ancestor', 'HEAD', of.commit)).code === 0
 }
 
 /** Whether the branch, with `of` merged in, has the same files as origin's `of`: it landed already, for instance squashed. */
-export async function isLanded(tools: Tools, of: BranchName): Promise<boolean> {
-  return (await tools.git('diff', '--quiet', 'HEAD', `origin/${of}`)).code === 0
+export async function isLanded(tools: Tools, of: FetchedBranch): Promise<boolean> {
+  return (await tools.git('diff', '--quiet', 'HEAD', of.commit)).code === 0
 }
 
 /** Merges the branch back in, so that the delivered one is up to date with it: a conflict aborts the merge and sends back to the step that resolves it. */
-export async function mergeBase(tools: Tools, of: BranchName) {
-  const merged = await tools.git('merge', '--no-edit', `origin/${of}`)
+export async function mergeBase(tools: Tools, { of, into }: { of: FetchedBranch; into: BranchName }) {
+  const message = `Merge remote-tracking branch 'origin/${of.name}' into ${into}`
+  const merged = await tools.git('merge', '--no-edit', '-m', message, of.commit)
   if (merged.code === 0) {
     return
   }
@@ -78,15 +81,15 @@ export async function mergeBase(tools: Tools, of: BranchName) {
   const conflicts = (await tools.git('-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=U')).stdout
     .split('\n')
     .filter(Boolean)
-  await abortMerge(tools, of)
+  await abortMerge(tools, of.name)
   if (conflicts.length === 0) {
     tools.blocked(
-      `merging origin/${of} failed without a conflict, with the message above (for instance a missing git identity, or a hook that refuses the merge)`,
+      `merging origin/${of.name} failed without a conflict, with the message above (for instance a missing git identity, or a hook that refuses the merge)`,
     )
   }
   tools.failed({
     class: 'conflict',
-    error: `merging origin/${of} conflicts in: ${conflicts.join(' ')} (already aborted)`,
+    error: `merging origin/${of.name} conflicts in: ${conflicts.join(' ')} (already aborted)`,
   })
 }
 
@@ -135,8 +138,7 @@ export async function land(
         `the push of ${branch} to ${base} was refused, with the message above (for instance the branch is protected)`,
       )
     }
-    await fetchOrigin(tools)
-    await mergeBase(tools, base)
+    await mergeBase(tools, { of: await fetchBase(tools), into: branch })
     await pushBranch(tools, branch)
     await merged(round)
   }

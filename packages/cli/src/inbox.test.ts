@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { StateName } from '@bernard/contracts/step'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { confirmWritten, dropLeftovers, isClosed, openInbox, readAnswers, removeAnswer, writeAnswer } from './inbox.ts'
 
@@ -13,7 +13,7 @@ const approval = {
   event: { type: 'gate.approved' as const },
 }
 
-const freshInbox = () => join(mkdtempSync(join(tmpdir(), 'inbox-')), 'inbox', id.FEATURE)
+const freshInbox = () => join(tempFolder('inbox-'), 'inbox', id.FEATURE)
 
 describe("a feature's inbox", () => {
   it('keeps a written answer as one JSON file, with no temporary file left', () => {
@@ -90,7 +90,7 @@ describe("a feature's inbox", () => {
 describe('an answer written to the inbox of a driver', () => {
   const driver = { pid: process.pid, since: new Date().toISOString() }
   const lockHeldBy = (holder: { pid: number; since: string }) => {
-    const lock = join(mkdtempSync(join(tmpdir(), 'lock-')), 'invoices.lock')
+    const lock = join(tempFolder('lock-'), 'invoices.lock')
     writeFileSync(lock, JSON.stringify(holder))
     return lock
   }

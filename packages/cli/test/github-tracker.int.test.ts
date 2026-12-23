@@ -1,10 +1,10 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readEnv } from '@bernard/contracts/env'
 import type { Tracker } from '@bernard/contracts/tracker'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GITHUB_TRACKER_ENV } from '#cli/adapters/github/env.ts'
 import { createGithubTracker } from '#cli/adapters/github/tracker.ts'
@@ -41,7 +41,7 @@ describe('the GitHub tracker on the stub', () => {
     const address = probe.address()
     const port = typeof address === 'object' && address !== null ? address.port : 0
     await new Promise((resolve) => probe.close(resolve))
-    dir = mkdtempSync(join(tmpdir(), 'github-tracker-'))
+    dir = tempFolder('github-tracker-')
     base = `http://127.0.0.1:${port}`
     stub = spawn('node', [SCRIPT], {
       env: {

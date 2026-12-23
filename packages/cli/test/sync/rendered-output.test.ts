@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { sync } from '#cli/sync/sync.ts'
 
@@ -32,7 +32,7 @@ const BARE_GRAPH = graphOf(`{ prompt: 'Review.', onPass: 'report' }`)
 const PLAIN = config()
 
 function setup(text = PLAIN, pipelines = GRAPH) {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+  const cwd = tempFolder('factory-project-')
   write(cwd, { '.factory/factory.config.ts': text, '.factory/pipelines.ts': pipelines })
   return { cwd }
 }

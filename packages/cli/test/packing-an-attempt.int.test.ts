@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { readTar } from '#cli/records/tar.ts'
 import { createGitRunner } from '#cli/runners/git/git.ts'
@@ -13,7 +13,7 @@ describe('the files of an attempt', () => {
     'are packed without the `._` files macOS makes of their extended attributes',
     async () => {
       const dir = 'docs/features/x/.pipeline/01/implement-1'
-      const cwd = mkdtempSync(join(tmpdir(), 'bernard-pack-'))
+      const cwd = tempFolder('bernard-pack-')
       execFileSync('git', ['init', '-q'], { cwd })
       mkdirSync(join(cwd, dir), { recursive: true })
       writeFileSync(join(cwd, dir, 'handoff.json'), '{}')

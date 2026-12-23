@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PAST_TRACES } from '@bernard/testing/past-traces'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { jsonlTelemetry } from '#telemetry/jsonl.ts'
 import { createRunList } from '#telemetry/runs/run-list.ts'
@@ -10,7 +10,7 @@ const KEPT_NO_IDENTITY = ['v0.1.0', 'v0.1.1']
 
 let dir: string
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-past-traces-'))
+  dir = tempFolder('bernard-past-traces-')
 })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 

@@ -1,6 +1,6 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { signInToken } from '#cli/adapters/github/token.ts'
 import {
@@ -41,7 +41,7 @@ fi
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'factory-credentials-'))
+  dir = tempFolder('factory-credentials-')
   mkdirSync(join(dir, 'bin'))
   for (const [name, script] of [
     ['gh', FAKE_GH],

@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type BranchNaming, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
 import type { SupervisorKind } from '@bernard/contracts/config'
@@ -12,6 +11,7 @@ import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch } from '@bernard/testing/step'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
 import type { Choose } from '#cli/pick.ts'
 import type { Runner, RunnerEvent } from '#cli/runners/runner.ts'
@@ -23,9 +23,6 @@ const IDENTITY = aRunIdentity()
 
 export const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 
-// WARNING: on macOS the temporary folder is behind a symlink (/var is /private/var), and a shell's $PWD and pwd resolve it: a path a test builds from a folder must already be resolved to equal one a command reports.
-const temporaryDirectory = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)))
-
 /** A project's checkout on `main`, with its scratch folder git-ignored, and `main` pushed to its remote. */
 export function project(): string {
   const { root, remote } = seeded()
@@ -34,7 +31,7 @@ export function project(): string {
 }
 
 function seeded(): { root: string; remote: string } {
-  const root = temporaryDirectory('bernard-local-')
+  const root = tempFolder('bernard-local-')
   git(root, 'init', '-q', '-b', 'main')
   git(root, 'config', 'user.name', 'Bernard')
   git(root, 'config', 'user.email', 'bernard@example.com')
@@ -42,7 +39,7 @@ function seeded(): { root: string; remote: string } {
   writeFileSync(join(root, 'README.md'), 'hello\n')
   git(root, 'add', '-A')
   git(root, 'commit', '-q', '-m', 'init')
-  const remote = temporaryDirectory('bernard-remote-')
+  const remote = tempFolder('bernard-remote-')
   git(remote, 'init', '-q', '--bare', '-b', 'main')
   git(root, 'remote', 'add', 'origin', remote)
   git(root, 'push', '-q', '-u', 'origin', 'main')
@@ -54,7 +51,7 @@ export const remoteOf = (root: string) => git(root, 'remote', 'get-url', 'origin
 
 /** Another developer's checkout of the same remote, on another machine: only `main` is a local branch. */
 export function otherCheckout(root: string): string {
-  const other = temporaryDirectory('bernard-other-')
+  const other = tempFolder('bernard-other-')
   git(other, 'clone', '-q', remoteOf(root), '.')
   git(other, 'config', 'user.name', 'Bernard')
   git(other, 'config', 'user.email', 'bernard@example.com')
@@ -101,7 +98,7 @@ export function localRunner(
   } = {},
 ) {
   const events: RunnerEvent[] = []
-  const runs = jsonlTelemetry(temporaryDirectory('bernard-runs-'))
+  const runs = jsonlTelemetry(tempFolder('bernard-runs-'))
   const telemetry = runs.start(IDENTITY)
   const runner = createLocalRunner(
     { worktree: { copy: [], ...worktree }, supervisor },

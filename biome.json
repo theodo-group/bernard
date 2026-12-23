@@ -761,6 +761,10 @@
       "plugins": ["./scripts/biome/test-path.grit"]
     },
     {
+      "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/*/test/**"],
+      "plugins": ["./scripts/biome/temp-folder.grit"]
+    },
+    {
       "includes": ["packages/contracts/src/core/**", "!**/*.test.ts"],
       "plugins": ["./scripts/biome/core-prompt.grit"]
     },

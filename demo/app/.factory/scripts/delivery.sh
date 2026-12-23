@@ -38,13 +38,15 @@ if [ "$branch" = "$base" ] || [ "$branch" = main ]; then
   usage "refusing to deliver from $branch"
 fi
 
+# Warning: the worktrees of the tickets in parallel share the refs of origin, and two fetches that update one collide: this
+# one writes FETCH_HEAD only, which each worktree has to itself.
 fetch_base() {
-  git fetch origin --quiet --prune || blocked 'the fetch of origin failed'
-  git rev-parse --verify --quiet "origin/$base" >/dev/null || blocked "the branch $base is not on origin"
+  git fetch --quiet --no-tags --refmap= origin "refs/heads/$base" || blocked "the fetch of $base from origin failed"
+  base_commit="$(git rev-parse FETCH_HEAD)"
 }
 
 merge_base() {
-  if git merge --no-edit "origin/$base" >&2; then
+  if git merge --no-edit -m "Merge remote-tracking branch 'origin/$base' into $branch" "$base_commit" >&2; then
     return
   fi
   local conflicts

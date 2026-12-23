@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const SCRIPT = join(import.meta.dirname, '../../../../../demo/scripts/models.mjs')
@@ -71,7 +71,7 @@ const everyModel: ResultLine[] = [
 ]
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'demo-models-'))
+  dir = tempFolder('demo-models-')
 })
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true })

@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
@@ -11,6 +10,7 @@ import { startFeature } from '@bernard/orchestrator/record/record'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { waitFor } from 'xstate'
 import { commitRecordsOnRemote } from './records-on-remote.ts'
 import type { Overlay } from './scratch-project.ts'
@@ -93,7 +93,7 @@ export async function project(
   features: Record<string, string>,
   overlay: Overlay = { config: CONFIG },
 ): Promise<string> {
-  const root = mkdtempSync(join(tmpdir(), 'bernard-status-'))
+  const root = tempFolder('bernard-status-')
   const cwd = join(root, 'project')
   mkdirSync(join(cwd, '.factory'), { recursive: true })
   writeFileSync(join(cwd, '.factory/factory.config.ts'), overlay.config)

@@ -1,9 +1,9 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { expect, vi } from 'vitest'
 
 export const bin = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
@@ -17,7 +17,7 @@ export function factory(...args: string[]) {
 
 /** A project with an overlay and no lock. */
 export function project() {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+  const cwd = tempFolder('factory-project-')
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),
@@ -33,7 +33,7 @@ export function project() {
 
 /** A project on a self-managed GitLab. */
 export function gitlabProject() {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-gitlab-'))
+  const cwd = tempFolder('factory-gitlab-')
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),
@@ -87,7 +87,7 @@ function trackerGitProject({
   defaultPipeline: string | null
   records?: string | undefined
 }) {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-tracker-git-'))
+  const cwd = tempFolder('factory-tracker-git-')
   mkdirSync(join(cwd, '.factory'))
   writeFileSync(
     join(cwd, '.factory/factory.config.ts'),
@@ -332,7 +332,7 @@ export async function runOnGithub(
     token?: string
   },
 ) {
-  const dir = mkdtempSync(join(tmpdir(), 'factory-github-stub-'))
+  const dir = tempFolder('factory-github-stub-')
   const state = join(dir, 'issues.json')
   writeFileSync(
     state,
