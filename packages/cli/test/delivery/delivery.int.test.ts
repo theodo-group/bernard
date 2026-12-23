@@ -26,6 +26,36 @@ describe('bernard merge, pull and ready-for-review, their git', { timeout: 20_00
   })
   afterEach(() => rmSync(fixture.root, { recursive: true, force: true }))
 
+  describe('beside the worktree of another ticket, which holds the lock of the refs of origin', () => {
+    const lock = (branch: string) => {
+      fixture.git(fixture.work, 'update-ref', `refs/remotes/origin/${branch}`, 'HEAD~1')
+      writeFileSync(join(fixture.work, `.git/refs/remotes/origin/${branch}.lock`), '')
+    }
+
+    it.each(['merge', 'ready-for-review'] as const)('%s merges the base as it is on origin', async (command) => {
+      fixture.pushBase('c.txt', 'base moved\n')
+      lock('feat/base')
+      const driven = await run({ command })
+      expect(driven.code).toBe(0)
+      expect(fixture.remote('show', 'ticket/01:c.txt')).toBe('base moved\n')
+      expect(fixture.git(fixture.work, 'log', '-1', '--format=%s').trim()).toBe(
+        "Merge remote-tracking branch 'origin/feat/base' into ticket/01",
+      )
+    })
+
+    it('pull merges the branch as it is on origin', async () => {
+      fixture.git(fixture.work, 'push', '-q', 'origin', 'HEAD:refs/heads/ticket/01')
+      const other = join(fixture.root, 'other')
+      fixture.git(fixture.root, 'clone', '-q', '-b', 'ticket/01', join(fixture.root, 'origin.git'), other)
+      fixture.commit(other, { file: 'c.txt', content: 'landed\n' })
+      fixture.git(other, 'push', '-q', 'origin', 'ticket/01')
+      lock('ticket/01')
+      const driven = await run({ command: 'pull' })
+      expect(driven.code).toBe(0)
+      expect(readFileSync(join(fixture.work, 'c.txt'), 'utf8')).toBe('landed\n')
+    })
+  })
+
   describe('merge', () => {
     it('merges the base into the branch, pushes it, then lands it on the base by a fast-forward', async () => {
       fixture.pushBase('c.txt', 'base moved\n')
@@ -304,20 +334,6 @@ describe('bernard merge, pull and ready-for-review, their git', { timeout: 20_00
   })
 
   describe('ready-for-review', () => {
-    it('fetches origin again when the fetch of another worktree held the lock of a ref', async () => {
-      fixture.pushBase('c.txt', 'base moved\n')
-      const driven = await review({ env: { FAKE_GIT_FETCH_LOCKED: '1' } })
-      expect(driven.code).toBe(0)
-      expect(fixture.remote('show', 'ticket/01:c.txt')).toBe('base moved\n')
-    })
-
-    it('is blocked, with the message of git, when the lock of a ref is never released', async () => {
-      const driven = await review({ env: { FAKE_GIT_FETCH_LOCKED: '99' } })
-      expect(driven.code).toBe(75)
-      expect(driven.stderr).toContain('cannot lock ref')
-      expect(pushes()).toEqual([])
-    })
-
     it('merges the base into the branch before pushing it', async () => {
       fixture.pushBase('c.txt', 'base moved\n')
       expect((await review()).code).toBe(0)

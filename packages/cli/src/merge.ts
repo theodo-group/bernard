@@ -1,5 +1,5 @@
 import { type Concluded, conclude, type DeliveryOptions, type Tools } from './delivery.ts'
-import { headCommit, isLanded, isMerged, land, mergeBase, preflight, pushBranch } from './delivery-git.ts'
+import { fetchBase, headCommit, isLanded, isMerged, land, mergeBase, preflight, pushBranch } from './delivery-git.ts'
 import { TIMING, waitForChecks } from './green-checks.ts'
 
 /**
@@ -22,12 +22,13 @@ async function drive(tools: Tools) {
   const { base, forge, out, timing = TIMING, waitForPushChecks } = tools.options
   const started = Date.now()
   const branch = await preflight(tools)
-  if (await isMerged(tools, base)) {
+  const target = await fetchBase(tools)
+  if (await isMerged(tools, target)) {
     out(`${branch} is merged into ${base} already`)
     return
   }
-  await mergeBase(tools, base)
-  if (await isLanded(tools, base)) {
+  await mergeBase(tools, { of: target, into: branch })
+  if (await isLanded(tools, target)) {
     out(`${branch} is landed on ${base} already, with the same files`)
     return
   }

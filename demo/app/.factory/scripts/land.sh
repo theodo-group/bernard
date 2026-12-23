@@ -6,7 +6,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/delivery.sh"
 
 prepare
-if git merge-base --is-ancestor HEAD "origin/$base"; then
+if git merge-base --is-ancestor HEAD "$base_commit"; then
   echo "$branch is merged into $base already"
   exit 0
 fi
