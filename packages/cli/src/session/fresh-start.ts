@@ -1,4 +1,4 @@
-import type { TicketActorRef } from '@bernard/contracts/actor-ref'
+import type { TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { FreshReset } from '@bernard/orchestrator/feature/fresh-start'
@@ -17,11 +17,11 @@ export async function freshStartEvent(
     options,
     naming,
     records,
-    ref,
-  }: { options: RunOptions; naming: BranchNaming; records: Records; ref: TicketActorRef },
+    actorId,
+  }: { options: RunOptions; naming: BranchNaming; records: Records; actorId: TicketActorId },
 ): Promise<SentEvent> {
   const start = await observeFreshStart({
-    ref,
+    actorId,
     naming,
     records,
     createsIssues: session.createsIssues,
@@ -33,9 +33,9 @@ export async function freshStartEvent(
   }
   const afterSend = await confirmedResets(
     { runner: session.runner, ask: options.ask, yes: options.yes, say: session.say },
-    { ref, resets: start.resets },
+    { actorId, resets: start.resets },
   )
-  return { ref, event: { type: 'fresh' }, afterSend, holding: start.resets.map((reset) => reset.ref.ticket) }
+  return { actorId, event: { type: 'fresh' }, afterSend, holding: start.resets.map((reset) => reset.actorId.ticket) }
 }
 
 export async function confirmedResets(
@@ -50,10 +50,10 @@ export async function confirmedResets(
     yes: boolean
     say: (line: string) => void
   },
-  { ref, resets }: { ref: TicketActorRef; resets: FreshReset[] },
+  { actorId, resets }: { actorId: TicketActorId; resets: FreshReset[] },
 ): Promise<() => Promise<void>> {
-  const { feature, ticket } = ref
-  const others = resets.map((reset) => reset.ref.ticket).filter((other) => other !== ticket)
+  const { feature, ticket } = actorId
+  const others = resets.map((reset) => reset.actorId.ticket).filter((other) => other !== ticket)
   if (others.length > 0 && !yes) {
     const question = `Starting ticket ${ticket} afresh also resets the tickets that depend on it: ${others.join(', ')}. Go on? [y/N] `
     if (ask === undefined) {
@@ -62,20 +62,20 @@ export async function confirmedResets(
       )
     }
     if (!(await ask(question))) {
-      throw new RecordError(`${ref.label} was not started afresh: nothing was reset`)
+      throw new RecordError(`${actorId.label} was not started afresh: nothing was reset`)
     }
   }
   return async () => {
     const done: TicketId[] = []
     for (const reset of resets) {
       try {
-        await runner.discard(reset.ref, reset.baseBranch)
+        await runner.discard(reset.actorId, reset.baseBranch)
       } catch (error) {
         throw new Error(
-          `${reset.ref.label} could not be reset${done.length === 0 ? '' : ` (${done.join(', ')} already was)`}: run \`bernard run ${feature} -t ${ticket} --fresh\` again once it is fixed: ${messageOf(error)}`,
+          `${reset.actorId.label} could not be reset${done.length === 0 ? '' : ` (${done.join(', ')} already was)`}: run \`bernard run ${feature} -t ${ticket} --fresh\` again once it is fixed: ${messageOf(error)}`,
         )
       }
-      done.push(reset.ref.ticket)
+      done.push(reset.actorId.ticket)
     }
     say(
       `feature ${feature}: ticket ${done.join(', ')} reset to ${done.length === 1 ? 'its base branch' : 'their base branches'}`,

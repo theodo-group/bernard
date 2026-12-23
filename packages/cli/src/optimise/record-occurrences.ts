@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { History } from '@bernard/orchestrator/history/history'
 import { type ReadLine, recordLog, settledOutcome } from '@bernard/orchestrator/record/layout'
@@ -22,11 +22,11 @@ export function recordOccurrences(
   const occurrences: Occurrence[] = []
   const failed: FailedAttempt[] = []
   const into = { occurrences, failed, reviewSteps }
-  const ref = new ActorRef(feature)
-  addRecord(into, { log: recordLog(featuresFolder, ref), ref, lines: records.feature, firstLine: 2 })
+  const actorId = new ActorId(feature)
+  addRecord(into, { log: recordLog(featuresFolder, actorId), actorId, lines: records.feature, firstLine: 2 })
   for (const [id, lines] of Object.entries(records.tickets)) {
-    const ticketRef = ActorRef.forTicket(feature, TicketId.parse(id))
-    addRecord(into, { log: recordLog(featuresFolder, ticketRef), ref: ticketRef, lines, firstLine: 1 })
+    const ticketActorId = ActorId.forTicket(feature, TicketId.parse(id))
+    addRecord(into, { log: recordLog(featuresFolder, ticketActorId), actorId: ticketActorId, lines, firstLine: 1 })
   }
   for (const step of new Set(Object.values(exhausted).flat())) {
     const at = Object.entries(exhausted)
@@ -47,13 +47,13 @@ function addRecord(
     failed,
     reviewSteps,
   }: { occurrences: Occurrence[]; failed: FailedAttempt[]; reviewSteps: Set<string> },
-  { log, ref, lines, firstLine }: { log: string; ref: ActorRef; lines: ReadLine[]; firstLine: number },
+  { log, actorId, lines, firstLine }: { log: string; actorId: ActorId; lines: ReadLine[]; firstLine: number },
 ): void {
-  const { feature } = ref
+  const { feature } = actorId
   for (const [index, line] of lines.entries()) {
     const at = line.at === undefined ? {} : { at: line.at }
     const sample = (text: string, attempt?: number): RecordSample => ({
-      ...ref,
+      ...actorId,
       ...(attempt !== undefined && { attempt }),
       record: `${log}:${index + firstLine}`,
       excerpt: text.slice(0, MAX_EXCERPT),
@@ -62,7 +62,7 @@ function addRecord(
     if (line.kind === 'crash') {
       occurrences.push({ kind: 'crash', step: line.step, feature, ...at, sample: sample(line.error, line.attempt) })
     } else if (settled !== undefined) {
-      addFailure({ occurrences, failed, reviewSteps }, failedAttempt({ settled, ref, ...at, sample }))
+      addFailure({ occurrences, failed, reviewSteps }, failedAttempt({ settled, actorId, ...at, sample }))
     } else if (line.kind === 'event' && line.event.type === 'gate.changesRequested') {
       occurrences.push({
         kind: 'changes-requested',

@@ -79,8 +79,8 @@ describe('a feature whose upstream ended it with no ticket', () => {
         outcome: { result: 'passed', decisions: [] },
       })),
     ]
-    const history = await readHistory(id.FEATURE, async (ref) =>
-      ref.ticket === undefined ? lines.map((line) => JSON.stringify(line)).join('\n') : undefined,
+    const history = await readHistory(id.FEATURE, async (actorId) =>
+      actorId.ticket === undefined ? lines.map((line) => JSON.stringify(line)).join('\n') : undefined,
     )
     if (history === undefined) {
       throw new Error('the feature has a record')

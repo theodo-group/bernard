@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { TicketId } from '@bernard/contracts/ids'
 import { Button, Dropdown } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
@@ -49,7 +49,7 @@ export function WaitActions({ ticket }: { ticket?: TicketId | undefined }) {
   const [open, setOpen] = useState<'request-changes' | 'answer' | 'allow'>()
   const feature = view.feature
   const { act, pending, booting } = useAct(feature)
-  const waiting = snapshots?.[ActorRef.actorIdOf(ticket)]?.waiting
+  const waiting = snapshots?.[ActorId.machineIdOf(ticket)]?.waiting
   const actions = waitActions(waiting, { superseded, ticket })
   if (pipelines === undefined || feature === undefined || waiting === undefined || actions.length === 0) {
     return null

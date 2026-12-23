@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import type { AgentDecision } from '@bernard/contracts/handoffs/handoff'
 import { DecisionId, HandoffName, StepId } from '@bernard/contracts/ids'
@@ -23,7 +23,7 @@ export function anOutcome(override: Partial<StepOutcome> = {}): StepOutcome {
 /** A first attempt at the `review--validate` step of the first ticket, whose prompt has no params. */
 export function aStepRequest(override: Partial<AgentRequest> = {}): AgentRequest {
   return {
-    ref: new ActorRef(id.FEATURE, id.FIRST_TICKET),
+    actorId: new ActorId(id.FEATURE, id.FIRST_TICKET),
     step: StepId.parse('review--validate'),
     prompt: { params: {} },
     subagents: [],

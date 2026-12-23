@@ -1,6 +1,6 @@
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 
-type At = Pick<StepRequest, 'ref' | 'step' | 'attempt'>
+type At = Pick<StepRequest, 'actorId' | 'step' | 'attempt'>
 
 export interface LiveAttempts {
   add: (at: At) => void
@@ -15,8 +15,8 @@ const attemptName = ({ step, attempt }: Pick<At, 'step' | 'attempt'>) => `${step
 // a stopped run left, never the ones this run follows.
 export function liveAttempts(): LiveAttempts {
   const copies = new Map<string, Set<string>>()
-  const copyOf = ({ ref }: At) => {
-    const key = ref.workingCopyKey
+  const copyOf = ({ actorId }: At) => {
+    const key = actorId.workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
       return known

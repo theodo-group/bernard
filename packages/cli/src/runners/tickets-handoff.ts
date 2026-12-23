@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'
 import type { StepRun } from '@bernard/orchestrator/step/step'
@@ -8,25 +8,25 @@ import type { Runner } from './runner.ts'
 type Reads = Pick<RecordReads, 'read' | 'readAttempt'>
 
 /** Where a ticket's working copy holds the copy of the `tickets` attempt's handoff: that attempt's folder in the feature's record. */
-function ticketsHandoffDir(features: string, { ref, attempt }: { ref: ActorRef; attempt: number }) {
-  return attemptDir(features, { ref, step: 'tickets', attempt })
+function ticketsHandoffDir(features: string, { actorId, attempt }: { actorId: ActorId; attempt: number }) {
+  return attemptDir(features, { actorId, step: 'tickets', attempt })
 }
 
 /** The handoff of the `tickets` attempt that created the ticket, or why it cannot be read. */
 async function ticketsHandoffOf(
   records: Reads,
-  { features, ref }: { features: string; ref: ActorRef },
+  { features, actorId }: { features: string; actorId: ActorId },
 ): Promise<{ dir: string; content: string } | { error: string }> {
-  const { feature, featureRef } = ref
-  const cannotStart = `${ref.label} cannot start`
-  const record = await records.read(featureRef)
-  const passed = lastPassedTicketsAttempt(record === undefined ? [] : parsePast(record, featureRef).lines)
+  const { feature, featureActorId } = actorId
+  const cannotStart = `${actorId.label} cannot start`
+  const record = await records.read(featureActorId)
+  const passed = lastPassedTicketsAttempt(record === undefined ? [] : parsePast(record, featureActorId).lines)
   if (passed === undefined) {
     return { error: `${cannotStart}: the record of ${feature} holds no passed tickets step` }
   }
   const { attempt } = passed
-  const dir = ticketsHandoffDir(features, { ref: featureRef, attempt })
-  const content = await records.readAttempt(featureRef, { step: 'tickets', attempt })
+  const dir = ticketsHandoffDir(features, { actorId: featureActorId, attempt })
+  const content = await records.readAttempt(featureActorId, { step: 'tickets', attempt })
   if (content === '') {
     return {
       error: `${cannotStart}: the handoff of its tickets attempt #${attempt} is not in the records (looked for ${dir}/handoff.json)`,
@@ -45,15 +45,15 @@ export function withTicketsHandoff(
   { features, records }: { features: string; records: Reads },
 ): Runner {
   const known = new Map<string, { dir: string; content: string }>()
-  const handoffOf = async (ref: ActorRef) => {
+  const handoffOf = async (actorId: ActorId) => {
     try {
-      const handoff = await ticketsHandoffOf(records, { features, ref })
+      const handoff = await ticketsHandoffOf(records, { features, actorId })
       if (!('error' in handoff)) {
-        known.set(ref.feature, handoff)
+        known.set(actorId.feature, handoff)
       }
       return handoff
     } catch (error) {
-      const earlier = known.get(ref.feature)
+      const earlier = known.get(actorId.feature)
       if (earlier === undefined) {
         throw error
       }
@@ -63,10 +63,10 @@ export function withTicketsHandoff(
   const handedOff =
     (go: Runner['run']): Runner['run'] =>
     async (request, options): Promise<StepRun> => {
-      if (request.ref.ticket === undefined) {
+      if (request.actorId.ticket === undefined) {
         return go(request, options)
       }
-      const handoff = await handoffOf(request.ref)
+      const handoff = await handoffOf(request.actorId)
       if ('error' in handoff) {
         return { outcome: { result: 'blocked', decisions: [], error: handoff.error } }
       }

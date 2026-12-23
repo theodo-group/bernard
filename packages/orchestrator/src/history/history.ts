@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { PastProgressLine, PastStart } from '@bernard/contracts/record/record'
 import type { RecordedGraph, RecordedPipeline } from '@bernard/contracts/record/recorded-pipeline'
@@ -16,18 +16,18 @@ export interface History {
 
 export async function readHistory(
   feature: FeatureName,
-  read: (ref: ActorRef) => Promise<string | undefined>,
+  read: (actorId: ActorId) => Promise<string | undefined>,
 ): Promise<History | undefined> {
-  const ref = new ActorRef(feature)
-  const text = await read(ref)
+  const actorId = new ActorId(feature)
+  const text = await read(actorId)
   if (text === undefined || text.trim() === '') {
     return undefined
   }
-  const { start, lines } = parsePast(text, ref)
+  const { start, lines } = parsePast(text, actorId)
   const tickets: History['tickets'] = {}
   for (const { id } of lastPassedTicketsAttempt(lines)?.tickets ?? []) {
-    const ticketRef = ActorRef.forTicket(feature, id)
-    tickets[id] = parseProgress((await read(ticketRef)) ?? '', ticketRef)
+    const ticketActorId = ActorId.forTicket(feature, id)
+    tickets[id] = parseProgress((await read(ticketActorId)) ?? '', ticketActorId)
   }
   return { start, feature: lines, tickets }
 }

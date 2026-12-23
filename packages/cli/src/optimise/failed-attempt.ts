@@ -1,9 +1,9 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import type { settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { Occurrence, RecordSample } from './causes.ts'
 
 export interface FailedAttempt {
-  ref: ActorRef
+  actorId: ActorId
   step: string
   attempt: number
   failureClass: string
@@ -13,12 +13,12 @@ export interface FailedAttempt {
 
 export function failedAttempt({
   settled,
-  ref,
+  actorId,
   at,
   sample,
 }: {
   settled: NonNullable<ReturnType<typeof settledOutcome>>
-  ref: ActorRef
+  actorId: ActorId
   at?: string
   sample: (text: string, attempt?: number) => RecordSample
 }): FailedAttempt | undefined {
@@ -26,7 +26,7 @@ export function failedAttempt({
     return undefined
   }
   return {
-    ref,
+    actorId,
     step: settled.step,
     attempt: settled.attempt,
     failureClass: settled.outcome.failureClass ?? 'unclassified',
@@ -35,12 +35,12 @@ export function failedAttempt({
   }
 }
 
-export function failureOccurrence({ ref, step, failureClass, at, sample }: FailedAttempt): Occurrence {
+export function failureOccurrence({ actorId, step, failureClass, at, sample }: FailedAttempt): Occurrence {
   return {
     kind: 'failure',
     step,
     failureClass,
-    feature: ref.feature,
+    feature: actorId.feature,
     ...(at !== undefined && { at }),
     ...(sample !== undefined && { sample }),
   }

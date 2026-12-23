@@ -1,12 +1,12 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { appendThroughRecords } from './append-record.ts'
 
-const FEATURE = new ActorRef(id.FEATURE)
-const TICKET = ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET)
+const FEATURE = new ActorId(id.FEATURE)
+const TICKET = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
 const step = id.defaultStep('implement')
 const passed = { result: 'passed' as const, decisions: [] }
 
@@ -15,11 +15,11 @@ function wired({ packing = async () => 'dGFy', publishing = async () => {} } = {
   const warnings: string[] = []
   const append = appendThroughRecords({
     runner: {
-      readyWorkingCopy: async ({ ref, baseBranch }) => {
-        calls.push(`ready ${ref.feature} from ${baseBranch}`)
+      readyWorkingCopy: async ({ actorId, baseBranch }) => {
+        calls.push(`ready ${actorId.feature} from ${baseBranch}`)
       },
-      packFiles: async (ref, dir) => {
-        calls.push(`pack ${ref.name} ${dir}`)
+      packFiles: async (actorId, dir) => {
+        calls.push(`pack ${actorId.name} ${dir}`)
         return packing()
       },
       publishDocuments: async (feature) => {
@@ -28,8 +28,8 @@ function wired({ packing = async () => 'dGFy', publishing = async () => {} } = {
       },
     },
     records: {
-      append: async (ref, { line, files }) => {
-        calls.push(`append ${ref.name} ${line.kind} ${files ?? 'no files'}`)
+      append: async (actorId, { line, files }) => {
+        calls.push(`append ${actorId.name} ${line.kind} ${files ?? 'no files'}`)
       },
     },
     features: 'docs/features',

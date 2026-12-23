@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import type { AppendRecord } from '@bernard/orchestrator/ports'
 import { attemptDir, type RecordLine } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
@@ -16,26 +16,26 @@ export function appendThroughRecords({
   features: string
   warn: (line: string) => void
 }): AppendRecord {
-  const filesOf = async (ref: ActorRef, line: RecordLine): Promise<string | undefined> => {
+  const filesOf = async (actorId: ActorId, line: RecordLine): Promise<string | undefined> => {
     if (line.kind !== 'result' && line.kind !== 'scope' && line.kind !== 'crash') {
       return undefined
     }
-    const dir = attemptDir(features, { ref, step: line.step, attempt: line.attempt })
+    const dir = attemptDir(features, { actorId, step: line.step, attempt: line.attempt })
     // Warning: a working copy that cannot be reached, which may be why the attempt crashed, must not lose its line.
-    return runner.packFiles(ref, dir).catch((error: unknown) => {
+    return runner.packFiles(actorId, dir).catch((error: unknown) => {
       warn(`${dir}: the files of the attempt are not recorded: ${messageOf(error)}`)
       return undefined
     })
   }
 
-  return async (ref, line) => {
+  return async (actorId, line) => {
     if (line.kind === 'start') {
-      await runner.readyWorkingCopy({ ref, baseBranch: line.pipeline.baseBranch })
+      await runner.readyWorkingCopy({ actorId, baseBranch: line.pipeline.baseBranch })
     }
     // A refused or failed publish must leave no passed line, so that resume runs the step again.
-    if (ref.ticket === undefined) {
-      await runner.publishDocuments(ref.feature, line)
+    if (actorId.ticket === undefined) {
+      await runner.publishDocuments(actorId.feature, line)
     }
-    await records.append(ref, { line, files: await filesOf(ref, line) })
+    await records.append(actorId, { line, files: await filesOf(actorId, line) })
   }
 }

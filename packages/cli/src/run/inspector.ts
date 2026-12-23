@@ -26,8 +26,8 @@ export function pipelineInspector(
   const writeSnapshot = (snapshot: ActorSnapshot) => {
     const { status, value, context } = snapshot
     // Leaves out the pipeline every context repeats.
-    const { ref, pipeline: _, steps, ...rest } = context
-    const id = ref.actorId
+    const { actorId, pipeline: _, steps, ...rest } = context
+    const id = actorId.machineId
     // Warning: XState calls the inspector outside its own error handling: a throw here would reach the event's sender.
     try {
       const waiting = waitingOf(snapshot)
@@ -35,7 +35,7 @@ export function pipelineInspector(
         status,
         value,
         context: {
-          ...ref,
+          ...actorId,
           ...rest,
           steps: Object.fromEntries(
             Object.entries(steps).map(([step, { answers, ...state }]) => [
@@ -54,9 +54,9 @@ export function pipelineInspector(
     }
   }
   const traceState = (snapshot: ActorSnapshot) => {
-    const { ref } = snapshot.context
-    const id = ref.actorId
-    const paths = (ref.ticket === undefined ? activePaths(snapshot.value) : insideGraph(snapshot.value)).join(', ')
+    const { actorId } = snapshot.context
+    const id = actorId.machineId
+    const paths = (actorId.ticket === undefined ? activePaths(snapshot.value) : insideGraph(snapshot.value)).join(', ')
     if (!paths) {
       return
     }
@@ -81,7 +81,7 @@ export function pipelineInspector(
     }
     writeSnapshot(snapshot)
     traceState(snapshot)
-    traceDecisions(snapshot.context.ref.actorId, snapshot.context.decisions)
+    traceDecisions(snapshot.context.actorId.machineId, snapshot.context.decisions)
   }
 }
 

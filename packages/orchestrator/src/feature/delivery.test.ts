@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { TicketId } from '@bernard/contracts/ids'
 import { fakeRunner } from '@bernard/testing/doubles'
@@ -212,7 +212,7 @@ describe('the dependents of a ticket', () => {
   })
 })
 
-const INPUTS = ['naming', 'pipeline', 'ref']
+const INPUTS = ['naming', 'pipeline', 'actorId']
 
 function nonPlainPaths(value: unknown, path = 'context'): string[] {
   if (typeof value !== 'object' || value === null) {
@@ -234,10 +234,10 @@ describe('the context of a feature that delivers', () => {
     const upstream = aPipeline({ upstream: aLinearUpstream() })
     const { runner } = fakeRunner({ tickets: [{ tickets: [{ id: first, dependsOn: [] }] }] })
     const actor = createActor(createFeatureMachine(upstream, { runner }), {
-      input: { ref: new ActorRef(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
+      input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
-    const { context } = await waitFor(actor, (s) => ActorRef.forTicket(id.FEATURE, first).actorId in s.children, {
+    const { context } = await waitFor(actor, (s) => ActorId.forTicket(id.FEATURE, first).machineId in s.children, {
       timeout: 2000,
     })
 

@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { BLOCK } from '@bernard/contracts/step/step'
@@ -16,27 +16,27 @@ import { commandTo } from './feature-command.ts'
 // Warning: the run this returns is started; the caller settles it and stops its actor.
 export async function blockFeature(
   options: Omit<LaunchOptions, 'runner' | 'feature'> & {
-    ref: ActorRef
+    actorId: ActorId
     records: Records
     reason: string
     refuse: (view: FeatureView) => string | undefined
   },
 ): Promise<{ run: FeatureRun; step: StepId | undefined }> {
-  const { records, ref, reason, refuse, ...launched } = options
+  const { records, actorId, reason, refuse, ...launched } = options
   const run = launch(
-    { ...launched, feature: ref.feature, runner: idleRunner },
-    { start: startOf(ref.feature, records), records, observing: true },
+    { ...launched, feature: actorId.feature, runner: idleRunner },
+    { start: startOf(actorId.feature, records), records, observing: true },
   )
   run.actor.start()
   try {
     await replayed(run)
-    const refused = refuse(featureView(ref.feature, run.actor.getSnapshot()))
+    const refused = refuse(featureView(actorId.feature, run.actor.getSnapshot()))
     if (refused !== undefined) {
       throw new Error(refused)
     }
     const event: HumanEvent = { type: 'block', reason }
-    const step = stepOf(run.actor.getSnapshot(), ref)
-    await run.send(commandTo(ref, event))
+    const step = stepOf(run.actor.getSnapshot(), actorId)
+    await run.send(commandTo(actorId, event))
     return { run, step }
   } catch (error) {
     run.actor.stop()
@@ -50,18 +50,18 @@ export async function blockFeature(
  * on no retry.
  */
 export async function parkedAttempt(options: {
-  ref: ActorRef
+  actorId: ActorId
   naming: BranchNaming
   records: Records
 }): Promise<{ request: StepRequest; outOfScope: boolean; restored: string[] } | undefined> {
   const run = launch(
-    { feature: options.ref.feature, naming: options.naming, runner: idleRunner, append: async () => {} },
-    { start: startOf(options.ref.feature, options.records), records: options.records, observing: true },
+    { feature: options.actorId.feature, naming: options.naming, runner: idleRunner, append: async () => {} },
+    { start: startOf(options.actorId.feature, options.records), records: options.records, observing: true },
   )
   run.actor.start()
   try {
     await replayed(run)
-    const snapshot = snapshotOf(run.actor.getSnapshot(), options.ref)
+    const snapshot = snapshotOf(run.actor.getSnapshot(), options.actorId)
     const view = snapshot === undefined ? undefined : viewOf(snapshot)
     if (snapshot === undefined || view?.state !== 'waiting' || view.on !== 'retry') {
       return undefined

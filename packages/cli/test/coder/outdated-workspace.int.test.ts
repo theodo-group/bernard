@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -54,7 +54,7 @@ const runnerOn = ({ local }: { local: boolean }, events: RunnerEvent[]) =>
 
 const step = (attempt: number) =>
   aStepRequest({
-    ref: ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+    actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
     branch: BranchName.parse('ticket/demo-01'),
     step: id.defaultStep('implement'),
     handoff: HandoffName.parse('implement'),
@@ -84,7 +84,7 @@ describe('an outdated workspace', () => {
     const runner = runnerOn({ local: true }, [])
 
     await runner.packFiles(
-      ActorRef.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+      ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
       'docs/features/demo/.pipeline/01/implement-1',
     )
 

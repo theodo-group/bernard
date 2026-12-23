@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import type { NeutralTool } from '@bernard/contracts/frontmatter'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { Effort, ModelTier } from '@bernard/contracts/step/step'
@@ -120,7 +120,7 @@ export interface TrackRecorder {
  * Stores one line in its actor's record, through the records port. It rejects when the line cannot be written, which
  * stops the run (IDR records-and-resume).
  */
-export type AppendRecord = (ref: ActorRef, line: RecordLine) => Promise<void>
+export type AppendRecord = (actorId: ActorId, line: RecordLine) => Promise<void>
 
 export type CrashListener = (request: StepRequest, error: Error) => void
 

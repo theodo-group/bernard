@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
@@ -24,7 +24,7 @@ describe('the files of an attempt', () => {
       )
 
       const packed = await createGitRunner(place, options).packFiles(
-        ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
+        ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
         dir,
       )
 

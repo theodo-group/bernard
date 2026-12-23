@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
@@ -44,8 +44,8 @@ const pipeline = PipelineSchema.parse({
 /** Runs the feature until ticket 02's implement hangs, and gives each record's log, its lines dated. */
 async function recordsOf(feature: FeatureName, at: string): Promise<Map<string, string>> {
   const logs = new Map<string, string>()
-  await recordFeature(feature, async (ref, line) => {
-    const path = recordLog('docs/features', ref)
+  await recordFeature(feature, async (actorId, line) => {
+    const path = recordLog('docs/features', actorId)
     logs.set(path, `${logs.get(path) ?? ''}${JSON.stringify({ at, ...line })}\n`)
   })
   return logs
@@ -53,7 +53,7 @@ async function recordsOf(feature: FeatureName, at: string): Promise<Map<string, 
 
 export async function recordFeature(
   feature: FeatureName,
-  append: (ref: ActorRef, line: RecordLine) => Promise<void>,
+  append: (actorId: ActorId, line: RecordLine) => Promise<void>,
 ): Promise<void> {
   const run = await startFeature({
     name: 'default',
@@ -63,7 +63,7 @@ export async function recordFeature(
     append,
     runner: {
       run: (request: StepRequest): Promise<StepRun> => {
-        if (request.ref.ticket === '02') {
+        if (request.actorId.ticket === '02') {
           return new Promise(() => {})
         }
         const tickets = [

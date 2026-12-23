@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { branchNamingOf } from '@bernard/contracts/config/branch-naming'
 import { BranchName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
@@ -169,7 +169,7 @@ describe('the git runner’s working copy', () => {
   it('traces the packing of an attempt’s files as the orchestrator’s work, in the working copy of its actor', async () => {
     const { runner, events } = runnerOn(() => done({ stdout: 'dGFy' }))
 
-    await runner.packFiles(ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET), 'docs/features/x/.pipeline/01/implement-1')
+    await runner.packFiles(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), 'docs/features/x/.pipeline/01/implement-1')
 
     expect(
       events.flatMap((event) =>
@@ -181,7 +181,7 @@ describe('the git runner’s working copy', () => {
 
 describe('the git runner of a project that names its branches', () => {
   const naming = branchNamingOf({ feature: 'feature/{feature}_{slug}', ticket: 'feat/{feature}.{ticket}' })
-  const ref = ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET)
+  const actorId = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
   const base = BranchName.parse('feature/invoices_pay')
   const shell = (script: string) =>
     done({ stdout: script.includes('git branch --show-current') ? 'feature/invoices_pay\n' : 'yes\n' })
@@ -189,7 +189,7 @@ describe('the git runner of a project that names its branches', () => {
   it('discards a ticket on its configured branch', async () => {
     const { runner, scripts } = runnerOn(shell, naming)
 
-    await runner.discard(ref, BranchName.parse('develop'))
+    await runner.discard(actorId, BranchName.parse('develop'))
 
     expect(scripts.at(-1)).toContain(`"$base:refs/heads/"'feat/invoices.01'`)
     expect(scripts.join('\n')).not.toContain('ticket/')
@@ -198,7 +198,7 @@ describe('the git runner of a project that names its branches', () => {
   it('releases a landed ticket by deleting its configured branch', async () => {
     const { runner, scripts } = runnerOn(shell, naming)
 
-    await runner.release(ref, { landed: true })
+    await runner.release(actorId, { landed: true })
 
     expect(scripts.at(-1)).toContain(`git push -q origin --delete 'feat/invoices.01'`)
   })

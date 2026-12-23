@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { InboxEvent } from '@bernard/contracts/record/inbox'
 import type { StateName } from '@bernard/contracts/step/step'
@@ -72,7 +72,7 @@ export interface WaitChoice {
 }
 
 export function waitChoices(view: FeatureView): WaitChoice[] {
-  return actorsOf(view).flatMap(({ name, ref: { ticket }, actor }): WaitChoice[] => {
+  return actorsOf(view).flatMap(({ name, actorId: { ticket }, actor }): WaitChoice[] => {
     if (actor.state !== 'waiting') {
       return []
     }
@@ -123,16 +123,16 @@ export function waitLines(view: FeatureView, flags: string[]): string[] {
 
 function linesOf(rows: NamedActor[], { flags, driven = false }: { flags: string[]; driven?: boolean }): string[] {
   const width = Math.max(0, ...rows.map(({ name }) => name.length))
-  return rows.flatMap(({ name, ref, actor }) => [
+  return rows.flatMap(({ name, actorId, actor }) => [
     `${name.padEnd(width)}  ${describeActor(actor, driven)}`,
     ...(actor.state === 'waiting'
-      ? resumeLines(ref, { actor, flags }).map((line) => `${' '.repeat(width + 2)}${line}`)
+      ? resumeLines(actorId, { actor, flags }).map((line) => `${' '.repeat(width + 2)}${line}`)
       : []),
   ])
 }
 
 export function rerunQuestion(view: FeatureView, ticket: TicketId | undefined): string | undefined {
-  const target = actorsOf(view).find(({ ref }) => ref.ticket === ticket)
+  const target = actorsOf(view).find(({ actorId }) => actorId.ticket === ticket)
   if (target === undefined || !crashed(target.actor)) {
     return undefined
   }
@@ -144,7 +144,7 @@ export function stepWaitingOn(
   view: FeatureView,
   { ticket, event }: { ticket?: TicketId | undefined; event: InboxEvent },
 ): StateName | undefined {
-  const actor = actorsOf(view).find(({ ref }) => ref.ticket === ticket)?.actor
+  const actor = actorsOf(view).find(({ actorId }) => actorId.ticket === ticket)?.actor
   const on = event.type === 'retry' ? 'retry' : 'human'
   return actor?.state === 'waiting' && actor.on === on ? actor.step : undefined
 }
@@ -169,17 +169,17 @@ const STARTING_NOUNS: Record<HumanEvent['type'], string> = {
 /** One pipeline actor of a feature, named as `bernard status` names it: `upstream` or `ticket <id>`. */
 export interface NamedActor {
   name: string
-  ref: ActorRef
+  actorId: ActorId
   actor: ActorView
 }
 
 /** The feature's own actor, then each ticket's, each as it stands: a running step no process drives is left. */
 export function actorsOf(view: FeatureView, { driven = false }: { driven?: boolean } = {}): NamedActor[] {
   return [
-    { name: 'upstream', ref: new ActorRef(view.feature), actor: standing(view.upstream, { driven }) },
+    { name: 'upstream', actorId: new ActorId(view.feature), actor: standing(view.upstream, { driven }) },
     ...view.tickets.map(({ ticket, ...actor }) => {
-      const ref = ActorRef.forTicket(view.feature, ticket)
-      return { name: ref.label, ref, actor: standing(actor, { driven }) }
+      const actorId = ActorId.forTicket(view.feature, ticket)
+      return { name: actorId.label, actorId, actor: standing(actor, { driven }) }
     }),
   ]
 }

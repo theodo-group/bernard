@@ -1,10 +1,10 @@
-import { ActorRef, type TicketActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchName } from '@bernard/contracts/ids'
 import { Delivery } from './delivery.ts'
 import type { FeatureContext } from './feature.ts'
 
 export interface FreshReset {
-  ref: TicketActorRef
+  actorId: TicketActorId
   baseBranch: BranchName
 }
 
@@ -12,9 +12,12 @@ export type FreshStart = { refused: string } | { resets: FreshReset[] }
 
 export function freshStartOf(
   context: FeatureContext,
-  { ref, baseBranchOf }: { ref: TicketActorRef; baseBranchOf: (ref: TicketActorRef) => BranchName | undefined },
+  {
+    actorId,
+    baseBranchOf,
+  }: { actorId: TicketActorId; baseBranchOf: (actorId: TicketActorId) => BranchName | undefined },
 ): FreshStart {
-  const { feature, ticket } = ref
+  const { feature, ticket } = actorId
   const delivery = new Delivery(context)
   if (!delivery.has(ticket)) {
     return { refused: `the record of feature ${feature} holds no ticket ${ticket}` }
@@ -31,9 +34,9 @@ export function freshStartOf(
     return { refused: `ticket ${done.join(', ')} depends on ${ticket} and is DONE: a done ticket cannot start afresh` }
   }
   const resets = [ticket, ...dependents].flatMap((id) => {
-    const reset = ActorRef.forTicket(feature, id)
+    const reset = ActorId.forTicket(feature, id)
     const baseBranch = baseBranchOf(reset)
-    return baseBranch === undefined ? [] : [{ ref: reset, baseBranch } satisfies FreshReset]
+    return baseBranch === undefined ? [] : [{ actorId: reset, baseBranch } satisfies FreshReset]
   })
   return { resets }
 }

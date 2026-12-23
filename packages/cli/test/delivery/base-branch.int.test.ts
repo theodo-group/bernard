@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -70,7 +70,7 @@ describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {
       /feature invoices starts from develop, which .* has no branch of/,
     )
     await runner.run(
-      featureStep({ ref: new ActorRef(FeatureName.parse('payments')), branch: BranchName.parse('feat/payments') }),
+      featureStep({ actorId: new ActorId(FeatureName.parse('payments')), branch: BranchName.parse('feat/payments') }),
     )
     expect(existsSync(worktree(root))).toBe(false)
   })
@@ -86,7 +86,7 @@ describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {
   it('never pushes the documents from a branch that is not the feature’s or one of its tickets’', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    await began(runner, { ref: new ActorRef(id.FEATURE) })
+    await began(runner, { actorId: new ActorId(id.FEATURE) })
     git(worktree(root), 'switch', '-q', '-c', 'develop')
 
     await expect(runner.publishDocuments(id.FEATURE, planned)).rejects.toThrow(
@@ -112,9 +112,9 @@ describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {
         git(root, 'branch', '-q', '-D', 'develop')
       }
       const runner = await localRunner(root).ready
-      await began(runner, { ref: new ActorRef(id.FEATURE), baseBranch: BranchName.parse('develop') })
+      await began(runner, { actorId: new ActorId(id.FEATURE), baseBranch: BranchName.parse('develop') })
       await began(runner, {
-        ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET),
+        actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
         baseBranch: BranchName.parse('develop'),
       })
       const head = git(root, 'rev-parse', remoteOnly ? 'origin/develop' : 'develop')
@@ -123,7 +123,7 @@ describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {
       git(worktree(root, id.FIRST_TICKET), 'push', '-q', '-u', 'origin', 'HEAD')
 
       await runner.restartFeature(id.FEATURE, BranchName.parse('develop'))
-      await runner.discard(ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET), BranchName.parse('develop'))
+      await runner.discard(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), BranchName.parse('develop'))
 
       expect(git(root, 'rev-parse', 'feat/invoices')).toBe(head)
       expect(git(remoteOf(root), 'rev-parse', 'ticket/invoices-01')).toBe(head)
@@ -134,7 +134,7 @@ describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {
     const root = project()
     const runner = await localRunner(root).ready
 
-    await expect(runner.readyWorkingCopy({ ref: ActorRef.forTicket(id.FEATURE, id.FIRST_TICKET) })).rejects.toThrow(
+    await expect(runner.readyWorkingCopy({ actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET) })).rejects.toThrow(
       /ticket 01 of feature invoices has no branch and no base branch/,
     )
     expect(git(root, 'branch', '--list', 'ticket/invoices-01')).toBe('')

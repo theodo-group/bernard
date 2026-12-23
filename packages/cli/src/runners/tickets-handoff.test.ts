@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
@@ -173,9 +173,9 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     const { reader } = records(log, { 2: HANDOFF })
     let reachable = true
     const flaky: typeof reader = {
-      read: async (ref) => (reachable ? reader.read(ref) : Promise.reject(new Error('origin unreachable'))),
-      readAttempt: async (ref, attempt) =>
-        reachable ? reader.readAttempt(ref, attempt) : Promise.reject(new Error('origin unreachable')),
+      read: async (actorId) => (reachable ? reader.read(actorId) : Promise.reject(new Error('origin unreachable'))),
+      readAttempt: async (actorId, attempt) =>
+        reachable ? reader.readAttempt(actorId, attempt) : Promise.reject(new Error('origin unreachable')),
     }
     const handed = withTicketsHandoff(runner, { features: 'docs/features', records: flaky })
     await handed.run(aStepRequest())
@@ -206,7 +206,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
   it('passes a feature’s own step untouched, reading no record', async () => {
     const { runner, ran, placed } = recordingRunner()
-    const featureStep = aStepRequest({ ref: new ActorRef(id.FEATURE), step: StepId.parse('plan') })
+    const featureStep = aStepRequest({ actorId: new ActorId(id.FEATURE), step: StepId.parse('plan') })
     const { reader, reads } = records(undefined)
 
     await withTicketsHandoff(runner, { features: 'docs/features', records: reader }).run(featureStep)

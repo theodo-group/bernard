@@ -1,4 +1,4 @@
-import type { ActorRef } from '@bernard/contracts/actor-ref'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { answersCheck, type HumanEvent } from '@bernard/orchestrator/status/answer'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
@@ -23,36 +23,36 @@ export function refusal(
   const waiting = waitLines(view, flags)
   const elsewhere =
     waiting.length === 0 ? '' : `. Waiting on a human:\n${waiting.map((line) => `  ${line}`).join('\n')}`
-  const target = actorsOf(view, { driven }).find(({ ref }) => ref.ticket === sent.ticket)
+  const target = actorsOf(view, { driven }).find(({ actorId }) => actorId.ticket === sent.ticket)
   if (target === undefined) {
     return noTicketRefusal(view, { ticket: sent.ticket, elsewhere })
   }
-  const { name, ref, actor } = target
+  const { name, actorId, actor } = target
   if (sent.event.type === 'block') {
     return blockRefusal(view, { named: target, flags })
   }
   if (actor.state !== 'waiting') {
     const rerun = crashed(actor)
-      ? `. \`${resumeCommand({ ref: ref.featureRef, flags })}\` rejoins it when its supervisor still runs it, or runs it again`
+      ? `. \`${resumeCommand({ actorId: actorId.featureActorId, flags })}\` rejoins it when its supervisor still runs it, or runs it again`
       : ''
     return `${name} waits on no human: ${describeActor(actor, driven)}${rerun}${elsewhere}`
   }
-  const commands = `. Answer it with:\n${resumeLines(ref, { actor, flags })
+  const commands = `. Answer it with:\n${resumeLines(actorId, { actor, flags })
     .map((line) => `  ${line}`)
     .join('\n')}`
-  return waitingRefusal(actor, { name, ref, event: sent.event, commands })
+  return waitingRefusal(actor, { name, actorId, event: sent.event, commands })
 }
 
 function waitingRefusal(
   actor: WaitingView,
   {
     name,
-    ref,
+    actorId,
     event,
     commands,
   }: {
     name: string
-    ref: ActorRef
+    actorId: ActorId
     event: Exclude<CommandLineEvent['event'] | BlockEvent, BlockEvent>
     commands: string
   },
@@ -70,7 +70,7 @@ function waitingRefusal(
       : fromRefusal(actor, { name, from: event.from, commands })
   }
   if (event.type === 'allow' && actor.on === 'retry') {
-    return ref.ticket === undefined
+    return actorId.ticket === undefined
       ? `the feature's steps take no allowance: it holds for one ticket, add --ticket${commands}`
       : undefined
   }
@@ -135,21 +135,21 @@ function answersRefusal(
 
 function blockRefusal(
   view: FeatureView,
-  { named: { name, ref, actor }, flags }: { named: NamedActor; flags: string[] },
+  { named: { name, actorId, actor }, flags }: { named: NamedActor; flags: string[] },
 ): string | undefined {
   if (actor.state === 'waiting' && actor.on === 'retry' && actor.reason !== undefined) {
-    const commands = resumeLines(ref, { actor, flags })
+    const commands = resumeLines(actorId, { actor, flags })
       .map((line) => `  ${line}`)
       .join('\n')
     return `${name} is already blocked, ${describeActor(actor)}. Revive it with:\n${commands}`
   }
-  if (ref.ticket !== undefined && actor.state === 'done') {
+  if (actorId.ticket !== undefined && actor.state === 'done') {
     return `${name} is DONE: nothing to block`
   }
-  if (ref.ticket !== undefined && actor.state === 'not started') {
+  if (actorId.ticket !== undefined && actor.state === 'not started') {
     return `${name} has not started${actor.after.length > 0 ? `, it waits for ${actor.after.join(', ')}` : ''}: block the feature to hold it back`
   }
-  if (ref.ticket === undefined && actor.state === 'done' && view.tickets.every((other) => other.state === 'done')) {
+  if (actorId.ticket === undefined && actor.state === 'done' && view.tickets.every((other) => other.state === 'done')) {
     return `feature ${view.feature} has nothing left to block: every step is done`
   }
   return undefined

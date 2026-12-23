@@ -1,4 +1,4 @@
-import { ActorRef } from '@bernard/contracts/actor-ref'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { Card, Table, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { attemptDuration, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'
@@ -42,7 +42,7 @@ function AttemptsPage() {
   const now = useNow(live)
   const attempts = [...view.attempts]
     .reverse()
-    .filter((a) => of === undefined || ActorRef.nameOf(a.ticket) === of)
+    .filter((a) => of === undefined || ActorId.nameOf(a.ticket) === of)
     .filter((a) => result === undefined || RESULTS[result](a))
   const filter = (search: AttemptsSearch) => navigate({ search: (previous) => ({ ...previous, ...search }) })
   return (
@@ -59,7 +59,7 @@ function AttemptsPage() {
             label="Ticket"
             onChange={(key) => filter({ of: key })}
             options={[
-              { id: ActorRef.nameOf(undefined), label: ActorRef.nameOf(undefined) },
+              { id: ActorId.nameOf(undefined), label: ActorId.nameOf(undefined) },
               ...view.tickets.map((t) => ({ id: t.id, label: t.title ? `${t.id} · ${t.title}` : t.id })),
             ]}
             value={of}
@@ -110,7 +110,7 @@ function AttemptsPage() {
                     >
                       <Table.Cell className="text-muted tabular-nums">{clock(attempt.startedAt)}</Table.Cell>
                       {chained && <Table.Cell className="font-mono text-muted text-xs">{attempt.run}</Table.Cell>}
-                      <Table.Cell className="font-mono">{ActorRef.nameOf(attempt.ticket)}</Table.Cell>
+                      <Table.Cell className="font-mono">{ActorId.nameOf(attempt.ticket)}</Table.Cell>
                       <Table.Cell className="font-mono">
                         {attempt.step} #{attempt.attempt}
                       </Table.Cell>

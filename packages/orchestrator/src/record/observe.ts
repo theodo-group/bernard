@@ -1,4 +1,4 @@
-import type { TicketActorRef } from '@bernard/contracts/actor-ref'
+import type { TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { ticketBaseBranch } from '#orchestrator/feature/branch.ts'
@@ -25,16 +25,16 @@ export function observeFeature(options: {
 }
 
 export function observeFreshStart(options: {
-  ref: TicketActorRef
+  actorId: TicketActorId
   naming: BranchNaming
   records: Records
   createsIssues?: boolean
 }): Promise<FreshStart> {
-  return observed({ ...options, feature: options.ref.feature }, (snapshot) =>
+  return observed({ ...options, feature: options.actorId.feature }, (snapshot) =>
     freshStartOf(snapshot.context, {
-      ref: options.ref,
-      baseBranchOf: (ref) => {
-        const child = snapshotOf(snapshot, ref)
+      actorId: options.actorId,
+      baseBranchOf: (actorId) => {
+        const child = snapshotOf(snapshot, actorId)
         return child === undefined ? undefined : ticketBaseBranch(child.context)
       },
     }),
