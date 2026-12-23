@@ -91,8 +91,6 @@ bernard run my-feature -t 02 --fresh
 > [!WARNING]
 > The ticket's working copy goes, and its branch is reset to its base branch. The started tickets that depend on it are reset too: `bernard run` lists them and asks first.
 
-`pnpm demo:fresh-ticket` shows it.
-
 <details>
 <summary>What is kept, and what is reset</summary>
 
