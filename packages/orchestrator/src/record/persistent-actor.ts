@@ -4,6 +4,7 @@ import type { AppendRecord } from '#orchestrator/ports.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
 import type { ActorView } from '#orchestrator/status/standing.ts'
 import { type ActorSnapshot, viewOf } from '#orchestrator/status/status.ts'
+import { type Checkout, checkoutOf } from '#orchestrator/step/checkout.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import type { RecordLine } from './layout.ts'
 
@@ -52,6 +53,11 @@ export class PersistentActor {
     }
     const step = StepId.safeParse(view.step)
     return step.success ? step.data : undefined
+  }
+
+  checkout(): Checkout | undefined {
+    const { snapshot } = this
+    return snapshot === undefined ? undefined : checkoutOf(snapshot.context)
   }
 
   takes(event: HumanEvent): boolean {

@@ -47,7 +47,7 @@ async function isSettled(promise: Promise<void>) {
   return settled
 }
 
-describe('where an actor stands', () => {
+describe('where an actor stands and works', () => {
   function started() {
     const run = launch(
       { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, runner: idleRunner, append: async () => {} },
@@ -57,19 +57,25 @@ describe('where an actor stands', () => {
     return run
   }
 
-  it('is read from its machine, with the events it takes', () => {
+  it('is read from its machine, with the events it takes and its branches', () => {
     const run = started()
     const feature = run.actorOf(run.actorId)
     expect(feature.view).toMatchObject({ state: 'running', step: 'plan', attempt: 1 })
     expect(feature.step).toBe('plan')
     expect(feature.takes({ type: 'gate.approved' })).toBe(false)
+    expect(feature.checkout()).toEqual({ actorId: run.actorId, branch: `feat/${id.FEATURE}`, baseBranch: 'main' })
     run.actor.stop()
   })
 
   it('is nowhere for a ticket the feature has not started, which takes no event', () => {
     const run = started()
     const ticket = run.actorOf(FIRST)
-    expect([ticket.snapshot, ticket.view, ticket.step]).toEqual([undefined, undefined, undefined])
+    expect([ticket.snapshot, ticket.view, ticket.step, ticket.checkout()]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
     expect(ticket.takes({ type: 'block', reason: 'wait' })).toBe(false)
     run.actor.stop()
   })
