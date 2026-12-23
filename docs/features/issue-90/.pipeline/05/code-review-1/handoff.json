@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-90-05.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/cli/test/demo/checks/decisions.int.test.ts",
+      "line": 20,
+      "rule": "CONTRIBUTING.md § Demo scripts",
+      "finding": "The change adds an integration test whose only subject is the demo script `demo/scripts/decisions.ts`, which already fails by itself (it throws on each claim it checks). The repo's rule is that a demo script 'fails by itself when its claim is false, and has no test of its own'; the existing files of `test/demo/checks/` test the replay's checker scripts (`log-times.mjs`, …), not a demo entry point, so this sets a pattern later demos would copy and doubles the CI cost of a full `bernard run` scenario.",
+      "fix": "Delete `packages/cli/test/demo/checks/decisions.int.test.ts`. If a behaviour it asserts (`decision kept by a human`, `decision changed by a human`, the request's `answers`) is not covered by an integration test of `bernard resume --keep` / `--answer`, add it to the CLI's behaviour-named int test of that command instead, not as a test of the demo.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/decisions.int.test.ts",
+      "line": 20,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The describe title `demo/scripts/decisions.ts` names the file under test rather than a behaviour, unlike its sibling checks (\"the replay's check of ...\"). The `it` title states the behaviour, so a reader is not misled.",
+      "fix": "Title the block after what the demo shows, such as `describe('the demo of a human keeping or changing the decisions of a step', ...)`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 1
+  }
+}
