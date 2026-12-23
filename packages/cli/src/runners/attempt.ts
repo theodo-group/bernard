@@ -8,6 +8,7 @@ import type {
   StepRun,
 } from '@bernard/orchestrator/step/step'
 import { messageOf } from '#cli/errors.ts'
+import { checkoutOf } from './git/checkout.ts'
 import type { GitWork } from './git/git.ts'
 import { lines } from './lines.ts'
 import { ReportedCrash } from './runner.ts'
@@ -135,7 +136,7 @@ export abstract class Attempt<R extends StepRequest = StepRequest> {
       return
     }
     // The handoff joins the ticket's record, committed with the step's result line (ADR-0017, ADR-0025).
-    await this.work.turns.git(this.request, {
+    await this.work.turns.git(checkoutOf(this.request), {
       kind: 'record',
       script: [
         `mkdir -p ${quote(handoffDir)}`,
@@ -147,7 +148,7 @@ export abstract class Attempt<R extends StepRequest = StepRequest> {
   async crash(message: string): Promise<never> {
     const session = await this.session()
     await this.work.turns
-      .git(this.request, { kind: 'other', script: `rm -rf -- ${quote(this.supervised.folder)}` })
+      .git(checkoutOf(this.request), { kind: 'other', script: `rm -rf -- ${quote(this.supervised.folder)}` })
       .catch(() => undefined)
     return this.failed(message, session)
   }

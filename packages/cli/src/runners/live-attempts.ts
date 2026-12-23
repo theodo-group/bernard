@@ -1,21 +1,17 @@
-import type { StepRequest } from '@bernard/orchestrator/step/step'
-
-type At = Pick<StepRequest, 'actorId' | 'step' | 'attempt'>
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 
 export interface LiveAttempts {
-  add: (at: At) => void
-  delete: (at: At) => void
-  /** The attempts of `at`'s working copy that this run follows, but `at`'s own. */
-  besides: (at: At) => string[]
+  add: (ref: AttemptRef) => void
+  delete: (ref: AttemptRef) => void
+  /** The attempts of `ref`'s working copy that this run follows, but `ref`'s own. */
+  besides: (ref: AttemptRef) => string[]
 }
-
-const attemptName = ({ step, attempt }: Pick<At, 'step' | 'attempt'>) => `${step}-${attempt}`
 
 // Warning: the lanes of a parallel step run in one working copy at once: an attempt that starts there stops the ones
 // a stopped run left, never the ones this run follows.
 export function liveAttempts(): LiveAttempts {
   const copies = new Map<string, Set<string>>()
-  const copyOf = ({ actorId }: At) => {
+  const copyOf = ({ actorId }: AttemptRef) => {
     const key = actorId.workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
@@ -26,12 +22,12 @@ export function liveAttempts(): LiveAttempts {
     return names
   }
   return {
-    add: (at) => {
-      copyOf(at).add(attemptName(at))
+    add: (ref) => {
+      copyOf(ref).add(ref.folder)
     },
-    delete: (at) => {
-      copyOf(at).delete(attemptName(at))
+    delete: (ref) => {
+      copyOf(ref).delete(ref.folder)
     },
-    besides: (at) => [...copyOf(at)].filter((name) => name !== attemptName(at)),
+    besides: (ref) => [...copyOf(ref)].filter((name) => name !== ref.folder),
   }
 }

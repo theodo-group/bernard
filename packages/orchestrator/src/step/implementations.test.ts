@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { HandoffName } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
@@ -14,12 +15,10 @@ const implement = id.defaultStep('implement')
 
 describe('running a step', () => {
   const request = (override: Partial<AgentRequest> = {}): AgentRequest => ({
-    actorId: new ActorId(id.FEATURE),
-    step: implement,
+    ref: new AttemptRef(new ActorId(id.FEATURE), { step: implement, attempt: 1 }),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    attempt: 1,
     maxSilence: 60_000,
     branch: id.MAIN_BRANCH,
     baseBranch: id.MAIN_BRANCH,

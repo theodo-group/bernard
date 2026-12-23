@@ -228,22 +228,22 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
     runner: {
       ...(script.workingCopy !== undefined && { workingCopy: script.workingCopy }),
       run: (request: StepRequest): Promise<StepRun> => {
-        const key = `${request.actorId.ticket ?? ''}:${request.step}`
+        const key = `${request.ref.actorId.ticket ?? ''}:${request.ref.step}`
         const call = calls.get(key) ?? 0
         calls.set(key, call + 1)
-        const outcome = script.steps?.[`${request.actorId.ticket ?? ''}:${request.step}`]?.[call]
+        const outcome = script.steps?.[`${request.ref.actorId.ticket ?? ''}:${request.ref.step}`]?.[call]
         if (outcome === 'hang') {
           hung += 1
           return new Promise(() => {})
         }
-        const session = script.sessions?.[`${request.actorId.ticket ?? ''}:${request.step}`]?.[call]
+        const session = script.sessions?.[`${request.ref.actorId.ticket ?? ''}:${request.ref.step}`]?.[call]
         if (outcome instanceof Error) {
           return Promise.reject(session === undefined ? outcome : new StepCrash(outcome.message, session))
         }
         returnedBlocked += Number(isBlocked(outcome))
         return Promise.resolve({
           ...(session !== undefined && { session }),
-          outcome: outcome ?? { result: 'passed', decisions: [], ...(request.step === 'tickets' && { tickets }) },
+          outcome: outcome ?? { result: 'passed', decisions: [], ...(request.ref.step === 'tickets' && { tickets }) },
         })
       },
     },

@@ -24,14 +24,13 @@ export function progressLine(event: Exclude<RunnerEvent, WorkEvent>, handoffs: b
 }
 
 function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string {
+  const { ref } = event.request
   const modelText = event.model !== undefined ? `, model ${event.model}` : ''
   const sentBy = event.request.failures?.length
     ? `, sent by ${event.request.failures.map(({ step, class: failureClass }) => `${step.id} (${failureClass ?? 'failed'})`).join(', ')}`
     : ''
-  const started = event.rejoined
-    ? `${event.request.step} rejoined #${event.request.attempt}`
-    : `${event.request.step} #${event.request.attempt} started`
-  return `${event.request.actorId.label}: ${started} in ${event.where}${sentBy}, supervisor ${event.supervisor}${modelText}, attempt ${event.attemptId}`
+  const started = event.rejoined ? `${ref.step} rejoined #${ref.attempt}` : `${ref.label} started`
+  return `${ref.actorId.label}: ${started} in ${event.where}${sentBy}, supervisor ${event.supervisor}${modelText}, attempt ${event.attemptId}`
 }
 
 function usageOf(event: StepEnd): string {
@@ -43,16 +42,16 @@ function usageOf(event: StepEnd): string {
 }
 
 function endLine(event: StepEnd): string {
-  const step = `${event.request.step} #${event.request.attempt}`
+  const { actorId, label: step } = event.request.ref
   const exitText = event.exitCode !== undefined ? `, exit ${event.exitCode}` : ''
   const modelText = event.model !== undefined ? `, model ${event.model}` : ''
   const usageText = usageOf(event)
   if (event.error) {
-    return `${event.request.actorId.label}: ${step} crashed${exitText}${modelText}${usageText}: ${event.error}`
+    return `${actorId.label}: ${step} crashed${exitText}${modelText}${usageText}: ${event.error}`
   }
   const outcome = event.outcome
   const detail = outcome?.failureClass ? ` (${outcome.failureClass}: ${outcome.error ?? ''})` : ''
   const tickets = outcome?.tickets ? `, tickets ${outcome.tickets.map((t) => t.id).join(' ')}` : ''
   const decisions = outcome?.decisions.length ? `, ${outcome.decisions.length} decision(s)` : ''
-  return `${event.request.actorId.label}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`
+  return `${actorId.label}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`
 }

@@ -236,7 +236,7 @@ describe('the tracker mirror', () => {
       input: '# Export invoices',
       runner: {
         run: async (request: StepRequest) => ({
-          outcome: { result: 'passed', decisions: [], ...outcomes[request.step] },
+          outcome: { result: 'passed', decisions: [], ...outcomes[request.ref.step] },
         }),
       },
       append: async ({ name }, line) => {

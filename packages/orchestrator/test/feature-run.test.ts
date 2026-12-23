@@ -29,7 +29,7 @@ describe('feature pipeline', () => {
     await at(actor, 'spec-review')
     actor.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
     await waitFor(actor, (s) => isAt(s, 'spec-review') && calls.some((c) => c.feedback !== undefined))
-    expect(calls.at(-1)).toMatchObject({ step: 'spec', feedback: 'Split the second use case.' })
+    expect(calls.at(-1)).toMatchObject({ ref: { step: 'spec' }, feedback: 'Split the second use case.' })
 
     actor.send({ type: 'pr.merged' })
     await at(actor, 'plan.with-human')
@@ -49,7 +49,8 @@ describe('feature pipeline', () => {
     ])
 
     // The team acts on its own review: the factory does not touch the ticket again.
-    const ticketCalls = () => calls.filter((call) => call.actorId.ticket === id.FIRST_TICKET && call.step !== 'report')
+    const ticketCalls = () =>
+      calls.filter((call) => call.ref.actorId.ticket === id.FIRST_TICKET && call.ref.step !== 'report')
     const callsBefore = ticketCalls().length
     actor.send({
       type: 'ticket',
@@ -99,7 +100,7 @@ describe('feature pipeline', () => {
       const runner: StepRunner = {
         run: async (request) => {
           calls.push(request)
-          if (request.step !== 'tickets') {
+          if (request.ref.step !== 'tickets') {
             return { outcome: { result: 'passed', decisions: [] } }
           }
           if ('text' in outcome) {
@@ -127,7 +128,7 @@ describe('feature pipeline', () => {
       const actor = start(pipeline, runner)
 
       await at(actor, 'delivering')
-      const request = calls.find((call) => call.step === 'tickets')
+      const request = calls.find((call) => call.ref.step === 'tickets')
       expect(request).toMatchObject({ command: 'bernard optimise tickets', timeout: 30_000 })
       expect(request).not.toHaveProperty('prompt')
       expect(actor.getSnapshot().context.tickets).toMatchObject([{ id: id.FIRST_TICKET, dependsOn: [] }])
@@ -146,11 +147,11 @@ describe('feature pipeline', () => {
       )
 
       await at(actor, 'delivering')
-      const request = calls.find((call) => call.step === 'tickets')
+      const request = calls.find((call) => call.ref.step === 'tickets')
       expect(request).toMatchObject({ script: 'split.sh' })
       expect(request).not.toHaveProperty('command')
       expect(request).not.toHaveProperty('prompt')
-      expect(calls.filter((call) => call.actorId.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.ref.actorId.ticket === undefined).map((call) => call.ref.step)).toEqual([
         'spec',
         'tickets',
       ])
@@ -161,7 +162,7 @@ describe('feature pipeline', () => {
       const actor = start(pipeline, runner)
 
       await at(actor, 'BLOCK')
-      expect(calls.filter((call) => call.step === 'tickets')).toHaveLength(3)
+      expect(calls.filter((call) => call.ref.step === 'tickets')).toHaveLength(3)
       expect(actor.getSnapshot().context.steps[StepId.parse('tickets')]?.error).toBe('no feature to analyse')
     })
   })
@@ -171,7 +172,7 @@ describe('feature pipeline', () => {
     const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
 
     await at(actor, 'delivering')
-    expect(calls.find((call) => call.step === 'tickets')).toMatchObject({
+    expect(calls.find((call) => call.ref.step === 'tickets')).toMatchObject({
       prompt: { freeText: true },
       handoff: 'tickets',
     })
@@ -195,8 +196,8 @@ describe('feature pipeline', () => {
     const actor = start(aPipeline({ upstream }), runner)
 
     await at(actor, 'delivering')
-    const upstreamCalls = calls.filter((call) => call.actorId.ticket === undefined)
-    expect(upstreamCalls.map(({ step, prompt, subagents }) => [step, prompt, subagents])).toEqual([
+    const upstreamCalls = calls.filter((call) => call.ref.actorId.ticket === undefined)
+    expect(upstreamCalls.map(({ ref, prompt, subagents }) => [ref.step, prompt, subagents])).toEqual([
       ['research', { freeText: true }, []],
       ['spec', { freeText: true }, ['spec-reviewer']],
       ['tickets', { params: {} }, []],
@@ -228,7 +229,7 @@ describe('feature pipeline', () => {
 
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
     const effortOf = (step: string) => {
-      const call = calls.find((request) => request.step === step)
+      const call = calls.find((request) => request.ref.step === step)
       return call && 'effort' in call ? call.effort : undefined
     }
     expect(['research', 'plan', 'tickets', 'implement'].map(effortOf)).toEqual(['low', 'high', 'max', 'xhigh'])
@@ -239,7 +240,7 @@ describe('feature pipeline', () => {
     const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
 
     await at(actor, 'delivering')
-    expect(calls.find((call) => call.step === 'spec')).not.toHaveProperty('effort')
+    expect(calls.find((call) => call.ref.step === 'spec')).not.toHaveProperty('effort')
   })
 
   describe('a pipeline that declares the tickets step', () => {
@@ -257,8 +258,8 @@ describe('feature pipeline', () => {
 
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(steps()).toEqual(['spec', 'tickets'])
-      expect(calls.find((call) => call.step === 'tickets')).toMatchObject({
-        step: 'tickets',
+      expect(calls.find((call) => call.ref.step === 'tickets')).toMatchObject({
+        ref: { step: 'tickets' },
         prompt: { freeText: true },
         handoff: 'tickets',
         tier: 'fast',
@@ -271,7 +272,7 @@ describe('feature pipeline', () => {
       const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
 
       await at(actor, 'delivering')
-      const request = calls.find((call) => call.step === 'tickets')
+      const request = calls.find((call) => call.ref.step === 'tickets')
       expect(request).toMatchObject({ handoff: 'tickets' })
       expect(request).not.toHaveProperty('tier')
     })
@@ -332,7 +333,7 @@ describe('feature pipeline', () => {
     await at(actor, 'research.awaitingAnswers')
     actor.send({ type: 'decisions.answered', answers: answersOf({ q1: 'No' }) })
     await at(actor, 'spec-review')
-    expect(calls[1]).toMatchObject({ step: 'research', answers: answersOf({ q1: 'No' }) })
+    expect(calls[1]).toMatchObject({ ref: { step: 'research' }, answers: answersOf({ q1: 'No' }) })
   })
 
   async function decidedAndLogged() {
@@ -378,7 +379,7 @@ describe('feature pipeline', () => {
     const { actor, calls } = await decidedAndLogged()
 
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(calls.find((call) => call.actorId.ticket === id.FIRST_TICKET)?.decisions).toEqual([
+    expect(calls.find((call) => call.ref.actorId.ticket === id.FIRST_TICKET)?.decisions).toEqual([
       { step: 'research', id: 'q1', question: 'Round half up?', choice: 'Yes', why: 'The spec says so.' },
     ])
   })
@@ -416,9 +417,9 @@ describe('feature pipeline', () => {
 
     actor.send({ type: 'retry' })
     await at(actor, 'spec-review')
-    const analyses = calls.filter((call) => call.step === 'research')
-    expect(analyses.map((c) => c.attempt)).toEqual([1, 2, 3, 4])
-    expect(analyses.map((c) => attemptDir('docs/features', c))).toEqual([
+    const analyses = calls.filter((call) => call.ref.step === 'research')
+    expect(analyses.map((c) => c.ref.attempt)).toEqual([1, 2, 3, 4])
+    expect(analyses.map((c) => attemptDir('docs/features', c.ref))).toEqual([
       'docs/features/invoices/.pipeline/feature/research-1',
       'docs/features/invoices/.pipeline/feature/research-2',
       'docs/features/invoices/.pipeline/feature/research-3',
@@ -438,7 +439,7 @@ describe('feature pipeline', () => {
     const actor = createActor(
       createFeatureMachine(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
         runner,
-        onCrash: (request, error) => crashed.push([request.attempt, error.message]),
+        onCrash: (request, error) => crashed.push([request.ref.attempt, error.message]),
       }),
       {
         input: {
@@ -462,7 +463,7 @@ describe('feature pipeline', () => {
     let rejected = false
     const runner: StepRunner = {
       run: (request, options) => {
-        if (request.step === 'research' && !rejected) {
+        if (request.ref.step === 'research' && !rejected) {
           rejected = true
           return Promise.reject('harness gone')
         }
@@ -473,7 +474,7 @@ describe('feature pipeline', () => {
     const actor = createActor(
       createFeatureMachine(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
         runner,
-        onCrash: (request, error) => crashed.push([request.attempt, error.message]),
+        onCrash: (request, error) => crashed.push([request.ref.attempt, error.message]),
       }),
       {
         input: {
@@ -530,8 +531,8 @@ describe('feature pipeline', () => {
     actor.send({ type: 'retry' })
     await at(actor, 'spec-review')
 
-    const analyses = calls.filter((call) => call.step === 'research')
-    expect(analyses.map((c) => c.attempt)).toEqual([1, 2, 3, 4])
+    const analyses = calls.filter((call) => call.ref.step === 'research')
+    expect(analyses.map((c) => c.ref.attempt)).toEqual([1, 2, 3, 4])
     expect(historyOf(actor.getSnapshot(), 'research').map(({ result }) => result)).toEqual([
       'crashed',
       'crashed',
@@ -549,7 +550,7 @@ describe('feature pipeline', () => {
 
     actor.send({ type: 'retry' })
     await at(actor, 'spec-review')
-    expect(calls[1]).toMatchObject({ step: 'research', attempt: 2 })
+    expect(calls[1]).toMatchObject({ ref: { step: 'research', attempt: 2 } })
     expect(calls[1]?.failures).toBeUndefined()
   })
 })
@@ -616,8 +617,8 @@ describe('an upstream that ends the feature', () => {
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
     expect(steps()).toEqual(['audit', 'end--describe'])
-    expect(commands).toMatchObject([{ step: 'end--publish', command: 'bernard ready-for-review' }])
-    expect(commands[0]?.actorId.ticket).toBeUndefined()
+    expect(commands).toMatchObject([{ ref: { step: 'end--publish' }, command: 'bernard ready-for-review' }])
+    expect(commands[0]?.ref.actorId.ticket).toBeUndefined()
     expect(tracked).toEqual([])
     expect([...visited]).toEqual(['audit', 'end--describe', 'end--publish', 'done'])
     expect(actor.getSnapshot().context.tickets).toEqual([])
@@ -632,8 +633,8 @@ describe('an upstream that ends the feature', () => {
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
     expect(steps()).toEqual(['audit', 'end--prepare'])
-    expect(commands).toMatchObject([{ step: 'end--land', command: 'bernard merge' }])
-    expect(commands[0]?.actorId.ticket).toBeUndefined()
+    expect(commands).toMatchObject([{ ref: { step: 'end--land' }, command: 'bernard merge' }])
+    expect(commands[0]?.ref.actorId.ticket).toBeUndefined()
     expect(tracked).toEqual([])
     expect([...visited]).toEqual(['audit', 'end--prepare', 'end--land', 'done'])
   })
@@ -792,7 +793,7 @@ describe('several ticket graphs', () => {
       const actor = start(scoped, { ...runner, workingCopy: fakeWorkingCopy({}).workingCopy })
       await at(actor, 'delivering')
 
-      expect(calls.find((call) => call.step === 'tickets')?.graphs).toEqual([
+      expect(calls.find((call) => call.ref.step === 'tickets')?.graphs).toEqual([
         {
           name: 'backend',
           description: 'server code',
@@ -846,9 +847,11 @@ describe('several ticket graphs', () => {
       const actor = start(named, { ...runner, workingCopy: fakeWorkingCopy({}).workingCopy })
       await at(actor, 'delivering')
 
-      await until(() => calls.some((call) => call.actorId.ticket !== undefined && call.step === 'build'))
-      expect(calls.filter((call) => call.step !== 'tickets' && 'graphs' in call)).toEqual([])
-      expect(calls.find((call) => call.actorId.ticket === undefined && call.step === 'tickets')?.graphs).toHaveLength(1)
+      await until(() => calls.some((call) => call.ref.actorId.ticket !== undefined && call.ref.step === 'build'))
+      expect(calls.filter((call) => call.ref.step !== 'tickets' && 'graphs' in call)).toEqual([])
+      expect(
+        calls.find((call) => call.ref.actorId.ticket === undefined && call.ref.step === 'tickets')?.graphs,
+      ).toHaveLength(1)
     })
 
     it('puts the graphs in the request of a declared tickets step', async () => {
@@ -864,7 +867,7 @@ describe('several ticket graphs', () => {
       const actor = start(pipeline, runner)
       await at(actor, 'delivering')
 
-      expect(calls.find((call) => call.step === 'tickets')?.graphs?.map((graph) => graph.name)).toEqual([
+      expect(calls.find((call) => call.ref.step === 'tickets')?.graphs?.map((graph) => graph.name)).toEqual([
         'backend',
         'frontend',
         'hotfix',
@@ -884,7 +887,7 @@ describe('several ticket graphs', () => {
 
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    const requests = calls.filter((call) => call.step === 'tickets')
+    const requests = calls.filter((call) => call.ref.step === 'tickets')
     expect(requests[0]?.failures).toBeUndefined()
     expect(requests[1]?.failures?.[0]).toMatchObject({ class: 'invalid-tickets' })
     expect(requests[1]?.failures?.[0]?.error).toContain('"mobile", which is not declared')
@@ -906,7 +909,7 @@ describe('several ticket graphs', () => {
 
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    const requests = calls.filter((call) => call.step === 'tickets')
+    const requests = calls.filter((call) => call.ref.step === 'tickets')
     expect(requests[1]?.failures?.[0]).toMatchObject({ class: 'invalid-tickets', error: 'ticket 01 depends on itself' })
     expect(steps(id.FIRST_TICKET)).toEqual(['design', 'report'])
   })
@@ -918,7 +921,7 @@ describe('several ticket graphs', () => {
 
     await at(actor, 'BLOCK')
 
-    expect(calls.filter((call) => call.step === 'tickets')).toHaveLength(6)
+    expect(calls.filter((call) => call.ref.step === 'tickets')).toHaveLength(6)
     expect(actor.getSnapshot().context.steps[StepId.parse('tickets')]?.last).toMatchObject({
       result: 'failed',
       failureClass: 'invalid-tickets',
@@ -932,9 +935,9 @@ describe('several ticket graphs', () => {
     await at(actor, 'BLOCK')
 
     actor.send({ type: 'retry' })
-    await until(() => calls.filter((call) => call.step === 'tickets').length === 7)
+    await until(() => calls.filter((call) => call.ref.step === 'tickets').length === 7)
 
-    const retried = calls.filter((call) => call.step === 'tickets').at(-1)
+    const retried = calls.filter((call) => call.ref.step === 'tickets').at(-1)
     expect(retried?.failures?.[0]).toMatchObject({ class: 'invalid-tickets' })
     expect(retried?.failures?.[0]?.error).toContain('the declared graphs are "backend", "frontend"')
   })
@@ -968,10 +971,10 @@ describe('model tiers', () => {
     const actor = start(pipeline, runner)
     await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
 
-    const tiers = Object.fromEntries(calls.map((call) => [call.step, call.tier]))
+    const tiers = Object.fromEntries(calls.map((call) => [call.ref.step, call.tier]))
     expect(tiers).toMatchObject({ research: 'fast', spec: 'balanced', implement: 'deep' })
     for (const step of ['plan', 'tickets', 'validate']) {
-      expect(calls.find((call) => call.step === step)).not.toHaveProperty('tier')
+      expect(calls.find((call) => call.ref.step === step)).not.toHaveProperty('tier')
     }
   })
 })
@@ -989,8 +992,8 @@ describe('the session of a step', () => {
     const records = fakeRecords()
     const runner: StepRunner = {
       run: async (request) => ({
-        outcome: anOutcome(request.step === 'tickets' ? TWO_TICKETS.tickets[0] : undefined),
-        ...(request.step === 'plan' && { session }),
+        outcome: anOutcome(request.ref.step === 'tickets' ? TWO_TICKETS.tickets[0] : undefined),
+        ...(request.ref.step === 'plan' && { session }),
       }),
     }
     const run = await startRecorded(pipeline, { runner, records })

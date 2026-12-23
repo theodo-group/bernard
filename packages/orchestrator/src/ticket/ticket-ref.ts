@@ -87,7 +87,7 @@ export function withTickets(
   pipeline: Pipeline,
   { request, outcome }: { request: StepRequest; outcome: StepOutcome },
 ): StepOutcome {
-  if (request.step === 'tickets' && outcome.result === 'passed') {
+  if (request.ref.step === 'tickets' && outcome.result === 'passed') {
     try {
       validTickets(pipeline, outcome.tickets)
     } catch (error) {

@@ -1,4 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { BLOCK } from '@bernard/contracts/step/step'
@@ -73,7 +74,10 @@ export async function parkedAttempt(options: {
     const request = ticketRequest(snapshot.context, step)
     const { last } = stepStateOf(snapshot.context, step)
     return {
-      request: { ...request, attempt: currentAttempt(snapshot.context, step) },
+      request: {
+        ...request,
+        ref: new AttemptRef(options.actorId, { step, attempt: currentAttempt(snapshot.context, step) }),
+      },
       outOfScope: last?.restored !== undefined,
       restored: last?.restored ?? [],
     }

@@ -1,4 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { AgentDecision } from '@bernard/contracts/handoffs/handoff'
 import type { BranchName, DecisionId, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
@@ -64,9 +65,7 @@ export interface StepRun {
 
 /** What every request carries, whatever the step runs. */
 interface BaseRequest {
-  actorId: ActorId
-  step: StepId
-  attempt: number
+  ref: AttemptRef
   /** The failed attempts that sent the ticket back to this step: one for a plain step. */
   failures?: Failure[]
   /** The branch the step works on: its ticket's, or its feature's for an upstream step (ADR-0022, ADR-0029). */
@@ -145,12 +144,24 @@ export const isCommandRequest = (request: StepRequest): request is CommandReques
 
 /** A request as JSON carries it, to a session or to the trace: its feature and ticket by name, its answers as an object. */
 type RequestJson<R> = R extends R
-  ? Omit<R, 'actorId' | 'answers'> & { feature: FeatureName; ticket?: TicketId; answers?: Record<string, string> }
+  ? Omit<R, 'ref' | 'answers'> & {
+      feature: FeatureName
+      ticket?: TicketId
+      step: StepId
+      attempt: number
+      answers?: Record<string, string>
+    }
   : never
 export type StepRequestJson = RequestJson<StepRequest>
 
-export function requestJson({ actorId, answers, ...request }: StepRequest): StepRequestJson {
-  return { ...actorId, ...request, ...(answers !== undefined && { answers: Object.fromEntries(answers) }) }
+export function requestJson({ ref: { actorId, step, attempt }, answers, ...request }: StepRequest): StepRequestJson {
+  return {
+    ...actorId,
+    step,
+    attempt,
+    ...request,
+    ...(answers !== undefined && { answers: Object.fromEntries(answers) }),
+  }
 }
 
 export interface TakenDecision {

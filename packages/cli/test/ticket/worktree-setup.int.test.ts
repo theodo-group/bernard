@@ -3,8 +3,10 @@ import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
+import { checkoutOf } from '#cli/runners/git/checkout.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { localRunner, machine, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
@@ -18,7 +20,7 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     await runner.run(step())
     await runner.run(
       step({
-        step: id.defaultStep('validate'),
+        ref: anAttemptRef({ step: id.defaultStep('validate') }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('validate'),
@@ -44,7 +46,7 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
 
     await (await ready).run(
       step({
-        step: id.defaultStep('validate'),
+        ref: anAttemptRef({ step: id.defaultStep('validate') }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('validate'),
@@ -77,7 +79,9 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     })
     expect(events.some((event) => event.type === 'step.start')).toBe(false)
 
-    await expect(runner.run(step({ attempt: 2 }))).resolves.toMatchObject({ outcome: { result: 'passed' } })
+    await expect(
+      runner.run(step({ ref: anAttemptRef({ step: id.defaultStep('implement'), attempt: 2 }) })),
+    ).resolves.toMatchObject({ outcome: { result: 'passed' } })
     expect(
       readFileSync(join(worktree(root, id.FIRST_TICKET), 'setup.log'), 'utf8')
         .trim()
@@ -89,7 +93,7 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
     const root = project()
     const { ready, events } = localRunner(root, { worktree: { setup: 'echo "no database" >&2; exit 3' } })
     const runner = await ready
-    await runner.readyWorkingCopy(step())
+    await runner.readyWorkingCopy(checkoutOf(step()))
 
     await expect(runner.run(step())).rejects.toThrow(/setup failed \(exit 3\): no database/)
 
@@ -143,7 +147,7 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
 
     await resumed.run(
       step({
-        step: id.defaultStep('validate'),
+        ref: anAttemptRef({ step: id.defaultStep('validate') }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('validate'),

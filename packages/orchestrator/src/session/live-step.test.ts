@@ -1,6 +1,7 @@
 import { ActorId } from '@bernard/contracts/actor-id'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { recordReplay } from '#orchestrator/record/replay.ts'
 import { runStep } from './live-step.ts'
@@ -22,8 +23,7 @@ describe('a step a stopped run started, that the runner cannot rejoin', () => {
     })
 
     const crashed = runStep(replay, {
-      actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
-      at: { step: id.defaultStep('implement'), attempt: 1 },
+      ref: anAttemptRef({ step: id.defaultStep('implement') }),
       work: undefined,
       signal: undefined,
     })

@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { SupervisorKind } from '@bernard/contracts/config'
-import type { StepId } from '@bernard/contracts/ids'
 import type { Exec } from '#cli/processes/process.ts'
 import { type AwakeClock, awakeClock } from './awake-clock.ts'
 import { excludeFromGit, RECORDS_EXCLUDE } from './git/exclude.ts'
@@ -10,11 +10,6 @@ import { samplerScript } from './meter/sampler.ts'
 import { CHUNK, endOf, type Polled, parseStatus, receive, type StepStatus } from './poll-result.ts'
 import { quote, type Shell } from './shell.ts'
 import { STARTED, type SupervisedStep, type Supervisor } from './supervisor.ts'
-
-interface StepAt {
-  step: StepId
-  attempt: number
-}
 
 const POLL_INTERVAL = 2_000
 
@@ -47,11 +42,11 @@ const DROP_GRACE = 5_000
 const READ_TRIES = 3
 const LONGEST_READ = READ_TRIES * (POLL_TIMEOUT + 1_000)
 
-export const stepFolder = (scratch: string, at: StepAt) => `${scratch}/steps/${at.step}-${at.attempt}`
+export const stepFolder = (scratch: string, ref: AttemptRef) => `${scratch}/steps/${ref.folder}`
 
-const supervisedStep = (scratch: string, at: StepAt): SupervisedStep => ({
-  name: `${at.step}-${at.attempt}`,
-  script: `${stepFolder(scratch, at)}/launch.sh`,
+const supervisedStep = (scratch: string, ref: AttemptRef): SupervisedStep => ({
+  name: ref.folder,
+  script: `${stepFolder(scratch, ref)}/launch.sh`,
 })
 
 export const stopAttemptsBesides = (
@@ -78,16 +73,16 @@ const retried = async (shell: Shell, { script, what }: { script: string; what: s
 
 export async function foundAttempt(
   shell: Shell,
-  { scratch, at }: { scratch: string; at: StepAt },
+  { scratch, ref }: { scratch: string; ref: AttemptRef },
 ): Promise<{ supervisor: SupervisorKind; ended: boolean } | undefined> {
-  const folder = stepFolder(scratch, at)
+  const folder = stepFolder(scratch, ref)
   const [named = '', ended = ''] = (
     await retried(shell, {
       script: [
         `cat ${quote(`${folder}/supervisor`)} 2>/dev/null || echo`,
         `if [ -e ${quote(`${folder}/exit`)} ]; then echo ended; else echo open; fi`,
       ].join('\n'),
-      what: `the step folder of ${at.step} #${at.attempt}`,
+      what: `the step folder of ${ref.label}`,
     })
   )
     .split('\n')
@@ -100,22 +95,22 @@ export function supervisedAttempt(
   shell: Shell,
   {
     scratch,
-    at,
+    ref,
     supervisor,
     supervisors,
     keep = () => [],
     meters = METERS,
   }: {
     scratch: string
-    at: StepAt
+    ref: AttemptRef
     supervisor: Supervisor
     supervisors: readonly Supervisor[]
     keep?: () => string[]
     meters?: readonly Meter[]
   },
 ): SupervisedAttempt {
-  const step = supervisedStep(scratch, at)
-  const folder = stepFolder(scratch, at)
+  const step = supervisedStep(scratch, ref)
+  const folder = stepFolder(scratch, ref)
   const file = (base: string) => quote(`${folder}/${base}`)
   const findStatus = [
     `if { ${supervisor.running(step)}\n}; then s=running`,

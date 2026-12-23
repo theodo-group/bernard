@@ -1,4 +1,4 @@
-import type { ActorId } from '@bernard/contracts/actor-id'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { Severity } from '@bernard/contracts/handoffs/review'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { KeptFinding } from './review-handoff.ts'
@@ -86,7 +86,7 @@ export function latest(last: string | undefined, at: string | undefined): string
 }
 
 export function reviewOccurrences(
-  attempt: { actorId: ActorId; step: string; attempt: number; at?: string; record: string },
+  { ref, at, record }: { ref: AttemptRef; at?: string; record: string },
   findings: KeptFinding[],
 ): Occurrence[] {
   const failing = findings.flatMap((finding, index) =>
@@ -96,7 +96,7 @@ export function reviewOccurrences(
   for (const finding of failing) {
     const identity: CauseIdentity = {
       kind: 'review',
-      step: attempt.step,
+      step: ref.step,
       reviewer: finding.reviewer,
       category: finding.category,
       ...(finding.rule !== null && { rule: finding.rule }),
@@ -108,14 +108,14 @@ export function reviewOccurrences(
   }
   return [...groups.values()].map(({ identity, first, findings }) => ({
     ...identity,
-    feature: attempt.actorId.feature,
-    ...(attempt.at !== undefined && { at: attempt.at }),
+    feature: ref.actorId.feature,
+    ...(at !== undefined && { at }),
     share: findings / failing.length,
     findings,
     sample: {
-      ...attempt.actorId,
-      attempt: attempt.attempt,
-      record: attempt.record,
+      ...ref.actorId,
+      attempt: ref.attempt,
+      record,
       finding: first.index,
       excerpt: first.finding.slice(0, MAX_EXCERPT),
       fix: first.fix.slice(0, MAX_FIX),

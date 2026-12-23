@@ -32,8 +32,8 @@ describe('the tracking state', () => {
     await at(run.actor, 'delivering')
     await settle()
 
-    const ticketCalls = calls.filter((call) => call.actorId.ticket !== undefined)
-    expect(new Set(ticketCalls.map((call) => call.actorId.ticket))).toEqual(
+    const ticketCalls = calls.filter((call) => call.ref.actorId.ticket !== undefined)
+    expect(new Set(ticketCalls.map((call) => call.ref.actorId.ticket))).toEqual(
       new Set([id.FIRST_TICKET, id.SECOND_TICKET, id.THIRD_TICKET]),
     )
     expect(ticketCalls.map((call) => call.trackerKey)).toEqual(ticketCalls.map(() => undefined))
@@ -47,7 +47,7 @@ describe('the tracking state', () => {
     const run = await startRecorded(pipeline, { runner, records, track: creating() })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
 
-    expect(calls.find((call) => call.actorId.ticket === id.FIRST_TICKET)?.trackerKey).toBe('EXP-5')
+    expect(calls.find((call) => call.ref.actorId.ticket === id.FIRST_TICKET)?.trackerKey).toBe('EXP-5')
     expect(trackerEvents(featureView(id.FEATURE, run.actor.getSnapshot()))).toContainEqual({
       trackerKey: 'EXP-5',
       event: 'inReview',

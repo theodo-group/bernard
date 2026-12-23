@@ -6,8 +6,9 @@ import { messageOf } from '#cli/errors.ts'
 import type { WorkEvent } from '#cli/runners/runner.ts'
 import { redactUserinfo } from '#cli/secrets.ts'
 import { spoken } from '#cli/time.ts'
+import type { Checkout } from './checkout.ts'
 import { excludeFromGit, RECORDS_EXCLUDE } from './exclude.ts'
-import type { Checkout, Place, Purpose } from './git.ts'
+import type { Place, Purpose } from './git.ts'
 
 type GitShell = (script: string) => Promise<string>
 

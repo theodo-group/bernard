@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -384,8 +385,8 @@ describe('the records on a branch', () => {
         [feature, 1],
         [other, 1],
       ])
-      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('{"a":1}')
-      expect(await reads.readAttempt(first, { step, attempt: 2 })).toBe('')
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('{"a":1}')
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 2 }))).toBe('')
       expect(await reads.read(new ActorId(FeatureName.parse('nothing')))).toBeUndefined()
     })
 

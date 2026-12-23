@@ -86,7 +86,7 @@ async function outsideOnceQuiet(
 function addStrays(strays: Strays, { request, paths }: { request: StepRequest; paths: string[] }) {
   for (const path of paths) {
     if (!strays.has(path)) {
-      strays.set(path, request.step)
+      strays.set(path, request.ref.step)
     }
   }
 }

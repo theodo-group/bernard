@@ -57,12 +57,12 @@ const lateValidate = (base: StepRunner): StepRunner => {
   })
   return {
     run: async (request, options) => {
-      if (request.step === 'validate') {
+      if (request.ref.step === 'validate') {
         await reviewEnded
         await settle()
       }
       const ran = await base.run(request, options)
-      if (request.step === 'review') {
+      if (request.ref.step === 'review') {
         reviewed()
       }
       return ran
@@ -85,7 +85,7 @@ describe('replaying the record of a parallel step', () => {
     await replayed(again)
 
     expect(again.divergence()).toBeUndefined()
-    expect(calls.map((call) => call.step).filter((step) => step === 'validate' || step === 'review')).toEqual([])
+    expect(calls.map((call) => call.ref.step).filter((step) => step === 'validate' || step === 'review')).toEqual([])
   })
 
   it('stops on a lane whose requested attempt is missing while a later one is recorded', async () => {
@@ -125,13 +125,15 @@ describe('replaying the record of a parallel step', () => {
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { audit: ['missing'] } })
     resumed(runner, { records })
-    await until(() => calls.some((call) => call.step === 'ship'))
+    await until(() => calls.some((call) => call.ref.step === 'ship'))
 
-    expect(rejoined.map((call) => `${call.step} #${call.attempt}`).sort()).toEqual(['audit #1', 'review #1'])
+    expect(rejoined.map((call) => `${call.ref.label}`).sort()).toEqual(['audit #1', 'review #1'])
     expect(
       calls
-        .filter((call) => call.actorId.ticket !== undefined && call.step !== 'ship' && call.step !== 'report')
-        .map((call) => `${call.step} #${call.attempt}`),
+        .filter(
+          (call) => call.ref.actorId.ticket !== undefined && call.ref.step !== 'ship' && call.ref.step !== 'report',
+        )
+        .map((call) => `${call.ref.label}`),
     ).toEqual(['audit #2'])
   })
 
@@ -150,7 +152,7 @@ describe('replaying the record of a parallel step', () => {
 
     expect(again.divergence()).toBeUndefined()
     expect(calls).toEqual([])
-    expect(rejoined.map((call) => `${call.step} #${call.attempt}`).sort()).toEqual(['audit #2', 'review #1'])
+    expect(rejoined.map((call) => `${call.ref.label}`).sort()).toEqual(['audit #2', 'review #1'])
   })
 
   it('parks a lane on the block recorded after the result of its sibling', async () => {
@@ -248,12 +250,12 @@ describe('replaying the record of a parallel step', () => {
     resumed(runner, { records })
     await until(() => rejoined.length === 4)
 
-    expect(rejoined.map((call) => `${call.actorId.ticket}:${call.step}`).sort()).toEqual([
+    expect(rejoined.map((call) => `${call.ref.actorId.ticket}:${call.ref.step}`).sort()).toEqual([
       '01:review',
       '01:validate',
       '02:review',
       '02:validate',
     ])
-    expect(calls.filter((call) => call.step === 'validate' || call.step === 'review')).toEqual([])
+    expect(calls.filter((call) => call.ref.step === 'validate' || call.ref.step === 'review')).toEqual([])
   })
 })

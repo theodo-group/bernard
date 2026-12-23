@@ -228,7 +228,7 @@ describe('the view of a snapshot', () => {
     )
 
     expect(actorView(snapshot)).toMatchObject({ state: 'running', step: 'implement', attempt: 2 })
-    expect(actorView(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).attempt })
+    expect(actorView(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).ref.attempt })
   })
 })
 

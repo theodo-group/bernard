@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { ActorId } from '@bernard/contracts/actor-id'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { baseBranchesOf } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
@@ -133,8 +134,7 @@ export async function openRecords({
       return last
     },
 
-    handoff: ({ actorId, step, attempt }: { actorId: ActorId; step: string; attempt: number }): Promise<string> =>
-      reads.readAttempt(actorId, { step, attempt }),
+    handoff: (ref: AttemptRef): Promise<string> => reads.readAttempt(ref),
 
     features: reads.features,
 

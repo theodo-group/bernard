@@ -3,6 +3,7 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { Decision } from '#orchestrator/status/answer.ts'
 import { stepRequest } from './request.ts'
@@ -64,7 +65,20 @@ describe('the JSON of a request', () => {
 
     expect(json).toMatchObject({ feature: 'invoices', step: 'implement' })
     expect(json).not.toHaveProperty('ticket')
-    expect(json).not.toHaveProperty('actorId')
+    expect(json).not.toHaveProperty('ref')
+  })
+
+  it('names the attempt first, by its feature, its ticket, its step and its number', () => {
+    const history = [{ step: implement, ticket, attempt: 1, result: 'failed' as const }]
+    const request = requestOf(aContext({ actorId: ActorId.forTicket(id.FEATURE, ticket), history }))
+
+    expect(request.ref).toStrictEqual(anAttemptRef({ step: implement, attempt: 2 }))
+    expect(Object.entries(requestJson(request)).slice(0, 4)).toEqual([
+      ['feature', 'invoices'],
+      ['ticket', '01'],
+      ['step', 'implement'],
+      ['attempt', 2],
+    ])
   })
 
   it('holds the answers of a step as an object by decision', () => {

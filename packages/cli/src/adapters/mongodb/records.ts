@@ -19,12 +19,19 @@ function documentsOf(files: string, { actorId, features }: { actorId: ActorId; f
     if (!path.startsWith(folder)) {
       return []
     }
-    const attempt = attemptOfPath(features, { actorId, path })
-    if (attempt === undefined) {
+    const ref = attemptOfPath(features, { actorId, path })
+    if (ref === undefined) {
       throw new RecordError(`${path}: a record file belongs in the folder of a step's attempt, \`<step>-<attempt>\``)
     }
     return [
-      { feature: actorId.feature, ticket: actorId.ticket ?? null, ...attempt, path, content: content.toString('utf8') },
+      {
+        feature: actorId.feature,
+        ticket: actorId.ticket ?? null,
+        step: ref.step,
+        attempt: ref.attempt,
+        path,
+        content: content.toString('utf8'),
+      },
     ]
   })
 }

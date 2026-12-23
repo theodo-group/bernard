@@ -1,16 +1,14 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { TICKETS_STEP } from '@bernard/contracts/step/step'
 import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'
 import type { StepRun } from '@bernard/orchestrator/step/step'
 import type { RecordReads } from '#cli/records/port.ts'
+import { checkoutOf } from './git/checkout.ts'
 import type { Runner } from './runner.ts'
 
 type Reads = Pick<RecordReads, 'read' | 'readAttempt'>
-
-/** Where a ticket's working copy holds the copy of the `tickets` attempt's handoff: that attempt's folder in the feature's record. */
-function ticketsHandoffDir(features: string, { actorId, attempt }: { actorId: ActorId; attempt: number }) {
-  return attemptDir(features, { actorId, step: 'tickets', attempt })
-}
 
 /** The handoff of the `tickets` attempt that created the ticket, or why it cannot be read. */
 async function ticketsHandoffOf(
@@ -25,8 +23,9 @@ async function ticketsHandoffOf(
     return { error: `${cannotStart}: the record of ${feature} holds no passed tickets step` }
   }
   const { attempt } = passed
-  const dir = ticketsHandoffDir(features, { actorId: featureActorId, attempt })
-  const content = await records.readAttempt(featureActorId, { step: 'tickets', attempt })
+  const ref = new AttemptRef(featureActorId, { step: TICKETS_STEP, attempt })
+  const dir = attemptDir(features, ref)
+  const content = await records.readAttempt(ref)
   if (content === '') {
     return {
       error: `${cannotStart}: the handoff of its tickets attempt #${attempt} is not in the records (looked for ${dir}/handoff.json)`,
@@ -63,14 +62,14 @@ export function withTicketsHandoff(
   const handedOff =
     (go: Runner['run']): Runner['run'] =>
     async (request, options): Promise<StepRun> => {
-      if (request.actorId.ticket === undefined) {
+      if (request.ref.actorId.ticket === undefined) {
         return go(request, options)
       }
-      const handoff = await handoffOf(request.actorId)
+      const handoff = await handoffOf(request.ref.actorId)
       if ('error' in handoff) {
         return { outcome: { result: 'blocked', decisions: [], error: handoff.error } }
       }
-      await runner.placeFile(request, { path: `${handoff.dir}/handoff.json`, content: handoff.content })
+      await runner.placeFile(checkoutOf(request), { path: `${handoff.dir}/handoff.json`, content: handoff.content })
       return go({ ...request, ticketsHandoffDir: handoff.dir }, options)
     }
   return { ...runner, run: handedOff(runner.run), rejoin: handedOff(runner.rejoin) }

@@ -99,9 +99,9 @@ export function readsOver(
       return reads.flatMap(({ feature, record }) => (record === undefined ? [] : [{ feature, record }]))
     },
 
-    async readAttempt(actorId, attempt) {
-      const path = `${attemptDir(features, { actorId, ...attempt })}/handoff.json`
-      for (const source of everyOne(await sourcesOf(actorId.feature))) {
+    async readAttempt(ref) {
+      const path = `${attemptDir(features, ref)}/handoff.json`
+      for (const source of everyOne(await sourcesOf(ref.actorId.feature))) {
         const text = await show(source, path)
         if (text !== '') {
           return text

@@ -1,5 +1,6 @@
 import { createServer } from 'node:net'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { readEnv, secretsOf } from '@bernard/contracts/env'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -319,7 +320,7 @@ describe('the records in a mongodb database', () => {
       records.append(first, { line: result(1), files: filesOf({ [`${ATTEMPT_DIR}/handoff.json`]: '{"run":2}' }) }),
     ).rejects.toThrow(/Document failed validation/)
 
-    expect(await records.readAttempt(first, { step, attempt: 1 })).toBe('{"run":1}')
+    expect(await records.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('{"run":1}')
   })
 
   it.each([

@@ -1,7 +1,7 @@
-import type { ActorId } from '@bernard/contracts/actor-id'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { messageOf } from '#orchestrator/error-message.ts'
 import { StepCrash, StepNotFoundError } from '#orchestrator/ports.ts'
-import type { RecordReplay, StepAt } from '#orchestrator/record/replay.ts'
+import type { RecordReplay } from '#orchestrator/record/replay.ts'
 import type { ScopeVerdict, Session, SessionOutcome, StepRun } from '#orchestrator/step/step.ts'
 
 const sessionFields = ({ usage, model, tier, effort }: Session) => ({
@@ -14,15 +14,17 @@ const sessionFields = ({ usage, model, tier, effort }: Session) => ({
 export async function runStep(
   replay: RecordReplay,
   {
-    actorId,
-    at,
+    ref,
     work,
     signal,
-  }: { actorId: ActorId; at: StepAt; work: (() => Promise<StepRun>) | undefined; signal: AbortSignal | undefined },
+  }: { ref: AttemptRef; work: (() => Promise<StepRun>) | undefined; signal: AbortSignal | undefined },
 ): Promise<SessionOutcome> {
+  const { actorId, step, attempt } = ref
   const stoppedMessage = 'the run stopped while the step ran'
   if (work === undefined) {
-    await replay.whileSettling(actorId, () => replay.append(actorId, { kind: 'crash', ...at, error: stoppedMessage }))
+    await replay.whileSettling(actorId, () =>
+      replay.append(actorId, { kind: 'crash', step, attempt, error: stoppedMessage }),
+    )
     throw new Error(stoppedMessage)
   }
   let ran: StepRun
@@ -35,7 +37,8 @@ export async function runStep(
     const thrown = error instanceof StepNotFoundError ? new Error(stoppedMessage) : error
     await replay.append(actorId, {
       kind: 'crash',
-      ...at,
+      step,
+      attempt,
       error: messageOf(thrown),
       ...(error instanceof StepCrash && sessionFields(error.session)),
     })
@@ -50,7 +53,8 @@ export async function runStep(
   await replay.whileSettling(actorId, () =>
     replay.append(actorId, {
       kind: 'result',
-      ...at,
+      step,
+      attempt,
       outcome,
       ...(scopeCheck !== undefined && { scopeCheck }),
       ...(session !== undefined && sessionFields(session)),
@@ -61,20 +65,16 @@ export async function runStep(
 
 export async function checkStep(
   replay: RecordReplay,
-  {
-    actorId,
-    at,
-    check,
-    signal,
-  }: { actorId: ActorId; at: StepAt; check: () => Promise<ScopeVerdict>; signal: AbortSignal | undefined },
+  { ref, check, signal }: { ref: AttemptRef; check: () => Promise<ScopeVerdict>; signal: AbortSignal | undefined },
 ): Promise<ScopeVerdict> {
+  const { actorId, step, attempt } = ref
   let verdict: ScopeVerdict
   try {
     verdict = await check()
   } catch (error) {
     if (signal?.aborted !== true) {
       await replay.whileSettling(actorId, () =>
-        replay.append(actorId, { kind: 'scope', ...at, error: messageOf(error) }),
+        replay.append(actorId, { kind: 'scope', step, attempt, error: messageOf(error) }),
       )
     }
     throw error
@@ -86,7 +86,8 @@ export async function checkStep(
   await replay.whileSettling(actorId, () =>
     replay.append(actorId, {
       kind: 'scope',
-      ...at,
+      step,
+      attempt,
       ...('restart' in verdict ? { restart: true as const } : { outcome: verdict }),
     }),
   )

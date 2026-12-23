@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { AttemptId, BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -67,15 +68,16 @@ describe('the Coder runner’s stopped sessions', () => {
 
     const running = coder.run(
       {
-        actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+        ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+          step: id.defaultStep('implement'),
+          attempt: 1,
+        }),
         branch: BranchName.parse('ticket/demo-01'),
         baseBranch: id.MAIN_BRANCH,
-        step: id.defaultStep('implement'),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('implement'),
         maxSilence: 60_000,
-        attempt: 1,
       },
       { signal: blocked.signal },
     )
@@ -96,15 +98,16 @@ describe('the Coder runner’s stopped sessions', () => {
 
 describe('the Coder runner’s supervisor', () => {
   const request = {
-    actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+    ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+      step: id.defaultStep('implement'),
+      attempt: 1,
+    }),
     branch: BranchName.parse('ticket/demo-01'),
     baseBranch: id.MAIN_BRANCH,
-    step: id.defaultStep('implement'),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
-    attempt: 1,
   }
   const withoutTmux = () => writeFileSync(join(dir, 'no-tmux'), 'tmux() { return 127; }\n')
   const tmuxRunner = (events: RunnerEvent[], talking = driver) =>
@@ -137,7 +140,7 @@ describe('the Coder runner’s supervisor', () => {
     const coder = tmuxRunner(events, { ...driver, command: () => ['true'] })
 
     await coder.run(request)
-    await coder.run({ ...request, attempt: 2 })
+    await coder.run({ ...request, ref: new AttemptRef(request.ref.actorId, { step: request.ref.step, attempt: 2 }) })
 
     expect(events.filter((event) => event.type === 'warning')).toEqual([
       {
@@ -152,7 +155,7 @@ describe('the Coder runner’s supervisor', () => {
     const work = workspace('demo-01', 'ticket/demo-01')
     await supervisedAttempt((script, options) => exec('bash', { args: ['-s'], ...options, stdin: script, cwd: work }), {
       scratch: 'tmp/factory',
-      at: request,
+      ref: request.ref,
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
     }).start({ exports: {}, command: 'sleep 30', merged: false })
@@ -177,7 +180,7 @@ describe('the Coder runner’s supervisor', () => {
     const coder = tmuxRunner(events, { ...driver, command: () => ['true'] })
 
     await expect(coder.run(request)).rejects.toThrow('tmux cannot be looked for in demo-01')
-    await coder.run({ ...request, attempt: 2 })
+    await coder.run({ ...request, ref: new AttemptRef(request.ref.actorId, { step: request.ref.step, attempt: 2 }) })
 
     expect(events.flatMap((event) => (event.type === 'step.start' ? [event.supervisor] : []))).toEqual(['tmux'])
   })
@@ -222,7 +225,7 @@ describe('the Coder runner’s supervisor', () => {
     const work = workspace('demo-01', 'ticket/demo-01')
     await supervisedAttempt((script, options) => exec('bash', { args: ['-s'], ...options, stdin: script, cwd: work }), {
       scratch: 'tmp/factory',
-      at: request,
+      ref: request.ref,
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
     }).start({ exports: {}, command: 'echo done', merged: false })

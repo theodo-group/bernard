@@ -1,19 +1,19 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { AttemptId, BranchName, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { progressLine } from './progress.ts'
 
 const request: StepRequest = {
-  actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
-  step: id.defaultStep('validate'),
+  ref: new AttemptRef(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), { step: id.defaultStep('validate'), attempt: 2 }),
   prompt: { params: {} },
   subagents: [],
   handoff: HandoffName.parse('validate'),
   maxSilence: 60_000,
-  attempt: 2,
   branch: BranchName.parse('ticket/invoices-01'),
   baseBranch: BranchName.parse('feat/invoices'),
 }
@@ -79,7 +79,7 @@ describe('progress line', () => {
           where: 'invoices-01',
           request: {
             ...request,
-            step: id.defaultStep('implement'),
+            ref: anAttemptRef({ step: id.defaultStep('implement'), attempt: 2 }),
             failures: [{ step: { id: id.defaultStep('validate'), attempt: 1 }, class: 'acceptance-gap' }],
           },
           attemptId: AttemptId.parse('invoices-01/03-implement-2'),

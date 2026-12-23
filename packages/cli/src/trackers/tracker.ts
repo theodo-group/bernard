@@ -85,7 +85,7 @@ export function withTrackerKeys(
     async (request, options) => {
       const ran = await run(request, options)
       const { outcome } = ran
-      if (request.step !== 'tickets' || outcome.result !== 'passed') {
+      if (request.ref.step !== 'tickets' || outcome.result !== 'passed') {
         return ran
       }
       const canonical = canonicalKeys(outcome, tracker)
@@ -132,7 +132,7 @@ async function keyProblems({
   const keyed = (outcome.tickets ?? []).flatMap((ticket) =>
     ticket.trackerKey === undefined
       ? []
-      : [{ actorId: ActorId.forTicket(request.actorId.feature, ticket.id), key: ticket.trackerKey }],
+      : [{ actorId: ActorId.forTicket(request.ref.actorId.feature, ticket.id), key: ticket.trackerKey }],
   )
   if (keyed.length === 0) {
     return []
@@ -140,7 +140,7 @@ async function keyProblems({
   const trackedBy =
     tracker === undefined
       ? new Map<string, string>()
-      : await keysOfOtherFeatures(records, { feature: request.actorId.feature, warn })
+      : await keysOfOtherFeatures(records, { feature: request.ref.actorId.feature, warn })
   const problems: string[] = []
   for (const { actorId, key } of keyed) {
     const of = `${actorId.label}'s tracker key ${key}`

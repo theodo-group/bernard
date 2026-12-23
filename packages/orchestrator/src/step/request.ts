@@ -1,3 +1,4 @@
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { type Duration, durationMs } from '@bernard/contracts/duration'
 import type { HandoffName, StepId } from '@bernard/contracts/ids'
 import { isLivePrompt, type Prompt, type PromptRecord } from '@bernard/contracts/prompt/prompt'
@@ -58,10 +59,8 @@ export function stepRequest(
   const { feedback, answers } = stepStateOf(context, step)
   const failures = (lane === undefined ? undefined : stepStateOf(context, lane).failures) ?? context.failures
   return {
-    actorId: context.actorId,
-    step,
+    ref: new AttemptRef(context.actorId, { step, attempt: nextAttempt(context, step) }),
     ...workFields(context, work),
-    attempt: nextAttempt(context, step),
     ...branches(context),
     ...(failures !== undefined && { failures }),
     ...scopeFields(context, { step, siblingSteps }),

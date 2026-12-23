@@ -98,8 +98,8 @@ function randomRunner(random: () => number) {
   const runner: StepRunner = {
     run: async (request) => {
       await new Promise<void>((resolve) => running.push(resolve))
-      if (request.actorId.ticket === undefined) {
-        const tickets = request.step === 'tickets' ? { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } : {}
+      if (request.ref.actorId.ticket === undefined) {
+        const tickets = request.ref.step === 'tickets' ? { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } : {}
         return { outcome: anOutcome(tickets) }
       }
       return drawnRun(random())

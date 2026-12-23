@@ -1,12 +1,13 @@
 import type { ActorId, TicketActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FactoryConfig, SupervisorKind } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import type { AttemptId, BranchName, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import type { AttemptId, BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Effort } from '@bernard/contracts/step/step'
 import { type HarnessDriver, type Launch, StepCrash, type StepRunner } from '@bernard/orchestrator/ports'
 import { attemptDir, type RecordLine } from '@bernard/orchestrator/record/layout'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
-import type { AgentRequest, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
+import type { AgentRequest, Failure, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { Secrets } from '#cli/secrets.ts'
@@ -89,14 +90,15 @@ export interface Runner extends StepRunner {
  * attempt wrote its own: `<step>-<attempt>` in the ticket's record (ADR-0017).
  */
 export function withHandoffDirs(features: string, request: StepRequest): StepRequest {
-  const dir = (step: StepId, attempt: number) => attemptDir(features, { actorId: request.actorId, step, attempt })
-  const { failures } = request
+  const { ref, failures } = request
+  const dirOf = ({ step: { id: step, attempt } }: Failure) =>
+    attemptDir(features, new AttemptRef(ref.actorId, { step, attempt }))
   return {
     ...request,
     ...(failures !== undefined && {
-      failures: failures.map((failure) => ({ ...failure, handoffDir: dir(failure.step.id, failure.step.attempt) })),
+      failures: failures.map((failure) => ({ ...failure, handoffDir: dirOf(failure) })),
     }),
-    handoffDir: dir(request.step, request.attempt),
+    handoffDir: attemptDir(features, ref),
   }
 }
 
@@ -212,15 +214,13 @@ export interface RunnerSetup {
   say: (line: string) => void
 }
 
-export type LeftAttempt = { actorId: ActorId; step: StepId; attempt: number }
-
-export type Stranded = LeftAttempt & { package: string }
+export type Stranded = { ref: AttemptRef; package: string }
 
 export type FindStranded = (
   config: FactoryConfig['adapters']['runner'],
   found: {
     checkout: { root: string; scratch: string; env: Record<string, string | undefined> }
-    attempts: LeftAttempt[]
+    attempts: AttemptRef[]
   },
 ) => Promise<Stranded[]>
 

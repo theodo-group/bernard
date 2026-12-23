@@ -193,7 +193,7 @@ async function putBack(options: {
     await workingCopy.applyPatch(request, { paths: covered, check: true })
   } catch (error) {
     throw new RecordError(
-      `the changes ${parked.request.step} #${parked.request.attempt} wrote outside its scope cannot be put back, nothing is recorded: ${messageOf(error)}`,
+      `the changes ${parked.request.ref.label} wrote outside its scope cannot be put back, nothing is recorded: ${messageOf(error)}`,
     )
   }
   return () => workingCopy.applyPatch(request, { paths: covered, check: false })

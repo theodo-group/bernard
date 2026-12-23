@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { AttemptId, BranchName, FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -120,15 +121,16 @@ describe('the Coder runner’s attempts', () => {
     )
 
     await coder.run({
-      actorId: ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET),
+      ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+        step: id.defaultStep('implement'),
+        attempt: 1,
+      }),
       branch: BranchName.parse('ticket/demo-01'),
       baseBranch: id.MAIN_BRANCH,
-      step: id.defaultStep('implement'),
       prompt: { params: {} },
       subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
-      attempt: 1,
     })
 
     const attemptId = AttemptId.parse('demo-01/01-implement-1')
@@ -150,11 +152,9 @@ describe('the Coder runner’s attempts', () => {
 
 describe('the Coder runner’s command steps', () => {
   const request = {
-    actorId: demoTicket,
+    ref: new AttemptRef(demoTicket, { step: StepId.parse('lint'), attempt: 1 }),
     branch: BranchName.parse('ticket/demo-01'),
     baseBranch: id.MAIN_BRANCH,
-    step: StepId.parse('lint'),
-    attempt: 1,
     handoffDir: 'docs/features/demo/.pipeline/01/lint-1',
     timeout: 30_000,
   }

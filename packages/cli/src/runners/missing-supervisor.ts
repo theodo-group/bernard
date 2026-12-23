@@ -51,10 +51,7 @@ interface Stranding {
 
 const describe = (stranded: Stranded[]) =>
   stranded
-    .map(
-      ({ actorId, step, attempt, package: name }) =>
-        `${actorId.label}: ${step} #${attempt} ran in ${name}, which this machine lacks now`,
-    )
+    .map(({ ref, package: name }) => `${ref.actorId.label}: ${ref.label} ran in ${name}, which this machine lacks now`)
     .join('\n')
 
 function askToRejoin(

@@ -22,7 +22,7 @@ interface Copy {
 export function liveSessions(): LiveSessions {
   const copies = new Map<string, Copy>()
   const copyOf = (request: StepRequest) => {
-    const key = request.actorId.workingCopyKey
+    const key = request.ref.actorId.workingCopyKey
     const known = copies.get(key)
     if (known !== undefined) {
       return known

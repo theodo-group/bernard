@@ -2,9 +2,10 @@ import { ActorId } from '@bernard/contracts/actor-id'
 import { StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
-import { aStepRequest } from '@bernard/testing/step'
+import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RecordReads } from '#cli/records/port.ts'
+import { checkoutOf } from './git/checkout.ts'
 import type { Runner } from './runner.ts'
 import { withTicketsHandoff } from './tickets-handoff.ts'
 
@@ -31,9 +32,9 @@ function records(log: string | undefined, handoffs: Record<number, string> = {})
   const reads: { step: string; attempt: number }[] = []
   const reader: Pick<RecordReads, 'read' | 'readAttempt'> = {
     read: async ({ ticket }) => (ticket === undefined ? log : undefined),
-    readAttempt: async (_ref, attempt) => {
-      reads.push(attempt)
-      return handoffs[attempt.attempt] ?? ''
+    readAttempt: async ({ step, attempt }) => {
+      reads.push({ step, attempt })
+      return handoffs[attempt] ?? ''
     },
   }
   return { reader, reads }
@@ -101,7 +102,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).run(aStepRequest())
 
-    expect(placed).toEqual([{ checkout: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: checkoutOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(placedBeforeRun).toEqual([1])
     expect(ran).toHaveLength(1)
   })
@@ -114,7 +115,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).rejoin(aStepRequest())
 
-    expect(placed).toEqual([{ checkout: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: checkoutOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(ran).toEqual([{ ...aStepRequest(), ticketsHandoffDir: DIR }])
   })
 
@@ -174,8 +175,8 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     let reachable = true
     const flaky: typeof reader = {
       read: async (actorId) => (reachable ? reader.read(actorId) : Promise.reject(new Error('origin unreachable'))),
-      readAttempt: async (actorId, attempt) =>
-        reachable ? reader.readAttempt(actorId, attempt) : Promise.reject(new Error('origin unreachable')),
+      readAttempt: async (ref) =>
+        reachable ? reader.readAttempt(ref) : Promise.reject(new Error('origin unreachable')),
     }
     const handed = withTicketsHandoff(runner, { features: 'docs/features', records: flaky })
     await handed.run(aStepRequest())
@@ -206,7 +207,9 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
   it('passes a feature’s own step untouched, reading no record', async () => {
     const { runner, ran, placed } = recordingRunner()
-    const featureStep = aStepRequest({ actorId: new ActorId(id.FEATURE), step: StepId.parse('plan') })
+    const featureStep = aStepRequest({
+      ref: anAttemptRef({ actorId: new ActorId(id.FEATURE), step: StepId.parse('plan') }),
+    })
     const { reader, reads } = records(undefined)
 
     await withTicketsHandoff(runner, { features: 'docs/features', records: reader }).run(featureStep)

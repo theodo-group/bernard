@@ -74,11 +74,8 @@ export function recordDir(features: string, actorId: ActorId): string {
   return dirOf(features, { feature: actorId.feature, record: actorId.name })
 }
 
-export function attemptDir(
-  features: string,
-  { actorId, step, attempt }: { actorId: ActorId; step: string; attempt: number },
-): string {
-  return `${recordDir(features, actorId)}/${AttemptRef.folderOf({ step, attempt })}`
+export function attemptDir(features: string, ref: AttemptRef): string {
+  return `${recordDir(features, ref.actorId)}/${ref.folder}`
 }
 
 /**
@@ -98,17 +95,18 @@ export function latestHandoff(folders: string[], { call, step }: { call: string;
 
 const HANDOFF_FILE = 'handoff.json'
 
-/** The step and attempt whose folder `path` is in, as {@link attemptDir} lays it out, or undefined for a path outside an attempt's folder. */
+/** The attempt whose folder `path` is in, as {@link attemptDir} lays it out, or undefined for a path outside an attempt's folder. */
 export function attemptOfPath(
   features: string,
   { actorId, path }: { actorId: ActorId; path: string },
-): { step: string; attempt: number } | undefined {
+): AttemptRef | undefined {
   const prefix = `${recordDir(features, actorId)}/`
   if (!path.startsWith(prefix)) {
     return undefined
   }
   const [folder = '', ...rest] = path.slice(prefix.length).split('/')
-  return rest.length === 0 ? undefined : AttemptRef.parseFolder(folder)
+  const attempt = rest.length === 0 ? undefined : AttemptRef.parseFolder(folder)
+  return attempt === undefined ? undefined : new AttemptRef(actorId, attempt)
 }
 
 export function featureFile(features: string, { feature, file }: { feature: string; file: string }): string {

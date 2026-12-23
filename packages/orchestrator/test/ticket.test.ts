@@ -23,7 +23,7 @@ function fakeRunner(commandResults: Result[], workingCopy?: WorkingCopy) {
     ...(workingCopy && { workingCopy }),
     run: async (request) => {
       calls.push(request)
-      if (request.step === 'tickets') {
+      if (request.ref.step === 'tickets') {
         return { outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } }
       }
       const next = isCommandRequest(request) ? results.shift() : undefined
@@ -102,8 +102,8 @@ describe('a command step in a ticket graph', () => {
     const { started, ticketLines } = await run(pipelineOf({ timeout: '2m' }), runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    const lint = calls.find((call) => call.step === 'lint')
-    expect(lint).toMatchObject({ step: 'lint', command: 'pnpm lint', timeout: 120_000, attempt: 1 })
+    const lint = calls.find((call) => call.ref.step === 'lint')
+    expect(lint).toMatchObject({ ref: { step: 'lint', attempt: 1 }, command: 'pnpm lint', timeout: 120_000 })
     expect(lint).not.toHaveProperty('prompt')
     expect(lintResults(ticketLines())).toEqual([{ attempt: 1, result: 'passed', failureClass: undefined }])
   })
@@ -113,7 +113,7 @@ describe('a command step in a ticket graph', () => {
     const workingCopy: WorkingCopy = {
       checkpoint: async () => 'start',
       holdsCheckpoint: async () => true,
-      changedSince: async (request) => (request.step === 'lint' ? ['src/generated.ts'] : []),
+      changedSince: async (request) => (request.ref.step === 'lint' ? ['src/generated.ts'] : []),
       restore: async (_request, { paths }) => {
         restored.push(paths)
       },
@@ -127,7 +127,7 @@ describe('a command step in a ticket graph', () => {
     )
     await ticketAt(started, 'BLOCK')
 
-    expect(calls.find((call) => call.step === 'lint')).toMatchObject({ writeScope: ['reports/**'] })
+    expect(calls.find((call) => call.ref.step === 'lint')).toMatchObject({ writeScope: ['reports/**'] })
     expect(restored[0]).toEqual(['src/generated.ts'])
     expect(lintResults(ticketLines())[0]).toEqual({ attempt: 1, result: 'failed', failureClass: 'out-of-scope-write' })
   })
@@ -141,7 +141,7 @@ describe('a command step in a ticket graph', () => {
     )
     await ticketAt(started, 'lint.blocked')
 
-    expect(calls.filter((call) => call.step === 'lint')).toHaveLength(1)
+    expect(calls.filter((call) => call.ref.step === 'lint')).toHaveLength(1)
     expect(lintResults(ticketLines())).toEqual([])
     expect(ticketLines()).toContainEqual(expect.objectContaining({ kind: 'scope', step: 'lint', error: 'git failed' }))
   })
@@ -150,7 +150,7 @@ describe('a command step in a ticket graph', () => {
     const { runner, calls } = fakeRunner([])
     const { started } = await run(pipelineOf({}), runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
-    expect(calls.find((call) => call.step === 'lint')).toMatchObject({ timeout: 600_000 })
+    expect(calls.find((call) => call.ref.step === 'lint')).toMatchObject({ timeout: 600_000 })
   })
 
   it('runs a script as a command request that names it', async () => {
@@ -163,7 +163,7 @@ describe('a command step in a ticket graph', () => {
     steps.lint = { script: 'check.sh', onPass: StepId.parse('report'), onExhausted: 'BLOCK' }
     const { started } = await run(pipeline, runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
-    expect(calls.find((call) => call.step === 'lint')).toMatchObject({ script: 'check.sh' })
+    expect(calls.find((call) => call.ref.step === 'lint')).toMatchObject({ script: 'check.sh' })
   })
 
   it('sends a failed command to onFail, and records each attempt', async () => {
@@ -171,14 +171,14 @@ describe('a command step in a ticket graph', () => {
     const { started, ticketLines } = await run(pipelineOf({}), runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
 
-    expect(calls.filter((call) => call.actorId.ticket).map((call) => call.step)).toEqual([
+    expect(calls.filter((call) => call.ref.actorId.ticket).map((call) => call.ref.step)).toEqual([
       'implement',
       'lint',
       'implement',
       'lint',
       'report',
     ])
-    expect(calls.filter((call) => call.step === 'implement')[1]?.failures).toMatchObject([
+    expect(calls.filter((call) => call.ref.step === 'implement')[1]?.failures).toMatchObject([
       {
         step: { id: 'lint', attempt: 1 },
         class: 'default',
@@ -195,7 +195,7 @@ describe('a command step in a ticket graph', () => {
     const { runner, calls } = fakeRunner([failed, failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1, onExhausted: 'report' }), runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
-    expect(calls.filter((call) => call.step === 'lint')).toHaveLength(2)
+    expect(calls.filter((call) => call.ref.step === 'lint')).toHaveLength(2)
   })
 
   it('parks the ticket on a failure with no failures left and onExhausted at BLOCK', async () => {
@@ -203,7 +203,7 @@ describe('a command step in a ticket graph', () => {
     const { runner, calls } = fakeRunner([failed, failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1 }), runner)
     await ticketAt(started, 'BLOCK')
-    expect(calls.filter((call) => call.step === 'lint')).toHaveLength(2)
+    expect(calls.filter((call) => call.ref.step === 'lint')).toHaveLength(2)
   })
 
   it('parks the ticket on a blocked command', async () => {
@@ -217,7 +217,7 @@ describe('a command step in a ticket graph', () => {
     const { runner, calls } = fakeRunner([new Error('timed out'), new Error('timed out')])
     const { started, ticketLines } = await run(pipelineOf({}, { maxCrashes: 1 }), runner)
     await ticketAt(started, 'lint.failed')
-    expect(calls.filter((call) => call.step === 'lint')).toHaveLength(2)
+    expect(calls.filter((call) => call.ref.step === 'lint')).toHaveLength(2)
     expect(lintResults(ticketLines()).at(-1)).toMatchObject({ result: 'crashed' })
   })
 })
@@ -228,7 +228,7 @@ describe('the crashes of a command step', () => {
     const { runner, calls } = fakeRunner([new Error('timed out'), failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1 }, { maxCrashes: 1 }), runner)
     await ticketAt(started, 'BLOCK')
-    expect(calls.filter((call) => call.step === 'lint').map((call) => call.attempt)).toEqual([1, 2, 3])
+    expect(calls.filter((call) => call.ref.step === 'lint').map((call) => call.ref.attempt)).toEqual([1, 2, 3])
   })
 })
 
@@ -269,16 +269,16 @@ describe('a command step in the upstream steps', () => {
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
 
     const [setup, plan] = calls
-    expect(setup).toMatchObject({ step: 'setup', command: 'pnpm install', timeout: 600_000 })
-    expect(setup?.actorId.ticket).toBeUndefined()
-    expect(plan?.step).toBe('plan')
+    expect(setup).toMatchObject({ ref: { step: 'setup' }, command: 'pnpm install', timeout: 600_000 })
+    expect(setup?.ref.actorId.ticket).toBeUndefined()
+    expect(plan?.ref.step).toBe('plan')
   })
 
   it('runs a script with the step’s own timeout', async () => {
     const { runner, calls } = fakeRunner([{ result: 'passed' }])
     const { started } = await run(upstreamOf({ script: 'setup.sh', timeout: '30s' }), runner)
     await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
-    expect(calls[0]).toMatchObject({ step: 'setup', script: 'setup.sh', timeout: 30_000 })
+    expect(calls[0]).toMatchObject({ ref: { step: 'setup' }, script: 'setup.sh', timeout: 30_000 })
   })
 
   it('does not go on when the command fails: it runs again until its failures are spent, then parks', async () => {
@@ -286,6 +286,6 @@ describe('a command step in the upstream steps', () => {
     const { runner, calls } = fakeRunner([failed, failed, failed])
     const { started } = await run(upstreamOf({ command: 'pnpm install' }), runner)
     await waitFor(started.actor, (s) => isAt(s, 'BLOCK'), { timeout: 2000 })
-    expect(calls.map((call) => call.step)).toEqual(['setup', 'setup', 'setup'])
+    expect(calls.map((call) => call.ref.step)).toEqual(['setup', 'setup', 'setup'])
   })
 })

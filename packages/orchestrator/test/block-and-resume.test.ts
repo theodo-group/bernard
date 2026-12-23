@@ -155,7 +155,7 @@ describe('blocking a ticket', () => {
     const signals: AbortSignal[] = []
     const runner: StepRunner = {
       run: (request, options) => {
-        if (request.step === 'validate' && request.attempt === 1) {
+        if (request.ref.step === 'validate' && request.ref.attempt === 1) {
           signals.push(options?.signal ?? new AbortController().signal)
           return new Promise((resolve) => {
             late.resolve = resolve
@@ -165,7 +165,7 @@ describe('blocking a ticket', () => {
           outcome: {
             result: 'passed',
             decisions: [],
-            ...(request.step === 'tickets' && { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }),
+            ...(request.ref.step === 'tickets' && { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }),
           },
         })
       },
@@ -188,7 +188,7 @@ describe('blocking a ticket', () => {
     let reject: ((error: Error) => void) | undefined
     const runner: StepRunner = {
       run: (request) => {
-        if (request.step === 'validate') {
+        if (request.ref.step === 'validate') {
           return new Promise((_, no) => {
             reject = no
           })
@@ -197,7 +197,7 @@ describe('blocking a ticket', () => {
           outcome: {
             result: 'passed',
             decisions: [],
-            ...(request.step === 'tickets' && { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }),
+            ...(request.ref.step === 'tickets' && { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }),
           },
         })
       },
@@ -296,7 +296,7 @@ describe('blocking a feature', () => {
       await at(run.actor, revivedAt[path])
     }
     await settle()
-    const ran = calls.filter((call) => call.step === step).map((call) => call.attempt)
+    const ran = calls.filter((call) => call.ref.step === step).map((call) => call.ref.attempt)
     expect(ran).toEqual(expectedAttempts[path])
   })
 
@@ -313,7 +313,7 @@ describe('blocking a feature', () => {
     await at(run.actor, 'BLOCK')
     await run.send({ type: 'retry' })
     await settle()
-    expect(calls.filter((call) => call.step === 'plan').map((call) => call.attempt)).toEqual([1, 2])
+    expect(calls.filter((call) => call.ref.step === 'plan').map((call) => call.ref.attempt)).toEqual([1, 2])
   })
 
   it('parks the gate that reviews an interactive step', async () => {
@@ -365,7 +365,7 @@ describe('blocking a feature', () => {
     expect((await at(run.actor, 'BLOCK')).context.blocked?.step).toBe('tickets')
     await run.send({ type: 'retry' })
     await settle()
-    expect(calls.slice(0, 2).map((call) => [call.step, call.prompt, call.attempt])).toEqual([
+    expect(calls.slice(0, 2).map((call) => [call.ref.step, call.prompt, call.ref.attempt])).toEqual([
       ['tickets', { freeText: true }, 1],
       ['tickets', { freeText: true }, 2],
     ])
@@ -559,7 +559,7 @@ describe('replaying a block', () => {
     await settle()
     expect(again.divergence()).toBeUndefined()
     expect(again.replaying()).toEqual([])
-    expect(calls.map((call) => `${call.step} #${call.attempt}`)).toEqual([])
+    expect(calls.map((call) => `${call.ref.label}`)).toEqual([])
     expect(records.lines(id.FIRST_TICKET).some((line) => line.kind === 'crash')).toBe(false)
 
     await again.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
@@ -756,7 +756,7 @@ describe('allowing a ticket to write outside its scope', () => {
 
     await run.send(allow(['.github/**']))
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(calls.filter((call) => call.step === 'implement').at(-1)?.writeScope).toEqual(['src/**', '.github/**'])
+    expect(calls.filter((call) => call.ref.step === 'implement').at(-1)?.writeScope).toEqual(['src/**', '.github/**'])
     expect(attempts(id.FIRST_TICKET, 'implement')).toEqual([1, 2])
   })
 
@@ -818,7 +818,7 @@ describe('allowing a ticket to write outside its scope', () => {
     const parked = await ticketAt(resumedRun.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(resumedRun.divergence()).toBeUndefined()
     expect(parked.context.allowed).toEqual(['.github/x.yml'])
-    expect(again.calls.map((call) => call.step)).toEqual(['validate'])
+    expect(again.calls.map((call) => call.ref.step)).toEqual(['validate'])
     expect(parked.context.pipeline.scopes).toEqual({ implement: { write: ['src/**'] } })
     resumedRun.actor.stop()
   })

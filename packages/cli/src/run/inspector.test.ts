@@ -29,7 +29,7 @@ const context = {
   history,
 }
 
-function ticketRun() {
+function actorRun(actorId: ActorId = context.actorId) {
   const traced: TraceEntry[] = []
   const snapshots: { actor: string; json: unknown }[] = []
   const writer: RunWriter = {
@@ -37,7 +37,7 @@ function ticketRun() {
     snapshot: (actor, snapshot) => snapshots.push({ actor, json: JSON.parse(JSON.stringify(snapshot)) }),
   }
   const machine = createMachine({
-    context,
+    context: { ...context, actorId },
     initial: 'graph',
     states: {
       graph: {
@@ -63,7 +63,7 @@ function ticketRun() {
     },
   })
   const actor = createActor(machine, {
-    id: 'ticket-01',
+    id: actorId.machineId,
     inspect: pipelineInspector(writer, { trace: (event) => traced.push(event), say: () => {}, warn: () => {} }),
   })
   actor.start()
@@ -72,7 +72,7 @@ function ticketRun() {
 
 describe('the states the run inspector traces', () => {
   it('traces the view of an actor with its paths', () => {
-    const { traced } = ticketRun()
+    const { traced } = actorRun()
 
     expect(traced).toEqual([
       {
@@ -85,7 +85,7 @@ describe('the states the run inspector traces', () => {
   })
 
   it('writes the snapshot of an actor with its flat feature and ticket, and without its pipeline', () => {
-    const { snapshots } = ticketRun()
+    const { snapshots } = actorRun()
 
     expect(snapshots).toEqual([
       {
@@ -99,8 +99,23 @@ describe('the states the run inspector traces', () => {
     ])
   })
 
+  it("writes the snapshot of the feature's actor with its flat feature, and no ticket", () => {
+    const { snapshots } = actorRun(new ActorId(id.FEATURE))
+
+    expect(snapshots).toEqual([
+      {
+        actor: 'feature',
+        json: {
+          status: 'active',
+          value: { graph: { implement: 'running' } },
+          context: { feature: 'invoices', steps: {}, allowed: [], decisions: [], history: [] },
+        },
+      },
+    ])
+  })
+
   it('traces again when only the attempt changes', () => {
-    const { actor, traced } = ticketRun()
+    const { actor, traced } = actorRun()
 
     actor.send({ type: 'again' })
 
@@ -111,7 +126,7 @@ describe('the states the run inspector traces', () => {
   })
 
   it('traces once when an event changes neither the paths nor the view', () => {
-    const { actor, traced } = ticketRun()
+    const { actor, traced } = actorRun()
 
     actor.send({ type: 'noop' })
 

@@ -1,4 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
@@ -21,7 +22,7 @@ export interface RecordReads {
   /** Each feature's own log. */
   all: () => Promise<{ feature: FeatureName; record: string }[]>
   /** The handoff a step's attempt wrote, or an empty text when there is none. */
-  readAttempt: (actorId: ActorId, attempt: { step: string; attempt: number }) => Promise<string>
+  readAttempt: (ref: AttemptRef) => Promise<string>
   copyOf: (actorId: ActorId) => RecordCopy | undefined
 }
 

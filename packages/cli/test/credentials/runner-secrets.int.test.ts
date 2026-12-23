@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { expect, it, vi } from 'vitest'
@@ -22,13 +23,14 @@ for (const [name, make] of [
       const fixture = make()
       const runner = await fixture.runner(() => {})
       await runner.run({
-        actorId: ActorId.forTicket(feature, id.FIRST_TICKET),
-        step: id.defaultStep('implement'),
+        ref: new AttemptRef(ActorId.forTicket(feature, id.FIRST_TICKET), {
+          step: id.defaultStep('implement'),
+          attempt: 1,
+        }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('implement'),
         maxSilence: 60_000,
-        attempt: 1,
         branch: BRANCH,
         baseBranch: id.MAIN_BRANCH,
         handoffDir: DIR,

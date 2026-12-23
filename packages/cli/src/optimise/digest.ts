@@ -1,5 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import type { FeatureName } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { type FeatureName, StepId } from '@bernard/contracts/ids'
 import { outcomeOf, stepsHandingOff } from '@bernard/orchestrator/history/history'
 import { attemptDir, type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { StepProfile } from '@bernard/viewer/shared/project'
@@ -188,9 +189,12 @@ async function pointSamplesAtHandoffs(repo: Repo, causes: Cause[]): Promise<void
           if (sample.attempt === undefined) {
             return
           }
-          const at = { actorId: ActorId.of(sample.feature, sample.ticket), step, attempt: sample.attempt }
-          if ((await repo.handoff(at)) !== '') {
-            sample.record = `${attemptDir(repo.featuresFolder, at)}/handoff.json`
+          const ref = new AttemptRef(ActorId.of(sample.feature, sample.ticket), {
+            step: StepId.parse(step),
+            attempt: sample.attempt,
+          })
+          if ((await repo.handoff(ref)) !== '') {
+            sample.record = `${attemptDir(repo.featuresFolder, ref)}/handoff.json`
           }
         }),
       ),
@@ -198,12 +202,9 @@ async function pointSamplesAtHandoffs(repo: Repo, causes: Cause[]): Promise<void
 }
 
 async function reviewOf(repo: Repo, failed: FailedAttempt): Promise<Occurrence[]> {
-  const { actorId, step, attempt } = failed
-  const handoff = await repo.handoff({ actorId, step, attempt })
-  const record = `${attemptDir(repo.featuresFolder, { actorId, step, attempt })}/handoff.json`
-  const review = reviewOccurrences(
-    { actorId, step, attempt, ...(failed.at !== undefined && { at: failed.at }), record },
-    findingsOf(handoff),
-  )
+  const { ref, at } = failed
+  const handoff = await repo.handoff(ref)
+  const record = `${attemptDir(repo.featuresFolder, ref)}/handoff.json`
+  const review = reviewOccurrences({ ref, ...(at !== undefined && { at }), record }, findingsOf(handoff))
   return review.length > 0 ? review : [failureOccurrence(failed)]
 }

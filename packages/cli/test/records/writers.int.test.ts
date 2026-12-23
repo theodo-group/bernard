@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
@@ -171,13 +172,11 @@ describe('the lines that close an attempt, written through the port', () => {
 
 describe('the Coder runner, whose working copies are on workspaces', () => {
   const request = (): StepRequest => ({
-    actorId: ActorId.forTicket(FEATURE, id.FIRST_TICKET),
-    step: id.defaultStep('implement'),
+    ref: new AttemptRef(ActorId.forTicket(FEATURE, id.FIRST_TICKET), { step: id.defaultStep('implement'), attempt: 1 }),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
-    attempt: 1,
     branch: BranchName.parse('ticket/invoices-01'),
     baseBranch: id.MAIN_BRANCH,
     handoffDir: ATTEMPT,

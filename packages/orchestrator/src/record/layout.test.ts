@@ -1,4 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -117,10 +118,9 @@ describe('reading a record', () => {
     const folder = recordDir('docs/features', actorId)
 
     it('reads the step and attempt of a file in the folder of an attempt', () => {
-      expect(attemptOfPath('docs/features', { actorId, path: `${folder}/code-review-12/handoff.json` })).toEqual({
-        step: 'code-review',
-        attempt: 12,
-      })
+      expect(attemptOfPath('docs/features', { actorId, path: `${folder}/code-review-12/handoff.json` })).toStrictEqual(
+        new AttemptRef(actorId, { step: StepId.parse('code-review'), attempt: 12 }),
+      )
     })
 
     it.each([

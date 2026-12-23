@@ -18,7 +18,7 @@ describe('write scopes', () => {
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
 
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(calls.find((call) => call.step === 'implement')).toMatchObject({ writeScope: ['src/**'] })
+    expect(calls.find((call) => call.ref.step === 'implement')).toMatchObject({ writeScope: ['src/**'] })
     expect(restored).toEqual([])
   })
 
@@ -52,7 +52,7 @@ describe('write scopes', () => {
       { result: 'failed', failureClass: 'out-of-scope-write' },
       { result: 'passed' },
     ])
-    expect(calls.filter((call) => call.step === 'implement').at(-1)?.failures).toEqual([
+    expect(calls.filter((call) => call.ref.step === 'implement').at(-1)?.failures).toEqual([
       {
         step: { id: 'implement', attempt: 1 },
         class: 'out-of-scope-write',
@@ -385,7 +385,7 @@ describe('write scopes', () => {
     })
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
 
-    await until(() => calls.filter((call) => call.step === 'implement').length === 2)
+    await until(() => calls.filter((call) => call.ref.step === 'implement').length === 2)
     const running = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
     expect(saved).toHaveLength(1)
     expect(saved[0]?.paths).toEqual(['tests/non-regression/invoice.sql'])
@@ -407,7 +407,7 @@ describe('write scopes', () => {
     )
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
 
-    await until(() => calls.filter((call) => call.step === 'implement').length === 2)
+    await until(() => calls.filter((call) => call.ref.step === 'implement').length === 2)
     const running = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
     expect(running.context.steps[id.defaultStep('implement')]?.last).toMatchObject({
       failureClass: 'out-of-scope-write',
@@ -422,7 +422,7 @@ describe('write scopes', () => {
     const { workingCopy } = fakeWorkingCopy({ implement: [['a\nb.png'], []] }, { notKept: ['a\nb.png'] })
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
 
-    await until(() => calls.filter((call) => call.step === 'implement').length === 2)
+    await until(() => calls.filter((call) => call.ref.step === 'implement').length === 2)
     const running = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
     const last = running.context.steps[id.defaultStep('implement')]?.last
     expect(last?.restored).toEqual(['a\nb.png'])
@@ -481,7 +481,7 @@ describe('write scopes', () => {
       )
       allow(actor, { paths: ['.github/x.yml'] })
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-      const scopeOf = (step: string) => calls.filter((call) => call.step === step).at(-1)?.writeScope
+      const scopeOf = (step: string) => calls.filter((call) => call.ref.step === step).at(-1)?.writeScope
       expect(scopeOf('implement')).toEqual(['src/**', '.github/x.yml'])
       expect(scopeOf('apply-review')).toEqual(['src/**', '.github/x.yml'])
     })
@@ -509,9 +509,9 @@ describe('write scopes', () => {
       await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
 
       expect(restored).toEqual([['.github/x.yml'], ['.github/x.yml']])
-      expect(calls.find((call) => call.step === 'validate')).not.toHaveProperty('writeScope')
+      expect(calls.find((call) => call.ref.step === 'validate')).not.toHaveProperty('writeScope')
       expect(
-        calls.find((call) => call.actorId.ticket === id.SECOND_TICKET && call.step === 'implement')?.writeScope,
+        calls.find((call) => call.ref.actorId.ticket === id.SECOND_TICKET && call.ref.step === 'implement')?.writeScope,
       ).toEqual(['src/**'])
     })
   })
