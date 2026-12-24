@@ -1,0 +1,275 @@
+{
+  "status": "active",
+  "value": {
+    "review-comments": "BLOCK"
+  },
+  "context": {
+    "feature": "maintenance-2026-12-24",
+    "ticket": "01",
+    "graph": "review-comments",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "app-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stop-after-two-batches",
+        "question": "How far down the 639-file app list to read?",
+        "choice": "Read 11 files whole, the top of the list by changed lines, then stopped.",
+        "why": "The files are long and dense. Reading each whole kept the same care for all 11. The rest come back in the next scan.",
+        "status": "taken-alone",
+        "detail": "How far down the 639-file app list to read? Read 11 files whole, the top of the list by changed lines, then stopped."
+      },
+      {
+        "step": "app-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-weak-findings",
+        "question": "Report the unvalidated sha and branch interpolations in the forge adapters, and the 500 answered on a malformed attempt id in the viewer API?",
+        "choice": "Report none of them.",
+        "why": "sha and branch come from git, not from outside input. The attempt id is validated as non-empty, and the viewer API's error path is already safe and logged. None of them is clearly worth a ticket.",
+        "status": "taken-alone",
+        "detail": "Report the unvalidated sha and branch interpolations in the forge adapters, and the 500 answered on a malformed attempt id in the viewer API? Report none of them."
+      },
+      {
+        "step": "test-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stop-after-five-files",
+        "question": "How far down the 433-file test list to read?",
+        "choice": "Read the first 5 files whole, about 5,900 lines, then stopped.",
+        "why": "Each of these files is 900 to 1,500 lines. Reading them whole kept the same care for all five. The rest come back first in the next scan.",
+        "status": "taken-alone",
+        "detail": "How far down the 433-file test list to read? Read the first 5 files whole, about 5,900 lines, then stopped."
+      },
+      {
+        "step": "test-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-weak-findings",
+        "question": "Report the 60_000 timeout repeated on every test of feature-page.int.test.ts, and the full-config toEqual in config.test.ts?",
+        "choice": "Report neither.",
+        "why": "The timeout is a per-test setting the browser suite needs. The full-config assertion is the one place that pins the core defaults. Neither is clearly worth a ticket.",
+        "status": "taken-alone",
+        "detail": "Report the 60_000 timeout repeated on every test of feature-page.int.test.ts, and the full-config toEqual in config.test.ts? Report neither."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "keep-docs-thread",
+        "question": "Keep the PR #113 thread about the length of the operate.md optimise section?",
+        "choice": "Keep it, as a doc trim in the review-comments ticket.",
+        "why": "The section still exists and no reply settled it. The rule says to keep a thread when in doubt.",
+        "status": "taken-alone",
+        "detail": "Keep the PR #113 thread about the length of the operate.md optimise section? Keep it, as a doc trim in the review-comments ticket."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "where-rename-scope",
+        "question": "How wide is the scope of the `where: string` thread?",
+        "choice": "Limit it to steps.ts and the runner types its value flows through (runner.ts, run-host.ts). Leave the other `where` users out.",
+        "why": "The thread points at steps.ts. A repo-wide rename would grow the ticket past a small fix.",
+        "status": "taken-alone",
+        "detail": "How wide is the scope of the `where: string` thread? Limit it to steps.ts and the runner types its value flows through (runner.ts, run-host.ts). Leave the other `where` users out."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "keep-gitsteps-return-type",
+        "question": "Drop the explicit return type of gitSteps?",
+        "choice": "Kept it.",
+        "why": "Without it, TypeScript no longer contextually types the `request` and `options` parameters of the returned `run` and `rejoin` (TS7006), so the inference is not identical.",
+        "status": "taken-alone",
+        "detail": "Drop the explicit return type of gitSteps? Kept it.",
+        "ticket": "01"
+      },
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "environment-alias",
+        "question": "Rename or brand the `where: string` concept?",
+        "choice": "Added `TicketEnvironment` (a string alias) in runner.ts and used it for runStep's options, the RunnerEvent `where` fields and RunHost.where. The `where` field names stay.",
+        "why": "Renaming the fields would change what traces record. The alias gives the type a name without that and without the cost of a brand.",
+        "status": "taken-alone",
+        "detail": "Rename or brand the `where: string` concept? Added `TicketEnvironment` (a string alias) in runner.ts and used it for runStep's options, the RunnerEvent `where` fields and RunHost.where. The `where` field names stay.",
+        "ticket": "01"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-fix-viewer-int",
+        "question": "The viewer integration check was red and its log could not be read; change code or pass?",
+        "choice": "Changed nothing and passed.",
+        "why": "The run was still in progress, so the log was unavailable. The branch touches only the runners, CONTRIBUTING and operate.md, nothing in the viewer. The viewer integration tests pass locally (27 files, 313 tests), and lint, typecheck, test and check are green. The rule says an integration red the diff does not explain is left to int-tests.",
+        "status": "taken-alone",
+        "detail": "The viewer integration check was red and its log could not be read; change code or pass? Changed nothing and passed.",
+        "ticket": "01"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "no-fix-viewer-int-timeout",
+        "question": "The viewer integration check was red again; change code or pass?",
+        "choice": "Changed nothing and passed.",
+        "why": "The log, read through the GitHub API, shows one test failing in new-run-card.int.test.ts, on a 15 s browser click timeout. The other 312 viewer tests passed. The branch touches only the runners, CONTRIBUTING and operate.md, nothing in the viewer. That file passes locally (16 tests). The rule leaves a timeout the diff does not explain to int-tests.",
+        "status": "taken-alone",
+        "detail": "The viewer integration check was red again; change code or pass? Changed nothing and passed.",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "address-comments",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "ci-red"
+      }
+    ],
+    "failureCounts": {
+      "ready-for-review--publish": 2
+    },
+    "exhausted": [
+      "ready-for-review--publish"
+    ],
+    "failures": [
+      {
+        "step": {
+          "id": "ready-for-review--publish",
+          "attempt": 3
+        },
+        "class": "ci-red",
+        "error": "1 check(s) failed: integration (viewer)"
+      }
+    ],
+    "resume": "ready-for-review--ci-fix",
+    "steps": {
+      "address-comments": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "keep-gitsteps-return-type",
+              "question": "Drop the explicit return type of gitSteps?",
+              "choice": "Kept it.",
+              "why": "Without it, TypeScript no longer contextually types the `request` and `options` parameters of the returned `run` and `rejoin` (TS7006), so the inference is not identical."
+            },
+            {
+              "id": "environment-alias",
+              "question": "Rename or brand the `where: string` concept?",
+              "choice": "Added `TicketEnvironment` (a string alias) in runner.ts and used it for runStep's options, the RunnerEvent `where` fields and RunHost.where. The `where` field names stay.",
+              "why": "Renaming the fields would change what traces record. The alias gives the type a name without that and without the cost of a brand."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "ci-red",
+          "error": "1 check(s) failed: integration (viewer)",
+          "decisions": []
+        },
+        "error": "1 check(s) failed: integration (viewer)"
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "no-fix-viewer-int-timeout",
+              "question": "The viewer integration check was red again; change code or pass?",
+              "choice": "Changed nothing and passed.",
+              "why": "The log, read through the GitHub API, shows one test failing in new-run-card.int.test.ts, on a 15 s browser click timeout. The other 312 viewer tests passed. The branch touches only the runners, CONTRIBUTING and operate.md, nothing in the viewer. That file passes locally (16 tests). The rule leaves a timeout the diff does not explain to int-tests."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "waiting": {
+    "step": "ready-for-review--publish",
+    "on": "retry",
+    "error": "1 check(s) failed: integration (viewer)",
+    "graph": "review-comments",
+    "retrySteps": [
+      "address-comments",
+      "code-review",
+      "apply-review",
+      "ready-for-review--describe",
+      "ready-for-review--publish",
+      "ready-for-review--ci-fix"
+    ]
+  }
+}

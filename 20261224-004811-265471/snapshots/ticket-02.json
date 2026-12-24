@@ -1,0 +1,258 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "maintenance-2026-12-24",
+    "ticket": "02",
+    "graph": "test-hygiene",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "app-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stop-after-two-batches",
+        "question": "How far down the 639-file app list to read?",
+        "choice": "Read 11 files whole, the top of the list by changed lines, then stopped.",
+        "why": "The files are long and dense. Reading each whole kept the same care for all 11. The rest come back in the next scan.",
+        "status": "taken-alone",
+        "detail": "How far down the 639-file app list to read? Read 11 files whole, the top of the list by changed lines, then stopped."
+      },
+      {
+        "step": "app-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-weak-findings",
+        "question": "Report the unvalidated sha and branch interpolations in the forge adapters, and the 500 answered on a malformed attempt id in the viewer API?",
+        "choice": "Report none of them.",
+        "why": "sha and branch come from git, not from outside input. The attempt id is validated as non-empty, and the viewer API's error path is already safe and logged. None of them is clearly worth a ticket.",
+        "status": "taken-alone",
+        "detail": "Report the unvalidated sha and branch interpolations in the forge adapters, and the 500 answered on a malformed attempt id in the viewer API? Report none of them."
+      },
+      {
+        "step": "test-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stop-after-five-files",
+        "question": "How far down the 433-file test list to read?",
+        "choice": "Read the first 5 files whole, about 5,900 lines, then stopped.",
+        "why": "Each of these files is 900 to 1,500 lines. Reading them whole kept the same care for all five. The rest come back first in the next scan.",
+        "status": "taken-alone",
+        "detail": "How far down the 433-file test list to read? Read the first 5 files whole, about 5,900 lines, then stopped."
+      },
+      {
+        "step": "test-hygiene",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-weak-findings",
+        "question": "Report the 60_000 timeout repeated on every test of feature-page.int.test.ts, and the full-config toEqual in config.test.ts?",
+        "choice": "Report neither.",
+        "why": "The timeout is a per-test setting the browser suite needs. The full-config assertion is the one place that pins the core defaults. Neither is clearly worth a ticket.",
+        "status": "taken-alone",
+        "detail": "Report the 60_000 timeout repeated on every test of feature-page.int.test.ts, and the full-config toEqual in config.test.ts? Report neither."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "keep-docs-thread",
+        "question": "Keep the PR #113 thread about the length of the operate.md optimise section?",
+        "choice": "Keep it, as a doc trim in the review-comments ticket.",
+        "why": "The section still exists and no reply settled it. The rule says to keep a thread when in doubt.",
+        "status": "taken-alone",
+        "detail": "Keep the PR #113 thread about the length of the operate.md optimise section? Keep it, as a doc trim in the review-comments ticket."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "where-rename-scope",
+        "question": "How wide is the scope of the `where: string` thread?",
+        "choice": "Limit it to steps.ts and the runner types its value flows through (runner.ts, run-host.ts). Leave the other `where` users out.",
+        "why": "The thread points at steps.ts. A repo-wide rename would grow the ticket past a small fix.",
+        "status": "taken-alone",
+        "detail": "How wide is the scope of the `where: string` thread? Limit it to steps.ts and the runner types its value flows through (runner.ts, run-host.ts). Leave the other `where` users out."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "improve-tests",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "start-with-split",
+        "question": "The ticket asks `start` in helpers.ts to take an optional machine-options argument, but biome's useMaxParams caps functions at 2 parameters. How should the options reach the crash tests?",
+        "choice": "Added `startWith(pipeline, options)`, which takes the full machine options including the runner. `start(pipeline, runner)` now delegates to it. The three crash tests call `startWith`.",
+        "why": "An ignore comment is for signatures fixed by a library. Rewriting the 60 or more callers would grow the diff well beyond the ticket.",
+        "options": [
+          "biome-ignore on a 3-parameter `start`",
+          "change every `start(pipeline, runner)` caller to pass an options object"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket asks `start` in helpers.ts to take an optional machine-options argument, but biome's useMaxParams caps functions at 2 parameters. How should the options reach the crash tests? Added `startWith(pipeline, options)`, which takes the full machine options including the runner. `start(pipeline, runner)` now delegates to it. The three crash tests call `startWith`.",
+        "ticket": "02"
+      },
+      {
+        "step": "improve-tests",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hover-drops-page-param",
+        "question": "The ticket gives `hoverUntilTooltip(page, trigger, tooltip)`, which is 3 parameters, and biome's useMaxParams caps functions at 2. What signature should it have?",
+        "choice": "`hoverUntilTooltip(trigger, tooltip)`, which gets the page from `trigger.page()`. It uses one pointer offset (3,3 then 5,4) and scrolls the trigger into view for both former call sites.",
+        "why": "A Playwright locator already knows its page, so the parameter was redundant. The browser suite stays green, 59 of 59.",
+        "options": [
+          "biome-ignore",
+          "pass an options object"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket gives `hoverUntilTooltip(page, trigger, tooltip)`, which is 3 parameters, and biome's useMaxParams caps functions at 2. What signature should it have? `hoverUntilTooltip(trigger, tooltip)`, which gets the page from `trigger.page()`. It uses one pointer offset (3,3 then 5,4) and scrolls the trigger into view for both former call sites.",
+        "ticket": "02"
+      },
+      {
+        "step": "improve-tests",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "resumed-recorded-option",
+        "question": "How should `resumed` accept raw records, for the tampered and hand-built records the tests resume from?",
+        "choice": "Added an optional `recorded` option next to `records`, defaulting to `records.records()`. `records` still supplies `append`.",
+        "why": "One helper stays the single place that builds the `resumeFeature` call. The hand-written `resumeFeature` calls on `id.FEATURE` now go through it.",
+        "options": [
+          "a separate helper that takes raw records and an append function"
+        ],
+        "status": "taken-alone",
+        "detail": "How should `resumed` accept raw records, for the tampered and hand-built records the tests resume from? Added an optional `recorded` option next to `records`, defaulting to `records.records()`. `records` still supplies `append`.",
+        "ticket": "02"
+      },
+      {
+        "step": "improve-tests",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "decision-const-not-literal",
+        "question": "The ticket asks for `aDecision({ id: 'q1', ... })`, but `id` is a branded `DecisionId` and `aDecision` is outside the ticket's scope. What replaces the two identical decision literals in feature-run.test.ts?",
+        "choice": "One file-level `ROUND_HALF_UP = aDecision({ id: DecisionId.parse('q1'), ... })`, used by both tests.",
+        "why": "The two literals were identical, so one shared constant removes the duplication. `aDecision` accepts a `DecisionId`, not a string.",
+        "options": [
+          "two `aDecision(...)` calls with `DecisionId.parse('q1')`"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket asks for `aDecision({ id: 'q1', ... })`, but `id` is a branded `DecisionId` and `aDecision` is outside the ticket's scope. What replaces the two identical decision literals in feature-run.test.ts? One file-level `ROUND_HALF_UP = aDecision({ id: DecisionId.parse('q1'), ... })`, used by both tests.",
+        "ticket": "02"
+      },
+      {
+        "step": "improve-tests",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "tickets-merge-drops-spec-effort",
+        "question": "The merged default tickets-request test replaces the separate 'puts no effort' test, which checked the `spec` step rather than `tickets`. Keep a spec-step assertion?",
+        "choice": "No. The merged test asserts prompt, handoff, no tier and no effort on the tickets request, as the criterion says.",
+        "why": "The criterion lists exactly those assertions. Effort set per step is proven by the effort test above it.",
+        "status": "taken-alone",
+        "detail": "The merged default tickets-request test replaces the separate 'puts no effort' test, which checked the `spec` step rather than `tickets`. Keep a spec-step assertion? No. The merged test asserts prompt, handoff, no tier and no effort on the tickets request, as the criterion says.",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "improve-tests",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "improve-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "start-with-split",
+              "question": "The ticket asks `start` in helpers.ts to take an optional machine-options argument, but biome's useMaxParams caps functions at 2 parameters. How should the options reach the crash tests?",
+              "choice": "Added `startWith(pipeline, options)`, which takes the full machine options including the runner. `start(pipeline, runner)` now delegates to it. The three crash tests call `startWith`.",
+              "why": "An ignore comment is for signatures fixed by a library. Rewriting the 60 or more callers would grow the diff well beyond the ticket.",
+              "options": [
+                "biome-ignore on a 3-parameter `start`",
+                "change every `start(pipeline, runner)` caller to pass an options object"
+              ]
+            },
+            {
+              "id": "hover-drops-page-param",
+              "question": "The ticket gives `hoverUntilTooltip(page, trigger, tooltip)`, which is 3 parameters, and biome's useMaxParams caps functions at 2. What signature should it have?",
+              "choice": "`hoverUntilTooltip(trigger, tooltip)`, which gets the page from `trigger.page()`. It uses one pointer offset (3,3 then 5,4) and scrolls the trigger into view for both former call sites.",
+              "why": "A Playwright locator already knows its page, so the parameter was redundant. The browser suite stays green, 59 of 59.",
+              "options": [
+                "biome-ignore",
+                "pass an options object"
+              ]
+            },
+            {
+              "id": "resumed-recorded-option",
+              "question": "How should `resumed` accept raw records, for the tampered and hand-built records the tests resume from?",
+              "choice": "Added an optional `recorded` option next to `records`, defaulting to `records.records()`. `records` still supplies `append`.",
+              "why": "One helper stays the single place that builds the `resumeFeature` call. The hand-written `resumeFeature` calls on `id.FEATURE` now go through it.",
+              "options": [
+                "a separate helper that takes raw records and an append function"
+              ]
+            },
+            {
+              "id": "decision-const-not-literal",
+              "question": "The ticket asks for `aDecision({ id: 'q1', ... })`, but `id` is a branded `DecisionId` and `aDecision` is outside the ticket's scope. What replaces the two identical decision literals in feature-run.test.ts?",
+              "choice": "One file-level `ROUND_HALF_UP = aDecision({ id: DecisionId.parse('q1'), ... })`, used by both tests.",
+              "why": "The two literals were identical, so one shared constant removes the duplication. `aDecision` accepts a `DecisionId`, not a string.",
+              "options": [
+                "two `aDecision(...)` calls with `DecisionId.parse('q1')`"
+              ]
+            },
+            {
+              "id": "tickets-merge-drops-spec-effort",
+              "question": "The merged default tickets-request test replaces the separate 'puts no effort' test, which checked the `spec` step rather than `tickets`. Keep a spec-step assertion?",
+              "choice": "No. The merged test asserts prompt, handoff, no tier and no effort on the tickets request, as the criterion says.",
+              "why": "The criterion lists exactly those assertions. Effort set per step is proven by the effort test above it."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
