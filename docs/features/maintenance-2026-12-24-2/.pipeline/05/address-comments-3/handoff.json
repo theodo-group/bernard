@@ -1,0 +1,41 @@
+{
+  "criteria": [
+    {
+      "criterion": "CONTRIBUTING.md table of checks replaced with a pointer",
+      "tests": [
+        "pnpm check (docs)"
+      ]
+    },
+    {
+      "criterion": "attemptFor return annotation and unused import removed",
+      "tests": [
+        "pnpm typecheck"
+      ]
+    },
+    {
+      "criterion": "no bare where: string in runStep (already TicketEnvironment)",
+      "tests": [
+        "pnpm typecheck"
+      ]
+    },
+    {
+      "criterion": "no let answer in agent-attempt.ts outcome",
+      "tests": [
+        "pnpm test (runners)"
+      ]
+    },
+    {
+      "criterion": "operate.md optimise section shortened",
+      "tests": [
+        "pnpm check (docs, site)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": []
+}
