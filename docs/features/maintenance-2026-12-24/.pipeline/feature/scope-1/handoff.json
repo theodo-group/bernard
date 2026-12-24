@@ -1,0 +1,4351 @@
+{
+  "since": "2026-12-17T00:48:15.773Z",
+  "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+  "counts": {
+    "vulnerabilities": 0,
+    "reviewThreads": 5,
+    "appFiles": 639,
+    "testFiles": 433
+  },
+  "vulnerabilities": {
+    "toFix": [],
+    "withoutFix": [],
+    "notAudited": []
+  },
+  "reviewThreads": [
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/145",
+      "path": "CONTRIBUTING.md",
+      "line": 43,
+      "comments": [
+        "This whole table is not restating what is already present in the codebase. It is better to leave a pointer for the agents to read the rules themselves."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/122",
+      "path": "packages/cli/src/runners/git/steps.ts",
+      "line": 32,
+      "comments": [
+        "The return type does not need to be explicit here. TS infers it easily and removing it would decrease the code to maintain."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/122",
+      "path": "packages/cli/src/runners/git/steps.ts",
+      "line": 39,
+      "comments": [
+        "`where: string` is unhelpful, I don't understand it. Find something better: either rename the \"where\" concept, or us branded type to replace the string."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/122",
+      "path": "packages/cli/src/runners/agent-attempt.ts",
+      "line": 57,
+      "comments": [
+        "**⚒️  suggestion (non-blocking):** <!-- Review -->I don't like mutable objects. Here I don't think that it is necessary.\n\n```suggestion\n    try {\n      const answer = this.work.context.driver.answer(this.request, stream)\n      if (ended.exit === undefined) {\n        return { crash: 'the session ended without its exit code' }\n      }\n      return answer\n```"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/113",
+      "path": "docs/recipes/operate.md",
+      "line": 228,
+      "comments": [
+        "**💭 thought:** I wonder if this much text was needed for such a feature... If every tweak adds hundreds of words to the documentation then we'll be overwhelmed by AI slop in a hundred features max! I feel like the bloating already started though...."
+      ]
+    }
+  ],
+  "files": {
+    "app": [
+      {
+        "path": "demo/scripts/replay.sh",
+        "changedLines": 409
+      },
+      {
+        "path": "packages/cli/src/adapters/azure-devops/forge.ts",
+        "changedLines": 300
+      },
+      {
+        "path": "packages/orchestrator/src/step/implementations.ts",
+        "changedLines": 300
+      },
+      {
+        "path": "packages/cli/src/session/session.ts",
+        "changedLines": 299
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/tracker.ts",
+        "changedLines": 298
+      },
+      {
+        "path": "packages/cli/src/bin.ts",
+        "changedLines": 298
+      },
+      {
+        "path": "packages/cli/src/runners/supervised-attempt.ts",
+        "changedLines": 298
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/looks.tsx",
+        "changedLines": 297
+      },
+      {
+        "path": "packages/telemetry/src/spans/spans.ts",
+        "changedLines": 296
+      },
+      {
+        "path": "packages/cli/src/runners/tmux-run-host.ts",
+        "changedLines": 295
+      },
+      {
+        "path": "packages/cli/src/adapters/github/forge.ts",
+        "changedLines": 293
+      },
+      {
+        "path": "packages/viewer/server/api.ts",
+        "changedLines": 290
+      },
+      {
+        "path": "packages/contracts/src/record/trace.ts",
+        "changedLines": 288
+      },
+      {
+        "path": "packages/viewer/screenshots/fixture-server.ts",
+        "changedLines": 288
+      },
+      {
+        "path": "packages/viewer/src/run/derive.ts",
+        "changedLines": 286
+      },
+      {
+        "path": "packages/orchestrator/src/record/record.ts",
+        "changedLines": 284
+      },
+      {
+        "path": "packages/orchestrator/src/feature/feature.ts",
+        "changedLines": 281
+      },
+      {
+        "path": "packages/viewer/src/components/home/home.tsx",
+        "changedLines": 277
+      },
+      {
+        "path": "packages/contracts/src/config/config-input.ts",
+        "changedLines": 276
+      },
+      {
+        "path": "packages/viewer/src/components/home/new-run-card.tsx",
+        "changedLines": 276
+      },
+      {
+        "path": "packages/contracts/src/config.ts",
+        "changedLines": 275
+      },
+      {
+        "path": "packages/cli/src/config.ts",
+        "changedLines": 270
+      },
+      {
+        "path": "packages/cli/src/commands/feature.ts",
+        "changedLines": 269
+      },
+      {
+        "path": "packages/viewer/src/routes/features.$feature.tsx",
+        "changedLines": 269
+      },
+      {
+        "path": "packages/contracts/src/pipeline/pipeline.ts",
+        "changedLines": 267
+      },
+      {
+        "path": "packages/orchestrator/src/status/status.ts",
+        "changedLines": 267
+      },
+      {
+        "path": "packages/viewer/src/routeTree.gen.ts",
+        "changedLines": 267
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/runner.ts",
+        "changedLines": 266
+      },
+      {
+        "path": "packages/cli/src/viewer/actions.ts",
+        "changedLines": 265
+      },
+      {
+        "path": "packages/cli/src/session/pulse.ts",
+        "changedLines": 261
+      },
+      {
+        "path": "packages/docs/.vitepress/config.ts",
+        "changedLines": 261
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/run/mirror.ts",
+        "changedLines": 260
+      },
+      {
+        "path": "packages/docs/diagrams/check-guides.ts",
+        "changedLines": 259
+      },
+      {
+        "path": "packages/orchestrator/src/history/walk.ts",
+        "changedLines": 259
+      },
+      {
+        "path": "packages/orchestrator/src/step/node.ts",
+        "changedLines": 259
+      },
+      {
+        "path": "packages/cli/src/status.ts",
+        "changedLines": 257
+      },
+      {
+        "path": "packages/viewer/shared/project.ts",
+        "changedLines": 252
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/drawers.tsx",
+        "changedLines": 249
+      },
+      {
+        "path": "packages/cli/src/credentials/credentials.ts",
+        "changedLines": 248
+      },
+      {
+        "path": "packages/contracts/src/pipeline/graph-problems.ts",
+        "changedLines": 248
+      },
+      {
+        "path": "packages/viewer/src/run/launch.tsx",
+        "changedLines": 248
+      },
+      {
+        "path": "packages/cli/src/project-page/project-page.ts",
+        "changedLines": 247
+      },
+      {
+        "path": "packages/cli/src/adapters/gitlab/forge.ts",
+        "changedLines": 246
+      },
+      {
+        "path": "packages/cli/src/adapters/local/runner.ts",
+        "changedLines": 240
+      },
+      {
+        "path": "packages/cli/src/runners/runner.ts",
+        "changedLines": 237
+      },
+      {
+        "path": "packages/contracts/src/record/record.ts",
+        "changedLines": 235
+      },
+      {
+        "path": "packages/cli/src/adapters/github/tracker.ts",
+        "changedLines": 233
+      },
+      {
+        "path": "packages/orchestrator/src/graph/describe.ts",
+        "changedLines": 233
+      },
+      {
+        "path": "packages/orchestrator/src/step/step.ts",
+        "changedLines": 231
+      },
+      {
+        "path": "packages/viewer/src/components/graph/pipeline.tsx",
+        "changedLines": 231
+      },
+      {
+        "path": "packages/contracts/src/prompt/slots.ts",
+        "changedLines": 229
+      },
+      {
+        "path": "packages/orchestrator/src/session/write-scope.ts",
+        "changedLines": 229
+      },
+      {
+        "path": "packages/telemetry/src/jsonl.ts",
+        "changedLines": 222
+      },
+      {
+        "path": "packages/contracts/src/step/step.ts",
+        "changedLines": 218
+      },
+      {
+        "path": "packages/cli/src/adapters/local/process-run-host.ts",
+        "changedLines": 214
+      },
+      {
+        "path": "packages/cli/src/answers/command-line-event.ts",
+        "changedLines": 214
+      },
+      {
+        "path": "packages/contracts/src/config/config-checks.ts",
+        "changedLines": 211
+      },
+      {
+        "path": "packages/orchestrator/src/record/layout.ts",
+        "changedLines": 210
+      },
+      {
+        "path": "packages/contracts/src/pipeline/lane-problems.ts",
+        "changedLines": 209
+      },
+      {
+        "path": "packages/cli/src/optimise/digest.ts",
+        "changedLines": 208
+      },
+      {
+        "path": "packages/viewer/src/components/home/launch.tsx",
+        "changedLines": 208
+      },
+      {
+        "path": "demo/scripts/records/old-records.ts",
+        "changedLines": 207
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/local-server.ts",
+        "changedLines": 207
+      },
+      {
+        "path": "packages/viewer/src/api.ts",
+        "changedLines": 203
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/setup.ts",
+        "changedLines": 202
+      },
+      {
+        "path": "demo/scripts/runs/stop.ts",
+        "changedLines": 201
+      },
+      {
+        "path": "packages/contracts/src/pipeline/pipeline-input.ts",
+        "changedLines": 201
+      },
+      {
+        "path": "packages/cli/src/commands/command-catalogue.ts",
+        "changedLines": 198
+      },
+      {
+        "path": "packages/telemetry/src/runs/run-list.ts",
+        "changedLines": 197
+      },
+      {
+        "path": "packages/viewer/src/routes/project.index.tsx",
+        "changedLines": 197
+      },
+      {
+        "path": "demo/scripts/maintain/maintenance.ts",
+        "changedLines": 196
+      },
+      {
+        "path": "packages/cli/src/overlay/prompts.ts",
+        "changedLines": 196
+      },
+      {
+        "path": "packages/contracts/src/step/step-input.ts",
+        "changedLines": 196
+      },
+      {
+        "path": "packages/viewer/src/routes/features.$feature.index.tsx",
+        "changedLines": 196
+      },
+      {
+        "path": "packages/cli/src/session/resume.ts",
+        "changedLines": 195
+      },
+      {
+        "path": "packages/cli/src/processes/lock.ts",
+        "changedLines": 194
+      },
+      {
+        "path": "packages/cli/src/adapters/jira/tracker.ts",
+        "changedLines": 188
+      },
+      {
+        "path": "packages/cli/src/delivery/green-checks.ts",
+        "changedLines": 186
+      },
+      {
+        "path": "packages/cli/src/trackers/tracker.ts",
+        "changedLines": 186
+      },
+      {
+        "path": "packages/harness-claude-code/src/driver.ts",
+        "changedLines": 186
+      },
+      {
+        "path": "packages/cli/src/runners/attempt.ts",
+        "changedLines": 183
+      },
+      {
+        "path": "packages/contracts/src/core/slots/review.ts",
+        "changedLines": 182
+      },
+      {
+        "path": "packages/cli/src/adapters/jira/markdown.ts",
+        "changedLines": 180
+      },
+      {
+        "path": "packages/cli/src/answers/waits.ts",
+        "changedLines": 179
+      },
+      {
+        "path": "packages/contracts/src/pipeline/upstream-problems.ts",
+        "changedLines": 178
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/html-to-markdown.ts",
+        "changedLines": 177
+      },
+      {
+        "path": "packages/orchestrator/src/graph/graph-states.ts",
+        "changedLines": 177
+      },
+      {
+        "path": "packages/docs/diagrams/draw.ts",
+        "changedLines": 176
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/handoff-view.tsx",
+        "changedLines": 176
+      },
+      {
+        "path": "packages/cli/src/processes/process.ts",
+        "changedLines": 172
+      },
+      {
+        "path": "packages/viewer/src/routes/features.$feature.attempts.tsx",
+        "changedLines": 172
+      },
+      {
+        "path": "packages/cli/src/optimise/causes.ts",
+        "changedLines": 171
+      },
+      {
+        "path": "scripts/test-durations.ts",
+        "changedLines": 171
+      },
+      {
+        "path": "packages/cli/src/records/remote-records.ts",
+        "changedLines": 170
+      },
+      {
+        "path": "packages/orchestrator/src/ports.ts",
+        "changedLines": 170
+      },
+      {
+        "path": "packages/viewer/src/routes/__root.tsx",
+        "changedLines": 169
+      },
+      {
+        "path": "packages/contracts/src/pipeline/core-pipelines.ts",
+        "changedLines": 168
+      },
+      {
+        "path": "packages/harness-claude-code/src/session-log.ts",
+        "changedLines": 168
+      },
+      {
+        "path": "packages/orchestrator/src/graph/lane-implementations.ts",
+        "changedLines": 168
+      },
+      {
+        "path": "packages/viewer/src/components/bernard.tsx",
+        "changedLines": 168
+      },
+      {
+        "path": "packages/cli/src/answers/refusal.ts",
+        "changedLines": 166
+      },
+      {
+        "path": "packages/viewer/src/components/project/charts.tsx",
+        "changedLines": 165
+      },
+      {
+        "path": "demo/scripts/maintain/vertex.ts",
+        "changedLines": 164
+      },
+      {
+        "path": "packages/cli/src/delivery/delivery.ts",
+        "changedLines": 164
+      },
+      {
+        "path": "demo/scripts/maintain/optimise.sh",
+        "changedLines": 163
+      },
+      {
+        "path": "packages/cli/src/adapters/jira/adf.ts",
+        "changedLines": 162
+      },
+      {
+        "path": "packages/cli/src/optimise/step-profile.ts",
+        "changedLines": 162
+      },
+      {
+        "path": "packages/cli/src/overlay/init.ts",
+        "changedLines": 162
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/workspace.ts",
+        "changedLines": 161
+      },
+      {
+        "path": "packages/orchestrator/src/step/request.ts",
+        "changedLines": 161
+      },
+      {
+        "path": "packages/viewer/screenshots/shoot.ts",
+        "changedLines": 161
+      },
+      {
+        "path": "packages/viewer/src/components/graph/step-node.tsx",
+        "changedLines": 159
+      },
+      {
+        "path": "packages/cli/src/adapters/git/clone.ts",
+        "changedLines": 157
+      },
+      {
+        "path": "packages/viewer/src/components/actions/wait-dialogs.tsx",
+        "changedLines": 156
+      },
+      {
+        "path": "packages/cli/src/adapters/github/board.ts",
+        "changedLines": 155
+      },
+      {
+        "path": "demo/scripts/records/run-archive.ts",
+        "changedLines": 154
+      },
+      {
+        "path": "packages/contracts/src/config/tracker-input.ts",
+        "changedLines": 152
+      },
+      {
+        "path": "packages/orchestrator/src/graph/parallel-node.ts",
+        "changedLines": 152
+      },
+      {
+        "path": "packages/viewer/src/routes/launches.$launchId.tsx",
+        "changedLines": 152
+      },
+      {
+        "path": "packages/cli/src/project-page/intervention-export.ts",
+        "changedLines": 151
+      },
+      {
+        "path": "packages/viewer/screenshots/shots.ts",
+        "changedLines": 150
+      },
+      {
+        "path": "packages/cli/src/commands/usage-options.ts",
+        "changedLines": 149
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/markdown-to-html.ts",
+        "changedLines": 148
+      },
+      {
+        "path": "packages/cli/src/records/records.ts",
+        "changedLines": 148
+      },
+      {
+        "path": "scripts/checks/run.sh",
+        "changedLines": 148
+      },
+      {
+        "path": "packages/cli/src/run/run.ts",
+        "changedLines": 147
+      },
+      {
+        "path": "packages/cli/src/adapters/git/records.ts",
+        "changedLines": 146
+      },
+      {
+        "path": "packages/cli/src/delivery/delivery-git.ts",
+        "changedLines": 146
+      },
+      {
+        "path": "packages/viewer/dev/simulated-actions.ts",
+        "changedLines": 145
+      },
+      {
+        "path": "packages/cli/src/optimise/follow-up.ts",
+        "changedLines": 144
+      },
+      {
+        "path": "packages/cli/src/runners/git/turns.ts",
+        "changedLines": 144
+      },
+      {
+        "path": "packages/orchestrator/src/graph/mermaid.ts",
+        "changedLines": 143
+      },
+      {
+        "path": "packages/viewer/src/components/actions/wait-actions.tsx",
+        "changedLines": 143
+      },
+      {
+        "path": "packages/cli/src/answers/inbox.ts",
+        "changedLines": 141
+      },
+      {
+        "path": "packages/contracts/src/handoffs/optimise.ts",
+        "changedLines": 141
+      },
+      {
+        "path": "packages/cli/src/maintenance/scope.ts",
+        "changedLines": 138
+      },
+      {
+        "path": "packages/docs/.vitepress/glossary.ts",
+        "changedLines": 138
+      },
+      {
+        "path": "packages/cli/src/adapters/local/branches.ts",
+        "changedLines": 137
+      },
+      {
+        "path": "packages/contracts/src/step/answer.ts",
+        "changedLines": 137
+      },
+      {
+        "path": "packages/cli/src/terminal/paste.ts",
+        "changedLines": 136
+      },
+      {
+        "path": "packages/harness-copilot/src/driver.ts",
+        "changedLines": 136
+      },
+      {
+        "path": "packages/orchestrator/src/ticket/ticket.ts",
+        "changedLines": 136
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/host-release.ts",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/cli/src/adapters/mongodb/records.ts",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/cli/src/project-page/intervention-report.ts",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/cli/src/runners/working-copy.ts",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/viewer/src/components/project/pipeline-flow.tsx",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/viewer/src/routes/project.config.tsx",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/cli/src/sync/sync.ts",
+        "changedLines": 133
+      },
+      {
+        "path": "packages/viewer/src/components/project/filters.tsx",
+        "changedLines": 133
+      },
+      {
+        "path": "demo/scripts/records/machine-usage.ts",
+        "changedLines": 132
+      },
+      {
+        "path": "packages/cli/src/commands/usage.ts",
+        "changedLines": 132
+      },
+      {
+        "path": "packages/cli/src/runners/git/git.ts",
+        "changedLines": 132
+      },
+      {
+        "path": "packages/cli/src/runners/git/steps.ts",
+        "changedLines": 131
+      },
+      {
+        "path": "packages/viewer/server/serve.ts",
+        "changedLines": 129
+      },
+      {
+        "path": "demo/scripts/runs/left.ts",
+        "changedLines": 128
+      },
+      {
+        "path": "packages/viewer/src/routes/features.$feature.machines.tsx",
+        "changedLines": 128
+      },
+      {
+        "path": "packages/cli/src/adapters/git/record-reads.ts",
+        "changedLines": 127
+      },
+      {
+        "path": "packages/orchestrator/src/record/records.ts",
+        "changedLines": 127
+      },
+      {
+        "path": "packages/orchestrator/src/record/replay.ts",
+        "changedLines": 127
+      },
+      {
+        "path": "packages/cli/src/runners/command-attempt.ts",
+        "changedLines": 126
+      },
+      {
+        "path": "packages/harness-copilot/src/session-log.ts",
+        "changedLines": 126
+      },
+      {
+        "path": "packages/cli/src/adapters/git/run-archive.ts",
+        "changedLines": 125
+      },
+      {
+        "path": "packages/cli/src/session/launches.ts",
+        "changedLines": 125
+      },
+      {
+        "path": "packages/cli/src/overlay/slots.ts",
+        "changedLines": 123
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/log.tsx",
+        "changedLines": 123
+      },
+      {
+        "path": "packages/telemetry/src/work-spans.ts",
+        "changedLines": 121
+      },
+      {
+        "path": "packages/telemetry/src/runs/features.ts",
+        "changedLines": 119
+      },
+      {
+        "path": "packages/viewer/src/run/notify.ts",
+        "changedLines": 119
+      },
+      {
+        "path": "packages/viewer/server/subagents.ts",
+        "changedLines": 118
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/review.tsx",
+        "changedLines": 118
+      },
+      {
+        "path": "packages/cli/src/answers/block.ts",
+        "changedLines": 117
+      },
+      {
+        "path": "packages/cli/src/viewer/view.ts",
+        "changedLines": 115
+      },
+      {
+        "path": "packages/render/src/render.ts",
+        "changedLines": 115
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/log-panel.tsx",
+        "changedLines": 114
+      },
+      {
+        "path": "packages/cli/src/adapters/local/missing-supervisor.ts",
+        "changedLines": 111
+      },
+      {
+        "path": "packages/cli/src/commands/status.ts",
+        "changedLines": 111
+      },
+      {
+        "path": "packages/cli/src/processes/processes.ts",
+        "changedLines": 111
+      },
+      {
+        "path": "packages/docs/diagrams/state-diagrams.ts",
+        "changedLines": 110
+      },
+      {
+        "path": "packages/orchestrator/src/feature/feature-command.ts",
+        "changedLines": 110
+      },
+      {
+        "path": "packages/viewer/src/run/work.ts",
+        "changedLines": 110
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/code-review.ts",
+        "changedLines": 109
+      },
+      {
+        "path": "packages/viewer/src/components/graph/feature-lane.tsx",
+        "changedLines": 109
+      },
+      {
+        "path": "packages/viewer/src/components/project/features-table.tsx",
+        "changedLines": 108
+      },
+      {
+        "path": "packages/cli/src/runners/missing-supervisor.ts",
+        "changedLines": 107
+      },
+      {
+        "path": "packages/viewer/src/routes/project.tsx",
+        "changedLines": 107
+      },
+      {
+        "path": "scripts/hooks/advise-edit.ts",
+        "changedLines": 107
+      },
+      {
+        "path": "packages/cli/src/project-page/project-config.ts",
+        "changedLines": 106
+      },
+      {
+        "path": "packages/cli/src/trackers/track.ts",
+        "changedLines": 106
+      },
+      {
+        "path": "packages/orchestrator/src/session/command-step.ts",
+        "changedLines": 106
+      },
+      {
+        "path": "packages/telemetry/src/runs/actors.ts",
+        "changedLines": 105
+      },
+      {
+        "path": "packages/contracts/src/config/branch-checks.ts",
+        "changedLines": 104
+      },
+      {
+        "path": "packages/contracts/src/pipeline/segment-call.ts",
+        "changedLines": 104
+      },
+      {
+        "path": "packages/cli/src/runners/tracked.ts",
+        "changedLines": 103
+      },
+      {
+        "path": "packages/contracts/src/prompt/prompt.ts",
+        "changedLines": 103
+      },
+      {
+        "path": "packages/orchestrator/src/ticket/ticket-ref.ts",
+        "changedLines": 103
+      },
+      {
+        "path": "scripts/checks/adrs.ts",
+        "changedLines": 103
+      },
+      {
+        "path": "demo/scripts/humans/inbox.ts",
+        "changedLines": 102
+      },
+      {
+        "path": "packages/cli/src/sync/lock.ts",
+        "changedLines": 102
+      },
+      {
+        "path": "packages/cli/src/optimise/record-occurrences.ts",
+        "changedLines": 101
+      },
+      {
+        "path": "packages/cli/src/run/inspector.ts",
+        "changedLines": 101
+      },
+      {
+        "path": "packages/orchestrator/src/step/history.ts",
+        "changedLines": 101
+      },
+      {
+        "path": "packages/contracts/src/prompt/fields.ts",
+        "changedLines": 100
+      },
+      {
+        "path": "packages/cli/src/forges/forge.ts",
+        "changedLines": 99
+      },
+      {
+        "path": "packages/orchestrator/src/history/history.ts",
+        "changedLines": 99
+      },
+      {
+        "path": "packages/contracts/src/core/slots/descriptions.ts",
+        "changedLines": 98
+      },
+      {
+        "path": "packages/orchestrator/src/record/replayed-events.ts",
+        "changedLines": 98
+      },
+      {
+        "path": "packages/viewer/dev/mascot-sheet.tsx",
+        "changedLines": 97
+      },
+      {
+        "path": "demo/scripts/runs/preparing.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/agent.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "packages/orchestrator/src/feature/delivery.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "packages/telemetry/src/owner-spans.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "demo/scripts/pipelines/prompts.ts",
+        "changedLines": 94
+      },
+      {
+        "path": "packages/cli/src/session/drive.ts",
+        "changedLines": 94
+      },
+      {
+        "path": "demo/scripts/humans/decisions.ts",
+        "changedLines": 93
+      },
+      {
+        "path": "packages/cli/src/commands/feature-picks.ts",
+        "changedLines": 93
+      },
+      {
+        "path": "packages/cli/src/adapters/git/run-archive-reads.ts",
+        "changedLines": 92
+      },
+      {
+        "path": "packages/cli/src/runners/run-mirror.ts",
+        "changedLines": 92
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/handoff-tree.ts",
+        "changedLines": 92
+      },
+      {
+        "path": "packages/viewer/src/routes/index.tsx",
+        "changedLines": 92
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/prepare.ts",
+        "changedLines": 91
+      },
+      {
+        "path": "packages/orchestrator/src/session/live-step.ts",
+        "changedLines": 91
+      },
+      {
+        "path": "packages/viewer/shared/actions.ts",
+        "changedLines": 91
+      },
+      {
+        "path": "packages/telemetry/src/work-attribution.ts",
+        "changedLines": 90
+      },
+      {
+        "path": "packages/viewer/dev/variations.tsx",
+        "changedLines": 90
+      },
+      {
+        "path": "packages/contracts/src/tracker.ts",
+        "changedLines": 89
+      },
+      {
+        "path": "packages/orchestrator/src/feature/stopped-feature.ts",
+        "changedLines": 89
+      },
+      {
+        "path": "packages/viewer/src/run/follow-tail.ts",
+        "changedLines": 89
+      },
+      {
+        "path": "packages/cli/src/overlay/pipeline.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "packages/cli/src/runners/none.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "packages/cli/src/viewer/resume.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/implement.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "packages/contracts/src/handoffs/handoff.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "packages/contracts/src/pipeline/default-segments.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "demo/app/src/http.ts",
+        "changedLines": 86
+      },
+      {
+        "path": "packages/orchestrator/src/failure/edges.ts",
+        "changedLines": 86
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/attempt.tsx",
+        "changedLines": 86
+      },
+      {
+        "path": "scripts/checks/knip-baseline.ts",
+        "changedLines": 86
+      },
+      {
+        "path": "packages/viewer/src/run/decisions.ts",
+        "changedLines": 85
+      },
+      {
+        "path": "packages/viewer/src/format.ts",
+        "changedLines": 84
+      },
+      {
+        "path": "packages/viewer/src/run/context.tsx",
+        "changedLines": 84
+      },
+      {
+        "path": "packages/cli/src/session/fresh-start.ts",
+        "changedLines": 83
+      },
+      {
+        "path": "packages/harness-claude-code/src/sync-hook.ts",
+        "changedLines": 83
+      },
+      {
+        "path": "packages/telemetry/src/runs/steps.ts",
+        "changedLines": 83
+      },
+      {
+        "path": "packages/cli/src/runners/agent-attempt.ts",
+        "changedLines": 82
+      },
+      {
+        "path": "scripts/checks/layout/folder-size.ts",
+        "changedLines": 82
+      },
+      {
+        "path": "demo/scripts/runs/started-by.ts",
+        "changedLines": 81
+      },
+      {
+        "path": "packages/cli/src/secrets.ts",
+        "changedLines": 81
+      },
+      {
+        "path": "packages/contracts/src/pipeline/ending.ts",
+        "changedLines": 81
+      },
+      {
+        "path": "packages/cli/src/runners/branches.ts",
+        "changedLines": 80
+      },
+      {
+        "path": "packages/cli/src/adapters/npm/audit.ts",
+        "changedLines": 79
+      },
+      {
+        "path": "packages/cli/src/runners/leaks.ts",
+        "changedLines": 79
+      },
+      {
+        "path": "packages/viewer/src/run/waits.ts",
+        "changedLines": 79
+      },
+      {
+        "path": "demo/scripts/maintain/sync-hook.sh",
+        "changedLines": 78
+      },
+      {
+        "path": "packages/docs/.vitepress/theme/glossary-tooltip.ts",
+        "changedLines": 78
+      },
+      {
+        "path": "packages/cli/src/runners/tickets-handoff.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "packages/cli/src/session/preflight.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "packages/cli/src/telemetry.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "packages/cli/src/trackers/mirror.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "packages/docs/diagrams/sources/factory-structure.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "packages/telemetry/src/runs/step-baselines.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "demo/scripts/tracker-env.sh",
+        "changedLines": 76
+      },
+      {
+        "path": "packages/cli/src/adapters/local/supervisor-here.ts",
+        "changedLines": 76
+      },
+      {
+        "path": "packages/viewer/src/routes/project.steps.tsx",
+        "changedLines": 76
+      },
+      {
+        "path": "packages/cli/src/viewer/drivers.ts",
+        "changedLines": 75
+      },
+      {
+        "path": "packages/contracts/src/step/step-request.ts",
+        "changedLines": 75
+      },
+      {
+        "path": "packages/telemetry/src/runs/summary.ts",
+        "changedLines": 75
+      },
+      {
+        "path": "packages/viewer/src/components/actions/decisions-card.tsx",
+        "changedLines": 74
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/workspace-branch.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/cli/src/adapters/mongodb/connection.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/cli/src/maintenance/audit.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/cli/src/records/tar.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/cli/src/terminal/pick.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/harness-pi/src/pi.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/telemetry/src/log-line.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/review-rows.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/marks.tsx",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/viewer/src/components/home/old-features.tsx",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/cli/src/credentials/harness.ts",
+        "changedLines": 72
+      },
+      {
+        "path": "packages/telemetry/src/otlp.ts",
+        "changedLines": 72
+      },
+      {
+        "path": "packages/viewer/dev/bar.tsx",
+        "changedLines": 72
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/attempt-meta.tsx",
+        "changedLines": 72
+      },
+      {
+        "path": "demo/scripts/runs/missing-variables.ts",
+        "changedLines": 71
+      },
+      {
+        "path": "packages/cli/src/run/session.ts",
+        "changedLines": 71
+      },
+      {
+        "path": "scripts/release.ts",
+        "changedLines": 71
+      },
+      {
+        "path": "packages/docs/npm-readme.ts",
+        "changedLines": 68
+      },
+      {
+        "path": "packages/orchestrator/src/session/live-sessions.ts",
+        "changedLines": 68
+      },
+      {
+        "path": "packages/telemetry/src/telemetry.ts",
+        "changedLines": 67
+      },
+      {
+        "path": "packages/contracts/src/config/runner-input.ts",
+        "changedLines": 66
+      },
+      {
+        "path": "packages/docs/diagrams/sources/feature-run.ts",
+        "changedLines": 66
+      },
+      {
+        "path": "packages/viewer/vite.config.ts",
+        "changedLines": 66
+      },
+      {
+        "path": "packages/cli/src/adapters/mongodb/record-reads.ts",
+        "changedLines": 65
+      },
+      {
+        "path": "packages/cli/src/records/port.ts",
+        "changedLines": 64
+      },
+      {
+        "path": "packages/viewer/src/components/graph/step-mark.tsx",
+        "changedLines": 64
+      },
+      {
+        "path": "packages/cli/src/commands/sync.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/cli/src/delivery/merge.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/cli/src/delivery/ready-for-review.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/cli/src/session/progress.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/cli/src/answers/resume-command.ts",
+        "changedLines": 62
+      },
+      {
+        "path": "packages/cli/src/runners/feature-documents.ts",
+        "changedLines": 62
+      },
+      {
+        "path": "packages/viewer/src/run/log-filter.ts",
+        "changedLines": 62
+      },
+      {
+        "path": "packages/cli/src/answers/inbox-drain.ts",
+        "changedLines": 61
+      },
+      {
+        "path": "packages/cli/src/run/end.ts",
+        "changedLines": 61
+      },
+      {
+        "path": "packages/orchestrator/src/record/track-recorder.ts",
+        "changedLines": 61
+      },
+      {
+        "path": "packages/orchestrator/src/step/routes.ts",
+        "changedLines": 61
+      },
+      {
+        "path": "packages/orchestrator/src/record/observe.ts",
+        "changedLines": 60
+      },
+      {
+        "path": "packages/cli/src/adapters/local/session-env.ts",
+        "changedLines": 58
+      },
+      {
+        "path": "packages/cli/src/runners/branch-scripts.ts",
+        "changedLines": 58
+      },
+      {
+        "path": "packages/contracts/src/record/recorded-pipeline.ts",
+        "changedLines": 58
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/launch/shell.tsx",
+        "changedLines": 58
+      },
+      {
+        "path": "packages/viewer/src/theme.ts",
+        "changedLines": 58
+      },
+      {
+        "path": "demo/scripts/checks/check-records.sh",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/cli/src/adapters/tmux/supervisor.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/cli/src/commands/interventions.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/cli/src/project-page/interventions.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/harness-copilot/src/copilot.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/orchestrator/src/step/guards.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "demo/scripts/pipelines/prompts.sh",
+        "changedLines": 56
+      },
+      {
+        "path": "packages/cli/src/overlay/factory-lock.ts",
+        "changedLines": 56
+      },
+      {
+        "path": "packages/viewer/src/run/usage.ts",
+        "changedLines": 56
+      },
+      {
+        "path": "packages/cli/src/commands/delivery.ts",
+        "changedLines": 55
+      },
+      {
+        "path": "packages/cli/src/optimise/machine-profile.ts",
+        "changedLines": 55
+      },
+      {
+        "path": "packages/cli/src/processes/trap-signals.ts",
+        "changedLines": 55
+      },
+      {
+        "path": "packages/viewer/src/components/work-total.tsx",
+        "changedLines": 55
+      },
+      {
+        "path": "packages/cli/src/run/archive.ts",
+        "changedLines": 54
+      },
+      {
+        "path": "packages/viewer/build-inputs.ts",
+        "changedLines": 54
+      },
+      {
+        "path": "packages/viewer/src/components/home/home-filter.tsx",
+        "changedLines": 54
+      },
+      {
+        "path": "demo/scripts/pipelines/viewer-graph.sh",
+        "changedLines": 53
+      },
+      {
+        "path": "packages/cli/src/commands/maintenance.ts",
+        "changedLines": 53
+      },
+      {
+        "path": "packages/contracts/src/core/slots/maintenance.ts",
+        "changedLines": 53
+      },
+      {
+        "path": "demo/scripts/humans/allow-viewer.ts",
+        "changedLines": 52
+      },
+      {
+        "path": "demo/scripts/pipelines/branch-names.sh",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/cli/src/credentials/claude-probe.ts",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/cli/src/package.ts",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/contracts/src/config/branch-naming.ts",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/launch/winding.tsx",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/cli/src/runners/meter/machine-usage.ts",
+        "changedLines": 51
+      },
+      {
+        "path": "packages/orchestrator/src/record/lines.ts",
+        "changedLines": 51
+      },
+      {
+        "path": "packages/cli/src/overlay/generated-files.ts",
+        "changedLines": 50
+      },
+      {
+        "path": "packages/cli/src/project.ts",
+        "changedLines": 50
+      },
+      {
+        "path": "packages/cli/src/sync/hook.ts",
+        "changedLines": 50
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/run/host.ts",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/cli/src/adapters/pnpm/audit.ts",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/cli/src/runners/run-host.ts",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/contracts/src/core/core.ts",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/docs/diagrams/sources/sync.ts",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/subagents-table.tsx",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/launch/scene.tsx",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/viewer/src/components/graph/mermaid.tsx",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/contracts/src/core/slots/delivery.ts",
+        "changedLines": 48
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/template-folder.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/cli/src/maintenance/changed-files.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/contracts/src/config/tier-checks.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/contracts/src/env.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/contracts/src/pipeline/graph.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/viewer/server/project-query.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/cli/src/optimise/failed-attempt.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/cli/src/optimise/optimise.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/orchestrator/src/graph/gates.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/viewer/mermaid-diagram.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/peek.tsx",
+        "changedLines": 46
+      },
+      {
+        "path": "scripts/checks/layout/file-prefixes.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/maintenance-tickets.ts",
+        "changedLines": 45
+      },
+      {
+        "path": "packages/docs/diagrams/sources/harness-files.ts",
+        "changedLines": 45
+      },
+      {
+        "path": "packages/viewer/src/components/actions/allowance.tsx",
+        "changedLines": 45
+      },
+      {
+        "path": "packages/contracts/src/handoffs/review.ts",
+        "changedLines": 44
+      },
+      {
+        "path": "packages/contracts/src/ids.ts",
+        "changedLines": 44
+      },
+      {
+        "path": "packages/viewer/src/components/project/outcome-bar.tsx",
+        "changedLines": 44
+      },
+      {
+        "path": "packages/cli/src/commands/init.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/cli/src/runners/poll-result.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/contracts/src/core/agents/review/quality.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/telemetry/src/span-export.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/viewer/src/components/project/interventions-table.tsx",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/viewer/src/interventions.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "scripts/checks/image-pins.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "demo/scripts/down.sh",
+        "changedLines": 42
+      },
+      {
+        "path": "demo/scripts/env.sh",
+        "changedLines": 42
+      },
+      {
+        "path": "packages/cli/src/commands/command-line.ts",
+        "changedLines": 42
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/apply-review.ts",
+        "changedLines": 42
+      },
+      {
+        "path": "packages/harness-claude-code/src/claude-code.ts",
+        "changedLines": 42
+      },
+      {
+        "path": "packages/orchestrator/src/history/graph.ts",
+        "changedLines": 42
+      },
+      {
+        "path": "packages/viewer/src/components/actions/stop-action.tsx",
+        "changedLines": 42
+      },
+      {
+        "path": "scripts/checks/layout/file-size.ts",
+        "changedLines": 42
+      },
+      {
+        "path": "demo/scripts/humans/interventions.sh",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/cli/src/runners/supervisor.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/contracts/src/config/local-config.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/contracts/src/core/agents/review/security-bugs.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/telemetry/src/tracker-events.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/viewer/server/response.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/viewer/src/components/actions/resume-action.tsx",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/launch/claw.tsx",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/viewer/src/components/project/adapter-logo.tsx",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/viewer/src/main.tsx",
+        "changedLines": 41
+      },
+      {
+        "path": "demo/scripts/maintain/starters.sh",
+        "changedLines": 40
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/list.ts",
+        "changedLines": 40
+      },
+      {
+        "path": "packages/cli/src/runners/step-run.ts",
+        "changedLines": 40
+      },
+      {
+        "path": "packages/cli/src/session/append-record.ts",
+        "changedLines": 40
+      },
+      {
+        "path": "packages/cli/src/session/left-attempts.ts",
+        "changedLines": 40
+      },
+      {
+        "path": "packages/contracts/src/prompt/subagent.ts",
+        "changedLines": 40
+      },
+      {
+        "path": "scripts/checks/package.sh",
+        "changedLines": 40
+      },
+      {
+        "path": "packages/cli/src/adapters/git/remote.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/cli/src/viewer/tracker-issues.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/contracts/src/handoffs/describe.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/orchestrator/src/failure/budget.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "scripts/checks/dependencies.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "scripts/checks/layout/test-places.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/cli/src/commands/view.ts",
+        "changedLines": 38
+      },
+      {
+        "path": "packages/cli/src/runners/meter/sampler.ts",
+        "changedLines": 38
+      },
+      {
+        "path": "packages/docs/diagrams/pipeline-page.ts",
+        "changedLines": 38
+      },
+      {
+        "path": "packages/viewer/src/feature-filter.ts",
+        "changedLines": 38
+      },
+      {
+        "path": "packages/cli/src/run/trace.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/cli/src/runners/live-attempts.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/contracts/src/handoffs/code-review.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/contracts/src/record/run-identity.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/orchestrator/src/graph/graph-node.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/orchestrator/src/status/standing.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/telemetry/src/runs/link-resumes.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "scripts/checks/demos.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "scripts/prompts.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/cli/src/maintenance/hygiene.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/orchestrator/src/feature/fresh-start.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/orchestrator/src/graph/request-graphs.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/orchestrator/src/status/answer.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/telemetry/src/runs/feature-slug.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "scripts/hooks/check-before-stop.sh",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/cli/src/adapters/github/token.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/cli/src/commands/block.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/cli/src/commands/cli.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/cli/src/runners/push-scripts.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/validate.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/contracts/src/handoffs/apply-review.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/harness-claude-code/src/permissions.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/viewer/src/run/peak.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "demo/scripts/pipelines/docs-demo.sh",
+        "changedLines": 34
+      },
+      {
+        "path": "packages/cli/src/adapters/local/worktrees.ts",
+        "changedLines": 34
+      },
+      {
+        "path": "packages/contracts/src/core/agents/review/tests.ts",
+        "changedLines": 34
+      },
+      {
+        "path": "packages/viewer/src/components/project/export-menu.tsx",
+        "changedLines": 34
+      },
+      {
+        "path": "scripts/checks/config-docs.ts",
+        "changedLines": 34
+      },
+      {
+        "path": "packages/cli/src/adapters/git/git-exec.ts",
+        "changedLines": 33
+      },
+      {
+        "path": "packages/cli/src/maintenance/vulnerabilities.ts",
+        "changedLines": 33
+      },
+      {
+        "path": "packages/telemetry/src/runs/lanes.ts",
+        "changedLines": 33
+      },
+      {
+        "path": "packages/viewer/src/components/status.tsx",
+        "changedLines": 32
+      },
+      {
+        "path": "demo/scripts/pipelines/pipelines.sh",
+        "changedLines": 31
+      },
+      {
+        "path": "packages/orchestrator/src/step/state.ts",
+        "changedLines": 31
+      },
+      {
+        "path": "packages/viewer/src/run/lanes.ts",
+        "changedLines": 31
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/run/shell.ts",
+        "changedLines": 30
+      },
+      {
+        "path": "packages/cli/src/commands/optimise.ts",
+        "changedLines": 30
+      },
+      {
+        "path": "packages/cli/src/delivery/forge-calls.ts",
+        "changedLines": 30
+      },
+      {
+        "path": "packages/cli/src/delivery/pull-request.ts",
+        "changedLines": 30
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/standing.ts",
+        "changedLines": 30
+      },
+      {
+        "path": "packages/contracts/src/record/usage.ts",
+        "changedLines": 29
+      },
+      {
+        "path": "scripts/hooks/glossary.ts",
+        "changedLines": 29
+      },
+      {
+        "path": "demo/app/src/employees/routes.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "demo/scripts/pipelines/graphs.sh",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/cli/src/commands/pipeline.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/ci-fix.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/optimise.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/contracts/src/prompt/context.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/contracts/src/record/snapshot.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/docs/diagrams/check-site.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/orchestrator/src/feature/block-implementations.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/viewer/shared/api.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/viewer/src/components/project/interventions-trend.tsx",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/viewer/src/components/slow-badge.tsx",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/viewer/src/run/current-run.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "scripts/lint-shell.sh",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/cli/src/adapters/git/record-message.ts",
+        "changedLines": 27
+      },
+      {
+        "path": "packages/contracts/src/handoffs/hygiene.ts",
+        "changedLines": 27
+      },
+      {
+        "path": "packages/render/src/harness.ts",
+        "changedLines": 27
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/launch/gear.tsx",
+        "changedLines": 27
+      },
+      {
+        "path": "packages/viewer/src/components/error-page.tsx",
+        "changedLines": 27
+      },
+      {
+        "path": "packages/viewer/src/components/home/progress-dots.tsx",
+        "changedLines": 27
+      },
+      {
+        "path": "scripts/checks/records.ts",
+        "changedLines": 27
+      },
+      {
+        "path": "scripts/record-test-durations.sh",
+        "changedLines": 27
+      },
+      {
+        "path": "demo/scripts/pipelines/analysis-only.sh",
+        "changedLines": 26
+      },
+      {
+        "path": "packages/cli/src/adapters/github/gh.ts",
+        "changedLines": 26
+      },
+      {
+        "path": "packages/cli/src/runners/lines.ts",
+        "changedLines": 26
+      },
+      {
+        "path": "packages/contracts/src/frontmatter.ts",
+        "changedLines": 26
+      },
+      {
+        "path": "packages/telemetry/src/trace-line.ts",
+        "changedLines": 26
+      },
+      {
+        "path": "packages/viewer/server/route.ts",
+        "changedLines": 26
+      },
+      {
+        "path": "demo/scripts/pipelines/adr-review.sh",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/cli/src/commands/menu.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/cli/src/maintenance/advisory.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/cli/src/session/machines.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/cli/src/trackers/open-issues.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/tickets.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/docs/.vitepress/search.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/orchestrator/src/failure/routers.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/orchestrator/src/feature/branch.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/viewer/src/components/dialog.tsx",
+        "changedLines": 25
+      },
+      {
+        "path": "demo/app/src/employees/repository.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "demo/scripts/up.sh",
+        "changedLines": 24
+      },
+      {
+        "path": "demo/scripts/viewer.sh",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/cli/src/overlay/rendered-output.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/cli/src/records/queue.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/cli/src/runners/meter/footprint.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/cli/src/sync/warnings.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/contracts/src/config/maintenance.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/contracts/src/handoffs/index.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/viewer/src/feature-label.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/viewer/src/run/environment-line.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/cli.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/cli/src/commands/step-io.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/cli/src/runners/awake-clock.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/contracts/src/core/fill-slots.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/contracts/src/handoffs/implement.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/orchestrator/src/feature/fresh-start-implementations.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/viewer/src/components/project/step-kinds.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/viewer/src/run/trace.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "demo/scripts/local-setup.sh",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/workspace-supervisor.ts",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/cli/src/adapters/local/run-host.ts",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/cli/src/answers/answer-refusal.ts",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/cli/src/delivery/pull.ts",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/cli/src/runners/left-on-fatal.ts",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/cli/src/runners/ticket-files.ts",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/viewer/src/components/graph/work-markers.tsx",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/app-hygiene.ts",
+        "changedLines": 21
+      },
+      {
+        "path": "packages/contracts/src/handoffs/validate.ts",
+        "changedLines": 21
+      },
+      {
+        "path": "packages/contracts/src/json.ts",
+        "changedLines": 21
+      },
+      {
+        "path": "packages/viewer/dev/launch-endings.ts",
+        "changedLines": 21
+      },
+      {
+        "path": "packages/viewer/server/stream.ts",
+        "changedLines": 21
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/upgrade-dependencies.ts",
+        "changedLines": 20
+      },
+      {
+        "path": "packages/orchestrator/src/graph/interactive-node.ts",
+        "changedLines": 20
+      },
+      {
+        "path": "packages/viewer/src/components/home/launch-steps.ts",
+        "changedLines": 20
+      },
+      {
+        "path": "demo/app/src/migrate.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "demo/scripts/humans/allow.sh",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/api.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/cli/src/adapters/github/api.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/cli/src/runners/meter/windows-private.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/test-hygiene.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/contracts/src/record/inbox.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/telemetry/src/runs/slow.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/viewer/src/run/tail.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/cli/src/adapters/local/env.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/cli/src/commands/review-bundle.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/cli/src/commands/slots.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/address-comments.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/improve-tests.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/contracts/src/path.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/docs/.vitepress/theme/index.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "demo/scripts/jaeger.sh",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/cli/src/optimise/review-handoff.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/cli/src/runners/git/exclude.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/cli/src/runners/meter/meter.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/cli/src/runners/place-file.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/improve-app.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/report.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/contracts/src/globs/globs-outside.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/orchestrator/src/record/starting-events.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/telemetry/src/runs/resumes.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/viewer/src/components/tooltip-link.tsx",
+        "changedLines": 17
+      },
+      {
+        "path": "scripts/hooks/fix-test-filter.sh",
+        "changedLines": 17
+      },
+      {
+        "path": "scripts/hooks/guard-test-int.sh",
+        "changedLines": 17
+      },
+      {
+        "path": "scripts/hooks/worktree-setup.sh",
+        "changedLines": 17
+      },
+      {
+        "path": "demo/scripts/records/screenshots.sh",
+        "changedLines": 16
+      },
+      {
+        "path": "packages/cli/src/adapters/mongodb/documents.ts",
+        "changedLines": 16
+      },
+      {
+        "path": "packages/cli/src/trackers/missing-variables.ts",
+        "changedLines": 16
+      },
+      {
+        "path": "packages/contracts/src/config/maintenance-input.ts",
+        "changedLines": 16
+      },
+      {
+        "path": "packages/contracts/src/globs/glob-overlap.ts",
+        "changedLines": 16
+      },
+      {
+        "path": "packages/contracts/src/pipeline/segment.ts",
+        "changedLines": 16
+      },
+      {
+        "path": "packages/harness-claude-code/src/models.ts",
+        "changedLines": 16
+      },
+      {
+        "path": "demo/scripts/pipelines/per-ticket.sh",
+        "changedLines": 15
+      },
+      {
+        "path": "packages/harness-claude-code/src/tools.ts",
+        "changedLines": 15
+      },
+      {
+        "path": "packages/telemetry/src/span-attributes.ts",
+        "changedLines": 15
+      },
+      {
+        "path": "packages/viewer/src/components/stat.tsx",
+        "changedLines": 15
+      },
+      {
+        "path": "demo/scripts/humans/block.sh",
+        "changedLines": 14
+      },
+      {
+        "path": "demo/scripts/records/old-records.sh",
+        "changedLines": 14
+      },
+      {
+        "path": "demo/scripts/runs/live-attempt.ts",
+        "changedLines": 14
+      },
+      {
+        "path": "packages/cli/src/runners/pack-files.ts",
+        "changedLines": 14
+      },
+      {
+        "path": "packages/viewer/shared/labels.ts",
+        "changedLines": 14
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/loading.tsx",
+        "changedLines": 14
+      },
+      {
+        "path": "demo/scripts/runs/live-attempt.sh",
+        "changedLines": 13
+      },
+      {
+        "path": "demo/scripts/runs/stop.sh",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/env.ts",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/ssh.ts",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/cli/src/forges/context.ts",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/cli/src/overlay/targets.ts",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/cli/src/runners/meter/pss-smaps.ts",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/contracts/src/handoffs/ci-red.ts",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/viewer/src/components/project/context.tsx",
+        "changedLines": 13
+      },
+      {
+        "path": "packages/viewer/src/motion.ts",
+        "changedLines": 13
+      },
+      {
+        "path": "scripts/hooks/format-edited.sh",
+        "changedLines": 13
+      },
+      {
+        "path": "demo/scripts/humans/decisions.sh",
+        "changedLines": 12
+      },
+      {
+        "path": "demo/scripts/humans/inbox.sh",
+        "changedLines": 12
+      },
+      {
+        "path": "demo/scripts/maintain/maintenance.sh",
+        "changedLines": 12
+      },
+      {
+        "path": "demo/scripts/records/machine-usage.sh",
+        "changedLines": 12
+      },
+      {
+        "path": "demo/scripts/records/otel.sh",
+        "changedLines": 12
+      },
+      {
+        "path": "demo/scripts/records/run-archive.sh",
+        "changedLines": 12
+      },
+      {
+        "path": "demo/scripts/records/stopped-workspace.sh",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/cli/src/author.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/cli/src/runners/shell.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/contracts/src/record/machines.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "demo/app/src/db.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "demo/scripts/humans/merged.sh",
+        "changedLines": 11
+      },
+      {
+        "path": "demo/scripts/maintain/vertex.sh",
+        "changedLines": 11
+      },
+      {
+        "path": "demo/scripts/runs/left.sh",
+        "changedLines": 11
+      },
+      {
+        "path": "demo/scripts/runs/missing-variables.sh",
+        "changedLines": 11
+      },
+      {
+        "path": "demo/scripts/runs/preparing.sh",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/cli/src/adapters/github/env.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/cli/src/adapters/jira/env.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "demo/scripts/maintain/scope-check.sh",
+        "changedLines": 10
+      },
+      {
+        "path": "demo/scripts/runs/started-by.sh",
+        "changedLines": 10
+      },
+      {
+        "path": "packages/contracts/src/harness.ts",
+        "changedLines": 10
+      },
+      {
+        "path": "packages/contracts/src/step/command-answer.ts",
+        "changedLines": 10
+      },
+      {
+        "path": "packages/orchestrator/src/graph/machine-types.ts",
+        "changedLines": 10
+      },
+      {
+        "path": "packages/viewer/dev/recent-dates.ts",
+        "changedLines": 10
+      },
+      {
+        "path": "scripts/setup/allow-envrc.sh",
+        "changedLines": 10
+      },
+      {
+        "path": "demo/app/src/server.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/env.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/cli/src/maintenance/git.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/cli/src/overlay/factory-version.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/cli/src/runners/held-message.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/contracts/src/core/slots.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/orchestrator/src/graph/retry-steps.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/telemetry/src/log-stamp.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "demo/app/src/main.ts",
+        "changedLines": 8
+      },
+      {
+        "path": "packages/telemetry/src/trace.ts",
+        "changedLines": 8
+      },
+      {
+        "path": "packages/viewer/src/run/done-toast.ts",
+        "changedLines": 8
+      },
+      {
+        "path": "packages/viewer/src/run/ran-steps.ts",
+        "changedLines": 8
+      },
+      {
+        "path": "packages/cli/src/time.ts",
+        "changedLines": 7
+      },
+      {
+        "path": "packages/contracts/src/duration.ts",
+        "changedLines": 7
+      },
+      {
+        "path": "packages/orchestrator/src/graph/node.ts",
+        "changedLines": 7
+      },
+      {
+        "path": "scripts/hooks/guard-git-push.sh",
+        "changedLines": 7
+      },
+      {
+        "path": "packages/cli/src/adapters/mongodb/env.ts",
+        "changedLines": 6
+      },
+      {
+        "path": "packages/cli/src/runners/meter/meters.ts",
+        "changedLines": 6
+      },
+      {
+        "path": "packages/docs/.vitepress/theme/vue.d.ts",
+        "changedLines": 6
+      },
+      {
+        "path": "packages/cli/src/amounts.ts",
+        "changedLines": 5
+      },
+      {
+        "path": "packages/contracts/src/core/agents/review.ts",
+        "changedLines": 5
+      },
+      {
+        "path": "packages/harness-copilot/src/models.ts",
+        "changedLines": 5
+      },
+      {
+        "path": "scripts/setup/set-git-hooks.sh",
+        "changedLines": 5
+      },
+      {
+        "path": "packages/contracts/src/problem.ts",
+        "changedLines": 4
+      },
+      {
+        "path": "packages/viewer/screenshots/oxipng.d.ts",
+        "changedLines": 3
+      },
+      {
+        "path": "packages/viewer/shared/day.ts",
+        "changedLines": 3
+      },
+      {
+        "path": "packages/viewer/src/components/pipeline-label.ts",
+        "changedLines": 2
+      },
+      {
+        "path": "packages/viewer/src/run/guide.ts",
+        "changedLines": 2
+      },
+      {
+        "path": "packages/cli/src/errors.ts",
+        "changedLines": 1
+      },
+      {
+        "path": "packages/orchestrator/src/error-message.ts",
+        "changedLines": 1
+      },
+      {
+        "path": "packages/viewer/src/components/tone.ts",
+        "changedLines": 1
+      }
+    ],
+    "tests": [
+      {
+        "path": "packages/orchestrator/test/replay-from-record.test.ts",
+        "changedLines": 1525
+      },
+      {
+        "path": "packages/cli/test/optimise/digest.int.test.ts",
+        "changedLines": 1305
+      },
+      {
+        "path": "packages/viewer/test/feature-page.int.test.ts",
+        "changedLines": 1103
+      },
+      {
+        "path": "packages/orchestrator/test/feature-run.test.ts",
+        "changedLines": 1036
+      },
+      {
+        "path": "packages/contracts/src/config.test.ts",
+        "changedLines": 909
+      },
+      {
+        "path": "packages/orchestrator/test/parallel.test.ts",
+        "changedLines": 889
+      },
+      {
+        "path": "packages/orchestrator/test/block-and-resume.test.ts",
+        "changedLines": 825
+      },
+      {
+        "path": "packages/cli/test/steps/supervised-steps.int.test.ts",
+        "changedLines": 740
+      },
+      {
+        "path": "packages/cli/test/coder/run-mirror.int.test.ts",
+        "changedLines": 645
+      },
+      {
+        "path": "packages/orchestrator/test/ticket-delivery.test.ts",
+        "changedLines": 627
+      },
+      {
+        "path": "packages/cli/test/delivery/forge-adapters.int.test.ts",
+        "changedLines": 605
+      },
+      {
+        "path": "packages/cli/test/delivery/suite.ts",
+        "changedLines": 582
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/tracker.test.ts",
+        "changedLines": 577
+      },
+      {
+        "path": "packages/viewer/test/project-page.int.test.ts",
+        "changedLines": 542
+      },
+      {
+        "path": "packages/cli/test/records/branch.int.test.ts",
+        "changedLines": 536
+      },
+      {
+        "path": "packages/orchestrator/test/write-scopes.test.ts",
+        "changedLines": 518
+      },
+      {
+        "path": "packages/orchestrator/src/step/node.test.ts",
+        "changedLines": 511
+      },
+      {
+        "path": "packages/cli/test/credentials/harness-credentials.int.test.ts",
+        "changedLines": 501
+      },
+      {
+        "path": "packages/contracts/test/delivery-graph-refusals.test.ts",
+        "changedLines": 493
+      },
+      {
+        "path": "packages/cli/test/demo/github-creates-issues.int.test.ts",
+        "changedLines": 491
+      },
+      {
+        "path": "packages/cli/src/config.test.ts",
+        "changedLines": 477
+      },
+      {
+        "path": "packages/orchestrator/test/retry-from.test.ts",
+        "changedLines": 472
+      },
+      {
+        "path": "packages/cli/test/run/sessions.int.test.ts",
+        "changedLines": 470
+      },
+      {
+        "path": "packages/cli/test/viewer/project-page.int.test.ts",
+        "changedLines": 465
+      },
+      {
+        "path": "packages/cli/test/demo/asana-creates-tasks.int.test.ts",
+        "changedLines": 462
+      },
+      {
+        "path": "packages/contracts/test/upstream-refusals.test.ts",
+        "changedLines": 449
+      },
+      {
+        "path": "packages/cli/test/answers/block.int.test.ts",
+        "changedLines": 446
+      },
+      {
+        "path": "packages/cli/test/delivery/delivery.int.test.ts",
+        "changedLines": 429
+      },
+      {
+        "path": "packages/orchestrator/test/tracking.test.ts",
+        "changedLines": 424
+      },
+      {
+        "path": "packages/cli/test/repo/verify-script.int.test.ts",
+        "changedLines": 418
+      },
+      {
+        "path": "packages/telemetry/src/runs/features.test.ts",
+        "changedLines": 412
+      },
+      {
+        "path": "packages/cli/test/repo/screenshots-script.int.test.ts",
+        "changedLines": 407
+      },
+      {
+        "path": "packages/cli/src/answers/refusal.test.ts",
+        "changedLines": 404
+      },
+      {
+        "path": "packages/viewer/test/screenshots.int.test.ts",
+        "changedLines": 400
+      },
+      {
+        "path": "packages/cli/test/coder/release-host.int.test.ts",
+        "changedLines": 395
+      },
+      {
+        "path": "packages/cli/test/records/mongodb.int.test.ts",
+        "changedLines": 393
+      },
+      {
+        "path": "packages/cli/test/optimise/maintenance.int.test.ts",
+        "changedLines": 391
+      },
+      {
+        "path": "packages/cli/test/helpers/projects/bin-fixtures.ts",
+        "changedLines": 390
+      },
+      {
+        "path": "packages/contracts/src/step/step.test.ts",
+        "changedLines": 380
+      },
+      {
+        "path": "packages/cli/test/feature/status.int.test.ts",
+        "changedLines": 377
+      },
+      {
+        "path": "packages/contracts/src/pipeline/ending.test.ts",
+        "changedLines": 374
+      },
+      {
+        "path": "packages/cli/test/telemetry/machine-usage.int.test.ts",
+        "changedLines": 373
+      },
+      {
+        "path": "packages/orchestrator/test/fresh-start.test.ts",
+        "changedLines": 369
+      },
+      {
+        "path": "packages/cli/test/viewer/stopping-a-run-from-the-viewer.int.test.ts",
+        "changedLines": 363
+      },
+      {
+        "path": "packages/harness-claude-code/src/driver.test.ts",
+        "changedLines": 357
+      },
+      {
+        "path": "packages/cli/test/steps/supervisor-not-on-the-machine.int.test.ts",
+        "changedLines": 352
+      },
+      {
+        "path": "packages/cli/src/optimise/step-profile.test.ts",
+        "changedLines": 348
+      },
+      {
+        "path": "packages/cli/src/adapters/github/tracker.test.ts",
+        "changedLines": 347
+      },
+      {
+        "path": "packages/cli/src/runners/runner.test.ts",
+        "changedLines": 343
+      },
+      {
+        "path": "packages/viewer/src/run/derive.test.ts",
+        "changedLines": 343
+      },
+      {
+        "path": "packages/orchestrator/test/stacking.test.ts",
+        "changedLines": 340
+      },
+      {
+        "path": "packages/contracts/test/refused-config.test.ts",
+        "changedLines": 337
+      },
+      {
+        "path": "packages/cli/src/trackers/tracker.test.ts",
+        "changedLines": 335
+      },
+      {
+        "path": "packages/contracts/src/step/answer.test.ts",
+        "changedLines": 335
+      },
+      {
+        "path": "packages/contracts/src/record/record.test.ts",
+        "changedLines": 332
+      },
+      {
+        "path": "packages/viewer/test/new-run-card.int.test.ts",
+        "changedLines": 321
+      },
+      {
+        "path": "packages/cli/test/steps/command-step.int.test.ts",
+        "changedLines": 318
+      },
+      {
+        "path": "packages/orchestrator/test/upstream-graph.test.ts",
+        "changedLines": 315
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/forges.ts",
+        "changedLines": 308
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/handoff-tree.test.ts",
+        "changedLines": 307
+      },
+      {
+        "path": "packages/viewer/test/server/actors.int.test.ts",
+        "changedLines": 306
+      },
+      {
+        "path": "packages/viewer/test/server/runs.int.test.ts",
+        "changedLines": 305
+      },
+      {
+        "path": "packages/cli/src/sync/sync.test.ts",
+        "changedLines": 301
+      },
+      {
+        "path": "packages/viewer/test/server/steps.int.test.ts",
+        "changedLines": 301
+      },
+      {
+        "path": "packages/orchestrator/test/ticket.test.ts",
+        "changedLines": 294
+      },
+      {
+        "path": "packages/cli/test/resume/fresh-ticket.int.test.ts",
+        "changedLines": 292
+      },
+      {
+        "path": "packages/viewer/test/server/resumes.int.test.ts",
+        "changedLines": 292
+      },
+      {
+        "path": "packages/cli/test/helpers/records/merged-records.ts",
+        "changedLines": 290
+      },
+      {
+        "path": "packages/cli/test/trackers/tracking-issues.int.test.ts",
+        "changedLines": 287
+      },
+      {
+        "path": "packages/cli/src/adapters/jira/tracker.test.ts",
+        "changedLines": 286
+      },
+      {
+        "path": "packages/cli/src/project-page/intervention-report.test.ts",
+        "changedLines": 286
+      },
+      {
+        "path": "packages/cli/src/trackers/mirror.test.ts",
+        "changedLines": 285
+      },
+      {
+        "path": "packages/cli/test/demo/records.int.test.ts",
+        "changedLines": 284
+      },
+      {
+        "path": "packages/docs/diagrams/check-guides.test.ts",
+        "changedLines": 283
+      },
+      {
+        "path": "packages/cli/test/repo/session-and-git-hooks.int.test.ts",
+        "changedLines": 282
+      },
+      {
+        "path": "packages/telemetry/src/jsonl.test.ts",
+        "changedLines": 282
+      },
+      {
+        "path": "packages/cli/test/steps/tickets-handoff.int.test.ts",
+        "changedLines": 277
+      },
+      {
+        "path": "packages/orchestrator/src/status/status.test.ts",
+        "changedLines": 276
+      },
+      {
+        "path": "packages/cli/src/project-page/project-config.test.ts",
+        "changedLines": 273
+      },
+      {
+        "path": "packages/cli/test/coder/readiness.int.test.ts",
+        "changedLines": 273
+      },
+      {
+        "path": "packages/contracts/src/pipeline/pipeline.test.ts",
+        "changedLines": 268
+      },
+      {
+        "path": "packages/viewer/test/helpers.ts",
+        "changedLines": 266
+      },
+      {
+        "path": "packages/cli/test/trackers/jira.int.test.ts",
+        "changedLines": 264
+      },
+      {
+        "path": "packages/cli/test/resume/resuming-a-running-step.int.test.ts",
+        "changedLines": 262
+      },
+      {
+        "path": "packages/orchestrator/test/parallel-records.test.ts",
+        "changedLines": 259
+      },
+      {
+        "path": "packages/cli/src/project-page/intervention-export.test.ts",
+        "changedLines": 258
+      },
+      {
+        "path": "packages/cli/test/viewer/view-remote-runs.test.ts",
+        "changedLines": 257
+      },
+      {
+        "path": "packages/cli/src/processes/lock.test.ts",
+        "changedLines": 248
+      },
+      {
+        "path": "packages/cli/test/repo/ui-review-graph.test.ts",
+        "changedLines": 246
+      },
+      {
+        "path": "packages/cli/test/viewer/listing-tracker-issues-from-the-viewer.int.test.ts",
+        "changedLines": 245
+      },
+      {
+        "path": "packages/orchestrator/src/feature/delivery.test.ts",
+        "changedLines": 245
+      },
+      {
+        "path": "packages/viewer/src/run/decisions.test.ts",
+        "changedLines": 243
+      },
+      {
+        "path": "packages/viewer/test/home-page.int.test.ts",
+        "changedLines": 243
+      },
+      {
+        "path": "packages/cli/test/trackers/github-tracker.int.test.ts",
+        "changedLines": 242
+      },
+      {
+        "path": "packages/cli/test/coder/sessions/supervisor.int.test.ts",
+        "changedLines": 241
+      },
+      {
+        "path": "packages/cli/test/demo/checks/tickets-handoff.int.test.ts",
+        "changedLines": 239
+      },
+      {
+        "path": "packages/cli/test/run/visible-from-launch.int.test.ts",
+        "changedLines": 239
+      },
+      {
+        "path": "packages/orchestrator/test/history-matches-replay.test.ts",
+        "changedLines": 238
+      },
+      {
+        "path": "packages/cli/test/answers/allow.int.test.ts",
+        "changedLines": 237
+      },
+      {
+        "path": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts",
+        "changedLines": 237
+      },
+      {
+        "path": "packages/cli/test/demo/tracker-env.int.test.ts",
+        "changedLines": 237
+      },
+      {
+        "path": "packages/cli/test/optimise/optimise-skill-rules.test.ts",
+        "changedLines": 237
+      },
+      {
+        "path": "packages/cli/test/demo/jira-creates-issues.int.test.ts",
+        "changedLines": 236
+      },
+      {
+        "path": "packages/cli/test/helpers/suites/records-contract.ts",
+        "changedLines": 234
+      },
+      {
+        "path": "packages/cli/test/repo/adr-detour.int.test.ts",
+        "changedLines": 234
+      },
+      {
+        "path": "packages/cli/src/trackers/track.test.ts",
+        "changedLines": 230
+      },
+      {
+        "path": "packages/telemetry/src/runs/step-baselines.test.ts",
+        "changedLines": 230
+      },
+      {
+        "path": "packages/cli/src/overlay/prompts.test.ts",
+        "changedLines": 229
+      },
+      {
+        "path": "packages/cli/test/ticket/worktree-setup.int.test.ts",
+        "changedLines": 229
+      },
+      {
+        "path": "packages/cli/src/session/launches.test.ts",
+        "changedLines": 226
+      },
+      {
+        "path": "packages/cli/test/coder/coder-run-host-timeouts.int.test.ts",
+        "changedLines": 226
+      },
+      {
+        "path": "packages/cli/test/repo/checks/lint-rules.int.test.ts",
+        "changedLines": 223
+      },
+      {
+        "path": "packages/viewer/test/server/project.int.test.ts",
+        "changedLines": 223
+      },
+      {
+        "path": "packages/cli/src/answers/inbox-drain.test.ts",
+        "changedLines": 218
+      },
+      {
+        "path": "packages/cli/src/runners/tickets-handoff.test.ts",
+        "changedLines": 218
+      },
+      {
+        "path": "packages/cli/test/resume/resuming-a-run-of-skills.int.test.ts",
+        "changedLines": 217
+      },
+      {
+        "path": "packages/telemetry/test/spans/attempts.test.ts",
+        "changedLines": 215
+      },
+      {
+        "path": "packages/cli/src/overlay/init.test.ts",
+        "changedLines": 214
+      },
+      {
+        "path": "packages/cli/test/run/who-started-a-run.int.test.ts",
+        "changedLines": 214
+      },
+      {
+        "path": "packages/viewer/src/run/work.test.ts",
+        "changedLines": 214
+      },
+      {
+        "path": "packages/cli/src/runners/git/git.test.ts",
+        "changedLines": 213
+      },
+      {
+        "path": "packages/cli/test/bin/malformed-command-line.test.ts",
+        "changedLines": 206
+      },
+      {
+        "path": "packages/cli/test/coder/sessions/sessions.int.test.ts",
+        "changedLines": 206
+      },
+      {
+        "path": "packages/contracts/test/trace.test.ts",
+        "changedLines": 206
+      },
+      {
+        "path": "packages/cli/test/records/writers.int.test.ts",
+        "changedLines": 205
+      },
+      {
+        "path": "packages/cli/test/bin/bin.int.test.ts",
+        "changedLines": 202
+      },
+      {
+        "path": "packages/cli/test/ticket/worktrees.int.test.ts",
+        "changedLines": 202
+      },
+      {
+        "path": "packages/cli/src/answers/waits.test.ts",
+        "changedLines": 201
+      },
+      {
+        "path": "packages/cli/test/optimise/interventions-export.int.test.ts",
+        "changedLines": 201
+      },
+      {
+        "path": "packages/contracts/test/shared-segments.test.ts",
+        "changedLines": 201
+      },
+      {
+        "path": "packages/orchestrator/src/graph/describe.test.ts",
+        "changedLines": 195
+      },
+      {
+        "path": "packages/cli/test/feature/worktree.int.test.ts",
+        "changedLines": 194
+      },
+      {
+        "path": "packages/testing/src/doubles.ts",
+        "changedLines": 192
+      },
+      {
+        "path": "packages/viewer/src/run/waits.test.ts",
+        "changedLines": 192
+      },
+      {
+        "path": "packages/cli/src/optimise/follow-up.test.ts",
+        "changedLines": 191
+      },
+      {
+        "path": "packages/cli/test/telemetry/otel.int.test.ts",
+        "changedLines": 191
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/claude.ts",
+        "changedLines": 190
+      },
+      {
+        "path": "packages/cli/src/answers/command-line-event.test.ts",
+        "changedLines": 188
+      },
+      {
+        "path": "packages/cli/src/session/drive.test.ts",
+        "changedLines": 187
+      },
+      {
+        "path": "packages/contracts/src/record/trace.test.ts",
+        "changedLines": 187
+      },
+      {
+        "path": "packages/contracts/test/core/pipelines-in-a-config.test.ts",
+        "changedLines": 184
+      },
+      {
+        "path": "packages/cli/test/answers/inbox.int.test.ts",
+        "changedLines": 183
+      },
+      {
+        "path": "packages/viewer/test/shots.test.ts",
+        "changedLines": 183
+      },
+      {
+        "path": "packages/cli/src/optimise/causes.test.ts",
+        "changedLines": 181
+      },
+      {
+        "path": "packages/harness-copilot/src/driver.test.ts",
+        "changedLines": 179
+      },
+      {
+        "path": "packages/cli/src/processes/processes.test.ts",
+        "changedLines": 178
+      },
+      {
+        "path": "packages/cli/test/helpers/projects/local-project.ts",
+        "changedLines": 175
+      },
+      {
+        "path": "packages/orchestrator/src/session/write-scope.test.ts",
+        "changedLines": 175
+      },
+      {
+        "path": "packages/cli/src/records/records.test.ts",
+        "changedLines": 174
+      },
+      {
+        "path": "packages/cli/test/sync/sync-hook.int.test.ts",
+        "changedLines": 173
+      },
+      {
+        "path": "packages/cli/test/coder/local-coder-bootstrap.int.test.ts",
+        "changedLines": 168
+      },
+      {
+        "path": "packages/cli/test/repo/docs-demo-graph.test.ts",
+        "changedLines": 167
+      },
+      {
+        "path": "packages/contracts/test/model-tiers.test.ts",
+        "changedLines": 166
+      },
+      {
+        "path": "packages/cli/test/coder/sessions/usage.int.test.ts",
+        "changedLines": 165
+      },
+      {
+        "path": "packages/cli/src/answers/resume-command.test.ts",
+        "changedLines": 164
+      },
+      {
+        "path": "packages/cli/test/coder/sessions/stuck.int.test.ts",
+        "changedLines": 163
+      },
+      {
+        "path": "packages/telemetry/test/spans/runs.test.ts",
+        "changedLines": 163
+      },
+      {
+        "path": "packages/cli/src/session/progress.test.ts",
+        "changedLines": 156
+      },
+      {
+        "path": "packages/viewer/test/server/serving.int.test.ts",
+        "changedLines": 156
+      },
+      {
+        "path": "packages/cli/test/records/secrets.int.test.ts",
+        "changedLines": 155
+      },
+      {
+        "path": "packages/cli/test/run/refusals.test.ts",
+        "changedLines": 154
+      },
+      {
+        "path": "packages/telemetry/test/spans/work.test.ts",
+        "changedLines": 154
+      },
+      {
+        "path": "packages/viewer/test/server/stop-actions.int.test.ts",
+        "changedLines": 154
+      },
+      {
+        "path": "packages/cli/src/adapters/jira/adf.test.ts",
+        "changedLines": 153
+      },
+      {
+        "path": "packages/cli/test/records/archiving-a-run-on-a-branch.int.test.ts",
+        "changedLines": 153
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/coder-checkout.ts",
+        "changedLines": 151
+      },
+      {
+        "path": "packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts",
+        "changedLines": 149
+      },
+      {
+        "path": "packages/orchestrator/src/record/records.test.ts",
+        "changedLines": 145
+      },
+      {
+        "path": "packages/cli/test/resume/crash-visibility.int.test.ts",
+        "changedLines": 144
+      },
+      {
+        "path": "packages/orchestrator/src/record/layout.test.ts",
+        "changedLines": 144
+      },
+      {
+        "path": "packages/cli/test/answers/status-display.int.test.ts",
+        "changedLines": 143
+      },
+      {
+        "path": "packages/cli/test/steps/out-of-scope-patch.int.test.ts",
+        "changedLines": 142
+      },
+      {
+        "path": "packages/viewer/src/feature-filter.test.ts",
+        "changedLines": 142
+      },
+      {
+        "path": "packages/cli/test/demo/checks/session-models.int.test.ts",
+        "changedLines": 140
+      },
+      {
+        "path": "packages/harness-claude-code/src/session-log.test.ts",
+        "changedLines": 140
+      },
+      {
+        "path": "packages/orchestrator/src/step/implementations.test.ts",
+        "changedLines": 140
+      },
+      {
+        "path": "packages/cli/test/resume/interrupting-a-run.int.test.ts",
+        "changedLines": 138
+      },
+      {
+        "path": "packages/cli/test/ticket/worktree-release.int.test.ts",
+        "changedLines": 138
+      },
+      {
+        "path": "packages/orchestrator/src/history/history.test.ts",
+        "changedLines": 138
+      },
+      {
+        "path": "packages/viewer/test/server/allowance-actions.int.test.ts",
+        "changedLines": 137
+      },
+      {
+        "path": "packages/cli/src/adapters/jira/markdown.test.ts",
+        "changedLines": 136
+      },
+      {
+        "path": "packages/cli/test/delivery/base-branch.int.test.ts",
+        "changedLines": 136
+      },
+      {
+        "path": "packages/harness-copilot/src/session-log.test.ts",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/orchestrator/test/intervention-steps.test.ts",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/telemetry/test/exporting-a-run.int.test.ts",
+        "changedLines": 135
+      },
+      {
+        "path": "packages/cli/test/bin/mongodb.int.test.ts",
+        "changedLines": 134
+      },
+      {
+        "path": "packages/cli/src/answers/answer-refusal.test.ts",
+        "changedLines": 133
+      },
+      {
+        "path": "packages/cli/test/coder/sessions/step-folders.int.test.ts",
+        "changedLines": 132
+      },
+      {
+        "path": "packages/cli/test/viewer/viewer-answers-against-records.int.test.ts",
+        "changedLines": 131
+      },
+      {
+        "path": "packages/cli/test/steps/stopping-a-command.int.test.ts",
+        "changedLines": 130
+      },
+      {
+        "path": "packages/telemetry/src/runs/actors.test.ts",
+        "changedLines": 130
+      },
+      {
+        "path": "packages/cli/test/credentials/runner-secrets.int.test.ts",
+        "changedLines": 129
+      },
+      {
+        "path": "packages/cli/test/helpers/suites/secrets-fixtures.ts",
+        "changedLines": 129
+      },
+      {
+        "path": "packages/docs/test/draw.test.ts",
+        "changedLines": 129
+      },
+      {
+        "path": "packages/orchestrator/src/graph/mermaid.test.ts",
+        "changedLines": 128
+      },
+      {
+        "path": "packages/telemetry/src/runs/steps.test.ts",
+        "changedLines": 128
+      },
+      {
+        "path": "packages/cli/test/bin/github.int.test.ts",
+        "changedLines": 127
+      },
+      {
+        "path": "packages/cli/test/viewer/viewing-archived-runs.int.test.ts",
+        "changedLines": 127
+      },
+      {
+        "path": "packages/telemetry/src/work-attribution.test.ts",
+        "changedLines": 127
+      },
+      {
+        "path": "packages/viewer/test/tail.test.ts",
+        "changedLines": 127
+      },
+      {
+        "path": "packages/cli/src/runners/git/turns.test.ts",
+        "changedLines": 126
+      },
+      {
+        "path": "packages/cli/test/resume/stall.int.test.ts",
+        "changedLines": 126
+      },
+      {
+        "path": "packages/cli/test/viewer/view-serves-project-page.int.test.ts",
+        "changedLines": 125
+      },
+      {
+        "path": "packages/orchestrator/src/step/history.test.ts",
+        "changedLines": 124
+      },
+      {
+        "path": "packages/cli/test/steps/agent-step-prompts.int.test.ts",
+        "changedLines": 123
+      },
+      {
+        "path": "packages/cli/src/answers/inbox.test.ts",
+        "changedLines": 122
+      },
+      {
+        "path": "packages/cli/test/steps/skill-step.int.test.ts",
+        "changedLines": 122
+      },
+      {
+        "path": "packages/cli/src/session/fresh-start.test.ts",
+        "changedLines": 120
+      },
+      {
+        "path": "packages/cli/test/optimise/optimise.int.test.ts",
+        "changedLines": 119
+      },
+      {
+        "path": "packages/orchestrator/src/step/request.test.ts",
+        "changedLines": 119
+      },
+      {
+        "path": "packages/cli/test/demo/github-lists-open-issues.int.test.ts",
+        "changedLines": 118
+      },
+      {
+        "path": "packages/cli/test/repo/checks/run.int.test.ts",
+        "changedLines": 118
+      },
+      {
+        "path": "packages/cli/test/demo/report.int.test.ts",
+        "changedLines": 117
+      },
+      {
+        "path": "packages/viewer/test/server/launches.int.test.ts",
+        "changedLines": 116
+      },
+      {
+        "path": "packages/cli/test/helpers/runs/bernard-cli.ts",
+        "changedLines": 114
+      },
+      {
+        "path": "packages/orchestrator/src/record/lines.test.ts",
+        "changedLines": 114
+      },
+      {
+        "path": "packages/render/src/render.test.ts",
+        "changedLines": 114
+      },
+      {
+        "path": "packages/contracts/src/handoffs/optimise.test.ts",
+        "changedLines": 113
+      },
+      {
+        "path": "packages/orchestrator/test/helpers.ts",
+        "changedLines": 113
+      },
+      {
+        "path": "packages/viewer/test/server/resume-actions.int.test.ts",
+        "changedLines": 112
+      },
+      {
+        "path": "packages/cli/test/demo/asana-lists-open-tasks.int.test.ts",
+        "changedLines": 111
+      },
+      {
+        "path": "packages/viewer/src/run/usage.test.ts",
+        "changedLines": 111
+      },
+      {
+        "path": "packages/cli/src/secrets.test.ts",
+        "changedLines": 110
+      },
+      {
+        "path": "packages/cli/src/session/append-record.test.ts",
+        "changedLines": 110
+      },
+      {
+        "path": "packages/cli/test/sync/rendered-output.test.ts",
+        "changedLines": 110
+      },
+      {
+        "path": "packages/cli/src/sync/hook.test.ts",
+        "changedLines": 109
+      },
+      {
+        "path": "packages/cli/src/project-page/interventions.test.ts",
+        "changedLines": 108
+      },
+      {
+        "path": "packages/cli/test/demo/jira-lists-open-issues.int.test.ts",
+        "changedLines": 107
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/coder.ts",
+        "changedLines": 107
+      },
+      {
+        "path": "packages/contracts/test/core/handoffs.test.ts",
+        "changedLines": 106
+      },
+      {
+        "path": "packages/cli/test/steps/scope-check.int.test.ts",
+        "changedLines": 105
+      },
+      {
+        "path": "packages/orchestrator/test/command-step.test.ts",
+        "changedLines": 105
+      },
+      {
+        "path": "packages/telemetry/src/log-line.test.ts",
+        "changedLines": 105
+      },
+      {
+        "path": "packages/cli/test/records/signing.int.test.ts",
+        "changedLines": 104
+      },
+      {
+        "path": "packages/cli/test/viewer/launch-ended-at-once.int.test.ts",
+        "changedLines": 104
+      },
+      {
+        "path": "packages/telemetry/src/otlp.test.ts",
+        "changedLines": 104
+      },
+      {
+        "path": "packages/cli/test/viewer/tmux-gone-from-the-machine.int.test.ts",
+        "changedLines": 101
+      },
+      {
+        "path": "packages/cli/test/helpers/projects/status-project.ts",
+        "changedLines": 100
+      },
+      {
+        "path": "packages/cli/test/records/carry-usage.int.test.ts",
+        "changedLines": 100
+      },
+      {
+        "path": "packages/telemetry/test/past-traces.test.ts",
+        "changedLines": 100
+      },
+      {
+        "path": "packages/cli/src/run/inspector.test.ts",
+        "changedLines": 99
+      },
+      {
+        "path": "packages/cli/test/run/session-credentials.test.ts",
+        "changedLines": 99
+      },
+      {
+        "path": "packages/cli/test/run/archives-its-trace.int.test.ts",
+        "changedLines": 97
+      },
+      {
+        "path": "packages/cli/test/coder/outdated-workspace.int.test.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "packages/contracts/test/core/prompts.test.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "packages/viewer/src/format.test.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "packages/viewer/test/server/subagents.int.test.ts",
+        "changedLines": 96
+      },
+      {
+        "path": "packages/cli/src/overlay/slots.test.ts",
+        "changedLines": 95
+      },
+      {
+        "path": "packages/cli/src/runners/step-run.test.ts",
+        "changedLines": 95
+      },
+      {
+        "path": "packages/cli/test/bin/pipelines.int.test.ts",
+        "changedLines": 95
+      },
+      {
+        "path": "packages/contracts/src/prompt/slots.test.ts",
+        "changedLines": 95
+      },
+      {
+        "path": "packages/cli/test/resume/retry-from.int.test.ts",
+        "changedLines": 93
+      },
+      {
+        "path": "packages/cli/test/run/records-its-factory.int.test.ts",
+        "changedLines": 93
+      },
+      {
+        "path": "packages/orchestrator/src/ticket/ticket-ref.test.ts",
+        "changedLines": 92
+      },
+      {
+        "path": "packages/cli/src/status.test.ts",
+        "changedLines": 91
+      },
+      {
+        "path": "packages/telemetry/test/spans/gates.test.ts",
+        "changedLines": 91
+      },
+      {
+        "path": "packages/viewer/test/build-inputs.test.ts",
+        "changedLines": 91
+      },
+      {
+        "path": "packages/cli/test/run/local-harness.int.test.ts",
+        "changedLines": 89
+      },
+      {
+        "path": "packages/viewer/src/run/lanes.test.ts",
+        "changedLines": 89
+      },
+      {
+        "path": "packages/cli/test/repo/checks/adr-check.int.test.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "packages/cli/test/telemetry/otel-writer.int.test.ts",
+        "changedLines": 88
+      },
+      {
+        "path": "packages/viewer/src/components/attempt/review-rows.test.ts",
+        "changedLines": 87
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/markdown-to-html.test.ts",
+        "changedLines": 86
+      },
+      {
+        "path": "packages/harness-claude-code/src/sync-hook.test.ts",
+        "changedLines": 86
+      },
+      {
+        "path": "packages/cli/test/coder/agent-wait.int.test.ts",
+        "changedLines": 83
+      },
+      {
+        "path": "packages/cli/test/optimise/auditors.int.test.ts",
+        "changedLines": 83
+      },
+      {
+        "path": "packages/cli/test/run/on-coder/on-coder.int.test.ts",
+        "changedLines": 83
+      },
+      {
+        "path": "packages/harness-claude-code/src/claude-code.test.ts",
+        "changedLines": 82
+      },
+      {
+        "path": "packages/testing/src/past-traces.ts",
+        "changedLines": 81
+      },
+      {
+        "path": "packages/cli/src/adapters/local/session-env.test.ts",
+        "changedLines": 80
+      },
+      {
+        "path": "packages/telemetry/test/following-a-run.int.test.ts",
+        "changedLines": 80
+      },
+      {
+        "path": "packages/cli/test/coder/timeouts.int.test.ts",
+        "changedLines": 79
+      },
+      {
+        "path": "packages/docs/diagrams/state-diagrams.test.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "packages/viewer/src/run/peak.test.ts",
+        "changedLines": 77
+      },
+      {
+        "path": "packages/testing/src/feature.ts",
+        "changedLines": 76
+      },
+      {
+        "path": "packages/cli/test/bin/asana.int.test.ts",
+        "changedLines": 75
+      },
+      {
+        "path": "packages/cli/test/delivery/recorded-merge.int.test.ts",
+        "changedLines": 75
+      },
+      {
+        "path": "packages/cli/test/repo/checks/folder-size.int.test.ts",
+        "changedLines": 75
+      },
+      {
+        "path": "packages/viewer/src/interventions.test.ts",
+        "changedLines": 74
+      },
+      {
+        "path": "packages/cli/test/answers/standing-agreement.test.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/cli/test/helpers/records/records-on-remote.ts",
+        "changedLines": 73
+      },
+      {
+        "path": "packages/cli/src/adapters/asana/html-to-markdown.test.ts",
+        "changedLines": 71
+      },
+      {
+        "path": "packages/cli/src/session/pulse.test.ts",
+        "changedLines": 71
+      },
+      {
+        "path": "packages/cli/test/sync/reported-warnings.test.ts",
+        "changedLines": 71
+      },
+      {
+        "path": "packages/cli/src/runners/left-on-fatal.test.ts",
+        "changedLines": 70
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/otel-backend.ts",
+        "changedLines": 70
+      },
+      {
+        "path": "packages/contracts/src/prompt/prompt.test.ts",
+        "changedLines": 70
+      },
+      {
+        "path": "packages/cli/test/helpers/runs/viewer-actions.ts",
+        "changedLines": 69
+      },
+      {
+        "path": "packages/cli/src/runners/meter/machine-usage.test.ts",
+        "changedLines": 68
+      },
+      {
+        "path": "packages/harness-pi/src/pi.test.ts",
+        "changedLines": 68
+      },
+      {
+        "path": "packages/telemetry/test/spans/ends.test.ts",
+        "changedLines": 68
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/demo-stubs.ts",
+        "changedLines": 67
+      },
+      {
+        "path": "packages/contracts/src/config/branch-naming.test.ts",
+        "changedLines": 67
+      },
+      {
+        "path": "packages/cli/test/records/reading-an-archive.int.test.ts",
+        "changedLines": 66
+      },
+      {
+        "path": "packages/cli/test/repo/feature-pipeline-config.test.ts",
+        "changedLines": 66
+      },
+      {
+        "path": "packages/contracts/test/lane-refusals.test.ts",
+        "changedLines": 66
+      },
+      {
+        "path": "packages/harness-copilot/src/copilot.test.ts",
+        "changedLines": 66
+      },
+      {
+        "path": "packages/cli/test/demo/checks/log-line-times.int.test.ts",
+        "changedLines": 65
+      },
+      {
+        "path": "packages/cli/test/run/on-coder/fresh-run.int.test.ts",
+        "changedLines": 65
+      },
+      {
+        "path": "packages/contracts/src/record/inbox.test.ts",
+        "changedLines": 65
+      },
+      {
+        "path": "packages/cli/test/records/past-records.int.test.ts",
+        "changedLines": 64
+      },
+      {
+        "path": "packages/cli/src/terminal/paste.test.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/cli/test/helpers/suites/git-runner.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/cli/test/viewer/viewer-without-tmux.int.test.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/viewer/server/subagents.test.ts",
+        "changedLines": 63
+      },
+      {
+        "path": "packages/cli/src/commands/init.test.ts",
+        "changedLines": 62
+      },
+      {
+        "path": "packages/cli/src/overlay/pipeline.test.ts",
+        "changedLines": 62
+      },
+      {
+        "path": "packages/orchestrator/src/graph/gates.test.ts",
+        "changedLines": 60
+      },
+      {
+        "path": "packages/telemetry/src/runs/feature-slug.test.ts",
+        "changedLines": 60
+      },
+      {
+        "path": "packages/telemetry/test/spans/fixtures.ts",
+        "changedLines": 60
+      },
+      {
+        "path": "packages/docs/test/glossary.test.ts",
+        "changedLines": 59
+      },
+      {
+        "path": "packages/docs/test/npm-readme.test.ts",
+        "changedLines": 59
+      },
+      {
+        "path": "packages/viewer/src/feature-label.test.ts",
+        "changedLines": 59
+      },
+      {
+        "path": "packages/viewer/src/run/environment-line.test.ts",
+        "changedLines": 59
+      },
+      {
+        "path": "packages/cli/test/resume/upstream-done.int.test.ts",
+        "changedLines": 58
+      },
+      {
+        "path": "packages/cli/test/steps/parallel-step.int.test.ts",
+        "changedLines": 58
+      },
+      {
+        "path": "packages/orchestrator/test/feature-view.test.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/telemetry/src/runs/lanes.test.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/viewer/dev/simulated-actions.test.ts",
+        "changedLines": 57
+      },
+      {
+        "path": "packages/cli/test/run/writes-how-it-ended.int.test.ts",
+        "changedLines": 56
+      },
+      {
+        "path": "packages/cli/test/bin/review-bundle.int.test.ts",
+        "changedLines": 55
+      },
+      {
+        "path": "packages/cli/test/feature/status-refusals.int.test.ts",
+        "changedLines": 54
+      },
+      {
+        "path": "packages/cli/test/run/on-coder/workspaces.int.test.ts",
+        "changedLines": 54
+      },
+      {
+        "path": "packages/testing/src/doubles.test.ts",
+        "changedLines": 54
+      },
+      {
+        "path": "packages/viewer/test/server/tracker-issues.int.test.ts",
+        "changedLines": 54
+      },
+      {
+        "path": "packages/cli/src/commands/usage.test.ts",
+        "changedLines": 53
+      },
+      {
+        "path": "packages/cli/test/credentials/vertex-run.int.test.ts",
+        "changedLines": 53
+      },
+      {
+        "path": "packages/cli/src/runners/tracked.test.ts",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/cli/src/sync/lock.test.ts",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/cli/test/delivery/branch-names.int.test.ts",
+        "changedLines": 52
+      },
+      {
+        "path": "packages/cli/test/helpers/records/past-records.ts",
+        "changedLines": 51
+      },
+      {
+        "path": "packages/cli/test/resume/restart-feature-keeps-dependencies.int.test.ts",
+        "changedLines": 51
+      },
+      {
+        "path": "packages/cli/test/ticket/file.int.test.ts",
+        "changedLines": 51
+      },
+      {
+        "path": "packages/cli/test/bin/jira.int.test.ts",
+        "changedLines": 50
+      },
+      {
+        "path": "packages/viewer/src/run/log-filter.test.ts",
+        "changedLines": 49
+      },
+      {
+        "path": "packages/cli/test/helpers/runs/stopped-run.ts",
+        "changedLines": 48
+      },
+      {
+        "path": "packages/cli/test/repo/demo-overlay-handoffs.test.ts",
+        "changedLines": 48
+      },
+      {
+        "path": "packages/contracts/src/pipeline/graph.test.ts",
+        "changedLines": 48
+      },
+      {
+        "path": "packages/testing/src/past-pipelines.ts",
+        "changedLines": 48
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/steps.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/orchestrator/src/status/standing.test.ts",
+        "changedLines": 47
+      },
+      {
+        "path": "packages/cli/src/runners/feature-documents.test.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/orchestrator/src/ticket/ticket.test.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/testing/src/step.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/viewer/src/components/project/step-kinds.test.ts",
+        "changedLines": 46
+      },
+      {
+        "path": "packages/cli/test/bin/sync.int.test.ts",
+        "changedLines": 44
+      },
+      {
+        "path": "packages/docs/test/search.test.ts",
+        "changedLines": 44
+      },
+      {
+        "path": "packages/cli/src/runners/awake-clock.test.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/cli/src/trackers/missing-variables.test.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/testing/src/trace.ts",
+        "changedLines": 43
+      },
+      {
+        "path": "packages/cli/test/telemetry/machine-usage-recorded.int.test.ts",
+        "changedLines": 42
+      },
+      {
+        "path": "packages/cli/src/runners/push-scripts.test.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/cli/test/helpers/projects/cli-project.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/viewer/src/components/home/launch-steps.test.ts",
+        "changedLines": 41
+      },
+      {
+        "path": "packages/cli/src/maintenance/vulnerabilities.test.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/cli/test/helpers/runs/run-sessions.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/contracts/src/env.test.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/docs/test/diagrams.test.ts",
+        "changedLines": 39
+      },
+      {
+        "path": "packages/cli/test/helpers/projects/git-project.ts",
+        "changedLines": 38
+      },
+      {
+        "path": "packages/orchestrator/src/session/live-step.test.ts",
+        "changedLines": 38
+      },
+      {
+        "path": "packages/cli/src/overlay/targets.test.ts",
+        "changedLines": 37
+      },
+      {
+        "path": "packages/cli/src/credentials/credentials.test.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/cli/test/helpers/machine/blocked-tools.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/contracts/src/record/run-identity.test.ts",
+        "changedLines": 36
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/coder-runner.ts",
+        "changedLines": 35
+      },
+      {
+        "path": "packages/contracts/src/core/prompts/code-review.test.ts",
+        "changedLines": 34
+      },
+      {
+        "path": "packages/cli/test/answers/allowance-author.int.test.ts",
+        "changedLines": 33
+      },
+      {
+        "path": "packages/cli/test/steps/packing-an-attempt.int.test.ts",
+        "changedLines": 33
+      },
+      {
+        "path": "packages/contracts/test/slot-descriptions.test.ts",
+        "changedLines": 33
+      },
+      {
+        "path": "packages/cli/test/repo/blocked-tools.int.test.ts",
+        "changedLines": 31
+      },
+      {
+        "path": "packages/contracts/src/globs/globs-outside.test.ts",
+        "changedLines": 31
+      },
+      {
+        "path": "packages/viewer/src/components/bernard/standing.test.ts",
+        "changedLines": 31
+      },
+      {
+        "path": "packages/docs/test/diagrams.int.test.ts",
+        "changedLines": 30
+      },
+      {
+        "path": "packages/cli/src/adapters/coder/workspace-branch.test.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/cli/src/forges/context.test.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/contracts/src/handoffs/review.test.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/testing/src/ticket.ts",
+        "changedLines": 28
+      },
+      {
+        "path": "packages/cli/src/runners/lines.test.ts",
+        "changedLines": 27
+      },
+      {
+        "path": "packages/harness-claude-code/src/models.test.ts",
+        "changedLines": 27
+      },
+      {
+        "path": "demo/app/test/employees.test.ts",
+        "changedLines": 26
+      },
+      {
+        "path": "packages/cli/src/records/tar.test.ts",
+        "changedLines": 26
+      },
+      {
+        "path": "packages/cli/src/trackers/open-issues.test.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/cli/test/helpers/projects/scratch-project.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/contracts/src/globs/glob-overlap.test.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/docs/test/home.test.ts",
+        "changedLines": 25
+      },
+      {
+        "path": "packages/docs/diagrams/check-site.test.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/telemetry/src/runs/slow.test.ts",
+        "changedLines": 24
+      },
+      {
+        "path": "packages/contracts/src/duration.test.ts",
+        "changedLines": 23
+      },
+      {
+        "path": "packages/contracts/src/prompt/subagent.test.ts",
+        "changedLines": 22
+      },
+      {
+        "path": "packages/cli/test/helpers/machine/tmux.ts",
+        "changedLines": 21
+      },
+      {
+        "path": "packages/cli/test/resume/lock-holder-stopped.int.test.ts",
+        "changedLines": 21
+      },
+      {
+        "path": "packages/telemetry/src/log-stamp.test.ts",
+        "changedLines": 20
+      },
+      {
+        "path": "packages/contracts/test/apply-review-lane-findings.test.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/viewer/src/run/ran-steps.test.ts",
+        "changedLines": 19
+      },
+      {
+        "path": "packages/cli/test/helpers/records/branch-records.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/cli/test/helpers/records/record-files.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/cli/test/helpers/records/trace.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/orchestrator/src/feature/feature.test.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/testing/src/ids.ts",
+        "changedLines": 18
+      },
+      {
+        "path": "packages/cli/test/helpers/machine/test-env.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/viewer/dev/recent-dates.test.ts",
+        "changedLines": 17
+      },
+      {
+        "path": "packages/viewer/src/run/done-toast.test.ts",
+        "changedLines": 16
+      },
+      {
+        "path": "packages/cli/test/global-setup.ts",
+        "changedLines": 15
+      },
+      {
+        "path": "packages/orchestrator/src/feature/branch.test.ts",
+        "changedLines": 15
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/driver.ts",
+        "changedLines": 14
+      },
+      {
+        "path": "packages/render/src/harness.test.ts",
+        "changedLines": 14
+      },
+      {
+        "path": "packages/telemetry/test/fixtures/straight.jsonl",
+        "changedLines": 14
+      },
+      {
+        "path": "packages/cli/test/delivery/azure-devops.int.test.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/contracts/src/ids.test.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/docs/diagrams/pipeline-page.test.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/orchestrator/src/status/answer.test.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/testing/src/run-identity.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/viewer/src/components/pipeline-label.test.ts",
+        "changedLines": 12
+      },
+      {
+        "path": "packages/cli/test/delivery/github.int.test.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/cli/test/delivery/gitlab.int.test.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/contracts/src/config/local-config.test.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/contracts/test/agent.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/telemetry/test/fixtures/questions.jsonl",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/testing/src/render.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/viewer/src/run/guide.test.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/viewer/test/mermaid-diagram.test.ts",
+        "changedLines": 11
+      },
+      {
+        "path": "packages/telemetry/test/fixtures/gates.jsonl",
+        "changedLines": 10
+      },
+      {
+        "path": "packages/telemetry/test/fixtures/retry.jsonl",
+        "changedLines": 10
+      },
+      {
+        "path": "packages/viewer/test/browser.ts",
+        "changedLines": 9
+      },
+      {
+        "path": "packages/cli/test/block-tools.ts",
+        "changedLines": 8
+      },
+      {
+        "path": "packages/cli/test/helpers/machine/processes.ts",
+        "changedLines": 8
+      },
+      {
+        "path": "packages/cli/test/helpers/machine/git.ts",
+        "changedLines": 7
+      },
+      {
+        "path": "packages/telemetry/test/fixtures/resumed.jsonl",
+        "changedLines": 6
+      },
+      {
+        "path": "packages/testing/src/temp-folder.ts",
+        "changedLines": 6
+      },
+      {
+        "path": "packages/cli/test/helpers/machine/supervisors.ts",
+        "changedLines": 5
+      },
+      {
+        "path": "packages/cli/test/helpers/machine/timeout.ts",
+        "changedLines": 5
+      },
+      {
+        "path": "packages/cli/test/helpers/records/telemetry.ts",
+        "changedLines": 5
+      },
+      {
+        "path": "packages/cli/test/helpers/fakes/secrets.ts",
+        "changedLines": 3
+      }
+    ]
+  }
+}
