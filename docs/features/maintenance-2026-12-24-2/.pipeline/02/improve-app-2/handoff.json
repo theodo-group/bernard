@@ -1,0 +1,21 @@
+{
+  "criteria": [
+    {
+      "criterion": "Every file of the scope is read whole, and what is worth a change in it is fixed.",
+      "tests": [
+        "packages/viewer/test/attempt-reason.test.ts"
+      ]
+    },
+    {
+      "criterion": "No other existing file changes.",
+      "tests": []
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": []
+}
