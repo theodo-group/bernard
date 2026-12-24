@@ -21,7 +21,7 @@ The \`scope\` step wrote \`handoff.json\` in its own directory, \`scope-<n>\`, n
 
 ## Read it in batches
 
-1. Take the next files of the list, in its order, up to about 5,000 lines.
+1. Take the next files of the list, in its order, up to about 50,000 lines.
 2. Read each one from its first line to its last. A search finds where to look, and never stands for reading: a file you only searched is unread.
 3. Write down what is worth a change before you take the next batch, and drop the rest.
 4. Go on until the list is read, however long it is.
