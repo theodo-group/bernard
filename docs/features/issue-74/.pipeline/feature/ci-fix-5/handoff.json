@@ -1,0 +1,3 @@
+{
+  "summary": "No change made. The red `pnpm test:int` comes from the environment: the real `claude` on PATH rejects the fake test OAuth token with a 401, so the credential check refuses before the tests' fake runner starts. It hits launch-ended-at-once and the related viewer tests. The branch touches neither those tests nor the credential check. The working tree is clean. The int-tests step decides."
+}
