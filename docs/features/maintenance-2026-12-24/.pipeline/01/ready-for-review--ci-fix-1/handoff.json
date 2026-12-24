@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check: integration (viewer). Its log was unreadable because the CI run was still in progress. The branch diff touches no viewer code. The viewer integration tests pass locally, as do lint, typecheck, test and check. No fix was needed and no commit was made; the int-tests step decides on the whole suite."
+}
