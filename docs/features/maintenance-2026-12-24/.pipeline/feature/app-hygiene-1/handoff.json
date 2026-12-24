@@ -1,0 +1,18 @@
+{
+  "summary": "The app list held 639 files. I read 11 whole, the first of the list by changed lines, and found nothing worth a change. The 628 left come back first in the next scan. I skipped no glob.",
+  "read": [
+    "demo/scripts/replay.sh",
+    "packages/cli/src/adapters/azure-devops/forge.ts",
+    "packages/orchestrator/src/step/implementations.ts",
+    "packages/cli/src/session/session.ts",
+    "packages/cli/src/adapters/asana/tracker.ts",
+    "packages/cli/src/bin.ts",
+    "packages/cli/src/runners/supervised-attempt.ts",
+    "packages/viewer/server/api.ts",
+    "packages/cli/src/runners/tmux-run-host.ts",
+    "packages/cli/src/adapters/github/forge.ts",
+    "packages/telemetry/src/spans/spans.ts"
+  ],
+  "skipped": [],
+  "findings": []
+}
