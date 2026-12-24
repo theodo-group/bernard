@@ -152,12 +152,13 @@ export function jsonlTelemetry(dir: string): Telemetry {
 }
 
 /**
- * A new run's name, the UTC time it starts and a random suffix, as `20261028-145625-3f9a1c`: runs that start in the same
- * second on machines that do not see each other's folders share the archive's branch and the viewer's folder.
+ * A new run's name, the UTC time it starts and a random suffix, as `20261028-145625185-3f9a1c`: names sort by start, and
+ * runs that start at once on machines that do not see each other's folders share the archive's branch and the viewer's
+ * folder.
  */
 function newRun(): string {
   const iso = new Date().toISOString()
-  const stamp = `${iso.slice(0, 10).replaceAll('-', '')}-${iso.slice(11, 19).replaceAll(':', '')}`
+  const stamp = `${iso.slice(0, 10).replaceAll('-', '')}-${iso.slice(11, 23).replace(/[:.]/g, '')}`
   return `${stamp}-${randomBytes(3).toString('hex')}`
 }
 
