@@ -1,0 +1,62 @@
+{
+  "status": "active",
+  "value": "delivering",
+  "context": {
+    "feature": "optimise-2026-12-24",
+    "naming": {},
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "scope",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Analyse the records and improve the overlay",
+        "dependsOn": [],
+        "graph": "optimise"
+      }
+    ],
+    "started": [
+      "01"
+    ],
+    "done": [],
+    "merged": [],
+    "landed": [],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "scope": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Analyse the records and improve the overlay",
+              "dependsOn": [],
+              "graph": "optimise"
+            }
+          ],
+          "decisions": []
+        }
+      }
+    }
+  }
+}

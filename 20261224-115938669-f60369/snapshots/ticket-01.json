@@ -1,0 +1,71 @@
+{
+  "status": "active",
+  "value": {
+    "optimise": {
+      "optimise--optimise": "failed"
+    }
+  },
+  "context": {
+    "feature": "optimise-2026-12-24",
+    "ticket": "01",
+    "graph": "optimise",
+    "naming": {},
+    "featureDecisions": [],
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "optimise--digest",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "crashed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "optimise--digest": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "optimise--optimise": {
+        "crashes": 2,
+        "error": "Error: the session's answer does not match the handoff \"optimise\":\n✖ a cause ends `none` past the cap only after 3 `changed` causes\n  → at handoff.causes[4]\n✖ a cause ends `none` past the cap only after 3 `changed` causes\n  → at handoff.causes[7] (exit 0)"
+      }
+    }
+  },
+  "waiting": {
+    "step": "optimise--optimise",
+    "on": "retry",
+    "error": "Error: the session's answer does not match the handoff \"optimise\":\n✖ a cause ends `none` past the cap only after 3 `changed` causes\n  → at handoff.causes[4]\n✖ a cause ends `none` past the cap only after 3 `changed` causes\n  → at handoff.causes[7] (exit 0)",
+    "graph": "optimise",
+    "retrySteps": [
+      "optimise--digest",
+      "optimise--optimise",
+      "merge--prepare",
+      "merge--land",
+      "merge--ci-fix"
+    ]
+  }
+}
