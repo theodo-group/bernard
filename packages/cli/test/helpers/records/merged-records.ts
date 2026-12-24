@@ -85,6 +85,32 @@ export const scopedCheck = PipelineSchema.parse({
   scopes: { implement: { write: ['src/**'] } },
 })
 
+export const ticketGraph = ({
+  step = 'implement',
+  maxFailures,
+  handoff,
+}: {
+  step?: string
+  maxFailures?: number
+  handoff?: string
+} = {}) =>
+  PipelineSchema.parse({
+    upstream: aLinearUpstream('plan'),
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    delivery: {
+      graphs: {
+        ticket: {
+          start: step,
+          ...(maxFailures !== undefined && { maxFailures }),
+          steps: {
+            [step]: { prompt: step, onPass: 'report', ...(handoff !== undefined && { handoff }) },
+            report: { prompt: 'report', onPass: 'DONE' },
+          },
+        },
+      },
+    },
+  })
+
 export type Outcome = StepOutcome | Error | 'hang'
 
 export interface Script {
