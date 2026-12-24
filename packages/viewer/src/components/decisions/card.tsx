@@ -24,6 +24,7 @@ export function DecisionsCard({ decisions }: { decisions: PlacedDecision[] }) {
           {/* Unusual: the link's ::after covers the card, so the whole tile opens the panel with one link to tab to. */}
           <Link
             className="after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus"
+            resetScroll={false}
             search={(previous) => ({ ...previous, decisions: true })}
             to="."
           >
@@ -33,11 +34,11 @@ export function DecisionsCard({ decisions }: { decisions: PlacedDecision[] }) {
       </Card.Header>
       <Card.Content>
         <ul className="flex flex-col gap-2 text-sm wrap-anywhere">
-          {decisions.slice(0, SHOWN).map(({ decision }, index) => (
+          {decisions.slice(0, SHOWN).map((placed, index) => (
             // The decisions keep the order the run took them in.
             <li className="flex flex-col" key={index}>
-              <span className="line-clamp-2 text-muted text-xs">{questionOf(decision)}</span>
-              <span className="line-clamp-2 font-medium">{answerOf(decision)}</span>
+              <span className="line-clamp-2 text-muted text-xs">{questionOf(placed)}</span>
+              <span className="line-clamp-2 font-medium">{answerOf(placed)}</span>
             </li>
           ))}
           {decisions.length > SHOWN && <li className="text-muted">…</li>}

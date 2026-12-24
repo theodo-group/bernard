@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
-import { answerOf, questionOf, runDecisions } from './decisions.ts'
+import { answerOf, questionOf, runDecisions, whyOf } from './decisions.ts'
 import { deriveRun } from './derive.ts'
 
 const minute = (n: number) => `2026-12-01T10:${String(n).padStart(2, '0')}:00.000Z`
@@ -93,22 +93,22 @@ describe('the decisions of a run', () => {
 
   it('places every decision by ticket, step and attempt, in the order the run took them, with the gates’ auto-approvals', () => {
     expect(
-      decisionsOf(run).map(({ ticket, step, attempt, decision }) => ({
-        ticket,
-        step,
-        attempt,
-        question: questionOf(decision),
+      decisionsOf(run).map((placed) => ({
+        ticket: placed.ticket,
+        step: placed.step,
+        attempt: placed.attempt,
+        question: questionOf(placed),
       })),
     ).toEqual([
       { ticket: undefined, step: 'plan', attempt: 1, question: 'Which PDF library?' },
-      { ticket: undefined, step: 'plan-review', attempt: undefined, question: 'approved plan-review' },
+      { ticket: undefined, step: 'plan-review', attempt: undefined, question: 'Gate plan-review' },
       { ticket: '01', step: 'implement', attempt: 1, question: 'Which currency?' },
       { ticket: '01', step: 'implement', attempt: 1, question: 'Round the totals?' },
     ])
   })
 
-  it('answers with the human’s answer when they changed the choice, else the choice, and a gate with nothing', () => {
-    expect(decisionsOf(run).map(({ decision }) => answerOf(decision))).toEqual(['pdfkit', undefined, 'USD', 'Half up'])
+  it('answers with the human’s answer when they changed the choice, else the choice, and a gate with its approval', () => {
+    expect(decisionsOf(run).map(answerOf)).toEqual(['pdfkit', 'Approuvée', 'USD', 'Half up'])
   })
 
   it('takes the status a recorded decision carries over the attempt’s awaiting one, here taken alone', () => {
@@ -124,6 +124,7 @@ describe('the decisions of a run', () => {
 
   it('lists a gate the orchestrator approved without a human with its detail', () => {
     expect(decisionsOf(run)[1]?.decision).toEqual({ kind: 'auto-approval', detail: 'approved plan-review' })
+    expect(decisionsOf(run).map(whyOf)[1]).toBe('approved plan-review')
   })
 
   it('marks a decision a human kept as confirmed, and one they changed as changed with their answer beside the choice', () => {

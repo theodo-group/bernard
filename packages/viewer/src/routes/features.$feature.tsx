@@ -268,13 +268,17 @@ function RunDrawers() {
   // Without `from`, `.` is the page the viewer is on: closing a drawer keeps the tab.
   const navigate = useNavigate()
   const close = (drawer: 'attempt' | 'decisions') => () =>
-    navigate({ to: '.', search: (previous) => ({ ...previous, [drawer]: undefined }) })
+    navigate({ to: '.', search: (previous) => ({ ...previous, [drawer]: undefined }), resetScroll: false })
   const select = (next: string) =>
     navigate({ to: '.', search: (previous) => ({ ...previous, attempt: next }), replace: true })
   return (
     <>
       <AttemptDrawer onClose={close('attempt')} onSelect={select} attemptKey={attempt} />
-      <DecisionsPanel decisions={runDecisions(view)} onClose={close('decisions')} open={decisions === true} />
+      <DecisionsPanel
+        decisions={runDecisions(view)}
+        onClose={close('decisions')}
+        open={decisions === true && attempt === undefined}
+      />
     </>
   )
 }

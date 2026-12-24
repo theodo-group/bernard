@@ -19,11 +19,22 @@ export type PlacedDecision = Place & { decision: RunDecision }
 
 type DecisionGroup = Place & { decisions: RunDecision[] }
 
-export const questionOf = (decision: RunDecision) =>
-  decision.kind === 'auto-approval' ? decision.detail : decision.question
+export const questionOf = ({ step, decision }: PlacedDecision) =>
+  decision.kind === 'auto-approval' ? `Gate ${step}` : decision.question
 
-export const answerOf = (decision: RunDecision) =>
-  decision.kind === 'agent' ? (decision.answer ?? decision.choice) : undefined
+export function answerOf({ decision }: PlacedDecision) {
+  if (decision.kind === 'auto-approval') {
+    return 'Approuvée'
+  }
+  return decision.kind === 'agent' ? (decision.answer ?? decision.choice) : undefined
+}
+
+export function whyOf({ decision }: PlacedDecision) {
+  if (decision.kind === 'auto-approval') {
+    return decision.detail
+  }
+  return decision.kind === 'agent' ? decision.why : undefined
+}
 
 const keyOf = ({ ticket, step, attempt }: Place) => JSON.stringify([ticket ?? null, step, attempt ?? null])
 

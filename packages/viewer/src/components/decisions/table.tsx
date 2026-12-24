@@ -1,7 +1,7 @@
 import { Chip, Table } from '@heroui/react'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { NONE } from '#viewer/src/format.ts'
-import { answerOf, type PlacedDecision, questionOf, type RunDecision } from '#viewer/src/run/decisions.ts'
+import { answerOf, type PlacedDecision, questionOf, type RunDecision, whyOf } from '#viewer/src/run/decisions.ts'
 
 type Badge = Extract<RunDecision, { kind: 'agent' }>['status'] | Exclude<RunDecision['kind'], 'agent'>
 
@@ -39,27 +39,30 @@ export function DecisionsTable({ decisions }: { decisions: PlacedDecision[] }) {
             <Table.Column>Étape</Table.Column>
           </Table.Header>
           <Table.Body renderEmptyState={() => <p className="text-muted text-sm">Aucune décision.</p>}>
-            {decisions.map(({ ticket, step, attempt, decision }, index) => (
+            {decisions.map((placed, index) => {
+              const { ticket, step, attempt, decision } = placed
               // The decisions keep the order the run took them in.
-              <Table.Row id={index} key={index}>
-                <Table.Cell className="font-medium">{questionOf(decision)}</Table.Cell>
-                <Table.Cell>
-                  {answerOf(decision) ?? NONE}
-                  {decision.kind === 'agent' && decision.answer !== undefined && (
-                    <span className="block text-muted text-xs">Choix de l’agent : {decision.choice}</span>
-                  )}
-                </Table.Cell>
-                <Table.Cell className="text-muted">{decision.kind === 'agent' ? decision.why : NONE}</Table.Cell>
-                <Table.Cell>
-                  <StatusBadge decision={decision} />
-                </Table.Cell>
-                <Table.Cell className="font-mono">{ticket ?? NONE}</Table.Cell>
-                <Table.Cell className="whitespace-nowrap font-mono">
-                  {step}
-                  {attempt !== undefined && ` #${attempt}`}
-                </Table.Cell>
-              </Table.Row>
-            ))}
+              return (
+                <Table.Row id={index} key={index}>
+                  <Table.Cell className="font-medium">{questionOf(placed)}</Table.Cell>
+                  <Table.Cell>
+                    {answerOf(placed) ?? NONE}
+                    {decision.kind === 'agent' && decision.answer !== undefined && (
+                      <span className="block text-muted text-xs">Choix de l’agent : {decision.choice}</span>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell className="text-muted">{whyOf(placed) ?? NONE}</Table.Cell>
+                  <Table.Cell>
+                    <StatusBadge decision={decision} />
+                  </Table.Cell>
+                  <Table.Cell className="font-mono">{ticket ?? NONE}</Table.Cell>
+                  <Table.Cell className="whitespace-nowrap font-mono">
+                    {step}
+                    {attempt !== undefined && ` #${attempt}`}
+                  </Table.Cell>
+                </Table.Row>
+              )
+            })}
           </Table.Body>
         </Table.Content>
       </Table.ScrollContainer>

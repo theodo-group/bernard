@@ -945,7 +945,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const text = await card(page).innerText()
     expect(text).not.toContain('Standard rates only')
     expect(text).not.toContain('confirmée')
-    expect(text).not.toContain('approved spec-review')
+    expect(text).not.toContain('Gate spec-review')
   }, 60_000)
 
   it('opens a panel listing every decision of the run by step and attempt from anywhere on the card, and closes it', async () => {
@@ -960,10 +960,33 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       .getByRole('row')
       .evaluateAll((rows) => rows.slice(1).map((r) => r.lastElementChild?.textContent))
     expect(steps).toEqual(['research #1', 'spec #1', 'spec #1', 'spec-review'])
-    expect(await row(page, 'approved spec-review').innerText()).toContain('approuvée sans humain')
+    const gate = await row(page, 'Gate spec-review').innerText()
+    expect(gate).toContain('approuvée sans humain')
+    expect(gate).toContain('approved without a human, per the gate policy')
     await page.keyboard.press('Escape')
     await panel(page).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
     expect(new URL(page.url()).searchParams.has('decisions')).toBe(false)
+  }, 60_000)
+
+  it('keeps the page where it was scrolled to while the panel opens and closes', async () => {
+    const page = await open(FIXTURE, '/features/vat-rates')
+    await page.setViewportSize({ width: 700, height: 500 })
+    await card(page).getByText('…', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    await card(page).scrollIntoViewIfNeeded()
+    const scrolled = await page.evaluate('window.scrollY')
+    expect(scrolled).toBeGreaterThan(0)
+    await openPanel(page)
+    await page.keyboard.press('Escape')
+    await panel(page).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    expect(await page.evaluate('window.scrollY')).toBe(scrolled)
+  }, 60_000)
+
+  it('shows an attempt over the panel, and the panel again once the attempt is closed', async () => {
+    const page = await open(FIXTURE, `/features/vat-rates?decisions=true&attempt=${Deciding}/feature/spec-1`)
+    await page.getByRole('dialog').getByText('spec', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await panel(page).count()).toBe(0)
+    await page.keyboard.press('Escape')
+    await panel(page).waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
 
   it('marks each decision taken alone, confirmed or changed, with the human’s answer above the agent’s choice', async () => {
