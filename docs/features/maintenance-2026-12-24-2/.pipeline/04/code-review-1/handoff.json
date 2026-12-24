@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-24-2-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 26,
+      "reviewed": 26
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 26,
+      "reviewed": 26
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 26,
+      "reviewed": 26
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/test/fresh-start.test.ts",
+      "line": 16,
+      "rule": null,
+      "finding": "`contextOf(run)` replaces the local `ticketContext()` and reads as the context of the run's feature actor, yet it returns the context of the child actor of the module-level `ticket` (01) only. A reader of `expect(contextOf(run)?.blocked).toBeUndefined()` (line 114) or `contextOf(run)?.allowed` (lines 129, 134) takes it for the feature's block and allowed paths, while the assertion is about ticket 01's, and a feature-level block would pass unnoticed.",
+      "fix": "Name what it returns and the ticket it hard-codes: `ticketContextOf(run)`, or take the ticket as a parameter: `contextOf(run, ticket)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/test/server/resumes.int.test.ts",
+      "line": 7,
+      "rule": "docs/glossary/pipeline.md § Pipeline",
+      "finding": "The new builder `pipeline(at)` returns a `run.pipeline` trace event, not a Pipeline (the glossary's named set of steps), and the event it builds even carries a `pipeline` field of its own, so `events: [pipeline('…')]` reads as a list holding a pipeline. The same builder, added in this same change, is named `pipelined` in packages/viewer/test/server/actors.int.test.ts:22: one concept, two names.",
+      "fix": "Name the builder after the event in both files, e.g. `pipelineTraced(at)` (or reuse `pipelined`), and use the single name in resumes.int.test.ts and actors.int.test.ts.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 0
+  }
+}
