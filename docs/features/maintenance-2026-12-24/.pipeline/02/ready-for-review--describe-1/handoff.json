@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the change in four atomic test commits (orchestrator, contracts, cli, viewer); tree clean, no merge needed. Wrote the ticket description, listing the 3 review findings left unfixed (1 minor, 2 nits).",
+  "description": {
+    "kind": "ticket",
+    "title": "test(orchestrator): share the setup repeated across five long test files",
+    "body": "Five long test files repeated the same setup and assertions by hand. They now share helpers (`observed`, `resumed` with raw records, `startWith`, `MINIMAL`/`parseWith`/`pathsOf`, `digestOf`/`stepOf`, a pipeline factory), and the duplicate cases fold into `it.each` tables, so each file is shorter and proves the same things. Ticket: `docs/features/maintenance-2026-12-24/tickets/02-share-repeated-test-setup.md`.\n\n**Tested:** the touched suites pass: orchestrator unit tests (replay-from-record, feature-run), contracts config tests, the cli digest integration tests and the viewer feature-page browser tests (59 of 59). The pre-commit checks (biome, knip, file size and the others) passed on each commit.\n\n**Left from the review:** \n- minor: `ticketGraph` in `packages/cli/test/helpers/records/merged-records.ts` returns a whole pipeline, so its name should say so (e.g. `oneStepPipeline`).\n- nit: `flaky` in `digest.int.test.ts` shares its name with the failure class `'flaky'`; name it after the pipeline, e.g. `tolerant`.\n- nit: the merged default tickets-request test in `feature-run.test.ts` makes a red run less specific about which assertion failed.\n\nAll three reviewers reviewed every file they were given."
+  }
+}
