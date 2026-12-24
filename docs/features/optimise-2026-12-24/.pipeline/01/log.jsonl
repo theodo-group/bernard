@@ -1,0 +1,1 @@
+{"at":"2026-12-24T12:05:12.183Z","kind":"result","step":"optimise--digest","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":6898,"cpuMs":2513,"peakMemoryBytes":171323392,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
