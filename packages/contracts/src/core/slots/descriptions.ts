@@ -60,7 +60,7 @@ export type CoreSlots = {
     ticket: SlotValue
   }
   hygiene: {
-    /** How the hygiene steps read the files of their list, and what they hand off. */
+    /** How a session reads the files of a hygiene ticket, and fixes them. */
     reading: SlotValue
     rules: {
       /** What is worth a change in the app code. */
@@ -92,7 +92,7 @@ export const CORE_SLOT_DESCRIPTIONS: Record<SlotPath<CoreSlots>, string> = {
   'review.tests.criteria': 'What the test reviewer judges.',
   decisionThreshold: 'Which decisions every agent step logs in its outcome, and which it takes without logging them.',
   'maintenance.ticket': 'The steps a session follows to deliver a maintenance ticket.',
-  'hygiene.reading': 'How the hygiene steps read the files of their list, and what they hand off.',
+  'hygiene.reading': 'How a session reads the files of a hygiene ticket, and fixes them.',
   'hygiene.rules.app': 'What is worth a change in the app code.',
   'hygiene.rules.tests': 'What is worth a change in the tests.',
 }

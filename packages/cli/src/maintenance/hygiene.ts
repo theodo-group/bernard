@@ -1,36 +1,82 @@
-import { HygieneHandoffSchema } from '@bernard/contracts/handoffs/hygiene'
-import type { FeatureName } from '@bernard/contracts/ids'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
-import { HYGIENE_STEPS } from '@bernard/contracts/pipeline/core-pipelines'
-import type { ReadLine } from '@bernard/orchestrator/record/layout'
+import { HYGIENE_STEPS, NOTHING_TO_FIX } from '@bernard/contracts/pipeline/core-pipelines'
+import { parseProgress, type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import { lastPassedAttempt } from '@bernard/orchestrator/record/records'
 import { z } from 'zod'
 import type { RecordReads } from '#cli/records/port.ts'
-import { type ChangedFile, FilesToReadSchema, matchesAny } from './changed-files.ts'
+import type { FilesToRead } from './changed-files.ts'
 
-const ScopeHandoffSchema = z.object({ files: FilesToReadSchema })
+export const BATCH_LINES = 50_000
 
-/** Whether each hygiene step of the scan passed. */
-export const readHygiene = (lines: ReadLine[]): boolean =>
-  HYGIENE_STEPS.every((step) => lastPassedAttempt(lines, step) !== undefined)
+const HygieneTicketSchema = z.object({
+  id: TicketId,
+  title: z.string(),
+  graph: z.enum(['app-hygiene', 'test-hygiene']),
+  files: z.array(z.string()),
+})
 
-/** The files the scan of `feature` had to read and did not. */
-export async function leftUnread(
-  { feature, lines }: { feature: FeatureName; lines: ReadLine[] },
-  records: Pick<RecordReads, 'readAttempt'>,
-): Promise<ChangedFile[]> {
-  const handoffOf = async <Schema extends z.ZodType>(step: string, schema: Schema) => {
-    const attempt = lastPassedAttempt(lines, step)?.attempt ?? 1
-    const text = await records.readAttempt({ feature }, { step, attempt })
-    return parseJson(schema, { text, file: `the handoff of ${step} #${attempt} of ${feature}` })
-  }
-  const { files } = await handoffOf('scope', ScopeHandoffSchema)
-  const [app, tests] = await Promise.all([
-    handoffOf('app-hygiene', HygieneHandoffSchema),
-    handoffOf('test-hygiene', HygieneHandoffSchema),
-  ])
-  return [...unreadOf(files.app, app), ...unreadOf(files.tests, tests)]
+export type HygieneTicket = z.infer<typeof HygieneTicketSchema>
+
+const ScopeHandoffSchema = z.object({ hygiene: z.array(HygieneTicketSchema) })
+
+export function hygieneTickets({ app, tests }: FilesToRead, lines: Map<string, number>): HygieneTicket[] {
+  return [
+    ...batchesOf(app, lines).map((files) => ({ graph: 'app-hygiene' as const, title: 'Improve the app code', files })),
+    ...batchesOf(tests, lines).map((files) => ({ graph: 'test-hygiene' as const, title: 'Improve the tests', files })),
+  ].map((ticket, index) => ({ id: TicketId.parse(String(index + 1).padStart(2, '0')), ...ticket }))
 }
 
-const unreadOf = (files: ChangedFile[], { read, skipped }: z.infer<typeof HygieneHandoffSchema>): ChangedFile[] =>
-  files.filter(({ path }) => !read.includes(path) && !matchesAny(path, skipped))
+function batchesOf(files: string[], lines: Map<string, number>): string[][] {
+  const batches: string[][] = []
+  let size = 0
+  for (const file of files) {
+    const count = lines.get(file) ?? 0
+    const batch = batches.at(-1)
+    if (batch === undefined || size + count > BATCH_LINES) {
+      batches.push([file])
+      size = count
+    } else {
+      batch.push(file)
+      size += count
+    }
+  }
+  return batches
+}
+
+export function writeHygieneTickets(folder: string, tickets: HygieneTicket[]): void {
+  mkdirSync(folder, { recursive: true })
+  for (const { id, title, graph, files } of tickets) {
+    writeFileSync(
+      join(folder, `${id}-${graph}.md`),
+      `# ${title}\n\n## Scope\n\n${files.map((file) => `- \`${file}\``).join('\n')}\n\n## Acceptance criteria\n\n1. Every file of the scope is read whole, and what is worth a change in it is fixed.\n2. No other existing file changes.\n`,
+    )
+  }
+}
+
+/** The files of the last scan's hygiene tickets that no session read to the end. */
+export async function leftUnread(
+  { feature, lines }: { feature: FeatureName; lines: ReadLine[] },
+  records: Pick<RecordReads, 'read' | 'readAttempt'>,
+): Promise<string[]> {
+  const attempt = lastPassedAttempt(lines, 'scope')?.attempt ?? 1
+  const text = await records.readAttempt({ feature }, { step: 'scope', attempt })
+  const { hygiene } = parseJson(ScopeHandoffSchema, { text, file: `the handoff of scope #${attempt} of ${feature}` })
+  const left = await Promise.all(
+    hygiene.map(async ({ id, graph, files }) => {
+      const owner = { feature, ticket: id }
+      const log = parseProgress((await records.read(owner)) ?? '', owner)
+      return log.some((line) => hasRead(line, HYGIENE_STEPS[graph])) ? [] : files
+    }),
+  )
+  return left.flat()
+}
+
+function hasRead(line: ReadLine, step: string): boolean {
+  const settled = settledOutcome(line)
+  return (
+    settled?.step === step && (settled.outcome.result === 'passed' || settled.outcome.failureClass === NOTHING_TO_FIX)
+  )
+}

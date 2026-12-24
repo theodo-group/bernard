@@ -3,7 +3,6 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { dirname, join } from 'node:path'
 import { MaintenanceSchema } from '@bernard/contracts/config/maintenance'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
-import { HYGIENE_STEPS } from '@bernard/contracts/pipeline/core-pipelines'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { tempFolder } from '@bernard/testing/temp-folder'
@@ -69,7 +68,7 @@ describe.concurrent('the maintenance pipeline', { timeout: 300_000 }, () => {
     const { status, output } = await maintain(project, 'maintenance-2026-12-16')
 
     expect(status, output).toBe(0)
-    expect(project.claude.sessions()).toEqual(['app-hygiene -', 'test-hygiene -', 'tickets -', 'report -'])
+    expect(project.claude.sessions()).toEqual(['tickets -', 'report -'])
     expect(project.gh().some((call) => call.includes('create'))).toBe(false)
     expect(project.git('ls-remote', '--heads', 'origin', 'feat/maintenance-2026-12-16')).not.toBe('')
   })
@@ -137,26 +136,29 @@ describe.concurrent('the maintenance pipeline', { timeout: 300_000 }, () => {
     expect(third.reviewThreads).toEqual([])
   })
 
-  it('gives each hygiene step the files it left unread in the last scan', async ({ onTestFinished }) => {
+  it('ends a hygiene ticket with nothing to fix without a pull request, and reads again only the files no session read', async ({
+    onTestFinished,
+  }) => {
     const project = maintainedProject({}, onTestFinished)
-    project.claude.answerTickets()
-    commitFiles(project, {
-      'src/large.ts': 'one\ntwo\n',
-      'src/small.ts': 'one\n',
-      'src/large.test.ts': 'one\ntwo\n',
-      'src/small.test.ts': 'one\n',
-    })
-    const handoff = { summary: 'Read.', findings: [] }
-    project.claude.handOff('app-hygiene', { ...handoff, read: ['src/large.ts'], skipped: [] })
-    project.claude.handOff('test-hygiene', { ...handoff, read: [], skipped: ['src/large.*'] })
+    commitFiles(project, { 'src/api.ts': 'one\n', 'src/api.test.ts': 'one\n' })
+    project.claude.answerTickets({ id: '01', graph: 'app-hygiene' }, { id: '02', graph: 'test-hygiene' })
+    project.claude.fail('improve-app', 'nothing-to-fix')
+    project.claude.block('improve-tests')
 
     await maintain(project, 'maintenance-2026-12-15')
+
+    expect(project.claude.sessions()).toEqual(expect.arrayContaining(['improve-app 01', 'report 01']))
+    expect(project.gh().some((call) => call.includes('create'))).toBe(false)
+    const tickets = 'docs/features/maintenance-2026-12-15/tickets'
+    project.git('fetch', '-q', 'origin', 'feat/maintenance-2026-12-15')
+    expect(project.git('show', `FETCH_HEAD:${tickets}/01-app-hygiene.md`)).toContain('- `src/api.ts`')
+
+    project.claude.answerTickets()
     await maintain(project, 'maintenance-2026-12-16')
 
-    expect(scopeOf(project, 'maintenance-2026-12-16').files).toEqual({
-      app: [{ path: 'src/small.ts', changedLines: 1 }],
-      tests: [{ path: 'src/small.test.ts', changedLines: 1 }],
-    })
+    expect(scopeOf(project, 'maintenance-2026-12-16').hygiene).toEqual([
+      { id: '01', title: 'Improve the tests', graph: 'test-hygiene', files: ['src/api.test.ts'] },
+    ])
   })
 })
 
@@ -206,7 +208,7 @@ describe('bernard maintenance scope', () => {
     expect(changed).toEqual(['.factory/factory.config.ts', '.gitignore'])
   })
 
-  it('sorts the changed files into app and tests, the most changed first, and leaves the factory out', async ({
+  it('sorts the changed files into app and test tickets, by path, and leaves the factory out', async ({
     onTestFinished,
   }) => {
     const { project, run, answer } = await runScope({}, onTestFinished)
@@ -220,14 +222,11 @@ describe('bernard maintenance scope', () => {
 
     await run()
 
-    const { files, counts } = answer().handoff
-    expect(files).toEqual({
-      app: [
-        { path: 'src/large.ts', changedLines: 2 },
-        { path: 'src/small.ts', changedLines: 1 },
-      ],
-      tests: [{ path: 'src/large.test.ts', changedLines: 1 }],
-    })
+    const { hygiene, counts } = answer().handoff
+    expect(hygiene.map(({ files }: { files: string[] }) => files)).toEqual([
+      ['src/large.ts', 'src/small.ts'],
+      ['src/large.test.ts'],
+    ])
     expect(counts).toEqual({ vulnerabilities: 0, reviewThreads: 0, appFiles: 2, testFiles: 1 })
   })
 
@@ -308,13 +307,10 @@ describe('bernard maintenance scope', () => {
 describe('the lookback of the maintenance', () => {
   const maintained = {
     ...plain,
-    upstream: aPipeline({ upstream: aLinearUpstream('scope', ...HYGIENE_STEPS) }).upstream,
+    upstream: aPipeline({ upstream: aLinearUpstream('scope') }).upstream,
   }
-  const unread = ['src/gone.ts', 'packages/cli/src/bin.ts'].map((path) => ({ path, changedLines: 1 }))
   const handoffs: Record<string, unknown> = {
-    scope: { files: { app: unread, tests: [] } },
-    'app-hygiene': { summary: 'Read none.', read: [], skipped: [], findings: [] },
-    'test-hygiene': { summary: 'Read none.', read: [], skipped: [], findings: [] },
+    scope: { hygiene: [{ id: '01', title: 'App code', graph: 'app-hygiene', files: ['src/gone.ts'] }] },
   }
   const now = new Date('2026-12-16T03:00:00.000Z')
   const recordOf = async (name: string, script: Pick<Script, 'name' | 'at'>) => {
@@ -330,7 +326,7 @@ describe('the lookback of the maintenance', () => {
       cwd,
       feature: FeatureName.parse('maintenance-2026-12-16'),
       base: BranchName.parse('main'),
-      records: { all: async () => features, readAttempt },
+      records: { all: async () => features, read: async () => undefined, readAttempt },
       forge: { unresolvedThreads: async () => [] },
       auditors: [],
       maintenance: MaintenanceSchema.parse(undefined),
@@ -354,18 +350,9 @@ describe('the lookback of the maintenance', () => {
     expect(skipped).toEqual([{ feature: broken.feature, reason: expect.stringContaining('is not JSON') }])
   })
 
-  it('looks back further when the hygiene of the last scan did not run', async () => {
-    const skimmed = FeatureName.parse('maintenance-2026-12-15')
-    const logs = await recordsOf(skimmed, { pipeline: plain, name: 'maintenance', at: '2026-12-15T03:00:00.000Z' })
-    const record = logs.get(recordLog('docs/features', { feature: skimmed })) ?? ''
-    const { scope } = await scan([await monday(), { feature: skimmed, record }])
-    expect(scope.since).toBe('2026-12-14T03:00:00.000Z')
-  })
-
-  it('brings an unread file back first, and leaves out one that is gone', async () => {
+  it('leaves out an unread file that is gone', async () => {
     const { scope } = await scan([await monday()])
-    expect(scope.files.app[0]?.path).toBe('packages/cli/src/bin.ts')
-    expect(scope.files.app.map(({ path }) => path)).not.toContain('src/gone.ts')
+    expect(scope.hygiene.flatMap(({ files }) => files)).not.toContain('src/gone.ts')
   })
 
   it('looks back further when a handoff of the last scan does not parse, and says which one', async () => {

@@ -3,7 +3,6 @@ import { APPLY_REVIEW_HANDOFF } from './apply-review.ts'
 import { CODE_REVIEW_HANDOFF } from './code-review.ts'
 import { DESCRIBE_HANDOFF } from './describe.ts'
 import { DEFAULT_HANDOFF } from './handoff.ts'
-import { HYGIENE_HANDOFF } from './hygiene.ts'
 import { IMPLEMENT_HANDOFF } from './implement.ts'
 import { OPTIMISE_HANDOFF } from './optimise.ts'
 import { VALIDATE_HANDOFF } from './validate.ts'
@@ -16,7 +15,6 @@ export const CORE_HANDOFFS: Handoffs = {
   'code-review': CODE_REVIEW_HANDOFF,
   'apply-review': APPLY_REVIEW_HANDOFF,
   optimise: OPTIMISE_HANDOFF,
-  hygiene: HYGIENE_HANDOFF,
   prepare: DEFAULT_HANDOFF,
   describe: DESCRIBE_HANDOFF,
   'ci-fix': DEFAULT_HANDOFF,

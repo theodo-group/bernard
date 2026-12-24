@@ -40,8 +40,5 @@ export function fakeSteps({ root, claude }: { root: string; claude: FakeClaude }
     claude.handOff(step, IMPLEMENTED)
   }
   claude.handOff('code-review', REVIEWED)
-  for (const step of ['app-hygiene', 'test-hygiene']) {
-    claude.handOff(step, { summary: 'Nothing to fix.', read: [], skipped: ['**'], findings: [] })
-  }
   return () => calls(state)
 }

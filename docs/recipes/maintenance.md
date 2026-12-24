@@ -1,6 +1,6 @@
 # Clean up the project every day
 
-The core's `maintenance` pipeline looks for the upkeep no feature does, and opens small pull requests for each kind that has work, several for hygiene:
+The core's `maintenance` pipeline looks for the upkeep no feature does, and opens a small pull request per ticket that has work:
 
 ```sh
 bernard run maintenance-2026-11-17 --pipeline maintenance
@@ -13,7 +13,11 @@ bernard run maintenance-2026-11-17 --pipeline maintenance
 | App hygiene | `app-hygiene` | `improveApp` | Fixes small security, performance and stability issues in the code changed lately. |
 | Test hygiene | `test-hygiene` | `improveTests` | Makes the tests changed lately shorter and clearer. |
 
-The `maintenanceTickets` prompt says what is worth fixing, and the prompt of each kind how to fix it. To change them, fill [their slots](../overlay/prompts.md#slots): `hygiene.rules.app` and `hygiene.rules.tests` say what qualifies, for the hygiene steps and the tickets alike, and `maintenance.ticket` how a ticket is fixed.
+To change what a ticket fixes and how, fill [the slots](../overlay/prompts.md#slots) of these prompts:
+
+- `hygiene.rules.app` and `hygiene.rules.tests`: what a hygiene ticket fixes.
+- `hygiene.reading`: how it reads its files.
+- `maintenance.ticket`: how the other tickets are fixed.
 
 Each ticket is fixed and reviewed, then its pull request waits for your team: nothing merges on its own. A day with nothing to do ends with no ticket.
 
@@ -33,7 +37,7 @@ Each ticket is fixed and reviewed, then its pull request waits for your team: no
 - **Read:** _Actions_ and _Commit statuses_.
 - **Read, on the organization:** _Projects_, when your [tracker](../overlay/tracker.md) is GitHub: each run checks its board.
 
-**Check it worked:** start the workflow by hand from the _Actions_ tab. It ends green, with at least one pull request per kind that had work.
+**Check it worked:** start the workflow by hand from the _Actions_ tab. It ends green, with a pull request per ticket that changed something.
 
 > [!WARNING]
 > The sessions read review comments, and hold the workflow's tokens. On GitHub, only the comments of the repository's owner, members and collaborators are read. Still, give `BERNARD_GH_TOKEN` access to this repository only, and review the pull requests before you merge them.
@@ -98,10 +102,10 @@ Your `audit` command exits `0` and prints the advisories as JSON:
 <summary>What it looks at</summary>
 
 - The files changed and the pull requests merged since the last maintenance feature whose tickets step passed started, or in the last 7 days on a first run. The audit always covers every production dependency.
-- App and test hygiene each have a step of their own, which reads the files in batches. One that stops before the end of its list is no loss: the files it left unread come first in the next run, and the run's report counts them.
-- A feature whose record, or a handoff of its upstream steps, does not parse does not count: the output of the `scope` step names it, since the step may then look further back.
-- A command collects all of it, and leaves out the comments on a file that is gone. The sessions only judge which comments still hold and which improvements are worth a ticket.
-- A file belongs to one ticket only, the first kind of the table above that changes it, so the pull requests do not conflict.
+- The `scope` step cuts the app files, then the tests, into batches of at most 50,000 lines, and writes a ticket per batch. The tickets run in parallel, and one with nothing to fix opens no pull request. The files of a ticket whose session did not finish come back in the next run.
+- A feature whose record, or the handoff of its `scope` step, does not parse does not count: the output of the `scope` step names it, since the step may then look further back.
+- A command collects all of it, and leaves out the comments on a file that is gone. The sessions judge which comments still hold and which improvements are worth making.
+- A file belongs to one ticket only: a vulnerability or a review comment takes it from the hygiene tickets, so the pull requests do not conflict.
 - No step of it writes in `.factory/` or in the folders `bernard sync` renders.
 
 </details>

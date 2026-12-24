@@ -57,12 +57,6 @@ const HANDOFFS: Record<string, Record<string, unknown>> = {
       },
     ],
   },
-  hygiene: {
-    summary: 'Read 1 file of 2.',
-    read: ['src/reports.ts'],
-    skipped: ['docs/**'],
-    findings: [{ file: 'src/reports.ts', problem: 'A query in a loop.', fix: 'Load the reports at once.' }],
-  },
   prepare: { summary: 'Merged the base branch in.' },
   describe: {
     summary: 'Described the feature.',

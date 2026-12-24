@@ -1,6 +1,5 @@
 import { coreReviewers } from '#contracts/core/agents/review.ts'
 import { addressComments } from '#contracts/core/prompts/address-comments.ts'
-import { appHygiene } from '#contracts/core/prompts/app-hygiene.ts'
 import { applyReview } from '#contracts/core/prompts/apply-review.ts'
 import { codeReview } from '#contracts/core/prompts/code-review.ts'
 import { improveApp } from '#contracts/core/prompts/improve-app.ts'
@@ -8,13 +7,12 @@ import { improveTests } from '#contracts/core/prompts/improve-tests.ts'
 import { maintenanceTickets } from '#contracts/core/prompts/maintenance-tickets.ts'
 import { optimise } from '#contracts/core/prompts/optimise.ts'
 import { report } from '#contracts/core/prompts/report.ts'
-import { testHygiene } from '#contracts/core/prompts/test-hygiene.ts'
 import { upgradeDependencies } from '#contracts/core/prompts/upgrade-dependencies.ts'
 import { globsOutside } from '#contracts/globs/globs-outside.ts'
 import type { Prompt } from '#contracts/prompt/prompt.ts'
 import { agent } from '#contracts/step/step-input.ts'
 import { withDefaultSegments } from './default-segments.ts'
-import { MERGE, READY_FOR_REVIEW } from './ending.ts'
+import { MERGE, READY_FOR_REVIEW, REPORT } from './ending.ts'
 import {
   DEFAULT_DOWNSTREAM,
   DEFAULT_PIPELINE_NAME,
@@ -32,7 +30,9 @@ const OPTIMISE_PIPELINE = 'optimise'
 
 export const MAINTENANCE_PIPELINE = 'maintenance'
 
-export const HYGIENE_STEPS = ['app-hygiene', 'test-hygiene'] as const
+export const HYGIENE_STEPS = { 'app-hygiene': 'improve-app', 'test-hygiene': 'improve-tests' } as const
+
+export const NOTHING_TO_FIX = 'nothing-to-fix'
 
 export const CORE_PIPELINE_NAMES: readonly string[] = [OPTIMISE_PIPELINE, MAINTENANCE_PIPELINE]
 
@@ -95,39 +95,36 @@ const MAINTENANCE_GRAPHS: Record<string, { step: string; prompt: () => Prompt; d
     description: 'Applies the review comments left unresolved. Depends on `counts.reviewThreads`.',
   },
   'app-hygiene': {
-    step: 'improve-app',
+    step: HYGIENE_STEPS['app-hygiene'],
     prompt: improveApp,
-    description: 'Improves the app code changed lately. Depends on `counts.appFiles`.',
+    description: 'Improves the app code changed lately. The `scope` step writes its tickets.',
   },
   'test-hygiene': {
-    step: 'improve-tests',
+    step: HYGIENE_STEPS['test-hygiene'],
     prompt: improveTests,
-    description: 'Makes the tests changed lately clearer. Depends on `counts.testFiles`.',
+    description: 'Makes the tests changed lately clearer. The `scope` step writes its tickets.',
   },
 }
+
+const isHygiene = (graph: string) => Object.hasOwn(HYGIENE_STEPS, graph)
 
 function maintenancePipeline(
   featuresFolder: string,
   { baseBranch, renderedFolders }: { baseBranch: string; renderedFolders: string[] },
 ): PipelineDefinition {
-  const ticketFiles = { write: [`${featuresFolder}/*/tickets/**`] }
   const projectFiles = { write: globsOutside(['.factory/**', ...renderedFolders]) }
   return PipelineDefinitionSchema.parse({
     baseBranch,
     upstream: {
       start: 'scope',
       steps: {
-        scope: { command: 'bernard maintenance scope', onPass: 'app-hygiene' },
-        'app-hygiene': agent(appHygiene(), { handoff: 'hygiene', onPass: 'test-hygiene' }),
-        'test-hygiene': agent(testHygiene(), { handoff: 'hygiene', onPass: 'tickets' }),
+        scope: { command: 'bernard maintenance scope', onPass: 'tickets' },
         tickets: agent(maintenanceTickets(), { onPass: 'DELIVER' }),
       },
     },
     decisions: 'decide-and-log',
     scopes: {
-      'app-hygiene': ticketFiles,
-      'test-hygiene': ticketFiles,
-      tickets: ticketFiles,
+      tickets: { write: [`${featuresFolder}/*/tickets/**`] },
       ...Object.fromEntries(Object.values(MAINTENANCE_GRAPHS).map(({ step }) => [step, projectFiles])),
       'apply-review': projectFiles,
     },
@@ -140,7 +137,11 @@ function maintenancePipeline(
             description,
             start: step,
             steps: {
-              [step]: agent(prompt(), { handoff: 'implement', onPass: 'code-review' }),
+              [step]: agent(prompt(), {
+                handoff: 'implement',
+                onPass: 'code-review',
+                ...(isHygiene(name) && { onFail: { [NOTHING_TO_FIX]: REPORT } }),
+              }),
               'code-review': agent(codeReview(), {
                 subagents: coreReviewers,
                 onPass: READY_FOR_REVIEW,
@@ -148,13 +149,14 @@ function maintenancePipeline(
                 onExhausted: READY_FOR_REVIEW,
               }),
               'apply-review': agent(applyReview(), { onPass: 'code-review' }),
-              [READY_FOR_REVIEW]: { segment: READY_FOR_REVIEW, exits: { ready: 'DONE' } },
+              [READY_FOR_REVIEW]: { segment: READY_FOR_REVIEW, exits: { ready: isHygiene(name) ? REPORT : 'DONE' } },
+              ...(isHygiene(name) && { [REPORT]: agent(report(), { onPass: 'DONE' }) }),
             },
           },
         ]),
       ),
     },
-    downstream: { start: 'report', steps: { report: agent(report(), { onPass: 'DONE' }) } },
+    downstream: { start: REPORT, steps: { [REPORT]: agent(report(), { onPass: 'DONE' }) } },
   })
 }
 

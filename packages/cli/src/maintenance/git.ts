@@ -7,3 +7,5 @@ export async function git(cwd: string, ...args: string[]): Promise<string> {
   }
   return stdout.trim()
 }
+
+export const emptyTree = (cwd: string) => git(cwd, 'hash-object', '-t', 'tree', '/dev/null')
