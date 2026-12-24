@@ -48,6 +48,44 @@ async function openWith({ path, ...options }: { path: string } & Omit<FixtureOpt
 
 const selectTrigger = (page: Page) => page.getByRole('button', { name: /Run/ })
 
+type Resume = { ticket?: string | undefined; event: unknown }
+
+function recordingResume() {
+  const resumes: Resume[] = []
+  const actions: Partial<Actions> = {
+    resume: ({ ticket, event }) => {
+      resumes.push({ ticket, event })
+      return Promise.resolve({ refused: 'refused', why: 'refused' })
+    },
+  }
+  return { resumes, actions }
+}
+
+function withEditedEvents(name: string, edit: (lines: string[]) => string[]) {
+  const copy = join(dir, name)
+  cpSync(FIXTURE, copy, { recursive: true })
+  const events = join(copy, LATER, 'events.jsonl')
+  const lines = readFileSync(events, 'utf8').split('\n').filter(Boolean)
+  writeFileSync(events, [...edit(lines), ''].join('\n'))
+  return copy
+}
+
+/** The tooltip opens on a pointer moving over its trigger, not on one that lands there: leaves and enters again until it opens. */
+async function hoverUntilTooltip(trigger: Locator, tooltip: Locator) {
+  const page = trigger.page()
+  await trigger.scrollIntoViewIfNeeded()
+  await vi.waitFor(
+    async () => {
+      await page.mouse.move(0, 0)
+      const box = await trigger.boundingBox()
+      await page.mouse.move((box?.x ?? 0) + 3, (box?.y ?? 0) + 3)
+      await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 4)
+      await tooltip.waitFor({ timeout: 1_000 })
+    },
+    { timeout: TIMEOUT_MS, interval: 200 },
+  )
+}
+
 const OTHER_FEATURE_RUN = '20261106-120000'
 
 /** The fixture, a second chain of expense-reports that resumes nothing, and the newest run, of another feature. */
@@ -175,28 +213,24 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await meta('mesure').locator('span.tabular-nums').textContent()).toBe('local · linux · pss-smaps')
   }, 60_000)
 
-  const retryingTicket = async (resumes: { ticket?: string | undefined; event: unknown }[]) =>
-    openWith({
+  const retryingTicket = async () => {
+    const { resumes, actions } = recordingResume()
+    const page = await openWith({
       source: withRetryingTicket({ retrySteps: ['plan', 'implement'] }),
       path: '/features/expense-reports',
-      actions: {
-        resume: ({ ticket, event }) => {
-          resumes.push({ ticket, event })
-          return Promise.resolve({ refused: 'refused', why: 'refused' })
-        },
-      },
+      actions,
     })
+    return { page, resumes }
+  }
 
   it('sends a plain retry when Relancer is pressed alone on a ticket that can be retried from steps', async () => {
-    const resumes: { ticket?: string | undefined; event: unknown }[] = []
-    const page = await retryingTicket(resumes)
+    const { page, resumes } = await retryingTicket()
     await page.getByRole('button', { name: 'Relancer', exact: true }).click({ timeout: TIMEOUT_MS })
     await expect.poll(() => resumes, { timeout: TIMEOUT_MS }).toEqual([{ ticket: '02', event: { type: 'retry' } }])
   }, 60_000)
 
   it('sends a retry from the step picked in Relancer depuis…', async () => {
-    const resumes: { ticket?: string | undefined; event: unknown }[] = []
-    const page = await retryingTicket(resumes)
+    const { page, resumes } = await retryingTicket()
     await page.getByRole('button', { name: 'Relancer depuis…' }).click({ timeout: TIMEOUT_MS })
     await page.getByRole('menuitem', { name: 'plan' }).click({ timeout: TIMEOUT_MS })
     await expect
@@ -256,21 +290,11 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await icons(featureLane, 'tickets')).toEqual(['IA'])
     expect(await icons(ticketLane, 'validate')).toEqual(['commande'])
     expect(await icons(ticketLane, 'human-review')).toEqual(['humain'])
-    const tooltipOf = async (icon: Locator, { label, description }: { label: string; description: string }) => {
-      const tooltip = page.getByRole('tooltip').filter({ hasText: description }).getByText(label, { exact: true })
-      await icon.scrollIntoViewIfNeeded()
-      // The tooltip opens on a pointer moving over its trigger, not on one that lands there: leaves and enters again until it opens.
-      await vi.waitFor(
-        async () => {
-          await page.mouse.move(0, 0)
-          const box = await icon.boundingBox()
-          await page.mouse.move((box?.x ?? 0) + 3, (box?.y ?? 0) + 3)
-          await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 4)
-          await tooltip.waitFor({ timeout: 1_000 })
-        },
-        { timeout: TIMEOUT_MS, interval: 200 },
+    const tooltipOf = (icon: Locator, { label, description }: { label: string; description: string }) =>
+      hoverUntilTooltip(
+        icon,
+        page.getByRole('tooltip').filter({ hasText: description }).getByText(label, { exact: true }),
       )
-    }
     await tooltipOf(featureLane.getByLabel('IA').first(), { label: 'IA', description: 'une IA exécute l’étape' })
     await tooltipOf(ticketLane.getByLabel('commande').first(), {
       label: 'commande',
@@ -298,10 +322,6 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('draws the downstream after the upstream, with its attempts and the ci-fix its ci-red led to as a detour', async () => {
-    const copy = join(dir, 'downstream')
-    cpSync(FIXTURE, copy, { recursive: true })
-    const events = join(copy, LATER, 'events.jsonl')
-    const lines = readFileSync(events, 'utf8').split('\n').filter(Boolean)
     const request = (step: string, attempt: number) => {
       const base = { feature: 'expense-reports', branch: 'feat/expense-reports', baseBranch: 'main', step, attempt }
       const name = step.split('--')[1] ?? step
@@ -349,7 +369,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       ...attempt('ready-for-review--publish', { n: 2, minute: 53, outcome: { result: 'passed', decisions: [] } }),
       state('done', 54),
     ].map((event) => JSON.stringify(event))
-    writeFileSync(events, [...lines.slice(0, -1), ...downstream, lines.at(-1), ''].join('\n'))
+    const copy = withEditedEvents('downstream', (lines) => [...lines.slice(0, -1), ...downstream, lines.at(-1) ?? ''])
     const page = await open(copy, `/features/expense-reports?run=${LATER}`)
     const featureLane = page.locator('section.lane').first()
     await featureLane.getByText('ready-for-review--describe', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
@@ -373,13 +393,11 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('draws a tickets command step upstream declares once, as a command with its icon and a monospace name', async () => {
-    const copy = join(dir, 'tickets-command')
-    cpSync(FIXTURE, copy, { recursive: true })
-    const events = join(copy, LATER, 'events.jsonl')
-    const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
-    const start = JSON.parse(first)
-    start.pipeline.upstream.steps.tickets = { command: 'pnpm split', onPass: 'DELIVER', onExhausted: 'BLOCK' }
-    writeFileSync(events, [JSON.stringify(start), ...rest].join('\n'))
+    const copy = withEditedEvents('tickets-command', ([first = '', ...rest]) => {
+      const start = JSON.parse(first)
+      start.pipeline.upstream.steps.tickets = { command: 'pnpm split', onPass: 'DELIVER', onExhausted: 'BLOCK' }
+      return [JSON.stringify(start), ...rest]
+    })
     const page = await open(copy, `/features/expense-reports?run=${LATER}`)
     const featureLane = page.locator('section.lane').first()
     await featureLane.getByText('tickets', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
@@ -389,13 +407,6 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('draws a parallel step only a failure leads to as a box with its lanes, among the detours', async () => {
-    const copy = join(dir, 'parallel-detour')
-    cpSync(FIXTURE, copy, { recursive: true })
-    const events = join(copy, LATER, 'events.jsonl')
-    const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
-    const start = JSON.parse(first)
-    start.pipeline.delivery.graphs.ticket.steps.implement.onPass = 'pull-request'
-    start.pipeline.delivery.graphs.ticket.steps['pull-request'].onFail = 'checks'
     const inChecks = {
       at: '2026-11-04T09:49:00.000Z',
       type: 'state',
@@ -403,16 +414,12 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       paths: 'checks.validate.validate.running, checks.code-review.code-review.running',
       view: { state: 'running', step: 'checks', attempt: 1, crashes: 0 },
     }
-    writeFileSync(
-      events,
-      [
-        JSON.stringify(start),
-        ...rest.filter(Boolean).slice(0, -1),
-        JSON.stringify(inChecks),
-        rest.filter(Boolean).at(-1),
-        '',
-      ].join('\n'),
-    )
+    const copy = withEditedEvents('parallel-detour', ([first = '', ...rest]) => {
+      const start = JSON.parse(first)
+      start.pipeline.delivery.graphs.ticket.steps.implement.onPass = 'pull-request'
+      start.pipeline.delivery.graphs.ticket.steps['pull-request'].onFail = 'checks'
+      return [JSON.stringify(start), ...rest.slice(0, -1), JSON.stringify(inChecks), rest.at(-1) ?? '']
+    })
     const page = await open(copy, `/features/expense-reports?run=${LATER}`)
     const box = page.locator('[data-parallel="checks"]').first()
     await box.waitFor({ timeout: TIMEOUT_MS })
@@ -421,13 +428,6 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('draws a step only an upstream gate’s onChanges leads to as a detour of the feature, after the main path', async () => {
-    const copy = join(dir, 'upstream-detour')
-    cpSync(FIXTURE, copy, { recursive: true })
-    const events = join(copy, LATER, 'events.jsonl')
-    const [first = '', ...rest] = readFileSync(events, 'utf8').split('\n')
-    const start = JSON.parse(first)
-    start.pipeline.upstream.steps['spec-review'].onChanges = 'rework'
-    start.pipeline.upstream.steps.rework = { prompt: { freeText: true }, onPass: 'spec-review', onExhausted: 'BLOCK' }
     const inRework = {
       at: '2026-11-04T09:48:48.500Z',
       type: 'state',
@@ -435,11 +435,12 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       paths: 'rework',
       view: { state: 'running', step: 'rework', attempt: 1, crashes: 0 },
     }
-    const lines = rest.filter(Boolean)
-    writeFileSync(
-      events,
-      [JSON.stringify(start), ...lines.slice(0, -1), JSON.stringify(inRework), lines.at(-1), ''].join('\n'),
-    )
+    const copy = withEditedEvents('upstream-detour', ([first = '', ...rest]) => {
+      const start = JSON.parse(first)
+      start.pipeline.upstream.steps['spec-review'].onChanges = 'rework'
+      start.pipeline.upstream.steps.rework = { prompt: { freeText: true }, onPass: 'spec-review', onExhausted: 'BLOCK' }
+      return [JSON.stringify(start), ...rest.slice(0, -1), JSON.stringify(inRework), rest.at(-1) ?? '']
+    })
     const page = await open(copy, `/features/expense-reports?run=${LATER}`)
     const featureLane = page.locator('section.lane').first()
     await featureLane.getByText('détours').waitFor({ timeout: TIMEOUT_MS })
@@ -699,7 +700,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('sends an approval to the inbox from a live run and opens no launch', async () => {
-    const resumes: { ticket?: string | undefined; event: unknown }[] = []
+    const resumes: Resume[] = []
     const page = await liveWait({
       inbox: true,
       resume: ({ feature, ticket, event }) => {
@@ -862,9 +863,6 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item, and as text in the JSON', async () => {
-    const copy = join(dir, 'links')
-    cpSync(FIXTURE, copy, { recursive: true })
-    const events = join(copy, LATER, 'events.jsonl')
     const long = `https://github.com/theodo-group/bernard/pull/91/files#diff-${'a'.repeat(64)}`
     const handoff = {
       pullRequest: long,
@@ -873,12 +871,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       pages: ['https://example.com/docs'],
       script: 'javascript:alert(1)',
     }
-    const lines = readFileSync(events, 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => JSON.parse(line))
-      .map((e) => (e.type === 'step.end' && e.where === 'ticket-02' && e.step === 'implement' ? { ...e, handoff } : e))
-    writeFileSync(events, `${lines.map((e) => JSON.stringify(e)).join('\n')}\n`)
+    const copy = withEditedEvents('links', (lines) =>
+      lines
+        .map((line) => JSON.parse(line))
+        .map((e) =>
+          e.type === 'step.end' && e.where === 'ticket-02' && e.step === 'implement' ? { ...e, handoff } : e,
+        )
+        .map((e) => JSON.stringify(e)),
+    )
     const page = await open(copy, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/implement-1`)
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('tab', { name: 'Handoff' }).click()
@@ -917,18 +917,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await card.getByText(/attend Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
     expect(await card.innerText()).not.toContain('→')
     const badge = card.getByText(/lent · \d+ min \(habituel 5\)/)
-    const tooltip = page.getByText(/médiane 5 min 00 · p90 6 min 52 · 7 tentatives réussies/)
-    // The tooltip opens on a pointer moving over its trigger, not on one that lands there: leaves and enters again until it opens.
-    await vi.waitFor(
-      async () => {
-        await page.mouse.move(0, 0)
-        const box = await badge.boundingBox()
-        await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 5)
-        await page.mouse.move((box?.x ?? 0) + 8, (box?.y ?? 0) + 6)
-        await tooltip.waitFor({ timeout: 1_000 })
-      },
-      { timeout: TIMEOUT_MS, interval: 200 },
-    )
+    await hoverUntilTooltip(badge, page.getByText(/médiane 5 min 00 · p90 6 min 52 · 7 tentatives réussies/))
 
     await card.click()
     const dialog = page.getByRole('dialog')
@@ -995,7 +984,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await card(page).getByRole('region').count()).toBe(0)
   }, 60_000)
 
-  const answering = async (resumes: { ticket?: string | undefined; event: unknown }[]) => {
+  const answering = async () => {
     const copy = join(dir, 'answering')
     cpSync(FIXTURE, copy, { recursive: true })
     const file = join(copy, Deciding, 'snapshots', 'feature.json')
@@ -1014,22 +1003,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     }
     const waiting = { on: 'answers', step: 'spec', decisions: [rounding, reduced] }
     writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), value: 'spec', waiting }))
-    const page = await openWith({
-      source: copy,
-      path: '/features/vat-rates',
-      actions: {
-        resume: ({ ticket, event }) => {
-          resumes.push({ ticket, event })
-          return Promise.resolve({ refused: 'refused', why: 'refused' })
-        },
-      },
-    })
+    const { resumes, actions } = recordingResume()
+    const page = await openWith({ source: copy, path: '/features/vat-rates', actions })
     await page.getByRole('button', { name: 'Répondre', exact: true }).click({ timeout: TIMEOUT_MS })
-    return page.getByRole('dialog')
+    return { dialog: page.getByRole('dialog'), resumes }
   }
 
   it('shows a waiting step’s decisions with each choice picked, and its other options', async () => {
-    const dialog = await answering([])
+    const { dialog } = await answering()
     const rounding = dialog.getByRole('radiogroup', { name: 'How are VAT amounts rounded?' })
     await rounding.waitFor({ timeout: TIMEOUT_MS })
     expect(
@@ -1040,8 +1021,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('confirms every choice once with Tout confirmer', async () => {
-    const resumes: { ticket?: string | undefined; event: unknown }[] = []
-    const dialog = await answering(resumes)
+    const { dialog, resumes } = await answering()
     await dialog.getByRole('button', { name: 'Tout confirmer' }).click({ timeout: TIMEOUT_MS })
     await expect
       .poll(() => resumes, { timeout: TIMEOUT_MS })
@@ -1049,8 +1029,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('sends every answer once one decision is changed to another option', async () => {
-    const resumes: { ticket?: string | undefined; event: unknown }[] = []
-    const dialog = await answering(resumes)
+    const { dialog, resumes } = await answering()
     await dialog.getByText('Half even, per invoice', { exact: true }).click({ timeout: TIMEOUT_MS })
     await dialog.getByRole('button', { name: 'Envoyer les réponses' }).click()
     await expect
@@ -1067,8 +1046,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('sends a free answer typed under Autre réponse', async () => {
-    const resumes: { ticket?: string | undefined; event: unknown }[] = []
-    const dialog = await answering(resumes)
+    const { dialog, resumes } = await answering()
     const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
     await reduced.getByText('Autre réponse', { exact: true }).click({ timeout: TIMEOUT_MS })
     const send = dialog.getByRole('button', { name: 'Envoyer les réponses' })
@@ -1091,8 +1069,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('keeps the field of a free answer open while it starts with the agent’s choice', async () => {
-    const resumes: { ticket?: string | undefined; event: unknown }[] = []
-    const dialog = await answering(resumes)
+    const { dialog } = await answering()
     const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
     await reduced.getByText('Autre réponse', { exact: true }).click({ timeout: TIMEOUT_MS })
     const field = dialog.getByRole('textbox', { name: 'Autre réponse à Are reduced rates in scope?' })
