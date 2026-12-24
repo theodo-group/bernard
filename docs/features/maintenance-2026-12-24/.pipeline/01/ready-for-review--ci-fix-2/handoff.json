@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check: integration (viewer). Cause: one test in the viewer's new-run-card integration file timed out on a browser click. The other viewer tests passed. The branch changes nothing in the viewer, and that file passes locally. No code changed and no commit made. The int-tests step decides."
+}
