@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check: integration (viewer). One test in new-run-card.int.test.ts, the one that picks an issue and fills the field, timed out on a 15 s browser click. The other viewer tests passed. The branch changes only the runners and docs, so the diff does not explain it. I changed and committed nothing, and left the verdict to the int-tests step."
+}
