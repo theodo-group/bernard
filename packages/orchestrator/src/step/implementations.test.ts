@@ -2,7 +2,7 @@ import { HandoffName } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { anOutcome } from '@bernard/testing/step'
+import { anOutcome, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import { OUT_OF_SCOPE_WRITE } from '#orchestrator/session/write-scope.ts'
@@ -12,18 +12,8 @@ import { stepImplementations } from './implementations.ts'
 const implement = id.defaultStep('implement')
 
 describe('running a step', () => {
-  const request = (override: Partial<AgentRequest> = {}): AgentRequest => ({
-    feature: id.FEATURE,
-    step: implement,
-    prompt: { params: {} },
-    subagents: [],
-    handoff: HandoffName.parse('implement'),
-    attempt: 1,
-    maxSilence: 60_000,
-    branch: id.MAIN_BRANCH,
-    baseBranch: id.MAIN_BRANCH,
-    ...override,
-  })
+  const request = (override: Partial<AgentRequest> = {}) =>
+    aStepRequest({ step: implement, handoff: HandoffName.parse('implement'), ...override })
   const run = (
     pipeline: ReturnType<typeof aPipeline>,
     { scripted, changes }: { scripted: Parameters<typeof fakeRunner>[0]; changes: string[][] },

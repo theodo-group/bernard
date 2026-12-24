@@ -10,7 +10,7 @@ import type { StepRun } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -57,18 +57,12 @@ describe('the Coder runner’s usage', () => {
         supervisors: SUPERVISORS,
       },
     )
-    const request = {
+    const request = aStepRequest({
       feature: FeatureName.parse('demo'),
-      ticket: id.FIRST_TICKET,
       branch: BranchName.parse('ticket/demo-01'),
-      baseBranch: id.MAIN_BRANCH,
       step: id.defaultStep('implement'),
-      prompt: { params: {} },
-      subagents: [],
       handoff: HandoffName.parse('implement'),
-      maxSilence: 60_000,
-      attempt: 1,
-    }
+    })
     await settled(coder.run(request))
     const end = events.find((e) => e.type === 'step.end')
     return end?.type === 'step.end' ? end : undefined

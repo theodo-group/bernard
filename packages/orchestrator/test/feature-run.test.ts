@@ -17,6 +17,7 @@ import type { StepOutcome, StepRequest } from '#orchestrator/step/step.ts'
 import {
   answersOf,
   at,
+  type FeatureActor,
   historyOf,
   oneTicket,
   start,
@@ -26,6 +27,8 @@ import {
   ticketAt,
   until,
 } from './helpers.ts'
+
+const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
 const ROUND_HALF_UP = aDecision({
   id: DecisionId.parse('q1'),
@@ -80,7 +83,7 @@ describe('feature pipeline', () => {
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     actor.send({ type: 'ticket', ticket: id.SECOND_TICKET, event: { type: 'gate.approved' } })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     expect(steps()).toEqual(['research', 'spec', 'spec (revise)', 'tickets', 'ready-for-review--describe'])
     expect(actor.getSnapshot().context).toMatchObject({ done: ['01', '02'], merged: ['01'] })
     expect(historyOf(actor.getSnapshot(), 'spec').map((attempt) => attempt.attempt)).toEqual([1, 2])
@@ -95,7 +98,7 @@ describe('feature pipeline', () => {
     expect(steps()).toEqual(['tickets'])
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     expect(steps()).toEqual(['tickets', 'ready-for-review--describe'])
     expect(actor.getSnapshot().context.done).toEqual([id.FIRST_TICKET])
   })
@@ -240,7 +243,7 @@ describe('feature pipeline', () => {
     }
     const actor = start(aPipeline({ upstream, delivery }), runner)
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     const effortOf = (step: string) => {
       const call = calls.find((request) => request.step === step)
       return call && 'effort' in call ? call.effort : undefined
@@ -561,7 +564,7 @@ describe('an upstream that ends the feature', () => {
 
     await at(actor, 'audit-review')
     actor.send({ type: 'gate.approved' })
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['audit', 'report'])
     expect(commands).toEqual([])
@@ -580,7 +583,7 @@ describe('an upstream that ends the feature', () => {
       },
     })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['audit', 'end--describe'])
     expect(commands).toMatchObject([{ step: 'end--publish', command: 'bernard ready-for-review' }])
@@ -596,7 +599,7 @@ describe('an upstream that ends the feature', () => {
       steps: { audit: { prompt: 'Do the step.', onPass: 'end' }, end: { segment: 'merge', exits: { merged: 'DONE' } } },
     })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['audit', 'end--prepare'])
     expect(commands).toMatchObject([{ step: 'end--land', command: 'bernard merge' }])
@@ -617,7 +620,7 @@ describe('an upstream that ends the feature', () => {
       oneTicket,
     )
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['report'])
     expect(tracked).toEqual([])
@@ -637,7 +640,7 @@ describe('an upstream that ends the feature', () => {
       { ...oneTicket, report: [{ result: 'failed' }, { result: 'failed' }] },
     )
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['report', 'report'])
     expect(tracked).toEqual([])
@@ -701,7 +704,7 @@ describe('several ticket graphs', () => {
       ],
     })
     const actor = start(graphs, runner)
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'report'])
     expect(steps(id.SECOND_TICKET)).toEqual(['design', 'report'])
   })
@@ -855,7 +858,7 @@ describe('several ticket graphs', () => {
     })
     const actor = start(graphs, runner)
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     const requests = calls.filter((call) => call.step === 'tickets')
     expect(requests[0]?.failures).toBeUndefined()
@@ -877,7 +880,7 @@ describe('several ticket graphs', () => {
     })
     const actor = start(graphs, runner)
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     const requests = calls.filter((call) => call.step === 'tickets')
     expect(requests[1]?.failures?.[0]).toMatchObject({ class: 'invalid-tickets', error: 'ticket 01 depends on itself' })
@@ -935,7 +938,7 @@ describe('model tiers', () => {
     })
     const { runner, calls } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }] })
     const actor = start(pipeline, runner)
-    await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     const tiers = Object.fromEntries(calls.map((call) => [call.step, call.tier]))
     expect(tiers).toMatchObject({ research: 'fast', spec: 'balanced', implement: 'deep' })

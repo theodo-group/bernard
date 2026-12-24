@@ -52,11 +52,7 @@ When `sync` fails, run `pnpm sync:all`; when `docs` fails on the pipeline, `pnpm
 
 The style is in the checks, not in this guide, and each error says what to do instead: [biome.json](biome.json), the Biome plugins of [scripts/biome/](scripts/biome/), and [scripts/checks/](scripts/checks/). A Claude Code session meets them as it works:
 
-| When | What it gets |
-| --- | --- |
-| It edits a file | The errors Biome cannot fix ([format-edited.sh](scripts/hooks/format-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/hooks/advise-edit.ts)) |
-| It stops | `pnpm lint` and `pnpm typecheck`, when the working tree changed since the last time ([check-before-stop.sh](scripts/hooks/check-before-stop.sh)) |
-| It commits, as you do | `pnpm lint` and `pnpm check` on the working tree, `site` only when the commit touches the docs or removes a file ([pre-commit](.githooks/pre-commit)), and a refusal of a title that is no Conventional Commit ([commit-msg](.githooks/commit-msg)) |
+Read the hooks in [scripts/hooks/](scripts/hooks/) and [.githooks/](.githooks/) to learn what runs when a session edits a file, stops or commits.
 
 Biome's `noSecrets` sees a secret in the strings of the code only: CI looks for one in every file and commit, with gitleaks.
 

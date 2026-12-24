@@ -7,7 +7,7 @@ import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { splitStamp } from '@bernard/telemetry/log-stamp'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -118,18 +118,14 @@ describe('the Coder runner’s attempts', () => {
       },
     )
 
-    await coder.run({
-      feature: FeatureName.parse('demo'),
-      ticket: id.FIRST_TICKET,
-      branch: BranchName.parse('ticket/demo-01'),
-      baseBranch: id.MAIN_BRANCH,
-      step: id.defaultStep('implement'),
-      prompt: { params: {} },
-      subagents: [],
-      handoff: HandoffName.parse('implement'),
-      maxSilence: 60_000,
-      attempt: 1,
-    })
+    await coder.run(
+      aStepRequest({
+        feature: FeatureName.parse('demo'),
+        branch: BranchName.parse('ticket/demo-01'),
+        step: id.defaultStep('implement'),
+        handoff: HandoffName.parse('implement'),
+      }),
+    )
 
     const attemptId = AttemptId.parse('demo-01/01-implement-1')
     expect(events.find((event) => event.type === 'step.start')).toMatchObject({

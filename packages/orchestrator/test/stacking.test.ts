@@ -9,6 +9,9 @@ import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { at, start, TWO_TICKETS, ticketAt } from './helpers.ts'
 
+const baseOf = (calls: StepRequest[], ticket: TicketId) =>
+  new Set(calls.filter((call) => call.ticket === ticket).map((call) => call.baseBranch))
+
 describe('stacking', () => {
   const noMerge = {
     upstream: aLinearUpstream('plan'),
@@ -32,8 +35,6 @@ describe('stacking', () => {
   })
 
   const reviewed = aPipeline({ upstream: aLinearUpstream('plan') })
-  const baseOf = (calls: StepRequest[], ticket: TicketId) =>
-    new Set(calls.filter((call) => call.ticket === ticket).map((call) => call.baseBranch))
 
   it("names the feature's branch with the slug its first step returns", async () => {
     const { runner, calls } = fakeRunner({ plan: [{ slug: 'pay-invoices' }], ...tickets(['01', []]) })
@@ -233,8 +234,6 @@ describe('tickets that end on merge', () => {
       },
     ],
   })
-  const baseOf = (calls: StepRequest[], ticket: TicketId) =>
-    new Set(calls.filter((call) => call.ticket === ticket).map((call) => call.baseBranch))
   const run = (given: Record<string, Scripted[]>) => {
     const { runner, calls } = fakeRunner(given)
     const actor = createActor(createFeatureMachine(pipeline, { runner }), {

@@ -4,7 +4,7 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -51,18 +51,14 @@ const runnerOn = ({ local }: { local: boolean }, events: RunnerEvent[]) =>
     },
   )
 
-const step = (attempt: number) => ({
-  feature: FeatureName.parse('demo'),
-  ticket: id.FIRST_TICKET,
-  branch: BranchName.parse('ticket/demo-01'),
-  baseBranch: id.MAIN_BRANCH,
-  step: id.defaultStep('implement'),
-  prompt: { params: {} },
-  subagents: [],
-  handoff: HandoffName.parse('implement'),
-  maxSilence: 60_000,
-  attempt,
-})
+const step = (attempt: number) =>
+  aStepRequest({
+    feature: FeatureName.parse('demo'),
+    branch: BranchName.parse('ticket/demo-01'),
+    step: id.defaultStep('implement'),
+    handoff: HandoffName.parse('implement'),
+    attempt,
+  })
 
 describe('an outdated workspace', () => {
   it('is updated on the local Coder before a step runs in it, once per run', async () => {

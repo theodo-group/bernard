@@ -10,7 +10,7 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { createRunList } from '@bernard/telemetry/runs/run-list'
 import { tempFolder } from '@bernard/testing/temp-folder'
@@ -109,6 +109,12 @@ case " $* " in
 esac
 `
 
+const script = (file: string, content: string) => {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, content)
+  chmodSync(file, 0o755)
+}
+
 let dir: string
 let root: string
 let env: Record<string, string | undefined>
@@ -154,6 +160,7 @@ const reached = () =>
 
 const logged = (file: string) =>
   existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8').split('\n').filter(Boolean) : []
+const spawned = () => [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
 const gone = (pid: number) => {
   try {
     process.kill(pid, 0)
@@ -170,22 +177,12 @@ const mirror = async (options: { signal?: AbortSignal; timeout?: number; killGra
 
 beforeEach(async () => {
   dir = tempFolder('factory-run-mirror-')
-  writeFileSync(join(dir, 'coder'), FAKE_CODER)
-  chmodSync(join(dir, 'coder'), 0o755)
-  writeFileSync(join(dir, 'tar'), FAKE_TAR)
-  chmodSync(join(dir, 'tar'), 0o755)
-  mkdirSync(join(dir, 'growing'))
-  writeFileSync(join(dir, 'growing', 'tar'), GROWING_TAR)
-  chmodSync(join(dir, 'growing', 'tar'), 0o755)
-  mkdirSync(join(dir, 'find-broken'))
-  writeFileSync(join(dir, 'find-broken', 'find'), BROKEN_FIND)
-  chmodSync(join(dir, 'find-broken', 'find'), 0o755)
-  mkdirSync(join(dir, 'renaming'))
-  writeFileSync(join(dir, 'renaming', 'tar'), RENAMING_TAR)
-  chmodSync(join(dir, 'renaming', 'tar'), 0o755)
-  mkdirSync(join(dir, 'vanishing'))
-  writeFileSync(join(dir, 'vanishing', 'find'), VANISHING_FIND)
-  chmodSync(join(dir, 'vanishing', 'find'), 0o755)
+  script(join(dir, 'coder'), FAKE_CODER)
+  script(join(dir, 'tar'), FAKE_TAR)
+  script(join(dir, 'growing', 'tar'), GROWING_TAR)
+  script(join(dir, 'find-broken', 'find'), BROKEN_FIND)
+  script(join(dir, 'renaming', 'tar'), RENAMING_TAR)
+  script(join(dir, 'vanishing', 'find'), VANISHING_FIND)
   mirrorRuns = createCoderRunMirror()
   env = { ...testEnv({ fakes: [dir] }), FAKE_DIR: dir }
   root = join(dir, 'project')
@@ -301,7 +298,7 @@ describe('the run mirror on Coder', () => {
 
     await mirror({ timeout: 300 })
 
-    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    const pids = spawned()
     expect(pids).toHaveLength(2)
     expect(pids.every(gone)).toBe(true)
   })
@@ -312,7 +309,7 @@ describe('the run mirror on Coder', () => {
     const pass = await mirror({ timeout: 300, killGrace: 300 })
 
     expect(pass.get('refunds-plan')).toBe('workspace refunds-plan did not answer within 0.3 s')
-    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    const pids = spawned()
     expect(pids).toHaveLength(2)
     expect(pids.every(gone)).toBe(true)
   })
@@ -328,7 +325,7 @@ describe('the run mirror on Coder', () => {
     expect(pass.get('refunds-plan')).toBe(
       "workspace refunds-plan's runs were not copied: tar: cannot write into the runs folder",
     )
-    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    const pids = spawned()
     expect(logged('tar-pids')).toHaveLength(1)
     expect(pids.every(gone)).toBe(true)
   })
@@ -346,7 +343,7 @@ describe('the run mirror on Coder', () => {
     const outcomes = await pass
 
     expect(outcomes.get('refunds-plan')).toBe("workspace refunds-plan's runs were not copied: the viewer stopped")
-    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    const pids = spawned()
     expect(pids.every(gone)).toBe(true)
   })
 
@@ -358,7 +355,7 @@ describe('the run mirror on Coder', () => {
     const pass = await mirror({ signal: aborter.signal, killGrace: 300 })
 
     expect(pass.get('refunds-plan')).toBe("workspace refunds-plan's runs were not copied: the viewer stopped")
-    const pids = [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
+    const pids = spawned()
     expect(pids.every(gone)).toBe(true)
   })
 
@@ -627,7 +624,7 @@ describe('the copy of a feature’s workspace stopped once its run stalled', () 
     workspace('refunds-plan', { state: 'running connected ready' })
     stalledRun('refunds-plan')
     await mirror()
-    writeFileSync(join(dir, 'workspaces', 'refunds-plan', 'state'), 'stopped disconnected off\n')
+    setState('refunds-plan', 'stopped disconnected off')
 
     expect(await mirror()).toEqual(new Map())
 

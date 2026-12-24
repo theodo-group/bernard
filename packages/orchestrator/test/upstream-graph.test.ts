@@ -1,12 +1,10 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
+import { waitFor } from 'xstate'
 import { activePaths, isAt } from '#orchestrator/status/status.ts'
 import { at, oneTicket, settle, start, until } from './helpers.ts'
 
@@ -278,9 +276,7 @@ describe('an upstream graph in the feature machine', () => {
 
     it('runs its lanes at once, and passes once every lane passed', async () => {
       const double = pendingRunner()
-      const actor = createActor(createFeatureMachine(checked, { runner: double.runner }), {
-        input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
-      }).start()
+      const actor = start(checked, double.runner)
       await until(() => double.started('spec') === 1)
       double.pass('spec')
       await until(() => double.started('lint') === 1 && double.started('audit') === 1)
@@ -296,9 +292,7 @@ describe('an upstream graph in the feature machine', () => {
 
     it('routes the first failed lane through the onFail of the step, once the other lane ended', async () => {
       const double = pendingRunner()
-      const actor = createActor(createFeatureMachine(checked, { runner: double.runner }), {
-        input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
-      }).start()
+      const actor = start(checked, double.runner)
       await until(() => double.started('spec') === 1)
       double.pass('spec')
       await until(() => double.started('lint') === 1 && double.started('audit') === 1)

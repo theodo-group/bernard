@@ -448,24 +448,14 @@ describe.concurrent('optimise digest', () => {
     expect(names).toContain('audited')
   })
 
-  it('leaves out a feature whose record is only on a feature branch', () => {
-    expect(names).not.toContain('live')
-  })
-
-  it('leaves out a merged feature whose tickets are not all done', () => {
-    expect(names).not.toContain('stuck')
-  })
-
-  it('leaves out a merged feature whose ticket is blocked by a blocked step', () => {
-    expect(names).not.toContain('parked')
-  })
-
-  it('leaves out a merged feature whose upstream is not done', () => {
-    expect(names).not.toContain('waiting')
-  })
-
-  it('leaves out a feature of the optimise pipeline', () => {
-    expect(names).not.toContain('looped')
+  it.each([
+    ['live', 'a feature whose record is only on a feature branch'],
+    ['stuck', 'a merged feature whose tickets are not all done'],
+    ['parked', 'a merged feature whose ticket is blocked by a blocked step'],
+    ['waiting', 'a merged feature whose upstream is not done'],
+    ['looped', 'a feature of the optimise pipeline'],
+  ])('leaves out %s, %s', (feature) => {
+    expect(names).not.toContain(feature)
   })
 
   it('lists a feature whose ticket ran steps its pipeline does not declare as skipped, and digests the others', () => {

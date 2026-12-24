@@ -9,6 +9,20 @@ import { dir, getWithHost, listen, portOf, recorded, setUpViewer, telemetry } fr
 
 setUpViewer()
 
+async function freePort() {
+  const free = createServer()
+  await new Promise<void>((resolve) => free.listen(0, '127.0.0.1', resolve))
+  const port = portOf(free)
+  await new Promise((resolve) => free.close(resolve))
+  return port
+}
+
+async function serve({ dist, docs = join(dir, 'docs'), port }: { dist: string; docs?: string; port: number }) {
+  const viewer = await serveViewer({ telemetry, actions: recorded().actions, warn: () => {}, dist, docs, port })
+  onTestFinished(viewer.close)
+  return viewer
+}
+
 describe('the viewer server', () => {
   it('serves the build, the page itself for the app’s routes, and nothing outside the build', async () => {
     const dist = join(dir, 'dist')
@@ -18,20 +32,9 @@ describe('the viewer server', () => {
     writeFileSync(join(dir, 'secret.txt'), 'secret')
     mkdirSync(join(dir, 'dist-other'))
     writeFileSync(join(dir, 'dist-other', 'secret.txt'), 'secret')
-    const free = createServer()
-    await new Promise<void>((resolve) => free.listen(0, '127.0.0.1', resolve))
-    const port = portOf(free)
-    await new Promise((resolve) => free.close(resolve))
+    const port = await freePort()
 
-    const { url, close } = await serveViewer({
-      telemetry,
-      actions: recorded().actions,
-      warn: () => {},
-      dist,
-      docs: join(dir, 'docs'),
-      port,
-    })
-    onTestFinished(close)
+    const { url } = await serve({ dist, port })
 
     expect(url).toBe(`http://localhost:${port}`)
     const app = await fetch(`http://127.0.0.1:${port}/assets/app.js`)
@@ -74,12 +77,8 @@ describe('the viewer server', () => {
     writeFileSync(join(docs, '404.html'), '<html>not found</html>')
     writeFileSync(join(docs, 'docs', 'overlay.html'), '<html>overlay</html>')
     writeFileSync(join(dir, 'secret.txt'), 'secret')
-    const free = createServer()
-    await new Promise<void>((resolve) => free.listen(0, '127.0.0.1', resolve))
-    const port = portOf(free)
-    await new Promise((resolve) => free.close(resolve))
-    const { close } = await serveViewer({ telemetry, actions: recorded().actions, warn: () => {}, dist, docs, port })
-    onTestFinished(close)
+    const port = await freePort()
+    await serve({ dist, docs, port })
     const get = (path: string) => fetch(`http://127.0.0.1:${port}${path}`, { redirect: 'manual' })
 
     const bare = await get('/docs')
@@ -97,19 +96,8 @@ describe('the viewer server', () => {
     const dist = join(dir, 'dist')
     mkdirSync(dist)
     writeFileSync(join(dist, 'index.html'), '<html>viewer</html>')
-    const free = createServer()
-    await new Promise<void>((resolve) => free.listen(0, '127.0.0.1', resolve))
-    const port = portOf(free)
-    await new Promise((resolve) => free.close(resolve))
-    const { close } = await serveViewer({
-      telemetry,
-      actions: recorded().actions,
-      warn: () => {},
-      dist,
-      docs: join(dir, 'docs'),
-      port,
-    })
-    onTestFinished(close)
+    const port = await freePort()
+    await serve({ dist, port })
 
     const response = await fetch(`http://127.0.0.1:${port}/docs/`)
 
@@ -121,19 +109,8 @@ describe('the viewer server', () => {
     const dist = join(dir, 'dist')
     mkdirSync(dist)
     writeFileSync(join(dist, 'index.html'), '<html>viewer</html>')
-    const free = createServer()
-    await new Promise<void>((resolve) => free.listen(0, '127.0.0.1', resolve))
-    const port = portOf(free)
-    await new Promise((resolve) => free.close(resolve))
-    const { close } = await serveViewer({
-      telemetry,
-      actions: recorded().actions,
-      warn: () => {},
-      dist,
-      docs: join(dir, 'docs'),
-      port,
-    })
-    onTestFinished(close)
+    const port = await freePort()
+    await serve({ dist, port })
 
     expect(await getWithHost(port, `localhost:${port}`)).toBe(200)
     expect(await getWithHost(port, `127.0.0.1:${port}`)).toBe(200)

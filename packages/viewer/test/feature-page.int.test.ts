@@ -61,9 +61,14 @@ function recordingResume() {
   return { resumes, actions }
 }
 
-function withEditedEvents(name: string, edit: (lines: string[]) => string[]) {
+function copyOfFixture(name: string) {
   const copy = join(dir, name)
   cpSync(FIXTURE, copy, { recursive: true })
+  return copy
+}
+
+function withEditedEvents(name: string, edit: (lines: string[]) => string[]) {
+  const copy = copyOfFixture(name)
   const events = join(copy, LATER, 'events.jsonl')
   const lines = readFileSync(events, 'utf8').split('\n').filter(Boolean)
   writeFileSync(events, [...edit(lines), ''].join('\n'))
@@ -90,8 +95,7 @@ const OTHER_FEATURE_RUN = '20261106-120000'
 
 /** The fixture, a second chain of expense-reports that resumes nothing, and the newest run, of another feature. */
 function withSecondChain() {
-  const copy = join(dir, 'fixture')
-  cpSync(FIXTURE, copy, { recursive: true })
+  const copy = copyOfFixture('fixture')
   const second = join(copy, '20261105-100000')
   cpSync(join(copy, EARLIER), second, { recursive: true })
   writeFileSync(
@@ -108,8 +112,7 @@ function withSecondChain() {
 }
 
 function withRetryingTicket({ retrySteps }: { retrySteps?: string[] }) {
-  const copy = join(dir, 'retrying')
-  cpSync(FIXTURE, copy, { recursive: true })
+  const copy = copyOfFixture('retrying')
   const snapshots = join(copy, LATER, 'snapshots')
   const waiting = { on: 'retry', step: 'implement', error: 'tests red', ...(retrySteps && { retrySteps }) }
   const ticket = JSON.parse(readFileSync(join(snapshots, 'ticket-02.json'), 'utf8'))
@@ -245,8 +248,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   it('offers no Relancer depuis… on the feature’s own wait on a retry', async () => {
-    const copy = join(dir, 'feature-retry')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture('feature-retry')
     const file = join(copy, LATER, 'snapshots', 'feature.json')
     const feature = JSON.parse(readFileSync(file, 'utf8'))
     writeFileSync(
@@ -1030,8 +1032,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   }, 60_000)
 
   const answering = async () => {
-    const copy = join(dir, 'answering')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture('answering')
     const file = join(copy, Deciding, 'snapshots', 'feature.json')
     const rounding = {
       id: 'rounding',

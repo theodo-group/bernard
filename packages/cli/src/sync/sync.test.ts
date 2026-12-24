@@ -60,6 +60,12 @@ function lockedBy(cwd: string, version: string): string {
   return lock
 }
 
+async function syncedProject() {
+  const { cwd } = setup()
+  await sync({ cwd })
+  return cwd
+}
+
 describe('sync', () => {
   it('writes the harness files and a lock, after which check finds nothing to do', async () => {
     const { cwd } = setup()
@@ -93,8 +99,7 @@ describe('sync', () => {
   })
 
   it('writes again only the files that changed', async () => {
-    const { cwd } = setup()
-    await sync({ cwd })
+    const cwd = await syncedProject()
     const review = join(cwd, '.claude/skills/review/SKILL.md')
     const drafting = join(cwd, '.claude/skills/drafting/SKILL.md')
     utimesSync(review, 1, 1)
@@ -121,8 +126,7 @@ describe('sync', () => {
   })
 
   it('reports a generated file edited by hand', async () => {
-    const { cwd } = setup()
-    await sync({ cwd })
+    const cwd = await syncedProject()
     writeFileSync(join(cwd, '.claude/skills/review/SKILL.md'), 'hand edit')
     expect((await sync({ cwd, check: true })).problems).toEqual([
       '.claude/skills/review/SKILL.md was edited by hand since the last sync',
@@ -130,8 +134,7 @@ describe('sync', () => {
   })
 
   it('reports a skill whose prompt changed since the last sync as out of date', async () => {
-    const { cwd: synced } = setup()
-    await sync({ cwd: synced })
+    const synced = await syncedProject()
     const cwd = reconfigured(synced, skillsOf({ drafting: 'Drafting, improved.' }))
     expect((await sync({ cwd, check: true })).problems).toEqual([
       '.claude/skills/drafting/SKILL.md is out of date',
@@ -142,8 +145,7 @@ describe('sync', () => {
   })
 
   it('removes the files of a skill the config no longer declares', async () => {
-    const { cwd: synced } = setup()
-    await sync({ cwd: synced })
+    const synced = await syncedProject()
     const cwd = reconfigured(synced, skillsOf({ drafting: '' }))
     expect((await sync({ cwd, check: true })).problems).toContain(
       '.claude/skills/drafting/SKILL.md is no longer generated',
@@ -157,8 +159,7 @@ describe('sync', () => {
   })
 
   it('refuses a lock entry that points outside the project, and leaves that file alone', async () => {
-    const { cwd } = setup()
-    await sync({ cwd })
+    const cwd = await syncedProject()
     const outside = join(dirname(cwd), `${basename(cwd)}-outside.txt`)
     writeFileSync(outside, 'keep me')
     const lockPath = join(cwd, '.factory/factory.lock.json')
@@ -182,8 +183,7 @@ describe('sync', () => {
   })
 
   it('refuses a file the lock does not list even when its content is what sync would write', async () => {
-    const { cwd } = setup()
-    await sync({ cwd })
+    const cwd = await syncedProject()
     rmSync(join(cwd, '.factory/factory.lock.json'))
     const refusal = sync({ cwd })
     await expect(refusal).rejects.toThrow('.claude/skills/drafting/SKILL.md')
@@ -191,8 +191,7 @@ describe('sync', () => {
   })
 
   it('refuses to overwrite a generated file edited by hand, and writes nothing', async () => {
-    const { cwd: synced } = setup()
-    await sync({ cwd: synced })
+    const synced = await syncedProject()
     const lock = readFileSync(join(synced, '.factory/factory.lock.json'), 'utf8')
     writeFileSync(join(synced, '.claude/skills/review/SKILL.md'), 'hand edit')
     const cwd = reconfigured(synced, skillsOf({ drafting: 'Drafting, improved.' }))
@@ -205,8 +204,7 @@ describe('sync', () => {
   })
 
   it('refuses to delete a file of a skill no longer declared once it was edited by hand', async () => {
-    const { cwd: synced } = setup()
-    await sync({ cwd: synced })
+    const synced = await syncedProject()
     writeFileSync(join(synced, '.claude/skills/drafting/SKILL.md'), 'hand edit')
     const cwd = reconfigured(synced, skillsOf({ drafting: '' }))
     expect((await sync({ cwd, check: true })).problems).toEqual([
@@ -258,8 +256,7 @@ describe('sync', () => {
   })
 
   it('refuses to sync, or check, with an older bernard than the last sync, and writes nothing', async () => {
-    const { cwd: synced } = setup()
-    await sync({ cwd: synced })
+    const synced = await syncedProject()
     const cwd = reconfigured(synced, skillsOf({ drafting: 'Drafting, improved.' }))
     const lock = lockedBy(cwd, '999.0.0')
     for (const check of [false, true]) {
@@ -274,8 +271,7 @@ describe('sync', () => {
   })
 
   it('names the version gap rather than a config error when a newer bernard added a field', async () => {
-    const { cwd } = setup()
-    await sync({ cwd })
+    const cwd = await syncedProject()
     lockedBy(cwd, '999.0.0')
     write(cwd, {
       '.factory/factory.config.ts': `export default { harness: 'claude-code', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } }, telemetry: {} }\n`,
@@ -284,8 +280,7 @@ describe('sync', () => {
   })
 
   it('names both versions in check mode after an upgrade without a sync, which then syncs', async () => {
-    const { cwd } = setup()
-    await sync({ cwd })
+    const cwd = await syncedProject()
     lockedBy(cwd, '0.0.1')
     expect((await sync({ cwd, check: true })).problems).toEqual([
       `.factory/factory.lock.json was written by bernard 0.0.1, and this one is ${FACTORY_VERSION}`,

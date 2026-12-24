@@ -248,6 +248,9 @@ describe('a parallel step in a ticket graph', () => {
     validate: agentStep({}),
     'code-review': agentStep({}),
   }
+  const segments = {
+    review: { start: 'review', exits: ['reviewed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
+  }
   const problems = (override: Record<string, unknown>, graph: Record<string, unknown> = {}) =>
     PipelineSchema.safeParse({
       delivery: { graphs: { ticket: { start: 'implement', steps: { ...steps, ...override }, ...graph } } },
@@ -258,9 +261,6 @@ describe('a parallel step in a ticket graph', () => {
   })
 
   it('accepts a command lane, a gate lane and a lane that is a call of a segment', () => {
-    const segments = {
-      review: { start: 'review', exits: ['reviewed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
-    }
     const parsed = PipelineSchema.safeParse({
       delivery: {
         segments,
@@ -345,9 +345,6 @@ describe('a parallel step in a ticket graph', () => {
   })
 
   it('refuses a segment call whose exit routes to a lane', () => {
-    const segments = {
-      review: { start: 'review', exits: ['reviewed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
-    }
     expect(
       PipelineSchema.safeParse({
         delivery: {
@@ -460,9 +457,6 @@ describe('a parallel step in a ticket graph', () => {
   })
 
   it('refuses a segment call lane that leaves outside its parallel step', () => {
-    const segments = {
-      review: { start: 'review', exits: ['reviewed'], steps: { review: agentStep({ onPass: 'reviewed' }) } },
-    }
     expect(
       PipelineSchema.safeParse({
         delivery: {

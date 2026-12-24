@@ -7,7 +7,7 @@ import { AttemptId, BranchName, FeatureName, HandoffName } from '@bernard/contra
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
@@ -31,18 +31,12 @@ const remote = () => remoteOf(dir)
 const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, branch })
 
 describe('the Coder runner’s stuck sessions', () => {
-  const request = {
+  const request = aStepRequest({
     feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
     branch: BranchName.parse('ticket/demo-01'),
-    baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),
-    prompt: { params: {} },
-    subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
-    attempt: 1,
-  }
+  })
   const pidOf = (path: string) => Number(readFileSync(path, 'utf8').trim())
   const sessionRunner = (
     command: string[],

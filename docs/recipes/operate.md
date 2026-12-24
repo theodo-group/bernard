@@ -212,7 +212,7 @@ It makes at most 3 changes a run, aimed at about 80% of the cost:
 <details>
 <summary>Run it at the end of each feature instead</summary>
 
-Call the segment just before the ending of a graph that runs once per feature, such as a closing ticket, and scope its step:
+Call the `optimise` segment just before the ending of a graph that runs once per feature, such as a closing ticket, and scope its step so that the session writes only where it should:
 
 ```ts
 scopes: {
@@ -231,8 +231,7 @@ delivery: {
 },
 ```
 
-- **Once per feature:** the digest skips a feature only once an `optimise.json` that matches the schema is on a base branch. In a graph that runs several times, each ticket would analyse the same features again.
-- **The scope:** without it, the session writes anywhere. Replace `.claude/**` with `.pi/**` on Pi, or `.github/agents/**` and `.github/skills/**` on GitHub Copilot.
+Use it in a graph that runs once per feature: in one that runs several times, each ticket would analyse the same features again. Replace `.claude/**` with `.pi/**` on Pi, or `.github/agents/**` and `.github/skills/**` on GitHub Copilot.
 
 </details>
 

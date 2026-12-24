@@ -34,15 +34,9 @@ describe("the demo app's measure handoff", () => {
     })
   })
 
-  it('refuses a javascript URL as the source of the measure', () => {
-    expect(() =>
-      checkAnswer({ handoff: MEASURE, overlay: config.handoffs }, measureAnswer('javascript:alert(1)')),
-    ).toThrow(/does not match the handoff "measure"[\s\S]*sourceUrl/)
-  })
-
-  it('refuses an ftp URL as the source of the measure', () => {
-    expect(() =>
-      checkAnswer({ handoff: MEASURE, overlay: config.handoffs }, measureAnswer('ftp://example.com/measure')),
-    ).toThrow(/does not match the handoff "measure"[\s\S]*sourceUrl/)
+  it.each(['javascript:alert(1)', 'ftp://example.com/measure'])('refuses %s as the source of the measure', (url) => {
+    expect(() => checkAnswer({ handoff: MEASURE, overlay: config.handoffs }, measureAnswer(url))).toThrow(
+      /does not match the handoff "measure"[\s\S]*sourceUrl/,
+    )
   })
 })
