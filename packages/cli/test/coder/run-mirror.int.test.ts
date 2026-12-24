@@ -608,7 +608,7 @@ describe('the copy of a feature’s workspace stopped once its run stalled', () 
       at: '2026-12-23T08:01:02.000Z',
       type: 'run.end',
       status: 'stalled',
-      waiting: ['upstream  plan waiting for a retry: stuck'],
+      waiting: ['the feature: plan waiting for a retry: stuck'],
       done: [],
     },
   ]

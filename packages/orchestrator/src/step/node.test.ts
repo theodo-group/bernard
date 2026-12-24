@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, StepId } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
@@ -17,7 +18,7 @@ const implement = id.defaultStep('implement')
 const validate = id.defaultStep('validate')
 
 const aContext = (override: Partial<StepContext> = {}): StepContext => ({
-  feature: id.FEATURE,
+  actorId: new ActorId(id.FEATURE),
   naming: DEFAULT_BRANCH_NAMING,
   pipeline: aPipeline(),
   steps: {},
@@ -185,14 +186,14 @@ describe('a step in the pipeline', () => {
     const command = { command: 'bernard optimise digest' }
 
     expect(runningInput(node({ step: digest, work: command }))).toMatchObject({
-      step: digest,
+      ref: { step: digest },
       command: command.command,
     })
   })
 
   it('requests an agent step with the record of its prompt, the names of its subagents and the handoff of its name', () => {
     expect(runningInput(node())).toMatchObject({
-      step: implement,
+      ref: { step: implement },
       prompt: { params: { focus: 'tests' } },
       subagents: ['review-tests'],
       handoff: 'implement',
@@ -387,7 +388,7 @@ describe('the decisions of a step', () => {
     actor.send({ type: 'decisions.confirmed' })
     await reach('passed')
 
-    expect(calls.map(({ attempt, answers }) => ({ attempt, answers }))).toEqual([
+    expect(calls.map(({ ref, answers }) => ({ attempt: ref.attempt, answers }))).toEqual([
       { attempt: 1, answers: undefined },
       { attempt: 2, answers: undefined },
     ])
@@ -418,7 +419,7 @@ describe('the decisions of a step', () => {
     actor.send({ type: 'decisions.answered', answers })
     const passed = await reach('passed')
 
-    expect(calls[1]).toMatchObject({ attempt: 2, answers })
+    expect(calls[1]).toMatchObject({ ref: { attempt: 2 }, answers })
     expect(passed.context.decisions).toEqual([
       {
         step: implement,

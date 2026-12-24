@@ -61,7 +61,7 @@ const STALLED = {
   at: '2026-11-26T11:28:05.950Z',
   type: 'run.end',
   status: 'stalled',
-  waiting: ['ticket 01  validate waiting for a retry'],
+  waiting: ['ticket 01: validate waiting for a retry'],
   done: [],
 }
 
@@ -96,7 +96,7 @@ afterAll(() => {
 
 describe("the demo's run report", () => {
   it('reports a stalled run with what it waits on', () => {
-    expect(summary).toContain('- Status: **stalled**, waiting on: ticket 01  validate waiting for a retry')
+    expect(summary).toContain('- Status: **stalled**, waiting on: ticket 01: validate waiting for a retry')
   })
 
   it("links each attempt to its log in the run's attempts", () => {

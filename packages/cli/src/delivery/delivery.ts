@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import type { CiRedHandoffSchema } from '@bernard/contracts/handoffs/ci-red'
 import { DESCRIBE_HANDOFF } from '@bernard/contracts/handoffs/describe'
-import type { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { BranchName } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import type { CommandAnswer } from '@bernard/contracts/step/command-answer'
@@ -27,9 +27,6 @@ export interface DeliveryOptions {
   cwd: string
   /** The branch it merges and goes into, which the request names as `baseBranch` (ADR-0051, IDR steps-and-endings). */
   base: BranchName
-  feature: FeatureName
-  /** Absent for the feature's downstream. */
-  ticket?: TicketId
   /** The plan's path, written on top of the feature pull request's description when the file exists. */
   plan: string
   /** The folder of the attempts of the step's ticket, or of the feature: where `describe`'s handoffs are. */
@@ -133,8 +130,6 @@ export function optionsOf(
   return {
     ...given,
     base: request.baseBranch,
-    feature: request.feature,
-    ...(request.ticket !== undefined && { ticket: request.ticket }),
     plan: `${features}/${request.feature}/plan.md`,
     recordDir: dirname(resolve(rest.cwd, request.handoffDir)),
     step: request.step,

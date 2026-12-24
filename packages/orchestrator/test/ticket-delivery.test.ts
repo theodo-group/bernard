@@ -39,8 +39,8 @@ describe('ticket delivery', () => {
     ...(failureClass !== undefined && { failureClass }),
     ...(error !== undefined && { error }),
   })
-  const callsTo = (calls: AgentRequest[], step: string) => calls.filter((call) => call.step === step)
-  const implementing = (calls: AgentRequest[]) => calls.filter((call) => ['implement', 'fix'].includes(call.step))
+  const callsTo = (calls: AgentRequest[], step: string) => calls.filter((call) => call.ref.step === step)
+  const implementing = (calls: AgentRequest[]) => calls.filter((call) => ['implement', 'fix'].includes(call.ref.step))
   const describes = (calls: AgentRequest[]) => calls.filter((call) => call.handoff === 'describe')
   const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
 
@@ -49,7 +49,7 @@ describe('ticket delivery', () => {
     await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'ready-for-review--describe'])
     expect(steps()).toEqual(['plan', 'tickets', 'ready-for-review--describe'])
-    expect(describes(calls).map((call) => call.ticket)).toEqual([id.FIRST_TICKET, undefined])
+    expect(describes(calls).map((call) => call.ref.actorId.ticket)).toEqual([id.FIRST_TICKET, undefined])
     expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: [], landed: [] })
   })
 
@@ -71,7 +71,7 @@ describe('ticket delivery', () => {
     expect(actor.getSnapshot().status).not.toBe('done')
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await done(actor)
-    expect(describes(calls).map((call) => call.ticket)).toEqual([undefined])
+    expect(describes(calls).map((call) => call.ref.actorId.ticket)).toEqual([undefined])
     expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: ['01'], landed: ['01'] })
   })
 
@@ -80,7 +80,7 @@ describe('ticket delivery', () => {
       { '01:describe': [{}], describe: Array(10).fill(failed(undefined, 'no title')) },
       { graph: {} },
     )
-    await until(() => describes(calls).some((call) => call.ticket === undefined))
+    await until(() => describes(calls).some((call) => call.ref.actorId.ticket === undefined))
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(actor.getSnapshot().status).not.toBe('done')
     expect(actor.getSnapshot().context.done).toEqual(['01'])
@@ -181,7 +181,7 @@ describe('ticket delivery', () => {
       actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(callsTo(calls, 'pull-request')[2]).toMatchObject({
-        attempt: 3,
+        ref: { attempt: 3 },
         failures: [exhaustedReview, { step: { id: 'pull-request', attempt: 2 } }],
       })
     })
@@ -198,21 +198,20 @@ describe('ticket delivery', () => {
         'pull-request': [refusal, refusal],
       })
       const run = await startRecorded(pipeline, { runner: first.runner, records })
-      await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await run.settled()
-      run.actor.stop()
+      run.stop()
 
       const again = fakeRunner()
       const resumedRun = resumed(again.runner, { records })
-      await ticketAt(resumedRun.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+      await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await resumedRun.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
       await until(() => again.calls.length > 0)
       expect(again.calls[0]).toMatchObject({
-        step: 'pull-request',
-        attempt: 3,
+        ref: { step: 'pull-request', attempt: 3 },
         failures: [exhaustedReview, { step: { id: 'pull-request', attempt: 2 } }],
       })
-      resumedRun.actor.stop()
+      resumedRun.stop()
     })
   })
 
@@ -279,7 +278,7 @@ describe('ticket delivery', () => {
     })
     const { runner, calls } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }] })
     await done(start(pipeline, runner))
-    expect(calls.map(({ step, graph, handoff }) => ({ step, graph, handoff }))).toEqual([
+    expect(calls.map(({ ref, graph, handoff }) => ({ step: ref.step, graph, handoff }))).toEqual([
       { step: 'plan', handoff: 'plan' },
       { step: 'tickets', handoff: 'tickets' },
       { step: 'implement', graph: 'ticket', handoff: 'validate' },
@@ -314,7 +313,7 @@ describe('ticket delivery', () => {
       'pull-request',
     ])
     expect(callsTo(calls, 'implement')[2]).toMatchObject({
-      attempt: 3,
+      ref: { attempt: 3 },
       failures: [{ step: { id: 'validate' }, class: 'row-count' }],
     })
     expect(historyOf(humanReview, 'validate').map((attempt) => attempt.attempt)).toEqual([1, 2, 3, 4])
@@ -559,7 +558,7 @@ describe('ticket delivery', () => {
     requestChanges(actor, 'Rename it.')
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'review' })
     // implement, then fix, which fails over to implement while the feedback is still pending.
-    expect(implementing(calls).map(({ step, feedback }) => [step, feedback])).toEqual([
+    expect(implementing(calls).map(({ ref, feedback }) => [ref.step, feedback])).toEqual([
       ['implement', undefined],
       ['fix', 'Rename it.'],
       ['implement', undefined],
@@ -618,7 +617,7 @@ describe('ticket delivery', () => {
     await done(actor)
 
     const implement = implementing(calls)
-    expect(implement.map(({ attempt, writeScope }) => ({ attempt, writeScope }))).toEqual([
+    expect(implement.map(({ ref, writeScope }) => ({ attempt: ref.attempt, writeScope }))).toEqual([
       { attempt: 1, writeScope: ['src/**'] },
       { attempt: 1, writeScope: ['test/**'] },
     ])

@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName } from '@bernard/contracts/ids'
-import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createBranchRecordReads } from '#cli/adapters/git/record-reads.ts'
@@ -17,7 +18,7 @@ import {
   attemptsOf,
   describeRecordsPort,
   feature,
-  featureOwner,
+  featureActorId,
   first,
   other,
   type RecordsPortSetup,
@@ -48,12 +49,8 @@ const originOf = (root: string) => git(root, 'remote', 'get-url', 'origin')
 
 const tree = (root: string) => git(originOf(root), 'ls-tree', '-r', '--name-only', BRANCH).split('\n')
 
-const logOnRemote = (root: string, owner: RecordOwner) =>
-  git(
-    originOf(root),
-    'show',
-    `${BRANCH}:docs/features/${owner.feature}/.pipeline/${owner.ticket ?? 'feature'}/log.jsonl`,
-  )
+const logOnRemote = (root: string, actorId: ActorId) =>
+  git(originOf(root), 'show', `${BRANCH}:docs/features/${actorId.feature}/.pipeline/${actorId.name}/log.jsonl`)
 
 const rejectPushes = (root: string) => {
   const hook = join(originOf(root), 'hooks/pre-receive')
@@ -68,7 +65,7 @@ describeRecordsPort('a branch', async ({ onFatal, secret }) => {
     records: adapterOn(root, { onFatal, secret }),
     failWrites: () => void rejectPushes(root),
     writeError: /a record was committed but not pushed/,
-    stored: async (owner) => logOnRemote(root, owner),
+    stored: async (actorId) => logOnRemote(root, actorId),
     paths: async () => {
       try {
         return tree(root)
@@ -89,7 +86,7 @@ describe('the records on a branch', () => {
       line,
       files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"summary":"ok"}' }),
     })
-    await records.append(featureOwner, { line: result(2) })
+    await records.append(featureActorId, { line: result(2) })
     await records.settled()
 
     expect(tree(root)).toEqual([
@@ -110,21 +107,21 @@ describe('the records on a branch', () => {
     git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
     const reopen = rejectPushes(root)
     const mine = adapterOn(root)
-    await mine.append({ feature: other }, { line: result(1) })
+    await mine.append(new ActorId(other), { line: result(1) })
     await expect(mine.settled()).rejects.toThrow('a record was committed but not pushed')
     reopen()
     const theirs = adapterOn(elsewhere)
     await theirs.append(first, { line: result(1) })
     await theirs.settled()
 
-    await mine.append({ feature: other }, { line: result(2) })
+    await mine.append(new ActorId(other), { line: result(2) })
     await mine.settled()
 
     expect(tree(root)).toEqual([
       'docs/features/demo/.pipeline/01/log.jsonl',
       'docs/features/invoices/.pipeline/feature/log.jsonl',
     ])
-    expect(logOnRemote(root, { feature: other }).trim().split('\n')).toHaveLength(2)
+    expect(logOnRemote(root, new ActorId(other)).trim().split('\n')).toHaveLength(2)
   })
 
   it('rebases the unpushed records of a clone on the remote’s when another machine moved the branch', async () => {
@@ -232,7 +229,7 @@ describe('the records on a branch', () => {
     await mine.append(first, { line: result(1) })
     await mine.settled()
     const theirs = adapterOn(elsewhere)
-    await theirs.append({ feature: other }, { line: result(1) })
+    await theirs.append(new ActorId(other), { line: result(1) })
     await theirs.settled()
 
     const resumed = adapterOn(root)
@@ -242,7 +239,7 @@ describe('the records on a branch', () => {
     expect(tree(root)).toEqual(['docs/features/invoices/.pipeline/feature/log.jsonl'])
   })
 
-  it('extracts only the files of the record directory of the owner', async () => {
+  it('extracts only the files of the record directory of the actor', async () => {
     const root = project()
     const records = adapterOn(root)
 
@@ -281,7 +278,7 @@ describe('the records on a branch', () => {
       const records = adapterOn(root)
 
       await records.append(first, { line: result(1) })
-      await records.append(featureOwner, { line: result(1) })
+      await records.append(featureActorId, { line: result(1) })
       await records.settled()
 
       expect((await records.read(first))?.trim().split('\n')).toHaveLength(1)
@@ -360,7 +357,7 @@ describe('the records on a branch', () => {
       git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
       const reads = adapterOn(elsewhere)
 
-      const logs = await Promise.all([first, second, first, second].map((owner) => reads.read(owner)))
+      const logs = await Promise.all([first, second, first, second].map((actorId) => reads.read(actorId)))
 
       expect(logs.map(attemptsOf)).toEqual([[1], [1], [1], [1]])
     })
@@ -372,9 +369,9 @@ describe('the records on a branch', () => {
         line: result(1),
         files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"a":1}' }),
       })
-      await records.append(featureOwner, { line: result(1) })
-      await records.append({ feature: other }, { line: result(1) })
-      await records.append({ feature: FeatureName.parse('ticketsonly'), ticket: id.FIRST_TICKET }, { line: result(1) })
+      await records.append(featureActorId, { line: result(1) })
+      await records.append(new ActorId(other), { line: result(1) })
+      await records.append(ActorId.forTicket(FeatureName.parse('ticketsonly'), id.FIRST_TICKET), { line: result(1) })
       await records.settled()
       const elsewhere = project()
       git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
@@ -388,17 +385,17 @@ describe('the records on a branch', () => {
         [feature, 1],
         [other, 1],
       ])
-      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('{"a":1}')
-      expect(await reads.readAttempt(first, { step, attempt: 2 })).toBe('')
-      expect(await reads.read({ feature: FeatureName.parse('nothing') })).toBeUndefined()
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 1 }))).toBe('{"a":1}')
+      expect(await reads.readAttempt(new AttemptRef(first, { step, attempt: 2 }))).toBe('')
+      expect(await reads.read(new ActorId(FeatureName.parse('nothing')))).toBeUndefined()
     })
 
     it('lists no feature that only another feature’s clone still holds', async () => {
       const root = project()
       const records = adapterOn(root)
-      await records.append(featureOwner, { line: result(1) })
+      await records.append(featureActorId, { line: result(1) })
       await records.settled()
-      await records.append({ feature: other }, { line: result(1) })
+      await records.append(new ActorId(other), { line: result(1) })
       await records.settled()
       await records.clear(feature)
       await records.settled()
@@ -422,7 +419,7 @@ describe('the records on a branch', () => {
     const root = project()
     const records = adapterOn(root)
     await records.append(first, { line: result(1) })
-    await records.append({ feature: other }, { line: result(1) })
+    await records.append(new ActorId(other), { line: result(1) })
     await records.settled()
     const before = Number(git(originOf(root), 'rev-list', '--count', BRANCH))
 
@@ -439,7 +436,7 @@ describe('the records on a branch', () => {
   it('commits nothing when it clears a feature that has no records', async () => {
     const root = project()
     const records = adapterOn(root)
-    await records.append({ feature: other }, { line: result(1) })
+    await records.append(new ActorId(other), { line: result(1) })
     await records.settled()
     const before = git(originOf(root), 'rev-list', '--count', BRANCH)
 

@@ -67,7 +67,7 @@ describe.concurrent('the status of a feature', () => {
         `^feature invoices · last activity .+ · running, process ${process.pid} since .+: \`bernard attach invoices --cwd app\` follows it$`,
       ),
     )
-    expect(detail.at(-1)).toBe('  ticket 02  implement #1 in progress')
+    expect(detail.at(-1)).toBe('  ticket 02: implement #1 in progress')
   })
 
   it('lists a feature a live process drives before its record reaches the remote, and none whose process is gone', async () => {
@@ -91,9 +91,9 @@ describe.concurrent('the status of a feature', () => {
       ['--cwd', 'app'],
     )
     expect(detail.slice(2)).toEqual([
-      '  upstream   DONE',
-      '  ticket 01  DONE',
-      '  ticket 02  implement #1 left by a stopped run, no result recorded',
+      '  the feature: upstream steps done',
+      '  ticket 01: DONE',
+      '  ticket 02: implement #1 left by a stopped run, no result recorded',
       '',
       'A step without a result is running, or its run stopped: `bernard resume invoices --cwd app` carries a stopped run on.',
     ])
@@ -122,9 +122,9 @@ describe.concurrent('the status of a feature', () => {
         [],
       ).slice(2, 5),
     ).toEqual([
-      '  upstream   DONE',
-      '  ticket 01  implement #2 left by a stopped run after its retry, no result recorded',
-      '  ticket 02  not started, after 01',
+      '  the feature: upstream steps done',
+      '  ticket 01: implement #2 left by a stopped run after its retry, no result recorded',
+      '  ticket 02: not started, after 01',
     ])
   })
 

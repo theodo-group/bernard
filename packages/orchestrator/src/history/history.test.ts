@@ -53,8 +53,8 @@ async function historyOf({
 }) {
   const start = { kind: 'start', name: 'feature', pipeline }
   const log = (lines: object[]) => lines.map((line) => JSON.stringify(line)).join('\n')
-  const history = await readHistory(id.FEATURE, async (owner) =>
-    owner.ticket === undefined ? log([start, ...feature]) : log(ticket),
+  const history = await readHistory(id.FEATURE, async (actorId) =>
+    actorId.ticket === undefined ? log([start, ...feature]) : log(ticket),
   )
   if (history === undefined) {
     throw new Error('the feature has a record')

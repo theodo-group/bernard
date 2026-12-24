@@ -1,9 +1,11 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
-import { aStepRequest } from '@bernard/testing/step'
+import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RecordReads } from '#cli/records/port.ts'
+import { workingCopyOf } from './git/working-copy-ref.ts'
 import type { Runner } from './runner.ts'
 import { withTicketsHandoff } from './tickets-handoff.ts'
 
@@ -29,10 +31,10 @@ const START = JSON.stringify({ kind: 'start', name: 'default', pipeline: {} })
 function records(log: string | undefined, handoffs: Record<number, string> = {}) {
   const reads: { step: string; attempt: number }[] = []
   const reader: Pick<RecordReads, 'read' | 'readAttempt'> = {
-    read: async (owner) => (owner.ticket === undefined ? log : undefined),
-    readAttempt: async (_owner, attempt) => {
-      reads.push(attempt)
-      return handoffs[attempt.attempt] ?? ''
+    read: async ({ ticket }) => (ticket === undefined ? log : undefined),
+    readAttempt: async ({ step, attempt }) => {
+      reads.push({ step, attempt })
+      return handoffs[attempt] ?? ''
     },
   }
   return { reader, reads }
@@ -41,7 +43,7 @@ function records(log: string | undefined, handoffs: Record<number, string> = {})
 /** A runner that keeps the requests it ran or rejoined, and the files it placed. */
 function recordingRunner() {
   const ran: StepRequest[] = []
-  const placed: { owner: unknown; path: string; content: string }[] = []
+  const placed: { checkout: unknown; path: string; content: string }[] = []
   const runner: Runner = {
     run: async (request) => {
       ran.push(request)
@@ -51,8 +53,8 @@ function recordingRunner() {
       ran.push(request)
       return { outcome: { result: 'passed', decisions: [] } }
     },
-    placeFile: async (owner, file) => {
-      placed.push({ owner, ...file })
+    placeFile: async (checkout, file) => {
+      placed.push({ checkout, ...file })
     },
     prepare: unused,
     release: unused,
@@ -100,7 +102,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).run(aStepRequest())
 
-    expect(placed).toEqual([{ owner: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: workingCopyOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(placedBeforeRun).toEqual([1])
     expect(ran).toHaveLength(1)
   })
@@ -113,7 +115,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
       records: records(log, { 2: HANDOFF }).reader,
     }).rejoin(aStepRequest())
 
-    expect(placed).toEqual([{ owner: aStepRequest(), path: `${DIR}/handoff.json`, content: HANDOFF }])
+    expect(placed).toEqual([{ checkout: workingCopyOf(aStepRequest()), path: `${DIR}/handoff.json`, content: HANDOFF }])
     expect(ran).toEqual([{ ...aStepRequest(), ticketsHandoffDir: DIR }])
   })
 
@@ -128,7 +130,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     expect(outcome).toEqual({
       result: 'blocked',
       decisions: [],
-      error: `ticket 01 of invoices cannot start: the handoff of its tickets attempt #2 is not in the records (looked for ${DIR}/handoff.json)`,
+      error: `ticket 01 cannot start: the handoff of its tickets attempt #2 is not in the records (looked for ${DIR}/handoff.json)`,
     })
     expect(ran).toEqual([])
     expect(placed).toEqual([])
@@ -145,7 +147,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     expect(outcome).toEqual({
       result: 'blocked',
       decisions: [],
-      error: 'ticket 01 of invoices cannot start: the record of invoices holds no passed tickets step',
+      error: 'ticket 01 cannot start: the record of invoices holds no passed tickets step',
     })
     expect(ran).toEqual([])
   })
@@ -161,7 +163,7 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     expect(outcome).toEqual({
       result: 'blocked',
       decisions: [],
-      error: 'ticket 01 of invoices cannot start: the record of invoices holds no passed tickets step',
+      error: 'ticket 01 cannot start: the record of invoices holds no passed tickets step',
     })
     expect(ran).toEqual([])
     expect(placed).toEqual([])
@@ -172,9 +174,9 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
     const { reader } = records(log, { 2: HANDOFF })
     let reachable = true
     const flaky: typeof reader = {
-      read: async (owner) => (reachable ? reader.read(owner) : Promise.reject(new Error('origin unreachable'))),
-      readAttempt: async (owner, attempt) =>
-        reachable ? reader.readAttempt(owner, attempt) : Promise.reject(new Error('origin unreachable')),
+      read: async (actorId) => (reachable ? reader.read(actorId) : Promise.reject(new Error('origin unreachable'))),
+      readAttempt: async (ref) =>
+        reachable ? reader.readAttempt(ref) : Promise.reject(new Error('origin unreachable')),
     }
     const handed = withTicketsHandoff(runner, { features: 'docs/features', records: flaky })
     await handed.run(aStepRequest())
@@ -205,7 +207,9 @@ describe('a ticket’s step given the handoff of its tickets attempt', () => {
 
   it('passes a feature’s own step untouched, reading no record', async () => {
     const { runner, ran, placed } = recordingRunner()
-    const { ticket: _ticket, ...featureStep } = aStepRequest({ step: StepId.parse('plan') })
+    const featureStep = aStepRequest({
+      ref: anAttemptRef({ actorId: new ActorId(id.FEATURE), step: StepId.parse('plan') }),
+    })
     const { reader, reads } = records(undefined)
 
     await withTicketsHandoff(runner, { features: 'docs/features', records: reader }).run(featureStep)

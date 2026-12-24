@@ -1,10 +1,11 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import { standing } from '@bernard/orchestrator/status/standing'
 import { isIn, type LaneTone, laneOf } from './lanes.ts'
 import { earlierRuns } from './resumes.ts'
 import { gateWaitedAt, withDetours } from './steps.ts'
-import { type AttemptRef, isFeatureRun, isLive, type RunSummary, type StepStatus } from './summary.ts'
+import { isFeatureRun, isLive, type RunSummary, type StepStatus, type TracedAttempt } from './summary.ts'
 
 export type TicketState = LaneTone | 'done' | 'idle'
 
@@ -18,14 +19,14 @@ export interface FeatureSummary {
     step: StepId
     status?: StepStatus | 'waiting' | undefined
     current: boolean
-    lastAttempt?: AttemptRef | undefined
+    lastAttempt?: TracedAttempt | undefined
   }[]
   tickets: {
     id: TicketId
     title?: string | undefined
     state: TicketState
     step?: string | undefined
-    lastAttempt?: AttemptRef | undefined
+    lastAttempt?: TracedAttempt | undefined
   }[]
 }
 
@@ -64,16 +65,16 @@ function summarize(
   feature: FeatureName,
   { latest, runs }: { latest: RunSummary; runs: RunSummary[] },
 ): Omit<FeatureSummary, 'startedBy'> {
-  const actor = (name: string) => {
+  const actorNamed = (actorId: ActorId) => {
     for (const run of runs) {
-      const found = run.actors.find((a) => a.actor === name)
+      const found = run.actors.find((a) => a.actor === actorId.machineId)
       if (found) {
         return { run, actor: found }
       }
     }
     return undefined
   }
-  const featureActor = actor('feature')?.actor
+  const featureActor = actorNamed(new ActorId(feature))?.actor
   const featurePaths = (featureActor?.paths ?? []).map((path) => path.split(CALL_SEPARATOR)[0] ?? path)
   const gate = gateWaitedAt(featureActor?.view)
   const steps = runs.toReversed().reduce<StepId[]>(
@@ -104,7 +105,7 @@ function summarize(
     }),
     tickets: tickets.map(({ id, title }) => {
       const lastAttempt = lastTicketAttempt(id)
-      const found = actor(`ticket-${id}`)
+      const found = actorNamed(ActorId.forTicket(feature, id))
       if (!found) {
         return { id, title, state: 'idle', lastAttempt }
       }

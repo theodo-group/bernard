@@ -2,19 +2,20 @@
 // appends. Times are the lines' own `at`, so a recorded trace keeps its real durations. Attributes come from names, ids
 // and outcomes only, never from a prompt, a handoff, an output or a crash's message (ADR-0042).
 
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import { type Span, SpanStatusCode, type Tracer } from '@opentelemetry/api'
 import {
+  type ActorSpan,
   type EndReason,
+  endActor,
   endOpen,
-  endOwner,
   endSteps,
   innermost,
-  type Owner,
   openSpan,
   stepOf,
-} from '#telemetry/owner-spans.ts'
-import { attributesOf, isAgentRequest, OPEN, ticketOfActor } from '#telemetry/span-attributes.ts'
+} from '#telemetry/actor-spans.ts'
+import { attributesOf, isAgentRequest, OPEN } from '#telemetry/span-attributes.ts'
 import type { TraceEvent } from '#telemetry/trace.ts'
 import { parseLine } from '#telemetry/trace-line.ts'
 import { trackerEvents } from '#telemetry/tracker-events.ts'
@@ -34,7 +35,7 @@ const DECISIONS = ['gate.approved', 'gate.changesRequested', 'pr.merged', 'step.
 /** The span builder of one run, `run` being the id its telemetry gave it. Its root and feature spans open with it. */
 export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; identity: RunIdentity }): SpanBuilder {
   let harness: string | undefined
-  const tickets = new Map<string, Owner>()
+  const tickets = new Map<string, ActorSpan>()
   const done = new Set<string>()
   const refs = new Map<string, TicketRef>()
 
@@ -51,7 +52,7 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
     }),
   })
   const work = workSpans(tracer, { root })
-  let feature: Owner | undefined = {
+  let feature: ActorSpan | undefined = {
     span: openSpan(`feature ${identity.feature}`, {
       tracer,
       parent: root,
@@ -61,18 +62,18 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
     steps: new Map(),
   }
 
-  const ownerOf = (ticket: string | undefined, at: Date): Owner | undefined => {
+  const actorOf = (ticket: string | undefined, at: Date): ActorSpan | undefined => {
     if (ticket === undefined) {
       return feature
     }
     if (done.has(ticket)) {
       return undefined
     }
-    let owner = tickets.get(ticket)
-    if (owner === undefined && feature !== undefined) {
+    let actor = tickets.get(ticket)
+    if (actor === undefined && feature !== undefined) {
       const ref = refs.get(ticket)
-      owner = {
-        span: openSpan(`ticket ${ticket}`, {
+      actor = {
+        span: openSpan(ActorId.labelOf(ticket), {
           tracer,
           parent: feature.span,
           at,
@@ -85,9 +86,9 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
         }),
         steps: new Map(),
       }
-      tickets.set(ticket, owner)
+      tickets.set(ticket, actor)
     }
-    return owner
+    return actor
   }
 
   const finish = (at: Date, status: 'done' | 'stalled' | EndReason) => {
@@ -96,8 +97,8 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
     }
     const error = status === 'interrupted' || status === 'failed' ? status : undefined
     work.finish(at)
-    for (const owner of tickets.values()) {
-      endOwner(owner, { at, error })
+    for (const actor of tickets.values()) {
+      endActor(actor, { at, error })
     }
     tickets.clear()
     endSteps(feature, { at, error })
@@ -126,20 +127,20 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
   }
 
   const onTicketDone = (event: Extract<TraceEvent, { type: 'ticket.done' }>, { at }: { at: Date }) => {
-    const owner = tickets.get(event.ticket)
-    if (owner !== undefined) {
-      endOwner(owner, { at })
+    const actor = tickets.get(event.ticket)
+    if (actor !== undefined) {
+      endActor(actor, { at })
       tickets.delete(event.ticket)
     }
     done.add(event.ticket)
   }
 
   const onStepStart = (event: Extract<TraceEvent, { type: 'step.start' }>, { at }: { at: Date }) => {
-    const owner = ownerOf(event.ticket, at)
-    if (owner === undefined) {
+    const actor = actorOf(event.ticket, at)
+    if (actor === undefined) {
       return
     }
-    const step = stepOf(owner, { tracer, id: event.step, at, lane: event.request.laneOf !== undefined })
+    const step = stepOf(actor, { tracer, id: event.step, at, lane: event.request.laneOf !== undefined })
     step.attempts += 1
     step.span.setAttributes({ 'bernard.attempts': step.attempts })
     const agent = isAgentRequest(event.request)
@@ -163,7 +164,7 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
 
   const onStepEnd = (
     event: Extract<TraceEvent, { type: 'step.end' }>,
-    { at, feature }: { at: Date; feature: Owner },
+    { at, feature }: { at: Date; feature: ActorSpan },
   ) => {
     const step = (event.ticket === undefined ? feature : tickets.get(event.ticket))?.steps.get(event.step)
     const attempt = step?.open.get(event.attempt)
@@ -190,22 +191,22 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
   }
 
   const onHuman = (event: Extract<TraceEvent, { type: 'human' }>, { at }: { at: Date }) => {
-    const owner = ownerOf(event.ticket, at)
-    if (owner === undefined) {
+    const actor = actorOf(event.ticket, at)
+    if (actor === undefined) {
       return
     }
     if (event.step === undefined || !DECISIONS.includes(event.event)) {
-      owner.span.setAttribute('bernard.human_event', event.event)
+      actor.span.setAttribute('bernard.human_event', event.event)
     } else {
-      stepOf(owner, { tracer, id: event.step, at }).span.setAttribute('bernard.gate.decision', 'human')
+      stepOf(actor, { tracer, id: event.step, at }).span.setAttribute('bernard.gate.decision', 'human')
     }
-    innermost(owner).addEvent('human', { 'bernard.human_event': event.event }, at)
+    innermost(actor).addEvent('human', { 'bernard.human_event': event.event }, at)
   }
 
   const onDecision = (event: Extract<TraceEvent, { type: 'decision' }>, { at }: { at: Date }) => {
-    const owner = ownerOf(event.decision.ticket ?? ticketOfActor(event.actor), at)
-    if (owner !== undefined) {
-      stepOf(owner, { tracer, id: event.decision.step, at }).span.setAttributes({
+    const actor = actorOf(event.decision.ticket ?? ActorId.ticketOfMachine(event.actor), at)
+    if (actor !== undefined) {
+      stepOf(actor, { tracer, id: event.decision.step, at }).span.setAttributes({
         'bernard.gate.decision': 'autonomous',
         'bernard.gate.decision.kind': event.decision.kind,
       })
@@ -216,7 +217,7 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
 
   const inRun = (
     event: Exclude<TraceEvent, { type: 'run.pipeline' }>,
-    { at, feature }: { at: Date; feature: Owner },
+    { at, feature }: { at: Date; feature: ActorSpan },
   ) => {
     switch (event.type) {
       case 'run.end':
@@ -243,10 +244,11 @@ export function spanBuilder(tracer: Tracer, { run, identity }: { run: string; id
         onHuman(event, { at })
         return
       case 'state': {
-        work.moved(ticketOfActor(event.actor))
-        const owner = ownerOf(ticketOfActor(event.actor), at)
-        if (owner !== undefined) {
-          innermost(owner).addEvent('state', { actor: event.actor, paths: event.paths }, at)
+        const ticket = ActorId.ticketOfMachine(event.actor)
+        work.moved(ticket)
+        const actor = actorOf(ticket, at)
+        if (actor !== undefined) {
+          innermost(actor).addEvent('state', { actor: event.actor, paths: event.paths }, at)
         }
         return
       }

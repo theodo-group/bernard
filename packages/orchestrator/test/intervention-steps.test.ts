@@ -24,7 +24,7 @@ describe('the step a human intervention on a ticket landed on', () => {
     const records = fakeRecords()
     const { runner } = fakeRunner({ ...oneTicket, '01:validate': [new Error('died'), 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto, maxCrashes: 0 }), { runner, records })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'validate.failed' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.failed' })
 
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
 
@@ -35,7 +35,7 @@ describe('the step a human intervention on a ticket landed on', () => {
     const records = fakeRecords()
     const { runner } = fakeRunner({ ...oneTicket, '01:validate': [{ decisions: [decision] }, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'validate.awaitingAnswers' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.awaitingAnswers' })
 
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'decisions.answered', answers } })
 
@@ -48,7 +48,7 @@ describe('the step a human intervention on a ticket landed on', () => {
     const records = fakeRecords()
     const { runner } = fakeRunner({ ...oneTicket, '01:implement': [{}, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
 
     const event = { type: 'gate.changesRequested' as const, feedback: 'rename it' }
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event })
@@ -60,7 +60,7 @@ describe('the step a human intervention on a ticket landed on', () => {
     const records = fakeRecords()
     const { runner } = fakeRunner(oneTicket)
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
 
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'pr.merged' } })
 
@@ -73,7 +73,7 @@ describe('the step a human intervention on the feature landed on', () => {
     const records = fakeRecords()
     const { runner } = fakeRunner({ plan: [{ decisions: [decision] }, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-    await at(run.actor, 'plan.awaitingAnswers')
+    await at(run, 'plan.awaitingAnswers')
 
     await run.send({ type: 'decisions.answered', answers })
 
@@ -86,7 +86,7 @@ describe('the step a human intervention on the feature landed on', () => {
     const records = fakeRecords()
     const { runner } = fakeRunner({ spec: [{}, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: REVIEWED_UPSTREAM }), { runner, records })
-    await at(run.actor, 'spec-review')
+    await at(run, 'spec-review')
 
     await run.send({ type: 'gate.changesRequested', feedback: 'Split it.' })
 
@@ -97,8 +97,8 @@ describe('the step a human intervention on the feature landed on', () => {
 
   it('records each parked ticket’s own step with a feature block, and none for the feature, which delivers', async () => {
     const { run, records } = await deliveringTwoTickets({ '01:validate': ['hang'], '02:implement': ['hang'] })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'implement.running' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'implement.running' })
 
     await run.send({ type: 'block', reason: 'freeze' })
 
@@ -118,11 +118,11 @@ describe('the step a human intervention on the feature landed on', () => {
       '01:validate': ['hang', 'hang'],
       '02:implement': ['hang', 'hang'],
     })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'validate.running' })
-    await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'implement.running' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'validate.running' })
+    await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'implement.running' })
     await run.send({ type: 'block', reason: 'freeze' })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-    await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'BLOCK' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'BLOCK' })
     await settle()
 
     await run.send({ type: 'retry' })

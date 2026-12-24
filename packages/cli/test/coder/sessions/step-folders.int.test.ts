@@ -1,5 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
@@ -33,16 +35,16 @@ const runner = () => coderRunnerOf(dir)
 
 describe('the Coder runner’s step folders', () => {
   const request = {
-    feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
+    ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+      step: id.defaultStep('implement'),
+      attempt: 1,
+    }),
     branch: BranchName.parse('ticket/demo-01'),
     baseBranch: id.MAIN_BRANCH,
-    step: id.defaultStep('implement'),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
-    attempt: 1,
   }
   const coderRunner = (events: RunnerEvent[], talking = driver) =>
     createCoderRunner(
@@ -81,7 +83,7 @@ describe('the Coder runner’s step folders', () => {
     const work = workspace('demo-01', 'ticket/demo-01')
     await supervisedAttempt((script, options) => exec('bash', { args: ['-s'], ...options, stdin: script, cwd: work }), {
       scratch: 'tmp/factory',
-      at: request,
+      ref: request.ref,
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
     }).start({ exports: {}, command: 'echo done', merged: false })
@@ -116,8 +118,8 @@ describe('the Coder runner’s release', () => {
     workspace('demo-01', 'ticket/demo-01')
     const coder = runner()
 
-    await coder.release({ feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET })
-    await coder.release({ feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET })
+    await coder.release(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET))
+    await coder.release(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET))
 
     expect(deleted()).toEqual(['demo-01'])
   })

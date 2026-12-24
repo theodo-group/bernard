@@ -1,7 +1,9 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { TicketActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
-import { BranchName, type FeatureName, HandoffName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { BranchName, HandoffName, StepId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { StepOutcome } from '@bernard/orchestrator/step/step'
@@ -79,17 +81,14 @@ export const result = (step: string, outcome: Partial<StepOutcome>): RecordLine 
 export const START: RecordLine = { kind: 'start', name: 'default', pipeline: PipelineSchema.parse({}) }
 
 /** Makes the ticket's workspace on its branch from `main`, as its first step does: a record needs one. */
-export const began = (coder: Runner, { feature, ticket }: { feature: FeatureName; ticket: TicketId }) =>
+export const began = (coder: Runner, actorId: TicketActorId) =>
   coder.run({
-    feature,
-    ticket,
-    step: id.defaultStep('implement'),
+    ref: new AttemptRef(actorId, { step: id.defaultStep('implement'), attempt: 1 }),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
-    attempt: 1,
-    branch: BranchName.parse(`ticket/${feature}-${ticket}`),
+    branch: BranchName.parse(`ticket/${actorId.feature}-${actorId.ticket}`),
     baseBranch: id.MAIN_BRANCH,
   })
 

@@ -1,3 +1,5 @@
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { Session, StepOutcome, StepRequest } from '@bernard/orchestrator/step/step'
@@ -74,13 +76,11 @@ const tracker: Tracker = {
 }
 
 const request = (step: string, trackerKey?: string): StepRequest => ({
-  feature: FeatureName.parse('data-12'),
-  step: StepId.parse(step),
+  ref: new AttemptRef(new ActorId(FeatureName.parse('data-12')), { step: StepId.parse(step), attempt: 1 }),
   prompt: { params: {} },
   subagents: [],
   handoff: HandoffName.parse(step),
   maxSilence: 60_000,
-  attempt: 1,
   branch: BranchName.parse('feat/data-12'),
   baseBranch: id.MAIN_BRANCH,
   ...(trackerKey !== undefined && { trackerKey }),

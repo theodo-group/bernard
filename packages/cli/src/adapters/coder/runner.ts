@@ -3,7 +3,8 @@ import type { SupervisorKind } from '@bernard/contracts/config'
 import { AttemptId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { lockOf } from '#cli/processes/lock.ts'
-import { type Checkout, createGitRunner, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
+import { createGitRunner, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
+import type { WorkingCopyRef } from '#cli/runners/git/working-copy-ref.ts'
 import { lines } from '#cli/runners/lines.ts'
 import type { Runner, RunnerContext } from '#cli/runners/runner.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
@@ -104,14 +105,14 @@ export function createCoderRunner(
       await coder(['stop', where, '--yes'], { env })
     })
   }
-  const settle = async ({ name, created }: { name: string; created: boolean }, checkout: Checkout) => {
+  const settle = async ({ name, created }: { name: string; created: boolean }, checkout: WorkingCopyRef) => {
     if (!checked.has(name)) {
       await waitForAgent(name, { emit, onFatal, env })
     }
     // A feature's workspace created again, as a resumed run does, is on its unnamed branch: it takes the
     // branch the slug named on the remote, if any (ADR-0029).
-    if (created && checkout.ticket === undefined && checkout.branch === undefined) {
-      await adoptNamedBranch({ env, name, naming: context.naming }, checkout.feature)
+    if (created && checkout.actorId.ticket === undefined && checkout.branch === undefined) {
+      await adoptNamedBranch({ env, name, naming: context.naming }, checkout.actorId.feature)
     }
     if (!checked.has(name)) {
       await assertBranch({ env, name, naming: context.naming }, checkout)
@@ -173,7 +174,7 @@ export function createCoderRunner(
       supervisors,
       ticketBranches: 'remote',
       runner: 'coder',
-      async discard(feature, ticket) {
+      async discard({ feature, ticket }) {
         const where = workspaceName(feature, ticket)
         checked.delete(where)
         ready.delete(where)
@@ -185,7 +186,7 @@ export function createCoderRunner(
         emit({ type: 'environment', where, action: 'stop' })
         await coder(['delete', where, '--yes'], { env })
       },
-      park: (feature, ticket) => stopWorkspace(workspaceName(feature, ticket)),
+      park: ({ feature, ticket }) => stopWorkspace(workspaceName(feature, ticket)),
       // The workspace goes with its containers, volume and network: its branch is on the remote.
       release: ({ feature, ticket }) => deleteWorkspace(workspaceName(feature, ticket)),
       releaseFeature: async (feature, { archived }) => {

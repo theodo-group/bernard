@@ -1,16 +1,17 @@
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
+import { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
-import { StepCrash } from '@bernard/orchestrator/ports'
+import { idleRunner, StepCrash } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
-import { recordReplay } from '@bernard/orchestrator/record/replay'
-import { runStep } from '@bernard/orchestrator/session/live-step'
 import type { StepRun } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -58,16 +59,16 @@ describe('the Coder runner’s usage', () => {
       },
     )
     const request = {
-      feature: FeatureName.parse('demo'),
-      ticket: id.FIRST_TICKET,
+      ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+        step: id.defaultStep('implement'),
+        attempt: 1,
+      }),
       branch: BranchName.parse('ticket/demo-01'),
       baseBranch: id.MAIN_BRANCH,
-      step: id.defaultStep('implement'),
       prompt: { params: {} },
       subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
-      attempt: 1,
     }
     await settled(coder.run(request))
     const end = events.find((e) => e.type === 'step.end')
@@ -113,27 +114,27 @@ describe('the Coder runner’s usage', () => {
       )
       expect(end?.usage).toEqual(ran?.session?.usage)
       const lines: RecordLine[] = []
-      const replay = recordReplay(undefined, {
-        feature: FeatureName.parse('demo'),
-        pipeline: aPipeline(),
-        observing: false,
-        actor: () => {
-          throw new Error('no actor')
+      const featureRun = new FeatureRun(
+        {
+          feature: FeatureName.parse('demo'),
+          naming: DEFAULT_BRANCH_NAMING,
+          runner: idleRunner,
+          append: async (_ref, line) => {
+            lines.push(line)
+          },
         },
-        append: async (_name, line) => {
-          lines.push(line)
-        },
-      })
+        { start: { name: 'bugfix', pipeline: aPipeline() }, records: undefined },
+      )
       const stepRun = ran
       if (stepRun === undefined) {
         throw new Error('the step did not settle')
       }
-      await runStep(replay, {
-        name: '01',
-        at: { step: id.defaultStep('implement'), attempt: 1 },
-        work: async () => stepRun,
-        signal: undefined,
-      })
+      const actorId = ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET)
+      await featureRun
+        .actorOf(actorId)
+        .run(aStepRequest({ ref: anAttemptRef({ actorId, step: id.defaultStep('implement') }) }), {
+          live: async () => stepRun,
+        })
       expect(lines).toHaveLength(1)
       expect(lines[0]).toMatchObject({ kind: 'result', usage: end?.usage })
       expect(end?.usage).toMatchObject({

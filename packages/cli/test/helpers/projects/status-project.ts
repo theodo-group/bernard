@@ -1,14 +1,15 @@
 import { join } from 'node:path'
+import type { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
-import { type RecordLine, type RecordOwner, recordLog } from '@bernard/orchestrator/record/layout'
+import { type RecordLine, recordLog } from '@bernard/orchestrator/record/layout'
 import { startFeature } from '@bernard/orchestrator/record/record'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { reached } from '@bernard/testing/run'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { waitFor } from 'xstate'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 import { initRepo, type Overlay, overlayFiles, pushToNewRemote } from './git-project.ts'
 
@@ -43,8 +44,8 @@ const pipeline = PipelineSchema.parse({
 /** Runs the feature until ticket 02's implement hangs, and gives each record's log, its lines dated. */
 async function recordsOf(feature: FeatureName, at: string): Promise<Map<string, string>> {
   const logs = new Map<string, string>()
-  await recordFeature(feature, async (owner, line) => {
-    const path = recordLog('docs/features', owner)
+  await recordFeature(feature, async (actorId, line) => {
+    const path = recordLog('docs/features', actorId)
     logs.set(path, `${logs.get(path) ?? ''}${JSON.stringify({ at, ...line })}\n`)
   })
   return logs
@@ -52,7 +53,7 @@ async function recordsOf(feature: FeatureName, at: string): Promise<Map<string, 
 
 export async function recordFeature(
   feature: FeatureName,
-  append: (owner: RecordOwner, line: RecordLine) => Promise<void>,
+  append: (actorId: ActorId, line: RecordLine) => Promise<void>,
 ): Promise<void> {
   const run = await startFeature({
     name: 'default',
@@ -62,7 +63,7 @@ export async function recordFeature(
     append,
     runner: {
       run: (request: StepRequest): Promise<StepRun> => {
-        if (request.ticket === '02') {
+        if (request.ref.actorId.ticket === '02') {
           return new Promise(() => {})
         }
         const tickets = [
@@ -70,15 +71,15 @@ export async function recordFeature(
           { id: id.SECOND_TICKET, dependsOn: [id.FIRST_TICKET] },
         ]
         return Promise.resolve({
-          outcome: { result: 'passed', decisions: [], ...(request.step === 'tickets' && { tickets }) },
+          outcome: { result: 'passed', decisions: [], ...(request.ref.step === 'tickets' && { tickets }) },
         })
       },
     },
   })
-  run.actor.start()
-  await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+  run.start()
+  await reached(run, (s) => s.context.done.includes(id.FIRST_TICKET))
   await run.settled()
-  run.actor.stop()
+  run.stop()
 }
 
 /** A project and its remote, with each feature's records on the records branch. */

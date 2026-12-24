@@ -10,6 +10,3 @@ export const OPEN = 'bernard.open'
 
 export const attributesOf = (values: Record<string, AttributeValue | undefined>): Attributes =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined))
-
-export const ticketOfActor = (actor: string) =>
-  actor.startsWith('ticket-') ? actor.slice('ticket-'.length) : undefined

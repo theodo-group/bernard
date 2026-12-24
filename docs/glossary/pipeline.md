@@ -114,7 +114,7 @@ A project-defined label on a failed result. A step of the ticket graph maps it t
 _Avoid_: error code, category
 
 **Attempt**:
-One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls (ADR-0021, ADR-0057). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again. Its number is the next one of the step in the history, which the orchestrator chooses and the request carries. In the code the word names three things: the runner's `Attempt`, a `CommandAttempt` or an `AgentAttempt`, holds the attempt as an object while it runs, in memory only, and a rejoin builds a new one from its step folder; `SupervisedAttempt` is its process, as its supervisor starts, finds and stops it; `StepAttempt` is its line of the history, with its number and result.
+One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls (ADR-0021, ADR-0057). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again. Its number is the next one of the step in the history, which the orchestrator chooses and the request carries. `AttemptRef` of `packages/contracts/src/attempt-ref.ts` is its identity, the id of its actor, its step and its number, as a value that writes its names: its folder's (`implement-3`), the label a message prints (`implement #3`), and its key within a feature (`01 implement #3`). The orchestrator makes it once, in the request, and what is stored keeps its feature, ticket, step and number flat. In the code the word names three more things: the runner's `Attempt`, a `CommandAttempt` or an `AgentAttempt`, holds the attempt as an object while it runs, in memory only, and a rejoin builds a new one from its step folder; `SupervisedAttempt` is its process, as its supervisor starts, finds and stops it; `StepAttempt` is its line of the history, with its number and result.
 _Avoid_: run log, transcript
 
 **Orchestrator's work**:
@@ -177,7 +177,18 @@ A run's telemetry events, one per line, as `bernard run` writes them through the
 _Avoid_: journal, record, run log
 
 **Actor**:
-A running pipeline machine, named `feature` for the feature's upstream steps or `ticket-<id>` for one ticket in its ticket graph. `bernard run` traces each actor's states and decisions, and keeps its latest snapshot in the telemetry.
+A running pipeline machine, named `feature` for the feature's upstream steps or `ticket-<id>` for one ticket in its ticket graph. `bernard run` traces each actor's states and decisions, and keeps its latest snapshot in the telemetry. In the code, an actor is a **PersistentActor**; what XState calls an actor is a machine, which no caller of a **FeatureRun** sees.
+
+**PersistentActor**:
+An actor of a live run with its **Record**, from which it is rebuilt by replay (`packages/orchestrator/src/record/persistent-actor.ts`). It answers a step from its record, or runs it live and records it. The term is Akka's.
+_Avoid_: persisted actor, actor ref
+
+**FeatureRun**:
+A live run of a feature, or a replay that only reads it: its actors, and the `Delivery` of its tickets (`packages/orchestrator/src/feature/feature-run.ts`). Where its actors stand is read from its `FeatureView`.
+_Avoid_: run context, orchestrator state
+
+**Actor id**:
+The identity of an actor, whether it runs or not: the feature, or one of its tickets. A record, an attempt and a message belong to the actor it names. `ActorId` of `packages/contracts/src/actor-id.ts` holds it as a value, and writes each of its names: the record's, the id its machine runs under, the label a message prints (`the feature`, `ticket 01`). `TicketActorId` is the id of a ticket's actor, whose ticket is always there. Every request, port and context carries one, made once where the feature or the ticket enters. It is not XState's `ActorRef`, a live handle on a running machine.
 
 **Finding**:
 A defect a controller step reports in its handoff: a validation finding from `validate`, a review finding from `code-review`. The fixing step answers each one with a verdict.

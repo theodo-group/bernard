@@ -167,7 +167,7 @@ async function waitingOnPlan({ onTestFinished }: Pick<TestContext, 'onTestFinish
   project.claude.decide('plan', [CURRENCY])
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('upstream  waiting on the decisions of plan')
+  expect(output).toContain('the feature: waiting on the decisions of plan')
   expect(output).toContain('currency: Which currency do the totals use? Chosen: EUR (or USD)')
   return project
 }
@@ -211,7 +211,7 @@ describe('a feature whose step waits on its decisions', { timeout: 120_000 }, ()
     ])
 
     expect(status).toBe(1)
-    expect(output).toContain('upstream has no decision vat')
+    expect(output).toContain('the feature has no decision vat')
     expect(project.claude.started('plan')).toBe(1)
   })
 })

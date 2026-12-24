@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { Alert, Drawer, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -65,7 +66,7 @@ export function AttemptDrawer(props: {
         <Drawer.Heading className="flex flex-wrap items-center gap-2.5 text-lg">
           {attempt ? (
             <>
-              <LaneBadge>{attempt.ticket ?? 'feature'}</LaneBadge>
+              <LaneBadge>{ActorId.nameOf(attempt.ticket)}</LaneBadge>
               <span className="font-semibold tracking-tight">{attempt.step}</span>
               {siblings.length > 1 ? (
                 <AttemptTabs attempts={siblings} onSelect={props.onSelect} selected={attempt} />

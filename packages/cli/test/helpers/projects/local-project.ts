@@ -1,14 +1,15 @@
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { type BranchNaming, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { type AttemptId, BranchName, HandoffName, StepId, type TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
-import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, anAttemptRef } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
 import type { Runner, RunnerEvent } from '#cli/runners/runner.ts'
@@ -50,7 +51,7 @@ export const driver: HarnessDriver = {
   command: (request) => [
     'sh',
     '-c',
-    `pwd > ${request.step}.where && printf '%s' "$BERNARD_TEST" > ${request.step}.env && printf '%s' "\${BERNARD_SECRET:-}" > ${request.step}.secret && (cat setup.log 2>/dev/null || true) > ${request.step}.setup && echo '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'`,
+    `pwd > ${request.ref.step}.where && printf '%s' "$BERNARD_TEST" > ${request.ref.step}.env && printf '%s' "\${BERNARD_SECRET:-}" > ${request.ref.step}.secret && (cat setup.log 2>/dev/null || true) > ${request.ref.step}.setup && echo '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'`,
   ],
   environment: () => ({ BERNARD_TEST: 'from the driver' }),
   answer: (_request, output) => JSON.parse(output.trim().split('\n').at(-1) ?? ''),
@@ -116,17 +117,14 @@ export function localRunner(
 
 /** A ticket's step, on the ticket's branch from `main`, as the orchestrator names them. */
 export const step = (request: Partial<StepRequest> = {}): StepRequest => {
-  const ticket = request.ticket ?? id.FIRST_TICKET
+  const { ref = anAttemptRef({ step: id.defaultStep('implement') }) } = request
   return {
-    feature: id.FEATURE,
-    ticket,
-    step: id.defaultStep('implement'),
+    ref,
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
-    attempt: 1,
-    branch: BranchName.parse(`ticket/invoices-${ticket}`),
+    branch: BranchName.parse(`ticket/invoices-${ref.actorId.ticket}`),
     baseBranch: id.MAIN_BRANCH,
     ...request,
   }
@@ -137,39 +135,34 @@ export const worktree = (root: string, ticket?: TicketId) =>
 
 /** The feature's step, on its unnamed branch until a step names it. */
 export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => ({
-  feature: id.FEATURE,
-  step: StepId.parse('plan'),
+  ref: new AttemptRef(new ActorId(id.FEATURE), { step: StepId.parse('plan'), attempt: 1 }),
   prompt: { params: {} },
   subagents: [],
   handoff: HandoffName.parse('plan'),
   maxSilence: 60_000,
-  attempt: 1,
   branch: BranchName.parse('feat/invoices'),
   baseBranch: id.MAIN_BRANCH,
   ...request,
 })
 
-/** Starts the owner's working copy, as the first step of a run does, from `main`: a record needs one. */
+/** Starts the actor's working copy, as the first step of a run does, from `main`: a record needs one. */
 export const began = (
   runner: Runner,
   {
+    actorId,
     baseBranch = id.MAIN_BRANCH,
     naming = DEFAULT_BRANCH_NAMING,
-    ...owner
-  }: RecordOwner & { baseBranch?: BranchName; naming?: BranchNaming },
+  }: { actorId: ActorId; baseBranch?: BranchName; naming?: BranchNaming },
 ) =>
   runner.workingCopy?.checkpoint({
-    feature: owner.feature,
-    ...(owner.ticket !== undefined && { ticket: owner.ticket }),
-    step: id.defaultStep('implement'),
+    ref: new AttemptRef(actorId, { step: id.defaultStep('implement'), attempt: 1 }),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 60_000,
-    attempt: 1,
     branch:
-      owner.ticket === undefined
-        ? naming.featureBranch(owner.feature)
-        : naming.ticketBranch(owner.feature, owner.ticket),
+      actorId.ticket === undefined
+        ? naming.featureBranch(actorId.feature)
+        : naming.ticketBranch(actorId.feature, actorId.ticket),
     baseBranch,
   })

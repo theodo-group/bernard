@@ -1,16 +1,18 @@
 import { execFile } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import { ActorId } from '@bernard/contracts/actor-id'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { baseBranchesOf } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { readHistory } from '@bernard/orchestrator/history/history'
-import { featureFile, type ReadLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { RecordDivergence } from '@bernard/orchestrator/record/divergence'
+import { featureFile, type ReadLine } from '@bernard/orchestrator/record/layout'
 import { observeFeature } from '@bernard/orchestrator/record/observe'
-import { RecordDivergence } from '@bernard/orchestrator/record/record'
 import type { ReadRecords, Records } from '@bernard/orchestrator/record/records'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { resumeCommand } from '#cli/answers/resume-command.ts'
 import { loadConfig } from '#cli/config.ts'
 import { messageOf } from '#cli/errors.ts'
@@ -42,7 +44,7 @@ function fixOf(
   const edit = divergence.remove
     ? `Remove line ${divergence.line}${where}`
     : `Make line ${divergence.line}${where} follow the pipeline, or remove it`
-  return `${edit}, ${copy === undefined ? '' : 'push, '}then \`${resumeCommand({ feature, ticket: undefined, flags: [] })}\` carries the run on`
+  return `${edit}, ${copy === undefined ? '' : 'push, '}then \`${resumeCommand({ actorId: new ActorId(feature), flags: [] })}\` carries the run on`
 }
 
 type RecordCopies = Record<string, RecordCopy>
@@ -132,8 +134,7 @@ export async function openRecords({
       return last
     },
 
-    handoff: ({ owner, step, attempt }: { owner: RecordOwner; step: string; attempt: number }): Promise<string> =>
-      reads.readAttempt(owner, { step, attempt }),
+    handoff: (ref: AttemptRef): Promise<string> => reads.readAttempt(ref),
 
     features: reads.features,
 
@@ -141,18 +142,18 @@ export async function openRecords({
 
     async read(feature: FeatureName): Promise<FeatureRecords> {
       const copies: RecordCopies = {}
-      const records = await readReplayable(feature, async (owner) => {
-        const text = (await reads.read(owner)) ?? ''
+      const records = await readReplayable(feature, async (actorId) => {
+        const text = (await reads.read(actorId)) ?? ''
         if (text.trim() !== '') {
-          const copy = reads.copyOf(owner)
+          const copy = reads.copyOf(actorId)
           if (copy !== undefined) {
-            copies[owner.ticket ?? 'feature'] = copy
+            copies[actorId.name] = copy
           }
         }
         return text
       })
       if (records === undefined) {
-        const refs = reads.copyOf({ feature })?.refs ?? []
+        const refs = reads.copyOf(new ActorId(feature))?.refs ?? []
         throw new NoRecordError(
           `feature ${feature} has no record${refs.length === 0 ? '' : ` on ${refs.join(' and ')}`}`,
         )

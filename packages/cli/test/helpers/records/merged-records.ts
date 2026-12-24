@@ -1,18 +1,19 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
 import { StepCrash, type WorkingCopy } from '@bernard/orchestrator/ports'
-import { type RecordOwner, recordLog } from '@bernard/orchestrator/record/layout'
+import { recordLog } from '@bernard/orchestrator/record/layout'
 import { startFeature } from '@bernard/orchestrator/record/record'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
 import type { Session, StepOutcome, StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
+import { reached } from '@bernard/testing/run'
 import { expect, vi } from 'vitest'
-import { waitFor } from 'xstate'
 import { type ScratchProject, scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { commitRecordsOnRemote } from './records-on-remote.ts'
 
@@ -146,7 +147,7 @@ export async function mergedProject(features: Record<string, Fixture>): Promise<
   ] of Object.entries(features)) {
     const feature = FeatureName.parse(name)
     const logs = await recordsOf(feature, script)
-    const ticketLog = recordLog('docs/features', { feature, ticket: FIRST })
+    const ticketLog = recordLog('docs/features', ActorId.forTicket(feature, FIRST))
     const documents = Object.entries(files).map(([file, text]) => [`docs/features/${name}/${file}`, text] as const)
     commitRecordsOnRemote(cwd, {
       files: Object.fromEntries([
@@ -197,8 +198,8 @@ export async function mergedProject(features: Record<string, Fixture>): Promise<
 
 export async function recordsOf(feature: FeatureName, script: Script): Promise<Map<string, string>> {
   const logs = new Map<string, string>()
-  const append = async (owner: RecordOwner, line: object) => {
-    const path = recordLog('docs/features', owner)
+  const append = async (actorId: ActorId, line: object) => {
+    const path = recordLog('docs/features', actorId)
     logs.set(path, `${logs.get(path) ?? ''}${JSON.stringify({ at: script.at ?? AT, ...line })}\n`)
   }
   const ticketIds = script.tickets ?? [FIRST]
@@ -227,28 +228,28 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
     runner: {
       ...(script.workingCopy !== undefined && { workingCopy: script.workingCopy }),
       run: (request: StepRequest): Promise<StepRun> => {
-        const key = `${request.ticket ?? ''}:${request.step}`
+        const key = `${request.ref.actorId.ticket ?? ''}:${request.ref.step}`
         const call = calls.get(key) ?? 0
         calls.set(key, call + 1)
-        const outcome = script.steps?.[`${request.ticket ?? ''}:${request.step}`]?.[call]
+        const outcome = script.steps?.[`${request.ref.actorId.ticket ?? ''}:${request.ref.step}`]?.[call]
         if (outcome === 'hang') {
           hung += 1
           return new Promise(() => {})
         }
-        const session = script.sessions?.[`${request.ticket ?? ''}:${request.step}`]?.[call]
+        const session = script.sessions?.[`${request.ref.actorId.ticket ?? ''}:${request.ref.step}`]?.[call]
         if (outcome instanceof Error) {
           return Promise.reject(session === undefined ? outcome : new StepCrash(outcome.message, session))
         }
         returnedBlocked += Number(isBlocked(outcome))
         return Promise.resolve({
           ...(session !== undefined && { session }),
-          outcome: outcome ?? { result: 'passed', decisions: [], ...(request.step === 'tickets' && { tickets }) },
+          outcome: outcome ?? { result: 'passed', decisions: [], ...(request.ref.step === 'tickets' && { tickets }) },
         })
       },
     },
   })
-  run.actor.start()
-  const logOf = (ticket: TicketId) => logs.get(recordLog('docs/features', { feature, ticket })) ?? ''
+  run.start()
+  const logOf = (ticket: TicketId) => logs.get(recordLog('docs/features', ActorId.forTicket(feature, ticket))) ?? ''
   const reviews = (ticket: TicketId) =>
     logOf(ticket)
       .split('\n')
@@ -280,11 +281,11 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
     await run.send({ type: 'ticket', ticket: FIRST, event: { type: 'retry' } })
   }
   if (hangs + blockedResults === 0) {
-    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 5000 })
+    await reached(run, (s) => s.status === 'done')
   } else {
     await vi.waitFor(() => expect(hung + returnedBlocked).toBe(hangs + blockedResults), { timeout: 5000 })
   }
   await run.settled()
-  run.actor.stop()
+  run.stop()
   return logs
 }

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
+import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { exec } from '#cli/processes/process.ts'
-import type { LeftAttempt, RunnerSetup, Stranded } from '#cli/runners/runner.ts'
+import type { RunnerSetup, Stranded } from '#cli/runners/runner.ts'
 import { foundAttempt } from '#cli/runners/supervised-attempt.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
 import { supervisorOnMachine } from './missing-supervisor.ts'
@@ -49,27 +50,27 @@ export async function strandedAttempts(
     attempts,
   }: {
     checkout: { root: string; scratch: string; env: Record<string, string | undefined> }
-    attempts: LeftAttempt[]
+    attempts: AttemptRef[]
   },
   supervisors: Supervisors,
 ): Promise<Stranded[]> {
   const stranded: Stranded[] = []
-  for (const attempt of attempts) {
-    const folder = worktreeOf({ root, scratch }, attempt)
+  for (const ref of attempts) {
+    const folder = worktreeOf({ root, scratch }, ref.actorId)
     if (!existsSync(folder)) {
       continue
     }
     const found = await foundAttempt(
       (script, options) =>
         exec('bash', { args: ['-s'], ...options, stdin: script, cwd: folder, env: sessionEnv(env, { root }) }),
-      { scratch, at: attempt },
+      { scratch, ref },
     )
     if (found === undefined || found.ended) {
       continue
     }
     const supervisor = supervisors[found.supervisor]
     if (supervisor.package !== undefined && !(await probe(supervisor, { root, env }))) {
-      stranded.push({ ...attempt, package: supervisor.package })
+      stranded.push({ ref, package: supervisor.package })
     }
   }
   return stranded

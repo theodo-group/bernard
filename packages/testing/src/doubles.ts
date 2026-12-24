@@ -1,7 +1,8 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { TicketId } from '@bernard/contracts/ids'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
 import { StepNotFoundError, type StepRunner, type WorkingCopy } from '@bernard/orchestrator/ports'
-import { parseRecord, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { parseRecord, type RecordLine } from '@bernard/orchestrator/record/layout'
 import { type Records, ticketsOf } from '@bernard/orchestrator/record/records'
 import {
   type AgentRequest,
@@ -46,8 +47,10 @@ export function fakeRunner(
     return Promise.resolve({ outcome: anOutcome(next) })
   }
   const nextOf = <T>(scripted: Record<string, T[]>, request: AgentRequest | CommandRequest) => {
-    for (const key of keysOf(request.step)) {
-      const next = (request.ticket && scripted[`${request.ticket}:${key}`]?.shift()) || scripted[key]?.shift()
+    for (const key of keysOf(request.ref.step)) {
+      const next =
+        (request.ref.actorId.ticket && scripted[`${request.ref.actorId.ticket}:${key}`]?.shift()) ||
+        scripted[key]?.shift()
       if (next !== undefined) {
         return next
       }
@@ -74,9 +77,11 @@ export function fakeRunner(
     }),
   }
   const steps = (ticket?: TicketId) =>
-    calls.filter((c) => c.ticket === ticket).map((c) => (c.feedback !== undefined ? `${c.step} (revise)` : c.step))
+    calls
+      .filter((c) => c.ref.actorId.ticket === ticket)
+      .map((c) => (c.feedback !== undefined ? `${c.ref.step} (revise)` : c.ref.step))
   const attempts = (ticket: TicketId, step: string) =>
-    calls.filter((call) => call.ticket === ticket && call.step === step).map((call) => call.attempt)
+    calls.filter((call) => call.ref.actorId.ticket === ticket && call.ref.step === step).map((call) => call.ref.attempt)
   return { runner, calls, commands, rejoined, steps, attempts }
 }
 
@@ -90,15 +95,15 @@ export function pendingRunner() {
   const running = new Map<string, { settle: (run: Promise<StepRun>) => void }[]>()
   const runner: StepRunner = {
     run: (request, options) => {
-      if (isCommandRequest(request) || keysOf(request.step).includes('report')) {
+      if (isCommandRequest(request) || keysOf(request.ref.step).includes('report')) {
         return Promise.resolve({ outcome: anOutcome() })
       }
       calls.push(request)
       return new Promise<StepRun>((resolve, reject) => {
-        const queue = running.get(request.step) ?? []
+        const queue = running.get(request.ref.step) ?? []
         const run = { settle: (settled: Promise<StepRun>) => settled.then(resolve, reject) }
         queue.push(run)
-        running.set(request.step, queue)
+        running.set(request.ref.step, queue)
         options?.signal?.addEventListener('abort', () => queue.splice(queue.indexOf(run), 1))
       })
     },
@@ -110,7 +115,7 @@ export function pendingRunner() {
     }
     return one
   }
-  const started = (step: string) => calls.filter((call) => call.step === step).length
+  const started = (step: string) => calls.filter((call) => call.ref.step === step).length
   const finish = (step: string, outcome: Partial<StepOutcome>) =>
     next(step).settle(Promise.resolve({ outcome: anOutcome(outcome) }))
   return {
@@ -124,20 +129,21 @@ export function pendingRunner() {
 }
 
 /** The feature's records, kept as their logs are: one JSON line each. */
-export function fakeRecords(before?: (owner: RecordOwner, line: RecordLine) => Promise<void>) {
+export function fakeRecords(before?: (actorId: ActorId, line: RecordLine) => Promise<void>) {
   const files = new Map<string, string>()
-  const append = async (owner: RecordOwner, line: RecordLine) => {
-    await before?.(owner, line)
-    const name = owner.ticket ?? 'feature'
+  const append = async (actorId: ActorId, line: RecordLine) => {
+    await before?.(actorId, line)
+    const { name } = actorId
     files.set(name, `${files.get(name) ?? ''}${JSON.stringify(line)}\n`)
   }
+  const featureActorId = new ActorId(id.FEATURE)
   const lines = (name: string) =>
-    parseRecord(files.get(name) ?? '', {
-      feature: id.FEATURE,
-      ...(name === 'feature' ? {} : { ticket: TicketId.parse(name) }),
-    })
+    parseRecord(
+      files.get(name) ?? '',
+      name === featureActorId.name ? featureActorId : ActorId.forTicket(id.FEATURE, TicketId.parse(name)),
+    )
   const records = (): Records => {
-    const feature = lines('feature')
+    const feature = lines(featureActorId.name)
     return { feature, tickets: Object.fromEntries(ticketsOf(feature).map((ticket) => [ticket, lines(ticket)])) }
   }
   return { append, lines, records }
@@ -162,7 +168,7 @@ export function fakeWorkingCopy(
     checkpoint: async (request, options) => {
       const rejoined = options?.rejoin === true
       const given = rejoined ? undefined : options?.given
-      checkpoints.push(`${request.step}${rejoined ? ' (rejoined)' : ''}${given === undefined ? '' : ' (given)'}`)
+      checkpoints.push(`${request.ref.step}${rejoined ? ' (rejoined)' : ''}${given === undefined ? '' : ' (given)'}`)
       return given ?? 'start'
     },
     holdsCheckpoint: async () => holdsCheckpoint,
@@ -172,8 +178,8 @@ export function fakeWorkingCopy(
         throw new Error('git failed')
       }
       return (
-        (request.ticket && changes[`${request.ticket}:${request.step}`]?.shift()) ||
-        changes[request.step]?.shift() ||
+        (request.ref.actorId.ticket && changes[`${request.ref.actorId.ticket}:${request.ref.step}`]?.shift()) ||
+        changes[request.ref.step]?.shift() ||
         []
       )
     },

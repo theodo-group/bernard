@@ -1,9 +1,11 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { git } from '#cli-test/helpers/machine/git.ts'
 import {
@@ -115,7 +117,7 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
 
     await (await localRunner(root, { worktree: setup, env }).ready).run(
       step({
-        step: id.defaultStep('validate'),
+        ref: anAttemptRef({ step: id.defaultStep('validate') }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('validate'),
@@ -128,10 +130,18 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
   it('starts a stacked ticket’s branch from the branch of the ticket it stacks on', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    await began(runner, { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    await began(runner, { actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET) })
     git(worktree(root, id.FIRST_TICKET), 'commit', '-q', '--allow-empty', '-m', 'work')
 
-    await runner.run(step({ ticket: id.SECOND_TICKET, baseBranch: BranchName.parse('ticket/invoices-01') }))
+    await runner.run(
+      step({
+        ref: anAttemptRef({
+          actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET),
+          step: id.defaultStep('implement'),
+        }),
+        baseBranch: BranchName.parse('ticket/invoices-01'),
+      }),
+    )
 
     expect(git(worktree(root, id.SECOND_TICKET), 'rev-parse', 'HEAD')).toBe(
       git(root, 'rev-parse', 'ticket/invoices-01'),
@@ -192,7 +202,18 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
     const root = project()
     const runner = await localRunner(root).ready
 
-    await Promise.all(['02', '03', '04'].map((ticket) => runner.run(step({ ticket: TicketId.parse(ticket) }))))
+    await Promise.all(
+      ['02', '03', '04'].map((ticket) =>
+        runner.run(
+          step({
+            ref: anAttemptRef({
+              actorId: ActorId.forTicket(id.FEATURE, TicketId.parse(ticket)),
+              step: id.defaultStep('implement'),
+            }),
+          }),
+        ),
+      ),
+    )
 
     for (const ticket of ['02', '03', '04'].map((id) => TicketId.parse(id))) {
       expect(git(worktree(root, ticket), 'branch', '--show-current')).toBe(`ticket/invoices-${ticket}`)

@@ -39,7 +39,7 @@ export interface ActorSummary {
 
 export type StepStatus = 'running' | 'passed' | 'failed' | 'blocked' | 'crashed'
 
-export interface AttemptRef {
+export interface TracedAttempt {
   run: string
   id: AttemptId
 }
@@ -61,8 +61,8 @@ export interface RunSummary {
   resumes?: string | undefined
   resumedBy?: string | undefined
   actors: ActorSummary[]
-  steps: { step: StepId; status?: StepStatus | undefined; lastAttempt?: AttemptRef | undefined }[]
-  tickets: { id: TicketId; title?: string | undefined; lastAttempt?: AttemptRef | undefined }[]
+  steps: { step: StepId; status?: StepStatus | undefined; lastAttempt?: TracedAttempt | undefined }[]
+  tickets: { id: TicketId; title?: string | undefined; lastAttempt?: TracedAttempt | undefined }[]
 }
 
 export const isFeatureRun = (run: Pick<RunSummary, 'command' | 'pipelineName' | 'status'>) =>

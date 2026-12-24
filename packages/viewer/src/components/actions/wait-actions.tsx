@@ -1,3 +1,5 @@
+import { ActorId } from '@bernard/contracts/actor-id'
+import type { TicketId } from '@bernard/contracts/ids'
 import { Button, Dropdown } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -40,14 +42,14 @@ function ProgressNote(props: {
   )
 }
 
-export function WaitActions({ ticket }: { ticket?: string | undefined }) {
+export function WaitActions({ ticket }: { ticket?: TicketId | undefined }) {
   const { id, live, inbox, view, superseded, resuming } = useRun()
   const { data: pipelines } = useQuery(actionsQuery)
   const { data: snapshots } = useQuery(snapshotsQuery(id, live))
   const [open, setOpen] = useState<'request-changes' | 'answer' | 'allow'>()
   const feature = view.feature
   const { act, pending, booting } = useAct(feature)
-  const waiting = snapshots?.[ticket === undefined ? 'feature' : `ticket-${ticket}`]?.waiting
+  const waiting = snapshots?.[ActorId.machineIdOf(ticket)]?.waiting
   const actions = waitActions(waiting, { superseded, ticket })
   if (pipelines === undefined || feature === undefined || waiting === undefined || actions.length === 0) {
     return null

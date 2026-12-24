@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { branchNamingOf, DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { TicketId } from '@bernard/contracts/ids'
 import { fakeRunner, type Scripted } from '@bernard/testing/doubles'
@@ -33,16 +34,16 @@ describe('stacking', () => {
 
   const reviewed = aPipeline({ upstream: aLinearUpstream('plan') })
   const baseOf = (calls: StepRequest[], ticket: TicketId) =>
-    new Set(calls.filter((call) => call.ticket === ticket).map((call) => call.baseBranch))
+    new Set(calls.filter((call) => call.ref.actorId.ticket === ticket).map((call) => call.baseBranch))
 
   it("names the feature's branch with the slug its first step returns", async () => {
     const { runner, calls } = fakeRunner({ plan: [{ slug: 'pay-invoices' }], ...tickets(['01', []]) })
     const actor = start(reviewed, runner)
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(calls.map((call) => [call.step, call.branch, call.baseBranch])).toEqual([
+    expect(calls.map((call) => [call.ref.step, call.branch, call.baseBranch])).toEqual([
       ['plan', 'feat/invoices', 'main'],
       ['tickets', 'feat/invoices-pay-invoices', 'main'],
-      ...calls.slice(2).map((call) => [call.step, 'ticket/invoices-01', 'feat/invoices-pay-invoices']),
+      ...calls.slice(2).map((call) => [call.ref.step, 'ticket/invoices-01', 'feat/invoices-pay-invoices']),
     ])
   })
 
@@ -50,15 +51,15 @@ describe('stacking', () => {
     const naming = branchNamingOf({ feature: 'feature/{feature}_{slug}', ticket: 'feat/{feature}.{ticket}' })
     const { runner, calls } = fakeRunner({ plan: [{ slug: 'pay-invoices' }], ...tickets(['01', []]) })
     const actor = createActor(createFeatureMachine(reviewed, { runner }), {
-      input: { feature: id.FEATURE, pipeline: reviewed, naming },
+      input: { actorId: new ActorId(id.FEATURE), pipeline: reviewed, naming },
     }).start()
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    expect(calls.map((call) => [call.step, call.branch, call.baseBranch])).toEqual([
+    expect(calls.map((call) => [call.ref.step, call.branch, call.baseBranch])).toEqual([
       ['plan', 'feature/invoices', 'main'],
       ['tickets', 'feature/invoices_pay-invoices', 'main'],
-      ...calls.slice(2).map((call) => [call.step, 'feat/invoices.01', 'feature/invoices_pay-invoices']),
+      ...calls.slice(2).map((call) => [call.ref.step, 'feat/invoices.01', 'feature/invoices_pay-invoices']),
     ])
-    expect(new Set(calls.filter((call) => call.ticket === '01').map((call) => call.featureBranch))).toEqual(
+    expect(new Set(calls.filter((call) => call.ref.actorId.ticket === '01').map((call) => call.featureBranch))).toEqual(
       new Set(['feature/invoices_pay-invoices']),
     )
   })
@@ -71,10 +72,10 @@ describe('stacking', () => {
     const { runner, calls } = fakeRunner(tickets(['01', []]))
     const actor = start(onDevelop, runner)
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    const feature = calls.filter((call) => call.ticket === undefined)
+    const feature = calls.filter((call) => call.ref.actorId.ticket === undefined)
     expect(feature.map((call) => call.baseBranch)).toEqual(['develop', 'develop'])
     expect(feature.map((call) => call.featureBase)).toEqual([undefined, undefined])
-    const ticket = calls.filter((call) => call.ticket === '01')
+    const ticket = calls.filter((call) => call.ref.actorId.ticket === '01')
     expect(baseOf(calls, id.FIRST_TICKET)).toEqual(new Set(['feat/invoices']))
     expect(new Set(ticket.map((call) => call.featureBase))).toEqual(new Set(['develop']))
   })
@@ -179,8 +180,8 @@ describe('stacking', () => {
     expect(done.context).toMatchObject({ done: ['01', '02'], merged: [] })
     expect(
       calls
-        .filter((call) => call.ticket !== undefined && call.step === 'implement')
-        .map(({ ticket, baseBranch }) => [ticket, baseBranch]),
+        .filter((call) => call.ref.actorId.ticket !== undefined && call.ref.step === 'implement')
+        .map(({ ref, baseBranch }) => [ref.actorId.ticket, baseBranch]),
     ).toEqual([
       ['01', 'feat/invoices'],
       ['02', 'ticket/invoices-01'],
@@ -195,7 +196,7 @@ describe('stacking', () => {
       'ticket 03 depends on 01, 02, done but not merged: a ticket can stack on one unmerged ticket only',
     )
     expect(stuck.context.started).toEqual(['01', '02'])
-    expect(calls.some((call) => call.ticket === '03')).toBe(false)
+    expect(calls.some((call) => call.ref.actorId.ticket === '03')).toBe(false)
   })
 })
 
@@ -234,11 +235,11 @@ describe('tickets that end on merge', () => {
     ],
   })
   const baseOf = (calls: StepRequest[], ticket: TicketId) =>
-    new Set(calls.filter((call) => call.ticket === ticket).map((call) => call.baseBranch))
+    new Set(calls.filter((call) => call.ref.actorId.ticket === ticket).map((call) => call.baseBranch))
   const run = (given: Record<string, Scripted[]>) => {
     const { runner, calls } = fakeRunner(given)
     const actor = createActor(createFeatureMachine(pipeline, { runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline, trackerKey: 'DATA-1' },
+      input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline, trackerKey: 'DATA-1' },
     }).start()
     return { actor, calls }
   }
@@ -249,7 +250,7 @@ describe('tickets that end on merge', () => {
     expect(actor.getSnapshot().status).not.toBe('done')
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
-    const [prepare] = calls.filter((call) => call.step === 'merge--prepare')
+    const [prepare] = calls.filter((call) => call.ref.step === 'merge--prepare')
     expect(prepare).toMatchObject({
       featureBranch: 'feat/invoices-pay-invoices',
       featureTrackerKey: 'DATA-1',
@@ -267,12 +268,12 @@ describe('tickets that end on merge', () => {
       ...graphed(['01', 'storage', []], ['02', 'api', ['01']]),
     })
     const actor = createActor(createFeatureMachine(perTicket, { runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: perTicket },
+      input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: perTicket },
     }).start()
     await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
-    expect(calls.find((call) => call.step === 'merge--prepare')).toMatchObject({
+    expect(calls.find((call) => call.ref.step === 'merge--prepare')).toMatchObject({
       baseBranch: 'main',
       perTicket: true,
     })
@@ -287,12 +288,12 @@ describe('tickets that end on merge', () => {
     await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
     // The landing has not run: the dependent waits for the feature's branch to hold the ticket's commits.
     await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(calls.some((call) => call.ticket === '02')).toBe(false)
+    expect(calls.some((call) => call.ref.actorId.ticket === '02')).toBe(false)
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     expect(actor.getSnapshot().context.merged).toEqual(['01'])
     expect(baseOf(calls, id.SECOND_TICKET)).toEqual(new Set(['feat/invoices-pay-invoices']))
-    expect(calls.find((call) => call.step === 'merge--prepare')).not.toHaveProperty('perTicket')
+    expect(calls.find((call) => call.ref.step === 'merge--prepare')).not.toHaveProperty('perTicket')
   })
 
   it('starts a ticket that depends on two tickets that merge themselves once both landed, from the feature branch', async () => {
@@ -306,7 +307,7 @@ describe('tickets that end on merge', () => {
     })
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(calls.some((call) => call.ticket === third)).toBe(false)
+    expect(calls.some((call) => call.ref.actorId.ticket === third)).toBe(false)
     actor.send({ type: 'ticket.landed', ticket: id.SECOND_TICKET })
     await waitFor(actor, (s) => s.context.done.includes(third), { timeout: 2000 })
     expect(actor.getSnapshot().context.error).toBeUndefined()
@@ -321,7 +322,7 @@ describe('tickets that end on merge', () => {
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
-    const [implement] = calls.filter((call) => call.step === 'implement')
+    const [implement] = calls.filter((call) => call.ref.step === 'implement')
     expect(implement?.featureBranch).toBe('feat/invoices-pay-invoices')
     expect(baseOf(calls, id.SECOND_TICKET)).toEqual(new Set(['ticket/invoices-01']))
   })
@@ -335,6 +336,6 @@ describe('tickets that end on merge', () => {
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
     const stuck = await waitFor(actor, (s) => s.context.error !== undefined, { timeout: 2000 })
     expect(stuck.context.error).toBe('ticket 02 ends on merge, so it cannot depend on 01, done but not merged')
-    expect(calls.some((call) => call.ticket === '02')).toBe(false)
+    expect(calls.some((call) => call.ref.actorId.ticket === '02')).toBe(false)
   })
 })

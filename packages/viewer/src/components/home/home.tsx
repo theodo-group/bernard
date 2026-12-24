@@ -1,5 +1,6 @@
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FeatureSummary, TicketState } from '@bernard/telemetry/runs/features'
-import type { ActorSummary, AttemptRef } from '@bernard/telemetry/runs/summary'
+import type { ActorSummary, TracedAttempt } from '@bernard/telemetry/runs/summary'
 import { Card, Chip, Tooltip, tableVariants } from '@heroui/react'
 import { Link, type ToOptions } from '@tanstack/react-router'
 import type { SyntheticEvent } from 'react'
@@ -12,7 +13,7 @@ import { LiveDot, STATUS, StatusChip } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { TooltipLink } from '#viewer/src/components/tooltip-link.tsx'
 import { startedByLabel } from '#viewer/src/feature-filter.ts'
-import { activityLabel, day, duration, useNow } from '#viewer/src/format.ts'
+import { activityLabel, actorName, day, duration, useNow } from '#viewer/src/format.ts'
 import { attemptKey } from '#viewer/src/run/derive.ts'
 import { runEnvironmentLine } from '#viewer/src/run/environment-line.ts'
 import { LaunchCard } from './launch.tsx'
@@ -25,7 +26,7 @@ const OPENS_SESSION =
 
 const stop = (event: SyntheticEvent) => event.stopPropagation()
 
-const attemptLink = (feature: string, attempt: AttemptRef | undefined): ToOptions =>
+const attemptLink = (feature: string, attempt: TracedAttempt | undefined): ToOptions =>
   attempt
     ? {
         to: '/features/$feature',
@@ -118,7 +119,7 @@ function NowLine(props: {
         <LiveDot />
       </span>
       <span className="truncate">
-        {`${actor.replace('ticket-', '')} · ${attempt.step} #${attempt.attempt} · ${duration({ from: attempt.startedAt, to: undefined }, now)}`}
+        {`${actorName(actor)} · ${AttemptRef.labelOf(attempt)} · ${duration({ from: attempt.startedAt, to: undefined }, now)}`}
         {activity && <span className="text-muted"> · {activity}</span>}
       </span>
       <SlowBadge attempt={attempt} now={now} />

@@ -1,8 +1,9 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { PastProgressLine, PastStart } from '@bernard/contracts/record/record'
 import type { RecordedGraph, RecordedPipeline } from '@bernard/contracts/record/recorded-pipeline'
 import { TICKETS_STEP } from '@bernard/contracts/step/step'
-import { parsePast, parseProgress, type RecordOwner } from '#orchestrator/record/layout.ts'
+import { parsePast, parseProgress } from '#orchestrator/record/layout.ts'
 import { lastPassedTicketsAttempt } from '#orchestrator/record/records.ts'
 import { expandRecorded } from './graph.ts'
 import { type Walk, walk } from './walk.ts'
@@ -15,16 +16,18 @@ export interface History {
 
 export async function readHistory(
   feature: FeatureName,
-  read: (owner: RecordOwner) => Promise<string | undefined>,
+  read: (actorId: ActorId) => Promise<string | undefined>,
 ): Promise<History | undefined> {
-  const text = await read({ feature })
+  const actorId = new ActorId(feature)
+  const text = await read(actorId)
   if (text === undefined || text.trim() === '') {
     return undefined
   }
-  const { start, lines } = parsePast(text, { feature })
+  const { start, lines } = parsePast(text, actorId)
   const tickets: History['tickets'] = {}
   for (const { id } of lastPassedTicketsAttempt(lines)?.tickets ?? []) {
-    tickets[id] = parseProgress((await read({ feature, ticket: id })) ?? '', { feature, ticket: id })
+    const ticketActorId = ActorId.forTicket(feature, id)
+    tickets[id] = parseProgress((await read(ticketActorId)) ?? '', ticketActorId)
   }
   return { start, feature: lines, tickets }
 }

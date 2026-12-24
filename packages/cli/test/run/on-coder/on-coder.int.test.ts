@@ -1,12 +1,14 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { BranchName, HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { fake, result } from '#cli-test/helpers/fakes/coder-checkout.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
 
-const started = { feature: id.FEATURE, baseBranch: id.MAIN_BRANCH }
+const started = { actorId: new ActorId(id.FEATURE), baseBranch: id.MAIN_BRANCH }
 
 describe.concurrent('the feature branch on Coder', () => {
   it('is named by the slug of a passed result, and its tickets start from it', async () => {
@@ -17,14 +19,14 @@ describe.concurrent('the feature branch on Coder', () => {
     expect(remoteBranches()).toEqual(['feat/invoices-second-guess', 'main'])
 
     const { outcome } = await coder.run({
-      feature: id.FEATURE,
-      ticket: id.FIRST_TICKET,
-      step: id.defaultStep('implement'),
+      ref: new AttemptRef(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), {
+        step: id.defaultStep('implement'),
+        attempt: 1,
+      }),
       prompt: { params: {} },
       subagents: [],
       handoff: HandoffName.parse('implement'),
       maxSilence: 60_000,
-      attempt: 1,
       branch: BranchName.parse('ticket/invoices-01'),
       baseBranch: BranchName.parse('feat/invoices-second-guess'),
     })

@@ -1,16 +1,18 @@
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { type Checkout, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
+import { GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
+import type { WorkingCopyRef } from '#cli/runners/git/working-copy-ref.ts'
 import { quote } from '#cli/runners/shell.ts'
 import { ssh } from './ssh.ts'
 import type { WorkspaceBranches } from './workspace.ts'
 
 /**
- * The branch a workspace is on, and the one it starts from when the remote has none. A request names them. A
- * record's owner does not: a ticket's workspace is on the ticket's branch, and a feature's on its unnamed one.
+ * The branch a workspace is on, and the one it starts from when the remote has none. A request names them. An
+ * actor id does not: a ticket's workspace is on the ticket's branch, and a feature's on its unnamed one.
  */
-export function branchesOf(naming: BranchNaming, checkout: Checkout): WorkspaceBranches {
-  const { feature, ticket, branch, baseBranch } = checkout
+export function branchesOf(naming: BranchNaming, checkout: WorkingCopyRef): WorkspaceBranches {
+  const { branch, baseBranch } = checkout
+  const { feature, ticket } = checkout.actorId
   if (ticket !== undefined) {
     return { branch: branch ?? naming.ticketBranch(feature, ticket), base: baseBranch, withDb: true }
   }
@@ -23,7 +25,7 @@ export function branchesOf(naming: BranchNaming, checkout: Checkout): WorkspaceB
  */
 export async function assertBranch(
   { env, name, naming }: { env: Record<string, string | undefined>; name: string; naming: BranchNaming },
-  checkout: Checkout,
+  checkout: WorkingCopyRef,
 ): Promise<void> {
   const { code, stdout, stderr, timedOut } = await ssh(
     { env, workspace: name },
@@ -34,10 +36,12 @@ export async function assertBranch(
   }
   const current = stdout.trim()
   const { branch } = branchesOf(naming, checkout)
-  const unnamedFeature = checkout.ticket === undefined && checkout.branch === undefined
-  const expected = unnamedFeature ? `${branch} or ${naming.featureBranchPrefix(checkout.feature)}<slug>` : branch
+  const unnamedFeature = checkout.actorId.ticket === undefined && checkout.branch === undefined
+  const expected = unnamedFeature
+    ? `${branch} or ${naming.featureBranchPrefix(checkout.actorId.feature)}<slug>`
+    : branch
   const matches = unnamedFeature
-    ? current === branch || naming.branchSlug(checkout.feature, current) !== undefined
+    ? current === branch || naming.branchSlug(checkout.actorId.feature, current) !== undefined
     : current === branch
   if (!matches) {
     throw new Error(

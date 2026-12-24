@@ -1,4 +1,5 @@
-import type { FeatureName } from '@bernard/contracts/ids'
+import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { slugOf } from '@bernard/orchestrator/feature/branch'
 import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { GitWork } from './git/git.ts'
@@ -12,11 +13,12 @@ export function publishes(line: ReadLine): boolean {
   )
 }
 
-export async function publishDocuments(work: GitWork, { feature, line }: { feature: FeatureName; line: ReadLine }) {
+export async function publishDocuments(work: GitWork, { actorId, line }: { actorId: ActorId; line: ReadLine }) {
   if (!publishes(line)) {
     return
   }
   const { context, turns } = work
+  const { feature } = actorId
   const { features, secrets, onFatal } = context
   const folder = `${features}/${feature}`
   const settled = settledOutcome(line)
@@ -28,7 +30,7 @@ export async function publishDocuments(work: GitWork, { feature, line }: { featu
   }
   // Staging and committing are one turn, so that no other git work slips between the scan and the commit.
   await turns.gitTurn(
-    { feature },
+    { actorId },
     {
       kind: 'push',
       work: async (shell) => {
@@ -40,7 +42,7 @@ export async function publishDocuments(work: GitWork, { feature, line }: { featu
         }
         // The tree that was scanned is committed, not the working tree, which a session may still be writing in.
         const message = quote(
-          `chore(pipeline): publish the documents of ${settled === undefined ? feature : `${settled.step} #${settled.attempt}`}`,
+          `chore(pipeline): publish the documents of ${settled === undefined ? feature : AttemptRef.labelOf(settled)}`,
         )
         // An unset key makes git exit 1.
         const signs = (await shell('git config --bool commit.gpgsign || true')).trim() === 'true'

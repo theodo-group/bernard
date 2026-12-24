@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -181,7 +182,7 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
     fakeWorkspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })
     fakeWorkspace(dir, { name: 'demo-02', branch: 'ticket/demo-02' })
     const { runner, waiters } = hostedRunner(undefined)
-    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('01') })
+    await runner.readyWorkingCopy({ actorId: ActorId.forTicket(FEATURE, TicketId.parse('01')) })
 
     await runner.parkFeature(FEATURE, { archived: true })
 
@@ -193,7 +194,7 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
   it('stops the running ticket workspaces it holds at once, and its own once the run has exited, when it is driven from it', async () => {
     fakeWorkspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })
     const { runner, events, said, waiters } = hostedRunner('demo-plan')
-    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('01') })
+    await runner.readyWorkingCopy({ actorId: ActorId.forTicket(FEATURE, TicketId.parse('01')) })
 
     await runner.parkFeature(FEATURE, { archived: true })
 
@@ -226,8 +227,8 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
     fakeWorkspace(dir, { name: 'demo-01', branch: 'ticket/demo-01' })
     fakeWorkspace(dir, { name: 'demo-02', branch: 'ticket/demo-02' })
     const { runner, events } = hostedRunner(undefined, { supervisor: 'tmux' })
-    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('01') })
-    await runner.readyWorkingCopy({ feature: FEATURE, ticket: TicketId.parse('02') })
+    await runner.readyWorkingCopy({ actorId: ActorId.forTicket(FEATURE, TicketId.parse('01')) })
+    await runner.readyWorkingCopy({ actorId: ActorId.forTicket(FEATURE, TicketId.parse('02')) })
     const endStep = runStepIn(join(dir, 'workspaces/demo-01/work'))
 
     try {

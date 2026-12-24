@@ -1,10 +1,11 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { FactoryVersion } from '@bernard/contracts/record/record'
 import type { TrackedKeys } from '#orchestrator/ports.ts'
 import type { StepOutcome } from '#orchestrator/step/step.ts'
 import type { TicketRef } from '#orchestrator/ticket/ticket-ref.ts'
-import { parseRecord, type ReadLine, type RecordLine, type RecordOwner, settledOutcome } from './layout.ts'
+import { parseRecord, type ReadLine, type RecordLine, settledOutcome } from './layout.ts'
 
 /** A feature's records as read back: the feature's own, and each ticket's by its id. */
 export interface Records {
@@ -48,18 +49,17 @@ export function startOf(feature: FeatureName, records: Records): Start {
  */
 export async function readRecords(
   feature: FeatureName,
-  read: (owner: RecordOwner) => Promise<string | undefined>,
+  read: (actorId: ActorId) => Promise<string | undefined>,
 ): Promise<Records | undefined> {
-  const text = await read({ feature })
+  const actorId = new ActorId(feature)
+  const text = await read(actorId)
   if (text === undefined || text.trim() === '') {
     return undefined
   }
-  const records: Records = { feature: parseRecord(text, { feature }), tickets: {} }
+  const records: Records = { feature: parseRecord(text, actorId), tickets: {} }
   for (const ticket of ticketsOf(records.feature)) {
-    records.tickets[ticket] = parseRecord((await read({ feature, ticket })) ?? '', {
-      feature,
-      ticket,
-    })
+    const ticketActorId = ActorId.forTicket(feature, ticket)
+    records.tickets[ticket] = parseRecord((await read(ticketActorId)) ?? '', ticketActorId)
   }
   return records
 }

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { branchNamingOf } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
@@ -107,7 +108,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
   it('brings the feature’s worktree back on the branch a step named, for a run that starts again', async () => {
     const root = project()
     const runner = await localRunner(root).ready
-    await began(runner, { feature: id.FEATURE })
+    await began(runner, { actorId: new ActorId(id.FEATURE) })
     await runner.publishDocuments(id.FEATURE, {
       kind: 'result',
       step: StepId.parse('plan'),
@@ -127,7 +128,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
     const root = project()
     const other = otherCheckout(root)
     const first = await localRunner(root).ready
-    await began(first, { feature: id.FEATURE })
+    await began(first, { actorId: new ActorId(id.FEATURE) })
     await first.publishDocuments(id.FEATURE, {
       kind: 'result',
       step: StepId.parse('plan'),
@@ -147,7 +148,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
     const root = project()
     const other = otherCheckout(root)
     const first = await localRunner(root, { naming }).ready
-    await began(first, { feature: id.FEATURE, naming })
+    await began(first, { actorId: new ActorId(id.FEATURE), naming })
     await first.publishDocuments(id.FEATURE, {
       kind: 'result',
       step: StepId.parse('plan'),
@@ -166,7 +167,7 @@ describe.concurrent('the feature’s worktree and branch', { timeout: 60_000 }, 
     const naming = branchNamingOf({ feature: 'feature/{feature}_{slug}', ticket: 'feature/{feature}.{ticket}' })
     const root = project()
     const first = await localRunner(root, { naming }).ready
-    await began(first, { feature: id.FEATURE, naming })
+    await began(first, { actorId: new ActorId(id.FEATURE), naming })
     await first.publishDocuments(id.FEATURE, {
       kind: 'result',
       step: StepId.parse('plan'),

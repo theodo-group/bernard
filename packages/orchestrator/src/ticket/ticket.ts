@@ -1,5 +1,6 @@
+import type { TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { TicketId } from '@bernard/contracts/ids'
 import { landsCode } from '@bernard/contracts/pipeline/ending'
 import type { DeliveryGraph } from '@bernard/contracts/pipeline/graph'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
@@ -15,7 +16,7 @@ import { type MachineOptions, stepImplementations } from '#orchestrator/step/imp
 const TICKET_MACHINE_ID = 'ticket'
 
 export interface TicketContext extends FailureBudgetContext, LanesContext {
-  ticket: TicketId
+  actorId: TicketActorId
   graph: string
   /** Set when the team merged the ticket's pull request at a gate. A ticket whose graph ends on `merge` needs none (IDR steps-and-endings). */
   merged?: true | undefined
@@ -27,8 +28,7 @@ export interface TicketOutput {
 }
 
 export interface TicketInput {
-  feature: FeatureName
-  ticket: TicketId
+  actorId: TicketActorId
   graph: string
   pipeline: Pipeline
   naming: BranchNaming
@@ -88,7 +88,7 @@ export function createTicketMachine(
     id: TICKET_MACHINE_ID,
     initial: ROUTE,
     output: ({ context }) => ({
-      ticket: context.ticket,
+      ticket: context.actorId.ticket,
       merged: context.merged === true || merging.has(context.graph),
     }),
     context: ({ input }: { input: TicketInput }) => ({

@@ -75,7 +75,7 @@ describe('a straight run', () => {
     expect([ms(validate.startTime), ms(validate.endTime)]).toEqual([at('10:05:04'), at('10:06:04')])
   })
 
-  it('keeps the state events on the innermost span of their owner', () => {
+  it('keeps the state events on the innermost span of their actor', () => {
     const ticket1 = named(spans, { name: 'ticket 01' })
     expect(ticket1.events.map((event) => event.name)).toEqual(['state'])
     expect(ticket1.events[0]?.attributes).toEqual({ actor: 'ticket-01', paths: 'implement' })

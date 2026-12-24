@@ -1,9 +1,11 @@
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { AttemptId } from '@bernard/contracts/ids'
 import { ticketLane } from '@bernard/telemetry/runs/lanes'
 import { toast } from '@heroui/react'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
-import { featureLabel } from '#viewer/shared/labels.ts'
+import { actorLabel, featureLabel } from '#viewer/shared/labels.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
 import type { Run } from './current-run.ts'
 import { doneToast } from './done-toast.ts'
@@ -16,7 +18,7 @@ function runTitle({ view, status, live }: Run): string {
     return `${STATUS[status].symbol} ${STATUS[status].label} · ${feature}`
   }
   const inFlight = view.tickets.flatMap((ticket) => {
-    const lane = ticketLane(view.views[`ticket-${ticket.id}`], { driven: live })
+    const lane = ticketLane(view.views[ActorId.machineIdOf(ticket.id)], { driven: live })
     return lane ? [`${ticket.id} ${lane.step}`] : []
   })
   const featureStep = view.actors.feature?.[0]?.split('.')[0]
@@ -34,12 +36,10 @@ export function useDocumentTitle(run: Run): void {
   }, [title])
 }
 
-const who = (event: StepEndEvent) => (event.ticket ? `ticket ${event.ticket}` : 'feature')
-
 type ToastAction = { children: string; variant: 'tertiary'; onPress: () => void } | undefined
 
 function toastStep(event: StepEndEvent, action: ToastAction) {
-  const step = `${who(event)} : ${event.step} #${event.attempt}`
+  const step = `${actorLabel(event.ticket)} : ${AttemptRef.labelOf(event)}`
   if (event.error !== undefined) {
     toast.danger(`${step} a planté`, { description: event.error.slice(0, 200), actionProps: action })
   } else if (event.outcome?.result === 'failed') {

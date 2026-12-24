@@ -1,13 +1,11 @@
+import type { TicketActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import { ticketBaseBranch } from '#orchestrator/feature/branch.ts'
+import type { FeatureName } from '@bernard/contracts/ids'
+import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import { type FreshStart, freshStartOf } from '#orchestrator/feature/fresh-start.ts'
 import { idleRunner } from '#orchestrator/ports.ts'
-import { type FeatureSnapshot, type FeatureView, featureView, ticketSnapshot } from '#orchestrator/status/status.ts'
-import { launch, replayed } from './record.ts'
-import type { Records } from './records.ts'
-import { startOf } from './records.ts'
-import { withStartingEvents } from './starting-events.ts'
+import type { FeatureView } from '#orchestrator/status/feature-view.ts'
+import { type Records, startOf } from './records.ts'
 
 /**
  * The feature as its records leave it, without running anything or writing a line: fresh machines replay
@@ -20,41 +18,37 @@ export function observeFeature(options: {
   records: Records
   createsIssues?: boolean
 }): Promise<FeatureView> {
-  return observed(options, (snapshot) => withStartingEvents(featureView(options.feature, snapshot), options.records))
+  return observed(options, (run) => run.view().withStartingEvents(options.records))
 }
 
 export function observeFreshStart(options: {
-  feature: FeatureName
+  actorId: TicketActorId
   naming: BranchNaming
   records: Records
   createsIssues?: boolean
-  ticket: TicketId
 }): Promise<FreshStart> {
-  return observed(options, (snapshot) =>
-    freshStartOf(snapshot.context, {
-      ticket: options.ticket,
-      baseBranchOf: (id) => {
-        const child = ticketSnapshot(snapshot, id)
-        return child === undefined ? undefined : ticketBaseBranch(child.context)
-      },
+  return observed({ ...options, feature: options.actorId.feature }, (run) =>
+    freshStartOf(run.delivery, {
+      actorId: options.actorId,
+      baseBranchOf: (actorId) => run.actorOf(actorId).checkout()?.baseBranch,
     }),
   )
 }
 
-async function observed<Read>(
+export async function observed<Read>(
   options: { feature: FeatureName; naming: BranchNaming; records: Records; createsIssues?: boolean },
-  read: (snapshot: FeatureSnapshot) => Read,
+  read: (run: FeatureRun) => Read,
 ): Promise<Read> {
-  const start = startOf(options.feature, options.records)
-  const run = launch(
-    { feature: options.feature, naming: options.naming, runner: idleRunner, append: async () => {} },
-    { start, records: options.records, observing: true, createsIssues: options.createsIssues === true },
+  const { feature, naming, records, createsIssues = false } = options
+  const run = new FeatureRun(
+    { feature, naming, runner: idleRunner, append: async () => {} },
+    { start: startOf(feature, records), records, observing: true, createsIssues },
   )
-  run.actor.start()
+  run.start()
   try {
-    await replayed(run)
-    return read(run.actor.getSnapshot())
+    await run.replayed()
+    return read(run)
   } finally {
-    run.actor.stop()
+    run.stop()
   }
 }

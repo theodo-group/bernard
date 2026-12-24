@@ -1,17 +1,18 @@
+import type { ActorId, TicketActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FactoryConfig, SupervisorKind } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import type { AttemptId, BranchName, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import type { AttemptId, BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Effort } from '@bernard/contracts/step/step'
 import { type HarnessDriver, type Launch, StepCrash, type StepRunner } from '@bernard/orchestrator/ports'
-import { attemptDir, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
-import type { AgentRequest, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
+import { attemptDir, type RecordLine } from '@bernard/orchestrator/record/layout'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
+import type { AgentRequest, Failure, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { Secrets } from '#cli/secrets.ts'
 import type { Choose } from '#cli/terminal/pick.ts'
-
-export type TicketOwner = Required<Pick<RecordOwner, 'feature' | 'ticket'>>
+import type { WorkingCopyRef } from './git/working-copy-ref.ts'
 
 /** A runner adapter (ADR-0004): it runs the harness's sessions where each ticket's working copy lives. */
 export interface Runner extends StepRunner {
@@ -23,12 +24,12 @@ export interface Runner extends StepRunner {
    * also loses its branch, on the remote and locally, once its working copy is gone: its commits are on the
    * feature's branch (ADR-0041).
    */
-  release: (owner: TicketOwner, options?: { landed?: boolean }) => Promise<void>
+  release: (actorId: TicketActorId, options?: { landed?: boolean }) => Promise<void>
   /**
    * Frees what a ticket that waits on a human holds while it waits, such as a workspace's CPU and memory, and keeps
    * its disk, branch and database: the next step that reaches its working copy starts it again. It records no Block.
    */
-  park: (feature: FeatureName, ticket: TicketId) => Promise<void>
+  park: (actorId: TicketActorId) => Promise<void>
   /**
    * Frees what the feature's own working copy holds once the feature is delivered. Its branch stays. `archived` tells
    * whether the run's trace was archived where it outlives its host, once the run wrote its end.
@@ -42,37 +43,34 @@ export interface Runner extends StepRunner {
    */
   parkFeature: (feature: FeatureName, park: { archived: boolean }) => Promise<void>
   /**
-   * The files of a folder of the owner's working copy, as a base64 tar of paths from its root, for `Records.append`
+   * The files of a folder of the actor's working copy, as a base64 tar of paths from its root, for `Records.append`
    * (ADR-0063). An empty text when the folder or the working copy is missing.
    */
-  packFiles: (owner: RecordOwner, dir: string) => Promise<string>
+  packFiles: (actorId: ActorId, dir: string) => Promise<string>
   /**
-   * Writes a file at a path from the root of the owner's working copy, made ready from the base branch when it has
+   * Writes a file at a path from the root of the actor's working copy, made ready from the base branch when it has
    * none yet, and replaces the one there. Under `.pipeline/`, it is git-excluded: no code branch holds it.
    */
-  placeFile: (
-    owner: RecordOwner & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>,
-    file: { path: string; content: string },
-  ) => Promise<void>
+  placeFile: (checkout: WorkingCopyRef, file: { path: string; content: string }) => Promise<void>
   /**
    * Commits the documents of the feature's folder a passed upstream step wrote, on the feature's branch, and pushes it,
    * naming it with the slug the step returned: its tickets start from it (ADR-0029). The line is the one that closes the
    * step; any other line publishes nothing.
    */
   publishDocuments: (feature: FeatureName, line: RecordLine) => Promise<void>
-  /** Makes the owner's working copy ready, from the base branch when it has none yet. */
-  readyWorkingCopy: (owner: RecordOwner & Partial<Pick<StepRequest, 'baseBranch'>>) => Promise<void>
+  /** Makes the actor's working copy ready, from the base branch when it has none yet. */
+  readyWorkingCopy: (checkout: Pick<WorkingCopyRef, 'actorId' | 'baseBranch'>) => Promise<void>
   /**
    * Stops the run's steps: none starts or settles any more, and the ones attached to the run, which a signal sent to the
    * run alone would leave running, are stopped.
    */
   stopAttached: () => Promise<void>
-  readTicketFile: (feature: FeatureName, ticket: TicketId) => Promise<string | undefined>
+  readTicketFile: (actorId: TicketActorId) => Promise<string | undefined>
   /**
    * Forgets a ticket, for a run that starts the feature again: its working copy and its local branch go, and its
    * branch on the remote is reset to the given base branch, so that it starts again from its base.
    */
-  discard: (owner: TicketOwner, baseBranch: BranchName) => Promise<void>
+  discard: (actorId: TicketActorId, baseBranch: BranchName) => Promise<void>
   /**
    * Resets the feature's branch to the given base branch, for a run that starts the feature again: every
    * commit of an earlier run goes, its name stays (ADR-0029). Pushed when the branch has an upstream.
@@ -90,14 +88,15 @@ export interface Runner extends StepRunner {
  * attempt wrote its own: `<step>-<attempt>` in the ticket's record (ADR-0017).
  */
 export function withHandoffDirs(features: string, request: StepRequest): StepRequest {
-  const dir = (step: StepId, attempt: number) => attemptDir(features, { owner: request, step, attempt })
-  const { failures } = request
+  const { ref, failures } = request
+  const dirOf = ({ step: { id: step, attempt } }: Failure) =>
+    attemptDir(features, new AttemptRef(ref.actorId, { step, attempt }))
   return {
     ...request,
     ...(failures !== undefined && {
-      failures: failures.map((failure) => ({ ...failure, handoffDir: dir(failure.step.id, failure.step.attempt) })),
+      failures: failures.map((failure) => ({ ...failure, handoffDir: dirOf(failure) })),
     }),
-    handoffDir: dir(request.step, request.attempt),
+    handoffDir: attemptDir(features, ref),
   }
 }
 
@@ -213,15 +212,13 @@ export interface RunnerSetup {
   say: (line: string) => void
 }
 
-export type LeftAttempt = RecordOwner & { step: StepId; attempt: number }
-
-export type Stranded = LeftAttempt & { package: string }
+export type Stranded = { ref: AttemptRef; package: string }
 
 export type FindStranded = (
   config: FactoryConfig['adapters']['runner'],
   found: {
     checkout: { root: string; scratch: string; env: Record<string, string | undefined> }
-    attempts: LeftAttempt[]
+    attempts: AttemptRef[]
   },
 ) => Promise<Stranded[]>
 

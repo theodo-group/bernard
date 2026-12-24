@@ -54,8 +54,8 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     park: done,
     run: async (request) => {
       requests.push(request)
-      events.push(`${request.step} ${request.ticket ?? ''}`.trim())
-      return { outcome: request.step === 'tickets' ? TICKETS_OUTCOME : { result: 'passed', decisions: [] } }
+      events.push(`${request.ref.step} ${request.ref.actorId.ticket ?? ''}`.trim())
+      return { outcome: request.ref.step === 'tickets' ? TICKETS_OUTCOME : { result: 'passed', decisions: [] } }
     },
     rejoin: () => Promise.reject(new Error('nothing to rejoin')),
     release: done,
@@ -66,26 +66,26 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     placeFile: async () => {},
     publishDocuments: done,
     stopAttached: done,
-    readTicketFile: async (_feature, ticket) => `# Ticket ${ticket}\n`,
+    readTicketFile: async ({ ticket }) => `# Ticket ${ticket}\n`,
     discard: done,
     restartFeature: done,
     featureSlug: async () => undefined,
   }
   const recordsPort: RecordsPort = {
-    append: async (owner, { line }) => {
+    append: async (actorId, { line }) => {
       records.push(line)
-      if (owner.ticket === undefined) {
+      if (actorId.ticket === undefined) {
         featureLines.push(line)
       }
     },
-    read: async (owner) => {
+    read: async (actorId) => {
       const text = [held ?? '', ...featureLines.map((line) => `${JSON.stringify(line)}\n`)].join('')
-      return owner.ticket === undefined && text !== '' ? text : undefined
+      return actorId.ticket === undefined && text !== '' ? text : undefined
     },
     tickets: async () => [],
     features: async () => [],
     all: async () => [],
-    readAttempt: async (_owner, { step }) => (step === 'tickets' ? '{}' : ''),
+    readAttempt: async ({ step }) => (step === 'tickets' ? '{}' : ''),
     copyOf: () => undefined,
     clear: done,
     close: done,
@@ -186,16 +186,15 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
       { ticket: '01', trackerKey: 'EXP-5' },
       { ticket: '02', trackerKey: 'EXP-6' },
     ])
-    expect(requests.filter((request) => request.step === 'build').map((request) => request.trackerKey)).toEqual([
+    expect(requests.filter((request) => request.ref.step === 'build').map((request) => request.trackerKey)).toEqual([
       'EXP-5',
       'EXP-6',
     ])
     expect(events.indexOf('link')).toBeGreaterThan(-1)
     expect(events.indexOf('link')).toBeLessThan(events.findIndex((event) => event.startsWith('build')))
-    expect(requests.filter((request) => request.step === 'pull-request').map((request) => request.trackerKey)).toEqual([
-      'EXP-5',
-      'EXP-6',
-    ])
+    expect(
+      requests.filter((request) => request.ref.step === 'pull-request').map((request) => request.trackerKey),
+    ).toEqual(['EXP-5', 'EXP-6'])
   })
 
   it('goes on to delivery when the tracker refuses the issue of a ticket, and says so in the log and the trace', async () => {
@@ -207,7 +206,7 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
     expect(report.status).toBe('done')
     expect(created).toHaveLength(1)
     expect(links).toEqual([])
-    expect(requests.filter((request) => request.step === 'pull-request')).toHaveLength(2)
+    expect(requests.filter((request) => request.ref.step === 'pull-request')).toHaveLength(2)
     expect(traceOf(scratch)).toContainEqual(
       expect.objectContaining({ type: 'tracker.create', ticket: '02', error: 'Jira refused Second slice' }),
     )
@@ -222,7 +221,7 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
 
     const { log, scratch } = await runWith(WITH_CREATE, { runner, recordsPort, tracker })
 
-    expect(requests.filter((request) => request.step === 'pull-request')).toHaveLength(2)
+    expect(requests.filter((request) => request.ref.step === 'pull-request')).toHaveLength(2)
     expect(traceOf(scratch)).toContainEqual(
       expect.objectContaining({ type: 'warning', message: expect.stringContaining('EXP-5 blocks EXP-6: not linked') }),
     )
@@ -267,7 +266,7 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
     await runWith(WITH_CREATE, { runner, recordsPort, tracker, resuming: true })
 
     expect(created.map((issue) => issue.parent)).toEqual(['EXP-1', 'EXP-1'])
-    expect(requests.filter((request) => request.step === 'build').map((request) => request.trackerKey)).toEqual([
+    expect(requests.filter((request) => request.ref.step === 'build').map((request) => request.trackerKey)).toEqual([
       'EXP-5',
       'EXP-6',
     ])
@@ -281,7 +280,7 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
 
     expect([created, links]).toEqual([[], []])
     expect(records.filter((line) => line.kind === 'tracked')).toEqual([])
-    expect(requests.filter((request) => request.step === 'build')).toHaveLength(2)
+    expect(requests.filter((request) => request.ref.step === 'build')).toHaveLength(2)
     expect(requests.map((request) => request.trackerKey)).toEqual(requests.map(() => undefined))
   })
 })

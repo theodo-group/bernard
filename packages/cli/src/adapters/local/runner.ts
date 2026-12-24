@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
-import { type RecordOwner, recordDir } from '@bernard/orchestrator/record/layout'
+import { recordDir } from '@bernard/orchestrator/record/layout'
 import { ConfigError } from '#cli/config.ts'
 import { exec } from '#cli/processes/process.ts'
-import { type Checkout, createGitRunner, TIMEOUT_PROBE } from '#cli/runners/git/git.ts'
+import { createGitRunner, TIMEOUT_PROBE } from '#cli/runners/git/git.ts'
+import type { WorkingCopyRef } from '#cli/runners/git/working-copy-ref.ts'
 import type { Runner, RunnerContext, RunnerSetup } from '#cli/runners/runner.ts'
 import { stopLeftAttempts } from '#cli/runners/supervised-attempt.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
@@ -36,7 +38,7 @@ export function createLocalRunner(
   }: { context: RunnerContext; setup: Pick<RunnerSetup, 'choose' | 'say'>; supervisors: Supervisors },
 ): Runner {
   const { root, scratch, env, features, onEvent: emit } = context
-  const folderOf = (owner: RecordOwner) => worktreeOf({ root, scratch }, owner)
+  const folderOf = (actorId: ActorId) => worktreeOf({ root, scratch }, actorId)
   let supervisor: Supervisor = supervisors.none
   const { inRoot, hasBranch, oneFetchAtATime, branchesOf } = createBranches(root, context.naming)
   // The worktrees set up by this run for a step: setup runs again in a reused one, whose services may be gone.
@@ -50,7 +52,7 @@ export function createLocalRunner(
       env: sessionEnv(env, { root }),
     })
 
-  const createWorktree = async (checkout: Checkout, { name, folder }: { name: string; folder: string }) => {
+  const createWorktree = async (checkout: WorkingCopyRef, { name, folder }: { name: string; folder: string }) => {
     const { branch, from } = await branchesOf(checkout)
     // A branch without a worktree is a resumed run's, or a released ticket's: its worktree comes back on it.
     // One at a time with the fetches: a fetch reads the HEAD of every worktree, one of which may be half made.
@@ -91,24 +93,24 @@ export function createLocalRunner(
     created.delete(name)
   }
 
-  const removeWorktree = async (owner: RecordOwner) => {
-    const folder = folderOf(owner)
-    ready.delete(worktreeName(owner))
-    created.delete(worktreeName(owner))
+  const removeWorktree = async (actorId: ActorId) => {
+    const folder = folderOf(actorId)
+    ready.delete(worktreeName(actorId))
+    created.delete(worktreeName(actorId))
     if (!existsSync(folder)) {
       return
     }
-    emit({ type: 'environment', where: worktreeName(owner), action: 'stop' })
+    emit({ type: 'environment', where: worktreeName(actorId), action: 'stop' })
     await stopLeftAttemptsIn(folder)
     // A ticket's record under `per-ticket` is untracked here, committed on the feature's branch: it is no work to keep (ADR-0051).
-    if (owner.ticket !== undefined) {
-      await exec('git', { args: ['clean', '-fdq', '--', recordDir(features, owner)], cwd: folder })
+    if (actorId.ticket !== undefined) {
+      await exec('git', { args: ['clean', '-fdq', '--', recordDir(features, actorId)], cwd: folder })
     }
     // Without --force: a worktree that holds uncommitted work stays, for the developer to look at.
     const removed = await exec('git', { args: ['worktree', 'remove', folder], cwd: root })
     if (removed.code !== 0) {
       const error = `the worktree stays: ${removed.stderr.trim()}`
-      emit({ type: 'environment', where: worktreeName(owner), action: 'stop', error })
+      emit({ type: 'environment', where: worktreeName(actorId), action: 'stop', error })
       throw new Error(error)
     }
   }
@@ -117,7 +119,7 @@ export function createLocalRunner(
     {
       name: worktreeName,
       async prepare(checkout, { name, purpose }) {
-        const folder = folderOf(checkout)
+        const folder = folderOf(checkout.actorId)
         const exists = existsSync(folder)
         // Warning: a rejoined step's session may still work in the worktree, which its setup must not touch.
         if (purpose === 'rejoin') {
@@ -134,39 +136,44 @@ export function createLocalRunner(
         }
         await setupWorktree({ name, folder })
       },
-      shell: (owner, { script, ...options }) =>
-        exec('bash', { args: ['-s'], ...options, stdin: script, cwd: folderOf(owner), env: sessionEnv(env, { root }) }),
+      shell: (actorId, { script, ...options }) =>
+        exec('bash', {
+          args: ['-s'],
+          ...options,
+          stdin: script,
+          cwd: folderOf(actorId),
+          env: sessionEnv(env, { root }),
+        }),
       supervisor: async () => supervisor,
       supervisors,
       ticketBranches: 'local',
       runner: 'local',
-      async discard(feature, ticket) {
-        const owner = { feature, ticket }
-        const folder = folderOf(owner)
-        ready.delete(worktreeName(owner))
-        created.delete(worktreeName(owner))
+      async discard(actorId) {
+        const folder = folderOf(actorId)
+        ready.delete(worktreeName(actorId))
+        created.delete(worktreeName(actorId))
         if (existsSync(folder)) {
-          emit({ type: 'environment', where: worktreeName(owner), action: 'stop' })
+          emit({ type: 'environment', where: worktreeName(actorId), action: 'stop' })
           await stopLeftAttemptsIn(folder)
           await inRoot('worktree', 'remove', '--force', folder)
         }
-        const branch = context.naming.ticketBranch(feature, ticket)
+        const branch = context.naming.ticketBranch(actorId.feature, actorId.ticket)
         if (await hasBranch(branch)) {
           await inRoot('branch', '-q', '-D', branch)
         }
       },
-      async release({ feature, ticket }, { landed = false } = {}) {
+      async release(actorId, { landed = false } = {}) {
         // A resumed run releases again the tickets that were done before: their worktree is gone.
-        await removeWorktree({ feature, ticket })
+        await removeWorktree(actorId)
         // The branch goes once the worktree is gone, which holds it checked out: its work is on the feature's.
-        const branch = context.naming.ticketBranch(feature, ticket)
+        const branch = context.naming.ticketBranch(actorId.feature, actorId.ticket)
         if (landed && (await hasBranch(branch))) {
           await inRoot('branch', '-q', '-D', branch)
         }
       },
       // A worktree holds nothing but its files.
       park: async () => {},
-      releaseFeature: (feature) => removeWorktree({ feature }),
+      releaseFeature: (feature) => removeWorktree(new ActorId(feature)),
       parkFeature: async () => {},
     },
     context,

@@ -1,5 +1,6 @@
 import { StepNotFoundError, type WorkingCopy } from '@bernard/orchestrator/ports'
 import type { GitWork } from './git/git.ts'
+import { workingCopyOf } from './git/working-copy-ref.ts'
 import { refuseLeak } from './leaks.ts'
 import { quote } from './shell.ts'
 import { stoppedOnFailure } from './step-run.ts'
@@ -22,37 +23,37 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
     // Warning: the checkpoint is kept in the step folder too, for a resumed run that rejoins the step to check its write scope.
     // WARNING: the checkpoint stays unsigned: it is never pushed, and signing it would call the agent at every step.
     checkpoint: async (request, options) => {
-      const file = quote(`${stepFolder(scratch, request)}/checkpoint`)
+      const file = quote(`${stepFolder(scratch, request.ref)}/checkpoint`)
       if (options?.rejoin === true) {
         return stoppedOnFailure(work, {
           request,
           work: async () => {
-            await placeFor(request, 'rejoin')
+            await placeFor(workingCopyOf(request), 'rejoin')
             const saved = (
-              await git(request, { kind: 'checkpoint', script: `cat -- ${file} 2>/dev/null || true` })
+              await git(workingCopyOf(request), { kind: 'checkpoint', script: `cat -- ${file} 2>/dev/null || true` })
             ).trim()
             if (saved === '') {
-              throw new StepNotFoundError(`${request.step} #${request.attempt} left no checkpoint`)
+              throw new StepNotFoundError(`${request.ref.label} left no checkpoint`)
             }
             return saved
           },
         })
       }
-      await placeFor(request, 'step')
+      await placeFor(workingCopyOf(request), 'step')
       if (options?.given !== undefined) {
-        await git(request, {
+        await git(workingCopyOf(request), {
           kind: 'other',
-          script: `mkdir -p ${quote(stepFolder(scratch, request))}\necho ${quote(options.given)} > ${file}`,
+          script: `mkdir -p ${quote(stepFolder(scratch, request.ref))}\necho ${quote(options.given)} > ${file}`,
         })
         return options.given
       }
       return (
-        await git(request, {
+        await git(workingCopyOf(request), {
           kind: 'checkpoint',
           script: [
             `tree=$(${WORKING_TREE})`,
             'commit=$(git commit-tree "$tree" -p HEAD -m "factory checkpoint")',
-            `mkdir -p ${quote(stepFolder(scratch, request))}`,
+            `mkdir -p ${quote(stepFolder(scratch, request.ref))}`,
             `echo "$commit" > ${file}`,
             'echo "$commit"',
           ].join('\n'),
@@ -69,11 +70,11 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
         'if [ "$code" -gt 1 ]; then exit "$code"; fi',
         'echo "$code"',
       ].join('\n')
-      return (await git(request, { kind: 'scope-check', script: script })).trim() === '0'
+      return (await git(workingCopyOf(request), { kind: 'scope-check', script: script })).trim() === '0'
     },
     changedSince: async (request, { checkpoint, timeout }) =>
       (
-        await gitWithin(request, {
+        await gitWithin(workingCopyOf(request), {
           kind: 'scope-check',
           script: `tree=$(${WORKING_TREE})\ngit diff --no-renames --name-only -z ${quote(checkpoint)} "$tree"`,
           timeout,
@@ -84,14 +85,14 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
     restore: async (request, { checkpoint, paths, timeout }) => {
       const restoreOne = (path: string) =>
         `if git cat-file -e ${quote(`${checkpoint}:${path}`)} 2>/dev/null; then git --literal-pathspecs checkout ${quote(checkpoint)} -- ${quote(path)} && git --literal-pathspecs reset -q -- ${quote(path)}; else rm -f -- ${quote(path)}; fi`
-      await gitWithin(request, { kind: 'restore', script: paths.map(restoreOne).join('\n'), timeout })
+      await gitWithin(workingCopyOf(request), { kind: 'restore', script: paths.map(restoreOne).join('\n'), timeout })
     },
     saveOutside: async (request, { checkpoint, paths }) => {
       const { handoffDir } = request
       if (handoffDir === undefined) {
         return paths
       }
-      const scan = await git(request, {
+      const scan = await git(workingCopyOf(request), {
         kind: 'restore',
         script: `tree=$(${WORKING_TREE})\nprintf '%s\\n' "$tree"\n${paths
           .map((path) => `printf '${DIFF_MARKER}\\n'\n${DIFF} ${quote(checkpoint)} "$tree" -- ${quote(path)}`)
@@ -113,7 +114,7 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
       const file = quote(`${handoffDir}/out-of-scope`)
       const diff =
         kept.length > 0 ? `${DIFF} ${quote(checkpoint)} ${quote(tree.trim())} -- ${kept.map(quote).join(' ')}` : ':'
-      await git(request, {
+      await git(workingCopyOf(request), {
         kind: 'restore',
         script: `mkdir -p ${quote(handoffDir)}\nn=1\nname=${file}.patch\nwhile [ -e "$name" ]; do n=$((n+1)); name=${file}-$n.patch; done\n${diff} > "$name"`,
       })
@@ -126,7 +127,7 @@ export function gitWorkingCopy(work: GitWork): WorkingCopy {
       }
       const include = paths.map((path) => `--include=${quote(path.replace(/[*?[\\]/g, '\\$&'))}`).join(' ')
       const apply = `git apply --binary ${include}`
-      await git(request, {
+      await git(workingCopyOf(request), {
         kind: 'other',
         script: `base=${quote(`${handoffDir}/out-of-scope`)}\nn=1\nfile="$base.patch"\nwhile [ -e "$base-$((n+1)).patch" ]; do n=$((n+1)); file="$base-$n.patch"; done\n[ -e "$file" ] || { echo "no patch at $file" >&2; exit 1; }\n[ -s "$file" ] || exit 0\nif ${apply} --check --reverse "$file" 2>/dev/null; then exit 0; fi\n${apply} ${check ? '--check ' : ''}"$file"`,
       })

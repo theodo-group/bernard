@@ -450,7 +450,7 @@ describe.concurrent('bernard run in a run session', { timeout: 120_000 }, () => 
     expect(started.stdout).toMatch(/✓ feature invoices runs in its run session in the checkout .+, process \d+/)
     const attached = await project.bernard(['attach', 'invoices'])
     expect(attached.status, attached.output).toBe(1)
-    expect(attached.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(attached.stdout).toContain('ticket 01: waiting on a human at review')
   })
 
   it("refuses to drive a run whose working copy's environment lacks the Claude Code credential", async ({

@@ -11,7 +11,7 @@ const result = (step: string, { attempt = 1, ...outcome }: { attempt?: number; [
   outcome: { result: 'passed', openQuestions: [], ...outcome },
 })
 
-/** The lines of a feature of one ticket, delivered after its validate failed once, by owner. */
+/** The lines of a feature of one ticket, delivered after its validate failed once, by actor. */
 export function pastLines(pipeline: object): { feature: object[]; ticket: object[] } {
   return {
     feature: [

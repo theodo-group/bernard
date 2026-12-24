@@ -1,6 +1,6 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import { readHistory } from '@bernard/orchestrator/history/history'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { aFeature } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aRunningTicket } from '@bernard/testing/ticket'
@@ -35,14 +35,14 @@ describe('a feature driven from its run session on another host', () => {
     const shown = await withRunSessions([status(retried)], async () => remote)
 
     expect(featureLines(shown)[0]).toMatch(/ {2}running, process 4242$/)
-    expect(shown.flatMap((one) => featureDetail(one, []))).toContain('  ticket 02  apply-review #5 in progress')
+    expect(shown.flatMap((one) => featureDetail(one, []))).toContain('  ticket 02: apply-review #5 in progress')
   })
 
   it('stays left by a stopped run when no run session of it is live', async () => {
     const shown = await withRunSessions([status(retried)], async () => undefined)
 
     expect(shown.flatMap((one) => featureDetail(one, []))).toContain(
-      '  ticket 02  apply-review #5 left by a stopped run after its retry, no result recorded',
+      '  ticket 02: apply-review #5 left by a stopped run after its retry, no result recorded',
     )
   })
 
@@ -79,8 +79,8 @@ describe('a feature whose upstream ended it with no ticket', () => {
         outcome: { result: 'passed', decisions: [] },
       })),
     ]
-    const history = await readHistory(id.FEATURE, async (owner) =>
-      owner.ticket === undefined ? lines.map((line) => JSON.stringify(line)).join('\n') : undefined,
+    const history = await readHistory(id.FEATURE, async (actorId) =>
+      actorId.ticket === undefined ? lines.map((line) => JSON.stringify(line)).join('\n') : undefined,
     )
     if (history === undefined) {
       throw new Error('the feature has a record')

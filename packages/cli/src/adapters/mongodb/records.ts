@@ -1,5 +1,7 @@
+import type { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
-import { attemptOfPath, type RecordLine, type RecordOwner, recordDir } from '@bernard/orchestrator/record/layout'
+import { attemptOfPath, type RecordLine, recordDir } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
 import type { RecordsContext, RecordsPort } from '#cli/records/port.ts'
 import { serialQueues } from '#cli/records/queue.ts'
@@ -11,24 +13,31 @@ import type { FileDocument } from './documents.ts'
 import { readsOver } from './record-reads.ts'
 
 /** The files of an attempt as documents: a tar path is `<record dir>/<step>-<attempt>/<file>`. */
-function documentsOf(files: string, { owner, features }: { owner: RecordOwner; features: string }): FileDocument[] {
-  const folder = `${recordDir(features, owner)}/`
+function documentsOf(files: string, { actorId, features }: { actorId: ActorId; features: string }): FileDocument[] {
+  const folder = `${recordDir(features, actorId)}/`
   return readTar(Buffer.from(files, 'base64')).flatMap(({ path, content }) => {
     if (!path.startsWith(folder)) {
       return []
     }
-    const attempt = attemptOfPath(features, { owner, path })
-    if (attempt === undefined) {
+    const ref = attemptOfPath(features, { actorId, path })
+    if (ref === undefined) {
       throw new RecordError(`${path}: a record file belongs in the folder of a step's attempt, \`<step>-<attempt>\``)
     }
     return [
-      { feature: owner.feature, ticket: owner.ticket ?? null, ...attempt, path, content: content.toString('utf8') },
+      {
+        feature: actorId.feature,
+        ticket: actorId.ticket ?? null,
+        step: ref.step,
+        attempt: ref.attempt,
+        path,
+        content: content.toString('utf8'),
+      },
     ]
   })
 }
 
 const attemptsOf = (documents: FileDocument[]) => [
-  ...new Map(documents.map(({ step, attempt }) => [`${step}-${attempt}`, { step, attempt }])).values(),
+  ...new Map(documents.map((document) => [AttemptRef.folderOf(document), document])).values(),
 ]
 
 /**
@@ -76,37 +85,37 @@ export function createMongodbRecords({ database }: { database: string }, context
     readAttempt: afterWrites(reads.readAttempt),
     copyOf: reads.copyOf,
 
-    async append(owner: RecordOwner, { line, files }: { line: RecordLine; files?: string | undefined }) {
+    async append(actorId: ActorId, { line, files }: { line: RecordLine; files?: string | undefined }) {
       const collections = await open()
       const at = new Date().toISOString()
       const redacted = Object.fromEntries(Object.entries(line).map(([key, value]) => [key, secrets.redact(value)]))
-      const documents = files === undefined || files === '' ? [] : documentsOf(files, { owner, features })
+      const documents = files === undefined || files === '' ? [] : documentsOf(files, { actorId, features })
       checked(documents, redacted)
-      const ticket = owner.ticket ?? null
+      const ticket = actorId.ticket ?? null
       try {
-        await queue.run(owner.feature, () =>
+        await queue.run(actorId.feature, () =>
           collections.client.withSession((session) =>
             session.withTransaction(async () => {
               for (const { step, attempt } of attemptsOf(documents)) {
-                await collections.files.deleteMany({ feature: owner.feature, ticket, step, attempt }, { session })
+                await collections.files.deleteMany({ feature: actorId.feature, ticket, step, attempt }, { session })
               }
               if (documents.length > 0) {
                 await collections.files.insertMany(documents, { session })
               }
               const last = await collections.lines.findOne(
-                { feature: owner.feature, ticket },
+                { feature: actorId.feature, ticket },
                 { session, sort: { seq: -1 }, projection: { seq: 1 } },
               )
               const seq = (last?.seq ?? 0) + 1
               await collections.lines.insertOne(
-                { feature: owner.feature, ticket, seq, at, line: redacted },
+                { feature: actorId.feature, ticket, seq, at, line: redacted },
                 { session },
               )
             }),
           ),
         )
       } catch (error) {
-        failures.set(owner.feature, messageOf(error))
+        failures.set(actorId.feature, messageOf(error))
         throw error
       }
     },

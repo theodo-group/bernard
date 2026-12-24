@@ -1,5 +1,7 @@
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { HygieneHandoffSchema } from '@bernard/contracts/handoffs/hygiene'
-import type { FeatureName } from '@bernard/contracts/ids'
+import { type FeatureName, StepId } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
 import { HYGIENE_STEPS } from '@bernard/contracts/pipeline/core-pipelines'
 import type { ReadLine } from '@bernard/orchestrator/record/layout'
@@ -19,10 +21,12 @@ export async function leftUnread(
   { feature, lines }: { feature: FeatureName; lines: ReadLine[] },
   records: Pick<RecordReads, 'readAttempt'>,
 ): Promise<ChangedFile[]> {
-  const handoffOf = async <Schema extends z.ZodType>(step: string, schema: Schema) => {
+  const handoffOf = async <Schema extends z.ZodType>(name: string, schema: Schema) => {
+    const step = StepId.parse(name)
     const attempt = lastPassedAttempt(lines, step)?.attempt ?? 1
-    const text = await records.readAttempt({ feature }, { step, attempt })
-    return parseJson(schema, { text, file: `the handoff of ${step} #${attempt} of ${feature}` })
+    const ref = new AttemptRef(new ActorId(feature), { step, attempt })
+    const text = await records.readAttempt(ref)
+    return parseJson(schema, { text, file: `the handoff of ${ref.label} of ${feature}` })
   }
   const { files } = await handoffOf('scope', ScopeHandoffSchema)
   const [app, tests] = await Promise.all([

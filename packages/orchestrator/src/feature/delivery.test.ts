@@ -1,3 +1,5 @@
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { TicketId } from '@bernard/contracts/ids'
 import { fakeRunner } from '@bernard/testing/doubles'
@@ -5,9 +7,10 @@ import { aLinearUpstream, aPipeline, GATED_STEPS, MERGED_DELIVERY } from '@berna
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
+import type { ActorView } from '#orchestrator/status/standing.ts'
 import type { DeliveredTicket } from '#orchestrator/ticket/ticket-ref.ts'
 import { Delivery, type DeliveryContext } from './delivery.ts'
-import { createFeatureMachine, ticketActorId } from './feature.ts'
+import { createFeatureMachine } from './feature.ts'
 
 const [first, second, third] = [id.FIRST_TICKET, id.SECOND_TICKET, id.THIRD_TICKET]
 const pipeline = aPipeline({
@@ -211,6 +214,109 @@ describe('the dependents of a ticket', () => {
   })
 })
 
+describe('the tickets that run', () => {
+  it('are those started and not done, whatever else waits', () => {
+    const delivery = deliveryOf({
+      tickets: [reviewed(first), reviewed(second), reviewed(third, second)],
+      started: [first, second],
+      done: [first],
+    })
+
+    expect(delivery.running()).toEqual([second])
+  })
+})
+
+describe('the landing of a ticket', () => {
+  it('is told apart from its end', () => {
+    const delivery = deliveryOf({ tickets: [landing(first), landing(second)], done: [first, second], landed: [first] })
+
+    expect([delivery.hasLanded(first), delivery.hasLanded(second)]).toEqual([true, false])
+  })
+})
+
+describe('the view of each ticket', () => {
+  const running: ActorView = { state: 'running', step: id.defaultStep('implement'), attempt: 1, crashes: 0 }
+  const delivery = deliveryOf({
+    tickets: [{ ...reviewed(first), trackerKey: 'DATA-14' }, reviewed(second), reviewed(third, first, second)],
+    started: [first, second],
+    done: [first],
+  })
+
+  it('is done once the ticket is, even while its machine still stands somewhere, with its tracker key', () => {
+    expect(delivery.ticketViews(() => running)[0]).toEqual({ ticket: first, trackerKey: 'DATA-14', state: 'done' })
+  })
+
+  it('is where its machine stands for a ticket that runs', () => {
+    const [, view] = delivery.ticketViews((ticket) => (ticket === second ? running : undefined))
+
+    expect(view).toEqual({ ticket: second, ...running })
+  })
+
+  it('names only the dependencies left to deliver for a ticket with no machine', () => {
+    expect(delivery.ticketViews(() => undefined)[2]).toEqual({ ticket: third, state: 'not started', after: [second] })
+  })
+})
+
+describe('a delivery that changes', () => {
+  const context: DeliveryContext = {
+    pipeline,
+    tickets: [reviewed(first), landing(second), landing(third, second)],
+    started: [first, second],
+    done: [first],
+    merged: [],
+    landed: [],
+  }
+
+  it('keeps the tickets started before beside those that start', () => {
+    expect(new Delivery(context).withStarted([third])).toEqual({ started: [first, second, third] })
+  })
+
+  it('records a ticket done and merged beside those done before', () => {
+    expect(new Delivery(context).withDone({ ticket: second, merged: true })).toEqual({
+      done: [first, second],
+      merged: [second],
+    })
+  })
+
+  it('leaves the merged tickets as they were when a ticket is done but not merged', () => {
+    const merged = { ...context, merged: [first] }
+
+    expect(new Delivery(merged).withDone({ ticket: second, merged: false })).toEqual({
+      done: [first, second],
+      merged: [first],
+    })
+  })
+
+  it('starts the dependent of a ticket once its landing is recorded', () => {
+    const done = { ...context, done: [first, second], merged: [second] }
+    const landed = { ...done, ...new Delivery(done).withLanded(second) }
+
+    expect(new Delivery(done).startable()).toEqual([])
+    expect(new Delivery(landed).startable().map((t) => t.id)).toEqual([third])
+  })
+
+  it('is held with the tickets the block parked, until it is released', () => {
+    const held = { ...context, ...new Delivery(context).withHeld({ reason: 'wrong scope', tickets: [second] }) }
+    const released = { ...held, ...new Delivery(held).withRelease() }
+
+    expect(held.held).toEqual({ reason: 'wrong scope', tickets: [second] })
+    expect([context, held, released].map((state) => new Delivery(state).isHeld)).toEqual([false, true, false])
+    expect([context, held, released].map((state) => new Delivery(state).parked())).toEqual([[], [second], []])
+  })
+
+  it('leaves the state it was built from untouched', () => {
+    const { pipeline: _, ...state } = context
+    const before = structuredClone(state)
+    const delivery = new Delivery(context)
+    delivery.withStarted([third])
+    delivery.withDone({ ticket: second, merged: true })
+    delivery.withLanded(second)
+    delivery.withHeld({ reason: 'wrong scope', tickets: [second] })
+
+    expect(context).toEqual({ pipeline, ...before })
+  })
+})
+
 const INPUTS = ['naming', 'pipeline']
 
 function nonPlainPaths(value: unknown, path = 'context'): string[] {
@@ -219,6 +325,9 @@ function nonPlainPaths(value: unknown, path = 'context'): string[] {
   }
   if (Array.isArray(value)) {
     return value.flatMap((item, i) => nonPlainPaths(item, `${path}[${i}]`))
+  }
+  if (value instanceof ActorId || value instanceof AttemptRef) {
+    return []
   }
   if (Object.getPrototypeOf(value) !== Object.prototype) {
     return [path]
@@ -233,10 +342,12 @@ describe('the context of a feature that delivers', () => {
     const upstream = aPipeline({ upstream: aLinearUpstream() })
     const { runner } = fakeRunner({ tickets: [{ tickets: [{ id: first, dependsOn: [] }] }] })
     const actor = createActor(createFeatureMachine(upstream, { runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
+      input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
-    const { context } = await waitFor(actor, (s) => ticketActorId(first) in s.children, { timeout: 2000 })
+    const { context } = await waitFor(actor, (s) => ActorId.forTicket(id.FEATURE, first).machineId in s.children, {
+      timeout: 2000,
+    })
 
     expect(context.started).toEqual([first])
     expect(nonPlainPaths(context)).toEqual([])

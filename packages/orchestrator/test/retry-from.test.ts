@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
@@ -28,7 +29,12 @@ function startTicket({
   const double = pendingRunner()
   const machine = createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner: double.runner })
   const actor = createActor(machine, {
-    input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
+    input: {
+      actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
+      naming: DEFAULT_BRANCH_NAMING,
+      graph: 'ticket',
+      pipeline,
+    },
   }).start()
   const at = (path: string) => until(() => isAt(actor.getSnapshot(), `ticket.${path}`))
   const answered: Record<string, number> = {}
@@ -81,8 +87,7 @@ describe('a parked ticket retried from a step', () => {
       await until(() => ticket.started('implement') === 5)
 
       expect(ticket.calls.at(-1)).toMatchObject({
-        step: 'implement',
-        attempt: 5,
+        ref: { step: 'implement', attempt: 5 },
         failures: [{ step: { id: 'implement', attempt: 4 }, error: 'still red' }],
       })
       expect(ticket.calls.at(-1)?.failures?.[0]?.exhausted).toBeUndefined()
@@ -122,7 +127,7 @@ describe('a parked ticket retried from a step', () => {
 
       const attempts = ticket.actor.getSnapshot().context.history.filter(({ step }) => step === 'validate')
       expect(attempts.map(({ attempt }) => attempt)).toEqual([1])
-      expect(ticket.calls.at(-1)).toMatchObject({ step: 'validate', attempt: 2 })
+      expect(ticket.calls.at(-1)).toMatchObject({ ref: { step: 'validate', attempt: 2 } })
     })
 
     it('drops the exhausted mark of a failure the pipeline routed on, the human having chosen to rerun', async () => {
@@ -178,7 +183,7 @@ describe('a parked ticket retried from a step', () => {
       ticket.actor.send({ type: 'retry' })
       await until(() => ticket.started('implement') === 5)
 
-      expect(ticket.calls.at(-1)).toMatchObject({ step: 'implement', attempt: 5 })
+      expect(ticket.calls.at(-1)).toMatchObject({ ref: { step: 'implement', attempt: 5 } })
     })
 
     it('takes no gate and no unknown step', async () => {
@@ -451,11 +456,11 @@ describe('a retry from a step in a record', () => {
     const failed = { result: 'failed' as const, failureClass: 'row-count', error: 'rows differ' }
     const first = fakeRunner({ ...oneTicket, validate: [failed], 'code-review': ['hang'] })
     const run = await startRecorded(pipeline, { runner: first.runner, records })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: retryFrom('code-review') })
-    await until(() => first.calls.some((call) => call.step === 'code-review'))
+    await until(() => first.calls.some((call) => call.ref.step === 'code-review'))
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     expect(records.lines('01').find((line) => line.kind === 'event' && line.event.type === 'retry')).toMatchObject({
       event: { type: 'retry', from: 'code-review' },
@@ -463,10 +468,10 @@ describe('a retry from a step in a record', () => {
 
     const again = fakeRunner({ 'code-review': ['hang'] })
     const resumedRun = resumed(again.runner, { records })
-    await ticketAt(resumedRun.actor, { ticket: id.FIRST_TICKET, path: 'code-review.running' })
+    await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'code-review.running' })
     await until(() => again.calls.length > 0)
-    expect(again.calls[0]).toMatchObject({ step: 'code-review', attempt: 2 })
-    expect(again.calls.map((call) => call.step)).not.toContain('validate')
-    resumedRun.actor.stop()
+    expect(again.calls[0]).toMatchObject({ ref: { step: 'code-review', attempt: 2 } })
+    expect(again.calls.map((call) => call.ref.step)).not.toContain('validate')
+    resumedRun.stop()
   })
 })

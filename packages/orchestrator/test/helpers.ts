@@ -1,12 +1,15 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, type TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
+import { reached } from '@bernard/testing/run'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
+import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
+import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import type { StepRunner, TrackLive } from '#orchestrator/ports.ts'
-import { type FeatureRun, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
+import { resumeFeature, startFeature } from '#orchestrator/record/record.ts'
 import { isAt } from '#orchestrator/status/status.ts'
 import type { StepContext, StepRequest } from '#orchestrator/step/step.ts'
 import type { TicketContext } from '#orchestrator/ticket/ticket.ts'
@@ -29,20 +32,24 @@ export const oneTicket = tickets([id.FIRST_TICKET, []])
 
 export function start(pipeline: Pipeline, runner: StepRunner) {
   return createActor(createFeatureMachine(pipeline, { runner }), {
-    input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline },
+    input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
   }).start()
 }
 
 export type FeatureActor = ReturnType<typeof start>
-export const at = (actor: FeatureActor | FeatureRun['actor'], path: string) =>
-  waitFor(actor, (s) => isAt(s, path), { timeout: 2000 })
+export const at = (run: FeatureActor | FeatureRun, path: string) =>
+  run instanceof FeatureRun ? reached(run, (s) => isAt(s, path)) : waitFor(run, (s) => isAt(s, path))
 /** Waits on the ticket's own actor: a child's transitions don't emit a new parent snapshot. */
 export async function ticketAt(
-  actor: FeatureActor | FeatureRun['actor'],
+  run: FeatureActor | FeatureRun,
   { ticket, path }: { ticket: TicketId; path: string },
 ): Promise<{ context: TicketContext }> {
-  const parent = await waitFor(actor, (s) => ticketActorId(ticket) in s.children, { timeout: 2000 })
-  const child = parent.children[ticketActorId(ticket)]
+  if (run instanceof FeatureRun) {
+    return recordedTicketAt(run, { ticket, path })
+  }
+  const { machineId } = ActorId.of(id.FEATURE, ticket)
+  const parent = await waitFor(run, (s) => machineId in s.children, { timeout: 2000 })
+  const child = parent.children[machineId]
   if (!child) {
     throw new Error(`ticket ${ticket} has no actor`)
   }
@@ -54,6 +61,25 @@ export async function ticketAt(
   }
   return snapshot
 }
+async function recordedTicketAt(run: FeatureRun, { ticket, path }: { ticket: TicketId; path: string }) {
+  await reached(run, () => {
+    const snapshot = ticketOf(run, ticket)
+    return snapshot !== undefined && isAt(snapshot, `${snapshot.context.graph}.${path}`)
+  })
+  const snapshot = ticketOf(run, ticket)
+  if (snapshot === undefined) {
+    throw new Error(`ticket ${ticket} is not run by a machine`)
+  }
+  return snapshot
+}
+
+export function ticketOf(run: FeatureRun, ticket: TicketId) {
+  const snapshot = run.actorOf(ActorId.forTicket(id.FEATURE, ticket)).snapshot
+  return snapshot !== undefined && isTicket(snapshot) ? snapshot : undefined
+}
+
+const isTicket = (snapshot: object): snapshot is { value: unknown; context: TicketContext } => 'context' in snapshot
+
 export const historyOf = (snapshot: { context: StepContext }, step: string) =>
   snapshot.context.history.filter((attempt) => attempt.step === step)
 
@@ -84,7 +110,7 @@ export async function startRecorded(
     append: records.append,
     ...(track && { track }),
   })
-  run.actor.start()
+  run.start()
   return run
 }
 export function resumed(
@@ -108,6 +134,6 @@ export function resumed(
     ...(onCrash && { onCrash }),
     ...(track && { track }),
   })
-  run.actor.start()
+  run.start()
   return run
 }

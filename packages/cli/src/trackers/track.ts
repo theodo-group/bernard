@@ -1,3 +1,4 @@
+import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { TrackLive } from '@bernard/orchestrator/ports'
@@ -5,7 +6,7 @@ import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'
 import { messageOf } from '#cli/errors.ts'
 
 export type TrackReport =
-  | { kind: 'create'; ticket: TicketId; trackerKey?: string; error?: string }
+  | { kind: 'create'; actorId: TicketActorId; trackerKey?: string; error?: string }
   | { kind: 'link'; from: string; to: string; error?: string }
 
 export function reportTo({
@@ -21,14 +22,14 @@ export function reportTo({
     if (report.kind === 'create') {
       trace({
         type: 'tracker.create',
-        ticket: report.ticket,
+        ticket: report.actorId.ticket,
         ...(report.trackerKey !== undefined && { trackerKey: report.trackerKey }),
         ...(report.error !== undefined && { error: report.error }),
       })
       say(
         report.error === undefined
-          ? `ticket ${report.ticket}: created ${report.trackerKey}`
-          : `ticket ${report.ticket}: no issue created: ${report.error}`,
+          ? `${report.actorId.label}: created ${report.trackerKey}`
+          : `${report.actorId.label}: no issue created: ${report.error}`,
       )
     } else if (report.error === undefined) {
       say(`${report.from} blocks ${report.to}: linked`)
@@ -48,12 +49,12 @@ export function trackTickets(
   }: {
     feature: FeatureName
     trackerKey: string | undefined
-    readTicketFile: (feature: FeatureName, ticket: TicketId) => Promise<string | undefined>
+    readTicketFile: (actorId: TicketActorId) => Promise<string | undefined>
     report: (report: TrackReport) => void
   },
 ): TrackLive {
-  const createIssue = (ticket: TicketRef) =>
-    readTicketFile(feature, ticket.id).then((markdown) =>
+  const createIssue = (actorId: TicketActorId, ticket: TicketRef) =>
+    readTicketFile(actorId).then((markdown) =>
       tracker.create({
         title: ticket.title ?? ticket.id,
         markdown: markdown ?? '',
@@ -69,13 +70,14 @@ export function trackTickets(
     }
     const createdByFactory = new Set<TicketId>(recorded)
     for (const ticket of missing) {
-      const key = await createIssue(ticket).catch((error: unknown) => {
-        report({ kind: 'create', ticket: ticket.id, error: messageOf(error) })
+      const actorId = ActorId.forTicket(feature, ticket.id)
+      const key = await createIssue(actorId, ticket).catch((error: unknown) => {
+        report({ kind: 'create', actorId, error: messageOf(error) })
       })
       if (key !== undefined) {
         keys.set(ticket.id, key)
         createdByFactory.add(ticket.id)
-        report({ kind: 'create', ticket: ticket.id, trackerKey: key })
+        report({ kind: 'create', actorId, trackerKey: key })
         await created(ticket.id, key)
       }
     }

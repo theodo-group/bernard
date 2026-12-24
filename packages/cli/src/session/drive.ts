@@ -1,7 +1,7 @@
 import { StepId } from '@bernard/contracts/ids'
 import { upstreamGraph } from '@bernard/contracts/pipeline/pipeline'
 import { isInteractive } from '@bernard/contracts/step/step'
-import type { FeatureRun } from '@bernard/orchestrator/record/record'
+import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
 import { dropLeftovers, openInbox } from '#cli/answers/inbox.ts'
 import { RunnerError } from '#cli/records/records.ts'
 import type { RunReport } from '#cli/run/run.ts'
@@ -30,7 +30,7 @@ export function drive(
     sent,
   }: { session: DriveSession; options: PulseOptions; inbox: string; sent?: SentEvent | undefined },
 ): Promise<RunReport> {
-  const { actor, pipeline } = featureRun
+  const { pipeline } = featureRun
   const { runner, trace, say } = session
 
   // The machines as XState defines them, and each actor's latest snapshot, for whoever follows the run.
@@ -68,7 +68,7 @@ export function drive(
       await session.records.settled().catch((error) => say(String(error)))
       await session.records.close()
       await pulse.mirror?.settled()
-      trace({ type: 'run.end', ...report, done: actor.getSnapshot().context.done })
+      trace({ type: 'run.end', ...report, done: [...featureRun.delivery.done] })
       say(report.status === 'done' ? 'feature delivered' : `run stalled, waiting on:\n  ${report.waiting.join('\n  ')}`)
       const archived = await session.archive()
       if (report.status === 'done') {
@@ -80,7 +80,7 @@ export function drive(
           .parkFeature(options.feature, { archived })
           .catch((error) => say(`stop of the feature's working copies failed: ${error}`))
       }
-      actor.stop()
+      featureRun.stop()
       if (fatal !== undefined) {
         rejectRun(new RunnerError(fatal.message))
       } else {
@@ -89,6 +89,6 @@ export function drive(
     }
     const tick = setInterval(() => advance(pulse), 1000)
 
-    actor.start()
+    featureRun.start()
   })
 }

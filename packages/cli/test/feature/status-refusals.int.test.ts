@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +13,7 @@ import { commitRecordsOnRemote, recordFile } from '#cli-test/helpers/records/rec
 describe.concurrent('a feature whose status cannot be read', () => {
   it('refuses a feature whose records do not replay, and says which record is left over', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
-    const log = recordLog('docs/features', { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    const log = recordLog('docs/features', ActorId.forTicket(id.FEATURE, id.FIRST_TICKET))
     const extra = { kind: 'result', step: 'validate', attempt: 1, outcome: { result: 'passed', decisions: [] } }
     commitRecordsOnRemote(cwd, {
       files: { [log]: `${recordFile(cwd, log)}\n${JSON.stringify(extra)}\n` },
@@ -28,7 +29,7 @@ describe.concurrent('a feature whose status cannot be read', () => {
 
   it('refuses a feature whose record holds a step again after its result, and names the line to remove where', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
-    const log = recordLog('docs/features', { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    const log = recordLog('docs/features', ActorId.forTicket(id.FEATURE, id.FIRST_TICKET))
     const [first = '', ...rest] = (recordFile(cwd, log) ?? '').split('\n')
     const crash = { kind: 'crash', step: 'implement', attempt: 1, error: 'the run stopped while the step ran' }
     commitRecordsOnRemote(cwd, {

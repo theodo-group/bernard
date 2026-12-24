@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords } from '@bernard/testing/doubles'
@@ -5,12 +6,14 @@ import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
 import { expect, it, onTestFinished, vi } from 'vitest'
+import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import { type History, outcomeOf, readHistory } from '#orchestrator/history/history.ts'
 import { idleRunner, type StepRunner } from '#orchestrator/ports.ts'
-import { launch, replayed, startFeature } from '#orchestrator/record/record.ts'
+import { startFeature } from '#orchestrator/record/record.ts'
 import { type Records, startOf } from '#orchestrator/record/records.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
-import { type FeatureSnapshot, featureView, ticketSnapshot } from '#orchestrator/status/status.ts'
+import { FeatureView } from '#orchestrator/status/feature-view.ts'
+import { type FeatureSnapshot, snapshotOf } from '#orchestrator/status/status.ts'
 import type { StepRun } from '#orchestrator/step/step.ts'
 
 const REPORT = { report: { prompt: 'report', onPass: 'DONE' } }
@@ -90,13 +93,15 @@ function drawnRun(drawn: number): StepRun {
   return { outcome: anOutcome({ result: drawn < 0.45 ? 'blocked' : 'passed' }) }
 }
 
+const FIRST = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
+
 function randomRunner(random: () => number) {
   const running: (() => void)[] = []
   const runner: StepRunner = {
     run: async (request) => {
       await new Promise<void>((resolve) => running.push(resolve))
-      if (request.ticket === undefined) {
-        const tickets = request.step === 'tickets' ? { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } : {}
+      if (request.ref.actorId.ticket === undefined) {
+        const tickets = request.ref.step === 'tickets' ? { tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] } : {}
         return { outcome: anOutcome(tickets) }
       }
       return drawnRun(random())
@@ -107,8 +112,8 @@ function randomRunner(random: () => number) {
 }
 
 function standingOf(snapshot: FeatureSnapshot) {
-  const view = featureView(id.FEATURE, snapshot)
-  const context = ticketSnapshot(snapshot, id.FIRST_TICKET)?.context
+  const view = FeatureView.of(snapshot)
+  const context = snapshotOf(snapshot, FIRST)?.context
   const exhausted =
     context !== undefined && 'exhausted' in context && Array.isArray(context.exhausted) ? context.exhausted : []
   return {
@@ -136,14 +141,14 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
     append: store.append,
   })
   const steps: { written: typeof written; standing: ReturnType<typeof standingOf> }[] = []
-  const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.actor.getSnapshot()) })
-  run.actor.start()
-  for (let round = 0; round < 120 && run.actor.getSnapshot().status === 'active'; round += 1) {
+  const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.snapshot) })
+  run.start()
+  for (let round = 0; round < 120 && run.snapshot.status === 'active'; round += 1) {
     await new Promise((resolve) => setImmediate(resolve))
     keep()
     const drawn = random()
     const event = ANSWERS.find(([below]) => drawn < below)?.[1]
-    const ticket = ticketSnapshot(run.actor.getSnapshot(), id.FIRST_TICKET)
+    const ticket = run.actorOf(FIRST).snapshot
     if (event !== undefined && ticket?.status === 'active' && ticket.can(event)) {
       await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event })
     } else {
@@ -152,7 +157,7 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
   }
   await run.settled()
   keep()
-  run.actor.stop()
+  run.stop()
   return { records: store.records(), steps }
 }
 
@@ -171,14 +176,14 @@ async function randomRun(pipeline: Pipeline, seed: number) {
 }
 
 async function replayOf(records: Records) {
-  const run = launch(
+  const run = new FeatureRun(
     { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, runner: idleRunner, append: async () => {} },
     { start: startOf(id.FEATURE, records), records, observing: true },
   )
-  run.actor.start()
-  await replayed(run)
-  const standing = standingOf(run.actor.getSnapshot())
-  run.actor.stop()
+  run.start()
+  await run.replayed()
+  const standing = standingOf(run.snapshot)
+  run.stop()
   return standing
 }
 

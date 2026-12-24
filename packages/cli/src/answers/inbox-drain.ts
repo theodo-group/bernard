@@ -1,37 +1,44 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { InboxAnswer } from '@bernard/contracts/record/inbox'
-import type { FeatureRun } from '@bernard/orchestrator/record/record'
-import { featureView, ticketSnapshot } from '@bernard/orchestrator/status/status'
+import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import { type Inbox, readAnswers, removeAnswer } from './inbox.ts'
-import { actorsOf, gateStep } from './waits.ts'
-
-type FeatureState = ReturnType<FeatureRun['actor']['getSnapshot']>
+import { gateStep } from './waits.ts'
 
 export interface Drain {
-  featureRun: FeatureRun
+  featureRun: Pick<FeatureRun, 'isReady' | 'view' | 'actorOf'>
   feature: FeatureName
   inbox: Inbox
   warn: (line: string) => void
   send: (sent: SentEvent) => void
 }
 
-export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
+export function drainInbox(drain: Drain): boolean {
   const { featureRun, inbox } = drain
-  if (featureRun.replaying().length > 0 || featureRun.settling().length > 0 || inbox.taking.size > 0) {
+  if (!featureRun.isReady || inbox.taking.size > 0) {
     return false
   }
   for (const file of readAnswers(inbox.folder)) {
-    const reason = 'error' in file ? file.error : staleness(drain, { answer: file.answer, snapshot })
-    if (reason !== undefined || 'error' in file) {
-      removeAnswer(file.path)
-      drain.warn(`answer ${file.id} dropped: ${reason}`)
+    const { id, path } = file
+    const drop = (reason: string) => {
+      removeAnswer(path)
+      drain.warn(`answer ${id} dropped: ${reason}`)
+    }
+    if ('error' in file) {
+      drop(file.error)
       continue
     }
-    const { path, answer } = file
+    const { answer } = file
+    const actorId = ActorId.of(drain.feature, answer.ticket)
+    const reason = staleness(actorId, { answer, featureRun })
+    if (reason !== undefined) {
+      drop(reason)
+      continue
+    }
     inbox.taking.add(path)
     drain.send({
-      ...(answer.ticket !== undefined && { ticket: answer.ticket }),
+      actorId,
       event: answer.event,
       afterSend: async () => {
         removeAnswer(path)
@@ -44,18 +51,19 @@ export function drainInbox(drain: Drain, snapshot: FeatureState): boolean {
 }
 
 function staleness(
-  { feature }: Drain,
-  { answer, snapshot }: { answer: InboxAnswer; snapshot: FeatureState },
+  actorId: ActorId,
+  { answer, featureRun }: { answer: InboxAnswer; featureRun: Drain['featureRun'] },
 ): string | undefined {
-  const { ticket, step, event } = answer
-  const view = featureView(feature, snapshot)
-  const named = actorsOf(view).find((actor) => actor.ticket === ticket)
-  if (named === undefined) {
+  const { step, event } = answer
+  const { feature, ticket } = actorId
+  const view = featureRun.view()
+  if (view.actorOf(actorId) === undefined) {
     return `feature ${feature} has no ticket ${ticket}`
   }
   if (gateStep(view, ticket) !== step) {
-    return `${named.name} no longer waits at its ${step} gate`
+    return `${actorId.label} no longer waits at its ${step} gate`
   }
-  const target = ticket === undefined ? snapshot : ticketSnapshot(snapshot, ticket)
-  return target?.can(event) === true ? undefined : `the ${step} gate of ${named.name} takes no ${event.type}`
+  return featureRun.actorOf(actorId).takes(event)
+    ? undefined
+    : `the ${step} gate of ${actorId.label} takes no ${event.type}`
 }

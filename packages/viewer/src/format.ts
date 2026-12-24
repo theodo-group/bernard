@@ -1,6 +1,9 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { ActorSummary } from '@bernard/telemetry/runs/summary'
 import { useEffect, useState } from 'react'
 import { utcDay } from '#viewer/shared/day.ts'
+
+export const actorName = (actor: string) => ActorId.ticketOfMachine(actor) ?? actor
 
 export const clock = (iso: string | undefined) => (iso ? new Date(iso).toLocaleTimeString('fr-FR') : '')
 

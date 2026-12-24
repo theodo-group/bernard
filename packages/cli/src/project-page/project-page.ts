@@ -20,7 +20,6 @@ import { profileSteps } from '#cli/optimise/step-profile.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
 import { PastRecordError } from '#cli/records/records.ts'
 import { lastActivityOf, observed, openRecords } from '#cli/records/remote-records.ts'
-import { isWaiting } from '#cli/status.ts'
 import { titleOfInput } from '#cli/trackers/tracker.ts'
 import { interventionReport } from './intervention-report.ts'
 import { interventionsOf } from './interventions.ts'
@@ -52,11 +51,10 @@ function usageOf(lines: ReadLine[]) {
 }
 
 function stateOf(view: Awaited<ReturnType<typeof observed>>): FeatureState {
-  const actors = [view.upstream, ...view.tickets]
-  if (actors.every((actor) => actor.state === 'done')) {
+  if (view.isDone) {
     return 'done'
   }
-  return isWaiting(view) ? 'blocked' : 'in progress'
+  return view.isWaiting ? 'blocked' : 'in progress'
 }
 
 function startedAt(lines: ReadLine[]): string {
@@ -172,7 +170,7 @@ async function readFeature(repo: Awaited<ReturnType<typeof openRecords>>, featur
       records: read.records,
       start: startOf(feature, read.records),
       state: stateOf(view),
-      delivered: view.tickets.filter((ticket) => ticket.state === 'done').map(({ ticket }) => ticket),
+      delivered: view.doneTickets,
     })
   } catch (error) {
     if (!(error instanceof PastRecordError)) {

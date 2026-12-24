@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
@@ -11,7 +12,7 @@ const implement = id.defaultStep('implement')
 const validate = id.defaultStep('validate')
 
 const aContext = (override: Partial<StepContext> = {}): StepContext => ({
-  feature: id.FEATURE,
+  actorId: new ActorId(id.FEATURE),
   naming: DEFAULT_BRANCH_NAMING,
   pipeline: aPipeline(),
   steps: {},
@@ -30,7 +31,7 @@ describe('the history of a step', () => {
 
   it('counts only the attempts of the same step of the same ticket', () => {
     const context = aContext({
-      ticket: id.FIRST_TICKET,
+      actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
       history: [
         { step: implement, ticket: id.FIRST_TICKET, attempt: 1, result: 'failed' },
         { step: implement, ticket: id.SECOND_TICKET, attempt: 1, result: 'passed' },
@@ -86,8 +87,8 @@ describe('the number of an attempt', () => {
       { step: implement, ticket: id.SECOND_TICKET, attempt: 2, result: 'failed' },
       { step: implement, ticket: id.SECOND_TICKET, attempt: 3, result: 'passed' },
     ]
-    const first = aContext({ ticket: id.FIRST_TICKET, history })
-    const second = aContext({ ticket: id.SECOND_TICKET, history })
+    const first = aContext({ actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), history })
+    const second = aContext({ actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET), history })
 
     expect([currentAttempt(first, implement), nextAttempt(first, implement)]).toEqual([1, 2])
     expect([currentAttempt(second, implement), nextAttempt(second, implement)]).toEqual([3, 4])

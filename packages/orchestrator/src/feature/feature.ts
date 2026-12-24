@@ -1,5 +1,6 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import { type FeatureName, StepId, type TicketId } from '@bernard/contracts/ids'
+import { StepId, type TicketId } from '@bernard/contracts/ids'
 import {
   deliversTickets,
   deliveryGraphs,
@@ -31,23 +32,15 @@ import { type MachineOptions, stepImplementations } from '#orchestrator/step/imp
 import { parkedNode } from '#orchestrator/step/node.ts'
 import { stepStateOf, withStepState } from '#orchestrator/step/state.ts'
 import { createTicketMachine, type TicketOutput } from '#orchestrator/ticket/ticket.ts'
-import { type DeliveredTicket, INVALID_TICKETS, type TicketRef, validTickets } from '#orchestrator/ticket/ticket-ref.ts'
-import { Delivery } from './delivery.ts'
+import { INVALID_TICKETS, type TicketRef, validTickets } from '#orchestrator/ticket/ticket-ref.ts'
+import { Delivery, type DeliveryState } from './delivery.ts'
 
-export interface FeatureContext extends FailureBudgetContext, LanesContext {
-  tickets: DeliveredTicket[]
-  started: TicketId[]
-  done: TicketId[]
-  merged: TicketId[]
-  /** The tickets whose graph ends on `merge` whose landing on their merge target is done. */
-  landed: TicketId[]
-  /** Set while a human blocks the feature's delivery: no ticket starts, and a retry revives `tickets`, those it parked. */
-  held?: { reason: string; tickets: TicketId[] } | undefined
+export interface FeatureContext extends FailureBudgetContext, LanesContext, DeliveryState {
   error?: string
 }
 
 export interface FeatureInput {
-  feature: FeatureName
+  actorId: ActorId
   pipeline: Pipeline
   naming: BranchNaming
   /** The slug of a feature branch named before the run: the branch keeps it (ADR-0029). */
@@ -58,7 +51,7 @@ export interface FeatureInput {
   input?: string
 }
 
-type TicketDone = DoneActorEvent<TicketOutput, `${typeof TICKET_ACTOR_PREFIX}${string}`>
+type TicketDone = DoneActorEvent<TicketOutput>
 
 export type FeatureEvent =
   | HumanEvent
@@ -106,8 +99,8 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
       ...laneImplementations.guards,
       ...failureBudgetImplementations.guards,
       allDelivered: ({ context }) => new Delivery(context).allDelivered(),
-      held: ({ context }) => context.held !== undefined,
-      notHeld: ({ context }) => context.held === undefined,
+      held: ({ context }) => new Delivery(context).isHeld,
+      notHeld: ({ context }) => !new Delivery(context).isHeld,
     },
     actions: {
       ...shared.actions,
@@ -138,38 +131,34 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         }
       }),
       markDone: assign(({ context, event }) => {
-        if (!isTicketDone(event)) {
+        if (!isTicketDone(context.actorId, event)) {
           throw new Error(`expected a ticket's done event, got ${event.type}`)
         }
-        const { ticket, merged } = event.output
-        return {
-          done: [...context.done, ticket],
-          merged: merged ? [...context.merged, ticket] : context.merged,
-        }
+        return new Delivery(context).withDone(event.output)
       }),
       markLanded: assign(({ context, event }) => {
         assertEvent(event, 'ticket.landed')
-        return { landed: [...context.landed, event.ticket] }
+        return new Delivery(context).withLanded(event.ticket)
       }),
-      hold: assign(({ event }) => {
+      hold: assign(({ context, event }) => {
         assertEvent(event, 'block')
-        return { held: { reason: event.reason, tickets: event.parked ?? [] } }
+        return new Delivery(context).withHeld({ reason: event.reason, tickets: event.parked ?? [] })
       }),
-      release: assign({ held: undefined }),
+      release: assign(({ context }) => new Delivery(context).withRelease()),
       startReadyTickets: enqueueActions(({ context, enqueue }) => {
-        if (context.held !== undefined) {
+        const delivery = new Delivery(context)
+        if (delivery.isHeld) {
           return
         }
-        const delivery = new Delivery(context)
         const stuck = delivery.stuck()
         const starting = delivery.startable()
         for (const t of starting) {
           const stackOn = delivery.stackOn(t)
+          const actorId = ActorId.forTicket(context.actorId.feature, t.id)
           enqueue.spawnChild('ticket', {
-            id: ticketActorId(t.id),
+            id: actorId.machineId,
             input: {
-              feature: context.feature,
-              ticket: t.id,
+              actorId,
               graph: t.graph,
               pipeline: context.pipeline,
               naming: context.naming,
@@ -182,16 +171,16 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
           })
         }
         enqueue.assign({
-          started: [...context.started, ...starting.map((t) => t.id)],
+          ...delivery.withStarted(starting.map((t) => t.id)),
           ...(stuck.length > 0 && {
             error: stuck.map((t) => delivery.stuckReason(t)).join('\n'),
           }),
         })
       }),
       forwardToTicket: sendTo(
-        ({ event }) => {
+        ({ context, event }) => {
           assertEvent(event, 'ticket')
-          return ticketActorId(event.ticket)
+          return ActorId.forTicket(context.actorId.feature, event.ticket).machineId
         },
         ({ event }) => {
           assertEvent(event, 'ticket')
@@ -201,7 +190,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
     },
   })
   return machine.createMachine({
-    id: FEATURE_ACTOR_ID,
+    id: FEATURE_MACHINE_ID,
     initial: graph.start,
     context: ({ input }: { input: FeatureInput }) => ({
       ...input,
@@ -220,7 +209,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
     states: {
       ...graphStates({
         graph,
-        at: `#${FEATURE_ACTOR_ID}`,
+        at: `#${FEATURE_MACHINE_ID}`,
         parkedAt: PARKED,
         route,
         ...(delivers && {
@@ -230,7 +219,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
       ...(delivers && {
         ...graphStates({
           graph: downstream,
-          at: `#${FEATURE_ACTOR_ID}`,
+          at: `#${FEATURE_MACHINE_ID}`,
           parkedAt: PARKED,
           route: downstreamRoute,
         }),
@@ -269,13 +258,12 @@ export const TRACKING = StepId.parse('tracking')
 const TRACK_ACTOR_ID = 'track'
 
 /** The id the feature's actor runs under. */
-export const FEATURE_ACTOR_ID = 'feature'
+const FEATURE_MACHINE_ID = ActorId.machineIdOf(undefined)
 
-const isTicketDone = (event: FeatureEvent): event is TicketDone =>
-  event.type.startsWith(`xstate.done.actor.${TICKET_ACTOR_PREFIX}`)
+const DONE_ACTOR = 'xstate.done.actor.'
 
-const PARKED = `#${FEATURE_ACTOR_ID}.${BLOCK}`
+const isTicketDone = ({ feature }: ActorId, event: FeatureEvent): event is TicketDone =>
+  event.type.startsWith(DONE_ACTOR) &&
+  ActorId.ofMachine(event.type.slice(DONE_ACTOR.length), feature)?.ticket !== undefined
 
-export const TICKET_ACTOR_PREFIX = 'ticket-'
-
-export const ticketActorId = (ticket: TicketId) => `${TICKET_ACTOR_PREFIX}${ticket}`
+const PARKED = `#${FEATURE_MACHINE_ID}.${BLOCK}`

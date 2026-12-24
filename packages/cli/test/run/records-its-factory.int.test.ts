@@ -50,7 +50,7 @@ describe('a run records the factory it runs with', { timeout: 120_000 }, () => {
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(overlay).toMatch(/^[0-9a-f]{40}$/)
     expect(startLines(project.cwd)).toEqual([
       expect.objectContaining({ kind: 'start', factory: { version: VERSION, overlay } }),
@@ -68,7 +68,7 @@ describe('a run records the factory it runs with', { timeout: 120_000 }, () => {
 
     const { output } = await project.bernard(['resume', 'invoices', '--foreground'])
 
-    expect(output).toContain('ticket 01  waiting on a human at review')
+    expect(output).toContain('ticket 01: waiting on a human at review')
     expect(before).toEqual([expect.objectContaining({ factory: expect.objectContaining({ version: VERSION }) })])
     expect(startLines(project.cwd)).toEqual(before)
   })

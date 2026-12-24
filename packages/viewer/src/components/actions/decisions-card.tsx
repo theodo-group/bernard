@@ -1,4 +1,5 @@
 import { Card, Chip } from '@heroui/react'
+import { actorLabel } from '#viewer/shared/labels.ts'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type DecisionGroup, decisionGroups, type RunDecision } from '#viewer/src/run/decisions.ts'
@@ -17,9 +18,7 @@ const BADGE: Record<Badge, { label: string; tone: Tone }> = {
 const badgeOf = (decision: RunDecision): Badge => (decision.kind === 'agent' ? decision.status : decision.kind)
 
 const placeOf = ({ ticket, step, attempt }: DecisionGroup) =>
-  [ticket === undefined ? 'feature' : `ticket ${ticket}`, step, attempt !== undefined && `tentative ${attempt}`]
-    .filter(Boolean)
-    .join(' · ')
+  [actorLabel(ticket), step, attempt !== undefined && `tentative ${attempt}`].filter(Boolean).join(' · ')
 
 function Decision({ decision }: { decision: RunDecision }) {
   const { label, tone } = BADGE[badgeOf(decision)]

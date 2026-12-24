@@ -36,10 +36,7 @@ export type SharedImplementation = any
 
 export type Exhausted = { exhausted?: true }
 
-interface CheckInput {
-  request: StepRequest
-  session: NonNullable<StepState['session']>
-}
+type CheckInput = { request: StepRequest; session: NonNullable<StepState['session']> }
 
 export interface MachineOptions {
   runner?: StepRunner
@@ -55,9 +52,7 @@ export function stepImplementations(
   actors: {
     runStep: ReturnType<typeof fromPromise<SessionOutcome, StepRequest>>
     takeCheckpoint: ReturnType<typeof fromPromise<string | undefined, { request: StepRequest; needed: boolean }>>
-    checkScope: ReturnType<
-      typeof fromPromise<ScopeVerdict, { request: StepRequest; session: NonNullable<StepState['session']> }>
-    >
+    checkScope: ReturnType<typeof fromPromise<ScopeVerdict, CheckInput>>
   }
   guards: Record<string, SharedImplementation>
   actions: Record<string, SharedImplementation>
@@ -73,7 +68,6 @@ export function stepImplementations(
   }
   const liveRuns = new Set<string>()
   const sessions = liveSessions()
-  const runKey = ({ ticket, step, attempt }: StepRequest) => `${ticket ?? ''}/${step}/${attempt}`
   return {
     actors: {
       runStep: fromPromise<SessionOutcome, StepRequest>(({ input, signal }) => {
@@ -82,7 +76,7 @@ export function stepImplementations(
           const ran = await (workingCopy === undefined
             ? run(input, options)
             : runSession(input, { run, workingCopy, sessions, rejoin, ...options }))
-          liveRuns.add(runKey(input))
+          liveRuns.add(input.ref.key)
           return { ...ran, outcome: withTickets(pipeline, { request: input, outcome: ran.outcome }) }
         }
         const live = () => session((request, given) => runner.run(request, given), false)
@@ -115,7 +109,7 @@ export function stepImplementations(
           if (workingCopy === undefined) {
             throw new Error('the scope check needs a step runner that can read and restore the working copy')
           }
-          const verifyCheckpoint = session.afterFailedCheck === true || !liveRuns.has(runKey(request))
+          const verifyCheckpoint = session.afterFailedCheck === true || !liveRuns.has(request.ref.key)
           return checkScope(request, { workingCopy, sessions, session, verifyCheckpoint, signal })
         }
         return recorder === undefined ? live() : recorder.check(request, { live, ...options })
@@ -182,7 +176,7 @@ export function stepImplementations(
         }),
         history: withAttempt(context, { step: params.step, outcome: event.output }),
         // The first slug a passed upstream step returns names the feature's branch for good (ADR-0029).
-        slug: context.slug ?? (context.ticket === undefined ? slugOf(event.output) : undefined),
+        slug: context.slug ?? (context.actorId.ticket === undefined ? slugOf(event.output) : undefined),
       })),
       recordFailure: assign(({ context }: { context: StepContext }, params: StepParams) => ({
         steps: withStepState(context, {

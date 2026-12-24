@@ -15,7 +15,7 @@ async function ticketWorkingCopy(): Promise<{ workingCopy: WorkingCopy; work: st
     throw new Error('the local runner has a working copy')
   }
   const checkpoint = await workingCopy.checkpoint(request)
-  return { workingCopy, work: worktree(root, request.ticket), checkpoint }
+  return { workingCopy, work: worktree(root, request.ref.actorId.ticket), checkpoint }
 }
 
 describe('the patch of the changes a step wrote outside its write scope', { timeout: 60_000 }, () => {

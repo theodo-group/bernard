@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { fakeRunner, pendingRunner } from '@bernard/testing/doubles'
@@ -29,7 +30,7 @@ describe('an upstream graph in the feature machine', () => {
     await at(actor, 'delivering')
 
     expect([...new Set(visited)].slice(-3)).toEqual(['tickets', 'tracking', 'delivering'])
-    expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
+    expect(calls.filter((call) => call.ref.actorId.ticket === undefined).map((call) => call.ref.step)).toEqual([
       'research',
       'spec',
       'tickets',
@@ -48,8 +49,11 @@ describe('an upstream graph in the feature machine', () => {
       await at(actor, 'spec-review')
 
       actor.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
-      await waitFor(actor, (s) => isAt(s, 'spec-review') && calls.filter((call) => call.step === 'spec').length === 2)
-      expect(calls.filter((call) => call.step === 'spec').at(-1)).toMatchObject({
+      await waitFor(
+        actor,
+        (s) => isAt(s, 'spec-review') && calls.filter((call) => call.ref.step === 'spec').length === 2,
+      )
+      expect(calls.filter((call) => call.ref.step === 'spec').at(-1)).toMatchObject({
         feedback: 'Split the second use case.',
       })
     })
@@ -61,7 +65,7 @@ describe('an upstream graph in the feature machine', () => {
 
       actor.send({ type: 'gate.approved' })
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.step === 'spec')).toHaveLength(1)
+      expect(calls.filter((call) => call.ref.step === 'spec')).toHaveLength(1)
     })
 
     it('passes on a merge, and records no merge of the feature', async () => {
@@ -103,7 +107,9 @@ describe('an upstream graph in the feature machine', () => {
 
       actor.send({ type: 'step.completed', outcome: anOutcome() })
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual(['tickets'])
+      expect(calls.filter((call) => call.ref.actorId.ticket === undefined).map((call) => call.ref.step)).toEqual([
+        'tickets',
+      ])
       expect(actor.getSnapshot().context.history.filter((attempt) => attempt.step === 'spec')).toHaveLength(1)
     })
 
@@ -138,7 +144,7 @@ describe('an upstream graph in the feature machine', () => {
       expect(parked.context.exhausted).toEqual(['spec'])
       actor.send({ type: 'retry' })
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.step === 'spec').map((call) => call.attempt)).toEqual([1, 2])
+      expect(calls.filter((call) => call.ref.step === 'spec').map((call) => call.ref.attempt)).toEqual([1, 2])
     })
   })
 
@@ -152,7 +158,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.ref.actorId.ticket === undefined).map((call) => call.ref.step)).toEqual([
         'spec',
         'repair',
         'spec',
@@ -175,7 +181,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.ref.actorId.ticket === undefined).map((call) => call.ref.step)).toEqual([
         'spec',
         'repair',
         'spec',
@@ -194,7 +200,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.ref.actorId.ticket === undefined).map((call) => call.ref.step)).toEqual([
         'spec',
         'spec',
         'spec',
@@ -220,7 +226,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'BLOCK')
-      expect(calls.filter((call) => call.step === 'spec')).toHaveLength(4)
+      expect(calls.filter((call) => call.ref.step === 'spec')).toHaveLength(4)
     })
   })
 
@@ -242,12 +248,12 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
+      expect(calls.filter((call) => call.ref.actorId.ticket === undefined).map((call) => call.ref.step)).toEqual([
         'tickets',
         'rework',
         'tickets',
       ])
-      const reworked = calls.find((call) => call.step === 'rework')
+      const reworked = calls.find((call) => call.ref.step === 'rework')
       expect(reworked?.failures?.[0]).toMatchObject({ class: 'invalid-tickets', error: 'ticket 01 depends on itself' })
       expect(actor.getSnapshot().context.tickets.map((ticket) => ticket.id)).toEqual([id.FIRST_TICKET])
     })
@@ -279,7 +285,7 @@ describe('an upstream graph in the feature machine', () => {
     it('runs its lanes at once, and passes once every lane passed', async () => {
       const double = pendingRunner()
       const actor = createActor(createFeatureMachine(checked, { runner: double.runner }), {
-        input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
+        input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
       }).start()
       await until(() => double.started('spec') === 1)
       double.pass('spec')
@@ -297,7 +303,7 @@ describe('an upstream graph in the feature machine', () => {
     it('routes the first failed lane through the onFail of the step, once the other lane ended', async () => {
       const double = pendingRunner()
       const actor = createActor(createFeatureMachine(checked, { runner: double.runner }), {
-        input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
+        input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: checked },
       }).start()
       await until(() => double.started('spec') === 1)
       double.pass('spec')

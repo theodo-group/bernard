@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
+import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { expect, it, vi } from 'vitest'
@@ -21,20 +23,20 @@ for (const [name, make] of [
       const fixture = make()
       const runner = await fixture.runner(() => {})
       await runner.run({
-        feature,
-        ticket: id.FIRST_TICKET,
-        step: id.defaultStep('implement'),
+        ref: new AttemptRef(ActorId.forTicket(feature, id.FIRST_TICKET), {
+          step: id.defaultStep('implement'),
+          attempt: 1,
+        }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('implement'),
         maxSilence: 60_000,
-        attempt: 1,
         branch: BRANCH,
         baseBranch: id.MAIN_BRANCH,
         handoffDir: DIR,
       })
 
-      const packed = await runner.packFiles({ feature, ticket: id.FIRST_TICKET }, DIR)
+      const packed = await runner.packFiles(ActorId.forTicket(feature, id.FIRST_TICKET), DIR)
 
       const handoff = execFileSync('bash', ['-c', `base64 -d | tar -xO -- '${DIR}/handoff.json'`], {
         input: packed,
@@ -50,7 +52,7 @@ for (const [name, make] of [
       const fixture = make()
       const onFatal = vi.fn()
       const runner = await fixture.runner(onFatal)
-      await runner.readyWorkingCopy({ feature, baseBranch: id.MAIN_BRANCH })
+      await runner.readyWorkingCopy({ actorId: new ActorId(feature), baseBranch: id.MAIN_BRANCH })
       const before = git(fixture.featureWork(), 'rev-parse', 'HEAD')
 
       const failure = await runner
@@ -75,7 +77,7 @@ for (const [name, make] of [
       const fixture = make()
       const onFatal = vi.fn()
       const runner = await fixture.runner(onFatal)
-      await runner.readyWorkingCopy({ feature, baseBranch: id.MAIN_BRANCH })
+      await runner.readyWorkingCopy({ actorId: new ActorId(feature), baseBranch: id.MAIN_BRANCH })
       const work = fixture.featureWork()
       const before = git(work, 'rev-parse', 'HEAD')
       mkdirSync(join(work, 'docs/features/demo'), { recursive: true })
@@ -95,7 +97,7 @@ for (const [name, make] of [
     it('commits only the documents of the feature, not a file a session staged outside them', async () => {
       const fixture = make()
       const runner = await fixture.runner(() => {})
-      await runner.readyWorkingCopy({ feature, baseBranch: id.MAIN_BRANCH })
+      await runner.readyWorkingCopy({ actorId: new ActorId(feature), baseBranch: id.MAIN_BRANCH })
       const work = fixture.featureWork()
       mkdirSync(join(work, 'docs/features/demo'), { recursive: true })
       writeFileSync(join(work, 'docs/features/demo/spec.md'), 'the spec\n')
@@ -111,7 +113,7 @@ for (const [name, make] of [
     it('scans only the lines the documents add: a secret an older version committed does not block them', async () => {
       const fixture = make()
       const runner = await fixture.runner(() => {})
-      await runner.readyWorkingCopy({ feature, baseBranch: id.MAIN_BRANCH })
+      await runner.readyWorkingCopy({ actorId: new ActorId(feature), baseBranch: id.MAIN_BRANCH })
       const work = fixture.featureWork()
       const file = join(work, 'docs/features/demo/spec.md')
       mkdirSync(join(file, '..'), { recursive: true })

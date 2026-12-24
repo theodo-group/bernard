@@ -1,13 +1,14 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { ticketActorId } from '#orchestrator/feature/feature.ts'
+import { Delivery } from '#orchestrator/feature/delivery.ts'
 import { freshStartOf } from '#orchestrator/feature/fresh-start.ts'
 import { observeFeature, observeFreshStart } from '#orchestrator/record/observe.ts'
-import { oneTicket, resumed, settle, start, startRecorded, ticketAt, tickets, until } from './helpers.ts'
+import { oneTicket, resumed, settle, start, startRecorded, ticketAt, ticketOf, tickets, until } from './helpers.ts'
 
 const auto = aLinearUpstream('plan')
 const ticket = id.FIRST_TICKET
@@ -35,10 +36,10 @@ describe('starting a ticket afresh', () => {
       const records = fakeRecords()
       const { runner, attempts } = fakeRunner({ ...oneTicket, ...script })
       const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-      await ticketAt(run.actor, { ticket, path })
+      await ticketAt(run, { ticket, path })
       await settle()
       const context = () => {
-        const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
+        const child = run.snapshot.children[ActorId.forTicket(id.FEATURE, ticket).machineId]?.getSnapshot()
         return child !== undefined && 'context' in child ? child.context : undefined
       }
       const before = { attempts: attempts(ticket, 'implement').length }
@@ -59,10 +60,7 @@ describe('starting a ticket afresh', () => {
     const failing = Array.from({ length: 3 }, () => ({ result: 'failed' as const }))
     const { runner } = fakeRunner({ ...oneTicket, '01:validate': failing, '01:implement': [{}, {}, {}, 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-    const ticketContext = () => {
-      const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
-      return child !== undefined && 'context' in child ? child.context : undefined
-    }
+    const ticketContext = () => ticketOf(run, ticket)?.context
     await until(() => ticketContext()?.exhausted.length === 1)
     const parked = ticketContext()
     expect(parked?.failureCounts).not.toEqual({})
@@ -92,9 +90,9 @@ describe('starting a ticket afresh', () => {
         runner: fakeRunner(tickets([ticket, []], [second, []])).runner,
         records,
       })
-      await ticketAt(run.actor, { ticket, path: 'human-review' })
+      await ticketAt(run, { ticket, path: 'human-review' })
       await run.send({ type: 'ticket', ticket, event: { type: 'gate.approved' } })
-      await until(() => run.actor.getSnapshot().context.done.includes(ticket))
+      await until(() => run.snapshot.context.done.includes(ticket))
 
       await expect(run.send(command)).rejects.toThrow('takes no fresh start now')
       expect(records.lines(ticket).filter((line) => line.kind === 'event' && line.event.type === 'fresh')).toEqual([])
@@ -103,14 +101,14 @@ describe('starting a ticket afresh', () => {
 
   describe('forgets what a human told the ticket', () => {
     const context = (run: Awaited<ReturnType<typeof startRecorded>>) => {
-      const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
+      const child = run.snapshot.children[ActorId.forTicket(id.FEATURE, ticket).machineId]?.getSnapshot()
       return child !== undefined && 'context' in child ? child.context : undefined
     }
 
     it('a block, and runs the start step again', async () => {
       const { runner, attempts } = fakeRunner({ ...oneTicket, '01:implement': [{}, {}, 'hang'] })
       const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records: fakeRecords() })
-      await ticketAt(run.actor, { ticket, path: 'human-review' })
+      await ticketAt(run, { ticket, path: 'human-review' })
       await run.send({ type: 'ticket', ticket, event: { type: 'block', reason: 'wait' } })
       await settle()
       expect(context(run)?.blocked).toEqual(expect.objectContaining({ reason: 'wait' }))
@@ -130,7 +128,7 @@ describe('starting a ticket afresh', () => {
         scopes: { implement: { write: ['src/**'] } },
       })
       const run = await startRecorded(pipeline, { runner: { ...runner, workingCopy }, records: fakeRecords() })
-      await ticketAt(run.actor, { ticket, path: 'implement.failed' })
+      await ticketAt(run, { ticket, path: 'implement.failed' })
       await run.send({ type: 'ticket', ticket, event: { type: 'allow', paths: ['.github/x.yml'], by: 'Ada' } })
       await settle()
       expect(context(run)?.allowed).toEqual(['.github/x.yml'])
@@ -146,18 +144,18 @@ describe('starting a ticket afresh', () => {
     const records = fakeRecords()
     const first = fakeRunner({ ...oneTicket, '01:implement': ['hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner: first.runner, records })
-    await ticketAt(run.actor, { ticket, path: 'implement.running' })
+    await ticketAt(run, { ticket, path: 'implement.running' })
     await run.send(fresh)
-    await ticketAt(run.actor, { ticket, path: 'human-review' })
+    await ticketAt(run, { ticket, path: 'human-review' })
     expect(first.attempts(ticket, 'implement')).toEqual([1, 2])
-    run.actor.stop()
+    run.stop()
 
     const second = fakeRunner(oneTicket)
     const replay = resumed(second.runner, { records, onCrash: () => expect.unreachable('a fresh start is no crash') })
-    await ticketAt(replay.actor, { ticket, path: 'human-review' })
+    await ticketAt(replay, { ticket, path: 'human-review' })
 
     expect(records.lines(ticket).some((line) => line.kind === 'crash')).toBe(false)
-    expect(second.calls.filter((call) => call.ticket === ticket)).toEqual([])
+    expect(second.calls.filter((call) => call.ref.actorId.ticket === ticket)).toEqual([])
   })
 
   describe('while the lanes of a parallel step run', () => {
@@ -185,15 +183,15 @@ describe('starting a ticket afresh', () => {
       const records = fakeRecords()
       const first = fakeRunner({ ...oneTicket, ...hung })
       const run = await startRecorded(lanes, { runner: first.runner, records })
-      await ticketAt(run.actor, { ticket, path: 'checks' })
+      await ticketAt(run, { ticket, path: 'checks' })
       await until(
         () => first.attempts(ticket, 'validate').length === 1 && first.attempts(ticket, 'review').length === 1,
       )
 
       await run.send(fresh)
-      await ticketAt(run.actor, { ticket, path: 'human-review' })
+      await ticketAt(run, { ticket, path: 'human-review' })
       const context = () => {
-        const child = run.actor.getSnapshot().children[ticketActorId(ticket)]?.getSnapshot()
+        const child = run.snapshot.children[ActorId.forTicket(id.FEATURE, ticket).machineId]?.getSnapshot()
         return child !== undefined && 'context' in child ? child.context : undefined
       }
 
@@ -201,14 +199,14 @@ describe('starting a ticket afresh', () => {
       expect(context()).toMatchObject({ failureCounts: {}, exhausted: [] })
       expect(first.attempts(ticket, 'validate')).toEqual([1, 2])
       expect(first.attempts(ticket, 'review')).toEqual([1, 2])
-      run.actor.stop()
+      run.stop()
 
       const second = fakeRunner(oneTicket)
       const replay = resumed(second.runner, { records, onCrash: () => expect.unreachable('a fresh start is no crash') })
-      await ticketAt(replay.actor, { ticket, path: 'human-review' })
+      await ticketAt(replay, { ticket, path: 'human-review' })
 
       expect(records.lines(ticket).some((line) => line.kind === 'crash')).toBe(false)
-      expect(second.calls.filter((call) => call.ticket === ticket)).toEqual([])
+      expect(second.calls.filter((call) => call.ref.actorId.ticket === ticket)).toEqual([])
     })
   })
 
@@ -216,10 +214,10 @@ describe('starting a ticket afresh', () => {
     const records = fakeRecords()
     const { runner } = fakeRunner({ ...oneTicket, '01:implement': ['hang', 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-    await ticketAt(run.actor, { ticket, path: 'implement.running' })
+    await ticketAt(run, { ticket, path: 'implement.running' })
     await run.send(fresh)
     await until(() => records.lines(ticket).some((line) => line.kind === 'event'))
-    run.actor.stop()
+    run.stop()
 
     const view = await observeFeature({
       feature: id.FEATURE,
@@ -255,7 +253,10 @@ describe('starting a ticket afresh', () => {
         done,
       }
       return (target: TicketId) =>
-        freshStartOf(context, { ticket: target, baseBranchOf: (t) => (started.includes(t) ? base(t) : undefined) })
+        freshStartOf(new Delivery(context), {
+          actorId: ActorId.forTicket(id.FEATURE, target),
+          baseBranchOf: ({ ticket: t }) => (started.includes(t) ? base(t) : undefined),
+        })
     }
 
     it('lists the dependents, direct or not, each with its own base branch', () => {
@@ -263,9 +264,9 @@ describe('starting a ticket afresh', () => {
 
       expect(startAfresh(a)).toEqual({
         resets: [
-          { ticket: a, baseBranch: `feat/${id.FEATURE}` },
-          { ticket: b, baseBranch: `ticket/${id.FEATURE}-${a}` },
-          { ticket: c, baseBranch: `feat/${id.FEATURE}` },
+          { actorId: ActorId.forTicket(id.FEATURE, a), baseBranch: `feat/${id.FEATURE}` },
+          { actorId: ActorId.forTicket(id.FEATURE, b), baseBranch: `ticket/${id.FEATURE}-${a}` },
+          { actorId: ActorId.forTicket(id.FEATURE, c), baseBranch: `feat/${id.FEATURE}` },
         ],
       })
     })
@@ -273,8 +274,8 @@ describe('starting a ticket afresh', () => {
     it('leaves out a dependent that has not started', () => {
       expect(holding({ started: [a, b] })(a)).toEqual({
         resets: [
-          { ticket: a, baseBranch: `feat/${id.FEATURE}` },
-          { ticket: b, baseBranch: `feat/${id.FEATURE}` },
+          { actorId: ActorId.forTicket(id.FEATURE, a), baseBranch: `feat/${id.FEATURE}` },
+          { actorId: ActorId.forTicket(id.FEATURE, b), baseBranch: `feat/${id.FEATURE}` },
         ],
       })
     })
@@ -294,24 +295,25 @@ describe('starting a ticket afresh', () => {
         runner: fakeRunner(tickets([ticket, []], [second, [ticket]])).runner,
         records,
       })
-      await ticketAt(run.actor, { ticket, path: 'human-review' })
+      await ticketAt(run, { ticket, path: 'human-review' })
       await settle()
-      run.actor.stop()
+      run.stop()
       return observeFreshStart({
-        feature: id.FEATURE,
+        actorId: ActorId.forTicket(id.FEATURE, target),
         naming: DEFAULT_BRANCH_NAMING,
         records: records.records(),
-        ticket: target,
       })
     }
 
     it('resets a started ticket to its own base branch', async () => {
-      expect(await observed(ticket)).toEqual({ resets: [{ ticket, baseBranch: `feat/${id.FEATURE}` }] })
+      expect(await observed(ticket)).toEqual({
+        resets: [{ actorId: ActorId.forTicket(id.FEATURE, ticket), baseBranch: `feat/${id.FEATURE}` }],
+      })
     })
 
     it.for(['main', 'develop'])('resets a ticket to the pipeline base %s under per-ticket', async (baseBranch) => {
       const start = await observed(ticket, { baseBranch, delivery: { pullRequests: 'per-ticket' } })
-      expect(start).toEqual({ resets: [{ ticket, baseBranch }] })
+      expect(start).toEqual({ resets: [{ actorId: ActorId.forTicket(id.FEATURE, ticket), baseBranch }] })
     })
 
     it('resets a ticket stacked on an approved ticket to that ticket’s branch', async () => {
@@ -321,20 +323,21 @@ describe('starting a ticket afresh', () => {
         runner: fakeRunner(tickets([ticket, []], [second, [ticket]])).runner,
         records,
       })
-      await ticketAt(run.actor, { ticket, path: 'human-review' })
+      await ticketAt(run, { ticket, path: 'human-review' })
       await run.send({ type: 'ticket', ticket, event: { type: 'gate.approved' } })
-      await ticketAt(run.actor, { ticket: second, path: 'human-review' })
+      await ticketAt(run, { ticket: second, path: 'human-review' })
       await settle()
-      run.actor.stop()
+      run.stop()
 
       const start = await observeFreshStart({
-        feature: id.FEATURE,
+        actorId: ActorId.forTicket(id.FEATURE, second),
         naming: DEFAULT_BRANCH_NAMING,
         records: records.records(),
-        ticket: second,
       })
 
-      expect(start).toEqual({ resets: [{ ticket: second, baseBranch: `ticket/${id.FEATURE}-${ticket}` }] })
+      expect(start).toEqual({
+        resets: [{ actorId: ActorId.forTicket(id.FEATURE, second), baseBranch: `ticket/${id.FEATURE}-${ticket}` }],
+      })
     })
 
     it('refuses a ticket that is done, naming it', async () => {
@@ -343,17 +346,16 @@ describe('starting a ticket afresh', () => {
         runner: fakeRunner(tickets([ticket, []], [second, []])).runner,
         records,
       })
-      await ticketAt(run.actor, { ticket, path: 'human-review' })
+      await ticketAt(run, { ticket, path: 'human-review' })
       await run.send({ type: 'ticket', ticket, event: { type: 'gate.approved' } })
-      await until(() => run.actor.getSnapshot().context.done.includes(ticket))
+      await until(() => run.snapshot.context.done.includes(ticket))
       await settle()
-      run.actor.stop()
+      run.stop()
 
       const start = await observeFreshStart({
-        feature: id.FEATURE,
+        actorId: ActorId.forTicket(id.FEATURE, ticket),
         naming: DEFAULT_BRANCH_NAMING,
         records: records.records(),
-        ticket,
       })
 
       expect(start).toEqual({ refused: `ticket ${ticket} is DONE: a done ticket cannot start afresh` })

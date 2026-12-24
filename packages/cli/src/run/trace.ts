@@ -1,4 +1,4 @@
-import { requestJson, type StepRequest } from '@bernard/orchestrator/step/step'
+import { requestJson } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -18,20 +18,17 @@ export function traceWriter(telemetry: RunWriter, say: (line: string) => void): 
   }
 }
 
-export function attemptKey({ step, ticket, attempt }: StepRequest): string {
-  return `${ticket ?? ''}/${step}/${attempt}`
-}
-
 export function serialize(event: RunnerEvent): TraceEntry {
   if (!('request' in event)) {
     return event
   }
   const { request, ...rest } = event
+  const { actorId, step, attempt } = request.ref
   return {
     ...rest,
-    step: request.step,
-    ticket: request.ticket,
-    attempt: request.attempt,
+    step,
+    ticket: actorId.ticket,
+    attempt,
     request: requestJson(request),
   }
 }

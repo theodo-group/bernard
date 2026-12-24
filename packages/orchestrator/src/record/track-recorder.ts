@@ -2,24 +2,31 @@ import { StepId } from '@bernard/contracts/ids'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { TrackedKeys, TrackLive, TrackRecorder } from '#orchestrator/ports.ts'
 import type { TicketRef } from '#orchestrator/ticket/ticket-ref.ts'
-import type { RecordLine } from './layout.ts'
-import { FEATURE, parked, type RecordReplay } from './replay.ts'
+import type { ActorRecord } from './actor-record.ts'
+import { parked } from './parked.ts'
+import type { RunProgress } from './run-progress.ts'
 
 const TRACKING = StepId.parse('tracking')
 
+export interface TrackOptions {
+  live?: TrackLive | undefined
+  createsIssues: boolean
+  replaying: () => boolean
+}
+
 export function trackRecorder(
-  replay: RecordReplay,
-  { live = async () => {}, createsIssues }: { live?: TrackLive | undefined; createsIssues: boolean },
+  record: ActorRecord,
+  { live = async () => {}, createsIssues, replaying, progress }: TrackOptions & { progress: RunProgress },
 ): TrackRecorder {
   const keys: TrackedKeys = {}
   let failures = 0
-  const consumeReplayed = (queue: RecordLine[]) => {
+  const consumeReplayed = () => {
     for (
-      let line = queue[0];
+      let line = record.next;
       line?.kind === 'tracked' || (line?.kind === 'crash' && line.step === TRACKING);
-      line = queue[0]
+      line = record.next
     ) {
-      queue.shift()
+      record.take(line)
       if (line.kind === 'crash') {
         failures += 1
         throw new Error(line.error)
@@ -29,11 +36,11 @@ export function trackRecorder(
   }
   return {
     async track(tickets: TicketRef[]) {
-      consumeReplayed(replay.queue(FEATURE))
+      consumeReplayed()
       const keyed = tickets.map((ticket) => ({ ...ticket, trackerKey: ticket.trackerKey ?? keys[ticket.id] }))
       const missing = keyed.filter((ticket) => ticket.trackerKey === undefined)
-      const pastTracking = [...replay.queues.values()].some((lines) => lines.length > 0)
-      if (replay.observing) {
+      const pastTracking = replaying()
+      if (progress.observing) {
         return createsIssues && missing.length > 0 && !pastTracking ? parked() : keys
       }
       if (pastTracking) {
@@ -45,14 +52,14 @@ export function trackRecorder(
           recorded: keyed.filter((ticket) => keys[ticket.id] !== undefined).map((ticket) => ticket.id),
           created: async (ticket, trackerKey) => {
             keys[ticket] = trackerKey
-            replay.progressed = true
-            await replay.append(FEATURE, { kind: 'tracked', ticket, trackerKey })
+            progress.advance()
+            await record.append({ kind: 'tracked', ticket, trackerKey })
           },
         })
       } catch (error) {
         failures += 1
-        replay.progressed = true
-        await replay.append(FEATURE, { kind: 'crash', step: TRACKING, attempt: failures, error: messageOf(error) })
+        progress.advance()
+        await record.append({ kind: 'crash', step: TRACKING, attempt: failures, error: messageOf(error) })
         throw error
       }
       return keys

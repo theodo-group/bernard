@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
 import { aFeature, aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
@@ -8,8 +9,9 @@ import type { FeatureContext } from '#orchestrator/feature/feature.ts'
 import { ticketRequest } from '#orchestrator/step/request.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
+import { FeatureView } from './feature-view.ts'
 import type { ActorView } from './standing.ts'
-import { activePaths, actorView, type FeatureView, featureView, isAt, trackerEvents } from './status.ts'
+import { activePaths, isAt, viewOf } from './status.ts'
 
 describe('the states a machine is in', () => {
   it('lists the active states as dotted paths', () => {
@@ -49,22 +51,23 @@ describe('tracker events', () => {
     { name: 'a retry', ticket: onRetry, event: 'blocked' },
     { name: 'the end', ticket: { state: 'done' }, event: 'done' },
   ] as const)("puts a ticket at $name's event", ({ ticket, event }) => {
-    const events = trackerEvents(view({ state: 'done' }, { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...ticket }))
+    const events = view(
+      { state: 'done' },
+      { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...ticket },
+    ).trackerEvents()
     expect(events.filter((e) => e.trackerKey === 'DATA-14')).toEqual([{ trackerKey: 'DATA-14', event }])
   })
 
   it('gives no event to a ticket not started yet', () => {
-    const events = trackerEvents(
-      view(
-        { state: 'done' },
-        { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', state: 'not started', after: [id.SECOND_TICKET] },
-      ),
-    )
+    const events = view(
+      { state: 'done' },
+      { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', state: 'not started', after: [id.SECOND_TICKET] },
+    ).trackerEvents()
     expect(events.filter((e) => e.trackerKey === 'DATA-14')).toEqual([])
   })
 
   it('gives no event to a ticket without a key', () => {
-    const events = trackerEvents(view({ state: 'done' }, aRunningTicket({ ticket: id.SECOND_TICKET })))
+    const events = view({ state: 'done' }, aRunningTicket({ ticket: id.SECOND_TICKET })).trackerEvents()
     expect(events).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
   })
 
@@ -73,24 +76,24 @@ describe('tracker events', () => {
     { name: 'waits at its own gate', upstream: atGate, event: 'inReview' },
     { name: 'waits on its own decisions', upstream: onAnswers, event: 'blocked' },
   ] as const)('puts the feature’s issue where the feature stands while it $name', ({ upstream, event }) => {
-    expect(trackerEvents(view(upstream))).toEqual([{ trackerKey: 'DATA-12', event }])
+    expect(view(upstream).trackerEvents()).toEqual([{ trackerKey: 'DATA-12', event }])
   })
 
   it('keeps the feature’s issue started while its tickets are delivered, even when one is parked', () => {
-    const events = trackerEvents(
-      view({ state: 'done' }, { ticket: id.FIRST_TICKET, state: 'done' }, aBlockedTicket({ ticket: id.SECOND_TICKET })),
-    )
+    const events = view(
+      { state: 'done' },
+      { ticket: id.FIRST_TICKET, state: 'done' },
+      aBlockedTicket({ ticket: id.SECOND_TICKET }),
+    ).trackerEvents()
     expect(events).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
   })
 
   it('puts the feature’s issue at done once every ticket is', () => {
-    const events = trackerEvents(
-      view(
-        { state: 'done' },
-        { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', state: 'done' },
-        { ticket: id.SECOND_TICKET, state: 'done' },
-      ),
-    )
+    const events = view(
+      { state: 'done' },
+      { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', state: 'done' },
+      { ticket: id.SECOND_TICKET, state: 'done' },
+    ).trackerEvents()
     expect(events).toEqual([
       { trackerKey: 'DATA-12', event: 'done' },
       { trackerKey: 'DATA-14', event: 'done' },
@@ -98,27 +101,27 @@ describe('tracker events', () => {
   })
 
   it('puts the issue of a feature its upstream ended, with no ticket, at done', () => {
-    expect(trackerEvents(view({ state: 'done' }))).toEqual([{ trackerKey: 'DATA-12', event: 'done' }])
+    expect(view({ state: 'done' }).trackerEvents()).toEqual([{ trackerKey: 'DATA-12', event: 'done' }])
   })
 
   it('keeps the feature’s issue started while its last done ticket lands', () => {
     const landing = aFeature({ delivering: true, tickets: [{ ticket: id.FIRST_TICKET, state: 'done' }] })
-    expect(trackerEvents(landing)).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
+    expect(landing.trackerEvents()).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
   })
 
   it('gives a feature without a key no event', () => {
-    const { trackerKey: _, ...keyless } = view(running)
-    expect(trackerEvents(keyless)).toEqual([])
+    const keyless = aFeature({ trackerKey: undefined, upstream: running })
+    expect(keyless.trackerEvents()).toEqual([])
   })
 })
 
 describe('the waiting view of a failed step', () => {
   const failedWith = (last: StepState['last']) =>
-    actorView({
+    viewOf({
       status: 'active',
       value: { implement: 'failed' },
       context: {
-        feature: id.FEATURE,
+        actorId: new ActorId(id.FEATURE),
         naming: DEFAULT_BRANCH_NAMING,
         pipeline: aPipeline(),
         steps: { [StepId.parse('implement')]: { crashes: 0, last } },
@@ -142,11 +145,11 @@ describe('the waiting view of a failed step', () => {
   })
 
   it('lists the restored paths of a ticket parked in BLOCK after such a write', () => {
-    const view = actorView({
+    const view = viewOf({
       status: 'active',
       value: 'BLOCK',
       context: {
-        feature: id.FEATURE,
+        actorId: new ActorId(id.FEATURE),
         naming: DEFAULT_BRANCH_NAMING,
         pipeline: aPipeline(),
         steps: {
@@ -181,7 +184,7 @@ describe('the waiting view of a failed step', () => {
 
 describe('the feature at the tracking state', () => {
   it('moves no tracker issue while the feature tracks', () => {
-    expect(trackerEvents(aFeature({ trackerKey: 'EXP-1', upstream: { state: 'tracking' } }))).toEqual([])
+    expect(aFeature({ trackerKey: 'EXP-1', upstream: { state: 'tracking' } }).trackerEvents()).toEqual([])
   })
 })
 
@@ -190,7 +193,7 @@ describe('the view of a snapshot', () => {
     status: 'active',
     value,
     context: {
-      feature: id.FEATURE,
+      actorId: new ActorId(id.FEATURE),
       naming: DEFAULT_BRANCH_NAMING,
       pipeline: aPipeline(),
       steps: {},
@@ -204,7 +207,7 @@ describe('the view of a snapshot', () => {
   })
 
   it('shows a running step as running, never as left', () => {
-    expect(actorView(snapshotAt({ implement: 'running' }))).toEqual({
+    expect(viewOf(snapshotAt({ implement: 'running' }))).toEqual({
       state: 'running',
       step: 'implement',
       attempt: 1,
@@ -215,9 +218,9 @@ describe('the view of a snapshot', () => {
   it('shows the number the orchestrator gives the next attempt of a step two tickets recorded', () => {
     const implement = id.defaultStep('implement')
     const snapshot = snapshotAt(
-      { implement: 'running' },
+      { ticket: { implement: 'running' } },
       {
-        ticket: id.SECOND_TICKET,
+        actorId: ActorId.forTicket(id.FEATURE, id.SECOND_TICKET),
         history: [
           { step: implement, ticket: id.FIRST_TICKET, attempt: 1, result: 'failed' },
           { step: implement, ticket: id.FIRST_TICKET, attempt: 2, result: 'passed' },
@@ -226,19 +229,19 @@ describe('the view of a snapshot', () => {
       },
     )
 
-    expect(actorView(snapshot)).toMatchObject({ state: 'running', step: 'implement', attempt: 2 })
-    expect(actorView(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).attempt })
+    expect(viewOf(snapshot)).toMatchObject({ state: 'running', step: 'implement', attempt: 2 })
+    expect(viewOf(snapshot)).toMatchObject({ attempt: ticketRequest(snapshot.context, implement).ref.attempt })
   })
 })
 
 describe('the view of a ticket not started', () => {
   const [first, second] = [id.FIRST_TICKET, id.SECOND_TICKET]
   const delivering = (context: Pick<FeatureContext, 'merged' | 'landed'>) =>
-    featureView(id.FEATURE, {
+    FeatureView.of({
       status: 'active',
       value: 'delivering',
       context: {
-        feature: id.FEATURE,
+        actorId: new ActorId(id.FEATURE),
         naming: DEFAULT_BRANCH_NAMING,
         pipeline: aPipeline({ delivery: MERGED_DELIVERY }),
         steps: {},

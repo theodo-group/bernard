@@ -14,7 +14,7 @@ import type { RecordsPort } from '#cli/records/port.ts'
 import { archiver, endingTrace } from '#cli/run/end.ts'
 import { pipelineInspector } from '#cli/run/inspector.ts'
 import type { RunOptions } from '#cli/run/run.ts'
-import { attemptKey, serialize } from '#cli/run/trace.ts'
+import { serialize } from '#cli/run/trace.ts'
 import { leftOnFatal } from '#cli/runners/left-on-fatal.ts'
 import { ReportedCrash, type RunnerEvent, withHandoffs } from '#cli/runners/runner.ts'
 import { withTicketsHandoff } from '#cli/runners/tickets-handoff.ts'
@@ -235,7 +235,7 @@ async function assemble(
               secrets,
               onEvent: (event) => {
                 if (event.type === 'step.end') {
-                  ended.add(attemptKey(event.request))
+                  ended.add(event.request.ref.key)
                 }
                 trace(serialize(event))
                 if (!('workId' in event)) {
@@ -284,10 +284,10 @@ async function assemble(
       if (error instanceof ReportedCrash) {
         return
       }
-      const event: RunnerEvent = ended.has(attemptKey(request))
+      const event: RunnerEvent = ended.has(request.ref.key)
         ? {
             type: 'warning',
-            message: `${request.ticket === undefined ? 'feature' : `ticket ${request.ticket}`}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
+            message: `${request.ref.actorId.label}: ${request.ref.label} crashed after its runner reported it: ${error.message}`,
           }
         : { type: 'step.end', request, error: error.message }
       trace(serialize(event))

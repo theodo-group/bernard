@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRunner } from '@bernard/testing/doubles'
@@ -11,7 +12,12 @@ describe('the ticket machine', () => {
   it('reports the missing runner when the pipeline has scopes but no runner was passed', async () => {
     const pipeline = aPipeline({ scopes: { implement: { write: ['src/**'] } } })
     const actor = createActor(createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery) }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
+      input: {
+        actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
+        naming: DEFAULT_BRANCH_NAMING,
+        graph: 'ticket',
+        pipeline,
+      },
     })
     const failed = await waitFor(
       actor.start(),
@@ -37,7 +43,12 @@ describe('the ticket machine', () => {
     })
     const { runner } = fakeRunner({})
     const actor = createActor(createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
+      input: {
+        actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
+        naming: DEFAULT_BRANCH_NAMING,
+        graph: 'ticket',
+        pipeline,
+      },
     })
     const done = await waitFor(actor.start(), (s) => s.status === 'done', { timeout: 2000 })
 
