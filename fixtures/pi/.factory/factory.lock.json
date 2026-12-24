@@ -2,11 +2,11 @@
   "factoryVersion": "0.3.0-beta.0",
   "harness": "pi",
   "files": {
-    ".pi/agents/review-quality.md": "e463932dcb814530e0665d16a3608fe3331ff63ec60f12474ba362fe5409afa5",
-    ".pi/agents/review-security-bugs.md": "7bdb2dc19dbed946651ff290361c2bf77127cebe44827591f42f9a7d15667505",
-    ".pi/agents/review-tests.md": "4f9c6df8b618d65b4565c48fa9fe1d37409710c41944712dd2e122cafddaf8ba",
+    ".pi/agents/review-quality.md": "cd55d37f7bebd9868420219a44c1d9eac0d82cbb4d598956b8b1d3fa7aa91a2a",
+    ".pi/agents/review-security-bugs.md": "55bd9f07a5cb7e88b5c2ef988407b9abf50eabca37ffa1d384bf2aae122ef363",
+    ".pi/agents/review-tests.md": "8543376b0bdb692bce6b9d12ff021808835c44f51090564bca77049a44020049",
     ".pi/settings.json": "98a6fca09ad3a96f91ad96d83f6e9fda441e47a7d86725585d447ece88e0d5e4",
-    ".pi/skills/code-review/SKILL.md": "2208743547843da21b928624ea286f1a1401fabb8ae04b90a182271c4e737e4d",
+    ".pi/skills/code-review/SKILL.md": "92d2235bef30459481f1f46592c700fc10b79644d25c49349f4990ea3396e8b1",
     ".pi/skills/plan/SKILL.md": "d926e5c79696e155e849ee78b2b3ed1f48ea1dd8ee45176e2e1847bf916ca355"
   },
   "defaultDelivery": "864ec79812b59e4afc514684476abe1c59e0c72ab4fa2c9acb90b4d1f9360928"

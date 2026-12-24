@@ -38,8 +38,6 @@ export type CoreSlots = {
   review: {
     /** What the three reviewers share: their scope, the proof of a finding, its severity and their report. */
     contract: SlotValue
-    /** A table of the defect families a tool guarantees, so the reviewers leave them to it. */
-    detectors: SlotValue
     /** The trees your project generates from a source it commits, comma-separated: the review bundle lists them without content. */
     generated: SlotValue
     quality: {
@@ -87,7 +85,6 @@ export const CORE_SLOT_DESCRIPTIONS: Record<SlotPath<CoreSlots>, string> = {
   'tests.writing': 'How `implement` and `apply-review` write a test.',
   'review.contract':
     'What the three reviewers share: their scope, the proof of a finding, its severity and their report.',
-  'review.detectors': 'A table of the defect families a tool guarantees, so the reviewers leave them to it.',
   'review.generated':
     'The trees your project generates from a source it commits, comma-separated: the review bundle lists them without content.',
   'review.quality.criteria': 'What the quality reviewer checks: shape, letter and names.',

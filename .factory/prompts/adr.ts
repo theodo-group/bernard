@@ -1,4 +1,4 @@
-export const adr = `An ADR is \`docs/adr/NNNN-<its-title>.md\`, written from the template under _Template_. \`NNNN\` is the number after the highest one: \`pnpm check:adrs\` refuses a number used twice and a gap.
+export const adr = `An ADR is \`docs/adr/NNNN-<its-title>.md\`, written from the template under _Template_. \`NNNN\` is the number after the highest one: CI refuses a number used twice and a gap.
 
 An ADR is a dated entry of a log: one decision, and why it was taken. Once accepted it is never edited again, but for its status line. Today's rules live in the IDRs of \`docs/idr/\`, which the \`idr\` skill writes.
 
@@ -30,7 +30,7 @@ Ask the user at each phase, and write the file as you go:
 
 ## Status
 
-- **\`Proposed\`**: with no user to ask, go through the phases alone and set this status. A human reads the ADR and accepts it before the merge: \`pnpm check:adrs\` fails while it is \`Proposed\`. In a run, approving the \`adr--review\` gate accepts it, and its \`adr--accept\` step switches the status; outside a run, the human switches it. Never switch it yourself.
+- **\`Proposed\`**: with no user to ask, go through the phases alone and set this status. A human reads the ADR and accepts it before the merge: CI fails while it is \`Proposed\`. In a run, approving the \`adr--review\` gate accepts it, and its \`adr--accept\` step switches the status; outside a run, the human switches it. Never switch it yourself.
 - **\`Accepted\`**: merging is accepting. When the decision lands before its code, the IDRs wait for the code.
 - **\`Superseded by ADR-NNNN\`**: a later ADR that reverses the decision supersedes this one, and changes this status line, the only line of an accepted ADR that ever changes. The body stays as it was.
 

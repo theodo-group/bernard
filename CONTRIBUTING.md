@@ -19,27 +19,39 @@ Your own variables and secrets go in `.env`, at the root: git ignores it, and `.
 CI runs them on every pull request ([ci.yml](.github/workflows/ci.yml)):
 
 ```sh
-pnpm lint                  # Biome, shellcheck and check:conventions; pnpm format fixes Biome's findings
+pnpm lint                  # what holds even mid-work: Biome, shellcheck, and `file-size`; pnpm format fixes Biome's findings
 pnpm typecheck
 pnpm test                  # the unit tests, in a few seconds: the files share their modules, so no test leaves a module changed
 pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs, dist/bin.mjs and the viewer's page in dist/viewer/, which each run builds first, in minutes
 pnpm test:int <path> -t <name>  # a subset. No `--`: vitest ignores the files after it
 pnpm test:int:all          # every one, from a Claude Code session, which is refused `pnpm test:int` with no path
-pnpm check:conventions     # where a test goes, the demo scripts, the dependencies' three places, and a guide for each config field
-pnpm check:consumers       # knip: code lands only when production source uses it (ADR-0013), and every export of packages/testing is used by a test
-pnpm check:knip-baseline   # the exceptions in knip.json only shrink
-pnpm check:file-size       # every production .ts and .tsx file the change adds or changes has at most 300 lines
-pnpm check:file-prefixes   # no 3 files of a folder share the first word of their name: that word is a folder
-pnpm check:folder-size     # a folder the change adds a file to, or moves one into, has at most 12 files, not counting its subfolders and the unit tests beside their source
-pnpm check:sync            # what bernard sync generates, here and in fixtures/, is up to date
-pnpm check:docs            # docs/pipeline.md matches the state machines, the diagrams match their sources, the README, the guides and the IDRs read in a skim (the README's "Where to start" table has its four rows, each link resolving), and the documentation site builds with no dead link, its home page keeping its diagrams' light and dark fragments
+pnpm check                 # what holds once a change is complete, in parallel: the checks of the table below
+pnpm check <name>…         # some of them, such as the red ones
 pnpm docs:diagrams         # redraws docs/assets/*.svg from packages/docs/diagrams/sources/
 pnpm docs:screenshots      # CI's job, not yours: only the runner's pixels are committed (screenshots.yml: `check` on a pull request, `update` on main)
-pnpm check:package         # the package installs and runs in a project outside this repo
-pnpm check:records         # every record committed under docs/features/ parses with today's schema
-pnpm check:adrs            # the ADRs of docs/adr/ are numbered from 0001 with no gap and no duplicate, none is still Proposed, an accepted one is as it was, and every ADR cited in the repo exists
-pnpm check:image-pins      # the workspace image of .factory/coder/Dockerfile and screenshots.yml's container pin pnpm-lock.yaml's Playwright and mongodb-memory-server
 ```
+
+| Check | What it proves |
+| --- | --- |
+| `file-size` | every production `.ts` and `.tsx` file the change adds or changes has at most 300 lines |
+| `knip` | code lands only when production source uses it (ADR-0013), and every export of `packages/testing` is used by a test |
+| `knip-baseline` | the exceptions in `knip.json` only shrink |
+| `test-places` | a unit test is beside its source, an integration test in its package's `test/` |
+| `file-prefixes` | no 3 files of a folder share the first word of their name: that word is a folder |
+| `folder-size` | a folder that gets a new file has at most 12, not counting its subfolders and the unit tests beside their source |
+| `demos` | a demo script stops on an error, and `demo/README.md` lists every `demo:` command |
+| `dependencies` | a package the CLI bundles from is declared in its three places |
+| `config-docs` | every field of the config is in a guide |
+| `image-pins` | the workspace image and `screenshots.yml`'s container pin `pnpm-lock.yaml`'s Playwright and `mongodb-memory-server` |
+| `records` | every record committed under `docs/features/` parses with today's schema |
+| `sync` | what `bernard sync` generates, here and in `fixtures/`, is up to date |
+| `docs` | `docs/pipeline.md` matches the state machines, the diagrams match their sources, and the README, the guides and the IDRs read in a skim |
+| `site` | the documentation site builds with no dead link, and its home page keeps its diagrams' light and dark fragments |
+
+- [run.sh](scripts/checks/run.sh) runs them: a line grows as each one ends, then comes the output of the red ones. A check never changes a committed file.
+- The ones that compare with a base take `origin/main`, or `--base <ref>`. They compare with the commit the branch left it at.
+- `slow:` names the slowest check once a run takes over 10 seconds. Split that check or speed it up; if neither works, leave it to CI.
+- CI alone runs two more: [adrs.ts](scripts/checks/adrs.ts), as a `Proposed` ADR is refused only at the merge, and [package.sh](scripts/checks/package.sh), which installs the package in a project outside this repo.
 
 A feature run of the factory runs `pnpm test:int` once, in the `int-tests` step of its downstream ([.factory/scripts/int-tests.sh](.factory/scripts/int-tests.sh)): its other steps run the other checks, and an integration test only by its file.
 
@@ -49,7 +61,7 @@ CI also watches how long the tests take, `unit` for `pnpm test` and `int-viewer`
 
 An integration test that drives the CLI builds its project with `cliProject` ([packages/cli/test/helpers/projects/cli-project.ts](packages/cli/test/helpers/projects/cli-project.ts)): a git project with its overlay and a bare `origin`, a fake `claude` the test scripts, whose sessions hang, answer `blocked` or write files, and `bernard` and `start`, which run `dist/bin.mjs` in a process group of their own. Its project is a copy of one built once per config, and its PATH finds the real `git` before macOS's `/usr/bin/git`, a shim that starts it in a second process. The test's end kills those groups, then removes the project, unless the test failed. A run stalls as soon as nothing but a human can move it on: let it stall rather than kill it, and kill one only once each of its tickets is at rest but the session that hangs on purpose, as `until` on `bernard status` tells: it fails at once when the run ends first.
 
-When `check:sync` fails, run `pnpm sync:all`; when `check:docs` fails on the pipeline, `pnpm docs:pipeline`, on a diagram `pnpm docs:diagrams`. Commit what they write. When it fails on a guide's shape, rewrite the paragraph as a list or a table, or list its page and heading in `ALLOWED` in `packages/docs/diagrams/check-guides.ts`. When it fails on a link, fix the link: [packages/docs/README.md](packages/docs/README.md) says how the site reads them.
+When `sync` fails, run `pnpm sync:all`; when `docs` fails on the pipeline, `pnpm docs:pipeline`, on a diagram `pnpm docs:diagrams`. Commit what they write. When it fails on a guide's shape, rewrite the paragraph as a list or a table, or list its page and heading in `ALLOWED` in `packages/docs/diagrams/check-guides.ts`. When `site` fails on a link, fix the link: [packages/docs/README.md](packages/docs/README.md) says how the site reads them.
 
 ### Style rules
 
@@ -59,11 +71,11 @@ The style is in the checks, not in this guide, and each error says what to do in
 | --- | --- |
 | It edits a file | The errors Biome cannot fix ([format-edited.sh](scripts/hooks/format-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/hooks/advise-edit.ts)) |
 | It stops | `pnpm lint` and `pnpm typecheck`, when the working tree changed since the last time ([check-before-stop.sh](scripts/hooks/check-before-stop.sh)) |
-| It commits, as you do | A refusal of a title that is no Conventional Commit ([commit-msg](.githooks/commit-msg)) |
+| It commits, as you do | `pnpm lint` and `pnpm check` on the working tree, `site` only when the commit touches the docs or removes a file ([pre-commit](.githooks/pre-commit)), and a refusal of a title that is no Conventional Commit ([commit-msg](.githooks/commit-msg)) |
 
 Biome's `noSecrets` sees a secret in the strings of the code only: CI looks for one in every file and commit, with gitleaks.
 
-A new rule goes in a check rather than in prose. A Biome plugin comes with a case in [lint-rules.int.test.ts](packages/cli/test/repo/lint-rules.int.test.ts), as Biome skips one it cannot run without failing.
+A new rule goes in a check rather than in prose. A Biome plugin comes with a case in [lint-rules.int.test.ts](packages/cli/test/repo/checks/lint-rules.int.test.ts), as Biome skips one it cannot run without failing.
 
 ## Tests
 
@@ -133,7 +145,7 @@ The root of this repo is the one package projects install, `@theodo/bernard` (AD
 
 A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline/pipeline.ts` or `step/step.ts`, and in `FactoryConfigInput` of `config/config-input.ts`, or `PipelineInput` of `pipeline/pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it.
 
-An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool (ADR-0038). [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder plus one branch there. A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. One the checks find too long is split by concept, each function going to the file of what it acts on. A folder holds one category, named by the folder: when `check:folder-size` refuses a new file, sort the whole folder into subfolders, and merge the files that turn out to do the same thing.
+An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool (ADR-0038). [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder plus one branch there. A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. One the checks find too long is split by concept, each function going to the file of what it acts on. A folder holds one category, named by the folder: when `folder-size` refuses a new file, sort the whole folder into subfolders, and merge the files that turn out to do the same thing.
 
 ## Release
 

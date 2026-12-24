@@ -28,18 +28,6 @@ Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`
       `A ticket is an issue of \`theodo-group/bernard\`, and its feature is named after the issue's number, such as \`issue-331\` for #331: read it with \`gh issue view <number> --comments\`. Its body states the goal, scope and acceptance criteria. The \`plan\` step's output lives in \`${paths.features}/<feature>/\`.`,
   },
   review: {
-    detectors: `| Family | Detector | Guarantee |
-|---|---|---|
-| A type error, including an unchecked index access | \`tsc\` strict with \`noUncheckedIndexedAccess\` | hard |
-| A non-null assertion (\`!\`) or an unsafe type assertion (\`as\`) | Biome \`noNonNullAssertion\`, \`noUnsafeTypeAssertion\` | hard |
-| A barrel file or an \`export *\` | Biome \`noBarrelFile\`, \`noReExportAll\` | hard |
-| Formatting and import order | Biome formatter and \`organizeImports\` | hard |
-| A file that no production source consumes | \`knip --production\` | hard |
-| An export or a type that no production source consumes | \`knip --production\` | baseline: the files listed under \`ignoreIssues\` in \`knip.json\` |
-| A new file in a folder of more than 12 files | \`pnpm check:folder-size\` | hard |
-| A generated file that no longer matches the config | \`pnpm check:sync\` | hard |
-| A \`docs/pipeline.md\` that no longer matches the state machines | \`pnpm check:docs\` | hard |
-| A dead link, or a markdown file neither a page of the documentation site nor declared as none | \`pnpm check:docs\` | hard |`,
     generated:
       '`.claude/agents,.claude/skills,fixtures/claude-code/.claude,fixtures/copilot/.github,fixtures/pi/.pi,fixtures/starters/azure-devops/.claude,fixtures/starters/github/.claude,fixtures/starters/gitlab/.claude`, the copies `bernard sync` renders from the skills the configs declare.',
   },

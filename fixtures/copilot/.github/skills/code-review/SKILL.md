@@ -25,7 +25,7 @@ Done when you have stated the scope and the slug.
 
 ## 2. Checks
 
-The reviewers take every family their detector table lists as proven by the checks, so the checks must be green first. Run:
+The reviewers leave to the checks what a tool proves, so the checks must be green first. Run:
 
 The check command documented in `AGENTS.md`: format, lint, type-check, tests. When it documents none, say so in the recap and go on.
 
@@ -91,7 +91,7 @@ Print:
 - Coverage: full, or each reviewer below full coverage and why, a lost one included
 - Findings: blocking <n> · major <n> · minor <n> · nit <n>
 - Accounting: <n> reported = <n> kept + <n> duplicates + <n> dropped for an unresolvable citation
-- Automation candidates: <rule> - <n> occurrences - <detector>, one line per family, or none
+- Automation candidates: <rule> - <n> occurrences - <tool>, one line per family, or none
 - Decisions: <n>
 ```
 

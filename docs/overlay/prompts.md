@@ -42,8 +42,7 @@ A value is text, or a function of the prompt's context: `slots`, `harness`, `for
 | `ticket.sizing` | When `tickets` splits a feature into several tickets. | One ticket, unless a part needs another graph or too many layers. |
 | `tickets.documents` | What `tickets` reads before it splits the feature. | The feature's documents in its folder. |
 | `tests.writing` | How `implement` and `apply-review` write a test. | Exact values, telling inputs, the cases a criterion implies, one behaviour per test. |
-| `review.contract` | What the three reviewers share: their scope, the proof of a finding, its severity and their report. | The core's, which reads `review.detectors` and `context.sources`. |
-| `review.detectors` | A table of the defect families a tool guarantees, so the reviewers leave them to it. | No detector: the reviewers judge every family. |
+| `review.contract` | What the three reviewers share: their scope, the proof of a finding, its severity and their report. | The core's, which reads `context.sources`. |
 | `review.generated` | The trees your project generates from a source it commits, comma-separated: the review bundle lists them without content. | None: the bundle carries every touched file. |
 | `review.quality.criteria` | What the quality reviewer checks: shape, letter and names. | Architecture, ADRs, canonical patterns, module depth, code style, the glossary's terms. |
 | `review.security-bugs.criteria` | What the security, bug and performance reviewer checks and hunts. | Validation, authorization, injection, secrets, absent values, boundaries, state, slowness. |

@@ -36,7 +36,7 @@ A prompt writes its text from its params and its context, typed `CoreContext` fo
 
 ## Slots
 
-A slot is a lowercase, dotted key, `<area>.<what>`, such as `review.detectors`. Several prompts may read one, and the project fills it once for all of them. Its default is text, or a function of the context; `required()` declares one with none.
+A slot is a lowercase, dotted key, `<area>.<what>`, such as `context.sources`. Several prompts may read one, and the project fills it once for all of them. Its default is text, or a function of the context; `required()` declares one with none.
 
 Each core slot has a one-line description, written three times: in `slots/descriptions.ts`, which `bernard slots` prints, as the comment of the slot in the `CoreSlots` type beside it, which an editor shows, and in [the guide's table](../docs/overlay/prompts.md#slots). A test fails when they differ.
 

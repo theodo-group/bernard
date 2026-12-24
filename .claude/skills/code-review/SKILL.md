@@ -26,9 +26,9 @@ Done when you have stated the scope and the slug.
 
 ## 2. Checks
 
-The reviewers take every family their detector table lists as proven by the checks, so the checks must be green first. Run:
+The reviewers leave to the checks what a tool proves, so the checks must be green first. Run:
 
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:consumers`, `pnpm check:folder-size`, `pnpm check:sync` and `pnpm check:docs`.
+`pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check`.
 Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the `int-tests` step runs the whole suite, then its red files again, one at a time. An integration file red on a timeout, which the branch's diff does not explain, is therefore no cause to block: once you have checked that the branch did not cause it, pass, and `int-tests` decides.
 
 Red stops the review: report the failing command. Reviewing red code pays three reviewers to rediscover what a tool already reports.
@@ -93,7 +93,7 @@ Print:
 - Coverage: full, or each reviewer below full coverage and why, a lost one included
 - Findings: blocking <n> · major <n> · minor <n> · nit <n>
 - Accounting: <n> reported = <n> kept + <n> duplicates + <n> dropped for an unresolvable citation
-- Automation candidates: <rule> - <n> occurrences - <detector>, one line per family, or none
+- Automation candidates: <rule> - <n> occurrences - <tool>, one line per family, or none
 - Decisions: <n>
 ```
 
