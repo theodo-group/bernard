@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the http.ts fix and its test as one commit; tree clean. No conflict, so no merge or checks rerun.",
+  "description": {
+    "kind": "ticket",
+    "title": "fix(demo): answer 400 to a path with malformed percent-encoding",
+    "body": "The demo API answered 500 when a request path held a malformed percent-encoding, such as `/employees/%E0%A4%A`. It now answers 400 with a clear message. Ticket: `docs/features/maintenance-2026-12-24-2/tickets/01-app-hygiene.md`.\n\n**Tested:** a new API test in `demo/app/test/malformed-path.test.ts` requests a malformed path and expects 400. The full unit suite passed 3005 of 3005 on rerun, after load-induced timeouts in unrelated tests on the first run. The commit hooks passed."
+  }
+}
