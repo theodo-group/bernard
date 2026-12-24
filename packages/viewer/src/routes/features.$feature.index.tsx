@@ -1,13 +1,14 @@
 import { Alert, Card, Chip, Tooltip } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { DecisionsCard } from '#viewer/src/components/actions/decisions-card.tsx'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
+import { DecisionsCard } from '#viewer/src/components/decisions/card.tsx'
 import { FeatureLane } from '#viewer/src/components/graph/feature-lane.tsx'
 import { TicketLane } from '#viewer/src/components/graph/pipeline.tsx'
 import { STATUS, StatusChip } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { clock, day } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
+import { runDecisions } from '#viewer/src/run/decisions.ts'
 import type { EnvironmentEvent } from '#viewer/src/run/trace.ts'
 
 export const Route = createFileRoute('/features/$feature/')({
@@ -83,7 +84,7 @@ function PipelinePage() {
         </Card>
       </div>
       <div className="flex flex-col gap-4">
-        <DecisionsCard />
+        <DecisionsCard decisions={runDecisions(view)} />
         {view.runs.length > 1 && <ResumesCard />}
         <EnvironmentsCard />
       </div>

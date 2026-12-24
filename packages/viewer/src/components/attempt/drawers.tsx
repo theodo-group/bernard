@@ -1,8 +1,9 @@
 import { Alert, Drawer, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { attemptLogUrl, subagentsQuery } from '#viewer/src/api.ts'
 import { LaneBadge } from '#viewer/src/components/graph/pipeline.tsx'
+import { SideDrawer } from '#viewer/src/components/side-drawer.tsx'
 import { LiveDot, STATUS } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useNow } from '#viewer/src/format.ts'
@@ -24,20 +25,6 @@ function useLastDefined<T>(value: T | undefined): T | undefined {
     setLast(value)
   }
   return value ?? last
-}
-
-function SideDrawer(props: { open: boolean; onClose: () => void; heading: ReactNode; children: ReactNode }) {
-  return (
-    <Drawer.Backdrop isOpen={props.open} onOpenChange={(open) => open || props.onClose()} variant="transparent">
-      <Drawer.Content placement="right">
-        <Drawer.Dialog className="w-[min(52rem,94vw)] sm:w-[min(52rem,94vw)]">
-          <Drawer.CloseTrigger />
-          <Drawer.Header>{props.heading}</Drawer.Header>
-          <Drawer.Body className="text-foreground">{props.children}</Drawer.Body>
-        </Drawer.Dialog>
-      </Drawer.Content>
-    </Drawer.Backdrop>
-  )
 }
 
 /** An attempt's readable log, followed live, with what it is: its step, its result and its subagents. */

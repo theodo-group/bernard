@@ -5,7 +5,6 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, FeatureName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import type { WorkingCopy } from '@bernard/orchestrator/ports'
-import { aLinearUpstream } from '@bernard/testing/feature'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { type Digest, digest } from '#cli/optimise/digest.ts'
@@ -23,6 +22,7 @@ import {
   reviewed,
   SECOND,
   scopedCheck,
+  ticketGraph,
   unclassified,
 } from '#cli-test/helpers/records/merged-records.ts'
 import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
@@ -56,40 +56,19 @@ function gitFailingThenOutside(): WorkingCopy {
   }
 }
 
+const digestOf = (cwd: string) => digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+
+const stepOf = (digested: Digest, name: string) => digested.steps.find(({ step }) => step === name)
+
 async function project(features: Record<string, Fixture>): Promise<ScratchProject> {
   const scratch = await mergedProject(features)
   projects.push(scratch)
   return scratch
 }
 
-const validating = PipelineSchema.parse({
-  upstream: aLinearUpstream('plan'),
-  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
-  delivery: {
-    graphs: {
-      ticket: {
-        start: 'validate',
-        steps: { validate: { prompt: 'validate', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
-      },
-    },
-  },
-})
-
-const selfReviewed = PipelineSchema.parse({
-  upstream: aLinearUpstream('plan'),
-  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
-  delivery: {
-    graphs: {
-      ticket: {
-        maxFailures: 30,
-        steps: {
-          implement: { prompt: 'implement', onPass: 'report', handoff: 'code-review' },
-          report: { prompt: 'report', onPass: 'DONE' },
-        },
-      },
-    },
-  },
-})
+const validating = ticketGraph({ step: 'validate' })
+const selfReviewed = ticketGraph({ maxFailures: 30, handoff: 'code-review' })
+const flaky = ticketGraph({ maxFailures: 30 })
 
 const audit = PipelineSchema.parse({
   upstream: {
@@ -235,7 +214,7 @@ describe.concurrent('optimise digest', () => {
       },
       garbled: { script: { pipeline: plain }, tamper: (text) => `<<<<<<< HEAD\n${text}` },
     })
-    digested = await digest({ cwd: scratch.cwd, createRecordReads: branchRecordReads, env: {} })
+    digested = await digestOf(scratch.cwd)
     names = digested.features.map(String)
   }, 120_000)
 
@@ -563,7 +542,7 @@ describe.concurrent('optimise digest', () => {
 
   it('gives no feature when none is left to analyse, and the command exits 0', async () => {
     const empty = await project({ live: { script: { pipeline: plain, steps: { '01:implement': ['hang'] } } } })
-    expect(await digest({ cwd: empty.cwd, createRecordReads: branchRecordReads, env: {} })).toEqual({
+    expect(await digestOf(empty.cwd)).toEqual({
       features: [],
       skipped: [],
       causes: [],
@@ -589,9 +568,7 @@ describe.concurrent('optimise digest', () => {
   it('fails, and writes no digest, when the records cannot be fetched from the remote', async () => {
     const unreachable = await project({ plain: { script: { pipeline: plain } } })
     unreachable.git('remote', 'set-url', 'origin', join(unreachable.root, 'missing.git'))
-    await expect(digest({ cwd: unreachable.cwd, createRecordReads: branchRecordReads, env: {} })).rejects.toThrow(
-      'the records cannot be fetched',
-    )
+    await expect(digestOf(unreachable.cwd)).rejects.toThrow('the records cannot be fetched')
     const { bernard } = bernardCli(unreachable.cwd, testEnv())
     const { status, stdout } = await bernard(['optimise', 'digest'])
     expect(status).toBe(1)
@@ -600,18 +577,6 @@ describe.concurrent('optimise digest', () => {
 })
 
 describe('optimise digest bounds', () => {
-  const flaky = PipelineSchema.parse({
-    upstream: aLinearUpstream('plan'),
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
-    delivery: {
-      graphs: {
-        ticket: {
-          maxFailures: 30,
-          steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
-        },
-      },
-    },
-  })
   const flakyRuns = { script: { pipeline: flaky, steps: { '01:implement': [failed('flaky')] } } }
 
   it('keeps 20 causes of 23, every feature of a cause, and an excerpt of 160 characters of 600 of error or feedback', async () => {
@@ -623,7 +588,7 @@ describe('optimise digest bounds', () => {
         script: { pipeline: reviewed, changes: 'x'.repeat(600) },
       },
     })
-    const { causes } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { causes } = await digestOf(cwd)
     expect(causes).toHaveLength(20)
     expect(causes[0]).toMatchObject({ kind: 'failure', step: 'implement', failureClass: 'flaky', count: 6 })
     expect(causes[0]?.features).toHaveLength(6)
@@ -652,7 +617,7 @@ describe('optimise digest bounds', () => {
         ),
       },
     })
-    const { causes } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { causes } = await digestOf(cwd)
     expect(causes.map(({ key, count, attempts, findings }) => ({ key, count, attempts, findings }))).toEqual([
       { key: 'review:implement:review-tests:tests', count: 1.25, attempts: 2, findings: 4 },
       {
@@ -683,7 +648,7 @@ describe('optimise digest bounds', () => {
         files: { '.pipeline/01/implement-1/handoff.json': JSON.stringify({ findings }) },
       },
     })
-    const digested = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const digested = await digestOf(cwd)
     expect(digested.causes).toHaveLength(20)
     expect(digested.causes.every(({ kind, samples }) => kind === 'review' && samples?.length === 1)).toBe(true)
     expect(JSON.stringify(digested.causes).length).toBeLessThan(33_000)
@@ -691,7 +656,7 @@ describe('optimise digest bounds', () => {
 
   it('lists the features in numeric order', async () => {
     const { cwd } = await project({ '11': flakyRuns, '2': flakyRuns })
-    const { features, causes } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { features, causes } = await digestOf(cwd)
     expect(features).toEqual(['2', '11'])
     expect(causes[0]?.features).toEqual(['2', '11'])
   }, 120_000)
@@ -705,7 +670,7 @@ describe('optimise digest bounds', () => {
       late: at('2026-11-02T16:10:21.640Z'),
       middle: at('2026-10-15T12:00:00.000Z'),
     })
-    const { causes } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { causes } = await digestOf(cwd)
     const flakyCause = causes.find(({ key }) => key === 'failure:implement:flaky')
     expect(flakyCause?.lastAt).toBe('2026-11-02T16:10:21.640Z')
     expect(flakyCause?.samples?.map(({ feature }) => feature)).toEqual(['late', 'middle', 'early'])
@@ -715,7 +680,7 @@ describe('optimise digest bounds', () => {
     const twice = { script: { pipeline: flaky, steps: { '01:implement': [failed('alpha'), failed('alpha')] } } }
     const once = { script: { pipeline: flaky, steps: { '01:implement': [failed('beta')] } } }
     const { cwd } = await project({ 'a-solo': twice, 'b-pair-1': once, 'b-pair-2': once })
-    const { causes } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { causes } = await digestOf(cwd)
     expect(causes.map(({ key, count, features }) => [key, count, features.length])).toEqual([
       ['failure:implement:beta', 2, 2],
       ['failure:implement:alpha', 2, 1],
@@ -731,7 +696,7 @@ describe('optimise digest bounds', () => {
         ]),
       ),
     )
-    const { causes } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { causes } = await digestOf(cwd)
     const changes = causes.find(({ kind }) => kind === 'changes-requested')
     expect(changes?.count).toBe(6)
     expect(changes?.samples).toHaveLength(3)
@@ -762,7 +727,7 @@ describe('optimise digest steps', () => {
         },
       },
     })
-    const { steps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { steps } = await digestOf(cwd)
     expect(steps.map(({ step }) => step)).toEqual([
       'implement',
       'tickets',
@@ -806,7 +771,7 @@ describe('optimise digest steps', () => {
         },
       },
     })
-    const { steps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { steps } = await digestOf(cwd)
     expect(steps.find(({ step }) => step === 'implement')).toEqual({
       step: 'implement',
       attempts: 2,
@@ -848,7 +813,7 @@ describe('optimise digest steps', () => {
       bare: { script: { pipeline: plain, sessions: { '01:implement': [usage(9000)] } } },
       modelled: { script: { pipeline: plain, sessions: { '01:implement': [{ ...usage(0), model: 'opus' }] } } },
     })
-    const { features, profiled, steps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { features, profiled, steps } = await digestOf(cwd)
     expect(features).toEqual(['bare', 'modelled'])
     expect(profiled).toEqual(['modelled'])
     expect(
@@ -868,9 +833,7 @@ describe('optimise digest steps', () => {
       looped: { script: { pipeline: plain, name: 'optimise', sessions: { '01:implement': [usage(5000)] } } },
       kept: { script: { pipeline: plain, sessions: { '01:report': [{ ...usage(0), model: 'opus' }] } } },
     })
-    const implement = (await digest({ cwd, createRecordReads: branchRecordReads, env: {} })).steps.find(
-      ({ step }) => step === 'implement',
-    )
+    const implement = stepOf(await digestOf(cwd), 'implement')
     expect(implement).toMatchObject({ attempts: 1, totalMs: 0, withoutUsage: 1 })
   }, 120_000)
 
@@ -884,9 +847,7 @@ describe('optimise digest steps', () => {
         },
       },
     })
-    const implement = (await digest({ cwd, createRecordReads: branchRecordReads, env: {} })).steps.find(
-      ({ step }) => step === 'implement',
-    )
+    const implement = stepOf(await digestOf(cwd), 'implement')
     expect(implement).toMatchObject({ attempts: 2, firstPassRate: 0, totalMs: 7000, withoutUsage: 1 })
   }, 120_000)
 
@@ -921,7 +882,7 @@ describe('optimise digest steps', () => {
         },
       },
     })
-    const { steps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { steps } = await digestOf(cwd)
     expect(steps.find(({ step }) => step === 'implement')).toMatchObject({
       attempts: 2,
       decisions: { count: 4, keptShare: 0.75 },
@@ -948,9 +909,7 @@ describe('optimise digest steps', () => {
       },
       older: { script: { pipeline: plain, sessions: { '01:implement': [{ ...usage(1000), model: 'opus' }] } } },
     })
-    const implement = (await digest({ cwd, createRecordReads: branchRecordReads, env: {} })).steps.find(
-      ({ step }) => step === 'implement',
-    )
+    const implement = stepOf(await digestOf(cwd), 'implement')
     expect(implement).toMatchObject({
       attempts: 3,
       withoutUsage: 0,
@@ -982,7 +941,7 @@ describe('optimise digest of write scope checks', () => {
     const scratch = await project({
       checked: { script: { pipeline: scopedCheck, retryAfter: 1, workingCopy: gitFailingThenOutside() } },
     })
-    const digested = await digest({ cwd: scratch.cwd, createRecordReads: branchRecordReads, env: {} })
+    const digested = await digestOf(scratch.cwd)
     expect(digested.causes.map(({ kind }) => kind)).toEqual(['failure', 'exhausted'])
     expect(digested.causes[0]).toMatchObject({
       count: 2,
@@ -1004,11 +963,7 @@ describe('optimise digest of a ticket whose outcomes hold open questions', () =>
       },
     })
 
-    const { features, skipped, causes } = await digest({
-      cwd: scratch.cwd,
-      createRecordReads: branchRecordReads,
-      env: {},
-    })
+    const { features, skipped, causes } = await digestOf(scratch.cwd)
 
     expect(recordFile(scratch.cwd, 'docs/features/asked/.pipeline/01/log.jsonl')).toContain(asked)
     expect([features, skipped]).toEqual([['asked'], []])
@@ -1023,18 +978,6 @@ describe('optimise digest follow-up', () => {
     // biome-ignore lint/style/noProcessEnv: git dates a commit by its environment only, and runs on the machine's PATH
     execFileSync('git', args, { cwd, env: { ...process.env, GIT_COMMITTER_DATE: date } })
 
-  const steady = PipelineSchema.parse({
-    upstream: aLinearUpstream('plan'),
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
-    delivery: {
-      graphs: {
-        ticket: {
-          maxFailures: 30,
-          steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
-        },
-      },
-    },
-  })
   const Since = '2026-10-06T00:00:00.000Z'
   const weighed = { tradeoff: 'More context.', expectedGain: 'Fewer failures.', watch: 'The cause stays away.' }
   const fields: Record<string, object> = {
@@ -1065,7 +1008,7 @@ describe('optimise digest follow-up', () => {
     const { cwd } = await project({
       first: {
         script: {
-          pipeline: steady,
+          pipeline: flaky,
           at: at('01'),
           steps: { '01:implement': [failed('flaky'), failed('checks-red', 'The checks stay red.')] },
         },
@@ -1079,34 +1022,34 @@ describe('optimise digest follow-up', () => {
         committedAt: '2026-10-06T00:00:00Z',
         earlierCopyAt: '2026-09-01T00:00:00Z',
       },
-      'later-1': { script: { pipeline: steady, at: at('10') } },
-      'later-2': { script: { pipeline: steady, at: at('12') } },
+      'later-1': { script: { pipeline: flaky, at: at('10') } },
+      'later-2': { script: { pipeline: flaky, at: at('12') } },
       recurring: {
         script: {
-          pipeline: steady,
+          pipeline: flaky,
           at: at('12'),
           steps: { '01:implement': [failed('checks-red', 'The checks stay red again.')] },
         },
         files: optimised('2026-10-15T00:00:00.000Z', []),
       },
       'run-2': {
-        script: { pipeline: steady, at: at('01') },
+        script: { pipeline: flaky, at: at('01') },
         files: optimised('2026-10-20T00:00:00.000Z', [entry('failure:implement:old', 'none')]),
       },
       'run-3': {
-        script: { pipeline: steady, at: at('01') },
+        script: { pipeline: flaky, at: at('01') },
         files: optimised('2026-10-25T00:00:00.000Z', [
           entry('usage:implement', 'unproven'),
           { ...entry('failure:plan:slow', 'unproven'), since: '2026-10-11T00:00:00.000Z' },
         ]),
       },
       'analysed-garbled': {
-        script: { pipeline: steady, at: at('11') },
+        script: { pipeline: flaky, at: at('11') },
         files: optimised('2026-10-01T00:00:00.000Z', []),
         tamper: (text) => `<<<<<<< HEAD\n${text}`,
       },
       'old-format': {
-        script: { pipeline: steady, at: at('10') },
+        script: { pipeline: flaky, at: at('10') },
         files: {
           'optimise.json': JSON.stringify({
             analysedAt: '2026-10-30T00:00:00.000Z',
@@ -1117,7 +1060,7 @@ describe('optimise digest follow-up', () => {
         },
       },
     })
-    digested = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    digested = await digestOf(cwd)
   }, 120_000)
 
   const followUpOf = (key: string) => digested.followUps.find((one) => one.key === key)
@@ -1172,7 +1115,7 @@ describe('optimise digest follow-up', () => {
     const { cwd } = await project({
       first: {
         script: {
-          pipeline: steady,
+          pipeline: flaky,
           at: at('01'),
           steps: { '01:implement': [...Array.from({ length: 5 }, () => failed('flaky')), failed('checks-red')] },
         },
@@ -1184,7 +1127,7 @@ describe('optimise digest follow-up', () => {
       },
       recurring: {
         script: {
-          pipeline: steady,
+          pipeline: flaky,
           at: at('12'),
           steps: {
             '01:implement': [failed('checks-red'), failed('checks-red'), failed('checks-red'), failed('flaky')],
@@ -1192,10 +1135,10 @@ describe('optimise digest follow-up', () => {
         },
         files: optimised('2026-10-15T00:00:00.000Z', []),
       },
-      'many-1': { script: { pipeline: steady, at: at('12'), steps: { '01:implement': classes } } },
-      'many-2': { script: { pipeline: steady, at: at('12'), steps: { '01:implement': classes } } },
+      'many-1': { script: { pipeline: flaky, at: at('12'), steps: { '01:implement': classes } } },
+      'many-2': { script: { pipeline: flaky, at: at('12'), steps: { '01:implement': classes } } },
     })
-    const { causes, followUps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { causes, followUps } = await digestOf(cwd)
     expect(
       followUps
         .map(({ key, occurrences, verdict }) => ({ key, occurrences, verdict }))
@@ -1241,7 +1184,7 @@ describe('optimise digest follow-up', () => {
   })
 
   it('follows a changed entry from the merge that brought its optimise.json to the base branch, not from the commit that wrote it', async () => {
-    const { cwd, git } = await project({ 'merged-late': { script: { pipeline: steady, at: at('01') } } })
+    const { cwd, git } = await project({ 'merged-late': { script: { pipeline: flaky, at: at('01') } } })
     git('checkout', '-q', '-b', 'optimise/merged-late')
     mkdirSync(join(cwd, 'docs/features/merged-late'), { recursive: true })
     writeFileSync(
@@ -1256,7 +1199,7 @@ describe('optimise digest follow-up', () => {
       args: ['merge', '-q', '--no-ff', '-m', 'merges the analysis of merged-late', 'optimise/merged-late'],
     })
     git('push', '-q', 'origin', 'main')
-    const { followUps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { followUps } = await digestOf(cwd)
     expect(followUps).toEqual([
       expect.objectContaining({ key: 'failure:implement:flaky', date: '2026-10-09T00:00:00.000Z' }),
     ])
@@ -1264,8 +1207,8 @@ describe('optimise digest follow-up', () => {
 
   it('follows a changed entry from the latest commit that modifies its optimise.json on the base branch, a failure before it not recurring', async () => {
     const { cwd, git } = await project({
-      replaced: { script: { pipeline: steady, at: at('01') } },
-      between: { script: { pipeline: steady, at: at('07'), steps: { '01:implement': [failed('flaky')] } } },
+      replaced: { script: { pipeline: flaky, at: at('01') } },
+      between: { script: { pipeline: flaky, at: at('07'), steps: { '01:implement': [failed('flaky')] } } },
     })
     const commitAt = (date: string, analysedAt: string) => {
       writeFileSync(
@@ -1279,7 +1222,7 @@ describe('optimise digest follow-up', () => {
     commitAt('2026-10-05T00:00:00Z', '2026-10-05T00:00:00.000Z')
     commitAt('2026-10-09T00:00:00Z', '2026-10-09T00:00:00.000Z')
     git('push', '-q', 'origin', 'main')
-    const { followUps } = await digest({ cwd, createRecordReads: branchRecordReads, env: {} })
+    const { followUps } = await digestOf(cwd)
     expect(followUps).toEqual([
       {
         key: 'failure:implement:flaky',

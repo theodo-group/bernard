@@ -9,17 +9,36 @@ export type RunDecision =
   | { kind: 'open-question'; id: string; question: string }
   | { kind: 'auto-approval'; detail: string }
 
-export interface DecisionGroup {
+interface Place {
   ticket?: string | undefined
   step: string
   attempt?: number | undefined
-  decisions: RunDecision[]
 }
 
-const keyOf = ({ ticket, step, attempt }: Omit<DecisionGroup, 'decisions'>) =>
-  JSON.stringify([ticket ?? null, step, attempt ?? null])
+export type PlacedDecision = Place & { decision: RunDecision }
 
-function groupOf(groups: Map<string, DecisionGroup>, place: Omit<DecisionGroup, 'decisions'>): DecisionGroup {
+type DecisionGroup = Place & { decisions: RunDecision[] }
+
+export const questionOf = ({ step, decision }: PlacedDecision) =>
+  decision.kind === 'auto-approval' ? `Gate ${step}` : decision.question
+
+export function answerOf({ decision }: PlacedDecision) {
+  if (decision.kind === 'auto-approval') {
+    return 'Approuvée'
+  }
+  return decision.kind === 'agent' ? (decision.answer ?? decision.choice) : undefined
+}
+
+export function whyOf({ decision }: PlacedDecision) {
+  if (decision.kind === 'auto-approval') {
+    return decision.detail
+  }
+  return decision.kind === 'agent' ? decision.why : undefined
+}
+
+const keyOf = ({ ticket, step, attempt }: Place) => JSON.stringify([ticket ?? null, step, attempt ?? null])
+
+function groupOf(groups: Map<string, DecisionGroup>, place: Place): DecisionGroup {
   const key = keyOf(place)
   const group = groups.get(key) ?? { ...place, decisions: [] }
   groups.set(key, group)
@@ -62,7 +81,7 @@ function applyDecisionEvent(groups: Map<string, DecisionGroup>, { decision }: De
   }
 }
 
-export function decisionGroups(view: Pick<RunView, 'attempts' | 'decisions'>): DecisionGroup[] {
+export function runDecisions(view: Pick<RunView, 'attempts' | 'decisions'>): PlacedDecision[] {
   const groups = new Map<string, DecisionGroup>()
   const timeline: TimelineEntry[] = [
     ...view.attempts.map((attempt) => ({ at: attempt.endedAt ?? attempt.startedAt, attempt })),
@@ -81,5 +100,7 @@ export function decisionGroups(view: Pick<RunView, 'attempts' | 'decisions'>): D
       group.decisions.push(...decisions.filter((each) => !('id' in each && recorded.has(each.id))))
     }
   }
-  return [...groups.values()]
+  return [...groups.values()].flatMap(({ decisions, ...place }) =>
+    decisions.map((decision) => ({ ...place, decision })),
+  )
 }
