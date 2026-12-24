@@ -1,0 +1,25 @@
+docs/observability.md
+  s_77654a1c4e25a8::t_249c4e4fa46cc3 37
+packages/telemetry/src/jsonl.test.ts
+  s_77654a1c4e25a8::t_249c4e4fa46cc3 59-60,64-73
+  s_77654a1c4e25a8::t_eef9e44fb9a0c7 74-75
+packages/telemetry/src/jsonl.ts
+  s_77654a1c4e25a8::t_249c4e4fa46cc3 155
+  s_77654a1c4e25a8::t_38ea0fe842a775 156-157,161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "298d61ac28d4fb724ada2d0a8c03c60e8c3439e0",
+  "prompts": {},
+  "sessions": {
+    "s_77654a1c4e25a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9470addd-27a9-4beb-9f35-62002ad45684",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
