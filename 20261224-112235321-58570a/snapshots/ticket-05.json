@@ -1,0 +1,55 @@
+{
+  "status": "active",
+  "value": {
+    "review-comments": {
+      "address-comments": "running"
+    }
+  },
+  "context": {
+    "feature": "maintenance-2026-12-24-2",
+    "ticket": "05",
+    "graph": "review-comments",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d1",
+        "question": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)?",
+        "choice": "Kept it as one criterion asking to shorten the section.",
+        "why": "The text is still in the doc and the rules say keep when in doubt.",
+        "status": "taken-alone",
+        "detail": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)? Kept it as one criterion asking to shorten the section."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d2",
+        "question": "Graph field in the ticket file?",
+        "choice": "Left the graph only in the returned tickets list, as the hygiene tickets do.",
+        "why": "Existing hygiene ticket files carry no front matter.",
+        "status": "taken-alone",
+        "detail": "Graph field in the ticket file? Left the graph only in the returned tickets list, as the hygiene tickets do."
+      }
+    ],
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "address-comments",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "crashed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "address-comments": {
+        "crashes": 1
+      }
+    }
+  }
+}
