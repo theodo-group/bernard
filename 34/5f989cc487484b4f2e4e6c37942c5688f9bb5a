@@ -1,0 +1,75 @@
+fixtures/README.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 9
+.github/workflows/ci.yml
+  s_ca3c62fa74b286::t_3d21c55ae0038f 40,52-53,56
+packages/cli/test/repo/checks/folder-size.int.test.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 1-75
+scripts/checks/run.sh
+  s_ca3c62fa74b286::t_3d21c55ae0038f 48
+  s_ca3c62fa74b286::t_92b8208bd1587f 1-47,49-148
+.factory/scripts/proposed-adrs.sh
+  s_ca3c62fa74b286::t_3d21c55ae0038f 8
+packages/cli/test/repo/checks/run.int.test.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 1-118
+packages/docs/README.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 10-11,24,40,42-43,49,54
+.factory/slots.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 39-42
+docs/overlay/coder.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 130
+.claude/skills/adr/SKILL.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 8,40
+package.json
+  s_ca3c62fa74b286::t_92b8208bd1587f 52,95,103
+.factory/checks.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 1
+.claude/skills/code-review/SKILL.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 31
+.factory/scripts/accept-adrs.sh
+  s_ca3c62fa74b286::t_3d21c55ae0038f 17
+.claude/agents/review-quality.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 93-96
+.factory/factory.lock.json
+  s_ca3c62fa74b286::t_3d21c55ae0038f 5-7,10-12
+.github/workflows/release.yml
+  s_ca3c62fa74b286::t_3d21c55ae0038f 54-56
+.claude/skills/idr/SKILL.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 23
+.factory/coder/Dockerfile
+  s_ca3c62fa74b286::t_3d21c55ae0038f 13,20
+packages/cli/test/repo/checks/adr-check.int.test.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 1-88
+.githooks/pre-commit
+  s_ca3c62fa74b286::t_92b8208bd1587f 1-7
+.factory/prompts/adr.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 1,33
+.claude/agents/review-tests.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 70-73
+.factory/prompts/idr.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 16
+CONTRIBUTING.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 22,28-29,34-55,64,74
+  s_ca3c62fa74b286::t_0520c08a1e2a24 78,148
+.claude/agents/review-security-bugs.md
+  s_ca3c62fa74b286::t_3d21c55ae0038f 95-98
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_ca3c62fa74b286::t_3d21c55ae0038f 1-223
+biome.json
+  s_ca3c62fa74b286::t_02c26f608d1163 760
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "345f989cc487484b4f2e4e6c37942c5688f9bb5a",
+  "prompts": {},
+  "sessions": {
+    "s_ca3c62fa74b286": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "156d781c-6016-4606-8def-892748fa9afd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
