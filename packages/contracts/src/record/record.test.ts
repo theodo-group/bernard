@@ -111,28 +111,19 @@ describe('the retry line of a record', () => {
 
 describe('the allow line of a record', () => {
   it('parses an allow event with its paths and who allowed them', () => {
-    const line = JSON.stringify({ kind: 'event', event: { type: 'allow', paths: ['.github/x.yml'], by: 'Ada' } })
-
-    expect(parseRecordLines(line, 'log.jsonl')).toEqual([
-      { kind: 'event', event: { type: 'allow', paths: ['.github/x.yml'], by: 'Ada' } },
-    ])
+    const event = { type: 'allow', paths: ['.github/x.yml'], by: 'Ada' }
+    expect(parsed({ kind: 'event', event })).toEqual([{ kind: 'event', event }])
   })
 
   it('refuses an allow event with an invalid path', () => {
-    const line = JSON.stringify({ kind: 'event', event: { type: 'allow', paths: ['/etc/passwd'], by: 'Ada' } })
-
-    expect(() => parseRecordLines(line, 'log.jsonl')).toThrow()
+    expect(() => parsed({ kind: 'event', event: { type: 'allow', paths: ['/etc/passwd'], by: 'Ada' } })).toThrow()
   })
 
   it('keeps the restored paths of a result line', () => {
-    const line = JSON.stringify({
-      kind: 'result',
-      step: 'implement',
-      attempt: 1,
-      outcome: { result: 'failed', decisions: [], restored: ['a.yml'] },
+    const restored = { result: 'failed', decisions: [], restored: ['a.yml'] }
+    expect(parsed({ kind: 'result', step: 'implement', attempt: 1, outcome: restored })[0]).toMatchObject({
+      outcome: { restored: ['a.yml'] },
     })
-
-    expect(parseRecordLines(line, 'log.jsonl')[0]).toMatchObject({ outcome: { restored: ['a.yml'] } })
   })
 })
 

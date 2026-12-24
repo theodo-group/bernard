@@ -17,6 +17,7 @@ const ConfigSchema = factoryConfigSchema({
 
 describe('the delivery graphs of a pipeline', () => {
   describe('ticket graphs', () => {
+    const steps = { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) }
     const parse = (delivery: Record<string, unknown>) =>
       ConfigSchema.safeParse({
         harness: 'pi',
@@ -49,13 +50,13 @@ describe('the delivery graphs of a pipeline', () => {
         graphs: {
           backend: {
             description: 'backend tickets',
-            steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
+            steps,
             maxFailures: 3,
           },
           frontend: {
             description: 'frontend tickets',
             start: 'design',
-            steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
+            steps,
           },
         },
       })
@@ -65,7 +66,6 @@ describe('the delivery graphs of a pipeline', () => {
     })
 
     it('fails the load naming the graph that lacks a description when there are several', () => {
-      const steps = { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) }
       const parsed = parse({ graphs: { backend: { description: 'server code', steps }, frontend: { steps } } })
       expect(parsed.error?.issues.map((issue) => `${issue.path.slice(4).join('.')}: ${issue.message}`)).toEqual([
         'frontend.description: the graph "frontend" needs a description: with several graphs, the tickets step routes on it',
@@ -73,29 +73,19 @@ describe('the delivery graphs of a pipeline', () => {
     })
 
     it('loads one graph without a description', () => {
-      expect(
-        parse({
-          graphs: {
-            backend: { steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) } },
-          },
-        }).success,
-      ).toBe(true)
+      expect(parse({ graphs: { backend: { steps } } }).success).toBe(true)
     })
 
     it('refuses an empty description', () => {
       const parsed = parse({
         graphs: {
-          backend: {
-            description: '',
-            steps: { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
-          },
+          backend: { description: '', steps },
         },
       })
       expect(parsed.error?.issues.map((issue) => issue.path.slice(4).join('.'))).toEqual(['backend.description'])
     })
 
     it('parses a recorded pipeline whose graphs have no description', () => {
-      const steps = { implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) }
       expect(
         PipelineSchema.safeParse({ delivery: { graphs: { backend: { steps }, frontend: { steps } } } }).success,
       ).toBe(true)

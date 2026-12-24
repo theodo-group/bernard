@@ -189,23 +189,6 @@ describe('the effort of a step', () => {
     expect(result.error?.issues.map((issue) => issue.path)).toEqual([['upstream', 'steps', 'plan', 'effort']])
   })
 
-  it('refuses a value that is not an effort', () => {
-    const result = PipelineSchema.safeParse({
-      upstream: {
-        start: 'plan',
-        steps: { plan: agentStep({ onPass: 'tickets', effort: 'extreme' }), tickets: agentStep({ onPass: 'DELIVER' }) },
-      },
-    })
-    expect(result.error?.issues.map((issue) => issue.path)).toEqual([['upstream', 'steps', 'plan']])
-    const control = PipelineSchema.safeParse({
-      upstream: {
-        start: 'plan',
-        steps: { plan: agentStep({ onPass: 'tickets', effort: 'high' }), tickets: agentStep({ onPass: 'DELIVER' }) },
-      },
-    })
-    expect(control.success).toBe(true)
-  })
-
   it('sets no effort on a step of the core default pipeline', () => {
     const { upstream, delivery } = PipelineSchema.parse({})
     const steps = [

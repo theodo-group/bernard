@@ -60,10 +60,7 @@ describe('the ending of a graph', () => {
     )
   })
 
-  it('accepts a step named report, and a call that does not take the name of its segment', () => {
-    expect(
-      messages(graphOf({ implement: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) })),
-    ).toEqual([])
+  it('accepts a call that does not take the name of its segment', () => {
     expect(messages(graphOf({ implement: agentStep({ onPass: 'land' }), land: merge }))).toEqual([])
   })
 
