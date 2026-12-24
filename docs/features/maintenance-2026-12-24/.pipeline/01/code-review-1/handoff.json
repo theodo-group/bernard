@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-24-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/run-host.ts",
+      "line": 32,
+      "rule": null,
+      "finding": "`RunHost.where` is now typed `TicketEnvironment`, but it holds the feature's run host, never a ticket's: the local run host sets it to the phrase `the checkout <root>` (packages/cli/src/adapters/local/run-host.ts:17), and the Coder one to the feature's workspace. Likewise `runStep`'s `where` in git/steps.ts:39 is the feature's working copy for an upstream or downstream step. A reader who trusts the name expects a ticket's working copy path or name and is misled.",
+      "fix": "Name the alias for what every `where` holds, e.g. `Place` or `WorkingCopyName` (the working copy of a ticket or of the feature), and leave `RunHost.where`, a human-readable description of the host, as `string` or give it its own name.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "standards",
+      "file": "packages/cli/src/runners/runner.ts",
+      "line": 147,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The change adds a JSDoc comment on `TicketEnvironment`, which is none of the allowed exceptions (a warning, an unusual pattern, a TODO, the JSDoc of what `@theodo/bernard/config` exposes); it also restates the name, and states something false for the feature's working copy and the run host that use the type.",
+      "fix": "Remove the comment; let the type's name carry its meaning.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/runners/runner.ts",
+      "line": 148,
+      "rule": null,
+      "finding": "`TicketEnvironment` is a bare alias of `string`, so it proves nothing to the type-checker, and it is applied only partially: `turns.placeFor`, which produces every `where` that reaches `runStep`, still returns `Promise<string>` (runners/git/turns.ts:49), and the adapters' own `where` fields stay `string`. Any string, a branch name included, passes where a `TicketEnvironment` is asked: the alias adds a name to learn without adding a guarantee (Ousterhout: a shallow abstraction).",
+      "fix": "Either drop the alias and keep `string`, or apply it at the source, `placeFor`'s return type, so that one concept travels under one name through the runner.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 1
+  }
+}
