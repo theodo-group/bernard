@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-24-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 7,
+      "reviewed": 7
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 7,
+      "reviewed": 7
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/records/merged-records.ts",
+      "line": 88,
+      "rule": "docs/glossary/work-units.md § Ticket graph",
+      "finding": "`ticketGraph` returns a whole `Pipeline` (upstream, downstream and delivery), parsed by `PipelineSchema`, not a ticket graph. Its callers in digest.int.test.ts then pass it as `script.pipeline`, so the name says one glossary concept while the value is another. Its siblings in the same file (`reviewed`, `plain`, `parking`, `scopedCheck`) are pipelines named after what sets them apart.",
+      "fix": "Rename it to a name that says it builds a pipeline with a one-step ticket graph, e.g. `oneStepPipeline({ step, maxFailures, handoff })`, and update the three callers in packages/cli/test/optimise/digest.int.test.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/optimise/digest.int.test.ts",
+      "line": 71,
+      "rule": "docs/glossary/pipeline.md § Failure class",
+      "finding": "The change hoists `flaky` (a pipeline allowing 30 failures) to the module and uses it in place of `steady`, including fixtures where nothing fails (`later-1`, `run-2`, `merged-late`). The identifier shares its name with the failure class `'flaky'` used on the same lines (`pipeline: flaky, steps: { '01:implement': [failed('flaky')] }`), so it reads as a property of the runs rather than of the pipeline.",
+      "fix": "Name the pipeline after what sets it apart, e.g. `tolerant = ticketGraph({ maxFailures: 30 })`, and use it at every `pipeline: flaky` site.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/orchestrator/test/feature-run.test.ts",
+      "line": 183,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The change folds three tests into one: 'requests an agent session for tickets', 'runs the handoff tickets and no model' and 'puts no effort in the request of a step that sets none'. The new test asserts the agent prompt and handoff, the missing tier and the missing effort, so a red run no longer says which of the three broke. The title names all three, so it does not mislead a reader.",
+      "fix": "Keep the agent-session assertion here, and move the 'no tier' and 'no effort' assertions into tests of their own, such as 'puts no model in the request of a step that names none' and 'puts no effort in the request of a step that sets none'.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 2
+  }
+}
