@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check: integration (viewer). One test in new-run-card.int.test.ts timed out on a click because the list was still animating open and the page scroll closed it. The red run was on aaef32c7. HEAD 63e5c9a3 already fixes this with reduced motion in the test page. I changed nothing. The file passes locally (16 tests). The next publish will run CI on 63e5c9a3."
+}
