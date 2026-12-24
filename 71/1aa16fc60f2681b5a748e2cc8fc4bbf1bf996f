@@ -1,0 +1,67 @@
+packages/contracts/src/config.test.ts
+  s_77654a1c4e25a8::t_59f284a425ea1e 475,496-497
+  s_77654a1c4e25a8::t_df9d7ef7a3d9a4 45-62
+packages/contracts/src/core/slots/maintenance.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 14,16-18,20,22,27-30
+docs/overlay/prompts.md
+  s_77654a1c4e25a8::t_201125ce8e8d96 52
+packages/contracts/src/pipeline/core-pipelines.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 15,33-35,98,100,103,105,109-110,121,127,140-144,152-153,159
+packages/cli/src/commands/maintenance.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 5,38,40,42
+demo/scripts/maintain/maintenance.ts
+  s_77654a1c4e25a8::t_df9d7ef7a3d9a4 76,89,101,103-105,109,115,158,167,185-187
+  s_77654a1c4e25a8::t_100f3382df0038 188
+packages/cli/src/maintenance/scope.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 12-14,25,45,71-74,87,96,98,126,133
+packages/contracts/test/core/pipelines-in-a-config.test.ts
+  s_77654a1c4e25a8::t_59f284a425ea1e 91,100-101
+docs/glossary/pipeline.md
+  s_77654a1c4e25a8::t_df9d7ef7a3d9a4 8
+packages/contracts/src/core/prompts/improve-tests.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 7-10,16-20
+packages/contracts/src/core/prompts/maintenance-tickets.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 9-10,14-16,18-19,21,23,32,36
+packages/cli/src/commands/command-catalogue.ts
+  s_77654a1c4e25a8::t_59f284a425ea1e 116
+packages/contracts/test/refused-config.test.ts
+  s_77654a1c4e25a8::t_59f284a425ea1e 146,165
+packages/cli/src/maintenance/hygiene.test.ts
+  s_77654a1c4e25a8::t_df9d7ef7a3d9a4 1-27
+packages/cli/src/maintenance/git.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 10-11
+packages/contracts/src/core/slots/descriptions.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 63,95
+packages/cli/test/helpers/fakes/claude.ts
+  s_77654a1c4e25a8::t_df9d7ef7a3d9a4 8,65-67,92,144-147
+packages/cli/test/optimise/maintenance.int.test.ts
+  s_77654a1c4e25a8::t_df9d7ef7a3d9a4 71,139-141,143-146,149-156,159-161,211,225-229,310,313,329,353,355
+packages/cli/src/maintenance/hygiene.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 1-3,5-6,10,12,14-19,21-26,29-59,62-74,77-82
+  s_77654a1c4e25a8::t_59f284a425ea1e 27-28
+docs/recipes/maintenance.md
+  s_77654a1c4e25a8::t_df9d7ef7a3d9a4 3,40,105-108
+  s_77654a1c4e25a8::t_5094f9ca357e97 16-20
+packages/cli/src/maintenance/changed-files.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 3,5-6,10-12,15-25,29-36
+packages/contracts/src/pipeline/ending.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 8
+packages/contracts/src/core/prompts/improve-app.ts
+  s_77654a1c4e25a8::t_201125ce8e8d96 7,9-10,12-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "711aa16fc60f2681b5a748e2cc8fc4bbf1bf996f",
+  "prompts": {},
+  "sessions": {
+    "s_77654a1c4e25a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9470addd-27a9-4beb-9f35-62002ad45684",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
