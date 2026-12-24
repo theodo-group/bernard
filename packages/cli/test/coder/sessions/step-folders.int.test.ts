@@ -5,7 +5,7 @@ import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/processes/process.ts'
@@ -32,18 +32,12 @@ const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, 
 const runner = () => coderRunnerOf(dir)
 
 describe('the Coder runner’s step folders', () => {
-  const request = {
+  const request = aStepRequest({
     feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
     branch: BranchName.parse('ticket/demo-01'),
-    baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),
-    prompt: { params: {} },
-    subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
-    attempt: 1,
-  }
+  })
   const coderRunner = (events: RunnerEvent[], talking = driver) =>
     createCoderRunner(
       { template: 'bernard', repo: remote(), supervisor: 'tmux' },

@@ -125,6 +125,7 @@ beforeAll(async () => {
 afterAll(() => new Promise<void>((resolve, reject) => stub.server.close((e) => (e ? reject(e) : resolve()))))
 
 const STATUSES = { started: 'In Progress', inReview: 'In Review', done: 'Done', blocked: 'To Do' }
+const jiraTracker = () => createJiraTracker(env, { statuses: STATUSES })
 
 describe('the Jira tracker', () => {
   it.each(Object.values(JIRA_ENV).map(({ name }) => name))('refuses to start without %s, and names it', (name) => {
@@ -140,14 +141,14 @@ describe('the Jira tracker', () => {
   })
 
   it('names the feature of an issue after its key in lowercase, leaves a feature id as it is, and keeps a key as it is with no tracker', () => {
-    const tracker = createJiraTracker(env, { statuses: STATUSES })
+    const tracker = jiraTracker()
     expect(featureId('DATA-12', tracker)).toBe('data-12')
     expect(featureId('expense-reports', tracker)).toBe('expense-reports')
     expect(featureId('DATA-12', undefined)).toBe('DATA-12')
   })
 
   it('reads an issue: its summary, and its description in Markdown', async () => {
-    expect(await createJiraTracker(env, { statuses: STATUSES }).read('DATA-12')).toEqual({
+    expect(await jiraTracker().read('DATA-12')).toEqual({
       key: 'DATA-12',
       title: 'Export invoices',
       markdown: 'As CSV.',
@@ -155,7 +156,7 @@ describe('the Jira tracker', () => {
   })
 
   it('starts the feature of an issue from it: named after its key, its summary over its description as input', async () => {
-    expect(await resolveFeature('DATA-12', createJiraTracker(env, { statuses: STATUSES }))).toEqual({
+    expect(await resolveFeature('DATA-12', jiraTracker())).toEqual({
       feature: 'data-12',
       trackerKey: 'DATA-12',
       input: '# Export invoices\n\nAs CSV.',
@@ -163,7 +164,7 @@ describe('the Jira tracker', () => {
   })
 
   it('starts a feature named by its id, or with no tracker, from nothing but its id', async () => {
-    expect(await resolveFeature('expense-reports', createJiraTracker(env, { statuses: STATUSES }))).toEqual({
+    expect(await resolveFeature('expense-reports', jiraTracker())).toEqual({
       feature: 'expense-reports',
     })
     expect(await resolveFeature('DATA-12', undefined)).toEqual({ feature: 'DATA-12' })
@@ -173,7 +174,7 @@ describe('the Jira tracker', () => {
     'refuses to start the feature of %s, not an issue of the project, without moving it',
     async (key) => {
       const posted = [...stub.posts]
-      const start = resolveFeature(key, createJiraTracker(env, { statuses: STATUSES }))
+      const start = resolveFeature(key, jiraTracker())
       await expect(start).rejects.toThrow(ConfigError)
       await expect(start).rejects.toThrow(`the tracker issue ${key} is not an issue of the tracker's project`)
       expect(stub.posts).toEqual(posted)
@@ -189,7 +190,7 @@ describe('the Jira tracker', () => {
 
   it('refuses to start the feature of an issue of the project whose fields cannot be read, naming its key', async () => {
     const failing = {
-      ...createJiraTracker(env, { statuses: STATUSES }),
+      ...jiraTracker(),
       read: () => Promise.reject(new Error('Jira answered 500')),
     }
     const start = resolveFeature('DATA-12', failing)
@@ -198,11 +199,11 @@ describe('the Jira tracker', () => {
   })
 
   it('reads an issue without a description as an empty one', async () => {
-    expect((await createJiraTracker(env, { statuses: STATUSES }).read('DATA-13')).markdown).toBe('')
+    expect((await jiraTracker().read('DATA-13')).markdown).toBe('')
   })
 
   it('rejects reading an issue that does not exist', async () => {
-    await expect(createJiraTracker(env, { statuses: STATUSES }).read('DATA-99')).rejects.toThrow('Jira answered 404')
+    await expect(jiraTracker().read('DATA-99')).rejects.toThrow('Jira answered 404')
   })
 
   it.each([
@@ -210,7 +211,7 @@ describe('the Jira tracker', () => {
     ['DATA-99', false],
     ['OPS-1', false],
   ])('tells whether %s is an issue of the project: %s', async (key, exists) => {
-    expect(await createJiraTracker(env, { statuses: STATUSES }).exists(key)).toBe(exists)
+    expect(await jiraTracker().exists(key)).toBe(exists)
   })
 
   it('rejects checking a key when Jira refuses the credentials, rather than calling it unknown', async () => {
@@ -220,7 +221,7 @@ describe('the Jira tracker', () => {
   })
 
   it("accepts a map of statuses the project's workflow reaches, across its issue types", async () => {
-    await expect(createJiraTracker(env, { statuses: STATUSES }).checkStatuses()).resolves.toBeUndefined()
+    await expect(jiraTracker().checkStatuses()).resolves.toBeUndefined()
   })
 
   it('refuses a map that names an unreachable status, with its event and the statuses the workflow reaches', async () => {
@@ -239,7 +240,7 @@ describe('the Jira tracker', () => {
   })
 
   it('moves an issue by the transition that leads to the status, and does nothing when it is there already', async () => {
-    const tracker = createJiraTracker(env, { statuses: STATUSES })
+    const tracker = jiraTracker()
     stub.posts.length = 0
     expect(await tracker.move('DATA-13', 'inReview')).toBe('In Review')
     expect(await tracker.move('DATA-13', 'inReview')).toBe('In Review')
@@ -248,14 +249,14 @@ describe('the Jira tracker', () => {
   })
 
   it('rejects a move Jira refuses, such as a transition the token may not make, naming the call', async () => {
-    await expect(createJiraTracker(env, { statuses: STATUSES }).move('DATA-14', 'started')).rejects.toThrow(
+    await expect(jiraTracker().move('DATA-14', 'started')).rejects.toThrow(
       'Jira answered 403 to POST /issue/DATA-14/transitions',
     )
     expect(stub.issues.get('DATA-14')?.status).toBe('To Do')
   })
 
   it('rejects a move no transition makes, naming the current status', async () => {
-    const tracker = createJiraTracker(env, { statuses: STATUSES })
+    const tracker = jiraTracker()
     await tracker.move('DATA-12', 'inReview')
     await expect(tracker.move('DATA-12', 'blocked')).rejects.toThrow(
       'no transition of DATA-12 leads from In Review to To Do',

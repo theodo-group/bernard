@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { stepEnds } from '#cli-test/helpers/records/trace.ts'
+import { gated } from '#cli-test/helpers/runs/stopped-run.ts'
 
 const config = (graph: string, pipeline = '') => ({
   config: `export default {
@@ -19,9 +20,7 @@ const config = (graph: string, pipeline = '') => ({
 `,
 })
 
-const GATED = config(
-  `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
-)
+const GATED = gated('none')
 
 const SELF_MERGING = config(
   `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'pull-request' }, 'pull-request': { prompt: 'pull-request', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
@@ -97,7 +96,9 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
 })
 
 describe('a session that stays silent', { timeout: 120_000 }, () => {
-  it('is stopped as a crash that names the silence, and its step runs again', async ({ onTestFinished }) => {
+  it('is stopped as a crash that names the silence, written once, and its step runs again', async ({
+    onTestFinished,
+  }) => {
     const project = cliProject(QUICK_TO_STOP, onTestFinished)
     project.claude.silence('build', '01')
 
@@ -109,15 +110,6 @@ describe('a session that stays silent', { timeout: 120_000 }, () => {
     expect(project.claude.started('build', '01')).toBe(2)
     const [silent] = project.claude.pids('build', '01')
     expect(() => process.kill(silent ?? 0, 0)).toThrow()
-  })
-
-  it('writes the crash of a silent session once, as its runner told it', async ({ onTestFinished }) => {
-    const project = cliProject(QUICK_TO_STOP, onTestFinished)
-    project.claude.silence('build', '01')
-
-    const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
-
-    expect(status, output).toBe(1)
     expect(output.match(/crashed.*the session wrote nothing/g)).toHaveLength(1)
     const ends = stepEnds(project.cwd, 'build').filter((event) => event.attempt === 1)
     expect(ends).toHaveLength(1)

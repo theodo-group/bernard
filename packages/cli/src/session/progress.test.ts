@@ -1,22 +1,11 @@
-import { AttemptId, BranchName, HandoffName, StepId } from '@bernard/contracts/ids'
-import type { StepRequest } from '@bernard/orchestrator/step/step'
+import { AttemptId, StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
+import { aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { progressLine } from './progress.ts'
 
-const request: StepRequest = {
-  feature: id.FEATURE,
-  ticket: id.FIRST_TICKET,
-  step: id.defaultStep('validate'),
-  prompt: { params: {} },
-  subagents: [],
-  handoff: HandoffName.parse('validate'),
-  maxSilence: 60_000,
-  attempt: 2,
-  branch: BranchName.parse('ticket/invoices-01'),
-  baseBranch: BranchName.parse('feat/invoices'),
-}
+const request = aStepRequest({ step: id.defaultStep('validate'), attempt: 2 })
 const end: RunnerEvent = {
   type: 'step.end',
   where: 'invoices-01',

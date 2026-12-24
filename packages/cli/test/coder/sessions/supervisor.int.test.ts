@@ -6,7 +6,7 @@ import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/processes/process.ts'
@@ -27,8 +27,40 @@ beforeEach(() => {
 afterEach(() => {
   stopLeftAttemptsIn(join(dir, 'workspaces'), 'work')
 })
-const remote = () => remoteOf(dir)
 const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, branch })
+
+const coderRunner = ({
+  driver: talking = driver,
+  supervisor = 'tmux',
+  events = [],
+  telemetry = jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
+}: {
+  driver?: HarnessDriver
+  supervisor?: 'none' | 'tmux'
+  events?: RunnerEvent[]
+  telemetry?: ReturnType<ReturnType<typeof jsonlTelemetry>['start']>
+}) =>
+  createCoderRunner(
+    { template: 'bernard', repo: remoteOf(dir), supervisor },
+    {
+      context: {
+        naming: DEFAULT_BRANCH_NAMING,
+        driver: talking,
+        launchOf: () => aLaunch(),
+        telemetry,
+        features: 'docs/features',
+        root: dir,
+        scratch: 'tmp/factory',
+        env: coderEnv(dir),
+        secrets: createSecrets([]),
+        pollMs: 50,
+        onEvent: (e) => events.push(e),
+        onFatal: () => {},
+      },
+      setup: { yes: true, env: {}, say: () => {} },
+      supervisors: SUPERVISORS,
+    },
+  )
 
 describe('the Coder runner’s stopped sessions', () => {
   it('kills the session when the step is blocked, and ends the step', async () => {
@@ -41,42 +73,16 @@ describe('the Coder runner’s stopped sessions', () => {
         throw new Error('the session was stopped')
       },
     }
-    const coder = createCoderRunner(
-      { template: 'bernard', repo: remote(), supervisor: 'none' },
-      {
-        context: {
-          naming: DEFAULT_BRANCH_NAMING,
-          driver: hanging,
-          launchOf: () => aLaunch(),
-          telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
-          features: 'docs/features',
-          root: dir,
-          scratch: 'tmp/factory',
-          env: coderEnv(dir),
-          secrets: createSecrets([]),
-          pollMs: 50,
-          onEvent: () => {},
-          onFatal: () => {},
-        },
-        setup: { yes: true, env: {}, say: () => {} },
-        supervisors: SUPERVISORS,
-      },
-    )
+    const coder = coderRunner({ driver: hanging, supervisor: 'none' })
     const blocked = new AbortController()
 
     const running = coder.run(
-      {
+      aStepRequest({
         feature: FeatureName.parse('demo'),
-        ticket: id.FIRST_TICKET,
         branch: BranchName.parse('ticket/demo-01'),
-        baseBranch: id.MAIN_BRANCH,
         step: id.defaultStep('implement'),
-        prompt: { params: {} },
-        subagents: [],
         handoff: HandoffName.parse('implement'),
-        maxSilence: 60_000,
-        attempt: 1,
-      },
+      }),
       { signal: blocked.signal },
     )
     const pid = await vi.waitFor(
@@ -95,41 +101,14 @@ describe('the Coder runner’s stopped sessions', () => {
 })
 
 describe('the Coder runner’s supervisor', () => {
-  const request = {
+  const request = aStepRequest({
     feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
     branch: BranchName.parse('ticket/demo-01'),
-    baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),
-    prompt: { params: {} },
-    subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
-    attempt: 1,
-  }
+  })
   const withoutTmux = () => writeFileSync(join(dir, 'no-tmux'), 'tmux() { return 127; }\n')
-  const tmuxRunner = (events: RunnerEvent[], talking = driver) =>
-    createCoderRunner(
-      { template: 'bernard', repo: remote(), supervisor: 'tmux' },
-      {
-        context: {
-          naming: DEFAULT_BRANCH_NAMING,
-          driver: talking,
-          launchOf: () => aLaunch(),
-          telemetry: jsonlTelemetry(join(dir, 'runs')).start(IDENTITY),
-          features: 'docs/features',
-          root: dir,
-          scratch: 'tmp/factory',
-          env: coderEnv(dir),
-          secrets: createSecrets([]),
-          pollMs: 50,
-          onEvent: (e) => events.push(e),
-          onFatal: () => {},
-        },
-        setup: { yes: true, env: {}, say: () => {} },
-        supervisors: SUPERVISORS,
-      },
-    )
+  const tmuxRunner = (events: RunnerEvent[], talking = driver) => coderRunner({ driver: talking, events })
 
   it('runs the steps of a workspace without tmux attached, warning once', async () => {
     workspace('demo-01', 'ticket/demo-01')
@@ -187,27 +166,10 @@ describe('the Coder runner’s supervisor', () => {
     const work = workspace('demo-01', 'ticket/demo-01')
     const telemetry = jsonlTelemetry(join(dir, 'runs'))
     const writer = telemetry.start(IDENTITY)
-    const coder = createCoderRunner(
-      { template: 'bernard', repo: remote(), supervisor: 'tmux' },
-      {
-        context: {
-          naming: DEFAULT_BRANCH_NAMING,
-          driver: { ...driver, command: () => ['bash', '-c', 'echo once >> runs; sleep 3; echo done'] },
-          launchOf: () => aLaunch(),
-          telemetry: writer,
-          features: 'docs/features',
-          root: dir,
-          scratch: 'tmp/factory',
-          env: coderEnv(dir),
-          secrets: createSecrets([]),
-          pollMs: 50,
-          onEvent: () => {},
-          onFatal: () => {},
-        },
-        setup: { yes: true, env: {}, say: () => {} },
-        supervisors: SUPERVISORS,
-      },
-    )
+    const coder = coderRunner({
+      driver: { ...driver, command: () => ['bash', '-c', 'echo once >> runs; sleep 3; echo done'] },
+      telemetry: writer,
+    })
     writeFileSync(join(dir, 'drop'), 'new-session -d')
 
     await expect(coder.run(request)).resolves.toMatchObject({ outcome })

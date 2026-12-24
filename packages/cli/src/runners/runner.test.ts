@@ -13,45 +13,47 @@ import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
 import { ticketsToPark, withHandoffDirs } from './runner.ts'
 
-describe('handoff directories', () => {
-  it('points a step sent back by a failure to the failed attempt’s handoff', async () => {
-    const pipeline = PipelineSchema.parse({
-      upstream: aLinearUpstream('plan'),
-      delivery: {
-        graphs: {
-          ticket: {
-            steps: {
-              implement: { prompt: 'Do the step.', onPass: 'validate' },
-              validate: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
-              report: { prompt: 'Do the step.', onPass: 'DONE' },
-            },
-          },
+async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: string) {
+  const pipeline = PipelineSchema.parse({
+    upstream: aLinearUpstream('plan'),
+    delivery: { graphs: { ticket: { steps } } },
+  })
+  const requests: StepRequest[] = []
+  let failures = 0
+  const actor = createActor(
+    createFeatureMachine(pipeline, {
+      runner: {
+        run: async (request): Promise<StepRun> => {
+          const step = withHandoffDirs('docs/features', request)
+          requests.push(step)
+          if (step.step === 'tickets') {
+            return {
+              outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
+            }
+          }
+          if (step.step === failing && ++failures === 1) {
+            return { outcome: { result: 'failed', decisions: [] } }
+          }
+          return { outcome: { result: 'passed', decisions: [] } }
         },
       },
-    })
-    const requests: StepRequest[] = []
-    let validations = 0
-    const actor = createActor(
-      createFeatureMachine(pipeline, {
-        runner: {
-          run: async (request): Promise<StepRun> => {
-            const step = withHandoffDirs('docs/features', request)
-            requests.push(step)
-            if (step.step === 'tickets') {
-              return {
-                outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
-              }
-            }
-            if (step.step === 'validate' && ++validations === 1) {
-              return { outcome: { result: 'failed', decisions: [] } }
-            }
-            return { outcome: { result: 'passed', decisions: [] } }
-          },
-        },
-      }),
-      { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
-    ).start()
-    await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
+    }),
+    { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
+  ).start()
+  await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
+  return requests
+}
+
+describe('handoff directories', () => {
+  it('points a step sent back by a failure to the failed attempt’s handoff', async () => {
+    const requests = await requestsWhenFailingOnce(
+      {
+        implement: { prompt: 'Do the step.', onPass: 'validate' },
+        validate: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
+        report: { prompt: 'Do the step.', onPass: 'DONE' },
+      },
+      'validate',
+    )
 
     const implement = requests.filter((request) => request.step === 'implement')
     expect(implement.map(({ attempt, handoffDir, failures }) => ({ attempt, handoffDir, failures }))).toEqual([
@@ -107,43 +109,14 @@ describe('handoff directories', () => {
   })
 
   it('gives each attempt of a command step in a ticket graph its own handoff directory, which the step it sends back to is pointed at', async () => {
-    const pipeline = PipelineSchema.parse({
-      upstream: aLinearUpstream('plan'),
-      delivery: {
-        graphs: {
-          ticket: {
-            steps: {
-              implement: { prompt: 'Do the step.', onPass: 'lint' },
-              lint: { command: 'pnpm lint', onPass: 'report', onFail: 'implement' },
-              report: { prompt: 'Do the step.', onPass: 'DONE' },
-            },
-          },
-        },
+    const requests = await requestsWhenFailingOnce(
+      {
+        implement: { prompt: 'Do the step.', onPass: 'lint' },
+        lint: { command: 'pnpm lint', onPass: 'report', onFail: 'implement' },
+        report: { prompt: 'Do the step.', onPass: 'DONE' },
       },
-    })
-    const requests: StepRequest[] = []
-    let lints = 0
-    const actor = createActor(
-      createFeatureMachine(pipeline, {
-        runner: {
-          run: async (request): Promise<StepRun> => {
-            const step = withHandoffDirs('docs/features', request)
-            requests.push(step)
-            if (step.step === 'tickets') {
-              return {
-                outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
-              }
-            }
-            if (step.step === 'lint' && ++lints === 1) {
-              return { outcome: { result: 'failed', decisions: [] } }
-            }
-            return { outcome: { result: 'passed', decisions: [] } }
-          },
-        },
-      }),
-      { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
-    ).start()
-    await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
+      'lint',
+    )
 
     const lint = requests.filter((request) => request.step === 'lint')
     expect(lint.map(({ attempt, handoffDir }) => ({ attempt, handoffDir }))).toEqual([
@@ -160,44 +133,15 @@ describe('handoff directories', () => {
   })
 
   it('keeps the handoffs of two steps that run the same prompt apart', async () => {
-    const pipeline = PipelineSchema.parse({
-      upstream: aLinearUpstream('plan'),
-      delivery: {
-        graphs: {
-          ticket: {
-            steps: {
-              implement: { prompt: 'Do the step.', onPass: 'validate' },
-              validate: { prompt: 'Do the step.', onPass: 'check' },
-              check: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
-              report: { prompt: 'Do the step.', onPass: 'DONE' },
-            },
-          },
-        },
+    const requests = await requestsWhenFailingOnce(
+      {
+        implement: { prompt: 'Do the step.', onPass: 'validate' },
+        validate: { prompt: 'Do the step.', onPass: 'check' },
+        check: { prompt: 'Do the step.', onPass: 'report', onFail: 'implement' },
+        report: { prompt: 'Do the step.', onPass: 'DONE' },
       },
-    })
-    const requests: StepRequest[] = []
-    let checks = 0
-    const actor = createActor(
-      createFeatureMachine(pipeline, {
-        runner: {
-          run: async (request): Promise<StepRun> => {
-            const step = withHandoffDirs('docs/features', request)
-            requests.push(step)
-            if (step.step === 'tickets') {
-              return {
-                outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
-              }
-            }
-            if (step.step === 'check' && ++checks === 1) {
-              return { outcome: { result: 'failed', decisions: [] } }
-            }
-            return { outcome: { result: 'passed', decisions: [] } }
-          },
-        },
-      }),
-      { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
-    ).start()
-    await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
+      'check',
+    )
 
     const ticket = requests.filter((request) => request.ticket === '01')
     expect(
@@ -323,10 +267,10 @@ describe('a ticket that waits on a human', () => {
     const parked = new Set<TicketId>()
     const waiting = aFeature({ tickets: [aBlockedTicket()] })
 
-    const first = ticketsToPark(waiting, { parked: parked, busy: new Set() })
-    const still = ticketsToPark(waiting, { parked: parked, busy: new Set() })
-    ticketsToPark(aFeature({ tickets: [aRunningTicket()] }), { parked: parked, busy: new Set() })
-    const again = ticketsToPark(waiting, { parked: parked, busy: new Set() })
+    const first = ticketsToPark(waiting, { parked, busy: new Set() })
+    const still = ticketsToPark(waiting, { parked, busy: new Set() })
+    ticketsToPark(aFeature({ tickets: [aRunningTicket()] }), { parked, busy: new Set() })
+    const again = ticketsToPark(waiting, { parked, busy: new Set() })
 
     expect([first, still, again]).toEqual([[id.FIRST_TICKET], [], [id.FIRST_TICKET]])
   })
@@ -335,8 +279,8 @@ describe('a ticket that waits on a human', () => {
     const parked = new Set<TicketId>()
     const waiting = aFeature({ tickets: [aBlockedTicket()] })
 
-    const replaying = ticketsToPark(waiting, { parked: parked, busy: new Set([id.FIRST_TICKET]) })
-    const replayed = ticketsToPark(waiting, { parked: parked, busy: new Set(['feature']) })
+    const replaying = ticketsToPark(waiting, { parked, busy: new Set([id.FIRST_TICKET]) })
+    const replayed = ticketsToPark(waiting, { parked, busy: new Set(['feature']) })
 
     expect([replaying, replayed]).toEqual([[], [id.FIRST_TICKET]])
   })

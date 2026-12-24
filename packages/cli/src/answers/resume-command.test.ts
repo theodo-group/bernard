@@ -17,6 +17,8 @@ const decision = {
   options: ['USD'],
 }
 
+const parked = { state: 'waiting', step: id.defaultStep('implement'), on: 'retry' } as const
+
 /** The lines that answer one waiting actor, as a stalled run prints them under it. */
 function resumeLines(
   feature: FeatureName,
@@ -103,7 +105,6 @@ describe('the commands that resume a waiting actor', () => {
   })
 
   it("offers the files a ticket's step restored as an allowance, quoted", () => {
-    const parked = { state: 'waiting', step: id.defaultStep('implement'), on: 'retry' } as const
     expect(
       resumeLines(id.FEATURE, {
         ticket: id.THIRD_TICKET,
@@ -114,7 +115,6 @@ describe('the commands that resume a waiting actor', () => {
   })
 
   it('offers a restored path as the glob that matches it alone', () => {
-    const parked = { state: 'waiting', step: id.defaultStep('implement'), on: 'retry' } as const
     expect(
       resumeLines(id.FEATURE, {
         ticket: id.THIRD_TICKET,
@@ -125,7 +125,6 @@ describe('the commands that resume a waiting actor', () => {
   })
 
   it("offers no allowance to the feature's own step, which holds for no ticket", () => {
-    const parked = { state: 'waiting', step: id.defaultStep('implement'), on: 'retry' } as const
     expect(resumeLines(id.FEATURE, { ticket: undefined, actor: { ...parked, restored: ['a'] }, flags: FLAGS })).toEqual(
       [`${RESUME} --retry`],
     )

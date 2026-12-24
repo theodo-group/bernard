@@ -229,7 +229,7 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
     expect(logged(log)).toContainEqual(expect.stringContaining('EXP-5 blocks EXP-6: not linked: link refused'))
   })
 
-  it('traces and logs each issue it creates', async () => {
+  it('traces and logs each issue it creates, and logs each link it makes', async () => {
     const { runner, recordsPort } = memoryRunner()
     const { tracker } = trackerDouble()
 
@@ -239,14 +239,6 @@ describe('a run that creates the issues of its tickets', { timeout: 60_000 }, ()
       expect.objectContaining({ type: 'tracker.create', ticket: '01', trackerKey: 'EXP-5' }),
     )
     expect(logged(log)).toContainEqual(expect.stringContaining('ticket 01: created EXP-5'))
-  })
-
-  it('logs each link it makes', async () => {
-    const { runner, recordsPort } = memoryRunner()
-    const { tracker } = trackerDouble()
-
-    const { log } = await runWith(WITH_CREATE, { runner, recordsPort, tracker })
-
     expect(logged(log)).toContainEqual(expect.stringContaining('EXP-5 blocks EXP-6: linked'))
   })
 
