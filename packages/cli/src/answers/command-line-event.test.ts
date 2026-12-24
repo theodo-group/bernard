@@ -14,9 +14,9 @@ import {
 const answersOf = (answers: Record<string, string>) =>
   new Map(Object.entries(answers).map(([id, text]) => [DecisionId.parse(id), text]))
 
-describe('reading the human event of a command line', () => {
-  const none = { approve: false, merged: false, retry: false }
+const none = { approve: false, merged: false, retry: false }
 
+describe('reading the human event of a command line', () => {
   it('sends nothing without an event flag', () => {
     expect(parseEvent('resume', none)).toBeUndefined()
     expect(parseEvent('run', none)).toBeUndefined()
@@ -152,24 +152,24 @@ describe('the command-line words of a human event', () => {
 describe('the event of a viewer’s action', () => {
   const cases: { flags: EventValues; ticket?: TicketId; answer: HumanAnswer }[] = [
     {
-      flags: { approve: true, merged: false, retry: false, ticket: '01' },
+      flags: { ...none, approve: true, ticket: '01' },
       ticket: id.FIRST_TICKET,
       answer: { type: 'gate.approved' },
     },
-    { flags: { approve: false, merged: true, retry: false }, answer: { type: 'pr.merged' } },
-    { flags: { approve: false, merged: false, retry: true }, answer: { type: 'retry' } },
+    { flags: { ...none, merged: true }, answer: { type: 'pr.merged' } },
+    { flags: { ...none, retry: true }, answer: { type: 'retry' } },
     {
-      flags: { approve: false, merged: false, retry: false, allow: ['.github/**'], ticket: '01' },
+      flags: { ...none, allow: ['.github/**'], ticket: '01' },
       ticket: id.FIRST_TICKET,
       answer: { type: 'allow', paths: ['.github/**'] },
     },
     {
-      flags: { approve: false, merged: false, retry: false, 'request-changes': 'Split the route', ticket: '02' },
+      flags: { ...none, 'request-changes': 'Split the route', ticket: '02' },
       ticket: id.SECOND_TICKET,
       answer: { type: 'gate.changesRequested', feedback: 'Split the route' },
     },
     {
-      flags: { approve: false, merged: false, retry: false, answer: ['currency=EUR', 'vat=yes'], ticket: '03' },
+      flags: { ...none, answer: ['currency=EUR', 'vat=yes'], ticket: '03' },
       ticket: id.THIRD_TICKET,
       answer: {
         type: 'decisions.answered',
@@ -177,7 +177,7 @@ describe('the event of a viewer’s action', () => {
       },
     },
     {
-      flags: { approve: false, merged: false, retry: false, keep: true, ticket: '03' },
+      flags: { ...none, keep: true, ticket: '03' },
       ticket: id.THIRD_TICKET,
       answer: { type: 'decisions.confirmed' },
     },

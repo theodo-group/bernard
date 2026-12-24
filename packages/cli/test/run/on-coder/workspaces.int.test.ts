@@ -5,13 +5,13 @@ import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { began, fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
 
+const ticket = { feature: id.FEATURE, ticket: id.FIRST_TICKET }
 const DIR = 'docs/features/invoices/.pipeline/01/implement-1'
 
 describe.concurrent('a ticket’s workspace readied ahead', () => {
   it('starts the stopped workspace once, and the files of an attempt packed next find it ready', async () => {
     const { root, runner } = fake()
-    const ticket = { feature: id.FEATURE, ticket: id.FIRST_TICKET }
-    await began(runner(), { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    await began(runner(), ticket)
     writeFileSync(join(root, 'stopped.invoices-01'), '')
     const resumed = runner()
 
@@ -28,9 +28,8 @@ describe.concurrent('a ticket’s workspace readied ahead', () => {
 describe.concurrent('a parked ticket’s workspace', () => {
   it('is stopped, and the next packing of the ticket’s files starts it again', async () => {
     const { root, runner } = fake()
-    const ticket = { feature: id.FEATURE, ticket: id.FIRST_TICKET }
     const coder = runner()
-    await began(coder, { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    await began(coder, ticket)
     await coder.park(id.FEATURE, id.FIRST_TICKET)
     const stoppedThen = existsSync(join(root, 'stopped.invoices-01'))
     await coder.packFiles(ticket, DIR)
@@ -43,7 +42,7 @@ describe.concurrent('a parked ticket’s workspace', () => {
   it('is stopped once, and a ticket with no workspace stops nothing', async () => {
     const { root, runner } = fake()
     const coder = runner()
-    await began(coder, { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    await began(coder, ticket)
 
     await coder.park(id.FEATURE, id.FIRST_TICKET)
     await coder.park(id.FEATURE, id.FIRST_TICKET)

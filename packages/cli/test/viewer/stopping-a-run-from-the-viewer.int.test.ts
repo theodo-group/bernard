@@ -28,6 +28,14 @@ const CONFIG = {
 
 const invoices = FeatureName.parse('invoices')
 
+const lockHeldBy = (project: ReturnType<typeof cliProject>, holder: Holder) => {
+  const locks = join(project.cwd, 'tmp/factory/locks')
+  mkdirSync(locks, { recursive: true })
+  const lock = join(locks, 'invoices.lock')
+  writeFileSync(lock, JSON.stringify(holder))
+  return lock
+}
+
 describe('the viewer stopping a feature no process drives', () => {
   it('refuses it as idle', async ({ onTestFinished }) => {
     const actions = await actionsOn(cliProject(CONFIG, onTestFinished))
@@ -40,10 +48,8 @@ describe('the viewer stopping a feature no process drives', () => {
 
   it('signals no process for a stale lock', async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
-    const locks = join(project.cwd, 'tmp/factory/locks')
-    mkdirSync(locks, { recursive: true })
     const gone = 2 ** 22 + 12_345
-    writeFileSync(join(locks, 'invoices.lock'), JSON.stringify({ pid: gone, since: new Date().toISOString() }))
+    lockHeldBy(project, { pid: gone, since: new Date().toISOString() })
     const kill = vi.spyOn(process, 'kill')
     onTestFinished(() => kill.mockRestore())
 
@@ -55,10 +61,8 @@ describe('the viewer stopping a feature no process drives', () => {
 
   it('signals no process whose pid was reused after the lock was taken', async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
-    const locks = join(project.cwd, 'tmp/factory/locks')
-    mkdirSync(locks, { recursive: true })
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    writeFileSync(join(locks, 'invoices.lock'), JSON.stringify({ pid: process.pid, since }))
+    lockHeldBy(project, { pid: process.pid, since })
     const kill = vi.spyOn(process, 'kill')
     onTestFinished(() => kill.mockRestore())
 
@@ -72,9 +76,7 @@ describe('the viewer stopping a feature no process drives', () => {
 describe('the viewer stopping a feature whose lock holder is alive when it is looked up', () => {
   const held = (onTestFinished: Parameters<typeof cliProject>[1]) => {
     const project = cliProject(CONFIG, onTestFinished)
-    const locks = join(project.cwd, 'tmp/factory/locks')
-    mkdirSync(locks, { recursive: true })
-    writeFileSync(join(locks, 'invoices.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+    lockHeldBy(project, { pid: process.pid, since: new Date().toISOString() })
     return project
   }
 
@@ -220,11 +222,7 @@ describe('the viewer stopping a feature its run session drives on the run host',
 
   it("stops the holder of this checkout's lock without asking the run host", async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
-    mkdirSync(join(project.cwd, 'tmp/factory/locks'), { recursive: true })
-    writeFileSync(
-      join(project.cwd, 'tmp/factory/locks/invoices.lock'),
-      JSON.stringify({ pid: process.pid, since: new Date().toISOString() }),
-    )
+    lockHeldBy(project, { pid: process.pid, since: new Date().toISOString() })
     const kill = vi.spyOn(process, 'kill').mockImplementation(() => true)
     onTestFinished(() => kill.mockRestore())
     const created: string[] = []
@@ -346,10 +344,8 @@ describe('the viewer asking which features a process drives', () => {
     onTestFinished,
   }) => {
     const project = cliProject(CONFIG, onTestFinished)
-    const lock = join(project.cwd, 'tmp/factory/locks/invoices.lock')
-    mkdirSync(join(project.cwd, 'tmp/factory/locks'), { recursive: true })
     const since = new Date().toISOString()
-    writeFileSync(lock, JSON.stringify({ pid: process.pid, since }))
+    const lock = lockHeldBy(project, { pid: process.pid, since })
     const { createRunHost, asked } = runHost({})
     const actions = await actionsOn(project, { createRunHost, now: () => 0 })
 

@@ -291,6 +291,12 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
 })
 
 describe('the detached waiter of a parked feature', () => {
+  async function exitedProcess() {
+    const gone = spawn('true')
+    await new Promise((resolve) => gone.on('close', resolve))
+    return gone
+  }
+
   async function parkedWaiter(orchestrator: number, supervisor: 'none' | 'tmux' = 'none') {
     mkdirSync(join(dir, 'tmp/factory'), { recursive: true })
     if (!existsSync(join(dir, 'workspaces/demo-plan'))) {
@@ -328,8 +334,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('stops the workspace when the feature’s lock names a process that is gone', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     holdLock(gone.pid ?? 0)
     const waiter = await parkedWaiter(gone.pid ?? 0)
 
@@ -339,8 +344,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('leaves the workspace running when a step of the tmux supervisor still runs in the run’s folder', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     const waiter = await parkedWaiter(gone.pid ?? 0, 'tmux')
     const endStep = runStepIn(dir)
 
@@ -355,8 +359,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('stops the workspace under the tmux supervisor when no step runs', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     const waiter = await parkedWaiter(gone.pid ?? 0, 'tmux')
 
     await exited(waiter)
@@ -365,8 +368,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('leaves the stop to the waiter of a later run that ended undone while it waited', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     const later = spawn('sleep', ['3'], { stdio: 'ignore' })
     const waiter = await parkedWaiter(gone.pid ?? 0)
     const laterWaiter = await parkedWaiter(later.pid ?? 0)
@@ -382,8 +384,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('leaves the workspace running when a live process holds the feature’s lock as it wakes', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     holdLock(process.pid)
     const waiter = await parkedWaiter(gone.pid ?? 0)
 

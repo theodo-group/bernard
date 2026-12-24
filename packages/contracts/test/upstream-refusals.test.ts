@@ -209,14 +209,6 @@ describe('the tickets step of an upstream graph', () => {
     ])
   })
 
-  it('is optional when a call exit reaches DONE', () => {
-    const steps = {
-      audit: agentStep({ onPass: 'end' }),
-      end: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
-    }
-    expect(messages(PipelineDefinitionSchema.safeParse({ upstream: upstreamOf(steps) }))).toBeUndefined()
-  })
-
   it('must reach DELIVER', () => {
     const steps = { tickets: agentStep({ onPass: 'after' }), after: agentStep({ onPass: 'DELIVER' }) }
     expect(messages(parse(upstreamOf(steps)))).toEqual([

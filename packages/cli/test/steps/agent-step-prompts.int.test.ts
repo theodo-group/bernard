@@ -49,7 +49,9 @@ const recorded = (project: CliProject, owner: string) =>
   (recordFile(project.cwd, `docs/features/invoices/.pipeline/${owner}/log.jsonl`) ?? '').split('\n')
 
 describe('the prompt of an agent step', { timeout: 120_000 }, () => {
-  it('is recorded and traced by its params, or as free text, and never by its text', async ({ onTestFinished }) => {
+  it('is recorded and traced by its params, or as free text, and never by its text, and a step with subagents starts its session given them', async ({
+    onTestFinished,
+  }) => {
     const project = invoices({ onTestFinished })
 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
@@ -83,16 +85,6 @@ describe('the prompt of an agent step', { timeout: 120_000 }, () => {
     }
     expect(project.claude.prompt('plan')).toBe('Plan the invoices.')
     expect(project.claude.prompt('build', '01')).toBe('Build the invoices of Acme for the web.')
-  })
-
-  it('starts a step with subagents with the session given those agents, and the others with none', async ({
-    onTestFinished,
-  }) => {
-    const project = invoices({ onTestFinished })
-
-    const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
-
-    expect(status, output).toBe(0)
     const agents = project.claude.agents('review', '01') ?? {}
     expect(Object.keys(agents)).toEqual(['review-quality', 'review-security-bugs', 'review-tests'])
     expect(agents['review-tests']).toMatchObject({ description: expect.any(String), prompt: expect.any(String) })

@@ -26,16 +26,15 @@ const output: RenderOutput = {
   ],
 }
 
-const emit = (models?: Record<string, unknown>) =>
-  claudeCode.emit(
-    output,
-    factoryConfigSchema({ 'claude-code': [], pi: [], copilot: [] }).parse({
-      harness: 'claude-code',
-      project: { name: 'Acme' },
-      adapters: { forge: { type: 'github' } },
-      models: models && { claudeCode: models },
-    }),
-  )
+const configWith = (models?: Record<string, unknown>) =>
+  factoryConfigSchema({ 'claude-code': [], pi: [], copilot: [] }).parse({
+    harness: 'claude-code',
+    project: { name: 'Acme' },
+    adapters: { forge: { type: 'github' } },
+    models: models && { claudeCode: models },
+  })
+
+const emit = (models?: Record<string, unknown>) => claudeCode.emit(output, configWith(models))
 
 describe('claude-code', () => {
   it('writes a skill with its frontmatter, the generated notice and its body', () => {
@@ -69,14 +68,7 @@ describe('claude-code', () => {
   })
 
   it('writes the sync hook script and the settings that run it', () => {
-    const files = claudeCode.emit(
-      { skills: [], agents: [] },
-      factoryConfigSchema({ 'claude-code': [], pi: [], copilot: [] }).parse({
-        harness: 'claude-code',
-        project: { name: 'Acme' },
-        adapters: { forge: { type: 'github' } },
-      }),
-    )
+    const files = claudeCode.emit({ skills: [], agents: [] }, configWith())
     expect(files.map((file) => file.path)).toEqual([SYNC_HOOK_SCRIPT, '.claude/settings.json'])
   })
 })

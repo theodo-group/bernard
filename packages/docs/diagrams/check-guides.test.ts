@@ -69,11 +69,6 @@ describe('checkPage', () => {
     expect(check(text)).toEqual(['docs/page.md: the opening paragraph has 4 sentences, over 3'])
   })
 
-  it('fails an opening of four sentences', () => {
-    const text = good.replace('It gets you one thing. Then another.', 'One. Two. Three. Four.')
-    expect(check(text)).toEqual(['docs/page.md: the opening paragraph has 4 sentences, over 3'])
-  })
-
   it('does not count a dot inside code or a link text as a sentence end', () => {
     const open = 'Read [step 1. Install](a.md). Then sync with `a. B`. Then run.'
     expect(check(good.replace('It gets you one thing. Then another.', open))).toEqual([])

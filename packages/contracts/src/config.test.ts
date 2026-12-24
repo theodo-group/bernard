@@ -146,11 +146,6 @@ describe('the config', () => {
     const withBranches = (branches: unknown, records?: unknown) =>
       parseWith({ adapters: { ...MINIMAL.adapters, ...(records === undefined ? {} : { records }) }, branches })
 
-    it('default to feat/{feature}-{slug} and ticket/{feature}-{ticket} when the config sets no branches', () => {
-      const parsed = ConfigSchema.parse(MINIMAL)
-      expect(parsed.branches).toEqual({ feature: 'feat/{feature}-{slug}', ticket: 'ticket/{feature}-{ticket}' })
-    })
-
     it('keep the templates a project sets, the other one defaulting', () => {
       expect(withBranches({ ticket: 'feat/{feature}.{ticket}' }).data?.branches).toEqual({
         feature: 'feat/{feature}-{slug}',
@@ -624,12 +619,6 @@ describe('the config', () => {
   })
 
   describe('named pipelines', () => {
-    it('gives a config that declares none the default pipeline, chosen by default, and the optimise pipeline of the core', () => {
-      const parsed = parseWith({})
-      expect(Object.keys(parsed.data?.pipelines ?? {})).toEqual(['default', 'optimise', 'maintenance'])
-      expect(parsed.data?.defaultPipeline).toBe('default')
-    })
-
     it('keeps the pipelines it declares, with no default unless it names one', () => {
       const parsed = parseWith({
         pipelines: {

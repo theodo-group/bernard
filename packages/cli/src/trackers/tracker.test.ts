@@ -94,25 +94,22 @@ const ticket = (id: string, trackerKey?: string): TicketRef => ({
   ...(trackerKey !== undefined && { trackerKey }),
 })
 
+const withKeys = (inner: Runner, options: Partial<Parameters<typeof withTrackerKeys>[1]> = {}) =>
+  withTrackerKeys(inner, { tracker, records: records(), warn: noWarning, ...options })
+
 describe('the tracker keys of the tickets step', () => {
   it('reads the records of every feature once', async () => {
     const fakeRecords = records()
-    await withTrackerKeys(runner(passed(ticket('01', 'DATA-14'), ticket('02', 'DATA-16'))), {
-      tracker,
-      records: fakeRecords,
-      warn: noWarning,
-    }).run(request('tickets'))
+    await withKeys(runner(passed(ticket('01', 'DATA-14'), ticket('02', 'DATA-16'))), { records: fakeRecords }).run(
+      request('tickets'),
+    )
 
     expect(fakeRecords.reads.count).toBe(1)
   })
 
   it('leaves an outcome whose keys are issues of the project, and tickets without a key, untouched', async () => {
     const outcome = passed(ticket('01', 'DATA-14'), ticket('02'), ticket('03', 'DATA-16'))
-    expect(
-      await withTrackerKeys(runner(outcome), { tracker, records: records(), warn: noWarning }).run(
-        request('tickets', 'DATA-12'),
-      ),
-    ).toEqual({ outcome })
+    expect(await withKeys(runner(outcome)).run(request('tickets', 'DATA-12'))).toEqual({ outcome })
   })
 
   it("records the canonical key the tracker's keyOf returns, and checks that one", async () => {
@@ -121,20 +118,16 @@ describe('the tracker keys of the tickets step', () => {
       keyOf: (value) => (/^#?[1-9][0-9]*$/.test(value) ? `#${value.replace('#', '')}` : undefined),
       exists: async (key) => ['#14', '#16'].includes(key),
     }
-    const ran = await withTrackerKeys(runner(passed(ticket('01', '14'), ticket('02', '#16'))), {
-      tracker: numbered,
-      records: records(),
-      warn: noWarning,
-    }).run(request('tickets', '#12'))
+    const ran = await withKeys(runner(passed(ticket('01', '14'), ticket('02', '#16'))), { tracker: numbered }).run(
+      request('tickets', '#12'),
+    )
 
     expect(ran.outcome).toEqual(passed(ticket('01', '#14'), ticket('02', '#16')))
   })
 
   it("fails the step on a key the tracker's keyOf refuses, as not an issue of the project", async () => {
-    const { outcome } = await withTrackerKeys(runner(passed(ticket('01', 'junk'))), {
+    const { outcome } = await withKeys(runner(passed(ticket('01', 'junk'))), {
       tracker: { ...tracker, exists: async () => true },
-      records: records(),
-      warn: noWarning,
     }).run(request('tickets', 'DATA-12'))
 
     expect(outcome).toMatchObject({
@@ -170,31 +163,21 @@ describe('the tracker keys of the tickets step', () => {
       error: "ticket 01's tracker key DATA-7 is already tracked by feature data-7",
     },
   ])('fails the step on $title, naming the ticket and the key', async ({ keyed, error }) => {
-    const { outcome } = await withTrackerKeys(runner(passed(keyed, ticket('02'))), {
-      tracker,
-      records: records(),
-      warn: noWarning,
-    }).run(request('tickets', 'DATA-12'))
+    const { outcome } = await withKeys(runner(passed(keyed, ticket('02')))).run(request('tickets', 'DATA-12'))
     expect(outcome).toMatchObject({ result: 'failed', failureClass: 'unknown-tracker-key' })
     expect(outcome.error).toContain(error)
   })
 
   it('keeps the session of a tickets step it fails on an unknown key', async () => {
     const session = { usage: { durationMs: 900, inputTokens: 4 }, model: 'claude-opus-5-5', effort: 'high' } as const
-    const ran = await withTrackerKeys(runner(passed(ticket('01', 'DATA-99')), { session }), {
-      tracker,
-      records: records(),
-      warn: noWarning,
-    }).run(request('tickets', 'DATA-12'))
+    const ran = await withKeys(runner(passed(ticket('01', 'DATA-99')), { session })).run(request('tickets', 'DATA-12'))
     expect(ran).toMatchObject({ outcome: { result: 'failed', failureClass: 'unknown-tracker-key' }, session })
   })
 
   it('fails the step on a key two tickets share, naming both', async () => {
-    const { outcome } = await withTrackerKeys(runner(passed(ticket('01', 'DATA-14'), ticket('02', 'DATA-14'))), {
-      tracker,
-      records: records(),
-      warn: noWarning,
-    }).run(request('tickets'))
+    const { outcome } = await withKeys(runner(passed(ticket('01', 'DATA-14'), ticket('02', 'DATA-14')))).run(
+      request('tickets'),
+    )
     expect(outcome.result).toBe('failed')
     expect(outcome.error?.split('\n')).toEqual([
       "ticket 01's tracker key DATA-14 is shared with another ticket",
@@ -203,26 +186,20 @@ describe('the tracker keys of the tickets step', () => {
   })
 
   it('fails the step on a key when the project sets no tracker', async () => {
-    const { outcome } = await withTrackerKeys(runner(passed(ticket('01', 'DATA-14'))), {
-      tracker: undefined,
-      records: records(),
-      warn: noWarning,
-    }).run(request('tickets'))
+    const { outcome } = await withKeys(runner(passed(ticket('01', 'DATA-14'))), { tracker: undefined }).run(
+      request('tickets'),
+    )
     expect(outcome).toMatchObject({ result: 'failed', failureClass: 'unknown-tracker-key' })
     expect(outcome.error).toContain('the project sets no `adapters.tracker`')
   })
 
   it('leaves the other steps, and a tickets step that did not pass, untouched', async () => {
     const keyed = passed(ticket('01', 'DATA-99'))
-    expect(
-      await withTrackerKeys(runner(keyed), { tracker, records: records(), warn: noWarning }).run(request('plan')),
-    ).toEqual({
+    expect(await withKeys(runner(keyed)).run(request('plan'))).toEqual({
       outcome: keyed,
     })
     const failed: StepOutcome = { ...keyed, result: 'failed' }
-    expect(
-      await withTrackerKeys(runner(failed), { tracker, records: records(), warn: noWarning }).run(request('tickets')),
-    ).toEqual({
+    expect(await withKeys(runner(failed)).run(request('tickets'))).toEqual({
       outcome: failed,
     })
   })
@@ -230,8 +207,7 @@ describe('the tracker keys of the tickets step', () => {
   it("checks the keys of the other features' records past one that cannot be read, warning of it", async () => {
     const warnings: string[] = []
     const unreadable = { feature: FeatureName.parse('data-3'), record: '{"kind":"note"}' }
-    const { outcome } = await withTrackerKeys(runner(passed(ticket('01', 'DATA-15'))), {
-      tracker,
+    const { outcome } = await withKeys(runner(passed(ticket('01', 'DATA-15'))), {
       records: records([unreadable]),
       warn: (line) => warnings.push(line),
     }).run(request('tickets', 'DATA-12'))
@@ -242,11 +218,7 @@ describe('the tracker keys of the tickets step', () => {
   it('rejects when the tracker cannot be asked, rather than failing the step', async () => {
     const down: Tracker = { ...tracker, exists: () => Promise.reject(new Error('Jira is down')) }
     await expect(
-      withTrackerKeys(runner(passed(ticket('01', 'DATA-14'))), {
-        tracker: down,
-        records: records(),
-        warn: noWarning,
-      }).run(request('tickets')),
+      withKeys(runner(passed(ticket('01', 'DATA-14'))), { tracker: down }).run(request('tickets')),
     ).rejects.toThrow('Jira is down')
   })
 })
