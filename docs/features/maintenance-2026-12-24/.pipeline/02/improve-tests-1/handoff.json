@@ -1,0 +1,65 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. replay-from-record: `observed(records)` helper, `resumed` accepts raw records, one implement-then-report delivery constant; same test count",
+      "tests": [
+        "packages/orchestrator/test/replay-from-record.test.ts (56 tests, same as before)"
+      ]
+    },
+    {
+      "criterion": "2. replay-from-record: gate tests folded into one it.each, the three crash tests into one it.each, one helper for the inspect/waitingOf capture",
+      "tests": [
+        "packages/orchestrator/test/replay-from-record.test.ts: passes a gate on %s",
+        "packages/orchestrator/test/replay-from-record.test.ts: runs again, as a crash, $title",
+        "packages/orchestrator/test/replay-from-record.test.ts: what an actor’s snapshot waits on"
+      ]
+    },
+    {
+      "criterion": "3. feature-run: no `createActor(createFeatureMachine` in the three crash tests (via `startWith`), no decision literal",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts: tells the caller of each crash of a step, with the request that crashed",
+        "packages/orchestrator/test/feature-run.test.ts: tells a crash that is not an Error with a readable message",
+        "packages/orchestrator/test/feature-run.test.ts: does not tell a crash of a step a human blocked while it ran"
+      ]
+    },
+    {
+      "criterion": "4. feature-run: tickets-request tests merged into one default-request test; `mobile` and its runner hoisted in `several ticket graphs`",
+      "tests": [
+        "packages/orchestrator/test/feature-run.test.ts: requests an agent session for tickets when the pipeline sets no command, with no model and no effort",
+        "packages/orchestrator/test/feature-run.test.ts: several ticket graphs"
+      ]
+    },
+    {
+      "criterion": "5. config.test.ts: one top-level MINIMAL, `parseWith` and `pathsOf` helpers, the `with*` and tracker helpers rebuilt on them, both local `base` consts dropped",
+      "tests": [
+        "packages/contracts/src/config.test.ts (111 tests, same as before)"
+      ]
+    },
+    {
+      "criterion": "6. config.test.ts: the GitHub and Asana tracker refusals each turned into one it.each table, every case still expecting success false",
+      "tests": [
+        "packages/contracts/src/config.test.ts: a GitHub tracker refuses $title",
+        "packages/contracts/src/config.test.ts: an Asana tracker refuses $title"
+      ]
+    },
+    {
+      "criterion": "7. digest.int.test.ts: `digestOf`, `stepOf`, one shared `flaky` pipeline, and a `ticketGraph` factory in merged-records.ts",
+      "tests": [
+        "packages/cli/test/optimise/digest.int.test.ts (60 tests)"
+      ]
+    },
+    {
+      "criterion": "8. feature-page.int.test.ts: `withEditedEvents`, `recordingResume`, `hoverUntilTooltip`; no hand-written events copy sequence remains",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts (59 tests, run in Chromium)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": []
+}
