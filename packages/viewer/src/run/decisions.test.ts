@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
-import { decisionGroups } from './decisions.ts'
+import { answerOf, questionOf, runDecisions } from './decisions.ts'
 import { deriveRun } from './derive.ts'
 
 const minute = (n: number) => `2026-12-01T10:${String(n).padStart(2, '0')}:00.000Z`
@@ -55,8 +55,8 @@ const currency = {
 }
 const pdf = { id: 'pdf', question: 'Which PDF library?', choice: 'pdfkit', why: 'It is already a dependency.' }
 
-const groupsOf = (lines: object[]) =>
-  decisionGroups(
+const decisionsOf = (lines: object[]) =>
+  runDecisions(
     deriveRun([{ run: 'run-1', events: lines.flatMap((line) => parseTraceLine(JSON.stringify(line)) ?? []) }]),
   )
 
@@ -91,35 +91,47 @@ describe('the decisions of a run', () => {
     ...attempt({ step: 'implement', ticket: '01', attempt: 2, at: 7 }, { result: 'passed', decisions: [] }),
   ]
 
-  it('groups every decision by ticket, step and attempt, in the order the run took them, with the gates’ auto-approvals', () => {
+  it('places every decision by ticket, step and attempt, in the order the run took them, with the gates’ auto-approvals', () => {
     expect(
-      groupsOf(run).map(({ ticket, step, attempt, decisions }) => ({ ticket, step, attempt, count: decisions.length })),
+      decisionsOf(run).map(({ ticket, step, attempt, decision }) => ({
+        ticket,
+        step,
+        attempt,
+        question: questionOf(decision),
+      })),
     ).toEqual([
-      { ticket: undefined, step: 'plan', attempt: 1, count: 1 },
-      { ticket: undefined, step: 'plan-review', attempt: undefined, count: 1 },
-      { ticket: '01', step: 'implement', attempt: 1, count: 2 },
+      { ticket: undefined, step: 'plan', attempt: 1, question: 'Which PDF library?' },
+      { ticket: undefined, step: 'plan-review', attempt: undefined, question: 'approved plan-review' },
+      { ticket: '01', step: 'implement', attempt: 1, question: 'Which currency?' },
+      { ticket: '01', step: 'implement', attempt: 1, question: 'Round the totals?' },
     ])
+  })
+
+  it('answers with the human’s answer when they changed the choice, else the choice, and a gate with nothing', () => {
+    expect(decisionsOf(run).map(({ decision }) => answerOf(decision))).toEqual(['pdfkit', undefined, 'USD', 'Half up'])
   })
 
   it('takes the status a recorded decision carries over the attempt’s awaiting one, here taken alone', () => {
-    expect(groupsOf(run)[0]?.decisions).toEqual([
-      {
-        kind: 'agent',
-        id: 'pdf',
-        question: 'Which PDF library?',
-        choice: 'pdfkit',
-        why: 'It is already a dependency.',
-        status: 'taken-alone',
-      },
-    ])
+    expect(decisionsOf(run)[0]?.decision).toEqual({
+      kind: 'agent',
+      id: 'pdf',
+      question: 'Which PDF library?',
+      choice: 'pdfkit',
+      why: 'It is already a dependency.',
+      status: 'taken-alone',
+    })
   })
 
   it('lists a gate the orchestrator approved without a human with its detail', () => {
-    expect(groupsOf(run)[1]?.decisions).toEqual([{ kind: 'auto-approval', detail: 'approved plan-review' }])
+    expect(decisionsOf(run)[1]?.decision).toEqual({ kind: 'auto-approval', detail: 'approved plan-review' })
   })
 
   it('marks a decision a human kept as confirmed, and one they changed as changed with their answer beside the choice', () => {
-    expect(groupsOf(run)[2]?.decisions).toEqual([
+    expect(
+      decisionsOf(run)
+        .slice(2)
+        .map(({ decision }) => decision),
+    ).toEqual([
       {
         kind: 'agent',
         id: 'currency',
@@ -145,21 +157,19 @@ describe('the decisions of a run', () => {
       { step: 'implement', ticket: '02', attempt: 1, at: 1 },
       { result: 'passed', decisions: [currency] },
     )
-    expect(groupsOf(waiting)).toEqual([
+    expect(decisionsOf(waiting)).toEqual([
       {
         ticket: '02',
         step: 'implement',
         attempt: 1,
-        decisions: [
-          {
-            kind: 'agent',
-            id: 'currency',
-            question: 'Which currency?',
-            choice: 'EUR',
-            why: 'The client invoices in euros.',
-            status: 'awaiting',
-          },
-        ],
+        decision: {
+          kind: 'agent',
+          id: 'currency',
+          question: 'Which currency?',
+          choice: 'EUR',
+          why: 'The client invoices in euros.',
+          status: 'awaiting',
+        },
       },
     ])
   })
@@ -174,13 +184,14 @@ describe('the decisions of a run', () => {
       detail: 'x',
     })
     expect(
-      groupsOf([early, ...attempt({ step: 'plan', attempt: 1, at: 1 }, { result: 'passed', decisions: [pdf] })])[0]
-        ?.decisions,
-    ).toEqual([{ kind: 'agent', ...pdf, status: 'taken-alone' }])
+      decisionsOf([early, ...attempt({ step: 'plan', attempt: 1, at: 1 }, { result: 'passed', decisions: [pdf] })]),
+    ).toEqual([
+      { ticket: undefined, step: 'plan', attempt: 1, decision: { kind: 'agent', ...pdf, status: 'taken-alone' } },
+    ])
   })
 
   it('is empty for a run that took no decision', () => {
-    expect(groupsOf(attempt({ step: 'plan', attempt: 1, at: 1 }, { result: 'passed', decisions: [] }))).toEqual([])
+    expect(decisionsOf(attempt({ step: 'plan', attempt: 1, at: 1 }, { result: 'passed', decisions: [] }))).toEqual([])
   })
 })
 
@@ -192,12 +203,12 @@ describe('the decisions of a run recorded with open questions', () => {
   ]
 
   it('lists each question as asked, with no choice, once', () => {
-    expect(groupsOf(run)).toEqual([
+    expect(decisionsOf(run)).toEqual([
       {
         ticket: undefined,
         step: 'spec',
         attempt: 1,
-        decisions: [{ kind: 'open-question', id: 'scope', question: 'Does the export include drafts?' }],
+        decision: { kind: 'open-question', id: 'scope', question: 'Does the export include drafts?' },
       },
     ])
   })
@@ -205,8 +216,8 @@ describe('the decisions of a run recorded with open questions', () => {
 
 describe('the decisions of the viewer fixture', () => {
   const fixture = join(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'viewer-run')
-  const groupsOfRun = (run: string) =>
-    decisionGroups(
+  const decisionsOfRun = (run: string) =>
+    runDecisions(
       deriveRun([
         {
           run,
@@ -219,24 +230,25 @@ describe('the decisions of the viewer fixture', () => {
 
   it('shows each status of a run recording decisions, and the gate approved without a human', () => {
     expect(
-      groupsOfRun('20261102-160000').map(({ step, attempt, decisions }) => ({
+      decisionsOfRun('20261102-160000').map(({ step, attempt, decision }) => ({
         place: `${step} ${attempt ?? '-'}`,
-        badges: decisions.map((taken) => (taken.kind === 'agent' ? taken.status : taken.kind)),
+        badge: decision.kind === 'agent' ? decision.status : decision.kind,
       })),
     ).toEqual([
-      { place: 'research 1', badges: ['taken-alone'] },
-      { place: 'spec 1', badges: ['confirmed', 'changed'] },
-      { place: 'spec-review -', badges: ['auto-approval'] },
+      { place: 'research 1', badge: 'taken-alone' },
+      { place: 'spec 1', badge: 'confirmed' },
+      { place: 'spec 1', badge: 'changed' },
+      { place: 'spec-review -', badge: 'auto-approval' },
     ])
   })
 
   it('shows the question of a run recorded with open questions as asked', () => {
-    expect(groupsOfRun('20261103-141000')).toEqual([
+    expect(decisionsOfRun('20261103-141000')).toEqual([
       {
         ticket: undefined,
         step: 'research',
         attempt: 1,
-        decisions: [{ kind: 'open-question', id: 'receipts', question: 'Must every expense carry a receipt?' }],
+        decision: { kind: 'open-question', id: 'receipts', question: 'Must every expense carry a receipt?' },
       },
     ])
   })
