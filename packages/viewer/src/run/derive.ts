@@ -268,7 +268,7 @@ export function reasonOf(attempt: Attempt): string {
   }
   const failureClass = attempt.outcome?.failureClass
   if (failureClass && !attempt.outcome?.error?.startsWith(failureClass)) {
-    return `${failureClass} : ${attempt.outcome?.error ?? ''}`
+    return attempt.outcome?.error === undefined ? failureClass : `${failureClass} : ${attempt.outcome.error}`
   }
   if (attempt.outcome?.error) {
     return attempt.outcome.error
