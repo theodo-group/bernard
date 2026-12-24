@@ -4,7 +4,10 @@ import { definePrompt } from '#contracts/prompt/prompt.ts'
 
 export const maintenanceTickets = definePrompt(
   z.strictObject({}),
-  (_params, { slots, paths, project }: CoreContext) => `Write one ticket per ticket graph that has work. Fix nothing.
+  (
+    _params,
+    { slots, paths, project }: CoreContext,
+  ) => `Write the tickets of each ticket graph that has work. Fix nothing.
 
 ## Steps
 
@@ -12,9 +15,9 @@ export const maintenanceTickets = definePrompt(
 2. For each of the request's \`graphs\`, in order, skip it when the count its \`description\` names is \`0\`. Otherwise, keep the findings that [qualify](#what-qualifies). For \`app-hygiene\` and \`test-hygiene\`, they are those of the step of the same name: open each file, keep the finding when it holds, and look for no other, since the files the step left unread come back in the next run. With none, the graph has no ticket.
 3. Give each file to one ticket, its tests included: the first that changes it. A later review thread on that file joins that ticket, and any other later finding in it is dropped.
 4. Drop a finding that needs a path the steps of its graph may not write.
-5. Write the tickets.
+5. Write the tickets: one per graph, but one per group of about 10 related files for \`app-hygiene\` and \`test-hygiene\`. They run in parallel.
 
-**Done when** each graph has a ticket or a reason to have none, and no file is in the scope of two tickets. No ticket at all is a \`passed\` with an empty \`tickets\` list. Commit nothing.
+**Done when** each graph has its tickets or a reason to have none, and no file is in the scope of two tickets. No ticket at all is a \`passed\` with an empty \`tickets\` list. Commit nothing.
 
 \`summary\` says, graph by graph, what you found, what you left out and why, what is \`notAudited\`, and how many files each hygiene step read and left unread: an audit that did not run is not a clean one.
 

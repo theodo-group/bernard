@@ -1,6 +1,6 @@
 # Clean up the project every day
 
-The core's `maintenance` pipeline looks for the upkeep no feature does, and opens a small pull request per kind that has work:
+The core's `maintenance` pipeline looks for the upkeep no feature does, and opens small pull requests for each kind that has work, several for hygiene:
 
 ```sh
 bernard run maintenance-2026-11-17 --pipeline maintenance
@@ -33,7 +33,7 @@ Each ticket is fixed and reviewed, then its pull request waits for your team: no
 - **Read:** _Actions_ and _Commit statuses_.
 - **Read, on the organization:** _Projects_, when your [tracker](../overlay/tracker.md) is GitHub: each run checks its board.
 
-**Check it worked:** start the workflow by hand from the _Actions_ tab. It ends green, with a pull request per kind that had work.
+**Check it worked:** start the workflow by hand from the _Actions_ tab. It ends green, with at least one pull request per kind that had work.
 
 > [!WARNING]
 > The sessions read review comments, and hold the workflow's tokens. On GitHub, only the comments of the repository's owner, members and collaborators are read. Still, give `BERNARD_GH_TOKEN` access to this repository only, and review the pull requests before you merge them.
