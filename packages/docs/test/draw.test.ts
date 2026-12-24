@@ -88,11 +88,6 @@ describe('draw', () => {
     const over = { ...diagram, boxes: [{ x: 0, y: 0, w: 100, h: 40, lines: ['0123456789a'] }] }
     expect(() => draw(over, 'light')).toThrow('does not fit')
   })
-
-  it('refuses a line wider than its box', () => {
-    const wide = { ...diagram, boxes: [{ x: 0, y: 0, w: 60, h: 40, lines: ['far too long for it'] }] }
-    expect(() => draw(wide, 'light')).toThrow('does not fit')
-  })
 })
 
 describe('stale', () => {
