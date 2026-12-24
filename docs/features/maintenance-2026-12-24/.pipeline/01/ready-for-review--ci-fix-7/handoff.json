@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check: integration (2), shard 2 of the non-viewer integration tests. One test in packages/cli/test/answers/block.int.test.ts failed: the block and resume events came back in swapped order. Cause: the test's humanTraced helper sorted run folders by name (start second plus random suffix), so two runs started in the same second sort at random. Fix, committed as b12376ee: the helper now sorts the events by their `at` stamp. The test passes locally twice, and lint, typecheck, test and check are green. Nothing pushed. The earlier viewer new-run-card fix (63e5c9a3) is still unverified by CI."
+}
