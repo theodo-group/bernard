@@ -88,13 +88,12 @@ In `pipelines.ts`:
 
 ## 3. Fill the slots
 
-A slot is a text the core's prompts share, where your project's content goes. `slots.ts` replaces the default of each slot it names. Rewrite the starter's three for your project:
+A slot is a text the core's prompts share, where your project's content goes. `slots.ts` replaces the default of each slot it names. Rewrite the starter's two for your project:
 
 | Slot | Write | Example |
 |---|---|---|
 | `checks.command` | The command that runs your checks, and what it covers. | `` `pnpm check`: lint, type-check, unit tests. `` |
 | `context.sources` | The documents that hold your standards, ADRs and glossary. | `` - `docs/adr/`: the decisions. `` |
-| `review.detectors` | A table of the defect families a tool already guarantees, so the reviewers skip them. | `` A type error \| `tsc` strict \| hard `` |
 
 - A slot is text, or a function of the prompt's context: ``({ harness }) => `${harness.contextFile}` `` names `CLAUDE.md` or `AGENTS.md`.
 - Leave a slot out and the core's default applies. A key no slot has fails the load of the config.

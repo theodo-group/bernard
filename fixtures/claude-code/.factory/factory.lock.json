@@ -2,12 +2,12 @@
   "factoryVersion": "0.3.0-beta.0",
   "harness": "claude-code",
   "files": {
-    ".claude/agents/review-quality.md": "d275a3265b405ef58f0f2e3093e8a8556f61126512eddcb355e38b0f983ce559",
-    ".claude/agents/review-security-bugs.md": "9c22093d56a42e6eb0b4d09349c86dd09fa1f649b268e54dae7183ad27d9f1e8",
-    ".claude/agents/review-tests.md": "d0686ee235b55e98687991e24e3c5c1e090881ed2931a20112e0e7b2c95c8225",
+    ".claude/agents/review-quality.md": "3f19aa0e4a349babf28648cdfb28518f17bb120e11dfec4b8e5e83ad0eeab8c0",
+    ".claude/agents/review-security-bugs.md": "ce7356a7112fb705b171316b90a477d04d456fe8b238961dca2e0b3a82838c07",
+    ".claude/agents/review-tests.md": "daec99a92e9cd6f3288616f51894cbe0a8103dd01b829713b8d4663f4df81e83",
     ".claude/hooks/sync-factory.sh": "18059525329181d9d5f56913a8e044d62f737c95df514edc2c3bb8a2b17122d6",
     ".claude/settings.json": "d87529feab84a19dda1d57c3cd415bd648e63b7cd05b86a700e5686d98b5dc92",
-    ".claude/skills/code-review/SKILL.md": "86a610c555028d17b339b68d20f9fc6a420a7d2c0614c289735fbb49d172b072",
+    ".claude/skills/code-review/SKILL.md": "14fe90eac700861bcb90392c65213b221bad2e06ffba0e0a480ceac4a4463c91",
     ".claude/skills/plan/SKILL.md": "d926e5c79696e155e849ee78b2b3ed1f48ea1dd8ee45176e2e1847bf916ca355"
   },
   "defaultDelivery": "864ec79812b59e4afc514684476abe1c59e0c72ab4fa2c9acb90b4d1f9360928"

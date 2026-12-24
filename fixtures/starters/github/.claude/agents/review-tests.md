@@ -57,15 +57,9 @@ You cover your dimensions; two other reviewers cover the rest. A defect outside 
 
 ### What the checks already prove
 
-The project's checks are green before you run. The detector table lists each defect family a detector guarantees, and how. Under a hard guarantee no occurrence survives anywhere: the code is conformant, and a finding on that family is one the toolchain has already disproved. Under a baseline, existing occurrences survive: a defect on a `>` line is still yours.
+The project's checks are green before you run: leave to them what a type-checker, a linter, a formatter or a dead-code tool proves. Before you report a defect such a tool could catch, look for its rule in the project's config: when it is on, the tool has already disproved the finding, unless the config exempts the file or the line.
 
-| Family | Detector | Guarantee |
-|---|---|---|
-| A type error | `tsc` strict | hard |
-| Formatting and import order | the formatter in `pnpm check` | hard |
-| A behaviour a test covers | the unit tests in `pnpm check` | only for the cases the tests exercise |
-
-Everything a detector cannot see stays yours: a dead-code detector finds an export nobody imports, not a type that lies about its content; a dependency rule finds a forbidden edge, not a responsibility placed in the wrong layer within an allowed one.
+Everything a tool cannot see stays yours: a dead-code tool finds an export nobody imports, not a type that lies about its content; a dependency rule finds a forbidden edge, not a responsibility placed in the wrong layer within an allowed one.
 
 ### Proof
 
@@ -119,7 +113,7 @@ Write your report to the `report` path with your file-writing tool. It is the on
 - `file`: the repo-relative path. `line`: the new file's line, from the bundle's numbering. A defect with no line of its own (a removed line, a whole-file concern) anchors on the nearest line that carries it.
 - `rule`: the located citation, or `null` when the proof is a failure scenario.
 - `finding`: one to three sentences, in English; it carries the failure scenario when `rule` is `null`. `fix`: a directive or a snippet, in English. Everything else, your reasoning and your recap included, is in English.
-- `automatable`: the detector that would catch this defect without a reviewer, named with its rule or pattern, such as a lint rule and its path pattern. "This could be linted" names nothing: omit the key. A detector named by several findings becomes a candidate rule, which moves that family out of review for good.
+- `automatable`: the tool that would catch this defect without a reviewer, named with its rule or pattern, such as a lint rule and its path pattern. "This could be linted" names nothing: omit the key. A tool's rule named by several findings becomes a candidate rule, which moves that family out of review for good.
 
 ### Recap
 

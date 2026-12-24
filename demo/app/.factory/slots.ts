@@ -18,11 +18,4 @@ export const slots = fillSlots({
     format: ({ paths }) =>
       `\`${paths.features}/<feature>/tickets/<ticket>-<slug>.md\`, \`<feature>\` and \`<ticket>\` being the request's: the \`tickets\` step numbers each ticket on two digits. It holds its title and the ticket it depends on, its goal, its scope (the files and modules it creates or changes), numbered acceptance criteria, and what is out of its scope.`,
   },
-  review: {
-    detectors: `| Family | Detector | Guarantee |
-|---|---|---|
-| A type error, including an unchecked index access or an optional property set to \`undefined\` | \`tsc\` strict with \`noUncheckedIndexedAccess\` and \`exactOptionalPropertyTypes\` | hard |
-| Syntax Node cannot run: enums, namespaces, parameter properties | \`tsc\` with \`erasableSyntaxOnly\` | hard |
-| A behaviour a test covers | \`node --test\` in \`pnpm check\` | only for the cases the tests exercise |`,
-  },
 })
