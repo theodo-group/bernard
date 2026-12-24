@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-24-2-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 40,
+      "reviewed": 40
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/steps/agent-step-prompts.int.test.ts",
+      "line": 52,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Two tests were merged into one, and the merged title drops the removed title's 'and the others with none'. The test still asserts it: plan and build start with `subagents: []` (lines 74-75), and build gets no agents (line 92). So the title promises less than the test checks, and a reader can no longer see that this test guards a step without subagents.",
+      "fix": "Split the subagents scenario back into its own test titled 'starts a step with subagents with the session given those agents, and the others with none', or at least restore that clause in the merged title.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/resume/stall.int.test.ts",
+      "line": 99,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Two scenarios of a silent session are now one test: the crash names the silence and the step runs again (lines 107-112), and the crash is written once (lines 113-116). The title names both, but a red run no longer says which one broke.",
+      "fix": "Keep the two tests apart, as before: 'is stopped as a crash that names the silence, and its step runs again' and 'writes the crash of a silent session once, as its runner told it'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/trackers/tracking-issues.int.test.ts",
+      "line": 232,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The trace and log of a created issue and the log of a link are now one test (lines 238-242). The title names both, but a failure no longer says which one broke.",
+      "fix": "Keep 'traces and logs each issue it creates' and 'logs each link it makes' as two tests.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/viewer/stopping-a-run-from-the-viewer.int.test.ts",
+      "line": 31,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The change pulls the same helper, which writes a feature's lock under tmp/factory/locks, out of two test files under two names: `lockHeldBy(project, holder)` here and `holdLock(cwd, feature)` in packages/cli/test/feature/status.int.test.ts:29. release-host.int.test.ts:314 already has a third copy. A CLI-only helper that several tests need belongs in packages/cli/test/helpers/, with one name.",
+      "fix": "Move one lock-writing helper, e.g. `holdLock(cwd, feature, holder = { pid: process.pid, since: new Date().toISOString() })`, into packages/cli/test/helpers/runs/ (or records/). Use it from both files and keep a single name.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 3
+  }
+}
