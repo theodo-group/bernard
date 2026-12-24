@@ -1,0 +1,283 @@
+{
+  "summary": "Analysed the 15 features of the digest. There were no followUps. Redid the previous attempt's ranking: it had marked nearly every cause major and applied the cap out of ranking order. In the failures lens, 9 causes are major and make up 80.2% of the 96.92 lost cost. Two red-CI causes (int-tests 24, publish 17) are unproven: they wait on 4d45f121, which makes ci-fix pass only with a commit. There are 3 overlay changes, all in .factory/slots.ts. The first is the tests.writing slot: the core bullets plus checklists of branches and failures, which act on the review causes for bugs, tests and test criteria. The second adds a bullet that names the test proving each acceptance criterion, for validate acceptance-gap. The third is the tickets.documents slot, which asks for a `graph` on every ticket. A new engine issue is drafted for publish's merge conflicts. ui-findings is left at the cap. The usage lens covers 15 profiled features, and only 11 of the session attempts lack a model. implement, code-review, validate and apply-review hold 80% of the session time and end at the cap. pnpm lint, typecheck, test and check are green. The 15 optimise.json files are validated against OptimiseFileSchema, all with analysedAt 2026-12-24T14:25:00Z.",
+  "causes": [
+    {
+      "lens": "failures",
+      "key": "failure:int-tests:ci-red",
+      "id": "int-tests red CI",
+      "rank": "major",
+      "cost": "24 attempts lost in 13 features (int-tests passes first time in 7% of 38 attempts)",
+      "change": "Waits on 4d45f121: ci-fix passes only with a new commit, a fix of the flaky test included.",
+      "action": "unproven",
+      "commit": "4d45f121",
+      "since": "2026-12-24T10:24:55Z",
+      "tradeoff": "None: no overlay change.",
+      "expectedGain": "Fewer int-tests reds that loop through ci-fix with no fix.",
+      "watch": "failure:int-tests:ci-red followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ready-for-review--publish:ci-red",
+      "id": "publish red CI",
+      "rank": "major",
+      "cost": "17 attempts lost in 8 features (publish passes first time in 25% of 40 attempts)",
+      "change": "Waits on 4d45f121: ci-fix passes only with a new commit; the flaky viewer and CLI tests were fixed in 63e5c9a3 and b12376ee.",
+      "action": "unproven",
+      "commit": "4d45f121",
+      "since": "2026-12-24T10:24:55Z",
+      "tradeoff": "None: no overlay change.",
+      "expectedGain": "Fewer publish attempts lost to a CI check ci-fix left red.",
+      "watch": "failure:ready-for-review--publish:ci-red followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-security-bugs:bug",
+      "id": "code review: bugs",
+      "rank": "major",
+      "cost": "12.03 attempts lost (17 attempts touched, 21 findings) in 8 features",
+      "change": "tests.writing slot: re-read the diff for the failures code review hunts, time budgets included, before the handoff.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "expectedGain": "Fewer code-review rounds lost to bug findings.",
+      "watch": "review:code-review:review-security-bugs:bug followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ready-for-review--publish:conflict",
+      "id": "publish merge conflict",
+      "rank": "major",
+      "cost": "7 attempts lost in 7 features",
+      "change": "Draft an engine issue: route a conflict of publish's merge of the base branch to an agent step that resolves it.",
+      "action": "issue",
+      "issue": {
+        "title": "Resolve a conflict with the base branch instead of failing ready-for-review publish"
+      },
+      "tradeoff": "One more agent step in the ready-for-review segment, run only on a conflict; the risk that an agent resolves a conflict wrongly, caught by the checks and the human review of the pull request.",
+      "expectedGain": "The 7 publish attempts lost to conflicts, and the human rounds that resolve them.",
+      "watch": "failure:ready-for-review--publish:conflict absent from the digests after the issue ships"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests",
+      "id": "code review: tests",
+      "rank": "major",
+      "cost": "5.33 attempts lost (7 attempts touched, 7 findings) in 3 features",
+      "change": "tests.writing slot: list each condition, early return, caught error and refusal of the diff and check a test reaches each one.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "expectedGain": "Fewer code-review rounds lost to tests findings.",
+      "watch": "review:code-review:review-tests:tests followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:validate:acceptance-gap",
+      "id": "validate: acceptance gap",
+      "rank": "major",
+      "cost": "5 attempts lost in 3 features",
+      "change": "tests.writing slot: name, before the handoff, the test that proves each acceptance criterion as the ticket words it.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "One bullet, about 40 words, in every implement and apply-review session; a little more time to walk the criteria.",
+      "expectedGain": "Fewer validate attempts lost to acceptance-gap.",
+      "watch": "failure:validate:acceptance-gap followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria",
+      "id": "code review: test criteria",
+      "rank": "major",
+      "cost": "3.33 attempts lost (5 attempts touched, 8 findings) in 2 features",
+      "change": "Same tests.writing change: one scenario per branch, checked against the diff before the handoff.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "expectedGain": "Fewer code-review rounds lost to findings on review-tests' criteria.",
+      "watch": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:tickets:invalid-tickets",
+      "id": "tickets: no graph",
+      "rank": "major",
+      "cost": "2 attempts lost in 2 features",
+      "change": "tickets.documents slot: this project declares several graphs, name one in `graph` on every ticket.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "One sentence in every tickets session; none for other steps.",
+      "expectedGain": "No tickets attempt lost to a missing graph.",
+      "watch": "failure:tickets:invalid-tickets followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ui-review:ui-findings",
+      "id": "ui-review: missing shot",
+      "rank": "major",
+      "cost": "2 attempts lost in 2 features",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:verify:verify-red",
+      "id": "verify red",
+      "rank": "minor",
+      "cost": "2 attempts lost in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "id": "code-review:review-tests:tests:packages/contracts/src/core/s",
+      "rank": "minor",
+      "cost": "1.23 attempts lost in 3 features",
+      "change": "Minor: not acted on, though the tests.writing change targets it too.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:architecture:docs/adr/0055-how-the-factory-suggests-its-own-improvements.md § Decision",
+      "id": "code-review:review-quality:architecture:docs/adr/0055-how-th",
+      "rank": "minor",
+      "cost": "1 attempts lost in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:proposed-adrs:adr-proposed",
+      "id": "ADR awaiting acceptance",
+      "rank": "minor",
+      "cost": "1 attempts lost in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ui-review:shoot-failed",
+      "id": "ui-review: shoot failed",
+      "rank": "minor",
+      "cost": "1 attempts lost in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:quality",
+      "id": "code-review:review-quality:quality",
+      "rank": "minor",
+      "cost": "1 attempts lost in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:standards:CONTRIBUTING.md § Demo scripts",
+      "id": "code-review:review-quality:standards:CONTRIBUTING.md § Demo ",
+      "rank": "minor",
+      "cost": "1 attempts lost in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:implement",
+      "id": "implement crash",
+      "rank": "minor",
+      "cost": "9 crashes in 2 features",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:validate",
+      "id": "validate crash",
+      "rank": "minor",
+      "cost": "1 crashes in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:code-review",
+      "id": "code-review crash",
+      "rank": "minor",
+      "cost": "1 crashes in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "exhausted:code-review",
+      "id": "code-review exhausted",
+      "rank": "minor",
+      "cost": "5 tickets parked in 5 features (no cost of its own)",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:implement",
+      "id": "usage implement",
+      "rank": "major",
+      "cost": "459 min in 52 attempts over the 15 profiled features, median 6.9 min, first pass 89%, $85.14 reported; on coder/linux/pss-smaps (44 attempts) CPU median 379 s, max 2728 s, peak memory median 2.36 GiB, max 2.71 GiB; 8 attempts without usage or machine figures",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:code-review",
+      "id": "usage code-review",
+      "rank": "major",
+      "cost": "294 min in 66 attempts over the 15 profiled features, median 3.6 min, first pass 57%, $121.78 reported; on coder/linux/pss-smaps (65 attempts) CPU median 191 s, max 809 s, peak memory median 2.24 GiB, max 2.65 GiB; 1 attempts without usage or machine figures",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:validate",
+      "id": "usage validate",
+      "rank": "major",
+      "cost": "131 min in 44 attempts over the 15 profiled features, median 2.1 min, first pass 84%, $6.58 reported; on coder/linux/pss-smaps (43 attempts) CPU median 188 s, max 634 s, peak memory median 2.13 GiB, max 2.54 GiB; 1 attempts without usage or machine figures",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:apply-review",
+      "id": "usage apply-review",
+      "rank": "major",
+      "cost": "109 min in 25 attempts over the 15 profiled features, median 2.7 min, first pass 100%, $6.12 reported; on coder/linux/pss-smaps (25 attempts) CPU median 190 s, max 769 s, peak memory median 2.26 GiB, max 2.61 GiB",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    }
+  ]
+}
