@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the viewer fix as one commit (5e8a650b); the tree is clean. The description is written. The two review findings stay unfixed and are listed in it.",
+  "description": {
+    "kind": "ticket",
+    "title": "fix(viewer): show the failure class alone when an attempt has no error",
+    "body": "The viewer's `reasonOf` printed `<class> : ` with a dangling separator when a failed attempt had a failure class but no error. It now shows the failure class alone, and joins class and error only when both exist. Ticket: `docs/features/maintenance-2026-12-24-2/tickets/02-app-hygiene.md`.\n\n**Tested:** unit tests in `packages/viewer/test/attempt-reason.test.ts` cover `reasonOf` with a failure class and no error, and with both a class and an error. The commit checks passed (lint, typecheck, knip, docs). The whole-suite `pnpm test` showed load-related timeouts in unrelated cli tests on its first run. A second run was green, and the same tests pass alone.\n\n**Left from the review:** minor, `packages/viewer/test/attempt-reason.test.ts:24`: no scenario covers an error that already starts with its failure class, which `reasonOf` returns alone. Nit, `packages/viewer/test/attempt-reason.test.ts:3`: the test should sit beside its source in `src/run/` rather than in `test/`. Every reviewer reviewed all the files it was given."
+  }
+}
