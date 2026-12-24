@@ -1,0 +1,3 @@
+{
+  "summary": "I made no change. The int-tests log shows the 7 red tests (launch-ended-at-once, viewer-without-tmux, viewer-answers-against-records) failing for a reason outside the branch. The `claude` on PATH rejects the fake test token with a 401, so the viewer's credential check refuses before each test reaches its own expectation. The branch touches neither those tests nor the credential check. The working tree is clean. I did not run the project's checks this round. The int-tests step decides on the integration result."
+}
