@@ -5,7 +5,7 @@ import { CALL_SEPARATOR } from './segment-call.ts'
 
 export const MERGE = 'merge'
 export const READY_FOR_REVIEW = 'ready-for-review'
-const REPORT = 'report'
+export const REPORT = 'report'
 
 export const ENDINGS = [MERGE, READY_FOR_REVIEW, REPORT] as const
 

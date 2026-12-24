@@ -31,7 +31,6 @@ describe('the core prompts', () => {
   it('cover every prompt and reviewer the core exports', () => {
     expect(Object.keys(texts).toSorted()).toEqual([
       'addressComments',
-      'appHygiene',
       'applyReview',
       'ciFix',
       'codeReview',
@@ -45,7 +44,6 @@ describe('the core prompts', () => {
       'reviewQuality',
       'reviewSecurityBugs',
       'reviewTests',
-      'testHygiene',
       'tickets',
       'upgradeDependencies',
       'validate',
@@ -59,13 +57,11 @@ describe('the core prompts', () => {
   it('tell every headless agent to log the decision it takes, or to return blocked', () => {
     expect(named((text) => text.includes('You run headless'))).toEqual(named((text) => text.includes(HEADLESS)))
     expect(named((text) => text.includes(HEADLESS))).toEqual([
-      'appHygiene',
       'applyReview',
       'ciFix',
       'implement',
       'prepare',
       'report',
-      'testHygiene',
       'validate',
     ])
   })

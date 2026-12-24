@@ -49,7 +49,7 @@ A value is text, or a function of the prompt's context: `slots`, `harness`, `for
 | `review.tests.criteria` | What the test reviewer judges. | Tautologies, assertions, titles, one scenario per branch, cases that matter. |
 | `decisionThreshold` | Which decisions every agent step logs in its outcome, and which it takes without logging them. | What the request and documents left open and another person would choose otherwise or want to know; never what a rule settles, or a cheap detail. |
 | `maintenance.ticket` | The steps a session follows to deliver a maintenance ticket. | Read the ticket, fix each criterion, run the checks until they are green. |
-| `hygiene.reading` | How the hygiene steps read the files of their list, and what they hand off. | In batches, each file whole, in the order of the list. |
+| `hygiene.reading` | How a session reads the files of a hygiene ticket, and fixes them. | Each file whole, fixed as it is read, then the checks until they are green. |
 | `hygiene.rules.app` | What is worth a change in the app code. | Security, performance and stability: small fixes that keep the architecture. |
 | `hygiene.rules.tests` | What is worth a change in the tests. | Repeated setup, data a factory could build, tests that check nothing. |
 

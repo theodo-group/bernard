@@ -9,9 +9,9 @@ import type { Forge, ReviewThread } from '#cli/forges/forge.ts'
 import type { RecordReads } from '#cli/records/port.ts'
 import type { Auditor } from './advisory.ts'
 import { audit, type NotAudited } from './audit.ts'
-import { type ChangedFile, changedFiles, type FilesToRead, filesToRead, matchesAny } from './changed-files.ts'
-import { git } from './git.ts'
-import { leftUnread, readHygiene } from './hygiene.ts'
+import { changedFiles, filesToRead, linesOfFiles, matchesAny } from './changed-files.ts'
+import { emptyTree, git } from './git.ts'
+import { type HygieneTicket, hygieneTickets, leftUnread } from './hygiene.ts'
 import { type Vulnerabilities, vulnerabilitiesOf } from './vulnerabilities.ts'
 
 const FIRST_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000
@@ -22,7 +22,7 @@ export type MaintenanceScope = {
   counts: { vulnerabilities: number; reviewThreads: number; appFiles: number; testFiles: number }
   vulnerabilities: Vulnerabilities & { notAudited: NotAudited[] }
   reviewThreads: ReviewThread[]
-  files: FilesToRead
+  hygiene: HygieneTicket[]
 }
 
 export type SkippedRecord = { feature: FeatureName; reason: string }
@@ -42,7 +42,7 @@ export async function maintenanceScope({
   cwd: string
   feature: FeatureName
   base: BranchName
-  records: Pick<RecordReads, 'all' | 'readAttempt'>
+  records: Pick<RecordReads, 'all' | 'read' | 'readAttempt'>
   forge: Pick<Forge, 'unresolvedThreads'>
   auditors: readonly Auditor[]
   maintenance: FactoryConfig['maintenance']
@@ -68,11 +68,10 @@ export async function maintenanceScope({
     auditors,
   })
   const vulnerabilities = vulnerabilitiesOf(advisories)
-  const files = filesToRead({
-    changed: await changedFiles(cwd, from),
-    unread: (last?.unread ?? []).filter(({ path }) => tracked.includes(path)),
-    globs: { ...maintenance, exclude },
-  })
+  const files = filesToRead(
+    [...(last?.unread ?? []).filter((path) => tracked.includes(path)), ...(await changedFiles(cwd, from))],
+    { ...maintenance, exclude },
+  )
   return {
     scope: {
       since: since.toISOString(),
@@ -85,7 +84,7 @@ export async function maintenanceScope({
       },
       vulnerabilities: { ...vulnerabilities, notAudited },
       reviewThreads,
-      files,
+      hygiene: hygieneTickets(files, await linesOfFiles(cwd)),
     },
     skipped,
   }
@@ -94,9 +93,9 @@ export async function maintenanceScope({
 type Scan = { feature: FeatureName; start: Date; lines: ReadLine[] }
 
 async function lastScan(
-  records: Pick<RecordReads, 'all' | 'readAttempt'>,
+  records: Pick<RecordReads, 'all' | 'read' | 'readAttempt'>,
   current: FeatureName,
-): Promise<{ last: { start: Date; unread: ChangedFile[] } | undefined; skipped: SkippedRecord[] }> {
+): Promise<{ last: { start: Date; unread: string[] } | undefined; skipped: SkippedRecord[] }> {
   const skipped: SkippedRecord[] = []
   // Warning: a record an older bernard wrote may not parse: it must not stop every later maintenance run.
   const skip = (feature: FeatureName, error: unknown) => {
@@ -124,15 +123,12 @@ async function lastScan(
 }
 
 function scanOf(feature: FeatureName, { start, lines }: ReturnType<typeof parsePast>): Scan[] {
-  return start.name === MAINTENANCE_PIPELINE &&
-    start.at !== undefined &&
-    lastPassedTicketsAttempt(lines) !== undefined &&
-    readHygiene(lines)
+  return start.name === MAINTENANCE_PIPELINE && start.at !== undefined && lastPassedTicketsAttempt(lines) !== undefined
     ? [{ feature, start: new Date(start.at), lines }]
     : []
 }
 
 async function commitBefore(cwd: string, date: Date): Promise<string> {
   const commit = await git(cwd, 'rev-list', '-1', '--first-parent', `--before=${date.toISOString()}`, 'HEAD')
-  return commit === '' ? git(cwd, 'hash-object', '-t', 'tree', '/dev/null') : commit
+  return commit === '' ? emptyTree(cwd) : commit
 }

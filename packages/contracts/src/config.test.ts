@@ -42,6 +42,24 @@ const maintenanceGraph = (step: string) => ({
   },
 })
 
+const hygieneGraph = (step: string) => {
+  const graph = maintenanceGraph(step)
+  return {
+    ...graph,
+    steps: {
+      ...graph.steps,
+      [step]: coreStep({
+        handoff: 'implement',
+        onPass: 'code-review',
+        onFail: { 'nothing-to-fix': 'report' },
+        onExhausted: 'BLOCK',
+      }),
+      'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'report' } },
+      report: coreStep({ onPass: 'DONE', onExhausted: 'BLOCK' }),
+    },
+  }
+}
+
 const MINIMAL = { harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }
 const parseWith = (extra: Record<string, unknown>) => ConfigSchema.safeParse({ ...MINIMAL, ...extra })
 const pathsOf = (parsed: ReturnType<typeof parseWith>) => parsed.error?.issues.map((issue) => issue.path.join('.'))
@@ -454,16 +472,12 @@ describe('the config', () => {
             start: 'scope',
             maxFailures: 2,
             steps: {
-              scope: { command: 'bernard maintenance scope', onPass: 'app-hygiene', onExhausted: 'BLOCK' },
-              'app-hygiene': coreStep({ handoff: 'hygiene', onPass: 'test-hygiene', onExhausted: 'BLOCK' }),
-              'test-hygiene': coreStep({ handoff: 'hygiene', onPass: 'tickets', onExhausted: 'BLOCK' }),
+              scope: { command: 'bernard maintenance scope', onPass: 'tickets', onExhausted: 'BLOCK' },
               tickets: coreStep({ onPass: 'DELIVER', onExhausted: 'BLOCK' }),
             },
           },
           decisions: 'decide-and-log',
           scopes: {
-            'app-hygiene': { write: ['docs/features/*/tickets/**'] },
-            'test-hygiene': { write: ['docs/features/*/tickets/**'] },
             tickets: { write: ['docs/features/*/tickets/**'] },
             'upgrade-dependencies': { write: ['!(.factory|.pi)', '!(.factory|.pi)/**'] },
             'address-comments': { write: ['!(.factory|.pi)', '!(.factory|.pi)/**'] },
@@ -479,8 +493,8 @@ describe('the config', () => {
             graphs: {
               vulnerabilities: maintenanceGraph('upgrade-dependencies'),
               'review-comments': maintenanceGraph('address-comments'),
-              'app-hygiene': maintenanceGraph('improve-app'),
-              'test-hygiene': maintenanceGraph('improve-tests'),
+              'app-hygiene': hygieneGraph('improve-app'),
+              'test-hygiene': hygieneGraph('improve-tests'),
             },
           },
           downstream: {
