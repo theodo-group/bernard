@@ -34,7 +34,8 @@ async function home(
   })
   close = served.close
   browser = await chromium.launch()
-  const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC' })
+  // Warning: while the list animates open, Playwright retries a click then scrolls the page, which closes the list.
+  const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'reduce' })
   await beforeOpening?.(page)
   await page.goto(served.url)
   return page

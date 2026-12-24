@@ -5,7 +5,7 @@ import { AgentAttempt } from '#cli/runners/agent-attempt.ts'
 import type { Attempt, AttemptAt } from '#cli/runners/attempt.ts'
 import { withFeatureDocuments } from '#cli/runners/branch-scripts.ts'
 import { CommandAttempt } from '#cli/runners/command-attempt.ts'
-import type { Runner } from '#cli/runners/runner.ts'
+import type { Runner, TicketEnvironment } from '#cli/runners/runner.ts'
 import { stoppedOnFailure } from '#cli/runners/step-run.ts'
 import { foundAttempt, type SupervisedAttempt, supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { type Supervisor, supervisorPresent } from '#cli/runners/supervisor.ts'
@@ -36,7 +36,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
 
   const runStep = async (
     request: StepRequest,
-    { where, signal, rejoined }: { where: string; signal: AbortSignal | undefined; rejoined?: Supervisor },
+    { where, signal, rejoined }: { where: TicketEnvironment; signal: AbortSignal | undefined; rejoined?: Supervisor },
   ) => {
     const supervised = attemptOf(request, rejoined ?? (await place.supervisor(where)))
     sequence += 1

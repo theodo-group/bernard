@@ -204,9 +204,9 @@ Bernard reads the records of your merged features, finds what cost the most, and
 bernard run optimise-2026-11-17 --pipeline optimise
 ```
 
-It makes at most 3 changes a run, aimed at about 80% of the cost. You review the pull request like any other.
+It makes at most 3 changes a run, aimed at about 80% of the cost:
 
-- A change is the smallest that removes a cause: a line of a slot, a prompt's params, the source of one of your prompts in `.factory/`, a scope, a script, a handoff field, a step's `model` or `effort`.
+- A change is the smallest that removes a cause: a line of a slot, a prompt's params, one of your prompts in `.factory/`, a scope, a script, a handoff field, a step's `model` or `effort`.
 - It never edits a core prompt. When params and slots cannot remove a cause, it rebuilds the step's graph or segment in `.factory/pipelines.ts` with a prompt of the project.
 
 <details>
@@ -232,29 +232,19 @@ delivery: {
 ```
 
 - **Once per feature:** the digest skips a feature only once an `optimise.json` that matches the schema is on a base branch. In a graph that runs several times, each ticket would analyse the same features again.
-- **The scope:** a call's steps take the scope of their pipeline. Without it, the session writes anywhere.
-- **The folders:** `.claude/**` is Claude Code's. Put `.pi/**` on Pi, `.github/agents/**` and `.github/skills/**` on GitHub Copilot. The `optimise` pipeline sets its own scope.
+- **The scope:** without it, the session writes anywhere. Replace `.claude/**` with `.pi/**` on Pi, or `.github/agents/**` and `.github/skills/**` on GitHub Copilot.
 
 </details>
 
 <details>
 <summary>What the pull request says</summary>
 
-- A ranking table, `Rank · Cause · Action · Cost`, with a bar of emoji per cause and a row where the 80% cut falls.
+- A ranking table, `Rank · Cause · Action · Cost`, with a row where the 80% cut falls, and a table of the follow-ups.
 - A proposal per cause acted on: its root cause, two findings cited by their `handoff.json`, its diff, its trade-off and what to watch.
-- A table of the follow-ups.
-- A cause only an engine change fixes comes as a drafted issue, or a drafted addition to the open issue that already covers it: you file it yourself.
-
-</details>
-
-<details>
-<summary>What counts as a cause, and how it ends</summary>
-
-- The causes are ranked by the attempts, crashes and review rounds they cost. Each has a `key`, such as `failure:validate:acceptance-gap` or `review:code-review:review-tests:tests`, the same from one run to the next.
-- A failed code review is split: each `reviewer`, `category` and `rule` of its blocking and major findings is a cause of its own, sharing the attempt.
-- Each step's usage, model and effort is profiled too: the `optimise` step challenges the slowest with a cheaper `model` or a lower `effort`.
-- The profile also gives each step's CPU time and peak memory, one row per runner, platform and method, so that figures measured differently never mix ([An attempt's machine usage](../observability.md#an-attempts-machine-usage)).
-- A major cause ends `changed`, `issue`, `fixed` or `unproven`. It ends `none` only past the 3 changes of a run, or when its follow-up expired. A minor cause not acted on ends `none` too.
+- A cause only an engine change fixes comes as a drafted issue, which you file yourself.
+- Causes are ranked by the attempts, crashes and review rounds they cost, each with a stable `key` such as `failure:validate:acceptance-gap`. A failed code review is split by `reviewer`, `category` and `rule`.
+- Each step's usage, model and effort is profiled too, with its CPU time and peak memory ([An attempt's machine usage](../observability.md#an-attempts-machine-usage)): the slowest steps are challenged with a cheaper `model` or a lower `effort`.
+- A major cause ends `changed`, `issue`, `fixed` or `unproven`; `none` only past the 3 changes of a run or when its follow-up expired. A minor cause not acted on ends `none` too.
 
 </details>
 

@@ -25,28 +25,13 @@ pnpm test                  # the unit tests, in a few seconds: the files share t
 pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs, dist/bin.mjs and the viewer's page in dist/viewer/, which each run builds first, in minutes
 pnpm test:int <path> -t <name>  # a subset. No `--`: vitest ignores the files after it
 pnpm test:int:all          # every one, from a Claude Code session, which is refused `pnpm test:int` with no path
-pnpm check                 # what holds once a change is complete, in parallel: the checks of the table below
+pnpm check                 # what holds once a change is complete, in parallel: the checks of `scripts/checks/`
 pnpm check <name>…         # some of them, such as the red ones
 pnpm docs:diagrams         # redraws docs/assets/*.svg from packages/docs/diagrams/sources/
 pnpm docs:screenshots      # CI's job, not yours: only the runner's pixels are committed (screenshots.yml: `check` on a pull request, `update` on main)
 ```
 
-| Check | What it proves |
-| --- | --- |
-| `file-size` | every production `.ts` and `.tsx` file the change adds or changes has at most 300 lines |
-| `knip` | code lands only when production source uses it (ADR-0013), and every export of `packages/testing` is used by a test |
-| `knip-baseline` | the exceptions in `knip.json` only shrink |
-| `test-places` | a unit test is beside its source, an integration test in its package's `test/` |
-| `file-prefixes` | no 3 files of a folder share the first word of their name: that word is a folder |
-| `folder-size` | a folder that gets a new file has at most 12, not counting its subfolders and the unit tests beside their source |
-| `demos` | a demo script stops on an error, and `demo/README.md` lists every `demo:` command |
-| `dependencies` | a package the CLI bundles from is declared in its three places |
-| `config-docs` | every field of the config is in a guide |
-| `image-pins` | the workspace image and `screenshots.yml`'s container pin `pnpm-lock.yaml`'s Playwright and `mongodb-memory-server` |
-| `records` | every record committed under `docs/features/` parses with today's schema |
-| `sync` | what `bernard sync` generates, here and in `fixtures/`, is up to date |
-| `docs` | `docs/pipeline.md` matches the state machines, the diagrams match their sources, and the README, the guides and the IDRs read in a skim |
-| `site` | the documentation site builds with no dead link, and its home page keeps its diagrams' light and dark fragments |
+Read the checks in [scripts/checks/](scripts/checks/) themselves to learn what each one proves.
 
 - [run.sh](scripts/checks/run.sh) runs them: a line grows as each one ends, then comes the output of the red ones. A check never changes a committed file.
 - The ones that compare with a base take `origin/main`, or `--base <ref>`. They compare with the commit the branch left it at.
