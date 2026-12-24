@@ -2,14 +2,14 @@
   "factoryVersion": "0.3.0-beta.0",
   "harness": "claude-code",
   "files": {
-    ".claude/agents/review-quality.md": "d67c303cafd0dad049040fa0dc1bc672d9f88c0d82fb58b19d139d1ba91612e9",
-    ".claude/agents/review-security-bugs.md": "5a167b38fa34f2d1f3febacb8f7c8944933556aa6ea359f98fbed7b12dbd8fba",
-    ".claude/agents/review-tests.md": "0dce5b8ab7d4fb1b98210b0db8a22b39df29a75d221f64f327ed57e9799481e6",
+    ".claude/agents/review-quality.md": "d799b21b56a09f137a35a03b34a82e29e950e98c8a5a5dfe6bdc0be625f632e3",
+    ".claude/agents/review-security-bugs.md": "3197307cff914782bcf2bffeccddf0e5168795663cf1ea8b267ff84c758c56df",
+    ".claude/agents/review-tests.md": "70f975c1826c87cc6de818d1bed4fa17d6d251bb6f4327398356ae54d59c635a",
     ".claude/hooks/sync-factory.sh": "18059525329181d9d5f56913a8e044d62f737c95df514edc2c3bb8a2b17122d6",
     ".claude/settings.json": "b88b17811492b1348febd579527a23d08fca44511472ad1d9a1bb29fa369fdad",
-    ".claude/skills/adr/SKILL.md": "a4243da381b1be81db1da403294eea62608c674c42a288f46a530e8b30dfdb8f",
-    ".claude/skills/code-review/SKILL.md": "6cc04a054f426e3d3abc8f8ff0d563a96285a1409c9d691a680283075ce65fdf",
-    ".claude/skills/idr/SKILL.md": "771effea02d98d56a93f1c3148d25dfc544cd6320c3a23502733ad187782a1be",
+    ".claude/skills/adr/SKILL.md": "a6ed8f549ce5b65fa0b3e0307e8bed74d43b65385c2cca4faf761c61d46f0074",
+    ".claude/skills/code-review/SKILL.md": "5291abf4b761778393cce7c994e0b593efafc5435e17827acf2f6a5197f3ebac",
+    ".claude/skills/idr/SKILL.md": "37a7c0dc4750727015c0a41de14f1ea5cd69dd280d6e3d7458db10e9157a2c83",
     ".claude/skills/refine/SKILL.md": "fc1dd97873e689a07ae2c60c8589444a2e5620536b8ea416b27ec6ce3f9ff567"
   },
   "defaultDelivery": "864ec79812b59e4afc514684476abe1c59e0c72ab4fa2c9acb90b4d1f9360928"

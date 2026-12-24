@@ -92,10 +92,10 @@ The project's checks are green before you run. The detector table lists each def
 | Formatting and import order | Biome formatter and `organizeImports` | hard |
 | A file that no production source consumes | `knip --production` | hard |
 | An export or a type that no production source consumes | `knip --production` | baseline: the files listed under `ignoreIssues` in `knip.json` |
-| A new file in a folder of more than 12 files | `pnpm check:folder-size` | hard |
-| A generated file that no longer matches the config | `pnpm check:sync` | hard |
-| A `docs/pipeline.md` that no longer matches the state machines | `pnpm check:docs` | hard |
-| A dead link, or a markdown file neither a page of the documentation site nor declared as none | `pnpm check:docs` | hard |
+| A new file in a folder of more than 12 files | `pnpm check folder-size` | hard |
+| A generated file that no longer matches the config | `pnpm check sync` | hard |
+| A `docs/pipeline.md` that no longer matches the state machines | `pnpm check docs` | hard |
+| A dead link, or a markdown file neither a page of the documentation site nor declared as none | `pnpm check site` | hard |
 
 Everything a detector cannot see stays yours: a dead-code detector finds an export nobody imports, not a type that lies about its content; a dependency rule finds a forbidden edge, not a responsibility placed in the wrong layer within an allowed one.
 

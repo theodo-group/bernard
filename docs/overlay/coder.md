@@ -127,7 +127,7 @@ Start from the reference [Dockerfile](../../core/coder/template/Dockerfile), `no
 <details>
 <summary>An example: this repo's Dockerfile</summary>
 
-- This repo's [Dockerfile](../../.factory/coder/Dockerfile) adds the Chromium of its Playwright and the `mongod` of its `mongodb-memory-server`. `pnpm check:image-pins` fails when a version differs from `pnpm-lock.yaml`'s.
+- This repo's [Dockerfile](../../.factory/coder/Dockerfile) adds the Chromium of its Playwright and the `mongod` of its `mongodb-memory-server`. `pnpm check image-pins` fails when a version differs from `pnpm-lock.yaml`'s.
 - It sets `MONGOMS_DISTRO=ubuntu-22.04`: MongoDB publishes no arm64 build for Debian, so the image takes the Ubuntu one. `MONGOMS_DOWNLOAD_DIR=/opt/mongodb` is where the integration tests find it.
 
 </details>

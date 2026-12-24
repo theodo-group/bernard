@@ -7,7 +7,8 @@ pnpm dev          # the viewer and this site, live, on http://localhost:4321: th
 pnpm dev:docs     # VitePress, live, on http://localhost:5173/docs/
 pnpm docs:diagrams  # draws docs/assets/*-light.svg and *-dark.svg from packages/docs/diagrams/sources/*.ts
 pnpm docs:screenshots  # builds the viewer, shoots the screenshots of docs/assets/screenshots/ from fixtures/viewer-run/
-pnpm check:docs   # docs/pipeline.md and the diagrams are up to date, the README and the guides read in a skim, and the site builds into dist/docs/ with no dead link, its home page checked by diagrams/check-site.ts
+pnpm check docs   # docs/pipeline.md and the diagrams are up to date, and the README and the guides read in a skim
+pnpm check site   # the site builds into dist/docs/ with no dead link, its home page checked by diagrams/check-site.ts
 pnpm build        # the CLI, the viewer, then this site into dist/docs/
 ```
 
@@ -20,7 +21,7 @@ The pages are the markdown files of the repo, written for GitHub and read there 
 - **A new ADR or IDR** needs nothing more.
 - **Any other new markdown file** goes in a section of `SECTIONS`, or in `NOT_PAGES`: the build fails on a file in neither.
 
-**A guide has at most 300 lines**, which `pnpm check:docs` enforces. A longer one is split by topic: it stays as the entry page, the others go in the folder of its name, such as `docs/overlay/runner.md`, and in `SECTIONS` it becomes a group, `{ file, pages }`, which the sidebar nests.
+**A guide has at most 300 lines**, which `pnpm check docs` enforces. A longer one is split by topic: it stays as the entry page, the others go in the folder of its name, such as `docs/overlay/runner.md`, and in `SECTIONS` it becomes a group, `{ file, pages }`, which the sidebar nests.
 
 A page's sidebar label is its first `# heading`, or the one `LABELS` gives it when headings would clash or not fit.
 
@@ -36,21 +37,21 @@ An image in an HTML tag starts with `./`, such as `<img src="./docs/assets/berna
 
 ## Markdown
 
-- **State diagrams**: the site bundles no Mermaid, and shows a `mermaid` fence as code. `pnpm docs:pipeline` draws each fence of the generated `docs/pipeline.md` into a pair of SVGs in `docs/assets/pipeline/`, in the Chromium of the viewer's Playwright (`pnpm --filter @bernard/viewer exec playwright install chromium`), and only when one is stale; `--redraw` forces it. Each SVG holds a hash of the source it was drawn from: `pnpm check:docs` compares it, with no browser.
+- **State diagrams**: the site bundles no Mermaid, and shows a `mermaid` fence as code. `pnpm docs:pipeline` draws each fence of the generated `docs/pipeline.md` into a pair of SVGs in `docs/assets/pipeline/`, in the Chromium of the viewer's Playwright (`pnpm --filter @bernard/viewer exec playwright install chromium`), and only when one is stale; `--redraw` forces it. Each SVG holds a hash of the source it was drawn from: `pnpm check docs` compares it, with no browser.
 - **No Vue**: a `{{` stays text, in code as in prose. A page cannot use Vue's expressions or components.
-- **Diagrams**: an SVG diagram is a TypeScript source in `packages/docs/diagrams/sources/<name>.ts`, drawn by [diagrams/draw.ts](diagrams/draw.ts) into `docs/assets/<name>-light.svg` and `<name>-dark.svg`. The drawer has no dependency and its output is byte-stable; `pnpm docs:diagrams` writes the files, and `pnpm check:docs` fails on a stale one. Every SVG carries `role="img"`, a `<title>` and a `<desc>`; the drawer throws on a line wider than its box.
-- **Light and dark**: a page references both files with GitHub's fragments, `![alt](assets/x-light.svg#gh-light-mode-only)` then `![alt](assets/x-dark.svg#gh-dark-mode-only)`. GitHub shows the one for the OS theme; on the site, [custom.css](.vitepress/theme/custom.css) hides the one that does not match the `.dark` class. Vite keeps the fragment at the end of the built `src`, which the selectors match; `pnpm check:docs` fails when the built home page loses it.
+- **Diagrams**: an SVG diagram is a TypeScript source in `packages/docs/diagrams/sources/<name>.ts`, drawn by [diagrams/draw.ts](diagrams/draw.ts) into `docs/assets/<name>-light.svg` and `<name>-dark.svg`. The drawer has no dependency and its output is byte-stable; `pnpm docs:diagrams` writes the files, and `pnpm check docs` fails on a stale one. Every SVG carries `role="img"`, a `<title>` and a `<desc>`; the drawer throws on a line wider than its box.
+- **Light and dark**: a page references both files with GitHub's fragments, `![alt](assets/x-light.svg#gh-light-mode-only)` then `![alt](assets/x-dark.svg#gh-dark-mode-only)`. GitHub shows the one for the OS theme; on the site, [custom.css](.vitepress/theme/custom.css) hides the one that does not match the `.dark` class. Vite keeps the fragment at the end of the built `src`, which the selectors match; `pnpm check docs` fails when the built home page loses it.
 
 ## Home page and skim shape
 
 - **The README is the home page**: the site rewrites it to `index.md`. It has no front matter and no Vue, so GitHub renders it as it is.
 - **The README is the npm page too**: before `pnpm pack`, the Release workflow runs [npm-readme.ts](npm-readme.ts), which serves its images from the published package on jsDelivr, keeps the light image of each pair, and links its files on GitHub at the version's tag. npm shows the packed README and resolves its relative images and links outside the repo. An image outside `docs/assets/` fails it.
-- **"Where to start"**: its table has a row to set up, write an overlay, run a feature and contribute, each a link and the command to copy. `pnpm check:docs` fails when a row is missing or a link does not resolve; `test/home.test.ts` renders the README with the site's markdown and checks the table there.
+- **"Where to start"**: its table has a row to set up, write an overlay, run a feature and contribute, each a link and the command to copy. `pnpm check docs` fails when a row is missing or a link does not resolve; `test/home.test.ts` renders the README with the site's markdown and checks the table there.
 - **The shape of a guide**, for a reader who skims and sets Bernard up for the first time:
   - an _I want to…_ list that links each goal to its section;
   - in a section, the smallest config to paste, then **Check it worked**, then the table of its fields;
   - edge cases and reasons last, folded in a `<details>`, with a blank line after its `<summary>` so GitHub renders the markdown in it. A warning is never folded.
-- **Its limits**, which `pnpm check:docs` enforces: an opening of 3 sentences, paragraphs of 3 lines of 100 characters, table cells of 160 characters, a link counted by its text.
+- **Its limits**, which `pnpm check docs` enforces: an opening of 3 sentences, paragraphs of 3 lines of 100 characters, table cells of 160 characters, a link counted by its text.
 - **Scope of the skim check**: `SCOPE` in [diagrams/check-guides.ts](diagrams/check-guides.ts) lists the README and the pages of the Guides section, those of `docs/overlay/` and `docs/recipes/` by their folder.
 
 ## Search

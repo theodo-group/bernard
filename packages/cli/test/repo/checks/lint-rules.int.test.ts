@@ -5,7 +5,7 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-const REPO = join(import.meta.dirname, '../../../..')
+const REPO = join(import.meta.dirname, '../../../../..')
 
 const Report = z.object({
   diagnostics: z.array(

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
-const CHECK = join(import.meta.dirname, '../../../../scripts/checks/layout/folder-size.ts')
+const CHECK = join(import.meta.dirname, '../../../../../scripts/checks/layout/folder-size.ts')
 
 const names = (count: number) => Array.from({ length: count }, (_, index) => `src/file${index}.ts`)
 

@@ -36,10 +36,10 @@ Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`
 | Formatting and import order | Biome formatter and \`organizeImports\` | hard |
 | A file that no production source consumes | \`knip --production\` | hard |
 | An export or a type that no production source consumes | \`knip --production\` | baseline: the files listed under \`ignoreIssues\` in \`knip.json\` |
-| A new file in a folder of more than 12 files | \`pnpm check:folder-size\` | hard |
-| A generated file that no longer matches the config | \`pnpm check:sync\` | hard |
-| A \`docs/pipeline.md\` that no longer matches the state machines | \`pnpm check:docs\` | hard |
-| A dead link, or a markdown file neither a page of the documentation site nor declared as none | \`pnpm check:docs\` | hard |`,
+| A new file in a folder of more than 12 files | \`pnpm check folder-size\` | hard |
+| A generated file that no longer matches the config | \`pnpm check sync\` | hard |
+| A \`docs/pipeline.md\` that no longer matches the state machines | \`pnpm check docs\` | hard |
+| A dead link, or a markdown file neither a page of the documentation site nor declared as none | \`pnpm check site\` | hard |`,
     generated:
       '`.claude/agents,.claude/skills,fixtures/claude-code/.claude,fixtures/copilot/.github,fixtures/pi/.pi,fixtures/starters/azure-devops/.claude,fixtures/starters/github/.claude,fixtures/starters/gitlab/.claude`, the copies `bernard sync` renders from the skills the configs declare.',
   },

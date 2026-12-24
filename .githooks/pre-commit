@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the lint and the checks on the working tree before a commit, whoever makes it. `git commit --no-verify` skips them.
+# A merge is left to CI: what it brings from main would count as this branch's.
+root="$(git rev-parse --show-toplevel)" && cd "$root" || exit 1
+[ -x node_modules/.bin/biome ] || exit 0
+! git rev-parse --quiet --verify MERGE_HEAD >/dev/null || exit 0
+exec scripts/checks/run.sh commit
