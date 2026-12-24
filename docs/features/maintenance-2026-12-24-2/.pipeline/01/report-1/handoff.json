@@ -1,0 +1,3 @@
+{
+  "summary": "Ticket 01 of maintenance-2026-12-24-2 (app-hygiene). improve-app fixed demo/app/src/http.ts so a path with malformed percent-encoding answers 400 instead of 500, and added demo/app/test/malformed-path.test.ts. The improve-app handoff marks checks green: false, but later runs of the full suite passed 3005 of 3005. The first run had load-induced timeouts in unrelated tests. Code review ran three reviewers over 2 files and found nothing (0 blocking, major, minor or nit). The change was committed as one commit (6404760e) and the branch ticket/maintenance-2026-12-24-2-01 was pushed, not merged. The publish handoff is empty, and I did not check for a pull request."
+}
