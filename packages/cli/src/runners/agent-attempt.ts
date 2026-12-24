@@ -52,17 +52,16 @@ export class AgentAttempt extends Attempt<AgentRequest> {
   }
 
   protected async outcome(ended: Ended, stream: string): Promise<StepAnswer | { crash: string }> {
-    let answer: StepAnswer
     try {
-      answer = this.work.context.driver.answer(this.request, stream)
+      const answer = this.work.context.driver.answer(this.request, stream)
+      if (ended.exit === undefined) {
+        return { crash: 'the session ended without its exit code' }
+      }
+      return answer
     } catch (error) {
       const reason = messageOf(error)
       return { crash: `${reason} (exit ${ended.exit ?? 'unknown'}) ${ended.stderr.trim().slice(-500)}`.trim() }
     }
-    if (ended.exit === undefined) {
-      return { crash: 'the session ended without its exit code' }
-    }
-    return answer
   }
 
   protected async session(): Promise<Session> {
