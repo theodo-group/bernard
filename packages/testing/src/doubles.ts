@@ -17,13 +17,13 @@ export type Scripted = Partial<StepOutcome> | Error | 'hang'
 
 export type ScriptedRejoin = Scripted | 'missing'
 
+const keysOf = (step: string) => [step, step.slice(step.lastIndexOf(CALL_SEPARATOR) + CALL_SEPARATOR.length)]
+
 /**
  * A runner that passes every step, except the outcomes scripted per `step` or `ticket:step`, where `step` is the step
  * id or, for a step a segment call expanded, the part of it after the last `--`; `hang` never settles. A command step is passed and kept in `commands`, not in `calls`.
  * Given `rejoin`, it rejoins a step a stopped run started as scripted the same way, and passes it when nothing is scripted.
  */
-const keysOf = (step: string) => [step, step.slice(step.lastIndexOf(CALL_SEPARATOR) + CALL_SEPARATOR.length)]
-
 export function fakeRunner(
   given: Record<string, Scripted[]> = {},
   options: { rejoin?: Record<string, ScriptedRejoin[]> } = {},
