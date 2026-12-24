@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check: integration (viewer). Cause: one test in new-run-card.int.test.ts, which fills the issue field and picks an issue, timed out on a 15 s browser click. The other 26 viewer files passed. The branch changes only the runners, CONTRIBUTING and operate.md, so the diff does not explain it. I made no commit. This is the same failure as the previous round, so int-tests should decide on it."
+}
