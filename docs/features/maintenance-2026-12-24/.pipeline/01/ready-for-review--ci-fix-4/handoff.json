@@ -1,0 +1,3 @@
+{
+  "summary": "integration (viewer) failed again on one test in new-run-card.int.test.ts, a 15 s browser click timeout. The branch changes only the runners and docs, so the diff does not explain it. I changed nothing and committed nothing. int-tests decides."
+}
