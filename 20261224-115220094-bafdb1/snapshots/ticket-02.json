@@ -1,0 +1,170 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "maintenance-2026-12-24-2",
+    "ticket": "02",
+    "graph": "app-hygiene",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d1",
+        "question": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)?",
+        "choice": "Kept it as one criterion asking to shorten the section.",
+        "why": "The text is still in the doc and the rules say keep when in doubt.",
+        "status": "taken-alone",
+        "detail": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)? Kept it as one criterion asking to shorten the section."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d2",
+        "question": "Graph field in the ticket file?",
+        "choice": "Left the graph only in the returned tickets list, as the hygiene tickets do.",
+        "why": "Existing hygiene ticket files carry no front matter.",
+        "status": "taken-alone",
+        "detail": "Graph field in the ticket file? Left the graph only in the returned tickets list, as the hygiene tickets do."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "improve-app",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "d3",
+        "question": "Whole-suite pnpm test showed timeouts; treat as red?",
+        "choice": "No: they were load timeouts; the same files pass when run alone.",
+        "why": "15 failures were waitFor/test timeouts in unrelated cli tests, all green in isolation.",
+        "status": "taken-alone",
+        "detail": "Whole-suite pnpm test showed timeouts; treat as red? No: they were load timeouts; the same files pass when run alone.",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d4",
+        "question": "Scope of the review: working-tree or a base ref?",
+        "choice": "working-tree",
+        "why": "No argument was given. The branch has no commits of its own beyond main, and the change is uncommitted.",
+        "status": "taken-alone",
+        "detail": "Scope of the review: working-tree or a base ref? working-tree",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d5",
+        "question": "The first whole-suite pnpm test showed 4 timeouts in unrelated cli sync tests: treat as red?",
+        "choice": "No: treated as green.",
+        "why": "The timeouts were load-related. A second whole-suite run showed no failures, and sync.test.ts passes alone.",
+        "status": "taken-alone",
+        "detail": "The first whole-suite pnpm test showed 4 timeouts in unrelated cli sync tests: treat as red? No: treated as green.",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "improve-app",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "improve-app",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "report",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "improve-app": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "d3",
+              "question": "Whole-suite pnpm test showed timeouts; treat as red?",
+              "choice": "No: they were load timeouts; the same files pass when run alone.",
+              "why": "15 failures were waitFor/test timeouts in unrelated cli tests, all green in isolation."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "d4",
+              "question": "Scope of the review: working-tree or a base ref?",
+              "choice": "working-tree",
+              "why": "No argument was given. The branch has no commits of its own beyond main, and the change is uncommitted."
+            },
+            {
+              "id": "d5",
+              "question": "The first whole-suite pnpm test showed 4 timeouts in unrelated cli sync tests: treat as red?",
+              "choice": "No: treated as green.",
+              "why": "The timeouts were load-related. A second whole-suite run showed no failures, and sync.test.ts passes alone."
+            }
+          ]
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "report": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "maintenance-2026-12-24-2",
+    "ticket": "05",
+    "graph": "review-comments",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d1",
+        "question": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)?",
+        "choice": "Kept it as one criterion asking to shorten the section.",
+        "why": "The text is still in the doc and the rules say keep when in doubt.",
+        "status": "taken-alone",
+        "detail": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)? Kept it as one criterion asking to shorten the section."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d2",
+        "question": "Graph field in the ticket file?",
+        "choice": "Left the graph only in the returned tickets list, as the hygiene tickets do.",
+        "why": "Existing hygiene ticket files carry no front matter.",
+        "status": "taken-alone",
+        "detail": "Graph field in the ticket file? Left the graph only in the returned tickets list, as the hygiene tickets do."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "d3",
+        "question": "Criterion 3: `where: string` in runStep — rename or brand?",
+        "choice": "Changed nothing: `where` is already typed `TicketEnvironment` (an alias exported by runner.ts), so no bare `where: string` remains.",
+        "why": "The criterion's check (no bare `where: string`, typecheck passes) already holds.",
+        "status": "taken-alone",
+        "detail": "Criterion 3: `where: string` in runStep — rename or brand? Changed nothing: `where` is already typed `TicketEnvironment` (an alias exported by runner.ts), so no bare `where: string` remains.",
+        "ticket": "05"
+      },
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "d4",
+        "question": "Criterion 4: `answer` as const inside the try.",
+        "choice": "Reverted an earlier attempt's ternary edit and left the file at HEAD, which already declares `const answer` inside the try, checks `ended.exit` there and returns.",
+        "why": "No `let answer` exists, so the HEAD code already meets the criterion.",
+        "status": "taken-alone",
+        "detail": "Criterion 4: `answer` as const inside the try. Reverted an earlier attempt's ternary edit and left the file at HEAD, which already declares `const answer` inside the try, checks `ended.exit` there and returns.",
+        "ticket": "05"
+      }
+    ],
+    "history": [
+      {
+        "step": "address-comments",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "address-comments",
+        "ticket": "05",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "address-comments",
+        "ticket": "05",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "address-comments": {
+        "crashes": 2,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "d3",
+              "question": "Criterion 3: `where: string` in runStep — rename or brand?",
+              "choice": "Changed nothing: `where` is already typed `TicketEnvironment` (an alias exported by runner.ts), so no bare `where: string` remains.",
+              "why": "The criterion's check (no bare `where: string`, typecheck passes) already holds."
+            },
+            {
+              "id": "d4",
+              "question": "Criterion 4: `answer` as const inside the try.",
+              "choice": "Reverted an earlier attempt's ternary edit and left the file at HEAD, which already declares `const answer` inside the try, checks `ended.exit` there and returns.",
+              "why": "No `let answer` exists, so the HEAD code already meets the criterion."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

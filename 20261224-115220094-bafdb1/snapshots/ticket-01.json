@@ -1,0 +1,194 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "maintenance-2026-12-24-2",
+    "ticket": "01",
+    "graph": "app-hygiene",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d1",
+        "question": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)?",
+        "choice": "Kept it as one criterion asking to shorten the section.",
+        "why": "The text is still in the doc and the rules say keep when in doubt.",
+        "status": "taken-alone",
+        "detail": "Keep the vague 'thought' thread on docs/recipes/operate.md (docs bloat)? Kept it as one criterion asking to shorten the section."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d2",
+        "question": "Graph field in the ticket file?",
+        "choice": "Left the graph only in the returned tickets list, as the hygiene tickets do.",
+        "why": "Existing hygiene ticket files carry no front matter.",
+        "status": "taken-alone",
+        "detail": "Graph field in the ticket file? Left the graph only in the returned tickets list, as the hygiene tickets do."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "improve-app",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "d3",
+        "question": "Read the whole scope (hundreds of files) or build on the earlier attempt's fix?",
+        "choice": "Kept the earlier attempt's http.ts fix (malformed percent-encoding returns 400, not 500) and its new test; did not re-read the rest of the scope.",
+        "why": "The scope is too large to read whole in one session. The fix is small and clearly worth it.",
+        "status": "taken-alone",
+        "detail": "Read the whole scope (hundreds of files) or build on the earlier attempt's fix? Kept the earlier attempt's http.ts fix (malformed percent-encoding returns 400, not 500) and its new test; did not re-read the rest of the scope.",
+        "ticket": "01"
+      },
+      {
+        "step": "improve-app",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "d4",
+        "question": "Treat the unit-test timeouts as a failure of this change?",
+        "choice": "No. They are load-induced timeouts in unrelated overlay and sync tests, and the failing set differed between runs.",
+        "why": "A rerun of those files alone gave 66 of 67 passing. The change touches only demo/app/src/http.ts.",
+        "status": "taken-alone",
+        "detail": "Treat the unit-test timeouts as a failure of this change? No. They are load-induced timeouts in unrelated overlay and sync tests, and the failing set differed between runs.",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d5",
+        "question": "Which scope to review, since no base ref was given?",
+        "choice": "working-tree (uncommitted change against HEAD, untracked files included).",
+        "why": "The ticket's change sits uncommitted in the working copy (http.ts modified, new test untracked).",
+        "status": "taken-alone",
+        "detail": "Which scope to review, since no base ref was given? working-tree (uncommitted change against HEAD, untracked files included).",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "d6",
+        "question": "The first `pnpm test` run had 4 timeouts in unrelated sync and overlay tests. Does that make the checks red?",
+        "choice": "No. I reran the whole suite and it passed 3005 of 3005.",
+        "why": "The timeouts came from load (5s limit), and the change touches only demo/app/src/http.ts.",
+        "status": "taken-alone",
+        "detail": "The first `pnpm test` run had 4 timeouts in unrelated sync and overlay tests. Does that make the checks red? No. I reran the whole suite and it passed 3005 of 3005.",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "improve-app",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "improve-app",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "improve-app",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "report",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "improve-app": {
+        "crashes": 2,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "d3",
+              "question": "Read the whole scope (hundreds of files) or build on the earlier attempt's fix?",
+              "choice": "Kept the earlier attempt's http.ts fix (malformed percent-encoding returns 400, not 500) and its new test; did not re-read the rest of the scope.",
+              "why": "The scope is too large to read whole in one session. The fix is small and clearly worth it."
+            },
+            {
+              "id": "d4",
+              "question": "Treat the unit-test timeouts as a failure of this change?",
+              "choice": "No. They are load-induced timeouts in unrelated overlay and sync tests, and the failing set differed between runs.",
+              "why": "A rerun of those files alone gave 66 of 67 passing. The change touches only demo/app/src/http.ts."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "d5",
+              "question": "Which scope to review, since no base ref was given?",
+              "choice": "working-tree (uncommitted change against HEAD, untracked files included).",
+              "why": "The ticket's change sits uncommitted in the working copy (http.ts modified, new test untracked)."
+            },
+            {
+              "id": "d6",
+              "question": "The first `pnpm test` run had 4 timeouts in unrelated sync and overlay tests. Does that make the checks red?",
+              "choice": "No. I reran the whole suite and it passed 3005 of 3005.",
+              "why": "The timeouts came from load (5s limit), and the change touches only demo/app/src/http.ts."
+            }
+          ]
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "report": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
