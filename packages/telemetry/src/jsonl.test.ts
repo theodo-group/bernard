@@ -56,9 +56,21 @@ describe('the JSON lines telemetry of a run', () => {
     const first = jsonlTelemetry(join(dir, 'first-machine')).start(IDENTITY)
     const second = jsonlTelemetry(join(dir, 'second-machine')).start(IDENTITY)
 
-    expect(first.run).toMatch(/^20261028-145625-[0-9a-f]{6}$/)
-    expect(second.run).toMatch(/^20261028-145625-[0-9a-f]{6}$/)
+    expect(first.run).toMatch(/^20261028-145625185-[0-9a-f]{6}$/)
+    expect(second.run).toMatch(/^20261028-145625185-[0-9a-f]{6}$/)
     expect(second.run).not.toBe(first.run)
+  })
+
+  it('lists the runs started in the same second newest first', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-28T14:56:25.100Z'), toFake: ['Date'] })
+    const telemetry = jsonlTelemetry(dir)
+    const started = Array.from({ length: 10 }, () => {
+      const { run } = telemetry.start(IDENTITY)
+      vi.advanceTimersByTime(1)
+      return run
+    })
+
+    expect((await telemetry.runs()).map(({ run }) => run)).toEqual(started.toReversed())
   })
 
   it('writes the identity of a run before any line of it', async () => {
