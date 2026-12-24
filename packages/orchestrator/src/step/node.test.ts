@@ -3,6 +3,7 @@ import { DecisionId, StepId } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { aDecision } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, setup, waitFor } from 'xstate'
 import type { MachineTypes } from '#orchestrator/graph/machine-types.ts'
@@ -212,13 +213,7 @@ describe('a step in the pipeline', () => {
 })
 
 describe('the decisions of a step', () => {
-  const currency = {
-    id: DecisionId.parse('currency'),
-    question: 'Which currency do the totals use?',
-    choice: 'EUR',
-    why: 'The client invoices in euros.',
-    options: ['USD'],
-  }
+  const currency = aDecision({ options: ['USD'] })
   const rounding = {
     id: DecisionId.parse('rounding'),
     question: 'Round each line or the total?',

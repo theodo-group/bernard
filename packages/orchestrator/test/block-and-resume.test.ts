@@ -13,6 +13,11 @@ import { isAt } from '#orchestrator/status/status.ts'
 import type { StepRun } from '#orchestrator/step/step.ts'
 import { at, oneTicket, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
 
+const observed = (records: ReturnType<typeof fakeRecords>) =>
+  observeFeature({ feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, records: records.records() })
+const eventLines = (records: ReturnType<typeof fakeRecords>, record: string) =>
+  records.lines(record).filter((line) => line.kind === 'event')
+
 const RETRY_STEPS = ['implement', 'validate', 'code-review', 'apply-review', 'pull-request', 'report']
 
 const block = (reason = 'wait for the API') => ({ type: 'block' as const, reason })
@@ -146,7 +151,7 @@ describe('blocking a ticket', () => {
     await expect(run.send(ticketBlock(id.FIRST_TICKET, 'second'))).rejects.toThrow('takes no block now')
     const parked = await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(parked.context.blocked?.reason).toBe('first')
-    expect(records.lines(id.FIRST_TICKET).filter((line) => line.kind === 'event')).toHaveLength(1)
+    expect(eventLines(records, id.FIRST_TICKET)).toHaveLength(1)
   })
 
   it('discards the result of a session that ends after the block, and aborts its signal', async () => {
@@ -426,7 +431,7 @@ describe('blocking a feature', () => {
         kind: 'event',
         event: { type: 'block', reason: 'freeze', byFeature: true, step: 'implement' },
       })
-      expect(records.lines(id.THIRD_TICKET).filter((line) => line.kind === 'event')).toEqual([
+      expect(eventLines(records, id.THIRD_TICKET)).toEqual([
         { kind: 'event', event: { ...block('by hand'), step: 'implement' } },
       ])
     })
@@ -452,7 +457,7 @@ describe('blocking a feature', () => {
       expect((await ticketAt(run.actor, { ticket: id.THIRD_TICKET, path: 'BLOCK' })).context.blocked?.reason).toBe(
         'by hand',
       )
-      expect(records.lines(id.THIRD_TICKET).filter((line) => line.kind === 'event')).toHaveLength(1)
+      expect(eventLines(records, id.THIRD_TICKET)).toHaveLength(1)
     })
 
     it('starts no ticket that becomes ready while the feature is blocked', async () => {
@@ -488,7 +493,7 @@ describe('blocking a feature', () => {
       await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
       await run.send({ type: 'retry' })
       await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-      expect(records.lines(id.SECOND_TICKET).filter((line) => line.kind === 'event')).toHaveLength(2)
+      expect(eventLines(records, id.SECOND_TICKET)).toHaveLength(2)
     })
 
     it('leaves out of the retry a ticket a human revived and blocked again by hand', async () => {
@@ -503,7 +508,7 @@ describe('blocking a feature', () => {
       expect((await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })).context.blocked?.reason).toBe(
         'by hand again',
       )
-      expect(records.lines(id.FIRST_TICKET).filter((line) => line.kind === 'event')).toHaveLength(3)
+      expect(eventLines(records, id.FIRST_TICKET)).toHaveLength(3)
     })
 
     it('starts the tickets that were about to start once the feature is revived', async () => {
@@ -537,11 +542,7 @@ describe('replaying a block', () => {
     await run.settled()
     run.actor.stop()
 
-    const afterBlock = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-    })
+    const afterBlock = await observed(records)
     expect(afterBlock.tickets).toEqual([
       {
         ticket: id.FIRST_TICKET,
@@ -565,11 +566,7 @@ describe('replaying a block', () => {
     await again.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
     await again.settled()
     again.actor.stop()
-    const afterRetry = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-    })
+    const afterRetry = await observed(records)
     expect(afterRetry.tickets).toEqual([
       { ticket: id.FIRST_TICKET, state: 'running', step: 'validate', attempt: 2, crashes: 0, startedOn: 'retry' },
     ])
@@ -589,11 +586,7 @@ describe('replaying a block', () => {
     await run.settled()
     run.actor.stop()
 
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-    })
+    const view = await observed(records)
     expect(view.upstream).toEqual({ state: 'waiting', step: 'tickets', on: 'retry', reason: 'freeze' })
     expect(view.tickets).toEqual([
       {
@@ -607,7 +600,7 @@ describe('replaying a block', () => {
       },
       { ticket: id.SECOND_TICKET, state: 'not started', after: [id.FIRST_TICKET] },
     ])
-    expect(records.lines(id.FIRST_TICKET).filter((line) => line.kind === 'event')).toEqual([
+    expect(eventLines(records, id.FIRST_TICKET)).toEqual([
       { kind: 'event', event: { type: 'block', reason: 'freeze', byFeature: true, step: 'implement' } },
     ])
     expect(records.lines(id.SECOND_TICKET)).toEqual([])
@@ -621,11 +614,7 @@ describe('replaying a block', () => {
     await again.send({ type: 'retry' })
     await again.settled()
     again.actor.stop()
-    const afterRetry = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-    })
+    const afterRetry = await observed(records)
     expect(afterRetry.upstream).toEqual({ state: 'done' })
     expect(afterRetry.tickets[0]).toMatchObject({
       ticket: id.FIRST_TICKET,
@@ -680,11 +669,7 @@ describe('replaying a block', () => {
     await at(run.actor, 'BLOCK')
     await run.settled()
     run.actor.stop()
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-    })
+    const view = await observed(records)
     expect(view.upstream).toEqual({ state: 'waiting', step: 'tickets', on: 'retry', reason: 'plan first' })
   })
 })
@@ -698,11 +683,7 @@ describe('the status of a block', () => {
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await run.settled()
     run.actor.stop()
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-    })
+    const view = await observed(records)
     expect(view.tickets).toEqual([
       {
         ticket: id.FIRST_TICKET,

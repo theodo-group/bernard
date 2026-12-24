@@ -22,7 +22,7 @@ describe('ticket delivery', () => {
       upstream: aLinearUpstream('plan'),
       delivery: { segments, graphs: { ticket: graph } },
     })
-    const runner = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }], ...script })
+    const runner = fakeRunner({ ...oneTicket, ...script })
     return { actor: start(pipeline, runner.runner), steps: runner.steps, calls: runner.calls }
   }
   const withSteps = (steps: Steps) => ({ steps: { ...GATED_STEPS, ...steps } })
@@ -277,7 +277,7 @@ describe('ticket delivery', () => {
         },
       },
     })
-    const { runner, calls } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }] })
+    const { runner, calls } = fakeRunner(oneTicket)
     await done(start(pipeline, runner))
     expect(calls.map(({ step, graph, handoff }) => ({ step, graph, handoff }))).toEqual([
       { step: 'plan', handoff: 'plan' },
@@ -609,10 +609,7 @@ describe('ticket delivery', () => {
       scopes: { implement: { write: ['src/**'] }, fix: { write: ['test/**'] } },
       delivery: { graphs: { ticket: { steps } } },
     })
-    const { runner, calls } = fakeRunner({
-      tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }],
-      validate: [failed()],
-    })
+    const { runner, calls } = fakeRunner({ ...oneTicket, validate: [failed()] })
     const { workingCopy } = fakeWorkingCopy({})
     const actor = start(pipeline, { ...runner, workingCopy })
     await done(actor)

@@ -1,5 +1,4 @@
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
-import type { TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { StepRunner } from '@bernard/orchestrator/ports'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
@@ -469,10 +468,8 @@ describe('write scopes', () => {
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.failed' })
       return { actor, calls }
     }
-    const allow = (
-      actor: ReturnType<typeof start>,
-      { paths, ticket = id.FIRST_TICKET }: { paths: string[]; ticket?: TicketId },
-    ) => actor.send({ type: 'ticket', ticket, event: { type: 'allow', paths, by: 'Ada' } })
+    const allow = (actor: ReturnType<typeof start>, { paths }: { paths: string[] }) =>
+      actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'allow', paths, by: 'Ada' } })
 
     it('widens the scope of the step it retries, and of every scoped step of the ticket', async () => {
       const { actor, calls } = await parked(
@@ -499,11 +496,7 @@ describe('write scopes', () => {
       })
       const actor = start(pipeline, { ...runner, workingCopy })
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.failed' })
-      actor.send({
-        type: 'ticket',
-        ticket: id.FIRST_TICKET,
-        event: { type: 'allow', paths: ['.github/x.yml'], by: 'Ada' },
-      })
+      allow(actor, { paths: ['.github/x.yml'] })
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
       actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
       await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
