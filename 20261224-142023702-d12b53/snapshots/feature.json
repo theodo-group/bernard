@@ -1,0 +1,156 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "optimise-2026-12-24",
+    "naming": {},
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "ready-for-review--describe",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "cut-row-per-lens",
+        "question": "The causes run failures majors, failures minors, then usage majors. Where does the `cut at 80%` row go, since the template puts it after the last major cause?",
+        "choice": "One cut row after the last major cause of each lens: after `failure:ui-review:ui-findings` and after `usage:apply-review`. The handoff's order is kept.",
+        "why": "Each lens is ranked and cut at 80% on its own, and a single cut at the end would put minor rows above it.",
+        "options": [
+          "A single cut row after usage:apply-review, at the end of the table",
+          "Reorder so all majors come first, with one cut row"
+        ],
+        "status": "taken-alone",
+        "detail": "The causes run failures majors, failures minors, then usage majors. Where does the `cut at 80%` row go, since the template puts it after the last major cause? One cut row after the last major cause of each lens: after `failure:ui-review:ui-findings` and after `usage:apply-review`. The handoff's order is kept."
+      },
+      {
+        "step": "ready-for-review--describe",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-feature-closes",
+        "question": "Which issue does the feature's pull request close?",
+        "choice": "Leave out featureCloses.",
+        "why": "The feature `optimise-2026-12-24` is not named after an issue of theodo-group/bernard, so it has no issue to close.",
+        "options": [
+          "Invent or look up an issue number"
+        ],
+        "status": "taken-alone",
+        "detail": "Which issue does the feature's pull request close? Leave out featureCloses."
+      }
+    ],
+    "history": [
+      {
+        "step": "scope",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Analyse the records and improve the overlay",
+        "dependsOn": [],
+        "graph": "optimise"
+      }
+    ],
+    "started": [
+      "01"
+    ],
+    "done": [
+      "01"
+    ],
+    "merged": [
+      "01"
+    ],
+    "landed": [
+      "01"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "optimise-2026-12-24",
+    "steps": {
+      "scope": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Analyse the records and improve the overlay",
+              "dependsOn": [],
+              "graph": "optimise"
+            }
+          ],
+          "decisions": []
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "cut-row-per-lens",
+              "question": "The causes run failures majors, failures minors, then usage majors. Where does the `cut at 80%` row go, since the template puts it after the last major cause?",
+              "choice": "One cut row after the last major cause of each lens: after `failure:ui-review:ui-findings` and after `usage:apply-review`. The handoff's order is kept.",
+              "why": "Each lens is ranked and cut at 80% on its own, and a single cut at the end would put minor rows above it.",
+              "options": [
+                "A single cut row after usage:apply-review, at the end of the table",
+                "Reorder so all majors come first, with one cut row"
+              ]
+            },
+            {
+              "id": "no-feature-closes",
+              "question": "Which issue does the feature's pull request close?",
+              "choice": "Leave out featureCloses.",
+              "why": "The feature `optimise-2026-12-24` is not named after an issue of theodo-group/bernard, so it has no issue to close.",
+              "options": [
+                "Invent or look up an issue number"
+              ]
+            }
+          ],
+          "slug": "optimise-2026-12-24"
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

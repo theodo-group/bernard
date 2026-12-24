@@ -1,0 +1,183 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "optimise-2026-12-24",
+    "ticket": "01",
+    "graph": "optimise",
+    "naming": {},
+    "featureDecisions": [],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 4,
+        "id": "major-cutoff",
+        "question": "Where does the 80% cut fall among the failure causes, given that three of them cost 2 each?",
+        "choice": "The major causes are the ones it takes for the running total to first reach 80% of the 96.92 live cost. That cut lands on ui-findings at 80.2%. Ties keep the digest's order, so verify-red (also 2) is minor.",
+        "why": "It follows 'the causes it takes to reach' 80% literally, with a deterministic order for the ties.",
+        "options": [
+          "Stop at tickets (78.1%), counting that as about 80%",
+          "Make all three causes that cost 2 major"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the 80% cut fall among the failure causes, given that three of them cost 2 each? The major causes are the ones it takes for the running total to first reach 80% of the 96.92 live cost. That cut lands on ui-findings at 80.2%. Ties keep the digest's order, so verify-red (also 2) is minor.",
+        "ticket": "01"
+      },
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 4,
+        "id": "cap-order",
+        "question": "Which major causes get the 3 overlay changes, given that the previous attempt changed ui-findings but left the higher-ranked conflict and acceptance-gap at the cap?",
+        "choice": "Assign the changes in ranking order. Change 1 is the tests.writing bullets, which cover the bugs, tests and test-criteria review causes. The conflict cause gets an engine issue, which does not count toward the cap. Change 2 is an acceptance-criterion bullet. Change 3 is the tickets.documents graph line. ui-findings ends at the cap, so the earlier edit to the shots handoff in pipelines.ts was reverted.",
+        "why": "The prompt says to act in the order of the ranking, and acceptance-gap (5) costs more than ui-findings (2).",
+        "options": [
+          "Keep the previous attempt's ui-findings change and leave acceptance-gap at the cap"
+        ],
+        "status": "taken-alone",
+        "detail": "Which major causes get the 3 overlay changes, given that the previous attempt changed ui-findings but left the higher-ranked conflict and acceptance-gap at the cap? Assign the changes in ranking order. Change 1 is the tests.writing bullets, which cover the bugs, tests and test-criteria review causes. The conflict cause gets an engine issue, which does not count toward the cap. Change 2 is an acceptance-criterion bullet. Change 3 is the tickets.documents graph line. ui-findings ends at the cap, so the earlier edit to the shots handoff in pipelines.ts was reverted.",
+        "ticket": "01"
+      },
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 4,
+        "id": "usage-scope",
+        "question": "Should the usage lens rank the command and script steps (int-tests, publish, verify), which run no model?",
+        "choice": "Rank only the steps that run a session. Their total is 74.2M ms, and implement, code-review, validate and apply-review reach 80%. Record only those major steps.",
+        "why": "The levers of the lens are a step's model and effort, which a script step does not have, and the prompt already leaves command steps out when it counts attempts.",
+        "options": [
+          "Rank every step, script steps included"
+        ],
+        "status": "taken-alone",
+        "detail": "Should the usage lens rank the command and script steps (int-tests, publish, verify), which run no model? Rank only the steps that run a session. Their total is 74.2M ms, and implement, code-review, validate and apply-review reach 80%. Record only those major steps.",
+        "ticket": "01"
+      },
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 4,
+        "id": "conflict-issue",
+        "question": "How should publish's merge conflicts with main be fixed, when no overlay slot or param reaches them?",
+        "choice": "Draft a new engine issue for theodo-group/bernard. No existing issue covers it: searches for 'conflict' and 'merge main publish' found none.",
+        "why": "The publish script aborts on a conflict and no core step resolves it, so only an engine change fixes it.",
+        "status": "taken-alone",
+        "detail": "How should publish's merge conflicts with main be fixed, when no overlay slot or param reaches them? Draft a new engine issue for theodo-group/bernard. No existing issue covers it: searches for 'conflict' and 'merge main publish' found none.",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "optimise--digest",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "crashed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 4,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "optimise--digest": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "optimise--optimise": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "major-cutoff",
+              "question": "Where does the 80% cut fall among the failure causes, given that three of them cost 2 each?",
+              "choice": "The major causes are the ones it takes for the running total to first reach 80% of the 96.92 live cost. That cut lands on ui-findings at 80.2%. Ties keep the digest's order, so verify-red (also 2) is minor.",
+              "why": "It follows 'the causes it takes to reach' 80% literally, with a deterministic order for the ties.",
+              "options": [
+                "Stop at tickets (78.1%), counting that as about 80%",
+                "Make all three causes that cost 2 major"
+              ]
+            },
+            {
+              "id": "cap-order",
+              "question": "Which major causes get the 3 overlay changes, given that the previous attempt changed ui-findings but left the higher-ranked conflict and acceptance-gap at the cap?",
+              "choice": "Assign the changes in ranking order. Change 1 is the tests.writing bullets, which cover the bugs, tests and test-criteria review causes. The conflict cause gets an engine issue, which does not count toward the cap. Change 2 is an acceptance-criterion bullet. Change 3 is the tickets.documents graph line. ui-findings ends at the cap, so the earlier edit to the shots handoff in pipelines.ts was reverted.",
+              "why": "The prompt says to act in the order of the ranking, and acceptance-gap (5) costs more than ui-findings (2).",
+              "options": [
+                "Keep the previous attempt's ui-findings change and leave acceptance-gap at the cap"
+              ]
+            },
+            {
+              "id": "usage-scope",
+              "question": "Should the usage lens rank the command and script steps (int-tests, publish, verify), which run no model?",
+              "choice": "Rank only the steps that run a session. Their total is 74.2M ms, and implement, code-review, validate and apply-review reach 80%. Record only those major steps.",
+              "why": "The levers of the lens are a step's model and effort, which a script step does not have, and the prompt already leaves command steps out when it counts attempts.",
+              "options": [
+                "Rank every step, script steps included"
+              ]
+            },
+            {
+              "id": "conflict-issue",
+              "question": "How should publish's merge conflicts with main be fixed, when no overlay slot or param reaches them?",
+              "choice": "Draft a new engine issue for theodo-group/bernard. No existing issue covers it: searches for 'conflict' and 'merge main publish' found none.",
+              "why": "The publish script aborts on a conflict and no core step resolves it, so only an engine change fixes it."
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
