@@ -1,0 +1,23 @@
+{
+  "criteria": [
+    {
+      "criterion": "Every file of the scope is read whole, and what is worth a change in it is fixed.",
+      "tests": [
+        "Not met in full: this attempt read none of the scope again. It kept the earlier attempt's changes to 26 test files and fixtures."
+      ]
+    },
+    {
+      "criterion": "No other existing file changes.",
+      "tests": [
+        "git diff --stat touches only test files and fixtures of the scope"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int packages/viewer/test/feature-page.int.test.ts packages/viewer/test/screenshots.int.test.ts packages/viewer/test/server",
+    "green": true
+  },
+  "shots": []
+}
