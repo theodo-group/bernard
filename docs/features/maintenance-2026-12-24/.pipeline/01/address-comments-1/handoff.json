@@ -1,0 +1,42 @@
+{
+  "criteria": [
+    {
+      "criterion": "CONTRIBUTING.md: the check table is replaced by a pointer to scripts/checks/",
+      "tests": [
+        "pnpm check docs"
+      ]
+    },
+    {
+      "criterion": "gitSteps has no explicit return type, if inferred identically",
+      "tests": [
+        "pnpm typecheck"
+      ]
+    },
+    {
+      "criterion": "runStep has no bare `where: string`, consistent with RunnerEvent and run-host",
+      "tests": [
+        "pnpm typecheck"
+      ]
+    },
+    {
+      "criterion": "agent-attempt outcome has no `let answer`, behaviour unchanged",
+      "tests": [
+        "pnpm test"
+      ]
+    },
+    {
+      "criterion": "operate.md optimise section is clearly shorter",
+      "tests": [
+        "pnpm check docs",
+        "pnpm check site"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": []
+}
