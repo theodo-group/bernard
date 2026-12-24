@@ -43,7 +43,12 @@ async function dispatch(
     if (route.method !== incoming.method) {
       continue
     }
-    const params = matchPath(route.path, url.pathname)
+    let params: Record<string, string> | undefined
+    try {
+      params = matchPath(route.path, url.pathname)
+    } catch {
+      return badRequest('the path is not valid percent-encoding')
+    }
     if (params === undefined) {
       continue
     }
