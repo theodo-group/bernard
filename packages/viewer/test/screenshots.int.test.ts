@@ -37,6 +37,12 @@ beforeEach(() => {
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
+function copyOfFixture() {
+  const copy = join(dir, 'fixture')
+  cpSync(FIXTURE, copy, { recursive: true })
+  return copy
+}
+
 describe('serveFixture', () => {
   // WARNING: the other test files copy the fixture into the machine's temp folder meanwhile: these tests count the copies in their own.
   beforeEach(() => {
@@ -115,8 +121,7 @@ describe('serveFixture', () => {
   })
 
   it('rejects a fixture that lacks a file of its run', async () => {
-    const copy = join(dir, 'fixture')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture()
     rmSync(join(copy, '20261104-091500', 'machines.json'))
     const before = copies()
     await expect(serveFixture({ source: copy, dist })).rejects.toThrow('has no machines')
@@ -124,8 +129,7 @@ describe('serveFixture', () => {
   })
 
   it('rejects a live run copied from a fixture run with no pipeline line', async () => {
-    const copy = join(dir, 'fixture')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture()
     const trace = join(copy, '20261104-091500', 'events.jsonl')
     writeFileSync(
       trace,
@@ -144,8 +148,7 @@ describe('serveFixture', () => {
     ['machines', 'machines.json'],
     ['snapshots', 'snapshots'],
   ])('rejects a fixture whose earlier run lacks its %s', async (missing, file) => {
-    const copy = join(dir, 'fixture')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture()
     rmSync(join(copy, '20261103-141000', file), { recursive: true })
     const before = copies()
     await expect(serveFixture({ source: copy, dist })).rejects.toThrow(`run 20261103-141000 has no ${missing}`)
@@ -153,8 +156,7 @@ describe('serveFixture', () => {
   })
 
   it('picks the run no other run resumed, even when a resumed run sorts first', async () => {
-    const copy = join(dir, 'fixture')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture()
     renameSync(join(copy, '20261103-141000'), join(copy, '20261105-100000'))
     const { run, close } = await serveFixture({ source: copy, dist })
     close()
@@ -162,8 +164,7 @@ describe('serveFixture', () => {
   })
 
   it('leaves a run selectable when a later run of its feature is a plain run', async () => {
-    const copy = join(dir, 'fixture')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture()
     renameSync(join(copy, '20261103-141000'), join(copy, '20261105-100000'))
     writeFileSync(
       join(copy, '20261104-091500', 'run.json'),
@@ -175,8 +176,7 @@ describe('serveFixture', () => {
   })
 
   it('ignores a later resume run of another feature when picking the run', async () => {
-    const copy = join(dir, 'fixture')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture()
     const other = join(copy, '20261102-100000')
     cpSync(join(copy, '20261103-141000'), other, { recursive: true })
     writeFileSync(
@@ -336,8 +336,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
   }, 120_000)
 
   it('exits non-zero when the fixture lacks a file of its run', () => {
-    const copy = join(dir, 'fixture')
-    cpSync(FIXTURE, copy, { recursive: true })
+    const copy = copyOfFixture()
     rmSync(join(copy, '20261104-091500', 'machines.json'))
     const result = shoot(['--out', join(dir, 'out'), '--fixture', copy])
     expect(result.status).toBe(1)

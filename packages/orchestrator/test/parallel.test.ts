@@ -56,6 +56,21 @@ function startTicket(pipeline: ReturnType<typeof parallelPipeline>, workingCopy?
   return { ...double, actor, done: () => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 }) }
 }
 
+function hangingScopeCheck(onlyStep?: string) {
+  let checks = 0
+  const workingCopy: WorkingCopy = {
+    ...fakeWorkingCopy({}).workingCopy,
+    changedSince: (request: StepRequest) => {
+      if (onlyStep !== undefined && request.step !== onlyStep) {
+        return Promise.resolve([])
+      }
+      checks += 1
+      return new Promise<string[]>(() => {})
+    },
+  }
+  return { workingCopy, checks: () => checks }
+}
+
 async function reachChecks(ticket: ReturnType<typeof startTicket>, lanes = ['validate', 'review']) {
   await until(() => ticket.started('implement') === 1)
   ticket.pass('implement')
@@ -376,72 +391,42 @@ describe('a parallel step in the ticket machine', () => {
 
   it('checks the scope again after a retry when a lane was blocked during its scope check', async () => {
     const pipeline = aPipeline({ scopes: { validate: { write: ['src/**'] } }, delivery: parallelPipeline().delivery })
-    const double = pendingRunner()
-    let checks = 0
-    const { workingCopy } = fakeWorkingCopy({})
-    const runner = {
-      ...double.runner,
-      workingCopy: {
-        ...workingCopy,
-        changedSince: () => {
-          checks += 1
-          return new Promise<string[]>(() => {})
-        },
-      },
-    }
-    const machine = createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner })
-    const actor = createActor(machine, {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
-    }).start()
-    await until(() => double.started('implement') === 1)
-    double.pass('implement')
-    await until(() => double.started('validate') === 1)
-    double.pass('validate', {})
-    await until(() => checks === 1)
+    const scope = hangingScopeCheck()
+    const ticket = startTicket(pipeline, scope.workingCopy)
+    await until(() => ticket.started('implement') === 1)
+    ticket.pass('implement')
+    await until(() => ticket.started('validate') === 1)
+    ticket.pass('validate', {})
+    await until(() => scope.checks() === 1)
 
-    actor.send({ type: 'block', reason: 'wait for the API' })
-    await waitFor(actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
-    expect(actor.getSnapshot().context.steps[StepId.parse('validate')]?.session?.afterFailedCheck).toBe(true)
-    actor.send({ type: 'retry' })
+    ticket.actor.send({ type: 'block', reason: 'wait for the API' })
+    await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    expect(ticket.actor.getSnapshot().context.steps[StepId.parse('validate')]?.session?.afterFailedCheck).toBe(true)
+    ticket.actor.send({ type: 'retry' })
 
-    await until(() => checks === 2)
-    expect(double.started('validate')).toBe(1)
+    await until(() => scope.checks() === 2)
+    expect(ticket.started('validate')).toBe(1)
   })
 
   it('takes no retry from another step while a sibling lane holds a session whose scope check has not run', async () => {
     const pipeline = aPipeline({ scopes: { review: { write: ['notes/**'] } }, delivery: parallelPipeline().delivery })
-    const double = pendingRunner()
-    let checks = 0
-    const { workingCopy } = fakeWorkingCopy({})
-    const runner = {
-      ...double.runner,
-      workingCopy: {
-        ...workingCopy,
-        changedSince: () => {
-          checks += 1
-          return new Promise<string[]>(() => {})
-        },
-      },
-    }
-    const machine = createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner })
-    const actor = createActor(machine, {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
-    }).start()
-    await until(() => double.started('implement') === 1)
-    double.pass('implement')
-    await until(() => double.started('validate') === 1 && double.started('review') === 1)
-    double.pass('review', {})
-    await until(() => checks === 1)
+    const scope = hangingScopeCheck()
+    const ticket = startTicket(pipeline, scope.workingCopy)
+    await until(() => ticket.started('implement') === 1)
+    ticket.pass('implement')
+    await until(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
+    ticket.pass('review', {})
+    await until(() => scope.checks() === 1)
 
-    actor.send({ type: 'block', reason: 'wait for the API' })
-    const parked = await waitFor(actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    ticket.actor.send({ type: 'block', reason: 'wait for the API' })
+    const parked = await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
     expect(parked.context.blocked?.step).toBe('validate')
     expect(parked.can({ type: 'retry', from: StepId.parse('implement') })).toBe(false)
     expect(actorView(parked, insideGraph(parked.value))).not.toHaveProperty('retrySteps')
-    actor.send({ type: 'retry' })
+    ticket.actor.send({ type: 'retry' })
 
-    await until(() => checks === 2)
-    expect(double.started('implement')).toBe(1)
+    await until(() => scope.checks() === 2)
+    expect(ticket.started('implement')).toBe(1)
   })
 
   describe('a lane that calls a segment', () => {
@@ -676,9 +661,7 @@ describe('a parallel step in the ticket machine', () => {
     })
 
     it('checks the scope of a lane again on a retry when a sibling step ran out of failures during its scope check', async () => {
-      const double = pendingRunner()
-      let checks = 0
-      const { workingCopy } = fakeWorkingCopy({})
+      const scope = hangingScopeCheck('validate')
       const pipeline = calling(
         {},
         {
@@ -687,44 +670,22 @@ describe('a parallel step in the ticket machine', () => {
           scopes: { validate: { write: ['src/**'] } },
         },
       )
-      const runner = {
-        ...double.runner,
-        workingCopy: {
-          ...workingCopy,
-          changedSince: (request: StepRequest) => {
-            if (request.step !== 'validate') {
-              return Promise.resolve([])
-            }
-            checks += 1
-            return new Promise<string[]>(() => {})
-          },
-        },
-      }
-      const machine = createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner })
-      const actor = createActor(machine, {
-        input: {
-          feature: id.FEATURE,
-          naming: DEFAULT_BRANCH_NAMING,
-          ticket: id.FIRST_TICKET,
-          graph: 'ticket',
-          pipeline,
-        },
-      }).start()
-      await until(() => double.started('implement') === 1)
-      double.pass('implement')
-      await until(() => double.started('validate') === 1 && double.started('review--code-review') === 1)
-      double.pass('validate', {})
-      await until(() => checks === 1)
-      double.fail('review--code-review')
-      await until(() => double.started('review--code-review') === 2)
-      double.fail('review--code-review')
+      const ticket = startTicket(pipeline, scope.workingCopy)
+      await until(() => ticket.started('implement') === 1)
+      ticket.pass('implement')
+      await until(() => ticket.started('validate') === 1 && ticket.started('review--code-review') === 1)
+      ticket.pass('validate', {})
+      await until(() => scope.checks() === 1)
+      ticket.fail('review--code-review')
+      await until(() => ticket.started('review--code-review') === 2)
+      ticket.fail('review--code-review')
 
-      await waitFor(actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
-      expect(actor.getSnapshot().context.blocked).toBeUndefined()
-      actor.send({ type: 'retry' })
+      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+      expect(ticket.actor.getSnapshot().context.blocked).toBeUndefined()
+      ticket.actor.send({ type: 'retry' })
 
-      await until(() => checks === 2)
-      expect(double.started('validate')).toBe(1)
+      await until(() => scope.checks() === 2)
+      expect(ticket.started('validate')).toBe(1)
     })
   })
 })

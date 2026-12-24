@@ -5,6 +5,7 @@ import { featureSummaries, latestRun, runsOfFeature } from './features.ts'
 import type { ActorSummary, RunSummary } from './summary.ts'
 
 const at = '2026-01-01T00:00:00.000Z'
+const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`
 const plan = StepId.parse('plan')
 const tickets = StepId.parse('tickets')
 const runningOn = (step: string): ActorView => ({ state: 'running', step: StepId.parse(step), attempt: 1, crashes: 0 })
@@ -329,7 +330,6 @@ describe('a resume that prepares its environment', () => {
 })
 
 describe('the runs of a feature', () => {
-  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`
   const first = run('run-1', { startedAt: day(1), resumedBy: 'run-2' })
   const second = run('run-2', { startedAt: day(2), resumes: 'run-1', command: 'resume' })
   const otherChain = run('run-3', { startedAt: day(3), resumedBy: 'run-4' })
@@ -362,7 +362,6 @@ describe('the runs of a feature', () => {
 })
 
 describe('who started the runs of a feature', () => {
-  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`
   const startersOf = (runs: RunSummary[]) => featureSummaries(runs).map(({ startedBy }) => startedBy)
 
   it('names each one who ran it, the first to run it first', () => {

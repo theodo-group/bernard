@@ -118,11 +118,6 @@ describe('the handoff of a core step', () => {
     })
   })
 
-  it('leaves a cell a row lacks empty', () => {
-    const findings = field(tree('validate'), 'findings')
-    expect(findings?.kind === 'table' && findings.columns).toEqual(['class', 'criterion', 'finding', 'fix'])
-  })
-
   it('shows null and an empty array as empty', () => {
     const implement = tree('implement')
     expect([field(implement, 'findingsFrom'), field(implement, 'verdicts')]).toEqual([

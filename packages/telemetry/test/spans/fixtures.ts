@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import type { RunIdentity } from '@bernard/contracts/record/run-identity'
+import { aRunIdentity } from '@bernard/testing/run-identity'
 import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { expect } from 'vitest'
 import { exportOpenSpans } from '#telemetry/span-export.ts'
@@ -12,12 +12,7 @@ export const fixture = (name: string) =>
     .split('\n')
     .filter(Boolean)
 
-export const IDENTITY: RunIdentity = {
-  feature: FeatureName.parse('7'),
-  command: 'run',
-  pid: 1,
-  startedAt: '2026-11-01T10:00:00.000Z',
-}
+export const IDENTITY = aRunIdentity({ feature: FeatureName.parse('7') })
 
 export function setup(run = 'run-1', identity = IDENTITY) {
   const exporter = new InMemorySpanExporter()

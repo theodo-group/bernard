@@ -7,21 +7,25 @@ import type { StepOutcome } from '#orchestrator/step/step.ts'
 import type { RecordLine, RecordOwner } from './layout.ts'
 import { lastPassedTicketsAttempt, readRecords, startOf, ticketsOf, trackedKeys, trackerKeysOf } from './records.ts'
 
+const ticketsResult = (attempt: number, outcome: StepOutcome): RecordLine => ({
+  kind: 'result',
+  step: StepId.parse('tickets'),
+  attempt,
+  outcome,
+})
+
 describe('reading records', () => {
   const start = JSON.stringify({ kind: 'start', name: 'default', pipeline: {} })
-  const tickets = JSON.stringify({
-    kind: 'result',
-    step: StepId.parse('tickets'),
-    attempt: 1,
-    outcome: {
+  const tickets = JSON.stringify(
+    ticketsResult(1, {
       result: 'passed',
       decisions: [],
       tickets: [
         { id: id.FIRST_TICKET, dependsOn: [] },
         { id: id.SECOND_TICKET, dependsOn: [] },
       ],
-    },
-  })
+    }),
+  )
 
   it('reads the feature’s record, then each of its tickets’', async () => {
     const read: RecordOwner[] = []
@@ -67,12 +71,7 @@ describe('what a feature starts from', () => {
 })
 
 describe('the tickets a feature’s record lists', () => {
-  const result = (outcome: StepOutcome): RecordLine => ({
-    kind: 'result',
-    step: StepId.parse('tickets'),
-    attempt: 1,
-    outcome,
-  })
+  const result = (outcome: StepOutcome) => ticketsResult(1, outcome)
 
   it('reads the tickets of the last passed tickets step', () => {
     const passed = result({
@@ -90,25 +89,19 @@ describe('the tickets a feature’s record lists', () => {
 })
 
 describe('the tickets attempt that created the tickets', () => {
-  const tickets = (attempt: number, outcome: StepOutcome): RecordLine => ({
-    kind: 'result',
-    step: StepId.parse('tickets'),
-    attempt,
-    outcome,
-  })
   const created = [{ id: id.FIRST_TICKET, dependsOn: [] }]
 
   it('is the last passed tickets attempt, not a later one that failed', () => {
     const record = [
-      tickets(1, { result: 'failed', decisions: [] }),
-      tickets(2, { result: 'passed', decisions: [], tickets: created }),
-      tickets(3, { result: 'failed', decisions: [] }),
+      ticketsResult(1, { result: 'failed', decisions: [] }),
+      ticketsResult(2, { result: 'passed', decisions: [], tickets: created }),
+      ticketsResult(3, { result: 'failed', decisions: [] }),
     ]
     expect(lastPassedTicketsAttempt(record)).toEqual({ attempt: 2, tickets: created })
   })
 
   it('is none when no tickets attempt passed', () => {
-    expect(lastPassedTicketsAttempt([tickets(1, { result: 'failed', decisions: [] })])).toBeUndefined()
+    expect(lastPassedTicketsAttempt([ticketsResult(1, { result: 'failed', decisions: [] })])).toBeUndefined()
   })
 })
 

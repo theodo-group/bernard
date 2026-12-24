@@ -112,23 +112,26 @@ describe('tracker events', () => {
   })
 })
 
+const snapshotAt = (value: unknown, context: Partial<StepContext> = {}) => ({
+  status: 'active',
+  value,
+  context: {
+    feature: id.FEATURE,
+    naming: DEFAULT_BRANCH_NAMING,
+    pipeline: aPipeline(),
+    steps: {},
+    allowed: [],
+    decisions: [],
+    history: [],
+    ...context,
+  },
+  getMeta: () => ({}),
+  can: () => false,
+})
+
 describe('the waiting view of a failed step', () => {
   const failedWith = (last: StepState['last']) =>
-    actorView({
-      status: 'active',
-      value: { implement: 'failed' },
-      context: {
-        feature: id.FEATURE,
-        naming: DEFAULT_BRANCH_NAMING,
-        pipeline: aPipeline(),
-        steps: { [StepId.parse('implement')]: { crashes: 0, last } },
-        allowed: [],
-        decisions: [],
-        history: [],
-      },
-      getMeta: () => ({}),
-      can: () => false,
-    })
+    actorView(snapshotAt({ implement: 'failed' }, { steps: { [StepId.parse('implement')]: { crashes: 0, last } } }))
 
   it('lists the restored paths of a write outside the scope', () => {
     const view = failedWith({
@@ -142,13 +145,8 @@ describe('the waiting view of a failed step', () => {
   })
 
   it('lists the restored paths of a ticket parked in BLOCK after such a write', () => {
-    const view = actorView({
-      status: 'active',
-      value: 'BLOCK',
-      context: {
-        feature: id.FEATURE,
-        naming: DEFAULT_BRANCH_NAMING,
-        pipeline: aPipeline(),
+    const view = actorView(
+      snapshotAt('BLOCK', {
         steps: {
           [StepId.parse('implement')]: {
             crashes: 0,
@@ -161,13 +159,8 @@ describe('the waiting view of a failed step', () => {
           },
         },
         failures: [{ step: { id: StepId.parse('implement'), attempt: 1 } }],
-        allowed: [],
-        decisions: [],
-        history: [],
-      },
-      getMeta: () => ({}),
-      can: () => false,
-    })
+      }),
+    )
 
     expect(view).toMatchObject({ step: 'implement', on: 'retry', restored: ['.github/x.yml'] })
   })
@@ -186,23 +179,6 @@ describe('the feature at the tracking state', () => {
 })
 
 describe('the view of a snapshot', () => {
-  const snapshotAt = (value: unknown, context: Partial<StepContext> = {}) => ({
-    status: 'active',
-    value,
-    context: {
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      pipeline: aPipeline(),
-      steps: {},
-      allowed: [],
-      decisions: [],
-      history: [],
-      ...context,
-    },
-    getMeta: () => ({}),
-    can: () => false,
-  })
-
   it('shows a running step as running, never as left', () => {
     expect(actorView(snapshotAt({ implement: 'running' }))).toEqual({
       state: 'running',

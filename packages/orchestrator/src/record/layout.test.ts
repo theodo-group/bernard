@@ -39,7 +39,7 @@ describe('record logs', () => {
 
 describe('reading a record', () => {
   const start = JSON.stringify({ kind: 'start', name: 'default', pipeline: {} })
-  const tickets = JSON.stringify({
+  const ticketsLine: RecordLine = {
     kind: 'result',
     step: StepId.parse('tickets'),
     attempt: 1,
@@ -51,7 +51,8 @@ describe('reading a record', () => {
         { id: id.SECOND_TICKET, dependsOn: [] },
       ],
     },
-  })
+  }
+  const tickets = JSON.stringify(ticketsLine)
 
   it('replays the pull request mode of the pipeline a record started on', () => {
     const pipeline = aPipeline({ delivery: { pullRequests: 'per-ticket' } })
@@ -63,20 +64,7 @@ describe('reading a record', () => {
   it('parses a record’s lines to branded identifiers', () => {
     const owner = { feature: FeatureName.parse('login') }
     const [, result] = parseRecord(`${start}\n${tickets}\n`, owner)
-    const expected: RecordLine = {
-      kind: 'result',
-      step: StepId.parse('tickets'),
-      attempt: 1,
-      outcome: {
-        result: 'passed',
-        decisions: [],
-        tickets: [
-          { id: id.FIRST_TICKET, dependsOn: [] },
-          { id: id.SECOND_TICKET, dependsOn: [] },
-        ],
-      },
-    }
-    expect(result).toEqual(expected)
+    expect(result).toEqual(ticketsLine)
   })
 
   it('refuses a line that does not parse, naming the record’s file, the line and the field', () => {

@@ -9,9 +9,19 @@ import type { TrackLive } from '#orchestrator/ports.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
 import { startFeature } from '#orchestrator/record/record.ts'
 import { featureView, trackerEvents } from '#orchestrator/status/status.ts'
-import { at, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
+import { at, oneTicket, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
 
 const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
+const keyed = {
+  tickets: [
+    {
+      tickets: [
+        { id: id.FIRST_TICKET, dependsOn: [], trackerKey: 'DATA-14' },
+        { id: id.SECOND_TICKET, dependsOn: [] },
+      ],
+    },
+  ],
+}
 const three = tickets([id.FIRST_TICKET, []], [id.SECOND_TICKET, []], [id.THIRD_TICKET, []])
 
 const creating =
@@ -42,7 +52,7 @@ describe('the tracking state', () => {
 
   it('puts the keys it returns in the requests of the tickets and in the view’s tracker events', async () => {
     const records = fakeRecords()
-    const { runner, calls } = fakeRunner(tickets([id.FIRST_TICKET, []]))
+    const { runner, calls } = fakeRunner(oneTicket)
     const run = await startRecorded(pipeline, { runner, records, track: creating() })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
 
@@ -61,7 +71,7 @@ describe('the tracking state', () => {
         graphs: { ticket: { start: 'merge', steps: { merge: { segment: 'merge', exits: { merged: 'DONE' } } } } },
       },
     })
-    const { runner } = fakeRunner(tickets([id.FIRST_TICKET, []]))
+    const { runner } = fakeRunner(oneTicket)
     const run = await startFeature({
       feature: id.FEATURE,
       naming: DEFAULT_BRANCH_NAMING,
@@ -86,16 +96,6 @@ describe('the tracking state', () => {
   it('keeps the key a plan names, and creates nothing for that ticket', async () => {
     const records = fakeRecords()
     const log: string[] = []
-    const keyed = {
-      tickets: [
-        {
-          tickets: [
-            { id: id.FIRST_TICKET, dependsOn: [], trackerKey: 'DATA-14' },
-            { id: id.SECOND_TICKET, dependsOn: [] },
-          ],
-        },
-      ],
-    }
     const run = await startRecorded(pipeline, { runner: fakeRunner(keyed).runner, records, track: creating(log) })
     await at(run.actor, 'delivering')
 
@@ -129,16 +129,6 @@ describe('the tracking state', () => {
   it('passes the tickets with the keys known to the live run, the keyed ones included', async () => {
     const records = fakeRecords()
     const known: (string | undefined)[][] = []
-    const keyed = {
-      tickets: [
-        {
-          tickets: [
-            { id: id.FIRST_TICKET, dependsOn: [], trackerKey: 'DATA-14' },
-            { id: id.SECOND_TICKET, dependsOn: [] },
-          ],
-        },
-      ],
-    }
     const run = await startRecorded(pipeline, {
       runner: fakeRunner(keyed).runner,
       records,
