@@ -10,19 +10,22 @@ import { AttemptDrawer } from '#viewer/src/components/attempt/drawers.tsx'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
 import type { Mood } from '#viewer/src/components/bernard/looks.tsx'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
+import { DecisionsPanel } from '#viewer/src/components/decisions/panel.tsx'
 import { PipelineStat, Stat } from '#viewer/src/components/stat.tsx'
 import { STATUS, type Status, StatusChip } from '#viewer/src/components/status.tsx'
 import { runStarterLabel } from '#viewer/src/feature-filter.ts'
 import { day, duration, memory, useNow } from '#viewer/src/format.ts'
 import { RunProvider } from '#viewer/src/run/context.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
+import { runDecisions } from '#viewer/src/run/decisions.ts'
 import { runPeaks } from '#viewer/src/run/peak.ts'
 import { usageLabel, usageOf } from '#viewer/src/run/usage.ts'
 
-/** What the feature's page shows: a run picked, and the attempt its drawer opens. */
+/** What the feature's page shows: a run picked, the attempt its drawer opens, and whether the decisions' panel is open. */
 interface FeatureSearch {
   run?: string
   attempt?: string
+  decisions?: true
 }
 
 // The search parser reads `?attempt=01` as a string but `?attempt=1` as a number: an id is either.
@@ -32,6 +35,7 @@ export const Route = createFileRoute('/features/$feature')({
   validateSearch: (search: Record<string, unknown>): FeatureSearch => ({
     run: asId(search.run),
     attempt: asId(search.attempt),
+    ...(search.decisions === true && { decisions: true }),
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(runsQuery),
   component: FeaturePage,
@@ -259,11 +263,22 @@ function RunTabs() {
 }
 
 function RunDrawers() {
-  const { attempt } = Route.useSearch()
+  const { attempt, decisions } = Route.useSearch()
+  const { view } = useRun()
   // Without `from`, `.` is the page the viewer is on: closing a drawer keeps the tab.
   const navigate = useNavigate()
-  const close = () => navigate({ to: '.', search: (previous) => ({ ...previous, attempt: undefined }) })
+  const close = (drawer: 'attempt' | 'decisions') => () =>
+    navigate({ to: '.', search: (previous) => ({ ...previous, [drawer]: undefined }), resetScroll: false })
   const select = (next: string) =>
     navigate({ to: '.', search: (previous) => ({ ...previous, attempt: next }), replace: true })
-  return <AttemptDrawer onClose={close} onSelect={select} attemptKey={attempt} />
+  return (
+    <>
+      <AttemptDrawer onClose={close('attempt')} onSelect={select} attemptKey={attempt} />
+      <DecisionsPanel
+        decisions={runDecisions(view)}
+        onClose={close('decisions')}
+        open={decisions === true && attempt === undefined}
+      />
+    </>
+  )
 }
