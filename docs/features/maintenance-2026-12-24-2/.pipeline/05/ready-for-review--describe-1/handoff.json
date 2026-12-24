@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the working copy in two commits: refactor(cli) for steps.ts, docs for CONTRIBUTING.md and operate.md. The pre-commit checks passed and the tree is clean. The code review left no findings.",
+  "description": {
+    "kind": "ticket",
+    "title": "chore(maintenance): apply the open review comments",
+    "body": "Applies the review threads that are still open and still hold: the table of hooks in CONTRIBUTING.md becomes a pointer to the hooks themselves, `attemptFor` in the git runner lets TypeScript infer its return type, and the recipe for running `optimise` at the end of each feature is shortened without losing a step. The `where` type and the `answer` constant in `runStep` and `outcome` already met their criteria, so they are unchanged. Ticket: `docs/features/maintenance-2026-12-24-2/tickets/05-review-comments.md`.\n\n**Tested:** the pre-commit checks (lint, docs, site, knip, sync) pass on both commits. The code review found nothing."
+  }
+}
