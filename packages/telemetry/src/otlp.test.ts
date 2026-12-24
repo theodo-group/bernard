@@ -22,13 +22,14 @@ beforeEach(() => {
 const writerOf = (): RunWriter => jsonlTelemetry(join(dir, 'runs')).start(IDENTITY)
 const traceOf = (writer: RunWriter) =>
   readFileSync(join(writer.location, 'events.jsonl'), 'utf8').split('\n').filter(Boolean)
+const optionsOf = (feed = vi.fn()) => ({ builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() })
 
 describe('a trace written through the span builder', () => {
   it('writes a trace line first, then feeds the builder', () => {
     const writer = writerOf()
     const order: string[] = []
     const feed = vi.fn((line: string) => order.push(`feed ${traceOf(writer).includes(line)}`))
-    const wrapped = withSpans(writer, { builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() })
+    const wrapped = withSpans(writer, optionsOf(feed))
     wrapped.append(TRACE, 'one')
     expect(order).toEqual(['feed true'])
     expect(traceOf(writer)).toEqual(['one'])
@@ -39,7 +40,7 @@ describe('a trace written through the span builder', () => {
   it('passes the other streams, the machines and the snapshots through, without feeding the builder', () => {
     const writer = writerOf()
     const feed = vi.fn()
-    const wrapped = withSpans(writer, { builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() })
+    const wrapped = withSpans(writer, optionsOf(feed))
     wrapped.append({ kind: 'attempt-log', attempt: AttemptId.parse('local/a') }, 'log line')
     wrapped.snapshot('feature', { status: 'active', value: 'x', context: {} })
     wrapped.machines({ feature: { mermaid: 'm', definition: {} }, tickets: {} })
@@ -75,7 +76,7 @@ describe('a trace written through the span builder', () => {
           throw new Error('disk full')
         },
       },
-      { builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() },
+      optionsOf(feed),
     )
     expect(() => wrapped.append(TRACE, 'one')).toThrow('disk full')
     expect(feed).not.toHaveBeenCalled()
