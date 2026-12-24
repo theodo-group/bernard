@@ -2,7 +2,7 @@ import { AttemptId } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { isCommandRequest, type StepRequest, type StepRun } from '@bernard/orchestrator/step/step'
 import { AgentAttempt } from '#cli/runners/agent-attempt.ts'
-import type { Attempt, AttemptAt } from '#cli/runners/attempt.ts'
+import type { AttemptAt } from '#cli/runners/attempt.ts'
 import { withFeatureDocuments } from '#cli/runners/branch-scripts.ts'
 import { CommandAttempt } from '#cli/runners/command-attempt.ts'
 import type { Runner, TicketEnvironment } from '#cli/runners/runner.ts'
@@ -29,7 +29,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
       keep: () => work.live.besides(request),
     })
 
-  const attemptFor = ({ request, ...at }: AttemptAt<StepRequest>): Attempt =>
+  const attemptFor = ({ request, ...at }: AttemptAt<StepRequest>) =>
     isCommandRequest(request)
       ? new CommandAttempt(work, { request, ...at })
       : new AgentAttempt(work, { request, ...at })
