@@ -1,0 +1,19 @@
+packages/contracts/src/core/slots/maintenance.ts
+  s_77654a1c4e25a8::t_2d91260eb40b50 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6cad6c53efaf619a83a39363ba3c1b99c031f7ee",
+  "prompts": {},
+  "sessions": {
+    "s_77654a1c4e25a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9470addd-27a9-4beb-9f35-62002ad45684",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
