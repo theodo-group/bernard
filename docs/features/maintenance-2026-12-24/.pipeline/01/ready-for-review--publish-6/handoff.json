@@ -1,0 +1,9 @@
+{
+  "failedChecks": [
+    {
+      "name": "integration (viewer)",
+      "state": "FAILURE",
+      "link": "https://github.com/theodo-group/bernard/actions/runs/51478071331/job/159083606575"
+    }
+  ]
+}
