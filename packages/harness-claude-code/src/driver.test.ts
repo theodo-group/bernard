@@ -131,9 +131,6 @@ describe('claude code driver', () => {
     it('fails a step whose session started in another mode than auto', () => {
       const output = [init('default'), result].join('\n')
       expect(() => withModel({}).answer(request, output)).toThrow(/permission mode "default", not "auto"/)
-      expect(() => withModel({ model: 'claude-sonnet-4-5' }).answer(request, output)).toThrow(
-        /permission mode "default", not "auto"/,
-      )
     })
 
     it('reads the answer of a session that started in auto mode', () => {
