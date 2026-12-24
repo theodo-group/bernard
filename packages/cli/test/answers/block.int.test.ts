@@ -87,7 +87,6 @@ async function crashedWhileBuilding02(context: TestContext): Promise<Invoices> {
 function humanTraced(cwd: string) {
   const runs = join(cwd, 'tmp/factory/runs')
   return readdirSync(runs)
-    .toSorted()
     .flatMap((run) => {
       const { command } = JSON.parse(readFileSync(join(runs, run, 'run.json'), 'utf8'))
       return readFileSync(join(runs, run, 'events.jsonl'), 'utf8')
@@ -95,8 +94,10 @@ function humanTraced(cwd: string) {
         .filter((line) => line.trim() !== '')
         .map((line) => JSON.parse(line))
         .filter((event) => event.type === 'human')
-        .map(({ ticket, step, event }) => ({ command, ticket, step, event }))
+        .map(({ at, ticket, step, event }) => ({ at, command, ticket, step, event }))
     })
+    .toSorted((a, b) => a.at.localeCompare(b.at))
+    .map(({ command, ticket, step, event }) => ({ command, ticket, step, event }))
 }
 
 const unused = () => {
