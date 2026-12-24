@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-24-2-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 2,
+      "reviewed": 2
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/attempt-reason.test.ts",
+      "line": 24,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The condition the change edits (derive.ts:270) has a third branch that no scenario reaches: an outcome error that already starts with its failure class is returned alone, without the `<class> : ` prefix. A change that always prefixed the class (e.g. `checks-red : checks-red: lint fails`) would stay green, and this formatting branch sits right beside the line under fix.",
+      "fix": "Add a scenario: `it('is the error alone when it already starts with the failure class', () => expect(reasonOf(attempt({ result: 'failed', failureClass: 'checks-red', error: 'checks-red: lint fails', decisions: [] }))).toBe('checks-red: lint fails'))`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/test/attempt-reason.test.ts",
+      "line": 3,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The test covers one function of one source file (`reasonOf` in `src/run/derive.ts`), yet it lives in the package's `test/` folder and reaches its source through the `#viewer/src/...` alias. The rule puts a new test beside its source unless it spans several files, and the viewer's other single-source unit tests (`src/run/derive.test.ts`, `src/run/work.test.ts`, ...) follow it.",
+      "fix": "Move the file to `packages/viewer/src/run/attempt-reason.test.ts` and import `./derive.ts`, or add its cases as a `describe` block in `src/run/derive.test.ts`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 1
+  }
+}
