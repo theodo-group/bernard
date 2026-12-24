@@ -219,7 +219,6 @@
 - `packages/cli/src/run/run.ts`
 - `packages/cli/src/run/session.ts`
 - `packages/cli/src/run/trace.ts`
-- `packages/cli/src/runners/agent-attempt.ts`
 - `packages/cli/src/runners/attempt.ts`
 - `packages/cli/src/runners/awake-clock.ts`
 - `packages/cli/src/runners/branch-scripts.ts`
@@ -228,7 +227,6 @@
 - `packages/cli/src/runners/feature-documents.ts`
 - `packages/cli/src/runners/git/exclude.ts`
 - `packages/cli/src/runners/git/git.ts`
-- `packages/cli/src/runners/git/steps.ts`
 - `packages/cli/src/runners/git/turns.ts`
 - `packages/cli/src/runners/held-message.ts`
 - `packages/cli/src/runners/leaks.ts`
