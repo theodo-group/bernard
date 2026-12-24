@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the change as three commits (docs, agent-attempt refactor, TicketEnvironment alias); the tree is clean and the commit hooks' checks passed.",
+  "description": {
+    "kind": "ticket",
+    "title": "refactor(runners): apply the open review comments of PRs #113, #122 and #145",
+    "body": "Applies the review threads still open on today's code: CONTRIBUTING.md points to `scripts/checks/` instead of restating what each check proves, `AgentAttempt.outcome` no longer uses a mutable `answer`, the environment of a ticket gets a name (`TicketEnvironment`) where `runStep`, `RunnerEvent` and `RunHost` carry `where`, and the optimise section of `operate.md` is shorter. Ticket: `docs/features/maintenance-2026-12-24/tickets/01-apply-review-comments.md`.\n\n**Tested:** the commit hooks ran every `pnpm check` check (file-size, knip, docs, site, sync, biome and the rest), all green. The changes are a behaviour-preserving refactor, a type alias and docs, so no test was added.\n\n**Not run:** the integration tests, which the `int-tests` step runs."
+  }
+}
