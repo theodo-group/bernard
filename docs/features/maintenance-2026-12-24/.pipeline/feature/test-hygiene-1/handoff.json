@@ -1,0 +1,53 @@
+{
+  "summary": "The test list held 433 files. I read 5 whole (replay-from-record.test.ts, digest.int.test.ts, feature-page.int.test.ts, feature-run.test.ts, config.test.ts) and stopped there, so 428 files come back in the next scan. I also read orchestrator/test/helpers.ts for the helpers that exist. Nothing was skipped as generated. There are 7 findings: repeated setup in all 5 files, plus a duplicated assertion and a doubled decision literal in feature-run.test.ts.",
+  "read": [
+    "packages/orchestrator/test/replay-from-record.test.ts",
+    "packages/cli/test/optimise/digest.int.test.ts",
+    "packages/viewer/test/feature-page.int.test.ts",
+    "packages/orchestrator/test/feature-run.test.ts",
+    "packages/contracts/src/config.test.ts"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "file": "packages/orchestrator/test/replay-from-record.test.ts",
+      "problem": "Setup repeated far more than 3 times. `observeFeature({ feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, records: records.records() })` is written out about 13 times (lines 744, 777, 809, 834, 856, 890, 942, 999, 1022, 1055, 1115, 1170, 1520). `resumeFeature({ feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, records, runner, append: records.append })` is written out by hand 8 times (650, 683, 709, 719, 1396, 1454, 1476, 1501), although helpers.ts has `resumed`. The delivery graph `ticket: implement -> report` is declared inline 6 times (523, 569, 915, 960, 1034, 1151).",
+      "fix": "In helpers.ts add `observed(records)` for the observeFeature call, and let `resumed` take a raw `records` object (the tampered or edited ones) as well as the fake. Add a shared `IMPLEMENT_THEN_REPORT` delivery constant, or an `aPipeline` option in @bernard/testing/feature, and use them here. Do the same in the other orchestrator tests that repeat them."
+    },
+    {
+      "file": "packages/orchestrator/test/replay-from-record.test.ts",
+      "problem": "Near-duplicate tests. 'passes a gate on an approval' (64) and 'passes a gate on a merge' (75) differ only by the event sent. 'runs again, as a crash, the step that was running...' (329), '...that the runner cannot find' (450) and '...whose session ended without an outcome' (477) share the same setup and the same crash-line and call-list assertions, and differ only by the `rejoin` script and the error text. The `inspect`/`waitingOf` capture is copied between the two tests of 'what an actor's snapshot waits on' (1183, 1213).",
+      "fix": "Fold the two gate tests into one `it.each` over the event. Fold the three crash-and-rerun tests into one `it.each` over [rejoin script, expected error]. Extract a `captureWaits()` helper for the inspect callback."
+    },
+    {
+      "file": "packages/orchestrator/test/feature-run.test.ts",
+      "problem": "The `createActor(createFeatureMachine(aPipeline({ upstream: REVIEWED_UPSTREAM }), { runner, onCrash }), { input: { feature, naming, pipeline: aPipeline(...) } }).start()` block is repeated 3 times (434, 469, 496), and builds the same pipeline twice inside each. helpers.ts `start` cannot take machine options. The decision literal `{ id: DecisionId.parse('q1'), question, choice, why }` is written by hand twice (324, 335), although `aDecision` exists in @bernard/testing/step.",
+      "fix": "Give `start` in helpers.ts an optional machine-options argument (onCrash, tracks), then use it in the three crash tests and in `startEnding`. Replace the two decision literals with `aDecision({ id: 'q1', ... })`."
+    },
+    {
+      "file": "packages/orchestrator/test/feature-run.test.ts",
+      "problem": "Assertions that repeat each other. Four tests share the same setup (fakeRunner(TWO_TICKETS), aLinearUpstream('spec'), at 'delivering', find the tickets call): 'requests an agent session for tickets when the pipeline sets no command' (165), 'puts no effort in the request of a step that sets none' (233), and 'runs the handoff tickets and no model when it sets none' (265). The first and the last both assert `handoff: 'tickets'`. The `mobile` ticket constant and the `Array(8).fill(mobile)` runner are built twice in a row (911, 925).",
+      "fix": "Merge 165 and 265 into one test of the default tickets request (prompt, handoff, no tier, no effort) and drop the separate effort test or fold it in. Hoist `mobile` and the runner to the describe level of 'several ticket graphs'."
+    },
+    {
+      "file": "packages/contracts/src/config.test.ts",
+      "problem": "The minimal config `{ harness: 'pi', project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } }` is rebuilt in withRecords, withBranches, withTelemetry, both tracker `config` helpers, the Jira tests, and the two inner `base` consts (687, 775), with 14 or more copies. `.error?.issues.map((issue) => issue.path.join('.'))` is written out about 25 times.",
+      "fix": "Declare one top-level `MINIMAL` config and a `parseWith(extra)` helper, and one `pathsOf(parsed)` helper for the issue paths. Rewrite withRecords, withBranches, withTelemetry and the tracker helpers on top of them, and drop the two local `base` consts."
+    },
+    {
+      "file": "packages/contracts/src/config.test.ts",
+      "problem": "The Asana and GitHub tracker refusal tests are one-assertion tests with identical bodies: the Asana 'refuses an event that sets nothing', 'an event whose fields are empty', 'an unknown key in an event', 'an unknown event' (654-668), and the GitHub 'a status that is not an object', 'an event with no field', 'an unknown event' (609-619). Each is `expect(config({...}).success).toBe(false)`.",
+      "fix": "Turn each group into one `it.each` table of [title, tracker input], all expecting a refusal."
+    },
+    {
+      "file": "packages/cli/test/optimise/digest.int.test.ts",
+      "problem": "`digest({ cwd, createRecordReads: branchRecordReads, env: {} })` is called about 20 times, and `.steps.find(({ step }) => step === 'implement')` 4 times. The `flaky` pipeline (603) and the `steady` pipeline (1026) are identical `PipelineSchema.parse` literals declared in two describes. `selfReviewed` (78) and `validating` (65) are close variants of the same graph. The `new Error('died')`-style session and `{ ...usage(0), model: 'opus' }` stubs repeat in the step-profile tests.",
+      "fix": "Add a `digestOf(cwd)` helper next to `project()`, plus `stepOf(digested, 'implement')`. Declare one shared top-level `flaky` pipeline and use it in both describes. Build the variants with a small `ticketGraph({ maxFailures, handoff })` factory in helpers/records/merged-records.ts."
+    },
+    {
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "problem": "The same fixture copy-and-edit sequence is written by hand 5 times: `cpSync(FIXTURE, copy)`, then read events.jsonl, split lines, rewrite the start line or the last lines, then write it back (300-352, 375-389, 391-421, 423-461, 864-882). The `resumes: { ticket?: string | undefined; event: unknown }[]` array and the `resume` stub that pushes to it and refuses are copied 5 times (178-188, 702, 998, 1043, 1052, 1070, 1094). The mouse-move loop that opens a tooltip is duplicated (259-273, 921-931).",
+      "fix": "Add to the test helpers a `withEditedEvents(name, (lines) => lines)` fixture builder and a `recordingResume()` helper that returns `{ resumes, actions }`. Share one `hoverUntilTooltip(page, trigger, tooltip)` function for the two tooltip tests."
+    }
+  ]
+}
