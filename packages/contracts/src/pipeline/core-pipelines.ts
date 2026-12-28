@@ -11,7 +11,6 @@ import { upgradeDependencies } from '#contracts/core/prompts/upgrade-dependencie
 import { globsOutside } from '#contracts/globs/globs-outside.ts'
 import type { Prompt } from '#contracts/prompt/prompt.ts'
 import { agent } from '#contracts/step/step-input.ts'
-import { callParamProblems } from './call-params.ts'
 import { withDefaultSegments } from './default-segments.ts'
 import { MERGE, READY_FOR_REVIEW, REPORT } from './ending.ts'
 import {
@@ -48,16 +47,9 @@ export const CORE_SEGMENTS: Segments = SegmentsSchema.parse({
   },
 })
 
-// Warning: a segment a project replaced may take no such param, and the config load would refuse the call.
-const analysisParams = (segments: Segments, name: string) => {
-  const segment = withDefaultSegments(segments)[name]
-  const params = { optimise: true }
-  return segment !== undefined && callParamProblems({ name, segment }, params).length === 0 ? { params } : {}
-}
-
 export const corePipelines = (
   featuresFolder: string,
-  { baseBranch, renderedFolders, segments }: { baseBranch: string; renderedFolders: string[]; segments: Segments },
+  { baseBranch, renderedFolders }: { baseBranch: string; renderedFolders: string[] },
 ): Record<string, PipelineDefinition> => ({
   [OPTIMISE_PIPELINE]: PipelineDefinitionSchema.parse({
     baseBranch,
@@ -83,7 +75,7 @@ export const corePipelines = (
             [OPTIMISE_CALL]: { segment: 'optimise', exits: { done: MERGE } },
             [MERGE]: {
               segment: MERGE,
-              ...analysisParams(segments, MERGE),
+              params: { optimise: true },
               exits: { merged: 'DONE' },
             },
           },
@@ -96,7 +88,7 @@ export const corePipelines = (
         ...DEFAULT_DOWNSTREAM.steps,
         [READY_FOR_REVIEW]: {
           ...DEFAULT_DOWNSTREAM.steps[READY_FOR_REVIEW],
-          ...analysisParams(segments, READY_FOR_REVIEW),
+          params: { optimise: true },
         },
       },
     },

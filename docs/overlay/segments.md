@@ -62,7 +62,7 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 
 - An edge to the call enters the segment at its `start`, and each exit goes to the step the call wires it to.
 - Each call runs its own copy of the segment's steps, named `call--step`, with their own failure budgets. A step keeps its handoff in every copy, and its prompt but for the params of the call.
-- `params` gives params to one call: each goes to the prompt of the steps that list it in their `takes`. `merge` and `ready-for-review` take `optimise`: `{ segment: 'merge', params: { optimise: true }, exits: { merged: 'DONE' } }`.
+- `params` gives params to one call: each goes to the prompt of the steps that list it in their `takes`. One that no step takes, or that the prompt does not know, is ignored. `merge` and `ready-for-review` take `optimise`: `{ segment: 'merge', params: { optimise: true }, exits: { merged: 'DONE' } }`.
 
 </details>
 
@@ -70,7 +70,7 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 <summary>What the config load refuses</summary>
 
 - An unknown segment, and an exit that is not wired or does not exist.
-- A param no step of the segment takes, or that the prompt of a step that takes it refuses.
+- A param whose value the prompt of a step that takes it refuses.
 - `BLOCK` wired to an exit that an edge other than `onExhausted` reaches.
 - A problem of the expanded graph: an `onPass` loop through a segment, a call no edge reaches.
 

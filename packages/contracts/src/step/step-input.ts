@@ -21,7 +21,7 @@ export interface CallStepInput {
   segment: string
   /**
    * The params of the call: each goes to the prompt of the segment's steps that list it in their `takes`, for this
-   * call only. One that no step takes is refused.
+   * call only. One that no step takes, or that the prompt does not know, is ignored.
    *
    * @example
    * merge: { segment: 'merge', params: { optimise: true }, exits: { merged: 'DONE' } }

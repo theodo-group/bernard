@@ -193,7 +193,7 @@ function callProblems(
   const unwired = segment.exits
     .filter((e) => !Object.hasOwn(call.exits, e))
     .map((exit) => ({ message: `exit "${exit}" of segment "${call.segment}" is not wired`, path: at('exits') }))
-  const params = callParamProblems({ name: call.segment, segment }, call.params).map((message) => ({
+  const params = callParamProblems(segment, call.params).map((message) => ({
     message,
     path: at('params'),
   }))

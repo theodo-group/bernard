@@ -128,10 +128,20 @@ describe('segments shared between ticket graphs', () => {
       expect(steps['first--code-review']).not.toHaveProperty('takes')
     })
 
-    it('expands to the same prompts from the record of the pipeline, as a resume does', () => {
-      const { steps } = expanded(recorded(PipelineSchema.parse({ delivery }).delivery))
-      expect(recorded(steps)).toEqual(recorded(expanded(delivery).steps))
-    })
+    it.each([
+      ['knows the param', judge()],
+      ['refuses unknown params', definePrompt(z.strictObject({}), () => 'Judge.')()],
+      ['drops unknown params', definePrompt(z.object({}), () => 'Judge.')()],
+      ['is free text', 'Judge.'],
+    ])(
+      'expands to the same prompts from the record of the pipeline, as a resume does, when the prompt %s',
+      (_case, prompt) => {
+        const own = { ...judged, steps: { ...judged.steps, 'code-review': { ...judged.steps['code-review'], prompt } } }
+        const live = { ...delivery, segments: { review: own } }
+        const { steps } = expanded(recorded(PipelineSchema.parse({ delivery: live }).delivery))
+        expect(recorded(steps)).toEqual(recorded(expanded(live).steps))
+      },
+    )
   })
 
   it('wires an exit to BLOCK through onExhausted, and starts at a call', () => {

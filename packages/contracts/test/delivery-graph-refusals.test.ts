@@ -157,14 +157,17 @@ describe('segments shared between ticket graphs', () => {
     ])
   })
 
-  it('reports a param of a call that no step takes, and one the prompt of a step refuses', () => {
-    const segment = (prompt: unknown) => ({
-      ...review,
-      steps: { 'code-review': agentStep({ prompt, takes: ['tone'], onPass: 'reviewed', onExhausted: 'reviewed' }) },
-    })
+  describe('the params of a call', () => {
     const called = (prompt: unknown, params: object) =>
       problems({
-        segments: { review: segment(prompt) },
+        segments: {
+          review: {
+            ...review,
+            steps: {
+              'code-review': agentStep({ prompt, takes: ['tone'], onPass: 'reviewed', onExhausted: 'reviewed' }),
+            },
+          },
+        },
         graphs: {
           api: {
             ...api,
@@ -173,16 +176,24 @@ describe('segments shared between ticket graphs', () => {
         },
       })
     const judge = definePrompt(z.strictObject({ tone: z.enum(['kind']).optional() }), () => 'Judge.')
-    expect(called(judge(), { tone: 'kind' })).toEqual([])
-    expect(called(judge(), { mood: 'kind' })).toEqual([
-      'delivery.graphs.api.steps.review.params: no step of segment "review" takes the param "mood"',
-    ])
-    expect(called(judge(), { tone: 'harsh' })).toEqual([
-      'delivery.graphs.api.steps.review.params: the prompt of "code-review" refuses the params of the call: Invalid input: expected "kind"',
-    ])
-    expect(called('Review it.', { tone: 'kind' })).toEqual([
-      'delivery.graphs.api.steps.review.params: the prompt of "code-review" refuses the params of the call: it is free text, which takes no params',
-    ])
+
+    it('reports a value the prompt of a step that takes the param refuses', () => {
+      expect(called(judge(), { tone: 'harsh' })).toEqual([
+        'delivery.graphs.api.steps.review.params: the prompt of "code-review" refuses the params of the call: ✖ Invalid input: expected "kind"\n  → at tone',
+      ])
+    })
+
+    it.each([
+      { which: 'no step takes', prompt: judge(), params: { mood: 'kind' } },
+      {
+        which: 'the prompt of the step does not know',
+        prompt: definePrompt(z.strictObject({}), () => 'Judge.')(),
+        params: { tone: 'kind' },
+      },
+      { which: 'free text cannot read', prompt: 'Review it.', params: { tone: 'kind' } },
+    ])('allows a param $which', ({ prompt, params }) => {
+      expect(called(prompt, params)).toEqual([])
+    })
   })
 
   it('refuses a step of a graph that takes params, which no call gives it', () => {
