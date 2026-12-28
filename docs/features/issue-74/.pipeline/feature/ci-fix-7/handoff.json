@@ -1,0 +1,3 @@
+{
+  "summary": "No change committed. The red `pnpm test:int` comes from the environment: the seven failing tests (launch-ended-at-once, viewer-without-tmux, viewer-answers-against-records) get a 401 from the real `claude` on PATH, which rejects the tests' fake OAuth token. The branch touches neither those tests nor the credentials check. The int-tests step decides on the whole suite."
+}
