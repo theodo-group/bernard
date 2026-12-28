@@ -1,0 +1,52 @@
+packages/contracts/src/prompt/fields.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 8,76-83
+packages/contracts/src/step/step.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 92,116-117,119-123
+packages/contracts/src/pipeline/graph-problems.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 15,196-200
+packages/cli/src/overlay/slots.ts
+  s_7902cd7ddaa20a::t_2caa007bfd5619 7,28-33,40
+  s_7902cd7ddaa20a::t_5f825164631a40 4
+packages/contracts/src/prompt/prompt.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 36-37,60-61,65,70,77-79
+packages/contracts/src/pipeline/pipeline-input.ts
+  s_7902cd7ddaa20a::t_44f3767dfb170e 9,171
+docs/recipes/operate.md
+  s_7902cd7ddaa20a::t_0b09c6b5a2501e 227,238,245
+packages/contracts/src/pipeline/default-segments.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 27,49
+docs/overlay/segments.md
+  s_7902cd7ddaa20a::t_0b09c6b5a2501e 64-65,73
+packages/contracts/src/pipeline/core-pipelines.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 14-15,51-55,86,99
+packages/contracts/src/step/step-input.ts
+  s_7902cd7ddaa20a::t_44f3767dfb170e 1,29,104-107,196-201
+  s_7902cd7ddaa20a::t_5f825164631a40 23-24,27,108-110
+packages/contracts/test/shared-segments.test.ts
+  s_7902cd7ddaa20a::t_0b09c6b5a2501e 2,5-6,92-105,110,116-133
+packages/contracts/src/config.test.ts
+  s_7902cd7ddaa20a::t_0b09c6b5a2501e 452,466
+packages/contracts/src/pipeline/call-params.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 1-51
+packages/contracts/src/pipeline/segment-call.ts
+  s_7902cd7ddaa20a::t_5f825164631a40 14,17,63-64,73-76
+packages/contracts/test/delivery-graph-refusals.test.ts
+  s_7902cd7ddaa20a::t_44f3767dfb170e 181,190-191
+  s_7902cd7ddaa20a::t_0b09c6b5a2501e 2,5,160-161,163-180,182-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "93736e2031004e820ef56ab6457adcc8cc19725d",
+  "prompts": {},
+  "sessions": {
+    "s_7902cd7ddaa20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0fc01da-27b9-4149-ac40-51e27d9b16bf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
