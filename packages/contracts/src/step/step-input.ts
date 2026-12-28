@@ -1,3 +1,4 @@
+import type { z } from 'zod'
 import type { Prompt } from '#contracts/prompt/prompt.ts'
 import type { Subagent } from '#contracts/prompt/subagent.ts'
 
@@ -19,13 +20,13 @@ export interface CallStepInput {
   /** The segment to call. */
   segment: string
   /**
-   * The prompt of a step of the segment, by the step's name, for this call only: the other calls keep the segment's.
-   * Default: the segment's own prompts.
+   * The params of the call: each goes to the prompt of the segment's steps that list it in their `takes`, for this
+   * call only. One that no step takes is refused.
    *
    * @example
-   * merge: { segment: 'merge', prompts: { prepare: prepare({ optimise: true }) }, exits: { merged: 'DONE' } }
+   * merge: { segment: 'merge', params: { optimise: true }, exits: { merged: 'DONE' } }
    */
-  prompts?: Record<string, Prompt | string> | undefined
+  params?: Record<string, z.core.util.JSONType> | undefined
   /** Where each exit of the segment goes: a step of this graph, `DONE`, or `BLOCK` (only for an `onExhausted` edge). */
   exits: Record<string, string>
 }
@@ -100,6 +101,13 @@ export interface AgentStepInput {
    */
   handoff?: string | undefined
 }
+
+/** An agent step of a segment: an agent step that may also take params of the segment's call. */
+export interface SegmentAgentStepInput extends AgentStepInput {
+  /** The params of the segment's call that the step passes to its prompt, by name. Default: none. */
+  takes?: string[] | undefined
+}
+
 /**
  * A step of a ticket's graph that runs a shell command in the ticket's working copy, with no model, under the step's
  * write scope. Set exactly one of `command` and `script`. The exit code gives the result: `0` passes, `75` blocks,
@@ -185,7 +193,12 @@ export type AgentOptions = Omit<AgentStepInput, 'prompt'>
  * @example
  * implement: agent(implement(), { onPass: 'validate', model: 'deep' })
  */
-export function agent(prompt: Prompt | string, options: AgentOptions = {}): AgentStepInput {
+export function agent(prompt: Prompt | string, options?: AgentOptions): AgentStepInput
+export function agent(prompt: Prompt | string, options: Omit<SegmentAgentStepInput, 'prompt'>): SegmentAgentStepInput
+export function agent(
+  prompt: Prompt | string,
+  options: Omit<SegmentAgentStepInput, 'prompt'> = {},
+): SegmentAgentStepInput {
   return { prompt, ...options }
 }
 

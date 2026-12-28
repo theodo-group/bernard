@@ -7,12 +7,12 @@ import {
   type DeliveryStep,
   DONE,
   edgesOf,
-  isAgent,
   isCall,
   isGate,
   isParallel,
   type Target,
 } from '#contracts/step/step.ts'
+import { callParamProblems } from './call-params.ts'
 import { endingProblems } from './ending.ts'
 import { parallelProblems, passProblems } from './lane-problems.ts'
 import type { DeclaredGraph, DeclaredSteps } from './pipeline.ts'
@@ -193,13 +193,11 @@ function callProblems(
   const unwired = segment.exits
     .filter((e) => !Object.hasOwn(call.exits, e))
     .map((exit) => ({ message: `exit "${exit}" of segment "${call.segment}" is not wired`, path: at('exits') }))
-  const promptless = Object.keys(call.prompts ?? {}).flatMap((name) => {
-    const step = Object.hasOwn(segment.steps, name) ? segment.steps[name] : undefined
-    return step !== undefined && isAgent(step)
-      ? []
-      : [{ message: `"${name}" is not an agent step of segment "${call.segment}"`, path: at('prompts', name) }]
-  })
-  return [...unwired, ...wiredExitProblems({ segment, graph, terminals }, { call, at }), ...promptless]
+  const params = callParamProblems({ name: call.segment, segment }, call.params).map((message) => ({
+    message,
+    path: at('params'),
+  }))
+  return [...unwired, ...wiredExitProblems({ segment, graph, terminals }, { call, at }), ...params]
 }
 
 export function segmentsProblems(segments: Record<string, Segment>): Problem[] {

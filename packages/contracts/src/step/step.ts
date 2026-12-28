@@ -89,7 +89,7 @@ const GateStepSchema = z.strictObject({
 
 const CallStepSchema = z.strictObject({
   segment: KebabCase,
-  prompts: z.record(KebabCase, StepPromptSchema).optional(),
+  params: z.record(z.string().min(1), z.json()).optional(),
   exits: z.record(KebabCase, Target),
 })
 
@@ -113,10 +113,14 @@ const InteractiveStepSchema = z.strictObject({
 })
 type InteractiveStep = z.output<typeof InteractiveStepSchema>
 
-export const SegmentStepSchema = z.union([GateStepSchema, AgentStepSchema, CommandStepSchema])
-export type SegmentStep = z.output<typeof SegmentStepSchema>
+const SegmentAgentStepSchema = AgentStepSchema.extend({ takes: z.array(z.string().min(1)).min(1).optional() })
+export type SegmentAgentStep = z.output<typeof SegmentAgentStepSchema>
 
-export type DeliveryStep = SegmentStep | ParallelStep | InteractiveStep
+export const SegmentStepSchema = z.union([GateStepSchema, SegmentAgentStepSchema, CommandStepSchema])
+
+type PlainStep = z.output<typeof GateStepSchema> | z.output<typeof AgentStepSchema> | z.output<typeof CommandStepSchema>
+
+export type DeliveryStep = PlainStep | ParallelStep | InteractiveStep
 
 export const GraphStepSchema = z.union([
   GateStepSchema,

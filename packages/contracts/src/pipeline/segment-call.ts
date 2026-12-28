@@ -11,9 +11,10 @@ import {
   isGate,
   isParallel,
   type Next,
-  type SegmentStep,
+  type SegmentAgentStep,
   type Target,
 } from '#contracts/step/step.ts'
+import { promptOfCall } from './call-params.ts'
 import type { DeliveryGraph } from './graph.ts'
 import type { DeclaredSteps, Pipeline } from './pipeline.ts'
 import type { Segments } from './segment.ts'
@@ -59,14 +60,8 @@ export function expandSteps(segments: Segments, graph: DeclaredSteps): DeliveryG
       return toGraph(Object.hasOwn(step.exits, target) ? (step.exits[target] ?? target) : target)
     }
     for (const [inner, innerStep] of Object.entries(segment.steps)) {
-      const plain: SegmentStep =
-        isGate(innerStep) || isCommand(innerStep)
-          ? innerStep
-          : {
-              ...innerStep,
-              prompt: ownPrompt(step, inner) ?? innerStep.prompt,
-              handoff: handoffOf(inner, innerStep),
-            }
+      const plain =
+        isGate(innerStep) || isCommand(innerStep) ? innerStep : calledStep(step, { name: inner, step: innerStep })
       const expandedName = StepId.parse(`${stepName}${CALL_SEPARATOR}${inner}`)
       steps[expandedName] = retarget(plain, inside)
       origins[expandedName] = { call: stepName, segment: step.segment }
@@ -75,8 +70,10 @@ export function expandSteps(segments: Segments, graph: DeclaredSteps): DeliveryG
   return { description: graph.description, start: entry(graph.start), steps, maxFailures: graph.maxFailures, origins }
 }
 
-const ownPrompt = ({ prompts = {} }: CallStep, inner: string) =>
-  Object.hasOwn(prompts, inner) ? prompts[inner] : undefined
+function calledStep({ params }: CallStep, { name, step }: { name: string; step: SegmentAgentStep }): DeliveryStep {
+  const { takes: _takes, ...rest } = step
+  return { ...rest, prompt: promptOfCall(step, params), handoff: handoffOf(name, step) }
+}
 
 function retarget(step: DeliveryStep, to: (target: Target) => Target): DeliveryStep {
   // Warning: a target moved to one of the wrong kind stays as it was. The refinements expand a graph that failed

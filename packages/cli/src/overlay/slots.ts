@@ -1,9 +1,10 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
 import { forEachDeclaredStep } from '@bernard/contracts/config/config-checks'
 import { CORE_SLOT_DESCRIPTIONS } from '@bernard/contracts/core/slots/descriptions'
+import { promptOfCall } from '@bernard/contracts/pipeline/call-params'
 import { isLivePrompt, isSubagent, type Prompt, toPrompt } from '@bernard/contracts/prompt/prompt'
 import { type SlotView, slotViews } from '@bernard/contracts/prompt/slots'
-import { isAgent, isCall, isInteractive } from '@bernard/contracts/step/step'
+import { type CallStep, isAgent, isCall, isInteractive } from '@bernard/contracts/step/step'
 import { decisionThresholdPath, promptContext, slotsOf } from './prompts.ts'
 
 type ReaderKind = 'step' | 'subagent' | 'skill'
@@ -24,17 +25,19 @@ export interface SlotRow extends SlotView {
 const subagentReaders = (subagents: readonly unknown[] = []): Reader[] =>
   subagents.filter(isSubagent).map(({ name, prompt }) => ({ kind: 'subagent', name, prompt }))
 
+const calledReaders = (config: FactoryConfig, { segment, params }: CallStep): Reader[] =>
+  Object.entries(config.segments[segment]?.steps ?? {}).flatMap(([name, step]) => {
+    const prompt = isAgent(step) ? promptOfCall(step, params) : undefined
+    return isLivePrompt(prompt) ? [{ kind: 'step', name, prompt }] : []
+  })
+
 function readersOf(config: FactoryConfig): Reader[] {
   const readers: Reader[] = []
   forEachDeclaredStep(config, ({ name, step }) => {
     if ((isAgent(step) || isInteractive(step)) && isLivePrompt(step.prompt)) {
       readers.push({ kind: 'step', name, prompt: step.prompt }, ...subagentReaders(step.subagents))
     } else if (isCall(step)) {
-      for (const [inner, prompt] of Object.entries(step.prompts ?? {})) {
-        if (isLivePrompt(prompt)) {
-          readers.push({ kind: 'step', name: inner, prompt })
-        }
-      }
+      readers.push(...calledReaders(config, step))
     }
   })
   for (const [name, { prompt, subagents }] of Object.entries(config.skills)) {

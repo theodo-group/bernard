@@ -33,6 +33,8 @@ export type PromptRecord = z.infer<typeof PromptRecordSchema>
 export interface Prompt<S extends SlotTree = SlotTree> {
   readonly [PROMPT_BRAND]: 'Prompt'
   readonly params: PromptParams
+  /** The same prompt with more params, which its schema checks. */
+  with(params: PromptParams): Prompt<S>
   text(ctx: PromptContext<S>): string
   toJSON(): PromptRecord
 }
@@ -55,21 +57,26 @@ export function definePrompt<Schema extends z.ZodType<PromptParams>, S extends S
   schema: Schema,
   render: (params: z.output<Schema>, ctx: PromptContext<S>) => string,
 ): PromptCall<Schema, S> {
-  return (params?: z.input<Schema>): Prompt<S> => {
-    const parsed = schema.parse(params ?? {})
+  const build = (input: unknown): Prompt<S> => {
+    const parsed = schema.parse(input)
     return {
       [PROMPT_BRAND]: 'Prompt',
       params: parsed,
+      with: (more) => build({ ...Object(input), ...more }),
       text: (ctx) => render(parsed, ctx),
       toJSON: () => ({ params: jsonOf(parsed) }),
     }
   }
+  return (params?: z.input<Schema>): Prompt<S> => build(params ?? {})
 }
 
 export function freeText(text: string): Prompt {
   return {
     [PROMPT_BRAND]: 'Prompt',
     params: {},
+    with: () => {
+      throw new Error('it is free text, which takes no params')
+    },
     text: () => text,
     toJSON: () => ({ freeText: true }),
   }
