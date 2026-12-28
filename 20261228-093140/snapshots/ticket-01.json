@@ -1,0 +1,175 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-74",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "generated-feature-name",
+    "featureTrackerKey": "#74",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does this feature need an ADR?",
+        "choice": "No ADR",
+        "why": "The ticket already settles each decision with its reason.",
+        "status": "taken-alone",
+        "detail": "Does this feature need an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "schema-default",
+        "question": "How is `feature` stored on a pipeline?",
+        "choice": "Schema default 'required'",
+        "why": "Old records parse unchanged (ADR-0075) and readers need no fallback.",
+        "status": "taken-alone",
+        "detail": "How is `feature` stored on a pipeline? Schema default 'required'"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-pipeline-no-tty",
+        "question": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared?",
+        "choice": "Error naming --pipeline, no guess",
+        "why": "This is what the ticket's table says.",
+        "status": "taken-alone",
+        "detail": "What happens with no TTY, no --pipeline and no defaultPipeline, when one pipeline is declared? Error naming --pipeline, no guess"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "server-side-name",
+        "question": "Where does the viewer's generated name come from?",
+        "choice": "The server, with the CLI's function",
+        "why": "The two cannot diverge, and the client's flag is not trusted.",
+        "status": "taken-alone",
+        "detail": "Where does the viewer's generated name come from? The server, with the CLI's function"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "ticket-records-taken",
+        "question": "Does a name taken by ticket records alone bump the suffix?",
+        "choice": "Yes",
+        "why": "This matches the two cases clearRecords refuses.",
+        "status": "taken-alone",
+        "detail": "Does a name taken by ticket records alone bump the suffix? Yes"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split-four",
+        "question": "How is the feature split?",
+        "choice": "Four tickets: contract, CLI name and flow, viewer, demo and docs",
+        "why": "It follows the plan's suggested split: the viewer needs its own graph, and docs and demo belong to a dedicated ticket.",
+        "status": "taken-alone",
+        "detail": "How is the feature split? Four tickets: contract, CLI name and flow, viewer, demo and docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "graphs",
+        "question": "Which graph does each ticket go through?",
+        "choice": "1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`",
+        "why": "Ticket 3 changes what the viewer shows. Ticket 4 writes only docs and demo scripts, all inside the `docs-demo` scope.",
+        "status": "taken-alone",
+        "detail": "Which graph does each ticket go through? 1 and 2 `ticket`, 3 `viewer`, 4 `docs-demo`"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "no-tracker-keys",
+        "question": "Which tracker key does each ticket carry?",
+        "choice": "None: trackerKey omitted",
+        "why": "The plan names no per-ticket issue; #74 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key does each ticket carry? None: trackerKey omitted"
+      }
+    ],
+    "allowed": [],
+    "decisions": [],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
