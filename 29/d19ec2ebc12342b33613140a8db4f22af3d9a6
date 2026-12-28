@@ -1,0 +1,38 @@
+docs/overlay/segments.md
+  s_7902cd7ddaa20a::t_05f34b640d0ad3 65,73
+packages/contracts/test/delivery-graph-refusals.test.ts
+  s_7902cd7ddaa20a::t_05f34b640d0ad3 160,163-170,179-192
+  s_7902cd7ddaa20a::t_cfdf70c31ed05e 193-196
+packages/contracts/src/pipeline/core-pipelines.ts
+  s_7902cd7ddaa20a::t_05f34b640d0ad3 52,78,91
+packages/contracts/src/pipeline/graph-problems.ts
+  s_7902cd7ddaa20a::t_b8eb9bca31baa4 196
+packages/contracts/src/step/step-input.ts
+  s_7902cd7ddaa20a::t_05f34b640d0ad3 24
+packages/cli/src/config.ts
+  s_7902cd7ddaa20a::t_b8eb9bca31baa4 9
+packages/contracts/src/prompt/prompt.ts
+  s_7902cd7ddaa20a::t_b8eb9bca31baa4 36,47-54,68,73,75-77,87
+packages/contracts/src/thrown-message.ts
+  s_7902cd7ddaa20a::t_b8eb9bca31baa4 1-8
+packages/contracts/src/pipeline/call-params.ts
+  s_7902cd7ddaa20a::t_b8eb9bca31baa4 1,3,6-7,11-12,16,18,21-26,29-34
+packages/contracts/test/shared-segments.test.ts
+  s_7902cd7ddaa20a::t_05f34b640d0ad3 131-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "29d19ec2ebc12342b33613140a8db4f22af3d9a6",
+  "prompts": {},
+  "sessions": {
+    "s_7902cd7ddaa20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0fc01da-27b9-4149-ac40-51e27d9b16bf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
