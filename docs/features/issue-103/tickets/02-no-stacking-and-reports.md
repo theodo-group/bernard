@@ -1,6 +1,6 @@
 # A dependent starts from the merge target and reads the reports it depends on
 
-Depends on: 01-config-load-endings
+Depends on: 01
 
 Graph: `ticket`
 

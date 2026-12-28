@@ -1,6 +1,6 @@
 # The demo, the docs and the IDRs follow: a dependent reads a report
 
-Depends on: 01-config-load-endings, 02-no-stacking-and-reports
+Depends on: 01, 02
 
 Graph: `ticket`
 
