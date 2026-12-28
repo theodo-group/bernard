@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-10/plan.md and docs/adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md (Proposed); both staged, not committed. Plan: maxWorkspaces config (int >=2, default 6) on coder/local runners; a slots module in the runner (Coder counts via coder list, local via claim files tied to pid); reserve = max(1, floor(limit/3)); queued state in standing.ts, trace, status and viewer; launch lock and terminal queue display; docs/runner.md, glossary, IDR; demo:queue script. Implementers should re-check file paths named in the plan (e.g. ticket said standing.ts and lock.ts under packages/orchestrator/src/status and packages/cli/src/processes)."
+}
