@@ -41,7 +41,7 @@
       "change": "tests.writing slot: name, before the handoff, the test that proves each acceptance criterion as the ticket words it.",
       "action": "changed",
       "files": [".factory/slots.ts"],
-      "tradeoff": "One bullet, about 40 words, in every implement and apply-review session; a little more time to walk the criteria.",
+      "tradeoff": "One sentence, about 25 words, in every implement and apply-review session; a little more time to walk the criteria.",
       "expectedGain": "Fewer validate attempts lost to acceptance-gap.",
       "watch": "failure:validate:acceptance-gap followed up resolved in the next digest"
     },

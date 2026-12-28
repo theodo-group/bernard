@@ -41,7 +41,7 @@
       "change": "tests.writing slot: re-read the diff for the failures code review hunts, time budgets included, before the handoff.",
       "action": "changed",
       "files": [".factory/slots.ts"],
-      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "tradeoff": "The tests.writing slot names established techniques instead of spelling them out, in about 140 words, no longer than the core default; the checks before the handoff make every implement and apply-review session slightly longer.",
       "expectedGain": "Fewer code-review rounds lost to bug findings.",
       "watch": "review:code-review:review-security-bugs:bug followed up resolved in the next digest"
     },
@@ -55,7 +55,7 @@
       "change": "tests.writing slot: list each condition, early return, caught error and refusal of the diff and check a test reaches each one.",
       "action": "changed",
       "files": [".factory/slots.ts"],
-      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "tradeoff": "The tests.writing slot names established techniques instead of spelling them out, in about 140 words, no longer than the core default; the checks before the handoff make every implement and apply-review session slightly longer.",
       "expectedGain": "Fewer code-review rounds lost to tests findings.",
       "watch": "review:code-review:review-tests:tests followed up resolved in the next digest"
     },
@@ -69,7 +69,7 @@
       "change": "Same tests.writing change: one scenario per branch, checked against the diff before the handoff.",
       "action": "changed",
       "files": [".factory/slots.ts"],
-      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "tradeoff": "The tests.writing slot names established techniques instead of spelling them out, in about 140 words, no longer than the core default; the checks before the handoff make every implement and apply-review session slightly longer.",
       "expectedGain": "Fewer code-review rounds lost to findings on review-tests' criteria.",
       "watch": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria followed up resolved in the next digest"
     },

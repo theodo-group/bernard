@@ -26,7 +26,7 @@
       "change": "tests.writing slot: re-read the diff for the failures code review hunts, time budgets included, before the handoff.",
       "action": "changed",
       "files": [".factory/slots.ts"],
-      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "tradeoff": "The tests.writing slot names established techniques instead of spelling them out, in about 140 words, no longer than the core default; the checks before the handoff make every implement and apply-review session slightly longer.",
       "expectedGain": "Fewer code-review rounds lost to bug findings.",
       "watch": "review:code-review:review-security-bugs:bug followed up resolved in the next digest"
     },
@@ -40,7 +40,7 @@
       "change": "tests.writing slot: list each condition, early return, caught error and refusal of the diff and check a test reaches each one.",
       "action": "changed",
       "files": [".factory/slots.ts"],
-      "tradeoff": "Three bullets added to the tests.writing slot, about 120 words read in every implement and apply-review session; the checklist makes those sessions slightly longer.",
+      "tradeoff": "The tests.writing slot names established techniques instead of spelling them out, in about 140 words, no longer than the core default; the checks before the handoff make every implement and apply-review session slightly longer.",
       "expectedGain": "Fewer code-review rounds lost to tests findings.",
       "watch": "review:code-review:review-tests:tests followed up resolved in the next digest"
     },
@@ -54,7 +54,7 @@
       "change": "tests.writing slot: name, before the handoff, the test that proves each acceptance criterion as the ticket words it.",
       "action": "changed",
       "files": [".factory/slots.ts"],
-      "tradeoff": "One bullet, about 40 words, in every implement and apply-review session; a little more time to walk the criteria.",
+      "tradeoff": "One sentence, about 25 words, in every implement and apply-review session; a little more time to walk the criteria.",
       "expectedGain": "Fewer validate attempts lost to acceptance-gap.",
       "watch": "failure:validate:acceptance-gap followed up resolved in the next digest"
     },
