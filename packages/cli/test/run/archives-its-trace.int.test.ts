@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { parseTraceLine } from '@bernard/contracts/trace'
 import { describe, expect, it } from 'vitest'
 import { cliProject } from '#cli-test/helpers/cli-project.ts'
+import { refusingCoder } from '#cli-test/helpers/fake-coder.ts'
 
 const CONFIG = {
   config: `export default {
@@ -66,6 +67,7 @@ describe('a run archives its trace', { timeout: 120_000 }, () => {
       },
       onTestFinished,
     )
+    refusingCoder(project.claude.bin)
     const origin = join(project.root, 'origin.git')
 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])

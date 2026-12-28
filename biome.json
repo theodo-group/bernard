@@ -757,6 +757,10 @@
       "plugins": ["./scripts/biome/child-process.grit"]
     },
     {
+      "includes": ["packages/*/test/**", "!packages/cli/test/lint-rules.int.test.ts"],
+      "plugins": ["./scripts/biome/test-path.grit"]
+    },
+    {
       "includes": ["packages/contracts/src/core/**", "!**/*.test.ts"],
       "plugins": ["./scripts/biome/core-prompt.grit"]
     },

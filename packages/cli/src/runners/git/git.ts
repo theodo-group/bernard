@@ -62,6 +62,8 @@ export interface Place {
   park: (feature: FeatureName, ticket: TicketId) => Promise<void>
   /** Frees the working copy of a delivered feature. Its branch stays. */
   releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
+  /** Frees what the working copies of a feature over undone hold, and keeps them: `prepare` makes them ready again. */
+  parkFeature: (feature: FeatureName, park: { archived: boolean }) => Promise<void>
   /** Drops a ticket's working copy and its local branch, for a run that starts the feature again. */
   discard: (feature: FeatureName, ticket: TicketId) => Promise<void>
 }
@@ -119,6 +121,10 @@ export function createGitRunner(place: Place, context: RunnerContext): Omit<Runn
 
     async releaseFeature(feature, release) {
       await inTurn({ owner: { feature }, kind: 'release' }, () => place.releaseFeature(feature, release))
+    },
+
+    async parkFeature(feature, park) {
+      await inTurn({ owner: { feature }, kind: 'release' }, () => place.parkFeature(feature, park))
     },
 
     release: (owner, { landed = false } = {}) => releaseTicket(work, { owner, landed }),

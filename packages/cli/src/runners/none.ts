@@ -74,6 +74,7 @@ export const none: Supervisor = {
       `[ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [[ "$(args_of "$pid")" == ${launched(script)} ]]`,
     ].join('\n'),
   stop: ({ name, script }) => [KILL_TREE, ...stopLike(pidFile(name), launched(script))].join('\n'),
+  detachedRunning: 'false',
   stopAll: (stepsFolder, keep) =>
     [
       KILL_TREE,

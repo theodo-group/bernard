@@ -36,6 +36,14 @@ export const tmux: Supervisor = {
     [SERVER, `tmux -L "$server" has-session -t ${quote(`=${session(name)}`)} 2>/dev/null`].join('\n'),
   stop: ({ name }) => [SERVER, STOP_SESSION, `stop_session ${quote(session(name))}`].join('\n'),
   // Warning: only the step sessions are stopped: the working copy's server may hold others, such as a detached run's.
+  detachedRunning: [
+    `if ${PROBE}; then`,
+    SERVER,
+    `tmux -L "$server" list-sessions -F '#{session_name}' 2>/dev/null | grep -q '^step-'`,
+    'else',
+    'false',
+    'fi',
+  ].join('\n'),
   stopAll: (_, keep) =>
     [
       `if ${PROBE}; then`,

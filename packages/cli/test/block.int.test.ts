@@ -14,9 +14,9 @@ import type { Finished } from './helpers/bernard-cli.ts'
 import { branchRecords } from './helpers/branch-records.ts'
 import { type CliProject, cliProject } from './helpers/cli-project.ts'
 import type { FakeTicket } from './helpers/fake-claude.ts'
-import { gitDir } from './helpers/git.ts'
 import { recordCommits, recordFile } from './helpers/records-on-remote.ts'
 import { createJsonlTelemetry } from './helpers/telemetry.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 const CONFIG = {
   config: `export default {
@@ -114,6 +114,13 @@ function runHostDrivenBy(driver: Holder | undefined): CreateRunHost {
 }
 
 function blockIn(project: CliProject, createRunHost: CreateRunHost): Promise<string> {
+  return blockParking(project, { createRunHost, parked: [] })
+}
+
+function blockParking(
+  project: CliProject,
+  { createRunHost, parked }: { createRunHost: CreateRunHost; parked: string[] },
+): Promise<string> {
   return block({
     cwd: project.cwd,
     feature: FeatureName.parse('invoices'),
@@ -122,13 +129,20 @@ function blockIn(project: CliProject, createRunHost: CreateRunHost): Promise<str
     resumeFlags: [],
     yes: false,
     ask: undefined,
-    env: { PATH: `${gitDir}:/usr/local/bin:/usr/bin:/bin`, HOME: project.root },
+    env: { ...testEnv(), HOME: project.root },
     adapterEnvs: [],
     createRunner: (given, { context, setup }) => {
       if (given?.type !== 'local') {
         throw new Error('the project runs on the local runner')
       }
-      return createLocalRunner(given, { context, setup, supervisors: { none, tmux } })
+      const runner = createLocalRunner(given, { context, setup, supervisors: { none, tmux } })
+      return {
+        ...runner,
+        parkFeature: async (feature, park) => {
+          parked.push(feature)
+          await runner.parkFeature(feature, park)
+        },
+      }
     },
     createRecords: branchRecords,
     createTelemetry: createJsonlTelemetry,
@@ -190,6 +204,17 @@ suite('bernard block', { timeout: 120_000 }, () => {
     expect(status).toBe(1)
     expect(stderr).toContain('feature invoices has no record to block')
     expect(stderr).toContain('`bernard run invoices` starts it')
+  })
+
+  it('parks none of the feature’s working copies when it refuses a feature that was never run', async (context) => {
+    const project = invoices(context, { id: '01' })
+    const parked: string[] = []
+
+    await expect(blockParking(project, { createRunHost: runHostDrivenBy(undefined), parked })).rejects.toThrow(
+      RecordError,
+    )
+
+    expect(parked).toEqual([])
   })
 
   it('refuses a block while another process drives the feature, naming that process', async (context) => {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { testEnv } from './helpers/test-env.ts'
 
 const bin = fileURLToPath(new URL('../../../dist/bin.mjs', import.meta.url))
 
@@ -50,7 +51,7 @@ const payload = (file: string) =>
 function systemPath(): string {
   const dir = mkdtempSync(join(tmpdir(), 'factory-node-'))
   symlinkSync(process.execPath, join(dir, 'node'))
-  return `${dir}:/usr/bin:/bin`
+  return testEnv({ fakes: [dir] }).PATH
 }
 
 const hookEnv = (root: string, env: Record<string, string> = {}) => ({

@@ -58,6 +58,7 @@ function recordingRunner() {
     release: unused,
     park: unused,
     releaseFeature: unused,
+    parkFeature: unused,
     packFiles: unused,
     publishDocuments: unused,
     readyWorkingCopy: unused,

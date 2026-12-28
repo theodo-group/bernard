@@ -60,6 +60,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     rejoin: () => Promise.reject(new Error('nothing to rejoin')),
     release: done,
     releaseFeature: done,
+    parkFeature: done,
     readyWorkingCopy: done,
     packFiles: async () => '',
     placeFile: async () => {},

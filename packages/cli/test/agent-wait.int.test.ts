@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { waitForAgent } from '#cli/adapters/coder/agent.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 // A fake `coder list`: the agent of demo-plan has the status and lifecycle in the file `agent`.
 const FAKE_CODER = `#!/bin/sh
@@ -19,7 +20,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'factory-agent-wait-'))
   writeFileSync(join(dir, 'coder'), FAKE_CODER)
   chmodSync(join(dir, 'coder'), 0o755)
-  env = { PATH: `${dir}:/usr/bin:/bin`, FAKE_DIR: dir }
+  env = { ...testEnv({ fakes: [dir] }), FAKE_DIR: dir }
 })
 
 const wait = (events: RunnerEvent[], { onFatal = vi.fn(), timeout = 300 } = {}) =>

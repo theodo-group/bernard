@@ -5,13 +5,14 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { npmAuditor } from '#cli/adapters/npm/audit.ts'
 import { pnpmAuditor } from '#cli/adapters/pnpm/audit.ts'
 import { audit } from '#cli/maintenance/audit.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 let cwd: string
 let env: Record<string, string>
 
 beforeEach(() => {
   cwd = mkdtempSync(join(tmpdir(), 'auditors-'))
-  env = { PATH: `${cwd}:/usr/bin:/bin` }
+  env = testEnv({ fakes: [cwd] })
 })
 afterEach(() => rmSync(cwd, { recursive: true, force: true }))
 

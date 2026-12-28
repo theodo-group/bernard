@@ -41,6 +41,7 @@ function coderWork(answer: Exec): { work: GitWork; scripts: string[] } {
     release: async () => {},
     park: async () => {},
     releaseFeature: async () => {},
+    parkFeature: async () => {},
     discard: async () => {},
   }
   const context = {

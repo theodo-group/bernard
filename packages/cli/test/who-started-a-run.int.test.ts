@@ -21,11 +21,10 @@ import { parseCommandLine } from '#cli/commands/command-line.ts'
 import { runFeature } from '#cli/commands/feature.ts'
 import { branchRecordReads } from './helpers/branch-records.ts'
 import { cliProject } from './helpers/cli-project.ts'
-import { fakeCoder, remoteOf, workspace } from './helpers/fake-coder.ts'
-import { gitDir } from './helpers/git.ts'
+import { fakeCoder, refusingCoder, remoteOf, workspace } from './helpers/fake-coder.ts'
 import { killRunServer } from './helpers/run-sessions.ts'
 import { scratchProject } from './helpers/scratch-project.ts'
-import { tmuxDir } from './helpers/tmux.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 const BIN = fileURLToPath(new URL('../../../dist/bin.mjs', import.meta.url))
 
@@ -108,6 +107,7 @@ const REFUSED_BY_ITS_RUNNER = {
 describe('the run.json of a run in the foreground', { timeout: 120_000 }, () => {
   it('names the git identity of the project when no name is handed to it', async ({ onTestFinished }) => {
     const project = cliProject(REFUSED_BY_ITS_RUNNER, onTestFinished)
+    refusingCoder(project.claude.bin)
 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
@@ -117,6 +117,7 @@ describe('the run.json of a run in the foreground', { timeout: 120_000 }, () => 
 
   it('names who the variable names', async ({ onTestFinished }) => {
     const project = cliProject(REFUSED_BY_ITS_RUNNER, onTestFinished)
+    refusingCoder(project.claude.bin)
 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'], {
       BERNARD_STARTED_BY: 'Alice',
@@ -135,10 +136,8 @@ function featureWorkspace(dir: string): string {
   mkdirSync(join(work, '.factory/node_modules/.bin'), { recursive: true })
   writeFileSync(join(work, '.factory/factory.config.ts'), REFUSED_BY_ITS_RUNNER.config)
   const bernard = join(work, '.factory/node_modules/.bin/bernard')
-  writeFileSync(
-    bernard,
-    `#!/bin/bash\nexport PATH="${tmuxDir}:${gitDir}:/usr/bin:/bin"\nexec "${process.execPath}" "${BIN}" "$@"\n`,
-  )
+  const { PATH } = testEnv({ fakes: [refusingCoder(join(dir, 'workspace-bin'))] })
+  writeFileSync(bernard, `#!/bin/bash\nexport PATH="${PATH}"\nexec "${process.execPath}" "${BIN}" "$@"\n`)
   chmodSync(bernard, 0o755)
   return work
 }
@@ -192,7 +191,7 @@ describe('a run in its run session on Coder', { timeout: 180_000 }, () => {
     const work = featureWorkspace(dir)
     const cli = typingMachine(dir)
     git(cli.cwd, 'config', 'user.name', 'Alice')
-    vi.stubEnv('PATH', `${join(dir, 'bin')}:${tmuxDir}:${gitDir}:/usr/bin:/bin`)
+    vi.stubEnv('PATH', testEnv({ fakes: [join(dir, 'bin')] }).PATH)
     vi.stubEnv('FAKE_CODER_DIR', dir)
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'token')
     onTestFinished(() => {

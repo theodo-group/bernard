@@ -1,8 +1,8 @@
 # Steps and endings
 
-How an attempt is numbered, how a command step and a parallel step run, how a ticket and a feature end, and what the core's `merge` and `ready-for-review` do.
+How an attempt is numbered, how a command step and a parallel step run, how a ticket, a feature and a run end, and what the core's `merge` and `ready-for-review` do.
 
-- **A project configures it in**: [Steps](../overlay/steps.md), [Segments](../overlay/segments.md), [How a graph ends](../overlay/pipeline.md#how-a-graph-ends) and [Forge](../overlay/forge.md), which hold the fields, the exit codes and the green rule.
+- **A project configures it in**: [Steps](../overlay/steps.md), [Runner](../overlay/runner.md#where-a-run-goes-on), [Segments](../overlay/segments.md), [How a graph ends](../overlay/pipeline.md#how-a-graph-ends) and [Forge](../overlay/forge.md), which hold the fields, the exit codes and the green rule.
 - **Its words**: [Pipeline](../glossary/pipeline.md) and [Work units](../glossary/work-units.md).
 
 ## Attempts
@@ -35,6 +35,21 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - `bernard status` names such a ticket, done but not landed yet, among those its dependents wait for.
 - A ticket that ends on `merge` never stacks: it would land commits no one reviewed. The run reports it and does not start it.
 
+## What a run that ends undone leaves running
+
+- A run that ends `done` releases the feature's working copy; one that ends `stalled`, `failed` or `interrupted` parks it with `Runner.parkFeature`, which never deletes (ADR-0082).
+- The order is: `run.end` written, the trace archived, then the stops (ADR-0082). `drive` parks after the archive; `session` does the same in its failure path and, on `SIGINT` and `SIGTERM`, in `trapSignals`, after the archive and within a 30 s ceiling.
+- A failed archive, or the `jsonl` telemetry alone, still stops, with a warning: the trace stays on the stopped disk.
+- On Coder, the ticket workspaces the run holds are stopped before the run exits, and so is the feature's own when the run is driven from outside it. Only the feature's own, when the run is driven from inside it, is stopped after the exit, by the detached waiter once the run's pid is gone.
+- The waiter sleeps 30 min, so that an answer given in the meantime finds the workspace running (ADR-0082). The viewer's last copy holds `run.end` by then.
+- Each waiter writes its pid in `<scratch>/park-<workspace>.pid`. One that wakes to another's pid stops nothing: a later run ended undone, and its waiter waits its own 30 min.
+- It then reads the pid in `<scratch>/locks/<feature>.lock`: a live holder leaves the workspace running. A run that takes the feature between that check and `coder stop` is stopped with it: an accepted race.
+- A workspace where a step of the `tmux` supervisor still runs stays running, as a resumed run follows that step.
+- A runner parks once per run: a stalled run that then throws, or a signal after a stall, spawns one waiter. A run released `done` parks nothing.
+- `bernard block` parks nothing, and the local runner's `parkFeature` does nothing.
+- A run that fails before its runner exists, or one killed with `SIGKILL`, stops nothing.
+- `bernard resume`, the viewer's answer included, goes on in a workspace still running, and starts a stopped one before the run goes on from its records.
+
 ## What prepares a branch
 
 - One prompt, `prepare`, serves the `prepare` step of `merge` and of `sync`, and the `describe` step of `ready-for-review`.
@@ -63,6 +78,8 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - `packages/orchestrator/src/feature.ts`: when a dependent and the downstream start.
 - `packages/contracts/src/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
 - `packages/cli/src/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
+- `packages/cli/src/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
+- `packages/cli/src/adapters/coder/runner.ts` and `host-release.ts`: the stops, and the detached waiter with its checks.
 
 ## Decisions
 
@@ -70,3 +87,4 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - [ADR-0052](../adr/0052-what-a-command-step-is.md): a command step is a shell command or a script.
 - [ADR-0056](../adr/0056-how-a-ticket-ends.md): the last step says how a ticket and a feature end.
 - [ADR-0066](../adr/0066-a-parallel-step-runs-its-lanes-at-once.md): steps that run together are the lanes of a parallel step.
+- [ADR-0082](../adr/0082-what-a-run-that-ends-undone-leaves-running.md): a run that ends undone stops its workspaces, its feature's own after a wait, and never deletes them.

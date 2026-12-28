@@ -194,7 +194,7 @@ export async function githubToken({
   return token
 }
 
-async function claudeToken({ prompt, say }: CredentialsSetup): Promise<string> {
+async function claudeToken({ prompt, env, say }: CredentialsSetup): Promise<string> {
   if (prompt === undefined) {
     const { oauthToken, apiKey } = CLAUDE_CODE_ENV
     throw new CredentialsError(
@@ -202,7 +202,7 @@ async function claudeToken({ prompt, say }: CredentialsSetup): Promise<string> {
     )
   }
   say('no Claude Code token: starting `claude setup-token`')
-  if ((await exec('claude', { args: ['setup-token'], inherit: true })).code !== 0) {
+  if ((await exec('claude', { args: ['setup-token'], env, inherit: true })).code !== 0) {
     throw new ConfigError('`claude setup-token` failed')
   }
   const token = (await prompt('Paste the token it printed: ')).replace(/\s+/g, '')

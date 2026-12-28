@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ensureLocalCoder } from '#cli/adapters/coder/local-server.ts'
+import { testEnv } from './helpers/test-env.ts'
 
 // A fake `docker` and `coder` on PATH: they log their calls. `docker run` brings the fake Coder API up.
 const FAKE_DOCKER = `#!/bin/sh
@@ -41,7 +42,7 @@ beforeEach(async () => {
     writeFileSync(join(dir, 'bin', name), script)
     chmodSync(join(dir, 'bin', name), 0o755)
   }
-  vi.stubEnv('PATH', `${join(dir, 'bin')}:/usr/bin:/bin`)
+  vi.stubEnv('PATH', testEnv({ fakes: [join(dir, 'bin')] }).PATH)
   vi.stubEnv('FAKE_DIR', dir)
   writeFileSync(join(dir, 'socket-group'), '999\n')
   admin = undefined

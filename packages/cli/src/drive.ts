@@ -75,6 +75,10 @@ export function drive(
         await runner
           .releaseFeature(options.feature, { archived })
           .catch((error) => say(`release of the feature failed: ${error}`))
+      } else {
+        await runner
+          .parkFeature(options.feature, { archived })
+          .catch((error) => say(`stop of the feature's working copies failed: ${error}`))
       }
       actor.stop()
       if (fatal !== undefined) {

@@ -2,8 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { gitDir } from './git.ts'
-import { tmuxDir } from './tmux.ts'
+import { testEnv } from './test-env.ts'
 
 // A \`drop\` file in the fake's folder makes its next \`ssh\` drop its connection after a second, exit 255, and
 // leave the script running in the workspace, as a dropped \`coder ssh\` leaves it. A \`drop\` file that holds text drops
@@ -11,6 +10,8 @@ import { tmuxDir } from './tmux.ts'
 // as a connection that never comes back. A \`hang\` file makes every \`ssh\` sleep, recording its pid in \`ssh-pids\`, as a
 // \`coder ssh\` to an unreachable agent never answers; a \`hang\` file that holds text makes only an \`ssh\` whose script
 // holds it sleep. A \`no-tmux\` file is sourced by each \`ssh\` first, as a workspace image without tmux. An \`outdated-<workspace>\` file marks the workspace outdated until \`update\`.
+// \`stop\` records the workspace in \`stopped\` and marks it with a \`stopped-<workspace>\` file, which \`list\` shows as a
+// stopped build until \`start\`, which records it in \`started\`.
 const FAKE_CODER = `#!/bin/sh
 case "$1" in
   list)
@@ -18,13 +19,16 @@ case "$1" in
     for w in $(ls "$FAKE_CODER_DIR/workspaces"); do
       agent='connected ready'; [ -f "$FAKE_CODER_DIR/agents/$w" ] && agent=$(cat "$FAKE_CODER_DIR/agents/$w")
       outdated=false; [ -f "$FAKE_CODER_DIR/outdated-$w" ] && outdated=true
+      status=running; [ -f "$FAKE_CODER_DIR/stopped-$w" ] && status=stopped
       set -- $agent
-      printf '%s{"name":"%s","outdated":%s,"latest_build":{"status":"running","resources":[{"agents":[{"status":"%s","lifecycle_state":"%s"}]}]}}' "$sep" "$w" "$outdated" "$1" "$2"; sep=','
+      printf '%s{"name":"%s","outdated":%s,"latest_build":{"status":"%s","resources":[{"agents":[{"status":"%s","lifecycle_state":"%s"}]}]}}' "$sep" "$w" "$outdated" "$status" "$1" "$2"; sep=','
     done
     printf ']' ;;
   restart) echo "$2" >> "$FAKE_CODER_DIR/restarted"; rm -f "$FAKE_CODER_DIR/agents/$2" ;;
   update) echo "$2" >> "$FAKE_CODER_DIR/updated"; rm -f "$FAKE_CODER_DIR/outdated-$2" ;;
   delete) echo "$2" >> "$FAKE_CODER_DIR/deleted"; rm -rf "$FAKE_CODER_DIR/workspaces/$2" ;;
+  stop) echo "$2" >> "$FAKE_CODER_DIR/stopped"; touch "$FAKE_CODER_DIR/stopped-$2" ;;
+  start) echo "$2" >> "$FAKE_CODER_DIR/started"; rm -f "$FAKE_CODER_DIR/stopped-$2" ;;
   ssh)
     if [ -f "$FAKE_CODER_DIR/no-tmux" ]; then export BASH_ENV="$FAKE_CODER_DIR/no-tmux"; fi
     if [ -f "$FAKE_CODER_DIR/hang" ]; then
@@ -79,9 +83,15 @@ export function fakeCoder(): string {
 
 /** The environment a runner runs the fake `coder` of `dir` in: first on the PATH. */
 export const coderEnv = (dir: string) => ({
-  PATH: `${join(dir, 'bin')}:${tmuxDir}:${gitDir}:/usr/bin:/bin`,
+  ...testEnv({ fakes: [join(dir, 'bin')] }),
   FAKE_CODER_DIR: dir,
 })
+
+export function refusingCoder(bin: string): string {
+  mkdirSync(bin, { recursive: true })
+  writeFileSync(join(bin, 'coder'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  return bin
+}
 
 function seeded(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))

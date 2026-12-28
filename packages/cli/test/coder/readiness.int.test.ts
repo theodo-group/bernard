@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ensureLocalCoder } from '#cli/adapters/coder/local-server.ts'
 import { checkCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { CoderSetup } from '#cli/adapters/coder/setup.ts'
+import { testEnv } from '#cli-test/helpers/test-env.ts'
 
 vi.mock('#cli/adapters/coder/local-server.ts', async (original) => ({
   ...(await original<typeof import('#cli/adapters/coder/local-server.ts')>()),
@@ -57,7 +58,7 @@ beforeEach(() => {
   writeFileSync(join(dir, 'bin', 'coder'), FAKE_CODER)
   chmodSync(join(dir, 'bin', 'coder'), 0o755)
   writeFileSync(join(dir, 'logged-in'), '')
-  vi.stubEnv('PATH', `${join(dir, 'bin')}:/usr/bin:/bin`)
+  vi.stubEnv('PATH', testEnv({ fakes: [join(dir, 'bin')] }).PATH)
   vi.stubEnv('FAKE_CODER_DIR', dir)
 })
 

@@ -47,6 +47,7 @@ function runner(outcome: StepOutcome, { session }: { session?: Session } = {}): 
     release: unused,
     park: unused,
     releaseFeature: unused,
+    parkFeature: unused,
     packFiles: unused,
     placeFile: unused,
     publishDocuments: unused,

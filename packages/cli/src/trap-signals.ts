@@ -4,6 +4,9 @@ const STOP_CEILING_MS = 10_000
 /** How long a signal waits for the run's archive before the run exits: a hung push must not block the exit. */
 const ARCHIVE_CEILING_MS = 30_000
 
+/** How long a signal waits for the run's working copies to be stopped before the run exits. */
+const PARK_CEILING_MS = 30_000
+
 const within = (ms: number, work: Promise<unknown>) =>
   Promise.race([
     work,
@@ -15,11 +18,13 @@ const within = (ms: number, work: Promise<unknown>) =>
 export function trapSignals({
   interrupt,
   archive,
+  park,
   close,
   stop,
 }: {
   interrupt: () => void
-  archive: () => Promise<unknown>
+  archive: () => Promise<boolean | undefined>
+  park: (archived: boolean) => Promise<void>
   close: () => Promise<void>
   stop: () => Promise<void> | undefined
 }): () => void {
@@ -33,7 +38,8 @@ export function trapSignals({
     void (async () => {
       interrupt()
       await within(STOP_CEILING_MS, Promise.resolve(stop()))
-      await within(ARCHIVE_CEILING_MS, archive())
+      const archived = await within(ARCHIVE_CEILING_MS, archive())
+      await within(PARK_CEILING_MS, park(archived === true))
       await close()
       process.exit(code)
     })()

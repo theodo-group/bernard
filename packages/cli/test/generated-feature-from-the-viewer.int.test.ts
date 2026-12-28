@@ -60,11 +60,7 @@ async function viewerOf(
     ...(createRunHost !== undefined && { createRunHost }),
     ...(isRefusal !== undefined && { isRefusal }),
     bernard: [bernard],
-    env: {
-      PATH: `${project.claude.bin}:/usr/local/bin:/usr/bin:/bin`,
-      HOME: project.root,
-      CLAUDE_CODE_OAUTH_TOKEN: 'token',
-    },
+    env: project.env,
   })
   const sessions = () =>
     readFileSync(started, { encoding: 'utf8', flag: 'a+' })

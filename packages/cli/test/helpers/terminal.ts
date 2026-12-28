@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { bin } from './bin-fixtures.ts'
-import { tmuxDir } from './tmux.ts'
+import { tmuxDir } from './test-env.ts'
 
 const quoted = (word: string) => `'${word.replaceAll("'", `'\\''`)}'`
 

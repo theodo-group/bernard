@@ -25,7 +25,7 @@ describe('the viewer on a machine without tmux, with the local runner kept by no
       bernard,
       `import { writeFileSync } from 'node:fs'\nwriteFileSync(${JSON.stringify(argvFile)}, [process.cwd(), ...process.argv.slice(2)].join('\\n'))\n`,
     )
-    const env = { PATH: `${noTmux}:/usr/local/bin:/usr/bin:/bin`, HOME: project.root, CLAUDE_CODE_OAUTH_TOKEN: 'token' }
+    const env = { ...project.env, PATH: `${noTmux}:${project.env.PATH}` }
     const actions = viewerActions(await loadConfig(join(project.cwd, '.factory')), {
       cwd: project.cwd,
       env,

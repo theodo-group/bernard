@@ -1,7 +1,7 @@
 import { branchNamingOf } from '@bernard/contracts/branch-naming'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import { adoptFeatureBranch, branchesOf } from './runner.ts'
+import { adoptFeatureBranch, branchesOf } from './workspace-branch.ts'
 
 describe('the workspace of a feature whose branch another checkout named', () => {
   it('finds the named branch on the remote with the glob of the configured template', () => {
