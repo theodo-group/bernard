@@ -1,0 +1,3 @@
+{
+  "summary": "Split issue-103 into three tickets, all on the `ticket` graph, written to docs/features/issue-103/tickets/ and pushed. 01 config-load-endings: the ending refusal, the default graph on `merge`, the `per-ticket` rule, `maintenance` with the `ticket-report` segment, the namespace clash, the prompt and `dependsOn` text, and the demo's `api` graphs. 02 no-stacking-and-reports (depends on 01): remove `stackOn`, `stackedTooMuch` and `unmerged`, add `reports` to the request, and add the CLI's `withDependencyReports`. 03 docs-demo-idrs (depends on 01 and 02): demo ticket 5 and its checks, `pnpm demo:dependency-reports`, the docs and glossary, and the `steps-and-endings` IDR. The `branches-and-pull-requests` IDR rules wait because #52's IDR does not exist yet."
+}
