@@ -37,6 +37,10 @@ describe('the guides', () => {
     expect(commandGuide('run')).not.toContain('instead of each one')
   })
 
+  it('say a generated pipeline names the feature left out <pipeline>-<YYYY-MM-DD>', () => {
+    expect(commandGuide('run').replace(/\s+/g, ' ')).toContain('<pipeline>-<YYYY-MM-DD>')
+  })
+
   it("print an option's value as its command names it", () => {
     expect(commandGuide('interventions export')).toContain('    --from <day>\n')
     expect(commandGuide('resume')).toContain('    --from <step>\n')

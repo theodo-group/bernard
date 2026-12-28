@@ -5,7 +5,7 @@ import { parsePast, type RecordOwner } from '@bernard/orchestrator/record/layout
 import { type Records, readRecords, ticketsOf } from '@bernard/orchestrator/record/records'
 import { z } from 'zod'
 import type { Runner } from '#cli/runners/runner.ts'
-import type { RecordsPort } from './port.ts'
+import type { RecordReads, RecordsPort } from './port.ts'
 
 /** A feature's records forbid what was asked: run one that has a record, or resume one that has none. */
 export class RecordError extends Error {}
@@ -40,6 +40,13 @@ export class RunnerError extends Error {}
 export const isRecordsRefusal = (error: unknown): error is Error =>
   error instanceof RecordError || error instanceof ReplayError || error instanceof RunnerError
 
+export async function featureTaken(
+  records: Pick<RecordReads, 'read' | 'tickets'>,
+  feature: FeatureName,
+): Promise<boolean> {
+  return (await records.read({ feature })) !== undefined || (await records.tickets(feature)).length > 0
+}
+
 export async function clearRecords(
   {
     records,
@@ -52,6 +59,9 @@ export async function clearRecords(
     say,
   }: { feature: FeatureName; baseBranch: BranchName; fresh: boolean; say: (line: string) => void },
 ): Promise<void> {
+  if (!(await featureTaken(records, feature))) {
+    return
+  }
   const record = await records.read({ feature })
   // A feature with a record refuses a plain run before any ticket's workspace is looked at.
   if (record !== undefined && !fresh) {
@@ -63,9 +73,6 @@ export async function clearRecords(
       ...(await records.tickets(feature)),
     ]),
   ]
-  if (record === undefined && tickets.length === 0) {
-    return
-  }
   if (!fresh) {
     throw refused(feature, { of: `the records of its tickets ${tickets.join(', ')}`, resumable: false })
   }

@@ -1,7 +1,7 @@
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type RequestListener, request, type Server } from 'node:http'
 import { join } from 'node:path'
-import { DecisionId } from '@bernard/contracts/ids'
+import { DecisionId, FeatureName } from '@bernard/contracts/ids'
 import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
@@ -166,11 +166,11 @@ export function recorded(result?: ActionResult) {
   const listedWith: LaunchedRun[][] = []
   const dismissed: string[] = []
   const actions: Actions = {
-    pipelines: { names: ['feature', 'bugfix'], defaultPipeline: 'feature' },
+    pipelines: { names: ['feature', 'bugfix'], defaultPipeline: 'feature', generated: [] },
     run: async ({ launch, ...request }) => {
       launched.push(launch)
       runs.push(request)
-      return result ?? { started: request.feature }
+      return result ?? { started: request.feature ?? FeatureName.parse(`${request.pipeline}-2026-10-28`) }
     },
     resume: async ({ launch, ...request }) => {
       launched.push(launch)

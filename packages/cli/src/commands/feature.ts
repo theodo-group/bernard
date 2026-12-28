@@ -1,10 +1,13 @@
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import type { FactoryConfig } from '@bernard/contracts/config'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { PipelineDefinition } from '@bernard/contracts/pipeline/pipeline'
 import { type CommandLineEvent, eventArgs, parseEvent } from '#cli/answers/command-line-event.ts'
 import { answerDriven } from '#cli/answers/inbox.ts'
 import { authorOf, STARTED_BY } from '#cli/author.ts'
 import { loadConfig } from '#cli/config.ts'
-import { openProject } from '#cli/project.ts'
+import { freeGeneratedFeature } from '#cli/feature-name.ts'
+import { chosenPipeline, openProject } from '#cli/project.ts'
 import { RecordError } from '#cli/records/records.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
 import { startRunSession } from '#cli/run/session.ts'
@@ -14,50 +17,61 @@ import { type FeatureStatus, recordedStatus } from '#cli/status.ts'
 import { askPasting } from '#cli/terminal/paste.ts'
 import { ask, choose, enter, interactive, pick } from '#cli/terminal/pick.ts'
 import { featureId } from '#cli/trackers/tracker.ts'
-import type { Cli } from './cli.ts'
+import type { Cli, FeatureCommand } from './cli.ts'
 import { pickAnswer, pickResumable } from './feature-picks.ts'
-import { usage } from './usage.ts'
+import { checkFeatureFlags, usage } from './usage.ts'
 
-type FeatureCommand = 'run' | 'resume'
+type ChosenPipeline = { name: string; given: string | undefined; feature: PipelineDefinition['feature'] }
 
-function checkFeatureFlags({ values }: Cli, command: FeatureCommand): void {
-  if (values.out !== undefined) {
-    usage(`bernard ${command} takes no --out: the project's telemetry keeps its runs, \`bernard view\` shows them`)
-  }
-  if (command === 'resume' && values.fresh) {
-    usage('bernard resume carries the records on: --fresh belongs to bernard run')
-  }
-  if (command === 'run' && values.ticket !== undefined && !values.fresh) {
-    usage(
-      'bernard run takes --ticket with --fresh only: it starts that ticket afresh. bernard resume -t sends an event',
-    )
-  }
-  if (command === 'resume' && values.pipeline !== undefined) {
-    usage('bernard resume takes no --pipeline: the feature resumes on the pipeline its record names')
-  }
-  if (values.foreground && values.forward !== undefined) {
-    usage(`bernard ${command} forwards no variable in the foreground: --forward belongs to a run session`)
-  }
-  if (command === 'run' && values['restart-attached']) {
-    usage('bernard run takes no --restart-attached: it restarts a step a stopped run left, which bernard resume does')
-  }
+async function pipelineOf({ cwd, values }: Cli): Promise<{ config: FactoryConfig; pipeline: ChosenPipeline }> {
+  const config = await loadConfig(join(cwd, '.factory'))
+  const picked =
+    values.pipeline ?? (config.defaultPipeline === undefined && interactive() ? await pickPipeline(config) : undefined)
+  const { name, pipeline } = chosenPipeline(config, picked)
+  return { config, pipeline: { name, given: picked, feature: pipeline.feature } }
 }
 
 async function chooseFeature(
-  { cwd, wiring }: Cli,
-  { command, given }: { command: FeatureCommand; given: FeatureName | undefined },
+  cli: Cli,
+  {
+    command,
+    given,
+    pipelineChoice,
+  }: {
+    command: FeatureCommand
+    given: FeatureName | undefined
+    pipelineChoice: { config: FactoryConfig; pipeline: ChosenPipeline } | undefined
+  },
 ) {
-  const chosen =
+  const { cwd, wiring, values } = cli
+  const resumable =
     given === undefined && interactive() && command === 'resume'
       ? await pickResumable(cwd, wiring.createRecordReads)
       : undefined
+  if (given === undefined && pipelineChoice?.pipeline.feature === 'generated') {
+    if (values.fresh) {
+      usage('nothing to restart: --fresh needs the feature to restart')
+    }
+    return {
+      chosen: undefined,
+      feature: await freeGeneratedFeature(pipelineChoice.config, {
+        pipeline: pipelineChoice.pipeline.name,
+        root: resolve(cwd),
+        env: process.env,
+        createRecordReads: wiring.createRecordReads,
+        createRunHost: wiring.createRunHost,
+        now: () => new Date(),
+      }),
+      generated: true,
+    }
+  }
   const feature =
     given ??
-    chosen?.view.feature ??
+    resumable?.view.feature ??
     (!interactive()
       ? usage(`bernard ${command} needs a feature`)
       : FeatureName.parse(await enter('Feature (slug or tracker key)')))
-  return { chosen, feature }
+  return { chosen: resumable, feature, generated: false }
 }
 
 function featureFlagsOf({ values }: Cli): string[] {
@@ -162,8 +176,13 @@ export async function runFeature(
   const { values } = cli
   checkFeatureFlags(cli, command)
   const { freshTicket, parsed } = parsedCommand(command, values)
-  const { chosen, feature } = await chooseFeature(cli, { command, given })
-  const pipeline = values.pipeline ?? (command === 'run' && interactive() ? await pickPipeline(cli) : undefined)
+  const forwarded = forwardedOf(cli)
+  const pipelineChoice = command === 'run' ? await pipelineOf(cli) : undefined
+  const { chosen, feature, generated } = await chooseFeature(cli, { command, given, pipelineChoice })
+  if (generated) {
+    console.log(`✓ feature ${feature}`)
+  }
+  const pipeline = pipelineChoice?.pipeline.given
   const event = parsed ?? (await pickEvent(cli, { command, chosen, feature }))
   const flags = featureFlagsOf(cli)
   const options = {
@@ -177,7 +196,7 @@ export async function runFeature(
     await runInSession(cli, {
       command,
       options,
-      forwarded: forwardedOf(cli),
+      forwarded,
       args: [
         command,
         feature,
@@ -219,15 +238,10 @@ async function answerTheDriver(
   process.exit(0)
 }
 
-async function pickPipeline({ cwd }: Cli): Promise<string | undefined> {
-  const config = await loadConfig(join(cwd, '.factory'))
-  const declared = Object.keys(config.pipelines)
-  if (config.defaultPipeline !== undefined || declared.length === 0) {
-    return undefined
-  }
+function pickPipeline(config: FactoryConfig): Promise<string> {
   return pick(
     'Pipeline',
-    declared.map((name) => ({ value: name, label: name })),
+    Object.keys(config.pipelines).map((name) => ({ value: name, label: name })),
   )
 }
 

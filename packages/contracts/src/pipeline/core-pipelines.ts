@@ -52,6 +52,7 @@ export const corePipelines = (
   { baseBranch, renderedFolders }: { baseBranch: string; renderedFolders: string[] },
 ): Record<string, PipelineDefinition> => ({
   [OPTIMISE_PIPELINE]: PipelineDefinitionSchema.parse({
+    feature: 'generated',
     baseBranch,
     upstream: {
       start: 'scope',
@@ -127,6 +128,7 @@ function maintenancePipeline(
 ): PipelineDefinition {
   const projectFiles = { write: globsOutside(['.factory/**', ...renderedFolders]) }
   return PipelineDefinitionSchema.parse({
+    feature: 'generated',
     baseBranch,
     upstream: {
       start: 'scope',

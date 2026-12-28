@@ -3,7 +3,8 @@
 # serves the viewer that package ships and reads the runs through the app's telemetry, in demo/runs/ (ADR-0035).
 # When the app's config names a tracker, as after `pnpm demo:replay --tracker jira|github|asana`, it starts that
 # tracker's stub unless one already serves, and leaves it serving, and gives `bernard view` the variables the replay gives the run:
-# Nouveau run lists the stub's open issues, without the ones the replay tracks.
+# Nouveau run lists the stub's open issues, without the ones the replay tracks. Its Pipeline field offers the core's
+# `maintenance` and `optimise` too, which disable Feature: Bernard names their feature. viewer-generated.sh checks it.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/tracker-env.sh"

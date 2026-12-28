@@ -88,6 +88,7 @@ Commit `.factory/` and the harness's folder, `.claude/` here. [Getting started](
 | `bernard view` | Follows and drives the runs in the browser, and serves the guides. |
 | `bernard interventions export` | Exports the human interventions the records hold, counts only, as CSV or as one HTML page for a deck: the file the viewer's _Export_ button downloads. |
 
+- **`bernard run --pipeline maintenance`** names the feature itself, `maintenance-<date>`, as on `optimise` and any pipeline whose `feature` is `generated`.
 - **`bernard run --fresh`** starts again from the base branch, records included. With `-t <ticket>`, it starts that ticket afresh and keeps the rest of the feature.
 - **`bernard resume`** answers with `--approve`, `--request-changes`, `--merged`, `--retry` (`--from <step>` for a ticket), `--allow` or `--answer`. While a process drives the feature, a gate's answer goes to its inbox, which that process takes within a tick.
 

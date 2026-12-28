@@ -21,6 +21,7 @@ describe('the viewer’s actions', () => {
     expect(await (await fetch(`${await api(recorded().actions)}/api/actions`)).json()).toEqual({
       names: ['feature', 'bugfix'],
       defaultPipeline: 'feature',
+      generated: [],
       tracker: false,
     })
     server?.close()
@@ -41,6 +42,17 @@ describe('the viewer’s actions', () => {
     expect([response.status, await response.json()]).toEqual([202, { started: 'DATA-12' }])
     expect(runs).toEqual([{ feature: 'DATA-12', pipeline: 'bugfix', fresh: true }])
     expect(launched).toEqual([LAUNCH])
+  })
+
+  it('hands the actions a run request with no feature, and answers what they started', async () => {
+    const { actions, runs } = recorded()
+    const response = await post(await api(actions), {
+      path: '/api/run',
+      body: { pipeline: 'bugfix', fresh: false },
+    })
+
+    expect([response.status, await response.json()]).toEqual([202, { started: 'bugfix-2026-10-28' }])
+    expect(runs).toEqual([{ pipeline: 'bugfix', fresh: false }])
   })
 
   it('refuses a run or a resume whose launch id could not name a URL segment', async () => {

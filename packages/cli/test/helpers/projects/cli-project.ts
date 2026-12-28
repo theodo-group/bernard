@@ -5,12 +5,14 @@ import { type FakeClaude, fakeClaude } from '#cli-test/helpers/fakes/claude.ts'
 import { testEnv, tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import { type BernardCli, bernardCli } from '#cli-test/helpers/runs/bernard-cli.ts'
+import { atTerminal, type Terminal } from '#cli-test/helpers/runs/terminal.ts'
 import type { Overlay } from './git-project.ts'
 import { type ScratchProject, scratchProject } from './scratch-project.ts'
 
 export interface CliProject extends ScratchProject, Omit<BernardCli, 'stopAll'> {
   claude: FakeClaude
   env: Record<string, string>
+  terminal: (args: string[], env?: Record<string, string>) => Terminal
   withoutTmux: () => void
 }
 
@@ -30,12 +32,21 @@ export function cliProject(overlay: Overlay, onTestFinished: TestContext['onTest
     CLAUDE_CODE_OAUTH_TOKEN: 'token',
   }
   const { stopAll, ...cli } = bernardCli(project.cwd, env)
+  const terminals: Terminal[] = []
+  const terminal = (args: string[], extra: Record<string, string> = {}) => {
+    const opened = atTerminal({ cwd: project.cwd, env: { ...env, ...extra } }, args)
+    terminals.push(opened)
+    return opened
+  }
   onTestFinished(async ({ task }) => {
+    for (const opened of terminals) {
+      opened.close()
+    }
     await stopAll()
     stopLeftAttemptsIn(join(project.cwd, 'tmp/factory/worktrees'))
     if (task.result?.state !== 'fail') {
       project.remove()
     }
   })
-  return { ...project, ...cli, claude, env, withoutTmux: () => writeFileSync(join(tmuxBin, 'gone'), '') }
+  return { ...project, ...cli, claude, env, terminal, withoutTmux: () => writeFileSync(join(tmuxBin, 'gone'), '') }
 }

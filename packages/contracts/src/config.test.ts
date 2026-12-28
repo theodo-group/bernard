@@ -377,6 +377,7 @@ describe('the config', () => {
       },
       pipelines: {
         default: {
+          feature: 'required',
           upstream: {
             start: 'tickets',
             maxFailures: 2,
@@ -421,6 +422,7 @@ describe('the config', () => {
           },
         },
         optimise: {
+          feature: 'generated',
           baseBranch: 'main',
           upstream: {
             start: 'scope',
@@ -470,6 +472,7 @@ describe('the config', () => {
           },
         },
         maintenance: {
+          feature: 'generated',
           baseBranch: 'main',
           upstream: {
             start: 'scope',
