@@ -1,0 +1,107 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. shownProse('a\\n\\n b') is 'a b'; U+001B, U+009B, U+202E come out as \\u001b, \\u009b, ‮",
+      "tests": [
+        "packages/orchestrator/src/session/write-scope.test.ts > an agent's prose as a human reads it > folds each run of whitespace, line breaks included, into one space, and trims the ends",
+        "packages/orchestrator/src/session/write-scope.test.ts > an agent's prose as a human reads it > spells out %j",
+        "packages/orchestrator/src/session/write-scope.test.ts > an agent's prose as a human reads it > leaves the other characters as they are"
+      ]
+    },
+    {
+      "criterion": "2. waitLines for ticket 01 with a forged error and ticket 02 with a forged question prints one line per ticket state, one per question, and only Bernard's commands",
+      "tests": [
+        "packages/cli/src/answers/waits.test.ts > an agent's text in the lines of a stalled run > prints one line per ticket's state, one per question, and no line but Bernard's own commands"
+      ]
+    },
+    {
+      "criterion": "3. error and reason with a line break, U+001B, U+009B, U+202E stay on one line, spelled out",
+      "tests": [
+        "packages/cli/src/answers/waits.test.ts > an agent's text in the lines of a stalled run > keeps the error of a step waiting for a retry on its line, %s spelled out",
+        "packages/cli/src/answers/waits.test.ts > an agent's text in the lines of a stalled run > keeps a human block's reason on its line, %s spelled out"
+      ]
+    },
+    {
+      "criterion": "4. A decision's id, question, choice and options stay on one line in resumeLines and in the pickAnswer prompt",
+      "tests": [
+        "packages/cli/src/answers/resume-command.test.ts > a decision's text in the commands that resume a waiting actor > keeps the id, question, choice and options on one line, %s spelled out",
+        "packages/cli/src/commands/feature-picks.test.ts > the answers the resume picker asks for > keeps the decision's id, question, choice and options on one line, %s spelled out"
+      ]
+    },
+    {
+      "criterion": "5. endLine/startLine with those characters in error and failureClass print them spelled out",
+      "tests": [
+        "packages/cli/src/session/progress.test.ts > progress line > keeps the agent's failure class and error on the end line, %s spelled out",
+        "packages/cli/src/session/progress.test.ts > progress line > keeps the failure class that sent a step back on the start line, %s spelled out",
+        "packages/cli/src/session/progress.test.ts > progress line > keeps a warning and the error of an environment action on their line"
+      ]
+    },
+    {
+      "criterion": "6. A printed handoff with U+009B and U+202E prints them spelled out and keeps JSON's own line breaks",
+      "tests": [
+        "packages/cli/src/session/progress.test.ts > progress line > spells out the control and format characters of a printed handoff and keeps the JSON's own line breaks"
+      ]
+    },
+    {
+      "criterion": "7. stalledWaiting for a feature error with a line break prints one line",
+      "tests": [
+        "packages/cli/src/session/pulse.test.ts > the lines of a stalled run > prints the feature's error on one line, its control characters spelled out",
+        "packages/cli/src/session/pulse.test.ts > the lines of a stalled run > names where the feature stands when nothing waits and it has no error"
+      ]
+    },
+    {
+      "criterion": "8. The suggested --allow for -x.md is --allow=-x.md and parses to a glob matching -x.md; the same for --answer=-x=...",
+      "tests": [
+        "packages/cli/src/answers/resume-command.test.ts > the commands a human pastes back > suggests the allowance of a file whose name starts with a dash in the = form, which the command line accepts",
+        "packages/cli/src/answers/resume-command.test.ts > the commands a human pastes back > suggests the answer to a decision whose id starts with a dash in the = form, which the command line accepts"
+      ]
+    },
+    {
+      "criterion": "9. A path with a space or glob characters reads back: --allow='my docs/[*].md'",
+      "tests": [
+        "packages/cli/src/answers/resume-command.test.ts > the commands a human pastes back > reads back the quoted allowance of a path with a space and glob characters as the glob of that path alone",
+        "packages/cli/src/answers/resume-command.test.ts > the commands that resume a waiting actor > offers the files a ticket's step restored as an allowance, quoted"
+      ]
+    },
+    {
+      "criterion": "10. An --answer suggested for an id holding a line break is one line",
+      "tests": [
+        "packages/cli/src/answers/resume-command.test.ts > a decision's text in the commands that resume a waiting actor > suggests the answer to a decision whose id holds a line break on one line"
+      ]
+    },
+    {
+      "criterion": "11. The input objects (error, decisions) are not mutated",
+      "tests": [
+        "packages/cli/src/answers/waits.test.ts > an agent's text in the lines of a stalled run > leaves the error and the decisions as written in the feature it prints",
+        "packages/cli/src/session/progress.test.ts > progress line > leaves the outcome it prints as written"
+      ]
+    },
+    {
+      "criterion": "12. Existing behaviour kept (shownPath, suggestion order and meaning, eventArgs unchanged) and pnpm demo:allow passes with the new scenario",
+      "tests": [
+        "packages/orchestrator/src/session/write-scope.test.ts > a path as a human reads it > spells out the characters that would forge a line or move the cursor",
+        "packages/cli/src/answers/waits.test.ts > the lines of a stalled run > lists each waiting actor in the status wording, with its commands, and leaves out the others",
+        "packages/cli/src/answers/command-line-event.test.ts",
+        "packages/cli/test/answers/status-display.int.test.ts > the commands of a waiting ticket > gives the allowance of the files a ticket restored, next to its retry",
+        "packages/cli/test/answers/allow.int.test.ts > bernard resume --allow > prints an agent's error on one line, and suggests the allowance of a file named like an option in a form the resume takes",
+        "packages/cli/test/answers/allow.int.test.ts > bernard resume --allow > records the allowance, puts back only the restored file it covers, and runs the step again as the next attempt"
+      ]
+    },
+    {
+      "criterion": "13. The checks of CONTRIBUTING.md pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/answers/allow.int.test.ts packages/cli/test/answers/status-display.int.test.ts packages/cli/test/answers/block.int.test.ts packages/cli/test/coder/stopping-an-undone-run.int.test.ts packages/cli/test/optimise/maintenance.int.test.ts packages/cli/test/resume/retry-from.int.test.ts packages/cli/test/steps/agent-step-prompts.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
