@@ -1,0 +1,62 @@
+packages/contracts/src/pipeline/graph-problems.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 196-202
+  s_7902cd7ddaa20a::t_ae08acf59274d0 10
+packages/cli/test/optimise/optimise-skill-rules.test.ts
+  s_7902cd7ddaa20a::t_ae08acf59274d0 176-178,181-184,188
+packages/contracts/src/pipeline/segment-call.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 4,63-69,78-79
+  s_7902cd7ddaa20a::t_3b04f26af31936 80
+packages/contracts/src/config.test.ts
+  s_7902cd7ddaa20a::t_ae08acf59274d0 450-454,464-468
+docs/recipes/operate.md
+  s_7902cd7ddaa20a::t_ae08acf59274d0 227,232-242,245
+  s_7902cd7ddaa20a::t_bc691481b08e64 246
+packages/cli/src/overlay/slots.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 6,32-37
+packages/contracts/test/delivery-graph-refusals.test.ts
+  s_7902cd7ddaa20a::t_ae08acf59274d0 158-173
+packages/contracts/src/step/step-input.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 21-28
+packages/contracts/src/config.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 239
+packages/contracts/test/shared-segments.test.ts
+  s_7902cd7ddaa20a::t_ae08acf59274d0 4-5,91-108
+  s_7902cd7ddaa20a::t_d66340f9395130 109-110
+packages/contracts/test/core/pipelines-in-a-config.test.ts
+  s_7902cd7ddaa20a::t_ae08acf59274d0 3-4,85-138
+  s_7902cd7ddaa20a::t_3d598b148ab321 139
+packages/contracts/src/core/prompts/prepare.ts
+  s_7902cd7ddaa20a::t_f44341764ce3ec 4
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 7,9,15,54,59
+docs/overlay/segments.md
+  s_7902cd7ddaa20a::t_ae08acf59274d0 64-65,73
+docs/adr/0055-how-the-factory-suggests-its-own-improvements.md
+  s_7902cd7ddaa20a::t_ae08acf59274d0 58
+packages/contracts/src/step/step.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 92
+packages/contracts/src/prompt/fields.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 8,72-79,84,99-102
+packages/contracts/src/pipeline/core-pipelines.ts
+  s_7902cd7ddaa20a::t_7ef3ed6d243309 9,14,16,52-63,66,90-94,99-105
+  s_7902cd7ddaa20a::t_e052df964523c3 106-108
+docs/idr/steps-and-endings.md
+  s_7902cd7ddaa20a::t_ae08acf59274d0 57-58
+packages/contracts/src/core/prompts/prepare/analysis.ts
+  s_7902cd7ddaa20a::t_9af08a2d05e388 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af2c1bda15272a24f376be6411b9034a4507c938",
+  "prompts": {},
+  "sessions": {
+    "s_7902cd7ddaa20a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0fc01da-27b9-4149-ac40-51e27d9b16bf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
