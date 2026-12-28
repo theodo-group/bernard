@@ -6,6 +6,7 @@ import { LOCAL_CONFIG_KEYS } from '@bernard/contracts/config/local-config'
 import * as promptsModule from '@bernard/contracts/core/core'
 import { HARNESSES_READING, HarnessName } from '@bernard/contracts/harness'
 import { isCommand } from '@bernard/contracts/step/step'
+import { thrownMessage } from '@bernard/contracts/thrown-message'
 import { RenderError, renderSkills } from '@bernard/render/render'
 import { createJiti, type Jiti } from 'jiti'
 import { z } from 'zod'
@@ -195,13 +196,6 @@ async function importConfigFile(jiti: Jiti, file: string): Promise<unknown> {
   } catch (error) {
     throw new ConfigError(`${file}: cannot load\n${thrownMessage(error)}`, { cause: error })
   }
-}
-
-function thrownMessage(error: unknown): string {
-  if (error instanceof z.ZodError) {
-    return z.prettifyError(error)
-  }
-  return error instanceof Error ? error.message : String(error)
 }
 
 /** The issues of the config and those of the pipelines file, each under the file at fault. */

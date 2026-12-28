@@ -449,7 +449,7 @@ describe('the config', () => {
                   optimise: { segment: 'optimise', exits: { done: 'merge' } },
                   merge: {
                     segment: 'merge',
-                    prompts: { prepare: { params: { optimise: true } } },
+                    params: { optimise: true },
                     exits: { merged: 'DONE' },
                   },
                 },
@@ -463,7 +463,7 @@ describe('the config', () => {
               sync: { segment: 'sync', exits: { synced: 'ready-for-review' } },
               'ready-for-review': {
                 segment: 'ready-for-review',
-                prompts: { describe: { params: { optimise: true } } },
+                params: { optimise: true },
                 exits: { ready: 'DONE' },
               },
             },

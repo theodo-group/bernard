@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { factoryConfigSchema } from '#contracts/config.ts'
 import { PipelineSchema } from '#contracts/pipeline/pipeline.ts'
+import { definePrompt } from '#contracts/prompt/prompt.ts'
 import { agentStep } from './agent.ts'
 
 const ConfigSchema = factoryConfigSchema({
@@ -155,19 +157,49 @@ describe('segments shared between ticket graphs', () => {
     ])
   })
 
-  it('reports a prompt of a call for a step the segment does not have, or one that runs no agent', () => {
-    const segment = {
-      ...review,
-      steps: {
-        'code-review': agentStep({ onPass: 'approve', onExhausted: 'reviewed' }),
-        approve: { gate: true, onPass: 'reviewed' },
+  describe('the params of a call', () => {
+    const called = (prompt: unknown, params: object) =>
+      problems({
+        segments: {
+          review: {
+            ...review,
+            steps: {
+              'code-review': agentStep({ prompt, takes: ['tone'], onPass: 'reviewed', onExhausted: 'reviewed' }),
+            },
+          },
+        },
+        graphs: {
+          api: {
+            ...api,
+            steps: { ...api.steps, review: { segment: 'review', params, exits: { reviewed: 'report' } } },
+          },
+        },
+      })
+    const judge = definePrompt(z.strictObject({ tone: z.enum(['kind']).optional() }), () => 'Judge.')
+
+    it('reports a value the prompt of a step that takes the param refuses', () => {
+      expect(called(judge(), { tone: 'harsh' })).toEqual([
+        'delivery.graphs.api.steps.review.params: the prompt of "code-review" refuses the params of the call: ✖ Invalid input: expected "kind"\n  → at tone',
+      ])
+    })
+
+    it.each([
+      { which: 'no step takes', prompt: judge(), params: { mood: 'kind' } },
+      {
+        which: 'the prompt of the step does not know',
+        prompt: definePrompt(z.strictObject({}), () => 'Judge.')(),
+        params: { tone: 'kind' },
       },
-    }
-    const prompts = { approve: 'Approve it.', nowhere: 'Do it.' }
-    const steps = { ...api.steps, review: { segment: 'review', prompts, exits: { reviewed: 'report' } } }
-    expect(problems({ segments: { review: segment }, graphs: { api: { ...api, steps } } })).toEqual([
-      'delivery.graphs.api.steps.review.prompts.approve: "approve" is not an agent step of segment "review"',
-      'delivery.graphs.api.steps.review.prompts.nowhere: "nowhere" is not an agent step of segment "review"',
+      { which: 'free text cannot read', prompt: 'Review it.', params: { tone: 'kind' } },
+    ])('allows a param $which', ({ prompt, params }) => {
+      expect(called(prompt, params)).toEqual([])
+    })
+  })
+
+  it('refuses a step of a graph that takes params, which no call gives it', () => {
+    const steps = { ...api.steps, report: agentStep({ onPass: 'DONE', takes: ['tone'] }) }
+    expect(problems({ segments: { review }, graphs: { api: { ...api, steps } } })).toEqual([
+      'delivery.graphs.api.steps.report: Unrecognized key: "takes"',
     ])
   })
 

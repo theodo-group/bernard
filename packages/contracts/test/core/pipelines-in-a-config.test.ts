@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema, resolvePipeline } from '#contracts/config.ts'
-import { prepare } from '#contracts/core/prompts/prepare.ts'
 import { MERGE_SEGMENT } from '#contracts/pipeline/default-segments.ts'
 import { endingOf } from '#contracts/pipeline/ending.ts'
 import { deliveryGraphs, downstreamGraph } from '#contracts/pipeline/pipeline.ts'
@@ -126,15 +125,6 @@ describe('the config', () => {
         expect(promptsOf({ segments: { merge } }, 'optimise')).toMatchObject({
           'merge--prepare': { params: { optimise: true } },
         })
-      })
-
-      it('refuses a prompt of a call that nobody called', () => {
-        const steps = { merge: { segment: 'merge', prompts: { prepare }, exits: { merged: 'DONE' } } }
-        expect(
-          messages({ pipelines: { feature: { delivery: { graphs: { ticket: { start: 'merge', steps } } } } } }),
-        ).toEqual([
-          'pipelines.feature.delivery.graphs.ticket.steps.merge.prompts.prepare: this prompt is a function: call it, as in implement(), with its params when it takes some',
-        ])
       })
 
       it('resolves the maintenance pipeline of a config that declares nothing', () => {

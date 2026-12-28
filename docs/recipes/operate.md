@@ -224,7 +224,7 @@ delivery: {
       steps: {
         // …
         optimise: { segment: 'optimise', exits: { done: 'merge' } },
-        merge: { segment: 'merge', prompts: { prepare: prepare({ optimise: true }) }, exits: { merged: 'DONE' } },
+        merge: { segment: 'merge', params: { optimise: true }, exits: { merged: 'DONE' } },
       },
     },
   },
@@ -235,14 +235,14 @@ downstream: {
     sync: { segment: 'sync', exits: { synced: 'ready-for-review' } },
     'ready-for-review': {
       segment: 'ready-for-review',
-      prompts: { describe: prepare({ optimise: true }) },
+      params: { optimise: true },
       exits: { ready: 'DONE' },
     },
   },
 },
 ```
 
-`prepare` comes from `@theodo/bernard/prompts`. Its `optimise` param tells the step to commit the analysis in one commit, and to put it in the pull request: without it, the prompt says nothing of either.
+The `optimise` param tells the `prepare` prompt to commit the analysis in one commit, and to put it in the pull request: without it, the prompt says nothing of either.
 
 Use it in a graph that runs once per feature: in one that runs several times, each ticket would analyse the same features again. Replace `.claude/**` with `.pi/**` on Pi, or `.github/agents/**` and `.github/skills/**` on GitHub Copilot.
 

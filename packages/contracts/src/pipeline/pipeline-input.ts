@@ -6,6 +6,7 @@ import type {
   GateStepInput,
   InteractiveStepInput,
   ParallelStepInput,
+  SegmentAgentStepInput,
 } from '#contracts/step/step-input.ts'
 
 /** A pipeline of `.factory/pipelines.ts`. Written out for its docs, like `FactoryConfigInput`. */
@@ -167,7 +168,7 @@ export interface SegmentInput {
    * The steps, as in a graph: agent steps, steps that run a command, and gates. An edge targets a step of the segment or one of its
    * exits; `BLOCK` stays an `onExhausted` target. A step without `maxFailures` uses the calling graph's.
    */
-  steps: Record<string, AgentStepInput | CommandStepInput | GateStepInput>
+  steps: Record<string, SegmentAgentStepInput | CommandStepInput | GateStepInput>
 }
 
 /**

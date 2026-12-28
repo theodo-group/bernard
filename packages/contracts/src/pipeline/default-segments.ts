@@ -24,7 +24,7 @@ export const MERGE_SEGMENT = {
   start: 'prepare',
   exits: ['merged'],
   steps: {
-    prepare: agent(prepare(), { onPass: 'land' }),
+    prepare: agent(prepare(), { onPass: 'land', takes: ['optimise'] }),
     land: {
       command: 'bernard merge',
       onPass: 'merged',
@@ -46,7 +46,7 @@ export const READY_FOR_REVIEW_SEGMENT = {
   start: 'describe',
   exits: ['ready'],
   steps: {
-    describe: agent(prepare(), { onPass: 'publish' }),
+    describe: agent(prepare(), { onPass: 'publish', takes: ['optimise'] }),
     publish: {
       command: 'bernard ready-for-review',
       onPass: 'ready',

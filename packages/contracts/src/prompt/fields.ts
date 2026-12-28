@@ -5,7 +5,7 @@ import { coreSlots } from '#contracts/core/slots.ts'
 import { KebabCase } from '#contracts/ids.ts'
 import type { PipelineDefinition } from '#contracts/pipeline/pipeline.ts'
 import type { Segments } from '#contracts/pipeline/segment.ts'
-import { isAgent, isCall, isInteractive } from '#contracts/step/step.ts'
+import { isAgent, isInteractive } from '#contracts/step/step.ts'
 import { isLivePrompt, isPrompt, isSubagent, type Prompt } from './prompt.ts'
 import { isSlotDeclaration, type SlotDeclaration, type SlotsInput, slotProblems } from './slots.ts'
 import type { Subagent } from './subagent.ts'
@@ -69,19 +69,18 @@ const subagentModelIssues = (
   }
 }
 
-const promptIssues = (prompt: unknown, { path, issue }: { path: IssuePath; issue: Issue }) => {
-  if (typeof prompt === 'function') {
-    issue('this prompt is a function: call it, as in implement(), with its params when it takes some', path)
-  } else if (!isLivePrompt(prompt)) {
-    issue('a prompt, built with definePrompt, or text', path)
-  }
-}
-
 const carriedPromptIssues = (
   step: { prompt: unknown; subagents?: unknown[] | undefined },
   { path, issue }: { path: IssuePath; issue: Issue },
 ) => {
-  promptIssues(step.prompt, { path: [...path, 'prompt'], issue })
+  if (typeof step.prompt === 'function') {
+    issue('this prompt is a function: call it, as in implement(), with its params when it takes some', [
+      ...path,
+      'prompt',
+    ])
+  } else if (!isLivePrompt(step.prompt)) {
+    issue('a prompt, built with definePrompt, or text', [...path, 'prompt'])
+  }
   for (const [index, subagent] of (step.subagents ?? []).entries()) {
     if (!isSubagent(subagent)) {
       issue('a subagent, built with defineAgent', [...path, 'subagents', index])
@@ -96,10 +95,6 @@ export const stepPromptIssues = (config: PromptFields, issue: Issue) => {
       subagentModelIssues(config, { subagents: step.subagents ?? [], path, issue })
     } else if (isAgent(step)) {
       carriedPromptIssues(step, { path, issue })
-    } else if (isCall(step)) {
-      for (const [name, prompt] of Object.entries(step.prompts ?? {})) {
-        promptIssues(prompt, { path: [...path, 'prompts', name], issue })
-      }
     }
   })
 }

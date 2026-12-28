@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { HandoffName } from '#contracts/ids.ts'
 import { deliveryGraphs, PipelineSchema } from '#contracts/pipeline/pipeline.ts'
-import { freeText } from '#contracts/prompt/prompt.ts'
-import { agentStep, PROMPT } from './agent.ts'
+import { definePrompt } from '#contracts/prompt/prompt.ts'
+import { agentStep, recorded } from './agent.ts'
 
 describe('segments shared between ticket graphs', () => {
   const review = {
@@ -88,24 +89,59 @@ describe('segments shared between ticket graphs', () => {
     expect(graph.steps['second--code-review']).toMatchObject({ onPass: 'report' })
   })
 
-  it('gives a step the prompt of its call, and leaves the other calls and steps the prompt of the segment', () => {
-    const own = freeText('Review the first part.')
-    const graph = expanded({
-      segments: { review },
+  describe('a call with params', () => {
+    const judge = definePrompt(
+      z.strictObject({ tone: z.string().optional(), strict: z.boolean().optional() }),
+      ({ tone, strict }) => `Judge: ${tone ?? 'plain'}, ${strict === true ? 'strict' : 'lenient'}.`,
+    )
+    const judged = {
+      ...review,
+      steps: {
+        'code-review': { ...review.steps['code-review'], prompt: judge({ strict: true }), takes: ['tone'] },
+        'apply-review': { ...review.steps['apply-review'], prompt: judge() },
+      },
+    }
+    const delivery = {
+      segments: { review: judged },
       graphs: {
         api: {
           start: 'first',
           steps: {
-            first: { segment: 'review', prompts: { 'code-review': own }, exits: { reviewed: 'second' } },
+            first: { segment: 'review', params: { tone: 'kind' }, exits: { reviewed: 'second' } },
             second: { segment: 'review', exits: { reviewed: 'report' } },
             report: agentStep({ onPass: 'DONE' }),
           },
         },
       },
+    }
+    const expected = {
+      'first--code-review': { prompt: { params: { strict: true, tone: 'kind' } } },
+      'first--apply-review': { prompt: { params: {} } },
+      'second--code-review': { prompt: { params: { strict: true } } },
+    }
+
+    it('adds them to the prompt of the steps that take them, for that call only', () => {
+      const { steps } = expanded(delivery)
+      expect(recorded(steps)).toMatchObject(expected)
+      expect(recorded(steps)['first--apply-review']).toHaveProperty('prompt', { params: {} })
+      expect(recorded(steps)['second--code-review']).toHaveProperty('prompt', { params: { strict: true } })
+      expect(steps['first--code-review']).not.toHaveProperty('takes')
     })
-    expect(graph.steps['first--code-review']).toMatchObject({ prompt: own, onPass: 'second--code-review' })
-    expect(graph.steps['first--apply-review']).toMatchObject({ prompt: PROMPT })
-    expect(graph.steps['second--code-review']).toMatchObject({ prompt: PROMPT })
+
+    it.each([
+      ['knows the param', judge()],
+      ['refuses unknown params', definePrompt(z.strictObject({}), () => 'Judge.')()],
+      ['drops unknown params', definePrompt(z.object({}), () => 'Judge.')()],
+      ['is free text', 'Judge.'],
+    ])(
+      'expands to the same prompts from the record of the pipeline, as a resume does, when the prompt %s',
+      (_case, prompt) => {
+        const own = { ...judged, steps: { ...judged.steps, 'code-review': { ...judged.steps['code-review'], prompt } } }
+        const live = { ...delivery, segments: { review: own } }
+        const { steps } = expanded(recorded(PipelineSchema.parse({ delivery: live }).delivery))
+        expect(recorded(steps)).toEqual(recorded(expanded(live).steps))
+      },
+    )
   })
 
   it('wires an exit to BLOCK through onExhausted, and starts at a call', () => {

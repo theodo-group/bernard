@@ -6,14 +6,12 @@ import { improveApp } from '#contracts/core/prompts/improve-app.ts'
 import { improveTests } from '#contracts/core/prompts/improve-tests.ts'
 import { maintenanceTickets } from '#contracts/core/prompts/maintenance-tickets.ts'
 import { optimise } from '#contracts/core/prompts/optimise.ts'
-import { prepare } from '#contracts/core/prompts/prepare.ts'
 import { report } from '#contracts/core/prompts/report.ts'
 import { upgradeDependencies } from '#contracts/core/prompts/upgrade-dependencies.ts'
 import { globsOutside } from '#contracts/globs/globs-outside.ts'
 import type { Prompt } from '#contracts/prompt/prompt.ts'
-import { isAgent } from '#contracts/step/step.ts'
 import { agent } from '#contracts/step/step-input.ts'
-import { DEFAULT_SEGMENTS, withDefaultSegments } from './default-segments.ts'
+import { withDefaultSegments } from './default-segments.ts'
 import { MERGE, READY_FOR_REVIEW, REPORT } from './ending.ts'
 import {
   DEFAULT_DOWNSTREAM,
@@ -49,21 +47,9 @@ export const CORE_SEGMENTS: Segments = SegmentsSchema.parse({
   },
 })
 
-// Warning: a project that replaced the step, or its prompt, keeps its own.
-const preparesAnalysis = (segments: Segments, { segment, step }: { segment: string; step: string }) => {
-  const promptOf = (pool: Segments) => {
-    const found = pool[segment]?.steps[step]
-    return found !== undefined && isAgent(found) ? found.prompt : undefined
-  }
-  const own = promptOf(DEFAULT_SEGMENTS)
-  return own !== undefined && promptOf(withDefaultSegments(segments)) === own
-    ? { prompts: { [step]: prepare({ optimise: true }) } }
-    : {}
-}
-
 export const corePipelines = (
   featuresFolder: string,
-  { baseBranch, renderedFolders, segments }: { baseBranch: string; renderedFolders: string[]; segments: Segments },
+  { baseBranch, renderedFolders }: { baseBranch: string; renderedFolders: string[] },
 ): Record<string, PipelineDefinition> => ({
   [OPTIMISE_PIPELINE]: PipelineDefinitionSchema.parse({
     baseBranch,
@@ -89,7 +75,7 @@ export const corePipelines = (
             [OPTIMISE_CALL]: { segment: 'optimise', exits: { done: MERGE } },
             [MERGE]: {
               segment: MERGE,
-              ...preparesAnalysis(segments, { segment: MERGE, step: 'prepare' }),
+              params: { optimise: true },
               exits: { merged: 'DONE' },
             },
           },
@@ -102,7 +88,7 @@ export const corePipelines = (
         ...DEFAULT_DOWNSTREAM.steps,
         [READY_FOR_REVIEW]: {
           ...DEFAULT_DOWNSTREAM.steps[READY_FOR_REVIEW],
-          ...preparesAnalysis(segments, { segment: READY_FOR_REVIEW, step: 'describe' }),
+          params: { optimise: true },
         },
       },
     },
