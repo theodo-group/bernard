@@ -1,0 +1,66 @@
+{
+  "criteria": [
+    {
+      "criterion": "With the push delayed by 2 s in pushLater, both files pass: 21 tests out of 21",
+      "tests": [
+        "packages/cli/test/answers/inbox.int.test.ts (all)",
+        "packages/cli/test/resume/fresh-ticket.int.test.ts (all): run locally with a 2000 ms wait before pushBranch, 21/21 passed, delay then removed"
+      ]
+    },
+    {
+      "criterion": "With the delay removed, both files pass again",
+      "tests": [
+        "packages/cli/test/answers/inbox.int.test.ts (all)",
+        "packages/cli/test/resume/fresh-ticket.int.test.ts (all)"
+      ]
+    },
+    {
+      "criterion": "The second-answer test no longer reads the record through recordFile to decide it may go on",
+      "tests": [
+        "inbox.int.test.ts > refuses a second answer to a gate that no longer waits, saying why and writing nothing (waits on `bernard status` showing `ticket 01  DONE`)"
+      ]
+    },
+    {
+      "criterion": "until returns when the condition becomes true in the same check where the process ends, and still throws `ended before` when it stays false",
+      "tests": [
+        "waiting-on-a-started-run.int.test.ts > returns when the condition becomes true in the check during which the process ends",
+        "waiting-on-a-started-run.int.test.ts > throws ended before when the condition stays false once the process has ended"
+      ]
+    },
+    {
+      "criterion": "The other tests of both files keep passing; block and resuming-a-running-step still pass",
+      "tests": [
+        "packages/cli/test/answers/block.int.test.ts (all)",
+        "packages/cli/test/resume/resuming-a-running-step.int.test.ts (all): 54/54 across the five files without the delay, 31/31 for these two with it"
+      ]
+    },
+    {
+      "criterion": "No retry and no fixed sleep is added to the tests",
+      "tests": [
+        "git diff review: only waits on `bernard status` via `until`, plus one more check of the condition"
+      ]
+    },
+    {
+      "criterion": "git diff shows no change under packages/cli/src/ and no delay left in pushLater",
+      "tests": [
+        "git status --short packages/cli/src is empty"
+      ]
+    },
+    {
+      "criterion": "The checks of CONTRIBUTING.md pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": []
+}
