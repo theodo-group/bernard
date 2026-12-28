@@ -1,0 +1,3 @@
+{
+  "summary": "Six ticket files already exist in docs/features/issue-10/tickets/ (01 to 06), committed as 'docs(issue-10): split the feature into tickets' and pushed (branch in sync with origin). I didn't rewrite them this attempt. I returned them in the structured output, which the earlier attempt omitted. Graphs: 01, 02, 03 and 05 use ticket; 04 uses viewer; 06 uses docs-demo. Dependencies: 02 and 03 depend on 01; 04 on 02 and 03; 05 on 01 and 03; 06 on all the others. No tracker keys. Every graph ends on merge, so the stacking rule holds."
+}
