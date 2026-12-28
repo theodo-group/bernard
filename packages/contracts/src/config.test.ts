@@ -447,7 +447,11 @@ describe('the config', () => {
                 maxFailures: 2,
                 steps: {
                   optimise: { segment: 'optimise', exits: { done: 'merge' } },
-                  merge: { segment: 'merge', exits: { merged: 'DONE' } },
+                  merge: {
+                    segment: 'merge',
+                    prompts: { prepare: { params: { optimise: true } } },
+                    exits: { merged: 'DONE' },
+                  },
                 },
               },
             },
@@ -457,7 +461,11 @@ describe('the config', () => {
             maxFailures: 2,
             steps: {
               sync: { segment: 'sync', exits: { synced: 'ready-for-review' } },
-              'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+              'ready-for-review': {
+                segment: 'ready-for-review',
+                prompts: { describe: { params: { optimise: true } } },
+                exits: { ready: 'DONE' },
+              },
             },
           },
         },

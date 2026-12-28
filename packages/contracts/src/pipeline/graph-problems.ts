@@ -7,6 +7,7 @@ import {
   type DeliveryStep,
   DONE,
   edgesOf,
+  isAgent,
   isCall,
   isGate,
   isParallel,
@@ -192,7 +193,13 @@ function callProblems(
   const unwired = segment.exits
     .filter((e) => !Object.hasOwn(call.exits, e))
     .map((exit) => ({ message: `exit "${exit}" of segment "${call.segment}" is not wired`, path: at('exits') }))
-  return [...unwired, ...wiredExitProblems({ segment, graph, terminals }, { call, at })]
+  const promptless = Object.keys(call.prompts ?? {}).flatMap((name) => {
+    const step = Object.hasOwn(segment.steps, name) ? segment.steps[name] : undefined
+    return step !== undefined && isAgent(step)
+      ? []
+      : [{ message: `"${name}" is not an agent step of segment "${call.segment}"`, path: at('prompts', name) }]
+  })
+  return [...unwired, ...wiredExitProblems({ segment, graph, terminals }, { call, at }), ...promptless]
 }
 
 export function segmentsProblems(segments: Record<string, Segment>): Problem[] {

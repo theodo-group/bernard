@@ -54,6 +54,8 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 - One prompt, `prepare`, serves the `prepare` step of `merge` and of `sync`, and the `describe` step of `ready-for-review`.
 - Only their handoffs differ: the one of `describe` also holds the `description` of the pull request.
+- What only one pipeline needs of `prepare` is a param, which that pipeline's call passes through its `prompts`: the prompt of the others never mentions it. The `optimise` pipeline passes `optimise: true` to its `merge` and `ready-for-review` calls, for the commit and the description of the analysis.
+- A project that replaced the `prepare` or `describe` step, or its prompt, keeps its own in the `optimise` pipeline.
 
 ## What `bernard merge` and `bernard ready-for-review` do
 

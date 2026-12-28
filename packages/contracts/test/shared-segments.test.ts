@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { HandoffName } from '#contracts/ids.ts'
 import { deliveryGraphs, PipelineSchema } from '#contracts/pipeline/pipeline.ts'
-import { agentStep } from './agent.ts'
+import { freeText } from '#contracts/prompt/prompt.ts'
+import { agentStep, PROMPT } from './agent.ts'
 
 describe('segments shared between ticket graphs', () => {
   const review = {
@@ -85,6 +86,26 @@ describe('segments shared between ticket graphs', () => {
     ])
     expect(graph.steps['first--code-review']).toMatchObject({ onPass: 'second--code-review' })
     expect(graph.steps['second--code-review']).toMatchObject({ onPass: 'report' })
+  })
+
+  it('gives a step the prompt of its call, and leaves the other calls and steps the prompt of the segment', () => {
+    const own = freeText('Review the first part.')
+    const graph = expanded({
+      segments: { review },
+      graphs: {
+        api: {
+          start: 'first',
+          steps: {
+            first: { segment: 'review', prompts: { 'code-review': own }, exits: { reviewed: 'second' } },
+            second: { segment: 'review', exits: { reviewed: 'report' } },
+            report: agentStep({ onPass: 'DONE' }),
+          },
+        },
+      },
+    })
+    expect(graph.steps['first--code-review']).toMatchObject({ prompt: own, onPass: 'second--code-review' })
+    expect(graph.steps['first--apply-review']).toMatchObject({ prompt: PROMPT })
+    expect(graph.steps['second--code-review']).toMatchObject({ prompt: PROMPT })
   })
 
   it('wires an exit to BLOCK through onExhausted, and starts at a call', () => {

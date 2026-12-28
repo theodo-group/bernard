@@ -1,6 +1,7 @@
 import { StepId } from '#contracts/ids.ts'
 import {
   BLOCK,
+  type CallStep,
   DELIVER,
   type DeliveryStep,
   DONE,
@@ -59,7 +60,13 @@ export function expandSteps(segments: Segments, graph: DeclaredSteps): DeliveryG
     }
     for (const [inner, innerStep] of Object.entries(segment.steps)) {
       const plain: SegmentStep =
-        isGate(innerStep) || isCommand(innerStep) ? innerStep : { ...innerStep, handoff: handoffOf(inner, innerStep) }
+        isGate(innerStep) || isCommand(innerStep)
+          ? innerStep
+          : {
+              ...innerStep,
+              prompt: ownPrompt(step, inner) ?? innerStep.prompt,
+              handoff: handoffOf(inner, innerStep),
+            }
       const expandedName = StepId.parse(`${stepName}${CALL_SEPARATOR}${inner}`)
       steps[expandedName] = retarget(plain, inside)
       origins[expandedName] = { call: stepName, segment: step.segment }
@@ -67,6 +74,9 @@ export function expandSteps(segments: Segments, graph: DeclaredSteps): DeliveryG
   }
   return { description: graph.description, start: entry(graph.start), steps, maxFailures: graph.maxFailures, origins }
 }
+
+const ownPrompt = ({ prompts = {} }: CallStep, inner: string) =>
+  Object.hasOwn(prompts, inner) ? prompts[inner] : undefined
 
 function retarget(step: DeliveryStep, to: (target: Target) => Target): DeliveryStep {
   // Warning: a target moved to one of the wrong kind stays as it was. The refinements expand a graph that failed
