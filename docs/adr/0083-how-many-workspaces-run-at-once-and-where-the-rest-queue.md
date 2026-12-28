@@ -1,6 +1,6 @@
 # How many workspaces run at once, and where the rest queue
 
-Proposed · 2026-12-28
+Accepted · 2026-12-28
 
 ## Context
 
