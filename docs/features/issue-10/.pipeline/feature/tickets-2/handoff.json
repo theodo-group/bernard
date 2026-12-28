@@ -1,0 +1,3 @@
+{
+  "summary": "Six tickets already written, committed and pushed in docs/features/issue-10/tickets/. Ids: 01 workspace-slots (ticket), 02 queued-launch (ticket, dep 01), 03 queued-state (ticket, dep 01), 04 viewer-queued (viewer, deps 02,03), 05 demo-queue (ticket, deps 01,03), 06 docs-workspace-limit (docs-demo, deps 01-05). No trackerKey returned: #10 is the feature's own issue."
+}
