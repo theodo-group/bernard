@@ -1,0 +1,3 @@
+{
+  "summary": "One ticket, 01-print-agent-text-safely.md, on the `ticket` graph. It covers shownProse, every printing site in the issue's table, the `--allow=<path>` and `--answer=<id>=...` forms, tests, docs/recipes/operate.md and the demo:allow scenario. The file was committed and pushed in an earlier attempt (60570b25). This attempt only returns it in the outcome, because attempt 2 returned no ticket. The earlier decisions still stand: one ticket, no trackerKey."
+}
