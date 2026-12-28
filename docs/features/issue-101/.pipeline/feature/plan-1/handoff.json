@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote docs/features/issue-101/plan.md. It changes tests and helpers only: inbox.int.test.ts (wait on `bernard status` for `ticket 01  DONE` and `plan #1 in progress`), fresh-ticket.int.test.ts (wait on the build #2 commit and the status), `until` in helpers/runs/bernard-cli.ts (check the condition once more after the process ends), and the recordFile JSDoc in helpers/records/records-on-remote.ts. Verification: run both files with a local 2 s push delay in pushLater, then without it, then the CONTRIBUTING checks. No ADR and no demo."
+}
