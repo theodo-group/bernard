@@ -1,0 +1,3 @@
+{
+  "summary": "One ticket, 01 'print-agent-text-safely', on the `ticket` graph, depends on nothing. The file docs/features/issue-99/tickets/01-print-agent-text-safely.md is committed and pushed. Its scope stays within the paths of the `implement` step. It returns no trackerKey: attempt 1 failed because #99 is the feature's own issue."
+}
