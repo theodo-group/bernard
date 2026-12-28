@@ -1,0 +1,72 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. Names with a tab, a quote, a line break and a leading space are reviewable, with their own changed lines (working tree and range)",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > shows each name with a tab, a quote, a line break or a leading space with its own changed line",
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > lists a renamed file under its new name, and the files after it under their own"
+      ]
+    },
+    {
+      "criterion": "2. The manifest and the header show \\u000a and \\u0009; no raw line break forges a line",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > spells out a line break and a tab of a name in the manifest and the header, so no name forges a line"
+      ]
+    },
+    {
+      "criterion": "3. src/[a].ts beside src/a.ts: one changed line for [a].ts, and none of a.ts's removed lines or diff header in its section",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > shows only the changes of src/[a].ts beside src/a.ts, which the name would match as a pattern"
+      ]
+    },
+    {
+      "criterion": "4. An unusual name under a --list-only prefix is `not included: listed only`",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > lists an unusual name under a --list-only prefix without its content"
+      ]
+    },
+    {
+      "criterion": "5. An empty file added in a range is in the bundle and counted in Reviewable files",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > carries an empty added file and counts it as reviewable"
+      ]
+    },
+    {
+      "criterion": "6. A range run prints no `fatal: path ... does not exist` on stderr",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > prints no error from git while it reads the files"
+      ]
+    },
+    {
+      "criterion": "7. The ticket's reproduction gives Files: 7, Reviewable files: 7",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > counts every file of the ticket's reproduction as reviewable"
+      ]
+    },
+    {
+      "criterion": "8. Kept: deleted and binary files are left out with their true reason; an accented name still works; a name that is not valid UTF-8 stays unreadable",
+      "tests": [
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > still leaves out a deleted file and a binary file for their own reason",
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > shows each name with a tab, a quote, a line break or a leading space with its own changed line",
+        "packages/cli/test/bin/review-bundle.int.test.ts > the review bundle of files with unusual names, on $on > still marks a name that is not valid UTF-8 as unreadable"
+      ]
+    },
+    {
+      "criterion": "9. The CONTRIBUTING.md checks pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check",
+        "pnpm test:int packages/cli/test/bin/review-bundle.int.test.ts"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/bin/review-bundle.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
