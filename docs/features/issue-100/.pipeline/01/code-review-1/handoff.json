@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-100-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 2,
+      "reviewed": 2
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 2,
+      "reviewed": 2
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "core/scripts/build-bundle.mjs",
+      "line": 71,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The new `gitOrNull` copies `gitOrEmpty` line for line except for the fallback value, so the script now carries two wrappers that differ only in what they return on failure.",
+      "fix": "Keep one wrapper that takes the fallback, e.g. `function gitOr(fallback, repo, args) { try { return git(repo, args) } catch { return fallback } }`, and call it with `''` and `null`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/bin/review-bundle.int.test.ts",
+      "line": 145,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises names with a tab, a quote, a line break or a leading space, but the test also asserts the accented name `café.ts` (lines 157 and 166), which is criterion 8's 'a name with an accent still works'. When the accent check breaks, the failing test's title points at the wrong behaviour.",
+      "fix": "Move the `café.ts` assertions into their own `it('still shows a name with an accent with its own changed line', ...)`, or name the accent in this title.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/bin/review-bundle.int.test.ts",
+      "line": 169,
+      "rule": null,
+      "finding": "`shownPath` escapes `\\p{Cc}` and `\\p{Cf}`, but every scenario uses only Cc characters (`\\n`, `\\t`). If `\\p{Cf}` were dropped from `CONTROL_OR_FORMAT` (build-bundle.mjs:83), every test would stay green. A file named `a‮.ts` (a right-to-left override) would then be printed raw in the manifest and header, and would visually reverse the rest of the line a reviewer reads.",
+      "fix": "Add a file whose name holds a format character (for example `bidi‮.ts`) to `theReproduction` or to a dedicated case, and assert that the manifest shows `bidi‮.ts` and that the raw character appears nowhere in the bundle.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/bin/review-bundle.int.test.ts",
+      "line": 72,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The local `write` helper does the same thing as `writeFiles` in `packages/cli/test/helpers/projects/git-project.ts` (mkdir of the parent folder, then writeFileSync for each entry). The only difference is that it also accepts `Buffer` content. CLI project helpers are meant to be built on `git-project.ts`.",
+      "fix": "Widen `writeFiles` in git-project.ts to `Record<string, string | Buffer>` and use it here instead of the local `write`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/bin/review-bundle.int.test.ts",
+      "line": 113,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`theReproduction` names the fixture after where it came from (the ticket's reproduction), not after what it holds: a repository whose files have a tab, a quote, a line break, a leading space, an accent or a glob character in their name. Someone reading the test without the ticket cannot tell what the fixture contains.",
+      "fix": "Rename it after its content, e.g. `aRepoWithUnusualNames()`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/bin/review-bundle.int.test.ts",
+      "line": 224,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The fixture pins the exact set of three changed files, here and at line 266, but `expect.arrayContaining` accepts any superset. An extra or duplicated entry, such as a name split in two, would pass, and neither test asserts the `- Files:` count.",
+      "fix": "Assert the exact sorted list with `toEqual([...])`, as lines 209 and 241 already do: `['M app.ts …', 'A docs/line\\\\u000abreak.md …', 'M docs/tab\\\\u0009name.md …']`, and likewise at line 266.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 4
+  }
+}
