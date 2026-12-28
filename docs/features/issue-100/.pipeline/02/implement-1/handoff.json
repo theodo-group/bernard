@@ -1,0 +1,45 @@
+{
+  "criteria": [
+    {
+      "criterion": "`pnpm demo:review-bundle-names` builds a temp repo with the ticket's seven files, runs `bernard review-bundle`, and exits 0.",
+      "tests": [
+        "pnpm demo:review-bundle-names (exit 0: Files 7, Reviewable files 7 on working-tree and start..HEAD)"
+      ]
+    },
+    {
+      "criterion": "The script exits non-zero unless 7 of 7 files are reviewable and `src/[a].ts` shows one changed line.",
+      "tests": [
+        "pnpm demo:review-bundle-names run against the pre-fix core/scripts/build-bundle.mjs (from 3d41654a): exit 1, '✗ expected 7 reviewable files out of 7' (file restored afterwards)",
+        "scripts/checks/demos.ts via pnpm check (the script has set -euo pipefail)"
+      ]
+    },
+    {
+      "criterion": "It removes its temp repo on exit.",
+      "tests": [
+        "demo/scripts/maintain/review-bundle-names.sh: trap 'rm -rf \"$scratch\"' EXIT on the mktemp -d folder, as in demo/scripts/maintain/starters.sh"
+      ]
+    },
+    {
+      "criterion": "Kept: the other `demo:*` aliases and the other maintain scripts are unchanged.",
+      "tests": [
+        "git diff package.json: one alias line added and nothing else; git status: no other script under demo/scripts/maintain changed"
+      ]
+    },
+    {
+      "criterion": "The `CONTRIBUTING.md` checks pass.",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test",
+        "pnpm check (demos check: the alias is listed in demo/README.md)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm demo:review-bundle-names",
+    "green": true
+  },
+  "shots": []
+}
