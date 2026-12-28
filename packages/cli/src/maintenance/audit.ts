@@ -2,7 +2,7 @@ import { basename, dirname, join } from 'node:path'
 import { parseJson } from '@bernard/contracts/json'
 import { z } from 'zod'
 import { messageOf } from '#cli/errors.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import { redactUserinfo } from '#cli/secrets.ts'
 import { AdvisorySchema, AUDIT_TIMEOUT_MS, type Auditor, type FoundAdvisory } from './advisory.ts'
 

@@ -1,4 +1,4 @@
-import { type Exec, exec } from '#cli/process.ts'
+import { type Exec, exec } from '#cli/processes/process.ts'
 import { redactUserinfo } from '#cli/secrets.ts'
 import { spoken } from '#cli/time.ts'
 

@@ -1,6 +1,6 @@
 import type { AttemptId, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { RunIdentity } from '@bernard/contracts/run-identity'
-import type { ActorView } from '@bernard/orchestrator/standing'
+import type { RunIdentity } from '@bernard/contracts/record/run-identity'
+import type { ActorView } from '@bernard/orchestrator/status/standing'
 
 export type RunStatus = 'preparing' | 'running' | 'done' | 'stalled' | 'failed' | 'interrupted'
 

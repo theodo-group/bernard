@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { sync } from '#cli/sync/sync.ts'
 
@@ -28,7 +28,7 @@ const HANDOFF = `handoffs: { verdict: { verdict: z.enum(['approved', 'changes'])
 const GRAPH = graphOf(`{ prompt: 'Review.', onPass: 'report', handoff: 'verdict' }`, HANDOFF)
 
 function setup(text = config(), pipelines = GRAPH) {
-  const cwd = mkdtempSync(join(tmpdir(), 'factory-project-'))
+  const cwd = tempFolder('factory-project-')
   write(cwd, { '.factory/factory.config.ts': text, '.factory/pipelines.ts': pipelines })
   return { cwd }
 }

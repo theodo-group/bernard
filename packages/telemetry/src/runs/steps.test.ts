@@ -1,4 +1,4 @@
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
 import { stepsOf } from './steps.ts'

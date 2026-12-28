@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { parseJson } from '@bernard/contracts/json'
 import { z } from 'zod'
 import { AdvisorySchema, AUDIT_TIMEOUT_MS, type Auditor } from '#cli/maintenance/advisory.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 
 const NO_FIX = '<0.0.0'
 

@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const PORT = 7292
@@ -9,7 +9,7 @@ const GAP_PORT = 7293
 const RESTART_PORT = 7294
 const BROKEN_PORT = 7295
 const TOKEN = 'secret'
-const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/github-stub.mjs')
+const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/stubs/github-stub.mjs')
 
 type Item = {
   id: string
@@ -76,7 +76,7 @@ async function start(port: number, file: string) {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'github-stub-'))
+  dir = tempFolder('github-stub-')
   await start(PORT, join(dir, 'issues.json'))
 })
 

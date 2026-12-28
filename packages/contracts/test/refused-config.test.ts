@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema, resolvePipeline, z } from '#contracts/config.ts'
-import { deliveryGraphs } from '#contracts/pipeline.ts'
+import { deliveryGraphs } from '#contracts/pipeline/pipeline.ts'
 import { agentStep } from './agent.ts'
 
 const ConfigSchema = factoryConfigSchema({
@@ -143,7 +143,7 @@ describe('the config', () => {
 
     it('rejects a step that names a handoff neither the core nor the config declares', () => {
       expect(problems({}, naming('specification'))).toEqual([
-        'pipelines.one.upstream.steps.spec.handoff: "specification" is not a handoff: the handoffs are "implement", "validate", "code-review", "apply-review", "optimise", "hygiene", "prepare", "describe", "ci-fix", "report"',
+        'pipelines.one.upstream.steps.spec.handoff: "specification" is not a handoff: the handoffs are "implement", "validate", "code-review", "apply-review", "optimise", "prepare", "describe", "ci-fix", "report"',
       ])
     })
 
@@ -162,7 +162,7 @@ describe('the config', () => {
           },
         ),
       ).toEqual([
-        'segments.review.steps.review.handoff: "verdict" is not a handoff: the handoffs are "implement", "validate", "code-review", "apply-review", "optimise", "hygiene", "prepare", "describe", "ci-fix", "report"',
+        'segments.review.steps.review.handoff: "verdict" is not a handoff: the handoffs are "implement", "validate", "code-review", "apply-review", "optimise", "prepare", "describe", "ci-fix", "report"',
       ])
     })
 

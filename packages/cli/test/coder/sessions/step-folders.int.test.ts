@@ -1,21 +1,22 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { coderRunnerOf, driver, IDENTITY } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { coderRunnerOf, IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { driver } from '#cli-test/helpers/fakes/driver.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 
 let dir: string
 
@@ -31,18 +32,12 @@ const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, 
 const runner = () => coderRunnerOf(dir)
 
 describe('the Coder runner’s step folders', () => {
-  const request = {
+  const request = aStepRequest({
     feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
     branch: BranchName.parse('ticket/demo-01'),
-    baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),
-    prompt: { params: {} },
-    subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
-    attempt: 1,
-  }
+  })
   const coderRunner = (events: RunnerEvent[], talking = driver) =>
     createCoderRunner(
       { template: 'bernard', repo: remote(), supervisor: 'tmux' },

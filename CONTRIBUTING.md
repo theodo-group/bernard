@@ -10,7 +10,7 @@ Node 24, pnpm, `jq`, `tmux`, `shellcheck` and a `timeout` that takes `-s` and `-
 
 `bernard run` and `bernard view` read the ticket's repository and board from their environment. [.envrc](.envrc) sets them for everyone, through [direnv](https://direnv.net). Install direnv once on your machine, with `brew install direnv` or your package manager. No need to hook it into your shell: this repo's launcher, [.factory/bin/bernard](.factory/bin/bernard), runs the CLI through `direnv exec`, so each `bernard` command loads `.envrc` itself, wherever you launch it from.
 
-`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/allow-envrc.sh](scripts/allow-envrc.sh)); a launch while `.envrc` is not allowed stops with direnv's error. It also installs `.factory/`, which sets up `.factory/node_modules/.bin/bernard`, the link to that launcher. `pnpm bernard` skips the launcher, and so `.envrc`. After a pull that changes `.envrc`, run it again.
+`pnpm install` does the rest, in each clone and worktree: it runs `direnv allow` ([scripts/setup/allow-envrc.sh](scripts/setup/allow-envrc.sh)); a launch while `.envrc` is not allowed stops with direnv's error. It also installs `.factory/`, which sets up `.factory/node_modules/.bin/bernard`, the link to that launcher. `pnpm bernard` skips the launcher, and so `.envrc`. After a pull that changes `.envrc`, run it again.
 
 Your own variables and secrets go in `.env`, at the root: git ignores it, and `.envrc` loads it last, so it wins. A `bernard view` already running keeps the environment it started with: restart it. Without direnv, the launcher runs the CLI as is: export the two variables of `.envrc` yourself.
 
@@ -19,26 +19,24 @@ Your own variables and secrets go in `.env`, at the root: git ignores it, and `.
 CI runs them on every pull request ([ci.yml](.github/workflows/ci.yml)):
 
 ```sh
-pnpm lint                  # Biome, shellcheck and check:conventions; pnpm format fixes Biome's findings
+pnpm lint                  # what holds even mid-work: Biome, shellcheck, and `file-size`; pnpm format fixes Biome's findings
 pnpm typecheck
 pnpm test                  # the unit tests, in a few seconds: the files share their modules, so no test leaves a module changed
 pnpm test:int              # CI's job, not yours: the integration tests, *.int.test.ts: real git, fake CLIs, dist/bin.mjs and the viewer's page in dist/viewer/, which each run builds first, in minutes
 pnpm test:int <path> -t <name>  # a subset. No `--`: vitest ignores the files after it
 pnpm test:int:all          # every one, from a Claude Code session, which is refused `pnpm test:int` with no path
-pnpm check:conventions     # where a test goes, the demo scripts, the dependencies' three places, and a guide for each config field
-pnpm check:consumers       # knip: code lands only when production source uses it (ADR-0013), and every export of packages/testing is used by a test
-pnpm check:knip-baseline   # the exceptions in knip.json only shrink
-pnpm check:file-size       # every production .ts and .tsx file the change adds or changes has at most 300 lines
-pnpm check:file-prefixes   # no 3 files of a folder share the first word of their name: that word is a folder
-pnpm check:sync            # what bernard sync generates, here and in fixtures/, is up to date
-pnpm check:docs            # docs/pipeline.md matches the state machines, the diagrams match their sources, the README, the guides and the IDRs read in a skim (the README's "Where to start" table has its four rows, each link resolving), and the documentation site builds with no dead link, its home page keeping its diagrams' light and dark fragments
+pnpm check                 # what holds once a change is complete, in parallel: the checks of `scripts/checks/`
+pnpm check <name>…         # some of them, such as the red ones
 pnpm docs:diagrams         # redraws docs/assets/*.svg from packages/docs/diagrams/sources/
 pnpm docs:screenshots      # CI's job, not yours: only the runner's pixels are committed (screenshots.yml: `check` on a pull request, `update` on main)
-pnpm check:package         # the package installs and runs in a project outside this repo
-pnpm check:records         # every record committed under docs/features/ parses with today's schema
-pnpm check:adrs            # the ADRs of docs/adr/ are numbered from 0001 with no gap and no duplicate, none is still Proposed, an accepted one is as it was, and every ADR cited in the repo exists
-pnpm check:image-pins      # the workspace image of .factory/coder/Dockerfile and screenshots.yml's container pin pnpm-lock.yaml's Playwright and mongodb-memory-server
 ```
+
+Read the checks in [scripts/checks/](scripts/checks/) themselves to learn what each one proves.
+
+- [run.sh](scripts/checks/run.sh) runs them: a line grows as each one ends, then comes the output of the red ones. A check never changes a committed file.
+- The ones that compare with a base take `origin/main`, or `--base <ref>`. They compare with the commit the branch left it at.
+- `slow:` names the slowest check once a run takes over 10 seconds. Split that check or speed it up; if neither works, leave it to CI.
+- CI alone runs two more: [adrs.ts](scripts/checks/adrs.ts), as a `Proposed` ADR is refused only at the merge, and [package.sh](scripts/checks/package.sh), which installs the package in a project outside this repo.
 
 A feature run of the factory runs `pnpm test:int` once, in the `int-tests` step of its downstream ([.factory/scripts/int-tests.sh](.factory/scripts/int-tests.sh)): its other steps run the other checks, and an integration test only by its file.
 
@@ -46,29 +44,25 @@ CI runs the integration tests in three jobs, the viewer's in one (`pnpm test:int
 
 CI also watches how long the tests take, `unit` for `pnpm test` and `int-viewer`, `int-1` and `int-2` for the three jobs of `pnpm test:int`. Each push to main appends a row per suite to `test-durations.csv` on the `metrics` branch: the wall time of the run, the durations of its tests summed, their count and the slowest one ([scripts/record-test-durations.sh](scripts/record-test-durations.sh)). A pull request fails when a suite's run takes more than the larger of 35% and 3 s over the median of main's last 20 runs of that suite (main's own runs vary by about 25% from one runner to the next), each scaled to the pull request's number of tests so that adding tests is not a slowdown, when the unit suite takes more than 2 min, or when a unit test takes more than 2 s: a test that needs longer spawns something, and belongs in a `*.int.test.ts` file ([scripts/test-durations.ts](scripts/test-durations.ts)). To see the trend, `git show origin/metrics:test-durations.csv`.
 
-An integration test that drives the CLI builds its project with `cliProject` ([packages/cli/test/helpers/cli-project.ts](packages/cli/test/helpers/cli-project.ts)): a git project with its overlay and a bare `origin`, a fake `claude` the test scripts, whose sessions hang, answer `blocked` or write files, and `bernard` and `start`, which run `dist/bin.mjs` in a process group of their own. Its project is a copy of one built once per config, and its PATH finds the real `git` before macOS's `/usr/bin/git`, a shim that starts it in a second process. The test's end kills those groups, then removes the project, unless the test failed. A run stalls as soon as nothing but a human can move it on: let it stall rather than kill it, and kill one only once each of its tickets is at rest but the session that hangs on purpose, as `until` on `bernard status` tells: it fails at once when the run ends first.
+An integration test that drives the CLI builds its project with `cliProject` ([packages/cli/test/helpers/projects/cli-project.ts](packages/cli/test/helpers/projects/cli-project.ts)): a git project with its overlay and a bare `origin`, a fake `claude` the test scripts, whose sessions hang, answer `blocked` or write files, and `bernard` and `start`, which run `dist/bin.mjs` in a process group of their own. Its project is a copy of one built once per config, and its PATH finds the real `git` before macOS's `/usr/bin/git`, a shim that starts it in a second process. The test's end kills those groups, then removes the project, unless the test failed. A run stalls as soon as nothing but a human can move it on: let it stall rather than kill it, and kill one only once each of its tickets is at rest but the session that hangs on purpose, as `until` on `bernard status` tells: it fails at once when the run ends first.
 
-When `check:sync` fails, run `pnpm sync:all`; when `check:docs` fails on the pipeline, `pnpm docs:pipeline`, on a diagram `pnpm docs:diagrams`. Commit what they write. When it fails on a guide's shape, rewrite the paragraph as a list or a table, or list its page and heading in `ALLOWED` in `packages/docs/diagrams/check-guides.ts`. When it fails on a link, fix the link: [packages/docs/README.md](packages/docs/README.md) says how the site reads them.
+When `sync` fails, run `pnpm sync:all`; when `docs` fails on the pipeline, `pnpm docs:pipeline`, on a diagram `pnpm docs:diagrams`. Commit what they write. When it fails on a guide's shape, rewrite the paragraph as a list or a table, or list its page and heading in `ALLOWED` in `packages/docs/diagrams/check-guides.ts`. When `site` fails on a link, fix the link: [packages/docs/README.md](packages/docs/README.md) says how the site reads them.
 
 ### Style rules
 
-The style is in the checks, not in this guide, and each error says what to do instead: [biome.json](biome.json), the Biome plugins of [scripts/biome/](scripts/biome/), and `scripts/check-*`. A Claude Code session meets them as it works:
+The style is in the checks, not in this guide, and each error says what to do instead: [biome.json](biome.json), the Biome plugins of [scripts/biome/](scripts/biome/), and [scripts/checks/](scripts/checks/). A Claude Code session meets them as it works:
 
-| When | What it gets |
-| --- | --- |
-| It edits a file | The errors Biome cannot fix ([format-edited.sh](scripts/format-edited.sh)), and advice that blocks nothing: a comment removed, a rule rarely ignored, a word the glossary avoids ([advise-edit.ts](scripts/advise-edit.ts)) |
-| It stops | `pnpm lint` and `pnpm typecheck`, when the working tree changed since the last time ([check-before-stop.sh](scripts/check-before-stop.sh)) |
-| It commits, as you do | A refusal of a title that is no Conventional Commit ([commit-msg](.githooks/commit-msg)) |
+Read the hooks in [scripts/hooks/](scripts/hooks/) and [.githooks/](.githooks/) to learn what runs when a session edits a file, stops or commits.
 
 Biome's `noSecrets` sees a secret in the strings of the code only: CI looks for one in every file and commit, with gitleaks.
 
-A new rule goes in a check rather than in prose. A Biome plugin comes with a case in [lint-rules.int.test.ts](packages/cli/test/lint-rules.int.test.ts), as Biome skips one it cannot run without failing.
+A new rule goes in a check rather than in prose. A Biome plugin comes with a case in [lint-rules.int.test.ts](packages/cli/test/repo/checks/lint-rules.int.test.ts), as Biome skips one it cannot run without failing.
 
 ## Tests
 
 A test in a package's `test/` is named after the behaviour (`feature-run.test.ts`), never after a file. Types-only files, schemas-only files and the viewer's `.tsx` components have no test of their own. A new test goes beside its source unless it spans several files.
 
-The builders and doubles several packages need live in `@bernard/testing` ([packages/testing/](packages/testing/)), a private devDependency of `render`, `orchestrator`, the harnesses, `telemetry`, `viewer` and `cli`: `aBlockedTicket()`, `aStepRequest()`, `aPipeline()`, `fakeRunner()`. A factory takes a partial override, so a test spells out only what its rule is about. Helpers only the CLI needs stay in `packages/cli/test/helpers/`.
+The builders and doubles several packages need live in `@bernard/testing` ([packages/testing/](packages/testing/)), a private devDependency of `render`, `orchestrator`, the harnesses, `telemetry`, `viewer` and `cli`: `aBlockedTicket()`, `aStepRequest()`, `aPipeline()`, `fakeRunner()`, `tempFolder()`. A factory takes a partial override, so a test spells out only what its rule is about. Helpers only the CLI needs stay in `packages/cli/test/helpers/`, one folder per kind: `projects/`, all built on `git-project.ts`, `fakes/`, `records/`, `runs/`, `machine/`, and `suites/` for the tests several adapters share.
 
 ### Demo scripts
 
@@ -90,7 +84,7 @@ export CLAUDE_CODE_OAUTH_TOKEN="$(cat ~/.config/bernard/claude-oauth-token)"
 
 On Coder, the run goes on in the feature's workspace, `issue-<issue>-plan`, in its run session: `bernard run` returns once it started there, and the run outlives your terminal. That workspace's environment must hold the credentials: the template passes `GH_TOKEN` as it was when pushed, and no Claude Code credential. `--forward <NAME>` forwards one from your environment, where it wins over the workspace's. `--foreground` drives the run in your terminal instead.
 
-The sessions get one Claude Code credential: `CLAUDE_CODE_OAUTH_TOKEN`, else the token saved in `~/.config/bernard/claude-oauth-token`, else `ANTHROPIC_API_KEY`. On the local runner, `bernard run` tries it with a one-turn session first. One the API rejects, or none at all, starts `claude setup-token` at a terminal, offers to save the pasted token, and refuses the run without one. A workspace whose agent is not ready within 5 minutes stops the run, with the `coder` command that fixes it, and one whose agent missed the Coder's connection timeout stops it at once.
+The sessions get one Claude Code credential: on the local runner, Google Vertex AI when `CLAUDE_CODE_USE_VERTEX=1` ([docs/overlay.md](docs/overlay.md#run-on-google-vertex-ai)), else `CLAUDE_CODE_OAUTH_TOKEN`, else the token saved in `~/.config/bernard/claude-oauth-token`, else `ANTHROPIC_API_KEY`. On the local runner, `bernard run` tries it with a one-turn session first. One the API rejects, or none at all, starts `claude setup-token` at a terminal, offers to save the pasted token, and refuses the run without one. A workspace whose agent is not ready within 5 minutes stops the run, with the `coder` command that fixes it, and one whose agent missed the Coder's connection timeout stops it at once.
 
 The run moves the ticket on the board as it goes on ([docs/github.md](docs/github.md#moved-by-bernard)). Both your machine and the workspace need the two `GITHUB_TRACKER_*` variables: [.envrc](.envrc) sets them on your machine; the workspace has them from the image of [.factory/coder/Dockerfile](.factory/coder/Dockerfile).
 
@@ -130,9 +124,9 @@ bernard/
 
 The root of this repo is the one package projects install, `@theodo/bernard` (ADR-0011). `pnpm build` bundles `packages/*` into `dist/` with tsdown ([tsdown.config.ts](tsdown.config.ts)), and builds the viewer's page into `dist/viewer/` with Vite: its React packages are the viewer's `devDependencies`, inputs of that build, never installed by a project. It then builds the documentation site into `dist/docs/` with VitePress, a `devDependency` of `packages/docs` likewise (ADR-0037). The package ships all three; `files` in `package.json` adds `core/` and the starter overlays. A project's config imports two modules: `@theodo/bernard/config`, the builders (`defineConfig`, `definePipelines`, `agent`, `definePrompt`, `defineSlots`, `defineAgent`), and `@theodo/bernard/prompts`, the core's prompts, `coreSlots` and `coreReviewers`, from [packages/contracts/src/core/core.ts](packages/contracts/src/core/core.ts). The CLI finds them, and `core/`, through [packages/cli/src/package.ts](packages/cli/src/package.ts), from its source as from `dist/`.
 
-A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline.ts` or `step.ts`, and in `FactoryConfigInput` of `config-input.ts`, or `PipelineInput` of `pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it.
+A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline/pipeline.ts` or `step/step.ts`, and in `FactoryConfigInput` of `config/config-input.ts`, or `PipelineInput` of `pipeline/pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it.
 
-An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool (ADR-0038). [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder plus one branch there. A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. One the checks find too long is split by concept, each function going to the file of what it acts on.
+An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool (ADR-0038). [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder plus one branch there. A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. One the checks find too long is split by concept, each function going to the file of what it acts on. A folder holds one category, named by the folder: when `folder-size` refuses a new file, sort the whole folder into subfolders, and merge the files that turn out to do the same thing.
 
 ## Release
 

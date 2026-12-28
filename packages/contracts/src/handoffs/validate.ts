@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ChecksSchema, CriterionSchema } from '#contracts/handoff.ts'
+import { ChecksSchema, CriterionSchema } from './handoff.ts'
 
 export const VALIDATE_HANDOFF = {
   checks: ChecksSchema,

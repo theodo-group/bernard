@@ -1,24 +1,25 @@
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
-import { runStep } from '@bernard/orchestrator/live-step'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { StepCrash } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { recordReplay } from '@bernard/orchestrator/record/replay'
+import { runStep } from '@bernard/orchestrator/session/live-step'
 import type { StepRun } from '@bernard/orchestrator/step/step'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { driver, IDENTITY } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { driver } from '#cli-test/helpers/fakes/driver.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 
 let dir: string
 
@@ -56,18 +57,12 @@ describe('the Coder runner’s usage', () => {
         supervisors: SUPERVISORS,
       },
     )
-    const request = {
+    const request = aStepRequest({
       feature: FeatureName.parse('demo'),
-      ticket: id.FIRST_TICKET,
       branch: BranchName.parse('ticket/demo-01'),
-      baseBranch: id.MAIN_BRANCH,
       step: id.defaultStep('implement'),
-      prompt: { params: {} },
-      subagents: [],
       handoff: HandoffName.parse('implement'),
-      maxSilence: 60_000,
-      attempt: 1,
-    }
+    })
     await settled(coder.run(request))
     const end = events.find((e) => e.type === 'step.end')
     return end?.type === 'step.end' ? end : undefined

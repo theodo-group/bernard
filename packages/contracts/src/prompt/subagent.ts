@@ -1,5 +1,5 @@
 import { AgentFrontmatterSchema, type NeutralTool } from '#contracts/frontmatter.ts'
-import type { ModelTier } from '#contracts/step.ts'
+import type { ModelTier } from '#contracts/step/step.ts'
 import { type Prompt, toPrompt } from './prompt.ts'
 
 /** A subagent a skill launches, as `defineAgent` builds it. A run records its name only. */

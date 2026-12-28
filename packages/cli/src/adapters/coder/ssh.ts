@@ -1,4 +1,4 @@
-import { type Exec, exec } from '#cli/process.ts'
+import { type Exec, exec } from '#cli/processes/process.ts'
 import type { ShellOptions } from '#cli/runners/shell.ts'
 
 /** Runs a bash script in the workspace, once its startup scripts are done. */

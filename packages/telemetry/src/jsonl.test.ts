@@ -1,17 +1,8 @@
-import {
-  appendFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from './jsonl.ts'
 
@@ -44,7 +35,7 @@ const identityOf = (run: string) => aRunIdentity({ pid: Number(run.slice(6, 8)) 
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-telemetry-'))
+  dir = tempFolder('bernard-telemetry-')
 })
 
 afterEach(() => {
@@ -60,14 +51,26 @@ const MACHINES = {
 const snapshotAt = (value: string) => ({ status: 'active', value, context: {} })
 
 describe('the JSON lines telemetry of a run', () => {
-  it('names a run after the time it starts, with a suffix when two start in the same second', () => {
+  it('names a run after the time it starts, apart from one another machine starts in the same second', () => {
     vi.useFakeTimers({ now: new Date('2026-10-28T14:56:25.185Z'), toFake: ['Date'] })
-    const telemetry = jsonlTelemetry(dir)
-    const first = telemetry.start(IDENTITY)
-    first.append({ kind: 'trace' }, '{}')
+    const first = jsonlTelemetry(join(dir, 'first-machine')).start(IDENTITY)
+    const second = jsonlTelemetry(join(dir, 'second-machine')).start(IDENTITY)
 
-    expect(first.run).toBe('20261028-145625')
-    expect(telemetry.start(IDENTITY).run).toBe('20261028-145625-2')
+    expect(first.run).toMatch(/^20261028-145625185-[0-9a-f]{6}$/)
+    expect(second.run).toMatch(/^20261028-145625185-[0-9a-f]{6}$/)
+    expect(second.run).not.toBe(first.run)
+  })
+
+  it('lists the runs started in the same second newest first', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-28T14:56:25.100Z'), toFake: ['Date'] })
+    const telemetry = jsonlTelemetry(dir)
+    const started = Array.from({ length: 10 }, () => {
+      const { run } = telemetry.start(IDENTITY)
+      vi.advanceTimersByTime(1)
+      return run
+    })
+
+    expect((await telemetry.runs()).map(({ run }) => run)).toEqual(started.toReversed())
   })
 
   it('writes the identity of a run before any line of it', async () => {

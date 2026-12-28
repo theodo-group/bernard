@@ -1,5 +1,5 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
-import type { AgentDecision } from '@bernard/contracts/handoff'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
+import type { AgentDecision } from '@bernard/contracts/handoffs/handoff'
 import { DecisionId, HandoffName, StepId } from '@bernard/contracts/ids'
 import type { Launch } from '@bernard/orchestrator/ports'
 import type { AgentRequest, StepOutcome } from '@bernard/orchestrator/step/step'

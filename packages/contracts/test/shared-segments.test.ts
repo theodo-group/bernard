@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HandoffName } from '#contracts/ids.ts'
-import { deliveryGraphs, PipelineSchema } from '#contracts/pipeline.ts'
+import { deliveryGraphs, PipelineSchema } from '#contracts/pipeline/pipeline.ts'
 import { agentStep } from './agent.ts'
 
 describe('segments shared between ticket graphs', () => {
@@ -52,12 +52,7 @@ describe('segments shared between ticket graphs', () => {
 
   it('gives a step its own name as its handoff, and the graph budget', () => {
     const graph = expanded({
-      segments: {
-        review: {
-          ...review,
-          steps: { ...review.steps, 'apply-review': agentStep({ onPass: 'code-review' }) },
-        },
-      },
+      segments: { review },
       graphs: { api: { ...api, maxFailures: 5 } },
     })
     expect(graph.steps['review--apply-review']).toEqual(

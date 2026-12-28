@@ -2,7 +2,7 @@
 // appends. Times are the lines' own `at`, so a recorded trace keeps its real durations. Attributes come from names, ids
 // and outcomes only, never from a prompt, a handoff, an output or a crash's message (ADR-0042).
 
-import type { RunIdentity } from '@bernard/contracts/run-identity'
+import type { RunIdentity } from '@bernard/contracts/record/run-identity'
 import { type Span, SpanStatusCode, type Tracer } from '@opentelemetry/api'
 import {
   type EndReason,

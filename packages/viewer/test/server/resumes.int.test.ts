@@ -4,41 +4,24 @@ import { api, apiDrivenBy, IDENTITY, listedRuns, setUpViewer, writtenRun } from 
 
 setUpViewer()
 
+const pipeline = (at: string) => ({ at, type: 'run.pipeline', pipelineName: 'default', pipeline: {} })
+
 describe('the viewer API', () => {
   it('links a resumed run to the earlier run of its feature, both ways, and not to another feature’s run', async () => {
     const hourAgo = new Date(Date.now() - 60 * 60_000)
     writtenRun('20261028-090000', {
-      events: [
-        {
-          at: '2026-10-28T09:00:00.000Z',
-          type: 'run.pipeline',
-          pipelineName: 'default',
-          pipeline: {},
-        },
-      ],
+      events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: hourAgo,
       identity: { startedAt: '2026-10-28T09:00:00.000Z' },
     })
     writtenRun('20261028-093000', {
-      events: [
-        {
-          at: '2026-10-28T09:30:00.000Z',
-          type: 'run.pipeline',
-          pipelineName: 'default',
-          pipeline: {},
-        },
-      ],
+      events: [pipeline('2026-10-28T09:30:00.000Z')],
       updatedAt: hourAgo,
       identity: { feature: FeatureName.parse('payroll'), startedAt: '2026-10-28T09:30:00.000Z' },
     })
     writtenRun('20261028-100000', {
       events: [
-        {
-          at: '2026-10-28T10:00:00.000Z',
-          type: 'run.pipeline',
-          pipelineName: 'default',
-          pipeline: {},
-        },
+        pipeline('2026-10-28T10:00:00.000Z'),
         { at: '2026-10-28T11:00:00.000Z', type: 'run.end', status: 'done', waiting: [], done: [] },
       ],
       updatedAt: hourAgo,
@@ -79,7 +62,6 @@ describe('the viewer API', () => {
 
   it('links a resume to the earlier run, never to a block run of its feature, which is not listed', async () => {
     const hourAgo = new Date(Date.now() - 60 * 60_000)
-    const pipeline = (at: string) => ({ at, type: 'run.pipeline', pipelineName: 'default', pipeline: {} })
     writtenRun('20261028-090000', {
       events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: hourAgo,
@@ -112,7 +94,6 @@ describe('the viewer API', () => {
 
   it('chains successive resumes of a feature, and skips a run refused before it traced its pipeline', async () => {
     const hourAgo = new Date(Date.now() - 60 * 60_000)
-    const pipeline = (at: string) => ({ at, type: 'run.pipeline', pipelineName: 'default', pipeline: {} })
     writtenRun('20261028-090000', {
       events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: hourAgo,
@@ -189,9 +170,8 @@ describe('the viewer API', () => {
 
   it('lists a recent run whose process is gone as interrupted, and links a resume past it', async () => {
     const minuteAgo = new Date(Date.now() - 60_000)
-    const pipeline = { at: '2026-10-28T09:00:00.000Z', type: 'run.pipeline', pipelineName: 'default', pipeline: {} }
     writtenRun('20261028-090000', {
-      events: [pipeline],
+      events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: minuteAgo,
       identity: { startedAt: '2026-10-28T09:00:00.000Z' },
     })
@@ -223,7 +203,7 @@ describe('the viewer API', () => {
   it('does not link a resume refused before it traced its pipeline', async () => {
     const hourAgo = new Date(Date.now() - 60 * 60_000)
     writtenRun('20261028-090000', {
-      events: [{ at: '2026-10-28T09:00:00.000Z', type: 'run.pipeline', pipelineName: 'default', pipeline: {} }],
+      events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: hourAgo,
       identity: { startedAt: '2026-10-28T09:00:00.000Z' },
     })
@@ -242,26 +222,12 @@ describe('the viewer API', () => {
 
   it('lists a run that another run resumed as interrupted, though it was written a minute ago', async () => {
     writtenRun('20261028-090000', {
-      events: [
-        {
-          at: '2026-10-28T09:00:00.000Z',
-          type: 'run.pipeline',
-          pipelineName: 'default',
-          pipeline: {},
-        },
-      ],
+      events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: new Date(Date.now() - 60_000),
       identity: { startedAt: '2026-10-28T09:00:00.000Z' },
     })
     writtenRun('20261028-100000', {
-      events: [
-        {
-          at: '2026-10-28T10:00:00.000Z',
-          type: 'run.pipeline',
-          pipelineName: 'default',
-          pipeline: {},
-        },
-      ],
+      events: [pipeline('2026-10-28T10:00:00.000Z')],
       updatedAt: new Date(Date.now() - 1000),
       identity: { command: 'resume', startedAt: '2026-10-28T10:00:00.000Z' },
     })

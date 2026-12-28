@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { machinesQuery, snapshotsQuery } from '#viewer/src/api.ts'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
-import { MermaidDiagram } from '#viewer/src/components/mermaid.tsx'
+import { MermaidDiagram } from '#viewer/src/components/graph/mermaid.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { graphOf } from '#viewer/src/run/derive.ts'
 

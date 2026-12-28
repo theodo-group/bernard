@@ -1,4 +1,4 @@
-import type { WorkKind } from '@bernard/contracts/trace'
+import type { WorkKind } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
 import { type WorkAround, type WorkAttribution, workAttribution } from './work-attribution.ts'
 

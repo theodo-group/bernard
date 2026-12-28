@@ -1,6 +1,6 @@
-import type { Choose } from '#cli/pick.ts'
-import { exec } from '#cli/process.ts'
-import { RecordError } from '#cli/records.ts'
+import { exec } from '#cli/processes/process.ts'
+import { RecordError } from '#cli/records/records.ts'
+import type { Choose } from '#cli/terminal/pick.ts'
 import type { Stranded } from './runner.ts'
 
 const MANAGERS = [

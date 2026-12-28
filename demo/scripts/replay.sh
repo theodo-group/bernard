@@ -346,27 +346,27 @@ echo "==> bernard status, from the records on the app's remote"
 "$bernard" status "$feature_id" -C "$work"
 # The run just written: its folder is named after the time it started.
 out="$(find "$DEMO_DIR/runs" -mindepth 2 -maxdepth 2 -name events.jsonl -exec dirname {} \; | sort | tail -1)"
-[ -n "$out" ] && node "$DEMO_DIR/scripts/report.mjs" "$out" "$GIT_DIR/app.git"
+[ -n "$out" ] && node "$DEMO_DIR/scripts/checks/report.mjs" "$out" "$GIT_DIR/app.git"
 # The bugfix pipeline's graphs have no parallel step.
 if [ -n "$out" ] && [ "$command" = run ] && [ "$status" -eq 0 ] && [ "${pipeline[1]:-}" != bugfix ]; then
   echo "==> the lanes of the parallel step, in the trace: both start before either ends"
-  node "$DEMO_DIR/scripts/lanes.mjs" "$out" || status=1
+  node "$DEMO_DIR/scripts/checks/lanes.mjs" "$out" || status=1
 fi
 if [ -n "$out" ] && [ "$command" = run ] && [ "$run_status" -eq 0 ] && [ "${pipeline[1]:-}" != bugfix ]; then
   echo "==> the endings, in the trace: merge, ready-for-review and report for the tickets, ready-for-review for the feature's downstream"
-  node "$DEMO_DIR/scripts/endings.mjs" "$out" || status=1
+  node "$DEMO_DIR/scripts/checks/endings.mjs" "$out" || status=1
 fi
 if [ -n "$out" ] && [ "$command" = run ] && [ "${pipeline[1]:-}" = bugfix ]; then
   echo "==> the tickets handoff each ticket's first step read from its ticketsHandoffDir: the app's sharedRisk"
-  node "$DEMO_DIR/scripts/tickets-handoff.mjs" "$out" || status=1
+  node "$DEMO_DIR/scripts/checks/tickets-handoff.mjs" "$out" || status=1
 fi
 if [ -n "$out" ] && [ "$command" = run ] && [ "$run_status" -eq 0 ]; then
   echo "==> the models of the agent steps, on their result lines and in the digest: each step's model, even with no tier"
-  node "$DEMO_DIR/scripts/models.mjs" "$out" "$GIT_DIR/app.git" "$work" || status=1
+  node "$DEMO_DIR/scripts/checks/models.mjs" "$out" "$GIT_DIR/app.git" "$work" || status=1
 fi
 if [ -n "$out" ]; then
   echo "==> the attempt logs' line times: every log line is stamped, the raw output is not"
-  node "$DEMO_DIR/scripts/log-times.mjs" "$out" || status=1
+  node "$DEMO_DIR/scripts/checks/log-times.mjs" "$out" || status=1
 fi
 if [ "$tracker" = jira ]; then
   echo "==> the Jira stub's issues, their parent and their moves, then the links between them"
@@ -394,10 +394,10 @@ else
 fi
 if [ "$records" = mongodb ]; then
   echo "==> the records are in MongoDB, and the feature's and the tickets' branches show code only"
-  "$DEMO_DIR/scripts/check-records.sh" "$GIT_DIR/app.git" --mongodb "$MONGO" "$MONGO_DATABASE" || [ "$status" -ne 0 ] || status=1
+  "$DEMO_DIR/scripts/checks/check-records.sh" "$GIT_DIR/app.git" --mongodb "$MONGO" "$MONGO_DATABASE" || [ "$status" -ne 0 ] || status=1
 else
   echo "==> the records are on bernard/records, and the feature's and the tickets' branches show code only"
-  "$DEMO_DIR/scripts/check-records.sh" "$GIT_DIR/app.git" || [ "$status" -ne 0 ] || status=1
+  "$DEMO_DIR/scripts/checks/check-records.sh" "$GIT_DIR/app.git" || [ "$status" -ne 0 ] || status=1
 fi
 echo "==> the tickets ran on the names the app's overlay configures, none on the default ticket/ names"
 if [ -n "$(git --git-dir "$GIT_DIR/app.git" for-each-ref --format='%(refname)' refs/heads/ticket/)" ]; then
@@ -405,5 +405,5 @@ if [ -n "$(git --git-dir "$GIT_DIR/app.git" for-each-ref --format='%(refname)' r
   status=1
 fi
 echo "==> a step a stopped run left: bernard status and the viewer both read it left"
-"$DEMO_DIR/scripts/left.sh" || [ "$status" -ne 0 ] || status=1
+"$DEMO_DIR/scripts/runs/left.sh" || [ "$status" -ne 0 ] || status=1
 exit "$status"

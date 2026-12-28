@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { installFake, writeScenario } from '#cli-test/fake-forges.ts'
-import { bin, factory, gitlabProject, project, VERSION } from '#cli-test/helpers/bin-fixtures.ts'
+import { installFake, writeScenario } from '#cli-test/helpers/fakes/forges.ts'
+import { bin, factory, gitlabProject, project, VERSION } from '#cli-test/helpers/projects/bin-fixtures.ts'
 
 const SINCE = new Date().toISOString()
 
@@ -171,7 +171,7 @@ describe('bernard', () => {
   })
 
   it('starts an overlay with init', () => {
-    const cwd = mkdtempSync(join(tmpdir(), 'factory-bin-'))
+    const cwd = tempFolder('factory-bin-')
     const { status, stdout } = factory(
       'init',
       '--harness',

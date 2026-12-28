@@ -1,6 +1,6 @@
-import type { PastProgressLine } from '@bernard/contracts/record'
-import type { RecordedGraph, RecordedStep } from '@bernard/contracts/recorded-pipeline'
-import { BLOCK, DONE } from '@bernard/contracts/step'
+import type { PastProgressLine } from '@bernard/contracts/record/record'
+import type { RecordedGraph, RecordedStep } from '@bernard/contracts/record/recorded-pipeline'
+import { BLOCK, DONE } from '@bernard/contracts/step/step'
 import { settledOutcome } from '#orchestrator/record/layout.ts'
 
 export interface Walk {

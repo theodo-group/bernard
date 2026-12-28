@@ -19,43 +19,43 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const pipelined = (at: string) => ({ at, type: 'run.pipeline', pipelineName: 'default', pipeline: {} })
+
+const step = (
+  at: string,
+  {
+    type,
+    ticket,
+    attempt,
+    name,
+    rest = {},
+  }: { type: 'step.start' | 'step.end'; ticket: string; attempt: number; name: string; rest?: object },
+) => ({
+  at,
+  type,
+  where: `invoices-${ticket}`,
+  attemptId: AttemptId.parse(`invoices-${ticket}/01-${name}-${attempt}`),
+  supervisor: 'none',
+  step: name,
+  ticket,
+  attempt,
+  request: {
+    feature: 'invoices',
+    ticket,
+    step: name,
+    skill: name,
+    handoff: name,
+    attempt,
+    branch: 'feat/invoices',
+    baseBranch: 'main',
+  },
+  ...rest,
+})
+
 describe('the viewer API', () => {
   it('lists each actor of a run with its last state paths and open attempt, the feature first', async () => {
     const run = telemetry.start(IDENTITY)
-    const step = (
-      at: string,
-      {
-        type,
-        ticket,
-        attempt,
-        name,
-      }: { type: 'step.start' | 'step.end'; ticket: string; attempt: number; name: string },
-    ) => ({
-      at,
-      type,
-      where: `invoices-${ticket}`,
-      attemptId: AttemptId.parse(`invoices-${ticket}/01-${name}-${attempt}`),
-      supervisor: 'none',
-      step: name,
-      ticket,
-      attempt,
-      request: {
-        feature: 'invoices',
-        ticket,
-        step: name,
-        skill: name,
-        handoff: name,
-        attempt,
-        branch: 'feat/invoices',
-        baseBranch: 'main',
-      },
-    })
-    trace(run, {
-      at: '2026-10-28T09:00:00.000Z',
-      type: 'run.pipeline',
-      pipelineName: 'default',
-      pipeline: {},
-    })
+    trace(run, pipelined('2026-10-28T09:00:00.000Z'))
     trace(run, {
       at: '2026-10-28T09:01:00.000Z',
       type: 'state',
@@ -126,32 +126,8 @@ describe('the viewer API', () => {
   it('gives a running session the time of its last line, and the tool it waits on, a subagent’s included', async () => {
     const run = telemetry.start(IDENTITY)
     const attemptId = AttemptId.parse('invoices-01/01-implement-2')
-    trace(run, {
-      at: '2026-10-28T09:00:00.000Z',
-      type: 'run.pipeline',
-      pipelineName: 'default',
-      pipeline: {},
-    })
-    trace(run, {
-      at: '2026-10-28T09:01:00.000Z',
-      type: 'step.start',
-      where: 'invoices-01',
-      attemptId,
-      supervisor: 'none',
-      step: 'implement',
-      ticket: '01',
-      attempt: 2,
-      request: {
-        feature: 'invoices',
-        ticket: '01',
-        step: 'implement',
-        skill: 'implement',
-        handoff: 'implement',
-        attempt: 2,
-        branch: 'feat/invoices',
-        baseBranch: 'main',
-      },
-    })
+    trace(run, pipelined('2026-10-28T09:00:00.000Z'))
+    trace(run, step('2026-10-28T09:01:00.000Z', { type: 'step.start', ticket: '01', attempt: 2, name: 'implement' }))
     vi.useFakeTimers({ now: new Date('2026-10-28T09:02:00.000Z'), toFake: ['Date'] })
     const log = (line: string) => run.append({ kind: 'attempt-log', attempt: attemptId }, line)
     const attemptOf = async () => {
@@ -180,28 +156,8 @@ describe('the viewer API', () => {
 
   it('shows no activity for a session whose log carries no stamp', async () => {
     const run = telemetry.start(IDENTITY)
-    const attemptId = AttemptId.parse('invoices-01/01-implement-1')
-    trace(run, { at: '2026-10-28T09:00:00.000Z', type: 'run.pipeline', pipelineName: 'default', pipeline: {} })
-    trace(run, {
-      at: '2026-10-28T09:01:00.000Z',
-      type: 'step.start',
-      where: 'invoices-01',
-      attemptId,
-      supervisor: 'none',
-      step: 'implement',
-      ticket: '01',
-      attempt: 1,
-      request: {
-        feature: 'invoices',
-        ticket: '01',
-        step: 'implement',
-        skill: 'implement',
-        handoff: 'implement',
-        attempt: 1,
-        branch: 'feat/invoices',
-        baseBranch: 'main',
-      },
-    })
+    trace(run, pipelined('2026-10-28T09:00:00.000Z'))
+    trace(run, step('2026-10-28T09:01:00.000Z', { type: 'step.start', ticket: '01', attempt: 1, name: 'implement' }))
     mkdirSync(join(dir, 'runs', run.run, 'attempts', 'invoices-01'), { recursive: true })
     writeFileSync(join(dir, 'runs', run.run, 'attempts', 'invoices-01', '01-implement-1.log'), '→ Bash#aa ls\n')
 
@@ -223,54 +179,21 @@ describe('the viewer API', () => {
     })
     const attemptId = AttemptId.parse('invoices-01/01-implement-1')
     const opened = (at: string) => [
-      { at, type: 'run.pipeline', pipelineName: 'default', pipeline: {} },
-      {
-        at,
-        type: 'step.start',
-        where: 'invoices-01',
-        attemptId,
-        supervisor: 'none',
-        step: 'implement',
-        ticket: '01',
-        attempt: 1,
-        request: {
-          feature: 'invoices',
-          ticket: '01',
-          step: 'implement',
-          skill: 'implement',
-          handoff: 'implement',
-          attempt: 1,
-          branch: 'feat/invoices',
-          baseBranch: 'main',
-        },
-      },
+      pipelined(at),
+      step(at, { type: 'step.start', ticket: '01', attempt: 1, name: 'implement' }),
     ]
-    const passed = (n: number) => {
-      const past = AttemptId.parse(`invoices-02/01-implement-${n}`)
-      return {
-        at: '2026-10-28T08:00:00.000Z',
+    const passed = (n: number) =>
+      step('2026-10-28T08:00:00.000Z', {
         type: 'step.end',
-        where: 'invoices-02',
-        attemptId: past,
-        supervisor: 'none',
-        step: 'implement',
         ticket: '02',
         attempt: n,
-        request: {
-          feature: 'invoices',
-          ticket: '02',
-          step: 'implement',
-          skill: 'implement',
-          handoff: 'implement',
-          attempt: n,
-          branch: 'feat/invoices',
-          baseBranch: 'main',
+        name: 'implement',
+        rest: {
+          outcome: { result: 'passed', decisions: [] },
+          handoff: { summary: 'done' },
+          usage: { durationMs: 60_000 },
         },
-        outcome: { result: 'passed', decisions: [] },
-        handoff: { summary: 'done' },
-        usage: { durationMs: 60_000 },
-      }
-    }
+      })
     const history = [2, 3, 4, 5, 6].map(passed)
     for (const run of ['ended', 'silent']) {
       mkdirSync(join(dir, 'runs', run, 'attempts', 'invoices-01'), { recursive: true })

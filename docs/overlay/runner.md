@@ -113,6 +113,7 @@ The runner picks where the orchestrator runs, never a field of the overlay ([ADR
 <summary>Which credentials the run uses, and when a start is refused</summary>
 
 - On `local`, your environment, and the harness's login at the terminal.
+- On `local`, Claude Code can run on Google Vertex AI instead of a token: [Run on Google Vertex AI](../overlay.md#run-on-google-vertex-ai).
 - On `coder`, the harness's login at the terminal, and the workspace's environment, which the template sets. Its owner's Coder session is among them: the run creates the tickets' workspaces with it.
 - A forwarded variable wins over the working copy's own. The orchestrator refuses to start without a variable it needs, naming it and `--forward`.
 - `bernard run` and `bernard resume` forward `BERNARD_STARTED_BY` themselves, your git `user.name`, then `USER`, then `unknown`: the run's `run.json` names you as `startedBy`, not the workspace's git identity. `--forward BERNARD_STARTED_BY` is refused.

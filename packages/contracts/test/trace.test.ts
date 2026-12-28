@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseTraceLine } from '#contracts/trace.ts'
+import { parseTraceLine } from '#contracts/record/trace.ts'
 
 const request = {
   feature: '7',

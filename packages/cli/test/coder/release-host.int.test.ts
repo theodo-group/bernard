@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aLaunch } from '@bernard/testing/step'
@@ -10,9 +10,10 @@ import { spawnDetached } from '#cli/adapters/coder/host-release.ts'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { driver, IDENTITY } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { driver } from '#cli-test/helpers/fakes/driver.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 
 let dir: string
 
@@ -290,6 +291,12 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
 })
 
 describe('the detached waiter of a parked feature', () => {
+  async function exitedProcess() {
+    const gone = spawn('true')
+    await new Promise((resolve) => gone.on('close', resolve))
+    return gone
+  }
+
   async function parkedWaiter(orchestrator: number, supervisor: 'none' | 'tmux' = 'none') {
     mkdirSync(join(dir, 'tmp/factory'), { recursive: true })
     if (!existsSync(join(dir, 'workspaces/demo-plan'))) {
@@ -327,8 +334,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('stops the workspace when the feature’s lock names a process that is gone', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     holdLock(gone.pid ?? 0)
     const waiter = await parkedWaiter(gone.pid ?? 0)
 
@@ -338,8 +344,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('leaves the workspace running when a step of the tmux supervisor still runs in the run’s folder', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     const waiter = await parkedWaiter(gone.pid ?? 0, 'tmux')
     const endStep = runStepIn(dir)
 
@@ -354,8 +359,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('stops the workspace under the tmux supervisor when no step runs', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     const waiter = await parkedWaiter(gone.pid ?? 0, 'tmux')
 
     await exited(waiter)
@@ -364,8 +368,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('leaves the stop to the waiter of a later run that ended undone while it waited', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     const later = spawn('sleep', ['3'], { stdio: 'ignore' })
     const waiter = await parkedWaiter(gone.pid ?? 0)
     const laterWaiter = await parkedWaiter(later.pid ?? 0)
@@ -381,8 +384,7 @@ describe('the detached waiter of a parked feature', () => {
   }, 20_000)
 
   it('leaves the workspace running when a live process holds the feature’s lock as it wakes', async () => {
-    const gone = spawn('true')
-    await new Promise((resolve) => gone.on('close', resolve))
+    const gone = await exitedProcess()
     holdLock(process.pid)
     const waiter = await parkedWaiter(gone.pid ?? 0)
 

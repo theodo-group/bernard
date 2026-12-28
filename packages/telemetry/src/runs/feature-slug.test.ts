@@ -1,6 +1,6 @@
 import { AttemptId, BranchName, FeatureName, HandoffName, StepId } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
 import type { PastTraceEvent, TraceEvent } from '#telemetry/trace.ts'
 import { featureSlug } from './feature-slug.ts'

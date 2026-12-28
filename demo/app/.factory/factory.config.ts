@@ -4,7 +4,7 @@ import { slots } from './slots.ts'
 export default defineConfig({
   harness: 'claude-code',
   project: { name: 'Expense demo' },
-  // The names a forge's push rule accepts (`demo/scripts/branch-names.sh`): no `ticket/` prefix.
+  // The names a forge's push rule accepts (`demo/scripts/pipelines/branch-names.sh`): no `ticket/` prefix.
   branches: { feature: 'feat/{feature}-{slug}', ticket: 'feat/{feature}.{ticket}' },
   models: { copilot: { fast: 'claude-haiku-5.5', balanced: 'claude-sonnet-5.5', deep: 'claude-opus-5.5' } },
   adapters: {

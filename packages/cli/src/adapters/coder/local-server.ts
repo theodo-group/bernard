@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { parseJson } from '@bernard/contracts/json'
 import { z } from 'zod'
 import { ConfigError } from '#cli/config.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import { sleep } from '#cli/time.ts'
 import type { CoderEnv } from './env.ts'
 

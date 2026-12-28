@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pipelinePage } from '../../cli/src/pipeline.ts'
+import { pipelinePage } from '../../cli/src/overlay/pipeline.ts'
 import { drawImages, staleImages, withImages } from './state-diagrams.ts'
 
 const ALT =

@@ -10,7 +10,7 @@ import {
   type PullRequest,
   type ReviewThread,
 } from '#cli/forges/forge.ts'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 
 /** The policy types whose evaluations are checks: a build, and a status an outside service posts. */
 const BUILD = '0609b952-1397-4640-95ec-e00a01b2c241'

@@ -1,15 +1,15 @@
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import type { FactoryConfig, SupervisorKind } from '@bernard/contracts/config'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { AttemptId, BranchName, FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import type { Effort } from '@bernard/contracts/step'
+import type { Effort } from '@bernard/contracts/step/step'
 import { type HarnessDriver, type Launch, StepCrash, type StepRunner } from '@bernard/orchestrator/ports'
 import { attemptDir, type RecordLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
-import type { FeatureView } from '@bernard/orchestrator/status'
+import type { FeatureView } from '@bernard/orchestrator/status/status'
 import type { AgentRequest, StepOutcome, StepRequest, Usage } from '@bernard/orchestrator/step/step'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
-import type { Choose } from '#cli/pick.ts'
 import type { Secrets } from '#cli/secrets.ts'
+import type { Choose } from '#cli/terminal/pick.ts'
 
 export type TicketOwner = Required<Pick<RecordOwner, 'feature' | 'ticket'>>
 
@@ -144,12 +144,15 @@ export function ticketsToPark(
 
 export type WorkEvent = Extract<TraceEntry, { type: 'work.queued' | 'work.start' | 'work.end' }>
 
+/** Where a ticket's working copy lives: the path or name its runner gives its environment. */
+export type TicketEnvironment = string
+
 /** What a runner reports while it works, for the run's trace. `where` names the environment of a ticket. */
 export type RunnerEvent =
   | WorkEvent
   | {
       type: 'environment'
-      where: string
+      where: TicketEnvironment
       action: 'create' | 'start' | 'restart' | 'update' | 'stop' | 'wait'
       error?: string
       waited?: number
@@ -157,7 +160,7 @@ export type RunnerEvent =
   | { type: 'warning'; message: string }
   | {
       type: 'step.start'
-      where: string
+      where: TicketEnvironment
       request: StepRequest
       attemptId: AttemptId
       model?: string | undefined
@@ -167,7 +170,7 @@ export type RunnerEvent =
   | {
       type: 'step.end'
       /** Absent when the crash is the run's, told before any environment took the step. */
-      where?: string
+      where?: TicketEnvironment
       request: StepRequest
       outcome?: StepOutcome
       /** The handoff the session answered with, as the runner wrote it to the step's handoff directory. */

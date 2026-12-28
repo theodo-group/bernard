@@ -1,10 +1,11 @@
 // The OTLP exporter against a real endpoint: it posts over HTTP, so it is an integration test, not a unit one.
-import { mkdtempSync, readFileSync } from 'node:fs'
+
+import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from '#telemetry/jsonl.ts'
 import { otlpTracer, withSpans } from '#telemetry/otlp.ts'
@@ -22,7 +23,7 @@ let dir: string
 let server: Server | undefined
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-otlp-'))
+  dir = tempFolder('bernard-otlp-')
 })
 
 afterEach(() => {

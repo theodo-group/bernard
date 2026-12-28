@@ -51,9 +51,9 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@11
       - run: pnpm install --frozen-lockfile
-      # check:sync makes sure the lock files record the version of package.json.
-      - run: pnpm check:sync
-      - run: pnpm check:package
+      # sync makes sure the lock files record the version of package.json.
+      - run: pnpm check sync
+      - run: scripts/checks/package.sh
       # npm shows the packed README and resolves its relative images and links outside the repo: rewrite them to
       # the package on jsDelivr and to the tag on GitHub, in this checkout only.
       - run: node packages/docs/npm-readme.ts

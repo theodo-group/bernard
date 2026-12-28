@@ -1,7 +1,7 @@
 import { HandoffName, type StepId } from '@bernard/contracts/ids'
 import { and } from 'xstate'
 import type { FailureRouter } from '#orchestrator/failure/routers.ts'
-import type { NodeConfig } from '#orchestrator/node.ts'
+import type { NodeConfig } from '#orchestrator/graph/node.ts'
 import { type AgentWork, type CommandSource, stepRequest } from './request.ts'
 import { stepRoutes } from './routes.ts'
 import { stepStateOf } from './state.ts'

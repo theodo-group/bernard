@@ -1,4 +1,4 @@
-/** The one kind of Mermaid diagram the orchestrator draws (packages/orchestrator/src/mermaid.ts), and the build bundles. */
+/** The one kind of Mermaid diagram the orchestrator draws (packages/orchestrator/src/graph/mermaid.ts), and the build bundles. */
 export const MERMAID_DIAGRAM = 'stateDiagram-v2'
 
 // Warning: the viewer draws only the kind of diagram the orchestrator draws (MERMAID_DIAGRAM), so the build

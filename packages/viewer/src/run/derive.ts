@@ -1,8 +1,8 @@
 import type { SupervisorKind } from '@bernard/contracts/config'
-import { type DeliveryGraph, lanesOf, passPath } from '@bernard/contracts/graph'
 import type { AttemptId, FeatureName, TicketId } from '@bernard/contracts/ids'
-import { deliversTickets, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline'
-import type { ActorView } from '@bernard/orchestrator/standing'
+import { type DeliveryGraph, lanesOf, passPath } from '@bernard/contracts/pipeline/graph'
+import { deliversTickets, downstreamGraph, upstreamGraph } from '@bernard/contracts/pipeline/pipeline'
+import type { ActorView } from '@bernard/orchestrator/status/standing'
 import { featureSlug } from '@bernard/telemetry/runs/feature-slug'
 import { ticketOfActor } from '@bernard/telemetry/span-attributes'
 import { type WorkAttribution, workAttribution } from '@bernard/telemetry/work-attribution'
@@ -268,7 +268,7 @@ export function reasonOf(attempt: Attempt): string {
   }
   const failureClass = attempt.outcome?.failureClass
   if (failureClass && !attempt.outcome?.error?.startsWith(failureClass)) {
-    return `${failureClass} : ${attempt.outcome?.error ?? ''}`
+    return attempt.outcome?.error === undefined ? failureClass : `${failureClass} : ${attempt.outcome.error}`
   }
   if (attempt.outcome?.error) {
     return attempt.outcome.error

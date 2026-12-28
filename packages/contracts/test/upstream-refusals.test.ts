@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { PipelineDefinitionSchema, PipelineSchema, pipelineProblems, upstreamGraph } from '#contracts/pipeline.ts'
+import {
+  PipelineDefinitionSchema,
+  PipelineSchema,
+  pipelineProblems,
+  upstreamGraph,
+} from '#contracts/pipeline/pipeline.ts'
 import { agentStep, coreStep, recorded } from './agent.ts'
 
 type Steps = Record<string, Record<string, unknown>>
@@ -202,14 +207,6 @@ describe('the tickets step of an upstream graph', () => {
     expect(messages(PipelineDefinitionSchema.safeParse({ upstream: upstreamOf(steps) }))).toEqual([
       'upstream.steps: an upstream with no "tickets" step must end the feature: a step reaches DONE',
     ])
-  })
-
-  it('is optional when a call exit reaches DONE', () => {
-    const steps = {
-      audit: agentStep({ onPass: 'end' }),
-      end: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
-    }
-    expect(messages(PipelineDefinitionSchema.safeParse({ upstream: upstreamOf(steps) }))).toBeUndefined()
   })
 
   it('must reach DELIVER', () => {

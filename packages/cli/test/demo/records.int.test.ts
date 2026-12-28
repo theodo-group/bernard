@@ -1,14 +1,15 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
-import { git, otherCheckout, remoteOf } from '#cli-test/helpers/local-project.ts'
-import { commitRecordsOnRemote } from '#cli-test/helpers/records-on-remote.ts'
-import { testEnv } from '#cli-test/helpers/test-env.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { otherCheckout, remoteOf } from '#cli-test/helpers/projects/local-project.ts'
+import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 
-const CHECK = join(import.meta.dirname, '../../../../demo/scripts/check-records.sh')
+const CHECK = join(import.meta.dirname, '../../../../demo/scripts/checks/check-records.sh')
 
 const OVERLAY = {
   config: `export default {
@@ -32,7 +33,7 @@ const check = (remote: string) => spawnSync(CHECK, [remote], { encoding: 'utf8' 
 type Collections = { records: number; record_files: string[] }
 
 const fakeDocker = (collections: Collections, { failFiles = false }: { failFiles?: boolean } = {}) => {
-  const dir = mkdtempSync(join(tmpdir(), 'fake-docker-'))
+  const dir = tempFolder('fake-docker-')
   const script = join(dir, 'docker')
   const target = `*"exec bernard-demo-mongo mongosh "*"getSiblingDB('bernard')"*`
   writeFileSync(
@@ -76,7 +77,7 @@ const pushRecord = (cwd: string, { branch, cutFrom, paths }: { branch: string; c
   git(other, 'push', '-q', 'origin', branch)
 }
 
-describe('demo/scripts/check-records.sh', { timeout: 120_000 }, () => {
+describe('demo/scripts/checks/check-records.sh', { timeout: 120_000 }, () => {
   it('exits 0 on a run whose records are on bernard/records and none on a code branch', async ({ onTestFinished }) => {
     const project = cliProject(OVERLAY, onTestFinished)
     project.claude.answerTickets({ id: '01' })

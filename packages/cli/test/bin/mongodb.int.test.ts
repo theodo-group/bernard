@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { bin, jiraGitProject, runOnJira } from '#cli-test/helpers/bin-fixtures.ts'
+import { bin, jiraGitProject, runOnJira } from '#cli-test/helpers/projects/bin-fixtures.ts'
 
 const issueWith = (text: string) => ({
   key: 'DATA-12',
@@ -67,7 +67,7 @@ describe('bernard with the records in mongodb', () => {
     'reports the missing connection string by its name for `bernard %s`',
     (...args) => {
       const cwd = jiraGitProject('main', RECORDS)
-      const request = join(mkdtempSync(join(tmpdir(), 'factory-request-')), 'request.json')
+      const request = join(tempFolder('factory-request-'), 'request.json')
       writeFileSync(request, JSON.stringify(REQUEST))
 
       const { status, stderr } = spawnSync(process.execPath, [bin, ...args, '--cwd', cwd], {

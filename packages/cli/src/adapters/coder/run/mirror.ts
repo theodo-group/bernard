@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { constants } from 'node:os'
 import { relative } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
-import { stoppable } from '#cli/process.ts'
+import { stoppable } from '#cli/processes/process.ts'
 import type { MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { quote } from '#cli/runners/shell.ts'
 import { runsDir } from '#cli/telemetry.ts'
@@ -82,7 +82,9 @@ function remoteScript(folder: string, since: string | undefined): string {
     `trap 'rm -f "$list"' EXIT`,
     // Warning: a pipe from find into tar would lose find's exit code. A `*.tmp` is renamed as it is written: listed,
     // it would vanish before tar reads it, and find ignores one that vanishes while it walks.
-    `find . -ignore_readdir_race ! -name '*.tmp'${newer} > "$list" || exit`,
+    // Warning: `-depth` lists a folder after its files: bsdtar, which extracts on macOS, sets the time of a folder that
+    // already exists as it reads its entry, and each file written after it would move that time to now.
+    `find . -depth -ignore_readdir_race ! -name '*.tmp'${newer} > "$list" || exit`,
     // Warning: GNU tar exits 1 on a file that grew while it read it, as a live run's trace does: the copy still
     // holds what was there, and the next pass catches up.
     'tar --no-recursion -cf - -T "$list" || [ $? -eq 1 ]',

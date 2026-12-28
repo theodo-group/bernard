@@ -1,4 +1,4 @@
-import { githubToken } from '#cli/credentials.ts'
+import { githubToken } from '#cli/credentials/credentials.ts'
 import { GITHUB_TRACKER_ENV } from './env.ts'
 
 const DEFAULT_HOST = 'github.com'

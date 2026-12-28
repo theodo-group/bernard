@@ -2,7 +2,7 @@ import { readEnv } from '@bernard/contracts/env'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ASANA_ENV } from '#cli/adapters/asana/env.ts'
 import { createAsanaTracker } from '#cli/adapters/asana/tracker.ts'
-import { startDemoStub } from '#cli-test/helpers/demo-stubs.ts'
+import { startDemoStub } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const TOKEN = 'secret'
 const PROJECT = '1200000000000001'

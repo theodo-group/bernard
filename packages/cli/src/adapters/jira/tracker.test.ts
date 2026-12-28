@@ -5,6 +5,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { JIRA_ENV } from './env.ts'
 import { createJiraTracker } from './tracker.ts'
 
+const ENV = { JIRA_EMAIL: 'dev@acme.test', JIRA_API_TOKEN: 'secret', JIRA_PROJECT: 'DATA' }
+
 describe('the Jira tracker', () => {
   it('refuses a machine without a JIRA_* variable, naming it', () => {
     const env = readEnv(JIRA_ENV, { JIRA_BASE_URL: 'http://127.0.0.1:1', JIRA_EMAIL: 'a@b.c', JIRA_API_TOKEN: 't' })
@@ -22,12 +24,7 @@ describe('the Jira tracker', () => {
 })
 
 describe('the Jira tracker keys', () => {
-  const env = readEnv(JIRA_ENV, {
-    JIRA_BASE_URL: 'http://127.0.0.1:1',
-    JIRA_EMAIL: 'a@b.c',
-    JIRA_API_TOKEN: 't',
-    JIRA_PROJECT: 'DATA',
-  })
+  const env = readEnv(JIRA_ENV, { ...ENV, JIRA_BASE_URL: 'http://127.0.0.1:1' })
   const tracker = createJiraTracker(env, { statuses: {} })
 
   it.each(['DATA-12', 'A_1-7'])('keeps the key %s', (key) => {
@@ -49,15 +46,7 @@ describe('the Jira tracker creating and linking', () => {
   let tracker: Tracker
   let baseUrl = ''
   const jira = (options: Parameters<typeof createJiraTracker>[1]) =>
-    createJiraTracker(
-      readEnv(JIRA_ENV, {
-        JIRA_BASE_URL: baseUrl,
-        JIRA_EMAIL: 'dev@acme.test',
-        JIRA_API_TOKEN: 'secret',
-        JIRA_PROJECT: 'DATA',
-      }),
-      options,
-    )
+    createJiraTracker(readEnv(JIRA_ENV, { ...ENV, JIRA_BASE_URL: baseUrl }), options)
   const calls: Call[] = []
   let answer: { status: number; body: unknown } = { status: 201, body: { key: 'DATA-20' } }
 
@@ -207,15 +196,9 @@ describe('the Jira tracker listing the open issues', () => {
   })
 
   const tracker = () =>
-    createJiraTracker(
-      readEnv(JIRA_ENV, {
-        JIRA_BASE_URL: 'https://acme.atlassian.net/',
-        JIRA_EMAIL: 'dev@acme.test',
-        JIRA_API_TOKEN: 'secret',
-        JIRA_PROJECT: 'DATA',
-      }),
-      { statuses: { started: 'Nowhere' } },
-    )
+    createJiraTracker(readEnv(JIRA_ENV, { ...ENV, JIRA_BASE_URL: 'https://acme.atlassian.net/' }), {
+      statuses: { started: 'Nowhere' },
+    })
   const openOnes = (count: number): Seeded[] =>
     Array.from({ length: count }, (_, index) => ({ key: `DATA-${1000 - index}`, summary: 'Task', status: 'To Do' }))
 

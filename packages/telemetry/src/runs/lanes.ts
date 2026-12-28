@@ -1,4 +1,4 @@
-import { type ActorView, standing } from '@bernard/orchestrator/standing'
+import { type ActorView, standing } from '@bernard/orchestrator/status/standing'
 
 /** Whether an actor's active paths are in `step`: `code-review.running` is in `code-review`. */
 export const isIn = (paths: string[], step: string) => paths.some((p) => p === step || p.startsWith(`${step}.`))

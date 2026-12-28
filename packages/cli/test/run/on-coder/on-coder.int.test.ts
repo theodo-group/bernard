@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { BranchName, HandoffName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { fake, git, result } from '#cli-test/helpers/coder-checkout.ts'
+import { fake, result } from '#cli-test/helpers/fakes/coder-checkout.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
 
 const started = { feature: id.FEATURE, baseBranch: id.MAIN_BRANCH }
 

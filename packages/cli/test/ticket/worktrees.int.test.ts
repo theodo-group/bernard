@@ -1,21 +1,21 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { git } from '#cli-test/helpers/machine/git.ts'
 import {
   began,
   driver,
   featureStep,
-  git,
   localRunner,
   machine,
   project,
   step,
   worktree,
-} from '#cli-test/helpers/local-project.ts'
+} from '#cli-test/helpers/projects/local-project.ts'
 
 describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
   it('runs a ticket step in a worktree on the ticket’s branch, from the base branch', async () => {

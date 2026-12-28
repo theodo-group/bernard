@@ -1,5 +1,12 @@
 import { StepId } from '@bernard/contracts/ids'
-import { BLOCK, type DeliveryStep, DONE, failureRoutes, type Next, type ParallelStep } from '@bernard/contracts/step'
+import {
+  BLOCK,
+  type DeliveryStep,
+  DONE,
+  failureRoutes,
+  type Next,
+  type ParallelStep,
+} from '@bernard/contracts/step/step'
 import type { Transition } from '#orchestrator/step/node.ts'
 
 export type PlainStep = Exclude<DeliveryStep, { parallel: string[] }>

@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 
 const OVERLAY = {
   config: `export default {

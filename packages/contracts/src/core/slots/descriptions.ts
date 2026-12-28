@@ -38,8 +38,6 @@ export type CoreSlots = {
   review: {
     /** What the three reviewers share: their scope, the proof of a finding, its severity and their report. */
     contract: SlotValue
-    /** A table of the defect families a tool guarantees, so the reviewers leave them to it. */
-    detectors: SlotValue
     /** The trees your project generates from a source it commits, comma-separated: the review bundle lists them without content. */
     generated: SlotValue
     quality: {
@@ -62,7 +60,7 @@ export type CoreSlots = {
     ticket: SlotValue
   }
   hygiene: {
-    /** How the hygiene steps read the files of their list, and what they hand off. */
+    /** How a session reads the files of a hygiene ticket, and fixes them. */
     reading: SlotValue
     rules: {
       /** What is worth a change in the app code. */
@@ -87,7 +85,6 @@ export const CORE_SLOT_DESCRIPTIONS: Record<SlotPath<CoreSlots>, string> = {
   'tests.writing': 'How `implement` and `apply-review` write a test.',
   'review.contract':
     'What the three reviewers share: their scope, the proof of a finding, its severity and their report.',
-  'review.detectors': 'A table of the defect families a tool guarantees, so the reviewers leave them to it.',
   'review.generated':
     'The trees your project generates from a source it commits, comma-separated: the review bundle lists them without content.',
   'review.quality.criteria': 'What the quality reviewer checks: shape, letter and names.',
@@ -95,7 +92,7 @@ export const CORE_SLOT_DESCRIPTIONS: Record<SlotPath<CoreSlots>, string> = {
   'review.tests.criteria': 'What the test reviewer judges.',
   decisionThreshold: 'Which decisions every agent step logs in its outcome, and which it takes without logging them.',
   'maintenance.ticket': 'The steps a session follows to deliver a maintenance ticket.',
-  'hygiene.reading': 'How the hygiene steps read the files of their list, and what they hand off.',
+  'hygiene.reading': 'How a session reads the files of a hygiene ticket, and fixes them.',
   'hygiene.rules.app': 'What is worth a change in the app code.',
   'hygiene.rules.tests': 'What is worth a change in the tests.',
 }

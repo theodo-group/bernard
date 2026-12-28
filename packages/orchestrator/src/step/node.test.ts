@@ -1,13 +1,14 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, StepId } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { aDecision } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, setup, waitFor } from 'xstate'
-import type { HumanEvent } from '#orchestrator/answer.ts'
-import type { MachineTypes } from '#orchestrator/machine-types.ts'
-import { isAt } from '#orchestrator/status.ts'
+import type { MachineTypes } from '#orchestrator/graph/machine-types.ts'
+import type { HumanEvent } from '#orchestrator/status/answer.ts'
+import { isAt } from '#orchestrator/status/status.ts'
 import { stepGuards } from '#orchestrator/step/guards.ts'
 import { stepImplementations } from '#orchestrator/step/implementations.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
@@ -212,13 +213,7 @@ describe('a step in the pipeline', () => {
 })
 
 describe('the decisions of a step', () => {
-  const currency = {
-    id: DecisionId.parse('currency'),
-    question: 'Which currency do the totals use?',
-    choice: 'EUR',
-    why: 'The client invoices in euros.',
-    options: ['USD'],
-  }
+  const currency = aDecision({ options: ['USD'] })
   const rounding = {
     id: DecisionId.parse('rounding'),
     question: 'Round each line or the total?',

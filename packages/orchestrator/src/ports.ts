@@ -1,6 +1,6 @@
 import type { NeutralTool } from '@bernard/contracts/frontmatter'
 import type { TicketId } from '@bernard/contracts/ids'
-import type { Effort, ModelTier } from '@bernard/contracts/step'
+import type { Effort, ModelTier } from '@bernard/contracts/step/step'
 import type { RecordLine, RecordOwner } from './record/layout.ts'
 import type {
   AgentRequest,
@@ -12,7 +12,7 @@ import type {
   StepRequest,
   StepRun,
 } from './step/step.ts'
-import type { TicketRef } from './ticket-ref.ts'
+import type { TicketRef } from './ticket/ticket-ref.ts'
 
 export function stepModel(
   request: AgentRequest,

@@ -1,4 +1,4 @@
-import { exec } from './process.ts'
+import { exec } from './processes/process.ts'
 
 export const STARTED_BY = 'BERNARD_STARTED_BY'
 

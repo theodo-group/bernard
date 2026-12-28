@@ -1,20 +1,41 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { tickets } from '@bernard/contracts/core/prompts/tickets'
 import { DecisionId, StepId } from '@bernard/contracts/ids'
 import { defineAgent } from '@bernard/contracts/prompt/subagent'
 import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { anOutcome } from '@bernard/testing/step'
+import { aDecision, anOutcome } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
-import { commandOutcome } from '#orchestrator/command-step.ts'
-import { createFeatureMachine, ticketActorId } from '#orchestrator/feature.ts'
+import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
 import { StepCrash, type StepRunner } from '#orchestrator/ports.ts'
 import { attemptDir } from '#orchestrator/record/layout.ts'
-import { activePaths, isAt } from '#orchestrator/status.ts'
+import { commandOutcome } from '#orchestrator/session/command-step.ts'
+import { activePaths, isAt } from '#orchestrator/status/status.ts'
 import type { StepOutcome, StepRequest } from '#orchestrator/step/step.ts'
-import { answersOf, at, historyOf, oneTicket, start, startRecorded, TWO_TICKETS, ticketAt, until } from './helpers.ts'
+import {
+  answersOf,
+  at,
+  type FeatureActor,
+  historyOf,
+  oneTicket,
+  start,
+  startRecorded,
+  startWith,
+  TWO_TICKETS,
+  ticketAt,
+  until,
+} from './helpers.ts'
+
+const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+
+const ROUND_HALF_UP = aDecision({
+  id: DecisionId.parse('q1'),
+  question: 'Round half up?',
+  choice: 'Yes',
+  why: 'The spec says so.',
+})
 
 describe('feature pipeline', () => {
   it('runs a feature from research to its reviewed tickets', async () => {
@@ -62,7 +83,7 @@ describe('feature pipeline', () => {
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     actor.send({ type: 'ticket', ticket: id.SECOND_TICKET, event: { type: 'gate.approved' } })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     expect(steps()).toEqual(['research', 'spec', 'spec (revise)', 'tickets', 'ready-for-review--describe'])
     expect(actor.getSnapshot().context).toMatchObject({ done: ['01', '02'], merged: ['01'] })
     expect(historyOf(actor.getSnapshot(), 'spec').map((attempt) => attempt.attempt)).toEqual([1, 2])
@@ -77,7 +98,7 @@ describe('feature pipeline', () => {
     expect(steps()).toEqual(['tickets'])
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     expect(steps()).toEqual(['tickets', 'ready-for-review--describe'])
     expect(actor.getSnapshot().context.done).toEqual([id.FIRST_TICKET])
   })
@@ -162,15 +183,15 @@ describe('feature pipeline', () => {
     })
   })
 
-  it('requests an agent session for tickets when the pipeline sets no command', async () => {
+  it('requests an agent session for tickets when the pipeline sets no command, with no model and no effort', async () => {
     const { runner, calls } = fakeRunner(TWO_TICKETS)
     const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
 
     await at(actor, 'delivering')
-    expect(calls.find((call) => call.step === 'tickets')).toMatchObject({
-      prompt: { freeText: true },
-      handoff: 'tickets',
-    })
+    const request = calls.find((call) => call.step === 'tickets')
+    expect(request).toMatchObject({ prompt: { freeText: true }, handoff: 'tickets' })
+    expect(request).not.toHaveProperty('tier')
+    expect(request).not.toHaveProperty('effort')
   })
 
   it('requests an upstream step with the record of its prompt and the names of its subagents, never their text', async () => {
@@ -222,20 +243,12 @@ describe('feature pipeline', () => {
     }
     const actor = start(aPipeline({ upstream, delivery }), runner)
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     const effortOf = (step: string) => {
       const call = calls.find((request) => request.step === step)
       return call && 'effort' in call ? call.effort : undefined
     }
     expect(['research', 'plan', 'tickets', 'implement'].map(effortOf)).toEqual(['low', 'high', 'max', 'xhigh'])
-  })
-
-  it('puts no effort in the request of a step that sets none', async () => {
-    const { runner, calls } = fakeRunner(TWO_TICKETS)
-    const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
-
-    await at(actor, 'delivering')
-    expect(calls.find((call) => call.step === 'spec')).not.toHaveProperty('effort')
   })
 
   describe('a pipeline that declares the tickets step', () => {
@@ -260,16 +273,6 @@ describe('feature pipeline', () => {
         tier: 'fast',
       })
       expect(actor.getSnapshot().context.tickets.map((t) => t.id)).toEqual([id.FIRST_TICKET, id.SECOND_TICKET])
-    })
-
-    it('runs the handoff tickets and no model when it sets none', async () => {
-      const { runner, calls } = fakeRunner(TWO_TICKETS)
-      const actor = start(aPipeline({ upstream: aLinearUpstream('spec') }), runner)
-
-      await at(actor, 'delivering')
-      const request = calls.find((call) => call.step === 'tickets')
-      expect(request).toMatchObject({ handoff: 'tickets' })
-      expect(request).not.toHaveProperty('tier')
     })
 
     it('starts at tickets when it is the only upstream step', async () => {
@@ -321,8 +324,7 @@ describe('feature pipeline', () => {
   })
 
   it('parks a step on its decisions until a human changes one, then reruns it with the answers', async () => {
-    const decision = { id: DecisionId.parse('q1'), question: 'Round half up?', choice: 'Yes', why: 'The spec says so.' }
-    const { runner, calls } = fakeRunner({ research: [{ decisions: [decision] }] })
+    const { runner, calls } = fakeRunner({ research: [{ decisions: [ROUND_HALF_UP] }] })
     const actor = start(aPipeline({ upstream: REVIEWED_UPSTREAM }), runner)
 
     await at(actor, 'research.awaitingAnswers')
@@ -332,7 +334,6 @@ describe('feature pipeline', () => {
   })
 
   async function decidedAndLogged() {
-    const decision = { id: DecisionId.parse('q1'), question: 'Round half up?', choice: 'Yes', why: 'The spec says so.' }
     const pipeline = aPipeline({
       decisions: 'decide-and-log',
       upstream: {
@@ -346,23 +347,23 @@ describe('feature pipeline', () => {
       },
     })
     const { runner, calls } = fakeRunner({
-      research: [{ decisions: [decision] }],
+      research: [{ decisions: [ROUND_HALF_UP] }],
       tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }],
     })
     const actor = start(pipeline, runner)
     await at(actor, 'delivering')
-    return { actor, calls, decision }
+    return { actor, calls }
   }
 
   it('decides and logs instead of waiting, under a decide-and-log policy', async () => {
-    const { actor, decision } = await decidedAndLogged()
+    const { actor } = await decidedAndLogged()
 
     expect(actor.getSnapshot().context.decisions).toEqual([
       {
         step: 'research',
         kind: 'agent',
         attempt: 1,
-        ...decision,
+        ...ROUND_HALF_UP,
         status: 'taken-alone',
         detail: 'Round half up? Yes',
       },
@@ -431,19 +432,10 @@ describe('feature pipeline', () => {
     const crash = new Error('harness crashed')
     const { runner } = fakeRunner({ research: [crash, crash] })
     const crashed: Array<[number, string]> = []
-    const actor = createActor(
-      createFeatureMachine(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
-        runner,
-        onCrash: (request, error) => crashed.push([request.attempt, error.message]),
-      }),
-      {
-        input: {
-          feature: id.FEATURE,
-          naming: DEFAULT_BRANCH_NAMING,
-          pipeline: aPipeline({ upstream: REVIEWED_UPSTREAM }),
-        },
-      },
-    ).start()
+    const actor = startWith(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
+      runner,
+      onCrash: (request, error) => crashed.push([request.attempt, error.message]),
+    })
 
     await at(actor, 'spec-review')
 
@@ -466,19 +458,10 @@ describe('feature pipeline', () => {
       },
     }
     const crashed: Array<[number, string]> = []
-    const actor = createActor(
-      createFeatureMachine(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
-        runner,
-        onCrash: (request, error) => crashed.push([request.attempt, error.message]),
-      }),
-      {
-        input: {
-          feature: id.FEATURE,
-          naming: DEFAULT_BRANCH_NAMING,
-          pipeline: aPipeline({ upstream: REVIEWED_UPSTREAM }),
-        },
-      },
-    ).start()
+    const actor = startWith(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
+      runner,
+      onCrash: (request, error) => crashed.push([request.attempt, error.message]),
+    })
 
     await at(actor, 'spec-review')
 
@@ -493,19 +476,10 @@ describe('feature pipeline', () => {
         ),
     }
     const crashed: string[] = []
-    const actor = createActor(
-      createFeatureMachine(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
-        runner,
-        onCrash: (_, error) => crashed.push(error.message),
-      }),
-      {
-        input: {
-          feature: id.FEATURE,
-          naming: DEFAULT_BRANCH_NAMING,
-          pipeline: aPipeline({ upstream: REVIEWED_UPSTREAM }),
-        },
-      },
-    ).start()
+    const actor = startWith(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
+      runner,
+      onCrash: (_, error) => crashed.push(error.message),
+    })
     await at(actor, 'research.running')
 
     actor.send({ type: 'block', reason: 'wait' })
@@ -590,7 +564,7 @@ describe('an upstream that ends the feature', () => {
 
     await at(actor, 'audit-review')
     actor.send({ type: 'gate.approved' })
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['audit', 'report'])
     expect(commands).toEqual([])
@@ -609,7 +583,7 @@ describe('an upstream that ends the feature', () => {
       },
     })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['audit', 'end--describe'])
     expect(commands).toMatchObject([{ step: 'end--publish', command: 'bernard ready-for-review' }])
@@ -625,7 +599,7 @@ describe('an upstream that ends the feature', () => {
       steps: { audit: { prompt: 'Do the step.', onPass: 'end' }, end: { segment: 'merge', exits: { merged: 'DONE' } } },
     })
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['audit', 'end--prepare'])
     expect(commands).toMatchObject([{ step: 'end--land', command: 'bernard merge' }])
@@ -646,7 +620,7 @@ describe('an upstream that ends the feature', () => {
       oneTicket,
     )
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['report'])
     expect(tracked).toEqual([])
@@ -666,7 +640,7 @@ describe('an upstream that ends the feature', () => {
       { ...oneTicket, report: [{ result: 'failed' }, { result: 'failed' }] },
     )
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     expect(steps()).toEqual(['report', 'report'])
     expect(tracked).toEqual([])
@@ -712,6 +686,12 @@ describe('several ticket graphs', () => {
     },
   })
 
+  const startOnUnknownGraph = () => {
+    const mobile = { tickets: [{ id: id.FIRST_TICKET, dependsOn: [], graph: 'mobile' }] }
+    const { runner, calls } = fakeRunner({ tickets: Array(8).fill(mobile) })
+    return { actor: start({ ...graphs, maxCrashes: 1 }, runner), calls }
+  }
+
   it('delivers each ticket through the graph it names', async () => {
     const { runner, steps } = fakeRunner({
       tickets: [
@@ -724,7 +704,7 @@ describe('several ticket graphs', () => {
       ],
     })
     const actor = start(graphs, runner)
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'report'])
     expect(steps(id.SECOND_TICKET)).toEqual(['design', 'report'])
   })
@@ -878,7 +858,7 @@ describe('several ticket graphs', () => {
     })
     const actor = start(graphs, runner)
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     const requests = calls.filter((call) => call.step === 'tickets')
     expect(requests[0]?.failures).toBeUndefined()
@@ -900,7 +880,7 @@ describe('several ticket graphs', () => {
     })
     const actor = start(graphs, runner)
 
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     const requests = calls.filter((call) => call.step === 'tickets')
     expect(requests[1]?.failures?.[0]).toMatchObject({ class: 'invalid-tickets', error: 'ticket 01 depends on itself' })
@@ -908,9 +888,7 @@ describe('several ticket graphs', () => {
   })
 
   it('stops retrying on its own once maxCrashes is spent, then follows the failure budget of the tickets step', async () => {
-    const mobile = { tickets: [{ id: id.FIRST_TICKET, dependsOn: [], graph: 'mobile' }] }
-    const { runner, calls } = fakeRunner({ tickets: Array(8).fill(mobile) })
-    const actor = start({ ...graphs, maxCrashes: 1 }, runner)
+    const { actor, calls } = startOnUnknownGraph()
 
     await at(actor, 'BLOCK')
 
@@ -922,9 +900,7 @@ describe('several ticket graphs', () => {
   })
 
   it('hands the unknown graph to the tickets step a human retries once its failures are spent', async () => {
-    const mobile = { tickets: [{ id: id.FIRST_TICKET, dependsOn: [], graph: 'mobile' }] }
-    const { runner, calls } = fakeRunner({ tickets: Array(8).fill(mobile) })
-    const actor = start({ ...graphs, maxCrashes: 1 }, runner)
+    const { actor, calls } = startOnUnknownGraph()
     await at(actor, 'BLOCK')
 
     actor.send({ type: 'retry' })
@@ -962,7 +938,7 @@ describe('model tiers', () => {
     })
     const { runner, calls } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }] })
     const actor = start(pipeline, runner)
-    await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
+    await done(actor)
 
     const tiers = Object.fromEntries(calls.map((call) => [call.step, call.tier]))
     expect(tiers).toMatchObject({ research: 'fast', spec: 'balanced', implement: 'deep' })

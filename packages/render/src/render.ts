@@ -3,7 +3,7 @@ import { type AgentFrontmatter, type SkillFrontmatter, SkillFrontmatterSchema } 
 import type { PromptContext } from '@bernard/contracts/prompt/context'
 import { isLivePrompt, isSubagent, toPrompt } from '@bernard/contracts/prompt/prompt'
 import type { Subagent } from '@bernard/contracts/prompt/subagent'
-import { isInteractive } from '@bernard/contracts/step'
+import { isInteractive } from '@bernard/contracts/step/step'
 import { z } from 'zod'
 
 export class RenderError extends Error {

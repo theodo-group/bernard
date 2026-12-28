@@ -16,25 +16,15 @@ Each recipe changes `.factory/`, which you commit. A change to a slot or a step'
 
 Say your project runs `knip` to catch dead code.
 
-1. Add it to the command the steps run, in `.factory/slots.ts`:
+Add it to the command the steps run, in `.factory/slots.ts`:
 
-   ```ts
-   checks: { command: '`pnpm check`, which runs the linter, the type-checker, `knip` and the unit tests.' },
-   ```
+```ts
+checks: { command: '`pnpm check`, which runs the linter, the type-checker, `knip` and the unit tests.' },
+```
 
-   `implement` and `apply-review` run it before they finish, `validate` reports it red, and `code-review` stops on red before it pays three reviewers.
+`implement` and `apply-review` run it before they finish, `validate` reports it red, and `code-review` stops on red before it pays three reviewers.
 
-2. Tell the reviewers what it guarantees, in a row of the `review.detectors` slot:
-
-   ```ts
-   review: {
-     detectors: `| Family | Detector | Guarantee |
-   |---|---|---|
-   | An export, a type or a file that nothing consumes | \`knip\` | hard |`,
-   },
-   ```
-
-   A `hard` family is left to the tool. A partial guarantee says where it stops, such as `only for the cases the tests exercise` or `baseline: the files listed in knip.json`.
+The reviewers leave to a tool what it proves, and read its config when in doubt: they need no list of its rules.
 
 ## Run a slow suite once per feature
 

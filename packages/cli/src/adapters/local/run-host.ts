@@ -1,5 +1,5 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import type { RunHost, RunHostOptions } from '#cli/runners/run-host.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
 import { processRunHost } from './process-run-host.ts'

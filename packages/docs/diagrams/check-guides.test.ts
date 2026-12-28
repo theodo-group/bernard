@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { checkGuides, checkHome, checkPage } from './check-guides.ts'
 
-const repo = mkdtempSync(join(tmpdir(), 'guides-'))
+const repo = tempFolder('guides-')
 mkdirSync(join(repo, 'docs', 'assets'), { recursive: true })
 writeFileSync(join(repo, 'docs', 'assets', 'x-light.svg'), '<svg/>')
 
@@ -66,11 +66,6 @@ describe('checkPage', () => {
 
   it('counts a sentence that opens with inline code', () => {
     const text = good.replace('It gets you one thing. Then another.', 'One. Two. Three. `bernard sync` writes nothing.')
-    expect(check(text)).toEqual(['docs/page.md: the opening paragraph has 4 sentences, over 3'])
-  })
-
-  it('fails an opening of four sentences', () => {
-    const text = good.replace('It gets you one thing. Then another.', 'One. Two. Three. Four.')
     expect(check(text)).toEqual(['docs/page.md: the opening paragraph has 4 sentences, over 3'])
   })
 

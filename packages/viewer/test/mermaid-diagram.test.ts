@@ -1,6 +1,6 @@
-import { PipelineSchema } from '@bernard/contracts/pipeline'
-import { createFeatureMachine } from '@bernard/orchestrator/feature'
-import { toMermaid } from '@bernard/orchestrator/mermaid'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { createFeatureMachine } from '@bernard/orchestrator/feature/feature'
+import { toMermaid } from '@bernard/orchestrator/graph/mermaid'
 import { describe, expect, it } from 'vitest'
 import { MERMAID_DIAGRAM } from '#viewer/mermaid-diagram.ts'
 

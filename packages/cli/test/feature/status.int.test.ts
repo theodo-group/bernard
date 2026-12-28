@@ -2,13 +2,13 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import { PipelineSchema } from '@bernard/contracts/pipeline'
+import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { pickResumable } from '#cli/commands/feature-picks.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
-import { NoRecordError, RecordError } from '#cli/records.ts'
+import { NoRecordError, RecordError } from '#cli/records/records.ts'
 import {
   drivenFeatures,
   featureDetail,
@@ -20,10 +20,17 @@ import {
   recordlessLines,
   unreadableLines,
 } from '#cli/status.ts'
-import { bin } from '#cli-test/helpers/bin-fixtures.ts'
-import { branchRecordReads } from '#cli-test/helpers/branch-records.ts'
-import { commitRecordsOnRemote } from '#cli-test/helpers/records-on-remote.ts'
-import { git, project } from '#cli-test/helpers/status-project.ts'
+import { git } from '#cli-test/helpers/machine/git.ts'
+import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { project } from '#cli-test/helpers/projects/status-project.ts'
+import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
+import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
+
+function holdLock(cwd: string, feature: string) {
+  const locks = join(cwd, 'tmp/factory/locks')
+  mkdirSync(locks, { recursive: true })
+  writeFileSync(join(locks, `${feature}.lock`), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+}
 
 describe.concurrent('the status of a feature', () => {
   let cwd: string
@@ -47,9 +54,7 @@ describe.concurrent('the status of a feature', () => {
 
   it('marks a feature a live process drives as running, with the command that follows it', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
-    const locks = join(cwd, 'tmp/factory/locks')
-    mkdirSync(locks, { recursive: true })
-    writeFileSync(join(locks, 'invoices.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+    holdLock(cwd, 'invoices')
 
     const lines = featureLines(
       (await featureStatuses({ cwd, limit: 3, createRecordReads: branchRecordReads, env: {} })).statuses,
@@ -71,11 +76,9 @@ describe.concurrent('the status of a feature', () => {
 
   it('lists a feature a live process drives before its record reaches the remote, and none whose process is gone', async () => {
     const cwd = await project({})
-    const locks = join(cwd, 'tmp/factory/locks')
-    mkdirSync(locks, { recursive: true })
-    writeFileSync(join(locks, 'payroll.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+    holdLock(cwd, 'payroll')
     writeFileSync(
-      join(locks, 'stale.lock'),
+      join(cwd, 'tmp/factory/locks/stale.lock'),
       JSON.stringify({ pid: spawnSync('true').pid, since: '2026-11-10T09:00:00.000Z' }),
     )
 
@@ -130,7 +133,7 @@ describe.concurrent('the status of a feature', () => {
   it('reads the records alone: no code branch of the feature holds them, and none is needed', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
 
-    expect(await git(cwd, 'branch', '-a', '--list', '*invoices*')).toBe('')
+    expect(git(cwd, 'branch', '-a', '--list', '*invoices*')).toBe('')
     expect(
       (await featureStatuses({ cwd, limit: 5, createRecordReads: branchRecordReads, env: {} })).statuses.map(
         ({ view }) => view.feature,
@@ -292,9 +295,7 @@ describe.concurrent('the status of a feature', () => {
       files: { 'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n` },
       message: 'a record that does not parse',
     })
-    const locks = join(cwd, 'tmp/factory/locks')
-    mkdirSync(locks, { recursive: true })
-    writeFileSync(join(locks, 'payroll.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+    holdLock(cwd, 'payroll')
 
     const { status, stdout, stderr } = spawnSync(process.execPath, [bin, 'status', '--cwd', cwd], { encoding: 'utf8' })
 
@@ -312,9 +313,7 @@ describe.concurrent('the status of a feature', () => {
       message: 'a record that does not parse',
     })
     // WARNING: without a live lock, `bernard status` asks the Coder runner whether it drives the running step of invoices, and CI has no `coder`.
-    const locks = join(cwd, 'tmp/factory/locks')
-    mkdirSync(locks, { recursive: true })
-    writeFileSync(join(locks, 'invoices.lock'), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
+    holdLock(cwd, 'invoices')
 
     const { status, stdout, stderr } = spawnSync(process.execPath, [bin, 'status', '--cwd', cwd], { encoding: 'utf8' })
 
@@ -365,12 +364,9 @@ describe.concurrent('the status of a feature', () => {
 
   it('surfaces a remote that cannot be fetched as a RecordError', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
-    await git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'gone.git'))
-    await expect(
-      recordedStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
-    ).rejects.toBeInstanceOf(RecordError)
-    await expect(
-      recordedStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} }),
-    ).rejects.not.toBeInstanceOf(NoRecordError)
+    git(cwd, 'remote', 'set-url', 'origin', join(cwd, 'gone.git'))
+    const refused = recordedStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} })
+    await expect(refused).rejects.toBeInstanceOf(RecordError)
+    await expect(refused).rejects.not.toBeInstanceOf(NoRecordError)
   })
 })

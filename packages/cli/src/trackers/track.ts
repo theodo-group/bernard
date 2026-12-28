@@ -1,7 +1,7 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { TrackLive } from '@bernard/orchestrator/ports'
-import type { TicketRef } from '@bernard/orchestrator/ticket-ref'
+import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'
 import { messageOf } from '#cli/errors.ts'
 
 export type TrackReport =

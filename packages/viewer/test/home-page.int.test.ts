@@ -1,7 +1,7 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { freePort, serveFixture } from '#viewer/screenshots/fixture-server.ts'
@@ -21,7 +21,7 @@ let browser: Browser | undefined
 let close: (() => void) | undefined
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-home-page-'))
+  dir = tempFolder('bernard-home-page-')
 })
 
 afterEach(async () => {

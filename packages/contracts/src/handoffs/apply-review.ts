@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { ChecksSchema, DecisionRefSchema, FINDING_REF, ProofSchema } from '#contracts/handoff.ts'
-import { Severity } from '#contracts/review.ts'
+import { ChecksSchema, DecisionRefSchema, FINDING_REF, ProofSchema } from './handoff.ts'
+import { Severity } from './review.ts'
 
 const copied = <S extends z.ZodType>(severity: S) =>
   severity.describe("The finding's severity, copied from the review.")

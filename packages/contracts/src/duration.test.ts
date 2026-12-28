@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Duration, durationMs } from './duration.ts'
-import { PipelineSchema } from './pipeline.ts'
+import { PipelineSchema } from './pipeline/pipeline.ts'
 
 describe('durations', () => {
   it.each([

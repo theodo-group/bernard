@@ -1,8 +1,8 @@
 import type { FactoryConfig } from '@bernard/contracts/config'
 import { FeatureName } from '@bernard/contracts/ids'
-import { holderOf, lockOf } from '#cli/lock.ts'
+import { holderOf, lockOf } from '#cli/processes/lock.ts'
 import type { CreateRecordReads, RecordReads } from '#cli/records/port.ts'
-import { featureTaken } from '#cli/records.ts'
+import { featureTaken } from '#cli/records/records.ts'
 import { runSessionDriver } from '#cli/run/session.ts'
 import type { CreateRunHost } from '#cli/runners/run-host.ts'
 

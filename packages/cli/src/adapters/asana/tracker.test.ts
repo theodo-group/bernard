@@ -211,43 +211,41 @@ describe('the Asana tracker on the endpoints', () => {
       tracker({ statuses }).checkStatuses()
     const prefix = '`adapters.tracker.statuses` does not match the Asana project: '
 
-    it('passes statuses the project has', async () => {
+    beforeEach(() => {
       answers = projectAnswers
+    })
+
+    it('passes statuses the project has', async () => {
       await expect(
         check({ started: { section: 'In progress', fields: { Stage: 'Dev' }, completed: false } }),
       ).resolves.toBeUndefined()
     })
 
     it('names a section the project lacks', async () => {
-      answers = projectAnswers
       await expect(check({ done: { section: 'Done' } })).rejects.toThrow(
         new ConfigError(`${prefix}the section "Done" is not in the project (done)`),
       )
     })
 
     it('names a field that is not on the project', async () => {
-      answers = projectAnswers
       await expect(check({ started: { fields: { Team: 'Core' } } })).rejects.toThrow(
         new ConfigError(`${prefix}the field "Team" is not on the project (started)`),
       )
     })
 
     it('names a field that is not a single select', async () => {
-      answers = projectAnswers
       await expect(check({ started: { fields: { Estimate: '3' } } })).rejects.toThrow(
         new ConfigError(`${prefix}the field "Estimate" is not a single select (started)`),
       )
     })
 
     it('names an option the field lacks', async () => {
-      answers = projectAnswers
       await expect(check({ inReview: { fields: { Stage: 'Review' } } })).rejects.toThrow(
         new ConfigError(`${prefix}"Review" is not an option of the field "Stage" (inReview)`),
       )
     })
 
     it('names every problem at once', async () => {
-      answers = projectAnswers
       await expect(
         check({
           started: { section: 'Doing', fields: { Team: 'Core', Estimate: '3' } },

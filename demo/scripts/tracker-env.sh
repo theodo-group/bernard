@@ -54,7 +54,7 @@ tracker_stub_serves() {
 start_tracker_stub() {
   tracker_stub_serves "$1" && return 0
   mkdir -p "$STATE_DIR"
-  nohup node "$DEMO_DIR/scripts/$1-stub.mjs" >"$STATE_DIR/$1-stub.log" 2>&1 &
+  nohup node "$DEMO_DIR/scripts/stubs/$1-stub.mjs" >"$STATE_DIR/$1-stub.log" 2>&1 &
   echo $! > "$STATE_DIR/$1-stub.pid"
   for _ in $(seq 1 50); do tracker_stub_serves "$1" && break; sleep 0.1; done
   curl -fsS "$(tracker_stub_probe "$1")" >/dev/null

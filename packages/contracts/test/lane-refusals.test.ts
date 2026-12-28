@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PipelineSchema } from '#contracts/pipeline.ts'
+import { PipelineSchema } from '#contracts/pipeline/pipeline.ts'
 import { agentStep } from './agent.ts'
 
 describe('the lanes of a parallel step in a pipeline', () => {

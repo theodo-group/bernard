@@ -130,37 +130,25 @@ describe('the effort of a step and of a tier', () => {
       models: { claudeCode: { effort: { fast: 'x' } } },
     })
     expect(tier.error?.issues.map((issue) => issue.path.join('.'))).toEqual(['models.claudeCode.effort.fast'])
-    const step = ConfigSchema.safeParse({
-      ...base,
-      harness: 'claude-code',
-      pipelines: {
-        main: {
-          upstream: {
-            start: 'analysis',
-            steps: {
-              analysis: agentStep({ onPass: 'tickets', effort: 'x' }),
-              tickets: agentStep({ onPass: 'DELIVER' }),
+    const analysisWith = (effort: string) =>
+      ConfigSchema.safeParse({
+        ...base,
+        harness: 'claude-code',
+        pipelines: {
+          main: {
+            upstream: {
+              start: 'analysis',
+              steps: {
+                analysis: agentStep({ onPass: 'tickets', effort }),
+                tickets: agentStep({ onPass: 'DELIVER' }),
+              },
             },
           },
         },
-      },
-    })
-    expect(step.error?.issues.map((issue) => issue.path.join('.'))).toEqual(['pipelines.main.upstream.steps.analysis'])
-    const control = ConfigSchema.safeParse({
-      ...base,
-      harness: 'claude-code',
-      pipelines: {
-        main: {
-          upstream: {
-            start: 'analysis',
-            steps: {
-              analysis: agentStep({ onPass: 'tickets', effort: 'high' }),
-              tickets: agentStep({ onPass: 'DELIVER' }),
-            },
-          },
-        },
-      },
-    })
-    expect(control.success).toBe(true)
+      })
+    expect(analysisWith('x').error?.issues.map((issue) => issue.path.join('.'))).toEqual([
+      'pipelines.main.upstream.steps.analysis',
+    ])
+    expect(analysisWith('high').success).toBe(true)
   })
 })

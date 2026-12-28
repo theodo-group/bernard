@@ -1,8 +1,8 @@
 import { basename, resolve } from 'node:path'
 import { HarnessName } from '@bernard/contracts/config'
-import { init } from '#cli/init.ts'
+import { init } from '#cli/overlay/init.ts'
 import { FORGES } from '#cli/package.ts'
-import { enter, interactive, pick } from '#cli/pick.ts'
+import { enter, interactive, pick } from '#cli/terminal/pick.ts'
 import type { Cli } from './cli.ts'
 import { usage } from './usage.ts'
 

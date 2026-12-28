@@ -34,10 +34,10 @@ The drawer's *Handoff* tab shows what the step handed off, one card per field, h
 
 On Coder, a run's folder lives in its feature's workspace, which is deleted once the feature is delivered. The `branch` telemetry adapter archives the trace first ([overlay](overlay/telemetry.md), [ADR-0073](adr/0073-where-a-runs-trace-outlives-its-host.md)):
 
+- A run's folder is named after the UTC millisecond it starts and a random suffix, `20261028-145625185-3f9a1c`, so the names sort by start, and two runs started at once in two workspaces keep a folder each on the branch and in the viewer. A run written before the suffix keeps its name.
 - Live writes still go to the run's folder, which `bernard view` copies while the run goes on.
 - At each end of the run (`done`, `stalled`, `failed` or `interrupted`), after `run.end` is written, it commits `run.json`, `events.jsonl`, `machines.json` and `snapshots/` under `<run>/` on `bernard/runs` and pushes, retrying when the branch moved. Only then is the workspace deleted, or stopped when the run ended undone.
-- Session and attempt logs are never archived: they can quote anything a session read.
-- The archived lines are redacted with the run's secrets, and a secret found in the staged files refuses the commit, as for the records ([ADR-0042](adr/0042-how-secrets-are-kept-out-of-committed-records.md)).
+- Session and attempt logs are never archived: they can quote anything a session read. The archived lines are redacted with the run's secrets, and a secret found in the staged files refuses the commit, as for the records ([ADR-0042](adr/0042-how-secrets-are-kept-out-of-committed-records.md)).
 - An archive that fails is said and traced as a warning. A delivered run then keeps its workspace; one that ended undone stops it all the same, and its disk keeps the trace.
 - A run that fails while it prepares is archived too, and so is one a signal ends, under a 30 s ceiling. Any other archive has 2 min: past it, the run says so, and its workspace is kept or stopped as when the archive fails. The commit reads `run <run>: <feature> <status>`.
 - The archive is committed from a clone per feature, `<scratch>/runs-archive/<feature>`, apart from the records' clone. A failed archive says `the run's trace is not archived on <branch>: <error>`.
@@ -87,7 +87,6 @@ A human intervention is a human event that stepped into the run, and each weighs
 - **Only what the records hold**: what a human did outside the factory, a fix pushed by hand or a word on a pull request, is not counted.
 - **Not counted**: a gate's approval and a merge, the pipeline's planned checkpoints; an `interactive` step, such as a plan written with a human, which is human by design; a finding, the controller steps' own report. A feature's block or retry counts once, not once more per ticket it reaches.
 - **The step** of an intervention is the one its feature or ticket stood on when it landed, which the orchestrator writes on the event. An intervention recorded before the event carried its step shows an *unknown* step, never guessed.
-- **Per step**: the *Interventions* column of the *Steps* table.
 - **One by one**: on *Overview*, a table with one row per intervention, the latest first, and one column per property: its date, what it was, the step, the ticket, the feature, its tracker key and title, and the factory version it ran. A row opens the feature's page, and the export's HTML page keeps the counts per use case and step.
 - **Over time**: the interventions per ISO week or per month, a switch on the chart, for the step and use case the filters keep.
 - **First-pass rate**: the share of the tickets delivered whose record holds no intervention, with the counts, `82%`, `9 of 11 tickets delivered with no one stepping in`, never a rate per run. An intervention on the feature, its block or its retry, taints no ticket. With no ticket delivered, it shows `–`.
@@ -117,8 +116,7 @@ bernard interventions export --from 2026-11-01 --to 2026-11-30 --feature PROJ-12
 | `OTEL_RESOURCE_ATTRIBUTES` | The resource attributes every span carries, such as `deployment.environment=staging`. |
 
 - With no endpoint set, nothing is loaded, no connection opens, and the run behaves as it does today.
-- Only OTLP over HTTP with a JSON body is spoken: `OTEL_EXPORTER_OTLP_PROTOCOL` is not read.
-- A backend that takes OTLP/HTTP with protobuf only needs an OpenTelemetry collector in front.
+- Only OTLP over HTTP with a JSON body is spoken, and `OTEL_EXPORTER_OTLP_PROTOCOL` is not read: a backend that takes protobuf only needs an OpenTelemetry collector in front.
 - A backend that refuses the export never stops the run: the failure is said once, the run goes on, and the JSONL trace `bernard view` reads is written whatever happens.
 - The run's last spans are flushed before the process exits, within five seconds.
 
@@ -184,9 +182,7 @@ A ticket's and an attempt's span carries `bernard.open` while it is open. The ru
 | `environment` | `bernard.environment`, `bernard.environment.action` |
 | `warning` | none: a warning's message is not an attribute (ADR-0042) |
 
-A human event on a step sets `bernard.gate.decision` to `human` on its span instead.
-
-A gate decided without a human sets `bernard.gate.decision` to `autonomous` and `bernard.gate.decision.kind` on the step's span, rather than adding an event.
+A human event on a step sets `bernard.gate.decision` to `human` on its span instead of adding an event. A gate decided without a human sets it to `autonomous`, with `bernard.gate.decision.kind`.
 
 ## A ticket stuck in flight
 
@@ -283,7 +279,6 @@ Known limits:
 - The CPU time leaves out a process the attempt detached, and a process that outlived its parent without being waited for.
 - A stopped or crashed attempt keeps the peak measured until then, and has no CPU time.
 - A tool missing, a reading that fails or a platform with no meter gives no figure, never 0, and never changes the attempt's result or exit code.
-- The orchestrator's own cost is never measured.
 
 Where the figures show:
 

@@ -1,11 +1,11 @@
 import { join, resolve } from 'node:path'
-import type { BranchNaming } from '@bernard/contracts/branch-naming'
 import { type FactoryConfig, resolvePipeline } from '@bernard/contracts/config'
+import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
-import { namingOf } from '@bernard/orchestrator/branch'
+import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { ConfigError, loadConfig } from './config.ts'
-import { lockOf } from './lock.ts'
+import { lockOf } from './processes/lock.ts'
 import type { RunOptions } from './run/run.ts'
 
 export interface Project {

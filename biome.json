@@ -757,8 +757,12 @@
       "plugins": ["./scripts/biome/child-process.grit"]
     },
     {
-      "includes": ["packages/*/test/**", "!packages/cli/test/lint-rules.int.test.ts"],
+      "includes": ["packages/*/test/**", "!packages/cli/test/repo/checks/lint-rules.int.test.ts"],
       "plugins": ["./scripts/biome/test-path.grit"]
+    },
+    {
+      "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/*/test/**"],
+      "plugins": ["./scripts/biome/temp-folder.grit"]
     },
     {
       "includes": ["packages/contracts/src/core/**", "!**/*.test.ts"],

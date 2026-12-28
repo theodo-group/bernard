@@ -59,7 +59,8 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 - They refuse a detached `HEAD`, the target itself and `main`, as a wrong usage.
 - They are blocked when the remote or the forge cannot be reached or refuses, and when a merge fails without a conflict.
-- A fetch that loses the lock of a ref to the one of another worktree is tried again, up to 5 tries in all, before they are blocked.
+- A process that runs in a ticket's worktree, an agent's included, never fetches into `refs/remotes/origin/*`: the worktrees share those refs, and two fetches that update one collide on its lock. It fetches the branch it needs with `--refmap=` and reads the commit from `FETCH_HEAD`, which each worktree has to itself.
+- Its pushes still move those refs. One that loses the lock of a ref there lands all the same.
 - The 9 minutes of the green rule run from the command's start, its retries included.
 - A forge's adapter maps its states to `passed`, `failed`, `pending` and `approval`. GitHub's skipped and neutral checks pass. Azure DevOps has no state for a build that waits on a person: it stays `pending`.
 - A red CI reaches `ci-fix` as `handoff.failedChecks`, one `{ name, state, link }` per check, the state in the forge's own word.
@@ -72,13 +73,13 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 - `packages/orchestrator/src/step/history.ts`: the number of an attempt.
 - `packages/cli/src/runners/attempt.ts`: the runner's `Attempt`, its `CommandAttempt` and `AgentAttempt`.
-- `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/command-step.ts`: how a command runs, and what its result means.
-- `packages/orchestrator/src/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
-- `packages/contracts/src/lane-problems.ts` and `ending.ts`: what the config load refuses.
-- `packages/orchestrator/src/feature.ts`: when a dependent and the downstream start.
-- `packages/contracts/src/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
-- `packages/cli/src/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
-- `packages/cli/src/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
+- `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/session/command-step.ts`: how a command runs, and what its result means.
+- `packages/orchestrator/src/graph/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
+- `packages/contracts/src/pipeline/lane-problems.ts` and `ending.ts`: what the config load refuses.
+- `packages/orchestrator/src/feature/feature.ts`: when a dependent and the downstream start.
+- `packages/contracts/src/pipeline/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
+- `packages/cli/src/delivery/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
+- `packages/cli/src/session/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
 - `packages/cli/src/adapters/coder/runner.ts` and `host-release.ts`: the stops, and the detached waiter with its checks.
 
 ## Decisions

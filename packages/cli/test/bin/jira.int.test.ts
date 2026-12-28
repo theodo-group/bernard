@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { jiraGitProject, runOnJira } from '#cli-test/helpers/bin-fixtures.ts'
-import { recordFile } from '#cli-test/helpers/records-on-remote.ts'
+import { jiraGitProject, runOnJira } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 
 describe('bernard', () => {
   it('starts the feature of an issue named after its key, its key and its input in the start line of its record', async () => {

@@ -1,5 +1,5 @@
 import type { FeatureName, StepId } from '@bernard/contracts/ids'
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import type { RunActivity, Telemetry } from '#telemetry/telemetry.ts'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
 import { actorsOf, withLastActivity } from './actors.ts'

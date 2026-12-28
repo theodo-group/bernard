@@ -1,6 +1,6 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
-import { lastPassedTicketsAttempt } from '@bernard/orchestrator/records'
+import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import type { RecordReads } from '#cli/records/port.ts'
 import type { Runner } from './runner.ts'

@@ -1,6 +1,6 @@
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { NewIssue, Tracker } from '@bernard/contracts/tracker'
-import type { TicketRef } from '@bernard/orchestrator/ticket-ref'
+import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'
 import { describe, expect, it } from 'vitest'
 import { type TrackReport, trackTickets } from './track.ts'
 

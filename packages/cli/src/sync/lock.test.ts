@@ -1,11 +1,11 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { SyncBusyError, withSyncLock } from './lock.ts'
 
-const lockPath = () => join(mkdtempSync(join(tmpdir(), 'factory-lock-')), 'sync.lock')
+const lockPath = () => join(tempFolder('factory-lock-'), 'sync.lock')
 
 // Above the highest pid of Linux and macOS: no process has it.
 const GONE = 2 ** 30

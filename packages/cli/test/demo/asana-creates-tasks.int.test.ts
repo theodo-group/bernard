@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const PORT = 7392
@@ -14,7 +14,7 @@ const PROJECT = '1200000000000001'
 const TAG = '1200000000000031'
 const SECTION = { todo: '1200000000000011', inProgress: '1200000000000012', review: '1200000000000013' }
 const STAGE = { field: '1200000000000021', waitingForPo: '1200000000000024' }
-const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/asana-stub.mjs')
+const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/stubs/asana-stub.mjs')
 
 type Task = {
   gid: string
@@ -75,7 +75,7 @@ async function start(port: number, file: string) {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'asana-stub-'))
+  dir = tempFolder('asana-stub-')
   const task = (gid: string) => ({
     gid,
     name: `Task ${gid}`,

@@ -6,20 +6,19 @@ import { GITHUB_TRACKER_ENV } from './env.ts'
 import { createGithubTracker } from './tracker.ts'
 
 const TOKEN = 'secret'
+const FULL = { GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: 't' }
 const STARTED_FIELDS = { Status: 'Dev team', 'Team progress': 'In progress' }
 
 const github = (vars: Record<string, string>, options: Partial<Parameters<typeof createGithubTracker>[1]> = {}) =>
   createGithubTracker(readEnv(GITHUB_TRACKER_ENV, vars), { statuses: {}, ...options })
 
 describe('the GitHub tracker environment', () => {
-  const full = { GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: 't' }
-
   it.each([
     ['GITHUB_TRACKER_REPO', 'GITHUB_TRACKER_REPO'],
     ['GITHUB_TRACKER_PROJECT', 'GITHUB_TRACKER_PROJECT'],
     ['GH_TOKEN', 'GH_TOKEN (or sign in with gh auth login)'],
   ])('refuses a machine without %s, naming it', (name, named) => {
-    const vars = Object.fromEntries(Object.entries(full).filter(([variable]) => variable !== name))
+    const vars = Object.fromEntries(Object.entries(FULL).filter(([variable]) => variable !== name))
     expect(() => github(vars)).toThrow(
       `\`adapters.tracker\` is GitHub: set ${named} in the working copy's environment, or forward them with \`--forward <NAME>\``,
     )
@@ -32,18 +31,18 @@ describe('the GitHub tracker environment', () => {
   })
 
   it.each(['acme', 'acme/', '/app', 'acme/app/x'])('refuses the malformed repository %s', (repo) => {
-    expect(() => github({ ...full, GITHUB_TRACKER_REPO: repo })).toThrow(ConfigError)
-    expect(() => github({ ...full, GITHUB_TRACKER_REPO: repo })).toThrow('GITHUB_TRACKER_REPO')
+    expect(() => github({ ...FULL, GITHUB_TRACKER_REPO: repo })).toThrow(ConfigError)
+    expect(() => github({ ...FULL, GITHUB_TRACKER_REPO: repo })).toThrow('GITHUB_TRACKER_REPO')
   })
 
   it.each(['acme', 'acme/x', 'acme/0', '1'])('refuses the malformed project %s', (project) => {
-    expect(() => github({ ...full, GITHUB_TRACKER_PROJECT: project })).toThrow(ConfigError)
-    expect(() => github({ ...full, GITHUB_TRACKER_PROJECT: project })).toThrow('GITHUB_TRACKER_PROJECT')
+    expect(() => github({ ...FULL, GITHUB_TRACKER_PROJECT: project })).toThrow(ConfigError)
+    expect(() => github({ ...FULL, GITHUB_TRACKER_PROJECT: project })).toThrow('GITHUB_TRACKER_PROJECT')
   })
 })
 
 describe('the GitHub tracker keys', () => {
-  const tracker = github({ GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: 't' })
+  const tracker = github(FULL)
 
   it.each([
     ['331', '#331'],
@@ -235,8 +234,7 @@ describe('the GitHub tracker listing the open issues', () => {
     vi.unstubAllGlobals()
   })
 
-  const tracker = (statuses = {}) =>
-    github({ GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: TOKEN }, { statuses })
+  const tracker = (statuses = {}) => github(FULL, { statuses })
   const openOnes = (count: number): Seeded[] =>
     Array.from({ length: count }, (_, index) => ({
       number: 1000 - index,

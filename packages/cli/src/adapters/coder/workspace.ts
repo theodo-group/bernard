@@ -1,5 +1,5 @@
 import type { BranchName } from '@bernard/contracts/ids'
-import { exec } from '#cli/process.ts'
+import { exec } from '#cli/processes/process.ts'
 import { NoBranchError } from '#cli/runners/git/git.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { agentShutDown } from './agent.ts'

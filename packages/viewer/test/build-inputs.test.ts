@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import { type BuildInputs, changedSinceBuild, recordBuildInputs } from '#viewer/build-inputs.ts'
 
 const aRepo = (files: Record<string, string>) => {
-  const root = mkdtempSync(join(tmpdir(), 'bernard-build-inputs-'))
+  const root = tempFolder('bernard-build-inputs-')
   write(root, files)
   return root
 }

@@ -2,20 +2,21 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { AttemptId, BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
-import { aLaunch } from '@bernard/testing/step'
+import { aLaunch, aStepRequest } from '@bernard/testing/step'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
-import { driver, IDENTITY, outcome } from '#cli-test/helpers/coder-runner.ts'
-import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fake-coder.ts'
-import { alive } from '#cli-test/helpers/processes.ts'
-import { SUPERVISORS } from '#cli-test/helpers/supervisors.ts'
-import { stopLeftAttemptsIn } from '#cli-test/helpers/tmux.ts'
+import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
+import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
+import { driver, outcome } from '#cli-test/helpers/fakes/driver.ts'
+import { alive } from '#cli-test/helpers/machine/processes.ts'
+import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 
 let dir: string
 
@@ -30,18 +31,12 @@ const remote = () => remoteOf(dir)
 const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, branch })
 
 describe('the Coder runner’s stuck sessions', () => {
-  const request = {
+  const request = aStepRequest({
     feature: FeatureName.parse('demo'),
-    ticket: id.FIRST_TICKET,
     branch: BranchName.parse('ticket/demo-01'),
-    baseBranch: id.MAIN_BRANCH,
     step: id.defaultStep('implement'),
-    prompt: { params: {} },
-    subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
-    attempt: 1,
-  }
+  })
   const pidOf = (path: string) => Number(readFileSync(path, 'utf8').trim())
   const sessionRunner = (
     command: string[],

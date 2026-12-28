@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { docShots, shotsOf } from '#viewer/screenshots/shoot.ts'
 import { DeclaredShotsSchema, readShots, toShots } from '#viewer/screenshots/shots.ts'
@@ -29,7 +29,7 @@ const aPage = () => {
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-shots-'))
+  dir = tempFolder('bernard-shots-')
 })
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }))

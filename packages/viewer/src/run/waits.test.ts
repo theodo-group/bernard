@@ -1,5 +1,5 @@
 import { DecisionId } from '@bernard/contracts/ids'
-import type { Snapshot, Waiting } from '@bernard/contracts/snapshot'
+import type { Snapshot, Waiting } from '@bernard/contracts/record/snapshot'
 import { describe, expect, it } from 'vitest'
 import {
   answersEvent,

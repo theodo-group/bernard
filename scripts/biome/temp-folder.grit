@@ -1,0 +1,10 @@
+language js
+
+or {
+  `mkdtempSync($...)`,
+  `mkdtemp($...)`,
+  `$_.mkdtempSync($...)`,
+  `$_.mkdtemp($...)`
+} as $call where {
+  register_diagnostic(span=$call, message="A temporary folder made by hand keeps the symlink macOS puts it behind, so its path differs from the one a command reports. Take it from `tempFolder('prefix-')` of @bernard/testing/temp-folder.", severity="error")
+}

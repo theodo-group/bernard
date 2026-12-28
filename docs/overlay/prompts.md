@@ -42,15 +42,14 @@ A value is text, or a function of the prompt's context: `slots`, `harness`, `for
 | `ticket.sizing` | When `tickets` splits a feature into several tickets. | One ticket, unless a part needs another graph or too many layers. |
 | `tickets.documents` | What `tickets` reads before it splits the feature. | The feature's documents in its folder. |
 | `tests.writing` | How `implement` and `apply-review` write a test. | Exact values, telling inputs, the cases a criterion implies, one behaviour per test. |
-| `review.contract` | What the three reviewers share: their scope, the proof of a finding, its severity and their report. | The core's, which reads `review.detectors` and `context.sources`. |
-| `review.detectors` | A table of the defect families a tool guarantees, so the reviewers leave them to it. | No detector: the reviewers judge every family. |
+| `review.contract` | What the three reviewers share: their scope, the proof of a finding, its severity and their report. | The core's, which reads `context.sources`. |
 | `review.generated` | The trees your project generates from a source it commits, comma-separated: the review bundle lists them without content. | None: the bundle carries every touched file. |
 | `review.quality.criteria` | What the quality reviewer checks: shape, letter and names. | Architecture, ADRs, canonical patterns, module depth, code style, the glossary's terms. |
 | `review.security-bugs.criteria` | What the security, bug and performance reviewer checks and hunts. | Validation, authorization, injection, secrets, absent values, boundaries, state, slowness. |
 | `review.tests.criteria` | What the test reviewer judges. | Tautologies, assertions, titles, one scenario per branch, cases that matter. |
 | `decisionThreshold` | Which decisions every agent step logs in its outcome, and which it takes without logging them. | What the request and documents left open and another person would choose otherwise or want to know; never what a rule settles, or a cheap detail. |
 | `maintenance.ticket` | The steps a session follows to deliver a maintenance ticket. | Read the ticket, fix each criterion, run the checks until they are green. |
-| `hygiene.reading` | How the hygiene steps read the files of their list, and what they hand off. | In batches, each file whole, in the order of the list. |
+| `hygiene.reading` | How a session reads the files of a hygiene ticket, and fixes them. | Each file whole, fixed as it is read, then the checks until they are green. |
 | `hygiene.rules.app` | What is worth a change in the app code. | Security, performance and stability: small fixes that keep the architecture. |
 | `hygiene.rules.tests` | What is worth a change in the tests. | Repeated setup, data a factory could build, tests that check nothing. |
 

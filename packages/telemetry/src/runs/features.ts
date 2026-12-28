@@ -1,6 +1,6 @@
 import type { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
-import { CALL_SEPARATOR } from '@bernard/contracts/segment-call'
-import { standing } from '@bernard/orchestrator/standing'
+import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
+import { standing } from '@bernard/orchestrator/status/standing'
 import { isIn, type LaneTone, laneOf } from './lanes.ts'
 import { earlierRuns } from './resumes.ts'
 import { gateWaitedAt, withDetours } from './steps.ts'

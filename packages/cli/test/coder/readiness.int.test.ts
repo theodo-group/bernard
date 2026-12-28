@@ -1,11 +1,11 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ensureLocalCoder } from '#cli/adapters/coder/local-server.ts'
 import { checkCoderRunner } from '#cli/adapters/coder/runner.ts'
 import type { CoderSetup } from '#cli/adapters/coder/setup.ts'
-import { testEnv } from '#cli-test/helpers/test-env.ts'
+import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 
 vi.mock('#cli/adapters/coder/local-server.ts', async (original) => ({
   ...(await original<typeof import('#cli/adapters/coder/local-server.ts')>()),
@@ -52,7 +52,7 @@ const PROJECT_DOCKERFILE = 'FROM node:24-trixie\nRUN apt-get update && apt-get i
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'factory-coder-'))
+  dir = tempFolder('factory-coder-')
   mkdirSync(join(dir, 'bin'))
   mkdirSync(join(dir, 'templates'))
   writeFileSync(join(dir, 'bin', 'coder'), FAKE_CODER)

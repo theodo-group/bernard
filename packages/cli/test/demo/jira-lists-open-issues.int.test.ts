@@ -2,7 +2,7 @@ import { readEnv } from '@bernard/contracts/env'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { JIRA_ENV } from '#cli/adapters/jira/env.ts'
 import { createJiraTracker } from '#cli/adapters/jira/tracker.ts'
-import { startDemoStub } from '#cli-test/helpers/demo-stubs.ts'
+import { startDemoStub } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const EMAIL = 'demo@factory-demo.local'
 const TOKEN = 'secret'

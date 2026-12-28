@@ -3,41 +3,23 @@ import { readSubagents } from './subagents.ts'
 
 const line = (value: unknown) => JSON.stringify(value)
 
+const launched = line({
+  type: 'assistant',
+  message: {
+    content: [
+      { type: 'tool_use', id: 'a', name: 'Agent', input: { subagent_type: 'review-tests', description: 'Tests' } },
+    ],
+  },
+})
+
 describe('reading the subagents of a session', () => {
   it('reports a launched subagent as running while no result has come back', () => {
-    const lines = [
-      line({
-        type: 'assistant',
-        message: {
-          content: [
-            {
-              type: 'tool_use',
-              id: 'a',
-              name: 'Agent',
-              input: { subagent_type: 'review-tests', description: 'Tests' },
-            },
-          ],
-        },
-      }),
-    ]
-    expect(readSubagents(lines)).toEqual([{ agent: 'review-tests', task: 'Tests', status: 'running', writes: [] }])
+    expect(readSubagents([launched])).toEqual([{ agent: 'review-tests', task: 'Tests', status: 'running', writes: [] }])
   })
 
   it('marks a subagent completed once its result comes back', () => {
     const lines = [
-      line({
-        type: 'assistant',
-        message: {
-          content: [
-            {
-              type: 'tool_use',
-              id: 'a',
-              name: 'Agent',
-              input: { subagent_type: 'review-tests', description: 'Tests' },
-            },
-          ],
-        },
-      }),
+      launched,
       line({
         type: 'user',
         message: { content: [{ type: 'tool_result', tool_use_id: 'a' }] },

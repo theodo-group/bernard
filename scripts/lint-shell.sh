@@ -25,4 +25,4 @@ fi
 if [[ ${#files[@]} -gt 0 ]]; then
   shellcheck "${files[@]}"
 fi
-shellcheck -S warning scripts/*.sh demo/scripts/*.sh .githooks/*
+shellcheck -S warning scripts/**/*.sh demo/scripts/**/*.sh .githooks/*

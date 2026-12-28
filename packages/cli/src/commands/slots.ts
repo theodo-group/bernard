@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 import { loadConfig } from '#cli/config.ts'
-import { slotDetail, slotList, slotRows } from '#cli/slots.ts'
+import { slotDetail, slotList, slotRows } from '#cli/overlay/slots.ts'
 import type { Cli } from './cli.ts'
 import { usage } from './usage.ts'
 

@@ -10,14 +10,16 @@ import { MONGODB_RECORDS_ENV } from '#cli/adapters/mongodb/env.ts'
 import { createMongodbRecordReads } from '#cli/adapters/mongodb/record-reads.ts'
 import { createMongodbRecords } from '#cli/adapters/mongodb/records.ts'
 import { ConfigError } from '#cli/config.ts'
-import { digest } from '#cli/digest.ts'
+import { digest } from '#cli/optimise/digest.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
-import { ReplayError } from '#cli/records.ts'
+import { ReplayError } from '#cli/records/records.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { featureStatus, featureStatuses } from '#cli/status.ts'
-import { jiraGitProject } from '#cli-test/helpers/bin-fixtures.ts'
-import { PAST_AT, pastLines } from '#cli-test/helpers/past-records.ts'
-import { filesOf } from '#cli-test/helpers/record-files.ts'
+import { SECRET } from '#cli-test/helpers/fakes/secrets.ts'
+import { jiraGitProject } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { recordFeature } from '#cli-test/helpers/projects/status-project.ts'
+import { PAST_AT, pastLines } from '#cli-test/helpers/records/past-records.ts'
+import { filesOf } from '#cli-test/helpers/records/record-files.ts'
 import {
   attemptsOf,
   describeRecordsPort,
@@ -25,10 +27,8 @@ import {
   first,
   type RecordsPortSetup,
   result,
-  SECRET,
   step,
-} from '#cli-test/helpers/records-contract.ts'
-import { recordFeature } from '#cli-test/helpers/status-project.ts'
+} from '#cli-test/helpers/suites/records-contract.ts'
 
 // A collection that refuses every document: its validator wants a field no line has.
 // biome-ignore lint/style/useNamingConvention: a MongoDB operator

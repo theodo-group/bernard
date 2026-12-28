@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from './jsonl.ts'
 import { withSpans } from './otlp.ts'
@@ -16,19 +16,20 @@ const TRACE = { kind: 'trace' } as const
 let dir: string
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bernard-otlp-'))
+  dir = tempFolder('bernard-otlp-')
 })
 
 const writerOf = (): RunWriter => jsonlTelemetry(join(dir, 'runs')).start(IDENTITY)
 const traceOf = (writer: RunWriter) =>
   readFileSync(join(writer.location, 'events.jsonl'), 'utf8').split('\n').filter(Boolean)
+const optionsOf = (feed = vi.fn()) => ({ builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() })
 
 describe('a trace written through the span builder', () => {
   it('writes a trace line first, then feeds the builder', () => {
     const writer = writerOf()
     const order: string[] = []
     const feed = vi.fn((line: string) => order.push(`feed ${traceOf(writer).includes(line)}`))
-    const wrapped = withSpans(writer, { builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() })
+    const wrapped = withSpans(writer, optionsOf(feed))
     wrapped.append(TRACE, 'one')
     expect(order).toEqual(['feed true'])
     expect(traceOf(writer)).toEqual(['one'])
@@ -39,7 +40,7 @@ describe('a trace written through the span builder', () => {
   it('passes the other streams, the machines and the snapshots through, without feeding the builder', () => {
     const writer = writerOf()
     const feed = vi.fn()
-    const wrapped = withSpans(writer, { builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() })
+    const wrapped = withSpans(writer, optionsOf(feed))
     wrapped.append({ kind: 'attempt-log', attempt: AttemptId.parse('local/a') }, 'log line')
     wrapped.snapshot('feature', { status: 'active', value: 'x', context: {} })
     wrapped.machines({ feature: { mermaid: 'm', definition: {} }, tickets: {} })
@@ -75,7 +76,7 @@ describe('a trace written through the span builder', () => {
           throw new Error('disk full')
         },
       },
-      { builder: { feed, end: vi.fn() }, shutdown: async () => {}, say: vi.fn() },
+      optionsOf(feed),
     )
     expect(() => wrapped.append(TRACE, 'one')).toThrow('disk full')
     expect(feed).not.toHaveBeenCalled()

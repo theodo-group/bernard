@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { AttemptId } from '@bernard/contracts/ids'
-import { literalGlob } from '@bernard/orchestrator/write-scope'
+import { literalGlob } from '@bernard/orchestrator/session/write-scope'
 import { createRunList } from '@bernard/telemetry/runs/run-list'
 import { isFeatureRun } from '@bernard/telemetry/runs/summary'
 import type { RunStream, Telemetry } from '@bernard/telemetry/telemetry'

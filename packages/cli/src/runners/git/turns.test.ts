@@ -1,7 +1,7 @@
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { tmux } from '#cli/adapters/tmux/supervisor.ts'
-import type { Exec } from '#cli/process.ts'
+import type { Exec } from '#cli/processes/process.ts'
 import { none } from '#cli/runners/none.ts'
 import type { WorkEvent } from '#cli/runners/runner.ts'
 import type { Place } from './git.ts'

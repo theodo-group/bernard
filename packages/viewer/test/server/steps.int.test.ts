@@ -4,6 +4,29 @@ import { api, IDENTITY, setUpViewer, telemetry, trace, writtenRun } from '#viewe
 
 setUpViewer()
 
+const step = (
+  at: string,
+  { type, name, attempt, rest = {} }: { type: 'step.start' | 'step.end'; name: string; attempt: number; rest?: object },
+) => ({
+  at,
+  type,
+  where: 'invoices',
+  attemptId: `invoices/01-${name}-${attempt}`,
+  supervisor: 'none',
+  step: name,
+  attempt,
+  request: {
+    feature: 'invoices',
+    step: name,
+    skill: name,
+    handoff: name,
+    attempt,
+    branch: 'feat/invoices',
+    baseBranch: 'main',
+  },
+  ...rest,
+})
+
 describe('the viewer API', () => {
   it('names the feature by the slug its feature branch carries, and each ticket by its title', async () => {
     const run = telemetry.start({ ...IDENTITY, feature: FeatureName.parse('102') })
@@ -63,33 +86,6 @@ describe('the viewer API', () => {
 
   it('lists the feature’s steps with how each one’s last attempt went, and its tickets', async () => {
     const run = telemetry.start(IDENTITY)
-    const step = (
-      at: string,
-      {
-        type,
-        name,
-        attempt,
-        rest = {},
-      }: { type: 'step.start' | 'step.end'; name: string; attempt: number; rest?: object },
-    ) => ({
-      at,
-      type,
-      where: 'invoices',
-      attemptId: `invoices/01-${name}-${attempt}`,
-      supervisor: 'none',
-      step: name,
-      attempt,
-      request: {
-        feature: 'invoices',
-        step: name,
-        skill: name,
-        handoff: name,
-        attempt,
-        branch: 'feat/invoices',
-        baseBranch: 'main',
-      },
-      ...rest,
-    })
     trace(run, {
       at: '2026-10-28T09:00:00.000Z',
       type: 'run.pipeline',
@@ -181,24 +177,7 @@ describe('the viewer API', () => {
       },
       feature: 'invoices',
     })
-    trace(run, {
-      at: '2026-10-28T09:01:00.000Z',
-      type: 'step.start',
-      where: 'invoices',
-      attemptId: 'invoices/01-tickets-1',
-      supervisor: 'none',
-      step: 'tickets',
-      attempt: 1,
-      request: {
-        feature: 'invoices',
-        step: 'tickets',
-        skill: 'bugfix-tickets',
-        handoff: 'tickets',
-        attempt: 1,
-        branch: 'feat/invoices',
-        baseBranch: 'main',
-      },
-    })
+    trace(run, step('2026-10-28T09:01:00.000Z', { type: 'step.start', name: 'tickets', attempt: 1 }))
 
     const runs = await (await fetch(`${await api()}/api/runs`)).json()
 
@@ -270,24 +249,7 @@ describe('the viewer API', () => {
             upstream: { start: 'plan', steps: { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } } },
           },
         },
-        {
-          at: '2026-10-28T09:01:00.000Z',
-          type: 'step.start',
-          where: 'invoices',
-          attemptId: 'invoices/01-plan-1',
-          supervisor: 'none',
-          step: 'plan',
-          attempt: 1,
-          request: {
-            feature: 'invoices',
-            step: 'plan',
-            skill: 'plan',
-            handoff: 'plan',
-            attempt: 1,
-            branch: 'feat/x',
-            baseBranch: 'main',
-          },
-        },
+        step('2026-10-28T09:01:00.000Z', { type: 'step.start', name: 'plan', attempt: 1 }),
       ],
       updatedAt: new Date(Date.now() - 60 * 60_000),
     })

@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, cpSync, mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { appendFileSync, cpSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
@@ -12,7 +12,7 @@ describe('the committed diagrams, checked by the CLI', () => {
   it('pass the check, and fail it once an SVG differs', () => {
     const draw = join(repo, 'packages', 'docs', 'diagrams', 'draw.ts')
     execFileSync('node', [draw, '--check'])
-    const copy = mkdtempSync(join(tmpdir(), 'assets-'))
+    const copy = tempFolder('assets-')
     cpSync(join(repo, 'docs', 'assets'), copy, { recursive: true })
     execFileSync('node', [draw, '--check', '--dir', copy])
     appendFileSync(join(copy, 'sync-dark.svg'), ' ')

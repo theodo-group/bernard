@@ -1,7 +1,7 @@
 import { StepId, type TicketId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { commandOutcome } from '#orchestrator/command-step.ts'
+import { commandOutcome } from '#orchestrator/session/command-step.ts'
 
 const outcomeOf = (code: number, text = '') =>
   commandOutcome({ code, text, request: { step: StepId.parse('lint'), timeout: 90_000 }, resultFile: 'result.json' })

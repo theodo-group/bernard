@@ -1,4 +1,4 @@
-import { RecordError } from '#cli/records.ts'
+import { RecordError } from '#cli/records/records.ts'
 import type { RunHost, RunHostOptions } from '#cli/runners/run-host.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'

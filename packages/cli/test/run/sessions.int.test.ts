@@ -1,28 +1,19 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
 import { loadConfig } from '#cli/config.ts'
-import { FeatureHeldError, HolderUnknownError } from '#cli/lock.ts'
-import { RunnerError } from '#cli/records.ts'
+import { FeatureHeldError, HolderUnknownError } from '#cli/processes/lock.ts'
+import { RunnerError } from '#cli/records/records.ts'
 import { attach, runSessionOf, startRunSession } from '#cli/run/session.ts'
 import type { RunSession } from '#cli/runners/run-host.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
-import { cliProject } from '#cli-test/helpers/cli-project.ts'
-import { checkoutHost, checkoutShellHost, killRunServer, runServerOf } from '#cli-test/helpers/run-sessions.ts'
-import { testEnv, tmuxDir } from '#cli-test/helpers/test-env.ts'
+import { testEnv, tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
+import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { checkoutHost, checkoutShellHost, killRunServer, runServerOf } from '#cli-test/helpers/runs/run-sessions.ts'
 
 // The process a run session starts, played by a script: it takes the feature's lock unless told not to, writes its
 // lines, prints the variable FAKE_ECHO names, waits while the file hold exists, then lets the lock go.
@@ -48,7 +39,7 @@ async function session(
   { onTestFinished }: Pick<TestContext, 'onTestFinished'>,
   { kind = 'tmux', env = {}, onBin = false }: { kind?: Kind; env?: Record<string, string>; onBin?: boolean } = {},
 ): Promise<{ root: string; session: RunSession }> {
-  const root = mkdtempSync(join(tmpdir(), 'run-session-'))
+  const root = tempFolder('run-session-')
   onTestFinished(() => {
     killRunServer(root)
     rmSync(root, { recursive: true, force: true })
@@ -473,7 +464,7 @@ describe.concurrent('bernard run in a run session', { timeout: 120_000 }, () => 
 
     expect(refused.status, refused.output).toBe(1)
     expect(refused.stderr).toContain(
-      "✗ no Claude Code token: set CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) or ANTHROPIC_API_KEY in the working copy's environment, or forward it with `--forward <NAME>`",
+      "✗ no Claude Code token: set CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`), ANTHROPIC_API_KEY, or CLAUDE_CODE_USE_VERTEX=1 with ANTHROPIC_VERTEX_PROJECT_ID in the working copy's environment, or forward it with `--forward <NAME>`",
     )
   })
 })

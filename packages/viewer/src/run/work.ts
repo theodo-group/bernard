@@ -1,5 +1,5 @@
 import type { AttemptId, TicketId, WorkId } from '@bernard/contracts/ids'
-import type { WorkKind } from '@bernard/contracts/trace'
+import type { WorkKind } from '@bernard/contracts/record/trace'
 import type { WorkAround, WorkAttribution } from '@bernard/telemetry/work-attribution'
 import { duration } from '#viewer/src/format.ts'
 import type { Attempt, RunView } from './derive.ts'

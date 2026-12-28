@@ -20,7 +20,7 @@ An IDR is `docs/idr/<subject>.md`, written from the template under _Template_: t
 - **Rewritten in place.** A change that alters a rule rewrites the sentence that states it, in the same change as the code. An IDR is never marked amended or superseded.
 - **One subject per file**, the one a reader would look for: a new rule goes in the IDR that covers its subject, and a new file only when none does.
 - **True of the code.** Check each rule you write or touch against the code, and name the file that holds it under _Where it lives_. A rule the code does not follow is a bug of one of the two: fix it, or flag it.
-- **Read in a skim**: rules as lists and tables, no paragraph over three lines, at most 300 lines, which `pnpm check:docs` enforces. A longer one covers two subjects.
+- **Read in a skim**: rules as lists and tables, no paragraph over three lines, at most 300 lines, which `pnpm check docs` enforces. A longer one covers two subjects.
 
 ## When
 

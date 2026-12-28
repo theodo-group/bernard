@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema, resolvePipeline } from '#contracts/config.ts'
-import { endingOf } from '#contracts/ending.ts'
-import { deliveryGraphs, downstreamGraph } from '#contracts/pipeline.ts'
+import { endingOf } from '#contracts/pipeline/ending.ts'
+import { deliveryGraphs, downstreamGraph } from '#contracts/pipeline/pipeline.ts'
 import { agentStep, coreStep, recorded } from '#contracts-test/agent.ts'
 
 const RENDERED = {
@@ -88,9 +88,7 @@ describe('the config', () => {
         }
         const { pipeline } = resolved
         expect(recorded(pipeline.upstream.steps)).toMatchObject({
-          scope: { command: 'bernard maintenance scope', onPass: 'app-hygiene' },
-          'app-hygiene': coreStep({ handoff: 'hygiene', onPass: 'test-hygiene' }),
-          'test-hygiene': coreStep({ handoff: 'hygiene', onPass: 'tickets' }),
+          scope: { command: 'bernard maintenance scope', onPass: 'tickets' },
           tickets: coreStep({ onPass: 'DELIVER' }),
         })
         expect(pipeline.decisions).toBe('decide-and-log')
@@ -99,8 +97,8 @@ describe('the config', () => {
         expect(graphs.map(([name, graph]) => [name, graph.start, endingOf(graph)])).toEqual([
           ['vulnerabilities', 'upgrade-dependencies', 'ready-for-review'],
           ['review-comments', 'address-comments', 'ready-for-review'],
-          ['app-hygiene', 'improve-app', 'ready-for-review'],
-          ['test-hygiene', 'improve-tests', 'ready-for-review'],
+          ['app-hygiene', 'improve-app', 'report'],
+          ['test-hygiene', 'improve-tests', 'report'],
         ])
         expect(endingOf(downstreamGraph(pipeline))).toBe('report')
       })
@@ -109,8 +107,6 @@ describe('the config', () => {
         const config = parse({ harness: 'claude-code', paths: { features: 'specs' } }).data
         const projectFiles = { write: ['!(.factory|.claude)', '!(.factory|.claude)/**'] }
         expect(config?.pipelines.maintenance?.scopes).toEqual({
-          'app-hygiene': { write: ['specs/*/tickets/**'] },
-          'test-hygiene': { write: ['specs/*/tickets/**'] },
           tickets: { write: ['specs/*/tickets/**'] },
           'upgrade-dependencies': projectFiles,
           'address-comments': projectFiles,

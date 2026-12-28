@@ -1,4 +1,4 @@
-import { commandOutcome } from '@bernard/orchestrator/command-step'
+import { commandOutcome } from '@bernard/orchestrator/session/command-step'
 import { type CommandRequest, requestJson, type Session, type StepAnswer } from '@bernard/orchestrator/step/step'
 import { messageOf } from '#cli/errors.ts'
 import { spoken } from '#cli/time.ts'

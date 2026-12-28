@@ -1,4 +1,4 @@
-import { parseTraceLine } from '@bernard/contracts/trace'
+import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { latestRun } from '@bernard/telemetry/runs/features'
 import { earlierRuns, newestRun } from '@bernard/telemetry/runs/resumes'
 import { isLive } from '@bernard/telemetry/runs/summary'

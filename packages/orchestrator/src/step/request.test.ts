@@ -1,9 +1,9 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, StepId, TicketId } from '@bernard/contracts/ids'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import type { Decision } from '#orchestrator/answer.ts'
+import type { Decision } from '#orchestrator/status/answer.ts'
 import { stepRequest } from './request.ts'
 import type { StepContext } from './step.ts'
 

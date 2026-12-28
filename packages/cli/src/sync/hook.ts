@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { editedFile } from '@bernard/harness-claude-code/sync-hook'
-import { LOCK_FILE } from '#cli/factory-lock.ts'
+import { LOCK_FILE } from '#cli/overlay/factory-lock.ts'
 import { type SyncReport, sync } from './sync.ts'
 
 export interface SyncOnEditOptions {

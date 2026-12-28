@@ -1,7 +1,7 @@
 import { missingOf, readEnv } from '@bernard/contracts/env'
 import type { Collection, MongoClient } from 'mongodb'
 import { ConfigError } from '#cli/config.ts'
-import { RecordError } from '#cli/records.ts'
+import { RecordError } from '#cli/records/records.ts'
 import type { FileDocument, LineDocument } from './documents.ts'
 import { MONGODB_RECORDS_ENV } from './env.ts'
 

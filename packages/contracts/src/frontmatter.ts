@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ModelTier } from './step.ts'
+import { ModelTier } from './step/step.ts'
 
 const Name = z
   .string()

@@ -4,13 +4,20 @@ import { definePrompt } from '#contracts/prompt/prompt.ts'
 
 export const improveTests = definePrompt(
   z.strictObject({}),
-  (_params, { slots }: CoreContext) => `Make the tests the ticket lists shorter and clearer, without losing a proof.
+  (
+    _params,
+    { slots }: CoreContext,
+  ) => `Read the tests the ticket lists, and make them shorter and clearer, without losing a proof.
 
 - Remove a test or an assertion only when another one proves the same behaviour.
 - Add no helper for a single use.
 - Leave the app code alone.
 
-${slots.maintenance.ticket}
+## What is worth a change
+
+${slots.hygiene.rules.tests}
+
+${slots.hygiene.reading}
 
 **The checks:**
 

@@ -1,15 +1,15 @@
-import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/branch-naming'
+import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { DecisionId, type TicketId } from '@bernard/contracts/ids'
-import type { Pipeline } from '@bernard/contracts/pipeline'
+import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
 import { createActor, waitFor } from 'xstate'
-import { createFeatureMachine, ticketActorId } from '#orchestrator/feature.ts'
+import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, TrackLive } from '#orchestrator/ports.ts'
 import { type FeatureRun, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
-import { isAt } from '#orchestrator/status.ts'
+import { isAt } from '#orchestrator/status/status.ts'
 import type { StepContext, StepRequest } from '#orchestrator/step/step.ts'
-import type { TicketContext } from '#orchestrator/ticket.ts'
+import type { TicketContext } from '#orchestrator/ticket/ticket.ts'
 
 export const TWO_TICKETS = {
   tickets: [
@@ -27,11 +27,12 @@ export const tickets = (...given: [TicketId, TicketId[]][]) => ({
 })
 export const oneTicket = tickets([id.FIRST_TICKET, []])
 
-export function start(pipeline: Pipeline, runner: StepRunner) {
-  return createActor(createFeatureMachine(pipeline, { runner }), {
+export function startWith(pipeline: Pipeline, options: NonNullable<Parameters<typeof createFeatureMachine>[1]>) {
+  return createActor(createFeatureMachine(pipeline, options), {
     input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline },
   }).start()
 }
+export const start = (pipeline: Pipeline, runner: StepRunner) => startWith(pipeline, { runner })
 
 export type FeatureActor = ReturnType<typeof start>
 export const at = (actor: FeatureActor | FeatureRun['actor'], path: string) =>
@@ -91,10 +92,12 @@ export function resumed(
   runner: StepRunner,
   {
     records,
+    recorded = records.records(),
     onCrash,
     track,
   }: {
     records: ReturnType<typeof fakeRecords>
+    recorded?: Parameters<typeof resumeFeature>[0]['records']
     onCrash?: (request: StepRequest, error: Error) => void
     track?: TrackLive
   },
@@ -102,7 +105,7 @@ export function resumed(
   const run = resumeFeature({
     feature: id.FEATURE,
     naming: DEFAULT_BRANCH_NAMING,
-    records: records.records(),
+    records: recorded,
     runner,
     append: records.append,
     ...(onCrash && { onCrash }),
