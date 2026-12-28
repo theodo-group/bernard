@@ -1,0 +1,44 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "pnpm demo:review-bundle-names builds a temp repo with the seven files, runs bernard review-bundle, exits 0",
+      "tests": [
+        "pnpm demo:review-bundle-names (exit 0, working tree and start..HEAD)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Exits non-zero unless 7 of 7 files reviewable and src/[a].ts shows one changed line",
+      "tests": [
+        "greps on '- Files: 7', '- Reviewable files: 7', and '. M src/[a].ts (1 changed line(s))' with exit 1"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Removes its temp repo on exit",
+      "tests": [
+        "trap 'rm -rf \"$scratch\"' EXIT"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Other demo aliases and maintain scripts unchanged",
+      "tests": [
+        "git diff: only one alias added, one README row added"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "CONTRIBUTING.md checks pass",
+      "tests": [
+        "pnpm lint, typecheck, test, check all green"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
