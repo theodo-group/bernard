@@ -1,0 +1,77 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm check; pnpm test:int packages/cli/test/bin/review-bundle.int.test.ts; pnpm test",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Names with a tab, quote, line break, leading space are reviewable with own changed lines (working tree and range)",
+      "tests": [
+        "shows each name with a tab, a quote, a line break or a leading space with its own changed line"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Manifest and header show \\u000a and \\u0009; no raw line break forges a line",
+      "tests": [
+        "spells out a line break and a tab of a name in the manifest and the header, so no name forges a line"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. src/[a].ts beside src/a.ts: only its own changed line and removed lines",
+      "tests": [
+        "shows only the changes of src/[a].ts beside src/a.ts, which the name would match as a pattern"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Unusual name under --list-only prefix is not included: listed only",
+      "tests": [
+        "lists an unusual name under a --list-only prefix without its content"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Empty file added in a range is in the bundle and counted as reviewable",
+      "tests": [
+        "carries an empty added file and counts it as reviewable"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Range run prints no git fatal on stderr",
+      "tests": [
+        "prints no error from git while it reads the files"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. Reproduction gives Files: 7, Reviewable files: 7",
+      "tests": [
+        "counts every file of the ticket's reproduction as reviewable"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. Deleted, binary, accent, non-UTF-8 behaviours kept",
+      "tests": [
+        "still leaves out a deleted file and a binary file for their own reason",
+        "still marks a name that is not valid UTF-8 as unreadable",
+        "shows each name with a tab, a quote, a line break or a leading space with its own changed line"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. CONTRIBUTING.md checks pass",
+      "tests": [
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm check",
+        "pnpm test"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
