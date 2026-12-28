@@ -172,6 +172,14 @@ describe('the optimise prompt', () => {
   })
 })
 
+describe('the commit of the analysis', () => {
+  it('commits the optimise.json files of every feature of the run together, never one commit per feature', () => {
+    expect(prepare().text(ctx)).toContain(
+      'The `optimise.json` files of all the feature folders go together in one commit of their own, never one per feature: `chore(optimise): record the analysis of <count> features`.',
+    )
+  })
+})
+
 describe('the description template of the optimise section', () => {
   const template = prepare().text(ctx)
 

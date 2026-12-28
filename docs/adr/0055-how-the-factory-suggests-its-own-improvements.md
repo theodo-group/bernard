@@ -55,7 +55,7 @@ Out of this decision: several passes in one run, merging the pull request withou
 
 - The `result` and `crash` lines of a record carry the `usage`, the `model`, the `tier` and the `effort` of their attempt, the `model` being the one the session reports, or the one the driver resolved when it reported none, so the digest can profile the steps; a record without them still replays and counts in `withoutUsage`. They are numbers and names only, so ADR-0042 holds.
 - A run's records become input: a field the record stops carrying is a field the digest stops counting, and a record that does not replay is listed as skipped, not fatal.
-- The core's `prepare` skill ends an empty change passed and commits the `optimise.json` files as `chore(optimise)`, and, in a `describe` step, writes the ranking table, the proposals and the follow-up table after an `optimise` step.
+- The core's `prepare` skill ends an empty change passed and commits the `optimise.json` files of a run in one commit, `chore(optimise)`, and, in a `describe` step, writes the ranking table, the proposals and the follow-up table after an `optimise` step.
 - An `optimise.json` is input too: the digest reads it against a strict schema, and an older file is listed as skipped. The files of the earlier format were deleted rather than read.
 - `bernard sync` renders the `optimise` skill like any core skill, and `bernard pipeline` draws the `optimise` pipeline with the others.
 - A `tickets` command is a second way to produce tickets: a pipeline that sets it never runs the `tickets` skill. Amended by ADR-0071: the command is declared as the last upstream step, as a run step that sets another skill is, so a pipeline has one place for its `tickets` step.
