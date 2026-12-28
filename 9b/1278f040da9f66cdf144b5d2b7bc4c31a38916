@@ -1,0 +1,201 @@
+packages/cli/test/helpers/run-sessions.ts
+  s_a96201002d7bf8::t_ff0126d681704b 6,32
+packages/cli/test/helpers/test-env.ts
+  s_a96201002d7bf8::t_ff0126d681704b 1-17
+packages/cli/test/screenshots-script.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 16,105
+packages/cli/test/helpers/cli-project.ts
+  s_a96201002d7bf8::t_ff0126d681704b 8-9,13,29
+  s_a96201002d7bf8::t_ed2aea6410e8d9 50
+packages/cli/src/runners/git/git.ts
+  s_a96201002d7bf8::t_c3b191357089fa 65-66,126-127
+  s_a96201002d7bf8::t_ce1d30d72d035a 128-129
+packages/cli/src/lock.ts
+  s_a96201002d7bf8::t_ff0126d681704b 20-22
+packages/cli/test/coder/release-host.int.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 1-2,5,26-33,38,56,62-63,66-87,155,173-329,332-340,343-356,359-366,369-383,386-394
+  s_a96201002d7bf8::t_ff0126d681704b 330-331,341-342,357-358,367-368,384-385
+demo/scripts/stopped-workspace.sh
+  s_a96201002d7bf8::t_ff0126d681704b 1-12
+packages/cli/src/credentials.ts
+  s_a96201002d7bf8::t_ff0126d681704b 197,205
+docs/features/issue-115/tickets/02-document-and-demo-stopped-workspace.md
+  s_a96201002d7bf8::t_c3b191357089fa 1-28
+biome.json
+  s_a96201002d7bf8::t_c3b191357089fa 761-762
+  s_a96201002d7bf8::t_ff0126d681704b 760
+  s_a96201002d7bf8::t_dc679e1fd97acc 759
+packages/cli/src/drive.ts
+  s_a96201002d7bf8::t_ff0126d681704b 78-81
+packages/cli/test/blocked-tools.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 1-31
+packages/cli/test/viewer-answers-against-records.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 68
+packages/cli/src/adapters/coder/runner.ts
+  s_a96201002d7bf8::t_c3b191357089fa 15,17-18,54-55,68,79-106,148,180,188,192,198,202-230
+  s_a96201002d7bf8::t_ff0126d681704b 5
+packages/cli/test/run/sessions.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 25
+  s_a96201002d7bf8::t_c3b191357089fa 66,99,326,370,388,409
+docs/overlay/coder.md
+  s_a96201002d7bf8::t_c3b191357089fa 62-65
+packages/cli/src/runners/tickets-handoff.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 61
+packages/cli/test/coder/stopping-an-undone-run.int.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 1-3,5-9,15-237
+  s_a96201002d7bf8::t_ff0126d681704b 4,10-14
+packages/cli/src/adapters/tmux/supervisor.ts
+  s_a96201002d7bf8::t_c3b191357089fa 39-46
+packages/cli/test/run/visible-from-launch.int.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 59
+packages/cli/test/generated-feature-from-the-viewer.int.test.ts
+  s_a96201002d7bf8::t_ed2aea6410e8d9 63
+packages/cli/test/coder/readiness.int.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 61
+  s_a96201002d7bf8::t_ff0126d681704b 8
+packages/cli/test/helpers/blocked-tools.ts
+  s_a96201002d7bf8::t_ff0126d681704b 1-36
+packages/cli/test/lint-rules.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 65-77
+  s_a96201002d7bf8::t_0f6cdd067dc433 64
+packages/cli/test/helpers/fake-coder.ts
+  s_a96201002d7bf8::t_ff0126d681704b 5,13-14,22,24,30-31,86,90-94
+  s_a96201002d7bf8::t_4bb280178b3d60 95
+packages/cli/test/past-records.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 10,57
+demo/scripts/replay.sh
+  s_a96201002d7bf8::t_c3b191357089fa 14-17,270-281,298,304,320-342
+packages/cli/test/viewer-without-tmux.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 28
+packages/cli/test/launch-ended-at-once.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 29
+packages/cli/test/sync-hook.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 7,54
+packages/cli/src/adapters/coder/run/shell.ts
+  s_a96201002d7bf8::t_c3b191357089fa 4
+packages/cli/test/worktree-release.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 46-61
+packages/cli/test/block.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 19,117-123,132,138-145,209-217
+  s_a96201002d7bf8::t_3fbb6905012cb6 218-219
+docs/idr/steps-and-endings.md
+  s_a96201002d7bf8::t_ff0126d681704b 81
+  s_a96201002d7bf8::t_c3b191357089fa 3,5,38-52,82,90
+packages/cli/src/trackers/tracker.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 50
+packages/cli/src/adapters/local/runner.ts
+  s_a96201002d7bf8::t_c3b191357089fa 170
+packages/cli/test/demo/records.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 9
+  s_a96201002d7bf8::t_c3b191357089fa 64
+packages/cli/test/block-tools.ts
+  s_a96201002d7bf8::t_ff0126d681704b 2
+  s_a96201002d7bf8::t_c3b191357089fa 1,3-8
+packages/cli/test/helpers/tmux.ts
+  s_a96201002d7bf8::t_ff0126d681704b 3,6,17
+demo/README.md
+  s_a96201002d7bf8::t_ff0126d681704b 77
+packages/cli/src/runners/step-run.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 44
+packages/cli/test/helpers/coder-checkout.ts
+  s_a96201002d7bf8::t_ff0126d681704b 19,81,115
+packages/cli/src/adapters/coder/host-release.ts
+  s_a96201002d7bf8::t_c3b191357089fa 12-13,16-32,42-47,49,52-66,84,91-94,96,111,118-134
+  s_a96201002d7bf8::t_ff0126d681704b 5
+packages/cli/src/runners/tracked.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 22
+packages/cli/src/runners/supervisor.ts
+  s_a96201002d7bf8::t_c3b191357089fa 20-21
+packages/cli/test/coder/run-mirror.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 22,596
+  s_a96201002d7bf8::t_c3b191357089fa 15-16,182,533-595,597-609
+  s_a96201002d7bf8::t_abd0e34b893da1 610-611
+packages/cli/test/interventions-export.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 11,13
+packages/cli/test/local-coder-bootstrap.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 7,45
+packages/cli/src/trap-signals.ts
+  s_a96201002d7bf8::t_ff0126d681704b 7-9,21,26-27,41-42
+packages/cli/src/runners/left-on-fatal.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 18
+packages/cli/test/auditors.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 8,15
+docs/features/issue-115/tickets/01-stop-undone-run-workspaces.md
+  s_a96201002d7bf8::t_c3b191357089fa 1-37
+docs/overlay/runner.md
+  s_a96201002d7bf8::t_c3b191357089fa 121,137,145-154
+  s_a96201002d7bf8::t_31c6e744b90ceb 155
+packages/cli/test/harness-credentials.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 13,44,54,132,148-152
+  s_a96201002d7bf8::t_0d5951e4315e1c 153-156
+packages/cli/test/tmux-gone-from-the-machine.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 46-47
+packages/cli/src/runners/tracked.ts
+  s_a96201002d7bf8::t_c3b191357089fa 61
+packages/cli/test/view-serves-project-page.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 51,115
+packages/cli/test/who-started-a-run.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 24,27,110,120,139-140,194
+docs/adr/0082-what-a-run-that-ends-undone-leaves-running.md
+  s_a96201002d7bf8::t_c3b191357089fa 1-43
+packages/cli/src/runners/runner.ts
+  s_a96201002d7bf8::t_c3b191357089fa 38-43
+  s_a96201002d7bf8::t_ea475887b38b16 37
+docs/observability.md
+  s_a96201002d7bf8::t_c3b191357089fa 38,41-42,47
+packages/cli/test/helpers/git-runner.ts
+  s_a96201002d7bf8::t_ff0126d681704b 55
+packages/cli/test/agent-wait.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 7,23
+docs/features/issue-115/plan.md
+  s_a96201002d7bf8::t_c3b191357089fa 1-40
+packages/cli/src/runners/none.ts
+  s_a96201002d7bf8::t_c3b191357089fa 77
+packages/cli/src/adapters/coder/ssh.ts
+  s_a96201002d7bf8::t_c3b191357089fa 2-13
+  s_a96201002d7bf8::t_ff0126d681704b 1
+packages/cli/src/adapters/coder/workspace-branch.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 2-28
+  s_a96201002d7bf8::t_ff0126d681704b 1
+packages/cli/test/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 68
+packages/cli/test/run/archives-its-trace.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 6
+  s_a96201002d7bf8::t_c3b191357089fa 70
+packages/cli/src/session.ts
+  s_a96201002d7bf8::t_ff0126d681704b 128-135,141,162
+packages/cli/test/tracking-issues.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 63
+packages/cli/src/runners/git/turns.test.ts
+  s_a96201002d7bf8::t_c3b191357089fa 25
+packages/cli/test/helpers/terminal.ts
+  s_a96201002d7bf8::t_ed2aea6410e8d9 6
+packages/cli/src/drive.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 5,23,80-186
+  s_a96201002d7bf8::t_f028c72ad37e09 187
+packages/cli/test/digest.int.test.ts
+  s_a96201002d7bf8::t_ff0126d681704b 29,546,553,558,574,582,595
+packages/cli/src/adapters/coder/workspace-branch.ts
+  s_a96201002d7bf8::t_ff0126d681704b 1
+  s_a96201002d7bf8::t_c3b191357089fa 2-73
+scripts/biome/test-path.grit
+  s_a96201002d7bf8::t_a72bd71cd631db 1-10
+vitest.config.ts
+  s_a96201002d7bf8::t_bd29a9f3793200 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b1278f040da9f66cdf144b5d2b7bc4c31a38916",
+  "prompts": {},
+  "sessions": {
+    "s_a96201002d7bf8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8f4ab1f-a32c-47ef-9166-0af392208d94",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
