@@ -18,6 +18,14 @@ interface ShellScriptInput {
 export interface CallStepInput {
   /** The segment to call. */
   segment: string
+  /**
+   * The prompt of a step of the segment, by the step's name, for this call only: the other calls keep the segment's.
+   * Default: the segment's own prompts.
+   *
+   * @example
+   * merge: { segment: 'merge', prompts: { prepare: prepare({ optimise: true }) }, exits: { merged: 'DONE' } }
+   */
+  prompts?: Record<string, Prompt | string> | undefined
   /** Where each exit of the segment goes: a step of this graph, `DONE`, or `BLOCK` (only for an `onExhausted` edge). */
   exits: Record<string, string>
 }

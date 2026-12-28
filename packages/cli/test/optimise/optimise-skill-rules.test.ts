@@ -172,8 +172,20 @@ describe('the optimise prompt', () => {
   })
 })
 
+describe('the commit of the analysis', () => {
+  it('commits the optimise.json files of the run as one atomic commit', () => {
+    expect(prepare({ optimise: true }).text(ctx)).toContain(
+      'The `optimise.json` files of the run are one atomic commit: `chore(optimise): record the analysis of <count> features`.',
+    )
+  })
+
+  it('leaves every word of the analysis out of the prompt of the other pipelines', () => {
+    expect(prepare().text(ctx)).not.toMatch(/optimise|digest|Follow-up|Rank|🟥/i)
+  })
+})
+
 describe('the description template of the optimise section', () => {
-  const template = prepare().text(ctx)
+  const template = prepare({ optimise: true }).text(ctx)
 
   it('ranks the causes in a table of rank, cause, action and cost', () => {
     expect(template).toContain('| Rank | Cause | Action | Cost |')

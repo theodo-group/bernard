@@ -3,7 +3,7 @@ import { forEachDeclaredStep } from '@bernard/contracts/config/config-checks'
 import { CORE_SLOT_DESCRIPTIONS } from '@bernard/contracts/core/slots/descriptions'
 import { isLivePrompt, isSubagent, type Prompt, toPrompt } from '@bernard/contracts/prompt/prompt'
 import { type SlotView, slotViews } from '@bernard/contracts/prompt/slots'
-import { isAgent, isInteractive } from '@bernard/contracts/step/step'
+import { isAgent, isCall, isInteractive } from '@bernard/contracts/step/step'
 import { decisionThresholdPath, promptContext, slotsOf } from './prompts.ts'
 
 type ReaderKind = 'step' | 'subagent' | 'skill'
@@ -29,6 +29,12 @@ function readersOf(config: FactoryConfig): Reader[] {
   forEachDeclaredStep(config, ({ name, step }) => {
     if ((isAgent(step) || isInteractive(step)) && isLivePrompt(step.prompt)) {
       readers.push({ kind: 'step', name, prompt: step.prompt }, ...subagentReaders(step.subagents))
+    } else if (isCall(step)) {
+      for (const [inner, prompt] of Object.entries(step.prompts ?? {})) {
+        if (isLivePrompt(prompt)) {
+          readers.push({ kind: 'step', name: inner, prompt })
+        }
+      }
     }
   })
   for (const [name, { prompt, subagents }] of Object.entries(config.skills)) {

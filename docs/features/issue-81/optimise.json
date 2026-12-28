@@ -1,0 +1,92 @@
+{
+  "analysedAt": "2026-12-24T14:25:00Z",
+  "causes": [
+    {
+      "lens": "failures",
+      "key": "failure:int-tests:ci-red",
+      "id": "int-tests red CI",
+      "rank": "major",
+      "summary": "The integration suite stays red on the feature branch, often on flaky files; ci-fix could pass without a commit, so the same files stayed red on the next int-tests run.",
+      "cost": "24 attempts lost in 13 features (int-tests passes first time in 7% of 38 attempts)",
+      "change": "Waits on 4d45f121: ci-fix passes only with a new commit, a fix of the flaky test included.",
+      "action": "unproven",
+      "commit": "4d45f121",
+      "since": "2026-12-24T10:24:55Z",
+      "tradeoff": "None: no overlay change.",
+      "expectedGain": "Fewer int-tests reds that loop through ci-fix with no fix.",
+      "watch": "failure:int-tests:ci-red followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ready-for-review--publish:conflict",
+      "id": "publish merge conflict",
+      "rank": "major",
+      "summary": "Features run in parallel touch the same files (demo/README.md, docs/idr, lockfiles, tests); publish merges origin/main, aborts on the first conflict and fails, and no step of the engine resolves it.",
+      "cost": "7 attempts lost in 7 features",
+      "change": "Draft an engine issue: route a conflict of publish's merge of the base branch to an agent step that resolves it.",
+      "action": "issue",
+      "issue": {
+        "title": "Resolve a conflict with the base branch instead of failing ready-for-review publish",
+        "body": "## Problem\n\n`ready-for-review--publish` merges the base branch into the feature's branch, and aborts and fails the step on any conflict (failure class `conflict`). Features run side by side touch the same shared files, so a conflict is common, and only a human resolves it today.\n\n## Evidence (optimise run of 2026-12-24)\n\n- 7 attempts lost in 7 features: issue-64, issue-67, issue-81, issue-90, issue-91, issue-115, issue-133; last on 2026-12-23T16:45:50Z.\n- `docs/features/issue-133/.pipeline/feature/ready-for-review--publish-1/handoff.json`: merging origin/main conflicts in: packages/cli/src/credentials.test.ts (already aborted)\n- `docs/features/issue-115/.pipeline/feature/ready-for-review--publish-1/handoff.json`: merging origin/main conflicts in: demo/README.md docs/idr/steps-and-endings.md (already aborted)\n- `docs/features/issue-90/.pipeline/feature/ready-for-review--publish-1/handoff.json`: merging origin/main conflicts in: .factory/factory.lock.json demo/README.md demo/scripts/old-records.sh packages/cli/src/runners/git/git.test.ts ...\n\n## Ask\n\nRoute the `conflict` failure of publish to a core agent step (a `resolve-conflicts` prompt) that merges the base branch, resolves the conflicts keeping both sides' intent, runs the checks and commits, then publishes again; fail to a human only when it cannot."
+      },
+      "tradeoff": "One more agent step in the ready-for-review segment, run only on a conflict; the risk that an agent resolves a conflict wrongly, caught by the checks and the human review of the pull request.",
+      "expectedGain": "The 7 publish attempts lost to conflicts, and the human rounds that resolve them.",
+      "watch": "failure:ready-for-review--publish:conflict absent from the digests after the issue ships"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:verify:verify-red",
+      "id": "verify red",
+      "rank": "minor",
+      "summary": "Seen once or twice: verify is red: check `pnpm test` failed",
+      "cost": "2 attempts lost in 1 feature",
+      "change": "Minor: not acted on.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:implement",
+      "id": "usage implement",
+      "rank": "major",
+      "summary": "implement passes first time in 89% of its attempts on the deep tier and holds 37% of the session time; a cheaper model is the lever, against the acceptance gaps and bugs it still ships.",
+      "cost": "459 min in 52 attempts over the 15 profiled features, median 6.9 min, first pass 89%, $85.14 reported; on coder/linux/pss-smaps (44 attempts) CPU median 379 s, max 2728 s, peak memory median 2.36 GiB, max 2.71 GiB; 8 attempts without usage or machine figures",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:code-review",
+      "id": "usage code-review",
+      "rank": "major",
+      "summary": "code-review runs its reviewers on the deep tier and passes first time in 58%: its time follows the rounds the failures lens counts, not its model.",
+      "cost": "294 min in 66 attempts over the 15 profiled features, median 3.6 min, first pass 57%, $121.78 reported; on coder/linux/pss-smaps (65 attempts) CPU median 191 s, max 809 s, peak memory median 2.24 GiB, max 2.65 GiB; 1 attempts without usage or machine figures",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:validate",
+      "id": "usage validate",
+      "rank": "major",
+      "summary": "validate runs on the default model and passes first time in 84%: its time is the checks it runs.",
+      "cost": "131 min in 44 attempts over the 15 profiled features, median 2.1 min, first pass 84%, $6.58 reported; on coder/linux/pss-smaps (43 attempts) CPU median 188 s, max 634 s, peak memory median 2.13 GiB, max 2.54 GiB; 1 attempts without usage or machine figures",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:apply-review",
+      "id": "usage apply-review",
+      "rank": "major",
+      "summary": "apply-review passes first time on the default model: its time follows the code-review rounds.",
+      "cost": "109 min in 25 attempts over the 15 profiled features, median 2.7 min, first pass 100%, $6.12 reported; on coder/linux/pss-smaps (25 attempts) CPU median 190 s, max 769 s, peak memory median 2.26 GiB, max 2.61 GiB",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    }
+  ]
+}

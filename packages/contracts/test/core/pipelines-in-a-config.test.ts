@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema, resolvePipeline } from '#contracts/config.ts'
+import { prepare } from '#contracts/core/prompts/prepare.ts'
+import { MERGE_SEGMENT } from '#contracts/pipeline/default-segments.ts'
 import { endingOf } from '#contracts/pipeline/ending.ts'
 import { deliveryGraphs, downstreamGraph } from '#contracts/pipeline/pipeline.ts'
 import { agentStep, coreStep, recorded } from '#contracts-test/agent.ts'
@@ -78,6 +80,61 @@ describe('the config', () => {
         )
         expect(graph && endingOf(graph)).toBe('merge')
         expect(endingOf(downstreamGraph(resolved.pipeline))).toBe('ready-for-review')
+      })
+
+      const promptsOf = (extra: Record<string, unknown>, pipeline: string) => {
+        const config = parse(extra).data
+        const resolved = config && resolvePipeline(config, pipeline)
+        if (resolved === undefined || 'error' in resolved) {
+          throw new Error(`${pipeline} does not resolve`)
+        }
+        const graphs = [
+          ...Object.values(deliveryGraphs(resolved.pipeline.delivery)),
+          downstreamGraph(resolved.pipeline),
+        ]
+        return Object.fromEntries(
+          graphs.flatMap(({ steps }) =>
+            Object.entries(recorded(steps)).flatMap(([name, step]) => ('prompt' in step ? [[name, step.prompt]] : [])),
+          ),
+        )
+      }
+
+      it('tells only the optimise pipeline how to commit and describe an analysis', () => {
+        const analysis = { params: { optimise: true } }
+        expect(promptsOf({}, 'optimise')).toMatchObject({
+          'merge--prepare': analysis,
+          'ready-for-review--describe': analysis,
+          'sync--prepare': { params: {} },
+        })
+        for (const pipeline of ['default', 'maintenance']) {
+          expect(Object.values(promptsOf({}, pipeline))).not.toContainEqual(analysis)
+        }
+      })
+
+      it('keeps the prompt a project gave the merge segment in the optimise pipeline', () => {
+        const prepared = { ...MERGE_SEGMENT.steps.prepare, prompt: 'Commit our way.' }
+        const merge = { ...MERGE_SEGMENT, steps: { ...MERGE_SEGMENT.steps, prepare: prepared } }
+        expect(promptsOf({ segments: { merge } }, 'optimise')).toMatchObject({
+          'merge--prepare': { freeText: true },
+          'ready-for-review--describe': { params: { optimise: true } },
+        })
+      })
+
+      it('tells how to commit an analysis in a merge segment whose command alone a project changed', () => {
+        const land = { ...MERGE_SEGMENT.steps.land, command: 'pnpm land' }
+        const merge = { ...MERGE_SEGMENT, steps: { ...MERGE_SEGMENT.steps, land } }
+        expect(promptsOf({ segments: { merge } }, 'optimise')).toMatchObject({
+          'merge--prepare': { params: { optimise: true } },
+        })
+      })
+
+      it('refuses a prompt of a call that nobody called', () => {
+        const steps = { merge: { segment: 'merge', prompts: { prepare }, exits: { merged: 'DONE' } } }
+        expect(
+          messages({ pipelines: { feature: { delivery: { graphs: { ticket: { start: 'merge', steps } } } } } }),
+        ).toEqual([
+          'pipelines.feature.delivery.graphs.ticket.steps.merge.prompts.prepare: this prompt is a function: call it, as in implement(), with its params when it takes some',
+        ])
       })
 
       it('resolves the maintenance pipeline of a config that declares nothing', () => {

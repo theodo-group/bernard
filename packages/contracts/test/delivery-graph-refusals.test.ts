@@ -155,6 +155,22 @@ describe('segments shared between ticket graphs', () => {
     ])
   })
 
+  it('reports a prompt of a call for a step the segment does not have, or one that runs no agent', () => {
+    const segment = {
+      ...review,
+      steps: {
+        'code-review': agentStep({ onPass: 'approve', onExhausted: 'reviewed' }),
+        approve: { gate: true, onPass: 'reviewed' },
+      },
+    }
+    const prompts = { approve: 'Approve it.', nowhere: 'Do it.' }
+    const steps = { ...api.steps, review: { segment: 'review', prompts, exits: { reviewed: 'report' } } }
+    expect(problems({ segments: { review: segment }, graphs: { api: { ...api, steps } } })).toEqual([
+      'delivery.graphs.api.steps.review.prompts.approve: "approve" is not an agent step of segment "review"',
+      'delivery.graphs.api.steps.review.prompts.nowhere: "nowhere" is not an agent step of segment "review"',
+    ])
+  })
+
   it('reports an exit wired to an unknown step', () => {
     const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'nowhere' } } }
     expect(problems({ segments: { review }, graphs: { api: { ...api, steps } } })).toEqual([

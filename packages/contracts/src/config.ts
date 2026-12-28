@@ -236,6 +236,7 @@ export const factoryConfigSchema = (renderedFolders: RenderedFolders, teamHarnes
         ...corePipelines(config.paths.features, {
           baseBranch: defaultDefinition?.baseBranch ?? 'main',
           renderedFolders: renderedFolders[rendered],
+          segments: config.segments,
         }),
       },
       defaultPipeline:

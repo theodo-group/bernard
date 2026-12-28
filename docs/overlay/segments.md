@@ -61,7 +61,8 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 <summary>What a call does</summary>
 
 - An edge to the call enters the segment at its `start`, and each exit goes to the step the call wires it to.
-- Each call runs its own copy of the segment's steps, named `call--step`, with their own failure budgets. A step keeps its prompt and its handoff in every copy.
+- Each call runs its own copy of the segment's steps, named `call--step`, with their own failure budgets. A step keeps its handoff in every copy, and its prompt unless the call gives it another.
+- `prompts` gives a step its prompt for that call only, by the step's name: `{ segment: 'merge', prompts: { prepare: prepare({ optimise: true }) }, exits: { merged: 'DONE' } }`. The other calls keep the segment's.
 
 </details>
 
@@ -69,6 +70,7 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 <summary>What the config load refuses</summary>
 
 - An unknown segment, and an exit that is not wired or does not exist.
+- A prompt in `prompts` for a step the segment does not have, or one that is not an agent step.
 - `BLOCK` wired to an exit that an edge other than `onExhausted` reaches.
 - A problem of the expanded graph: an `onPass` loop through a segment, a call no edge reaches.
 

@@ -89,6 +89,7 @@ const GateStepSchema = z.strictObject({
 
 const CallStepSchema = z.strictObject({
   segment: KebabCase,
+  prompts: z.record(KebabCase, StepPromptSchema).optional(),
   exits: z.record(KebabCase, Target),
 })
 
