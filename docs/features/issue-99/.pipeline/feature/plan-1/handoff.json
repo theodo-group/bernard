@@ -1,0 +1,3 @@
+{
+  "summary": "Plan written at docs/features/issue-99/plan.md. Paths differ from the ticket: the code is in packages/cli/src/answers/{waits,resume-command}.ts, packages/cli/src/session/{progress,pulse}.ts, packages/cli/src/commands/feature-picks.ts and packages/orchestrator/src/session/write-scope.ts. Approach: add shownProse beside shownPath, which folds whitespace to one space and spells out Cc/Cf characters. Call it at each print site, and spell out the remaining characters in a printed handoff while keeping the line breaks JSON adds. allowWords and the --answer word use the `--opt=value` form. Tests go first. The demo is pnpm demo:allow, extended with a scenario. No ADR. Docs to update: docs/recipes/operate.md and the demo README row."
+}
