@@ -1,0 +1,83 @@
+{
+  "criteria": [
+    {
+      "criterion": "Rendering test: a queued ticket displays a queued badge with its place, distinct from running and waiting.",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > shows a ticket queued for a workspace slot with its place, apart from a running and a waiting one",
+        "packages/viewer/src/run/lanes.test.ts > the label of a ticket lane > reads attend un slot with its place for a step queued for a workspace slot",
+        "packages/viewer/src/run/lanes.test.ts > the label of a ticket lane > reads attend un slot alone for a queued lane that knows no place",
+        "packages/viewer/src/run/lanes.test.ts > the chip of a ticket lane > shows no live dot for a step queued for a workspace slot, in the default colour, unlike a running or waiting one",
+        "packages/telemetry/src/runs/lanes.test.ts > where a ticket stands, from its view > is queued, with its place, for a step queued for a workspace slot",
+        "packages/telemetry/src/runs/features.test.ts > a ticket queued for a workspace slot > is queued with its place while its run is live, apart from a running ticket"
+      ]
+    },
+    {
+      "criterion": "A launch started from the viewer with no free slot appears queued and starts when a slot frees.",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts > a launch from the viewer > appears queued at its place while no feature slot is free, then starts once one frees",
+        "packages/viewer/test/home-page.int.test.ts > a launch queued for a workspace slot > shows its card on the home page queued at its place",
+        "packages/viewer/test/home-page.int.test.ts > a launch queued for a workspace slot > shows on its page the queue between the checks and the start of the process",
+        "packages/viewer/src/components/home/launch-steps.test.ts > the steps a launch shows > shows the queue for a workspace slot after the checks, at work, while the launch waits in it",
+        "packages/cli/src/session/launches.test.ts > a launch queued for a workspace slot > lists it queued at its place, moves its place and keeps when it entered the queue",
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts > a launch from the viewer > refused once it took the feature slot gives the slot back: the next launch starts at once",
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts > a launch from the viewer > failed once it took the feature slot gives the slot back: the next launch starts at once"
+      ]
+    },
+    {
+      "criterion": "Closing the viewer drops a queued launch and says so.",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts > closing the viewer > by SIGINT ends `bernard view` with 130, dropping the launch queued for a feature slot and saying so",
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts > closing the viewer > by SIGHUP ends `bernard view` with 129, dropping the launch queued for a feature slot and saying so",
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts > closing the viewer > drops the launch queued for a feature slot, says so, and starts nothing once the slot frees",
+        "packages/cli/src/session/launches.test.ts > a launch queued for a workspace slot > names the features of the launches in the queue, not of one checking or one started"
+      ]
+    },
+    {
+      "criterion": "A trace without `queued` still renders.",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts > the feature's page > shows no Arrêter on a live run no process drives",
+        "packages/viewer/src/run/lanes.test.ts > a stalled run whose ticket was last running > is running while a process drives the run"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: running and waiting views and launches with a free slot are unchanged.",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts > a launch from the viewer > starts at once with a free feature slot, never queued",
+        "packages/viewer/src/components/home/launch-steps.test.ts > the steps a launch shows > shows no queue for a launch that found a free slot",
+        "packages/viewer/src/run/lanes.test.ts > the label of a ticket lane > reads en cours for a running step",
+        "packages/viewer/src/run/lanes.test.ts > the label of a ticket lane > reads attend un humain at a gate",
+        "packages/viewer/src/run/lanes.test.ts > the chip of a ticket lane > shows a live dot for a step a live run is running",
+        "packages/telemetry/src/runs/features.test.ts > a ticket queued for a workspace slot > is left, with no place, once its run stopped",
+        "packages/cli/test/run/launch-slot.int.test.ts > a run session started with a launch slot > is told who launched it, and the limit of workspaces"
+      ]
+    }
+  ],
+  "findingsFrom": "docs/features/issue-10/.pipeline/04/validate-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "run-queued",
+      "route": "/features/{feature}",
+      "ready": [
+        "Reprises",
+        "ticket-02: human-review"
+      ]
+    },
+    {
+      "name": "home-queued",
+      "route": "/",
+      "ready": [
+        "expense-reports"
+      ]
+    }
+  ]
+}
