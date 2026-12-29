@@ -1,6 +1,8 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
+import { useTranslation } from 'react-i18next'
 import { utcDay } from '#viewer/shared/day.ts'
 import { FEATURE_STATES, type FeatureState, type ProjectFilters } from '#viewer/shared/project.ts'
+import { FEATURE_STATE_LABEL } from './features-table.tsx'
 
 const ALL = 'all'
 
@@ -36,12 +38,13 @@ export function Filters({
   steps: string[]
   features: { feature: string; label: string }[]
 }) {
+  const { t } = useTranslation()
   const set = (changed: Partial<ProjectFilters>) => onFilters({ ...filters, ...changed })
   const preset = presetOf(filters)
   return (
     <div className="flex flex-wrap items-end gap-3">
       <ToggleButtonGroup
-        aria-label="Period"
+        aria-label={t('project.filters.period')}
         onSelectionChange={(keys) => {
           const picked = PRESETS.find((p) => keys.has(p.id))
           if (picked) {
@@ -52,15 +55,15 @@ export function Filters({
         selectionMode="single"
         size="sm"
       >
-        {PRESETS.map(({ id }, index) => (
+        {PRESETS.map(({ id, days }, index) => (
           <ToggleButton id={id} key={id}>
             {index > 0 && <ToggleButtonGroup.Separator />}
-            {id === ALL ? 'All' : id}
+            {days === undefined ? t('project.filters.all') : t('project.filters.lastDays', { days })}
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
       <label className="flex flex-col gap-1 text-muted text-xs">
-        From
+        {t('project.filters.from')}
         <input
           className={FIELD_CLASS}
           onChange={(event) => set({ from: event.target.value || undefined })}
@@ -69,7 +72,7 @@ export function Filters({
         />
       </label>
       <label className="flex flex-col gap-1 text-muted text-xs">
-        To
+        {t('project.filters.to')}
         <input
           className={FIELD_CLASS}
           onChange={(event) => set({ to: event.target.value || undefined })}
@@ -78,9 +81,9 @@ export function Filters({
         />
       </label>
       <label className="flex flex-col gap-1 text-muted text-xs">
-        State
+        {t('project.filters.state')}
         <select
-          aria-label="State"
+          aria-label={t('project.filters.state')}
           className={FIELD_CLASS}
           onChange={(event) => {
             const state = FEATURE_STATES.find((candidate) => candidate === event.target.value)
@@ -88,23 +91,23 @@ export function Filters({
           }}
           value={filters.states?.[0] ?? ALL}
         >
-          <option value={ALL}>all</option>
+          <option value={ALL}>{t('project.filters.any')}</option>
           {FEATURE_STATES.map((state: FeatureState) => (
             <option key={state} value={state}>
-              {state}
+              {t(FEATURE_STATE_LABEL[state])}
             </option>
           ))}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-muted text-xs">
-        Step
+        {t('project.filters.step')}
         <select
-          aria-label="Step"
+          aria-label={t('project.filters.step')}
           className={FIELD_CLASS}
           onChange={(event) => set({ steps: event.target.value === ALL ? undefined : [event.target.value] })}
           value={filters.steps?.[0] ?? ALL}
         >
-          <option value={ALL}>all</option>
+          <option value={ALL}>{t('project.filters.any')}</option>
           {steps.map((step) => (
             <option key={step} value={step}>
               {step}
@@ -113,14 +116,14 @@ export function Filters({
         </select>
       </label>
       <label className="flex flex-col gap-1 text-muted text-xs">
-        Use case
+        {t('project.filters.useCase')}
         <select
-          aria-label="Use case"
+          aria-label={t('project.filters.useCase')}
           className={FIELD_CLASS}
           onChange={(event) => set({ features: event.target.value === ALL ? undefined : [event.target.value] })}
           value={filters.features?.[0] ?? ALL}
         >
-          <option value={ALL}>all</option>
+          <option value={ALL}>{t('project.filters.any')}</option>
           {features.map(({ feature, label }) => (
             <option key={feature} value={feature}>
               {label}
