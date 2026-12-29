@@ -30,7 +30,7 @@ export async function scope(options: {
       : features.map((feature) => `- \`${options.featuresFolder}/${feature}/\``).join('\n')
   writeFileSync(
     join(folder, 'plan.md'),
-    `# Plan: analyse the records of the merged features\n\nThe features this run will analyse, merged and not yet analysed:\n\n${listed}\n`,
+    `# Plan: analyse the records of the ended features\n\nThe features this run will analyse, ended and not yet analysed:\n\n${listed}\n`,
   )
   return features
 }

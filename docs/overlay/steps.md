@@ -255,7 +255,7 @@ The viewer shows as a link any value of a handoff that is wholly an `http://` or
 - The one it names in its `handoff` option, else the one with the step's name, whatever prompt it runs. The session is constrained by its schema.
 - The core declares `implement`, `validate`, `code-review`, `apply-review`, `optimise` and `describe`: the steps of those names answer with them, in a segment too, where a call's copy keeps its name.
 - It also declares `prepare`, `ci-fix` and `report`, as `{ summary }`.
-- A step with neither hands off `{ summary }` only, and `bernard sync` warns about it for a step of a delivery graph.
+- A step with neither hands off `{ summary }` only, and `bernard sync` warns about it, bar the `tickets` step and an interactive step.
 
 </details>
 

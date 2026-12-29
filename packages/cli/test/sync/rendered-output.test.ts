@@ -55,6 +55,19 @@ describe('sync', () => {
       ])
     })
 
+    it('warns in the upstream and the downstream too, but not for the tickets and the interactive steps', async () => {
+      const { cwd } = setup(
+        PLAIN,
+        pipelinesOf(
+          `{ main: { upstream: { start: 'prd', steps: { prd: { interactive: true, description: 'Writes it.', prompt: 'PRD.', onPass: 'plan' }, plan: { prompt: 'Plan.', onPass: 'tickets' }, tickets: { prompt: 'Split.', onPass: 'DELIVER' } } }, delivery: { graphs: { ticket: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } } } }, downstream: { start: 'announce', steps: { announce: { prompt: 'Announce.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } }`,
+        ),
+      )
+      expect((await sync({ cwd })).warnings).toEqual([
+        'step `plan` answers with the default `{ summary }`: no handoff is named `plan`, and the next steps get only prose',
+        'step `announce` answers with the default `{ summary }`: no handoff is named `announce`, and the next steps get only prose',
+      ])
+    })
+
     it('is silenced by a handoff the step names, or one of its own name', async () => {
       const unnamed = setup(PLAIN, BARE_GRAPH)
       expect((await sync(unnamed)).warnings).toEqual([warning])

@@ -159,6 +159,55 @@ describe('sync', () => {
     expect((await sync({ cwd, check: true })).problems).toEqual(['.factory/factory.lock.json is out of date'])
   })
 
+  describe('a switch of harness', () => {
+    const settingsOf = (cwd: string, folder: string) =>
+      JSON.parse(readFileSync(join(cwd, folder, 'settings.json'), 'utf8'))
+
+    function switched(cwd: string, harness: string): string {
+      const copy = tempFolder('factory-project-')
+      cpSync(cwd, copy, { recursive: true })
+      write(copy, { '.factory/factory.config.ts': config({ harness }) })
+      return copy
+    }
+
+    async function syncedWith(harness: string, settings: object) {
+      const { cwd } = setup(config({ harness }))
+      const folder = harness === 'pi' ? '.pi' : '.claude'
+      write(cwd, { [`${folder}/settings.json`]: JSON.stringify(settings) })
+      await sync({ cwd })
+      return cwd
+    }
+
+    it('takes its own hook out of the Claude Code settings, and keeps the keys of the project', async () => {
+      const mine = { matcher: 'Bash', hooks: [{ type: 'command', command: 'mine' }] }
+      const settings = { model: 'opus', hooks: { PostToolUse: [mine] } }
+      const cwd = switched(await syncedWith('claude-code', settings), 'copilot')
+
+      expect((await sync({ cwd, check: true })).problems).toContain('.claude/settings.json is no longer generated')
+      const report = await sync({ cwd })
+
+      expect(settingsOf(cwd, '.claude')).toEqual(settings)
+      expect(report.deleted).not.toContain('.claude/settings.json')
+      expect((await sync({ cwd, check: true })).problems).toEqual([])
+    })
+
+    it('takes its own package out of the Pi settings, even once the project edited them', async () => {
+      const cwd = switched(await syncedWith('pi', { packages: ['npm:mine'] }), 'claude-code')
+      write(cwd, { '.pi/settings.json': JSON.stringify({ ...settingsOf(cwd, '.pi'), theme: 'dark' }) })
+
+      await sync({ cwd })
+
+      expect(settingsOf(cwd, '.pi')).toEqual({ packages: ['npm:mine'], theme: 'dark' })
+    })
+
+    it('deletes a settings file that held nothing but its own entries', async () => {
+      const cwd = switched(await syncedWith('claude-code', {}), 'copilot')
+
+      expect((await sync({ cwd })).deleted).toContain('.claude/settings.json')
+      expect(existsSync(join(cwd, '.claude'))).toBe(false)
+    })
+  })
+
   it('refuses a lock entry that points outside the project, and leaves that file alone', async () => {
     const cwd = await syncedProject()
     const outside = join(dirname(cwd), `${basename(cwd)}-outside.txt`)

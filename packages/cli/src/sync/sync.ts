@@ -5,11 +5,11 @@ import { renderSkills } from '@bernard/render/render'
 import { isLessThan } from 'verkit'
 import { loadTeamConfig } from '#cli/config.ts'
 import { findConflicts, LOCK_FILE, type Lock, readLock, sha256, sortKeys } from '#cli/overlay/factory-lock.ts'
-import { collectFiles, json, read, removeWithEmptyParents } from '#cli/overlay/generated-files.ts'
+import { collectFiles, json, read, releaseStale, removeWithEmptyParents } from '#cli/overlay/generated-files.ts'
 import { promptContext } from '#cli/overlay/prompts.ts'
 import { overlayReadme } from '#cli/overlay/readme.ts'
 import { undeclaredHandoffs } from '#cli/overlay/rendered-output.ts'
-import { TARGETS } from '#cli/overlay/targets.ts'
+import { TARGETS, UNMERGE } from '#cli/overlay/targets.ts'
 import { upgradeNotice } from '#cli/overlay/upgrade.ts'
 import { FACTORY_VERSION } from '#cli/package.ts'
 import { syncLockPath, withSyncLock } from './lock.ts'
@@ -73,7 +73,7 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
   const stale = Object.keys(previous?.files ?? {}).filter((path) => !files.has(path))
   const conflicts = findConflicts(
     { root, previous },
-    { paths: [...files.keys()].filter((path) => !merged.has(path)), stale },
+    { paths: [...files.keys()].filter((path) => !merged.has(path)), stale: stale.filter((path) => !(path in UNMERGE)) },
   )
   const lock: Lock = {
     factoryVersion: FACTORY_VERSION,
@@ -107,12 +107,16 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
     mkdirSync(dirname(absolute), { recursive: true })
     writeFileSync(absolute, content)
   }
-  for (const path of stale) {
+  const { removed, rewritten } = releaseStale(root, stale)
+  for (const path of removed) {
     removeWithEmptyParents(root, path)
+  }
+  for (const [path, content] of rewritten) {
+    writeFileSync(join(root, path), content)
   }
   writeFileSync(join(factoryDir, LOCK_FILE), lockText)
 
-  return { written: [...files.keys()], deleted: stale, problems: [], warnings, upgrade }
+  return { written: [...files.keys()], deleted: removed, problems: [], warnings, upgrade }
 }
 
 function checkProblems(

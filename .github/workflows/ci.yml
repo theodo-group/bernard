@@ -99,13 +99,13 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      # A change that touches only Markdown, LICENSE or renovate.json skips the checks of the code. The Markdown of core/,
+      # A change that touches only Markdown, LICENSE, NOTICE or renovate.json skips the checks of the code. The Markdown of core/,
       # .claude/ and fixtures/ is code: `bernard sync` renders it.
       - id: changes
         run: |
           files="$(git diff --name-only HEAD^1 HEAD)"
           if echo "$files" | grep -E '^(core|\.claude|fixtures)/' > /dev/null \
-            || echo "$files" | grep -vE '\.md$|^LICENSE$' > /dev/null; then
+            || echo "$files" | grep -vE '\.md$|^(LICENSE|NOTICE)$' > /dev/null; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.changes.outputs.code == 'true'
