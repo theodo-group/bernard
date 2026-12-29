@@ -94,14 +94,7 @@ What a run writes for whoever follows it, where it goes, and how the viewer read
 - `bernard view` also copies the runs of running Coder feature workspaces into its runs folder, every 2 s.
 - `pnpm dev:viewer` has simulated actions and a fixture project.
 
-| Route under `/api/` | What it answers |
-| --- | --- |
-| `factory`, `runs` | The version and user, the run list |
-| `runs/:run/trace`, `machines`, `snapshots` | One run's files, through the port |
-| `runs/:run/attempts/:where/:name/log`, `subagents` | An attempt's log, and the subagents read from its raw output |
-| `project`, `project/interventions.csv` and `.html` | The project page, and its export |
-| `actions`, `tracker-issues`, `launches`, `driven` | What the page may start, and what goes on |
-| `run`, `resume`, `stop`, `launches/:launch/dismiss` | `POST` only |
+The routes under `/api/` are defined in `packages/viewer/server/api.ts`.
 
 - A `POST` needs the viewer's own `Origin` and a JSON body. Bodies are parsed with Zod (ADR-0040, ADR-0050).
 
