@@ -1,0 +1,116 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The project page, its steps and config tabs, charts, tables, export menu and filters show the existing English with en and French with fr (browser test over both).",
+      "tests": [
+        "packages/viewer/test/pages/project-page-language.int.test.ts › shows the overview in French: its summary, tabs, filters, cards, tables and charts",
+        "packages/viewer/test/pages/project-page-language.int.test.ts › shows the Steps tab in French: the profile, the outcome legend and the pipeline flow",
+        "packages/viewer/test/pages/project-page-language.int.test.ts › shows the Configuration tab in French, the adapters, pipelines, step identifiers and kinds keeping their own names",
+        "packages/viewer/test/pages/project-page-language.int.test.ts › switches the project page between English and French from the header, the tab and filters kept",
+        "packages/viewer/test/pages/project-page-language.int.test.ts › names the export menu in each language and asks the same export in both",
+        "packages/viewer/test/pages/project-page.int.test.ts (all, English)"
+      ]
+    },
+    {
+      "criterion": "2. Chart labels, tooltips and accessible names are translated; numbers and dates follow the language.",
+      "tests": [
+        "packages/viewer/test/pages/project-page-language.int.test.ts › shows the overview in French: its summary, tabs, filters, cards, tables and charts (feature row title tooltip, region and grid names, 17,25 $, 89 %, 0,80 $ · 5,00 AIC)",
+        "packages/viewer/test/pages/project-page-language.int.test.ts › shows the Steps tab in French: the profile, the outcome legend and the pipeline flow (outcome bar img name, step kind icon name)",
+        "packages/viewer/src/interventions.test.ts › groups the thousands of the first-pass counts as the language does",
+        "packages/viewer/test/project-counts.test.ts › counts a million in the French many form, its thousands grouped as French groups them"
+      ]
+    },
+    {
+      "criterion": "3. Plurals follow the language (unit tests).",
+      "tests": [
+        "packages/viewer/test/project-counts.test.ts › counts the features, attempts and tickets of the summary in the singular for one and the plural above",
+        "packages/viewer/test/project-counts.test.ts › counts zero in the plural in English and in the singular in French",
+        "packages/viewer/test/project-counts.test.ts › counts a million in the French many form, its thousands grouped as French groups them",
+        "packages/viewer/test/project-counts.test.ts › says how many features are left out, in the singular for one",
+        "packages/viewer/test/project-counts.test.ts › counts the human interventions of the totals in the singular for one",
+        "packages/viewer/test/project-counts.test.ts › counts the runs that recorded no usage, in the singular for one",
+        "packages/viewer/test/project-counts.test.ts › counts the runs of the mean time, all timed or a part of them",
+        "packages/viewer/test/project-counts.test.ts › names the runs of a step of the pipeline flow in the singular for one",
+        "packages/viewer/src/interventions.test.ts › counts a single ticket delivered in the singular, in English and in French"
+      ]
+    },
+    {
+      "criterion": "4. The adapter and project names, and step kinds' own identifiers, are not translated.",
+      "tests": [
+        "packages/viewer/test/pages/project-page-language.int.test.ts › shows the Configuration tab in French, the adapters, pipelines, step identifiers and kinds keeping their own names",
+        "packages/viewer/src/components/project/step-kinds.test.ts › names each step kind in the language of the page, its mark the same in both",
+        "packages/viewer/src/components/project/step-kinds.test.ts › marks an AI step, a command step and a human step, and leaves the states that are no step"
+      ]
+    },
+    {
+      "criterion": "5. Kept: project-page.int.test.ts and step-kinds.test.ts pass in en unchanged; the export still yields the same file content.",
+      "tests": [
+        "packages/viewer/test/pages/project-page.int.test.ts (29 tests, file unchanged)",
+        "packages/viewer/src/components/project/step-kinds.test.ts (existing cases unchanged)",
+        "packages/viewer/test/pages/project-page-language.int.test.ts › names the export menu in each language and asks the same export in both"
+      ]
+    },
+    {
+      "criterion": "6. Catalogues hold the same keys and variables; pnpm check passes.",
+      "tests": [
+        "packages/viewer/test/project-counts.test.ts (each plural read in both catalogues)",
+        "packages/viewer/src/interventions.test.ts › names each kind of human intervention in English and in French",
+        "pnpm check (13 passed)",
+        "pnpm typecheck (keys typed by en.json)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/viewer/test/pages/project-page.int.test.ts packages/viewer/test/pages/project-page-language.int.test.ts packages/viewer/test/pages/language.int.test.ts packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "project-overview",
+      "route": "/project",
+      "ready": [
+        "Features"
+      ],
+      "before": [
+        {
+          "waitFor": {
+            "role": "grid",
+            "name": "Features"
+          }
+        }
+      ]
+    },
+    {
+      "name": "project-steps",
+      "route": "/project/steps",
+      "ready": [
+        "Pipeline flow"
+      ],
+      "before": [
+        {
+          "waitFor": {
+            "role": "region",
+            "name": "Pipeline flow"
+          }
+        }
+      ]
+    },
+    {
+      "name": "project-config",
+      "route": "/project/config",
+      "ready": [
+        "Configuration"
+      ],
+      "before": [
+        {
+          "waitFor": {
+            "role": "region",
+            "name": "Configuration"
+          }
+        }
+      ]
+    }
+  ]
+}
