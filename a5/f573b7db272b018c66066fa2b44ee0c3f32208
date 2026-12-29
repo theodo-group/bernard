@@ -1,0 +1,20 @@
+packages/cli/test/resume/stall.int.test.ts
+  h_18684401eb9aa1 34,98
+packages/cli/test/viewer/viewer-without-tmux.int.test.ts
+  h_18684401eb9aa1 14
+packages/viewer/test/home-page.int.test.ts
+  h_18684401eb9aa1 83,89,98,107,114,125,133,140,147,162,241
+vitest.config.ts
+  h_18684401eb9aa1 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a5f573b7db272b018c66066fa2b44ee0c3f32208",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
