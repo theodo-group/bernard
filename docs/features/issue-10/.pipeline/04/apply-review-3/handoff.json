@@ -1,0 +1,10 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/04/code-review-4",
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/coder/stopping-an-undone-run.int.test.ts",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
