@@ -1,0 +1,50 @@
+{
+  "shots": [
+    "home-en",
+    "home-language-switch",
+    "project-header",
+    "x-feature",
+    "x-attempts",
+    "x-drawer",
+    "x-steps"
+  ],
+  "screenshots": [
+    "tmp/ui-review/home-en.png",
+    "tmp/ui-review/home-language-switch.png",
+    "tmp/ui-review/project-header-noawait.png",
+    "tmp/ui-review/x-feature.png",
+    "tmp/ui-review/x-attempts.png",
+    "tmp/ui-review/x-drawer.png",
+    "tmp/ui-review/x-steps.png"
+  ],
+  "findings": [
+    {
+      "shot": "project-header",
+      "severity": "blocking",
+      "criterion": "The shoot exits zero on the ticket's shots",
+      "summary": "The project-header shot waits for a heading named 'Totals' that the page does not have, so shoot.ts exits 1.",
+      "evidence": "`node packages/viewer/screenshots/shoot.ts --shots tmp/ui-review/shots.json` gives '✗ locator.waitFor: Timeout 30000ms exceeded … getByRole('heading', { name: 'Totals' })' and exits 1. In project.index.tsx:31, 'Totals' is the aria-label of a <dl>. Without that waitFor (project-header-noawait.png), the page renders correctly in English. Fix: wait on a real heading, such as 'Project', or drop the waitFor."
+    },
+    {
+      "shot": "/launches/$launchId",
+      "severity": "major",
+      "criterion": "A changed page with no shot / a state the fixture lacks",
+      "summary": "The launch page and the home page's running launches render the translated components/home/launch.tsx, but no shot shows them because the fixture has no launch.",
+      "evidence": "launches.$launchId.tsx now uses useFormat(), and launch.tsx (BootLog, BootSteps, FailureAlert, RefusalAlert) was rewritten. fixture-server.ts serves `launches: () => []`. The ticket should add a launch to fixtures/viewer-run/, served by the fixture server, and shoot /launches/{launch}."
+    },
+    {
+      "shot": "home-en",
+      "severity": "minor",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "The English home page still shows French status chips ('préparation', 'à l'arrêt').",
+      "evidence": "home-en.png. This is expected under the implement decision 'shared-components-left': status.tsx belongs to tickets 03 and 05."
+    },
+    {
+      "shot": "x-feature",
+      "severity": "nit",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "The English feature page mixes English dates with French labels (Fonctionnalités, Reprises, Tentatives).",
+      "evidence": "x-feature.png. This is expected until ticket 03. The previous round's wrapped clock is fixed: x-drawer.png and x-attempts.png show 09:36:42 on one line."
+    }
+  ]
+}
