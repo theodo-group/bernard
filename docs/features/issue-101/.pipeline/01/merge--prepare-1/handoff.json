@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the change as one commit, 04384d96 `test(cli): wait on the state the inbox and fresh-ticket tests assert`. It holds the helper fix and the tests that cover it. The tree is clean and the pre-commit checks passed. There was no `conflict` failure, so I did not merge the target or run the project checks. The handoff schema has no `description` field, so I wrote none."
+}
