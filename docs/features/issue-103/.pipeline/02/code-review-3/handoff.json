@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 45,
+      "reviewed": 45
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.test.ts",
+      "line": 86,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises the handoff of the *last* passed report attempt, but the fixture `spikeLog` (lines 74-78) holds one passed `report` attempt only (#1 failed, #2 passed). The test cannot tell 'last passed' from 'first passed' or from 'the last attempt when it passed': an implementation that reads the first passed attempt stays green, so neither the title nor AC 6 ('a retried report reads the last passed attempt') is fully proven.",
+      "fix": "Give SPIKE a log with two passed report attempts and a failed one between them, e.g. `report #1 passed, report #2 failed, report #3 passed`, with distinct handoffs for `report-1` and `report-3`, and assert that `reads` holds attempt 3 and `handoffDir` ends in `report-3`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.ts",
+      "line": 47,
+      "rule": null,
+      "finding": "`withDependencyReports` rebuilds the mechanism `withTicketsHandoff` already holds in the same folder: the `Reads` alias, the cache that keeps a copy when the read succeeds and returns it when a later read throws (lines 47-63, tickets-handoff.ts 47-62), and the wrapper that places the files and then calls `run` or `rejoin`. Both copies are correct. A change to the fallback rule has to be made twice, and a third record-copy decorator would copy the code again (Ousterhout, information leakage across modules).",
+      "fix": "Extract the cached read and the place-then-run wrapper into one helper in `record-copies/` (e.g. `withRecordCopies(runner, { copiesOf })`), and keep only what each decorator reads from the records in `tickets-handoff.ts` and `dependency-reports.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "performance",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.ts",
+      "line": 71,
+      "rule": null,
+      "finding": "The reports are read one dependency at a time, and each read reaches the network: with the branch records adapter, `read` and `readAttempt` each go through `remote()`, which starts a new `git fetch` of the records branch for every call that does not overlap another one (`fetching ??= ... .finally(() => fetching = undefined)` in packages/cli/src/adapters/git/records.ts). A dependent with k dependencies that end on report therefore makes 2k sequential fetches before each step attempt and each rejoin, on top of the 2 that withTicketsHandoff makes. For k = 3 that is 6 fetches where 2 would do, so each attempt waits a few extra seconds.",
+      "fix": "Resolve the copies concurrently, for example `const found = await Promise.all(request.reports.map((report) => reportCopyOf(request.feature, report)))`, then return the first `error` in `request.reports` order. The overlapping `read` calls then share one in-flight fetch, and the `readAttempt` calls share another.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/session/session.ts",
+      "line": 246,
+      "rule": null,
+      "finding": "`created` (line 222) is the runner the adapter built, and `reads` is `{ features, records }`, the options the two record-copy decorators share. `reads` also echoes the `Reads` alias of those decorators, which means something else: the record-reading port. Line 246 and line 249 also spell out `config.paths.features`, though `features` is already in scope at line 213.",
+      "fix": "`const adapterRunner = options.createRunner(...)` and `const recordCopies = { features, records }`, then `withHandoffs(adapterRunner, features)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/steps/dependency-reports.int.test.ts",
+      "line": 79,
+      "rule": null,
+      "finding": "`copyIn(project)` reads as an action, as if it copied something into the project. It returns the path of the report's copy in ticket 02's worktree, and lines 100, 103, 105, 117 and 126 read it, remove it or check whether it exists.",
+      "fix": "Rename it `reportCopyOf(project)` or `copiedReportPath(project)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/contracts/src/pipeline/graph-problems.ts",
+      "line": 214,
+      "rule": null,
+      "finding": "The flag `reportsOnPass` turns on `reportProblems`, which enforces two rules: a report reaches DONE only through `onPass`, and a ticket graph has one report step. The name covers the first only. A reader who sees `reportsOnPass: true` at line 255 expects the onPass rule only. The 'is a second report' refusal it also triggers (ending.ts:111-116) does not show at the call site.",
+      "fix": "Name the flag after why ticket graphs need both rules, e.g. `reportsRead: true` (the dependents read the report), or split it into the two rules it enables.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/step/step.ts",
+      "line": 221,
+      "rule": null,
+      "finding": "`StepContext.reports` and `TicketInput.reports` (ticket.ts:33) are typed `DependencyReport[]`, which admits `handoffDir`. Only the CLI's runner decorator sets that field, and only on the request. The orchestrator's context never holds it, so the type is wider than what it carries.",
+      "fix": "Type the context and the input with `{ ticket: TicketId; step: StepId }[]`, the type `Delivery.reports` returns, and keep `handoffDir` on the request's `reports` only.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 5
+  }
+}
