@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-07.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 8,
+      "reviewed": 8
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/routes/launches.$launchId.tsx",
+      "line": 115,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario opens the launch page of a refused launch, so the refused branches of `launchStatus` (`launch.page.status.refused`, `launch.page.status.refusedFailed`) and the `Back` button of `LaunchButtons` (line 129) are never rendered in either language. The refusal test (launch-page.int.test.ts:200) starts from the home card with `open: false`, so it only reaches the card's RefusalAlert. If `Back` were wired to `launch.page.dismiss`, or `refusedFailed` swapped with `refused`, every test would stay green.",
+      "fix": "Add a scenario that opens a refused launch page, e.g. a resume (`open: true`) whose `run`/`resume` action resolves `{ refused, why: 'refused' }`, and assert in French `Reprise : refusé avant de démarrer.` and the `Retour` button. Also assert the English reason stays as the CLI wrote it.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/run/launch.tsx",
+      "line": 71,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The branch of `toastRefused` for a refusal that carries a guide (`toastRefusal: true` with `guide` set) is reached by no scenario, so its newly translated `launch.toast.documentation` action is never checked. If it read `launch.refusal.guide` (`See the documentation`) instead, no test would notice.",
+      "fix": "Add a toast scenario from a wait dialog (which passes `toastRefusal: true`) whose action resolves `{ refused: '…', why: 'refused', guide: '…' }`, and assert that the toast shows the CLI's English reason with a `Documentation` button.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/test/pages/launch-page.int.test.ts",
+      "line": 103,
+      "rule": "docs/idr/viewer-texts.md § Tests",
+      "finding": "The IDR puts the browser tests that open pages with other locales in `test/pages/language.int.test.ts`. Every other browser test runs on the shared `en` locale of `newPage`. This new file adds a second home for locale tests, with its own `open(path, { locale })` helper that copies the one in `language.int.test.ts`. It also holds the crash page and `Loading` (line 210), which are not the launch page its name promises. Later tickets will copy this split.",
+      "fix": "Move the locale-driven scenarios (launch page, launch toasts, crash page, `Loading`) into `test/pages/language.int.test.ts` and reuse its `open` helper. Otherwise, if per-page locale tests are the intended pattern, update `docs/idr/viewer-texts.md § Tests` and keep the crash-page and loading scenarios out of `launch-page.int.test.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/test/pages/launch-page.int.test.ts",
+      "line": 86,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The JSDoc on `listingTheLaunch` restates what the helper does. It is not a warning, an unusual pattern, a TODO, or config JSDoc, which are the only new comments the rule allows.",
+      "fix": "Delete the comment. The helper's name and its six lines already say what it does.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 2,
+    "nit": 1
+  }
+}
