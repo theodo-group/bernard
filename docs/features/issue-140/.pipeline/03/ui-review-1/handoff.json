@@ -1,0 +1,47 @@
+{
+  "shots": [
+    "feature-page",
+    "feature-machines",
+    "home",
+    "attempts",
+    "feature-page-fr",
+    "machines-fr-again",
+    "home-fr",
+    "attempts-fr",
+    "changes-dialog-fr"
+  ],
+  "screenshots": [
+    "tmp/ui-review/feature-page.png",
+    "tmp/ui-review/feature-machines.png",
+    "tmp/ui-review/extra/home.png",
+    "tmp/ui-review/extra/attempts.png",
+    "tmp/ui-review/extra/feature-page-fr.png",
+    "tmp/ui-review/extra/machines-fr-again.png",
+    "tmp/ui-review/extra/home-fr.png",
+    "tmp/ui-review/extra/attempts-fr.png",
+    "tmp/ui-review/extra/changes-dialog-fr.png"
+  ],
+  "findings": [
+    {
+      "shot": "/",
+      "severity": "major",
+      "criterion": "A changed page with no shot",
+      "summary": "The home page renders components the ticket changed, but the ticket declares no shot of it.",
+      "evidence": "home.tsx changes (STATUS labelKey), and the page renders StatusChip/STATUS (status.tsx), SlowBadge (slow-badge.tsx) and stat.tsx. Its status chips moved from French to the page's language: in English they read 'stalled' and 'preparing'. The implement handoff declares only feature-page and feature-machines. An extra shot (tmp/ui-review/extra/home.png, home-fr.png) shows the page reads fine in both languages, so only the shot is missing."
+    },
+    {
+      "shot": "/features/{feature}/attempts",
+      "severity": "major",
+      "criterion": "A changed page with no shot",
+      "summary": "The attempts tab renders the changed status chip, work totals and usage label, but the ticket declares no shot of it.",
+      "evidence": "features.$feature.attempts.tsx imports status.tsx, stat.tsx, work-total.tsx (translated avant/après and work times) and run/usage.ts (peak label). An extra shot (tmp/ui-review/extra/attempts.png) shows English 'passed' chips and 'peak 204 MB' inside an otherwise French table (headers 'Début', 'Résultat', pills 'tous', 'échecs'). That table is ticket 04's to translate, but this ticket's change is visible there and no shot shows it."
+    },
+    {
+      "shot": "feature-page",
+      "severity": "nit",
+      "criterion": "The page reads",
+      "summary": "In English, the feature page still shows the Décisions card title and the '1 décision' counter on the research step in French.",
+      "evidence": "tmp/ui-review/feature-page.png: 'Décisions' card heading at the top right and the '1 décision' chip under research, beside English 'Resumes' and 'Environments'. These texts belong to components/decisions/ (ticket 05), so this is expected until 05 lands."
+    }
+  ]
+}
