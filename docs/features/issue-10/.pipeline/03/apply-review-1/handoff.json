@@ -1,0 +1,86 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/03/code-review-1/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "blocking",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 11,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 12,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 13,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 14,
+      "severity": "major",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
