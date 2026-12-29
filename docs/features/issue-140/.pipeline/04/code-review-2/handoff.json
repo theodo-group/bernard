@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 22,
+      "reviewed": 22
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/attempt/log-panel.tsx",
+      "line": 21,
+      "rule": null,
+      "finding": "No test renders the translated labels of the `failed` and `subagents` log kinds: no fixture log holds a `✗` or `│ ` line, so the browser tests only ever show `text` and the tool kinds. If you map `[FAILED]` to `'attempt.log.kinds.subagents'`, typecheck passes, every test stays green, and the French failure filter reads `sous-agents`.",
+      "fix": "In attempt-page.int.test.ts, open an attempt whose log holds a failed call and a subagent line (write them into the copied fixture's log), and assert the kind buttons in each language, e.g. `['text 1', 'failures 1', 'subagents 2', …]` and `['texte 1', 'échecs 1', 'sous-agents 2', …]`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/attempt/review.tsx",
+      "line": 21,
+      "rule": null,
+      "finding": "No test reaches the `running` branch of `progressOf`. review-rows.test.ts asserts the row data `progress: 'running'`, and no browser test shows a reviewer still running. If `progressOf` compared against the old `'en cours'` value, French readers would see the untranslated `running` chip and every test would stay green.",
+      "fix": "Add a browser case: a code-review attempt with no handoff whose `code-review-1.jsonl` launches a reviewer without completing it. Assert the chip reads `running` in English and `en cours` in French.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/i18n/locales/en.json",
+      "line": 220,
+      "rule": "docs/glossary/pipeline.md § Rejoin",
+      "finding": "The meta field that shows a rejoined attempt is keyed `attempt.meta.resume`, while its value is keyed `attempt.rejoined` two entries above: one concept, the glossary's Rejoin, travels under two names in the same block. `resume` is the run's verb (`attempt.drawer.resumedAttempt` names an attempt of a resumed run), so the key also blurs the two.",
+      "fix": "Rename the key `attempt.meta.rejoin` in en.json and fr.json, and the call in attempt-meta.tsx:39; the displayed texts stay as they are.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/attempt-counts.test.ts",
+      "line": 81,
+      "rule": null,
+      "finding": "The title promises the French `many` form, but in fr.json `attempt.review.findings_many` and `findings_other` hold the same text, so the assertion passes whichever form i18next picks. If you delete `findings_many` from fr.json, i18next falls back to `_other`, this test stays green and only the key-presence test at line 59 fails.",
+      "fix": "Delete this test, since line 59 already proves the `_many` keys exist. If you keep it, retitle it `words a count of a million findings in French` so it promises only what it asserts.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/attempt-counts.test.ts",
+      "line": 67,
+      "rule": null,
+      "finding": "The plural-forms test uses a recursive `flat` helper, recomputes it twice per loop iteration, and guards the loop with `toBeGreaterThanOrEqual(9)`, although the catalogue pins exactly nine bases (`log.shown`, `log.lines`, `log.characters`, `review.findings`, `review.files`, `review.more`, `handoff.items`, `handoff.fields`, `handoff.itemNoun`). The test is harder to read than the catalogue it checks, and the `at least` bound lets a future plural key go unlisted.",
+      "fix": "Assert the exact list of bases with `toEqual([...])`, compute each catalogue's flat keys once, and compare them with the forms built from that list, as `src/i18n/i18n.test.ts` does for `home.recent.runs`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/attempt-page.int.test.ts",
+      "line": 89,
+      "rule": null,
+      "finding": "`withReviewAndSubagent` (and its builders `line`, `launched`, `completed`, `finding`, `REVIEW`, lines 47-113) rewrites the fixture with exactly what this change already commits to it. The `handoff` of the ticket-01 code-review `step.end` in events.jsonl and the two new `.jsonl` files are byte-for-byte what the helper writes. About 65 lines of test machinery duplicate the fixture and suggest it lacks the review.",
+      "fix": "Delete the helper and its builders, and open these two tests with `source: FIXTURE`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 3,
+    "nit": 3
+  }
+}
