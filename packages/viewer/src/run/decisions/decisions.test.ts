@@ -216,6 +216,7 @@ describe('the decisions of a run', () => {
     const view = deriveRun([
       { run: 'run-1', events: events(start) },
       { run: 'run-2', events: events(start, end) },
+      { run: 'run-3', events: events(start) },
     ])
     expect(runDecisions(view).map(({ from }) => from)).toEqual(['run-2/feature/plan-1'])
   })

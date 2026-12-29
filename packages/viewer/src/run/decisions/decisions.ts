@@ -24,7 +24,6 @@ interface Place {
   attempt?: number | undefined
 }
 
-/** `from` is the key of the attempt that took the decision: a gate's approval has none. */
 export type PlacedDecision = Place & { from?: string | undefined; decision: RunDecision }
 
 export type DecisionStatus = AgentStatus | Exclude<RunDecision['kind'], 'agent'>

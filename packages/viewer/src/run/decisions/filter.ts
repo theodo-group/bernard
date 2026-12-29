@@ -1,66 +1,60 @@
 import { answerOf, type DecisionStatus, type PlacedDecision, questionOf, statusOf, whyOf } from './decisions.ts'
+import { placeLabel, scopeLabel, scopeOf } from './scope.ts'
 
 export interface DecisionFilter {
   query: string
-  /** The statuses shown. None shows every decision. */
-  kinds: string[]
+  statuses: DecisionStatus[]
 }
 
-export const NO_DECISION_FILTER: DecisionFilter = { query: '', kinds: [] }
+export const NO_DECISION_FILTER: DecisionFilter = { query: '', statuses: [] }
 
-/** A step of the feature or of a ticket, as the page's address names it: `feature/plan`, `ticket-01/implement`. */
-export const scopeOf = ({ ticket, step }: { ticket?: string | undefined; step: string }) =>
-  `${ticket === undefined ? 'feature' : `ticket-${ticket}`}/${step}`
-
-export const scopeLabel = (scope: string) => scope.replace(/^ticket-/, '').replace('/', ' · ')
-
-export const inScope = (decisions: PlacedDecision[], scope: string | undefined) =>
-  scope === undefined ? decisions : decisions.filter((placed) => scopeOf(placed) === scope)
-
-function countsOf<Key extends string>(keys: Key[]): { key: Key; count: number }[] {
-  const counts = new Map<Key, number>()
-  for (const key of keys) {
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-  }
-  return [...counts].map(([key, count]) => ({ key, count }))
+export const STATUS_LABEL: Record<DecisionStatus, string> = {
+  awaiting: 'en attente',
+  changed: 'changée',
+  confirmed: 'confirmée',
+  'taken-alone': 'prise seule',
+  'auto-approval': 'approuvée sans humain',
+  'open-question': 'question ouverte',
 }
 
-/** The steps that took decisions with how many, in the order the run took them. */
-export const decisionScopes = (decisions: PlacedDecision[]) => countsOf(decisions.map(scopeOf))
+const STATUSES = [
+  'awaiting',
+  'changed',
+  'confirmed',
+  'taken-alone',
+  'auto-approval',
+  'open-question',
+] as const satisfies DecisionStatus[]
 
-/** The decisions by the attempt, or the gate, that took them. */
-export function decisionSections(
+export function decisionStatuses(
   decisions: PlacedDecision[],
-): { key: string; first: PlacedDecision; decisions: PlacedDecision[] }[] {
-  const sections = new Map<string, { key: string; first: PlacedDecision; decisions: PlacedDecision[] }>()
-  for (const placed of decisions) {
-    const key = `${scopeOf(placed)}#${placed.attempt ?? ''}`
-    const section = sections.get(key) ?? { key, first: placed, decisions: [] }
-    section.decisions.push(placed)
-    sections.set(key, section)
-  }
-  return [...sections.values()]
+  picked: DecisionStatus[] = [],
+): { status: DecisionStatus; count: number }[] {
+  return STATUSES.map((status) => ({
+    status,
+    count: decisions.filter((placed) => statusOf(placed) === status).length,
+  })).filter(({ status, count }) => count > 0 || picked.includes(status))
 }
 
-const STATUSES: DecisionStatus[] = ['awaiting', 'changed', 'confirmed', 'taken-alone', 'auto-approval', 'open-question']
+export const isDecisionStatus = (value: string): value is DecisionStatus => STATUSES.some((status) => status === value)
 
-/** The statuses the decisions hold with how many, what waits on a human first. */
-export const decisionStatuses = (decisions: PlacedDecision[]) =>
-  countsOf(decisions.map(statusOf)).toSorted((a, b) => STATUSES.indexOf(a.key) - STATUSES.indexOf(b.key))
+const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-function textsOf(placed: PlacedDecision): string[] {
-  const { decision, ticket, step } = placed
+function shownText(placed: PlacedDecision): string {
+  const { decision } = placed
   const agent = decision.kind === 'agent' ? [decision.choice, ...(decision.options ?? [])] : []
-  return [questionOf(placed), answerOf(placed), whyOf(placed), ticket, step, ...agent].filter(
-    (text) => text !== undefined,
+  const texts = [questionOf(placed), answerOf(placed), whyOf(placed), ...agent]
+  return folded(
+    [...texts, scopeOf(placed), scopeLabel(scopeOf(placed)), placeLabel(placed), STATUS_LABEL[statusOf(placed)]].join(
+      '\n',
+    ),
   )
 }
 
-export function keptDecisions(decisions: PlacedDecision[], { query, kinds }: DecisionFilter): PlacedDecision[] {
-  const sought = query.trim().toLowerCase()
-  return decisions.filter(
-    (placed) =>
-      (kinds.length === 0 || kinds.includes(statusOf(placed))) &&
-      textsOf(placed).some((text) => text.toLowerCase().includes(sought)),
-  )
+export function keptDecisions(decisions: PlacedDecision[], { query, statuses }: DecisionFilter): PlacedDecision[] {
+  const words = folded(query).split(/\s+/).filter(Boolean)
+  return decisions.filter((placed) => {
+    const text = shownText(placed)
+    return (statuses.length === 0 || statuses.includes(statusOf(placed))) && words.every((word) => text.includes(word))
+  })
 }

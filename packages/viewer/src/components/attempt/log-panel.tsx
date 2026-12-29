@@ -45,7 +45,7 @@ export function LogPanel({
           kinds={logKinds(lines).map((one) => ({ ...one, label: one.kind }))}
           label="Chercher dans le log"
           legend="Types de lignes"
-          onClear={() => onFilter(NO_FILTER)}
+          onClear={filtering ? () => onFilter(NO_FILTER) : undefined}
           onFilter={onFilter}
           summary={filtering ? countOf({ shown, total: lines.length }) : undefined}
         />

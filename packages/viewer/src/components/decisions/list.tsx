@@ -1,14 +1,35 @@
 import type { ReactNode } from 'react'
 import { FilterBar } from '#viewer/src/components/filters/filter-bar.tsx'
 import type { PlacedDecision } from '#viewer/src/run/decisions/decisions.ts'
-import { type DecisionFilter, decisionStatuses, keptDecisions } from '#viewer/src/run/decisions/filter.ts'
+import {
+  type DecisionFilter,
+  decisionStatuses,
+  isDecisionStatus,
+  keptDecisions,
+  STATUS_LABEL,
+} from '#viewer/src/run/decisions/filter.ts'
 import { DecisionSections } from './sections.tsx'
-import { DECISION_STATUS } from './status.tsx'
 
-const countOf = ({ shown, total }: { shown: number; total: number }) =>
-  shown === 0 ? 'Aucune décision pour ces filtres.' : `${shown} ${shown === 1 ? 'décision' : 'décisions'} sur ${total}`
+function countOf({ shown, total }: { shown: number; total: number }) {
+  if (shown === 0) {
+    return 'Aucune décision pour ces filtres.'
+  }
+  const count = `${shown} ${shown === 1 ? 'décision' : 'décisions'}`
+  return shown === total ? count : `${count} sur ${total}`
+}
 
-/** Decisions under a filter bar: `total` counts them before `children`, a filter of its own, narrowed them. */
+// Unusual: the bar wraps on a narrow drawer, so the sections' sticky titles read its height from a CSS variable.
+function measured(bar: HTMLElement | null) {
+  if (bar === null) {
+    return
+  }
+  const observer = new ResizeObserver(() =>
+    bar.parentElement?.style.setProperty('--filter-height', `${bar.offsetHeight}px`),
+  )
+  observer.observe(bar)
+  return () => observer.disconnect()
+}
+
 export function DecisionsList({
   decisions,
   total = decisions.length,
@@ -16,6 +37,7 @@ export function DecisionsList({
   onFilter,
   onClear,
   origin,
+  returnTo,
   children,
 }: {
   decisions: PlacedDecision[]
@@ -24,38 +46,36 @@ export function DecisionsList({
   onFilter: (filter: DecisionFilter) => void
   onClear: () => void
   origin: boolean
+  returnTo?: string | undefined
   children?: ReactNode
 }) {
+  if (total === 0) {
+    return <p className="p-4 text-center text-muted text-sm">Aucune décision.</p>
+  }
+  const { query, statuses } = filter
   const kept = keptDecisions(decisions, filter)
-  const filtering = filter.query.trim() !== '' || filter.kinds.length > 0 || decisions.length < total
+  const filtering = query.trim() !== '' || statuses.length > 0 || decisions.length < total
   return (
     <div className="flex flex-col gap-3">
-      {total > 0 && (
-        <div className="sticky -top-1 z-10 flex flex-col gap-2 bg-overlay py-2">
-          <FilterBar
-            filter={filter}
-            kinds={decisionStatuses(decisions).map(({ key, count }) => ({
-              kind: key,
-              label: DECISION_STATUS[key].label,
-              count,
-            }))}
-            label="Chercher dans les décisions"
-            legend="Statuts"
-            onClear={onClear}
-            onFilter={onFilter}
-            summary={filtering ? countOf({ shown: kept.length, total }) : undefined}
-          >
-            {children}
-          </FilterBar>
-        </div>
-      )}
-      {kept.length === 0 ? (
-        <p className="p-4 text-center text-muted text-sm">
-          {total === 0 ? 'Aucune décision.' : 'Aucune décision pour ces filtres.'}
-        </p>
-      ) : (
-        <DecisionSections decisions={kept} origin={origin} />
-      )}
+      <div className="sticky -top-1 z-10 flex flex-col gap-1 bg-overlay py-2" ref={measured}>
+        <FilterBar
+          filter={{ query, kinds: statuses }}
+          kinds={decisionStatuses(decisions, statuses).map(({ status, count }) => ({
+            kind: status,
+            label: STATUS_LABEL[status],
+            count,
+          }))}
+          label="Chercher dans les décisions"
+          legend="Statuts"
+          onClear={filtering ? onClear : undefined}
+          onFilter={(next) => onFilter({ query: next.query, statuses: next.kinds.filter(isDecisionStatus) })}
+          summary={countOf({ shown: kept.length, total })}
+          wrap
+        >
+          {children}
+        </FilterBar>
+      </div>
+      <DecisionSections decisions={kept} origin={origin} returnTo={returnTo} />
     </div>
   )
 }

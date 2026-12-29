@@ -5,7 +5,6 @@ export interface TextAndKinds {
   kinds: string[]
 }
 
-/** A search field and a pill per kind, with what they keep and a way to clear them once one filters. */
 export function FilterBar({
   label,
   legend,
@@ -14,6 +13,7 @@ export function FilterBar({
   onFilter,
   summary,
   onClear,
+  wrap = false,
   children,
 }: {
   label: string
@@ -21,9 +21,9 @@ export function FilterBar({
   kinds: { kind: string; label: string; count: number }[]
   filter: TextAndKinds
   onFilter: (filter: TextAndKinds) => void
-  /** What the filters keep, absent while none filters. */
   summary: string | undefined
-  onClear: () => void
+  onClear: (() => void) | undefined
+  wrap?: boolean
   children?: ReactNode
 }) {
   const search = useRef<HTMLInputElement>(null)
@@ -49,7 +49,9 @@ export function FilterBar({
           type="search"
           value={query}
         />
-        <fieldset className="-m-1 flex gap-1.5 p-1 max-sm:w-full max-sm:overflow-x-auto sm:flex-wrap">
+        <fieldset
+          className={`-m-1 flex gap-1.5 p-1 ${wrap ? 'flex-wrap' : 'max-sm:w-full max-sm:overflow-x-auto sm:flex-wrap'}`}
+        >
           <legend className="sr-only">{legend}</legend>
           {kinds.map(({ kind, label: text, count }) => (
             <button
@@ -64,11 +66,13 @@ export function FilterBar({
           ))}
         </fieldset>
       </div>
-      <div className={summary === undefined ? 'sr-only' : 'flex items-center gap-3 font-sans text-muted text-xs'}>
+      <div
+        className={summary === undefined ? 'sr-only' : 'flex min-h-6 items-center gap-3 font-sans text-muted text-xs'}
+      >
         <span role="status">{summary}</span>
-        {summary !== undefined && (
+        {onClear && (
           <button
-            className="cursor-pointer text-accent-soft-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
+            className="min-h-6 cursor-pointer text-accent-soft-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
             onClick={() => {
               onClear()
               search.current?.focus()

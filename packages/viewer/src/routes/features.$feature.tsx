@@ -283,7 +283,7 @@ function RunDrawers() {
       <AttemptDrawer onClose={close('attempt')} onSelect={select} attemptKey={attempt} />
       <DecisionsPanel
         asked={decisions}
-        covered={attempt !== undefined}
+        attempt={attempt}
         decisions={runDecisions(view)}
         onClose={close('decisions')}
         onScope={scopeTo}

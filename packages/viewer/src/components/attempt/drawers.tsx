@@ -38,6 +38,14 @@ export function AttemptDrawer(props: {
 }) {
   const { view } = useRun()
   const shown = useLastDefined(props.attemptKey)
+  const [tab, setTab] = useState<AttemptTab>('log')
+  const [wasOpen, setWasOpen] = useState(props.attemptKey !== undefined)
+  if (wasOpen !== (props.attemptKey !== undefined)) {
+    setWasOpen(!wasOpen)
+    if (!wasOpen) {
+      setTab('log')
+    }
+  }
   const attempt = view.attempts.find((a) => attemptKey(a) === shown)
   const siblings = attempt ? view.attempts.filter((a) => a.ticket === attempt.ticket && a.step === attempt.step) : []
   const index = attempt ? siblings.indexOf(attempt) : -1
@@ -72,7 +80,7 @@ export function AttemptDrawer(props: {
       open={props.attemptKey !== undefined}
     >
       {shown && attempt ? (
-        <AttemptBody attempt={attempt} key={attemptKey(attempt)} />
+        <AttemptBody attempt={attempt} key={attemptKey(attempt)} onTab={setTab} tab={tab} />
       ) : (
         <p className="text-muted italic">Session absente de la trace.</p>
       )}
@@ -187,7 +195,10 @@ function ReasonAlert({ attempt, reason }: { attempt: Attempt; reason: string }) 
 
 const keepLine = (line: string) => line
 
-function AttemptBody({ attempt }: { attempt: Attempt }) {
+const ATTEMPT_TABS = ['log', 'handoff', 'decisions'] as const
+type AttemptTab = (typeof ATTEMPT_TABS)[number]
+
+function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTab; onTab: (tab: AttemptTab) => void }) {
   const running = attempt.status === 'running'
   const now = useNow(running)
   const log = useTail(attemptLogUrl(attempt.run, attempt.id), { parse: keepLine })
@@ -215,7 +226,11 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
       {!review && subagents.length > 0 && <SubagentsTable subagents={subagents} />}
 
       {hasTabs ? (
-        <Tabs defaultSelectedKey="log" variant="secondary">
+        <Tabs
+          onSelectionChange={(key) => onTab(ATTEMPT_TABS.find((one) => one === key) ?? 'log')}
+          selectedKey={tab === 'handoff' && attempt.handoff === undefined ? 'log' : tab}
+          variant="secondary"
+        >
           <Tabs.ListContainer>
             <Tabs.List aria-label="Vues de la session" className="w-max">
               <Tabs.Tab className="w-auto" id="log">

@@ -4,8 +4,8 @@ import { isIn } from '@bernard/telemetry/runs/lanes'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
-import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
-import { inScope, scopeOf } from '#viewer/src/run/decisions/filter.ts'
+import type { PlacedDecision } from '#viewer/src/run/decisions/decisions.ts'
+import { inScope, scopeOf } from '#viewer/src/run/decisions/scope.ts'
 import { featureGraphs, graphLayout } from '#viewer/src/run/derive.ts'
 import { isInLane } from '#viewer/src/run/lanes.ts'
 import { ranKind, ranSteps } from '#viewer/src/run/ran-steps.ts'
@@ -18,7 +18,7 @@ import { ParallelNode, StepNode } from './step-node.tsx'
  * drawn like a ticket's, its main path to DONE, which runs once every ticket is done. An upstream with no `tickets`
  * step ends the feature: its main path leads to DONE, with no downstream.
  */
-export function FeatureLane() {
+export function FeatureLane({ decisions }: { decisions: PlacedDecision[] }) {
   const { view, live } = useRun()
   const { start, attempts, actors } = view
   if (!start) {
@@ -28,7 +28,6 @@ export function FeatureLane() {
   const graphs = start.pipeline && featureGraphs(start.pipeline)
   const work = live ? inFlight(view) : []
   const own = attempts.filter((a) => a.ticket === undefined)
-  const decisions = runDecisions(view)
   const decided = (step: string) => inScope(decisions, scopeOf({ step }))
 
   const stepNode = (

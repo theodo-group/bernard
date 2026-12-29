@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PlacedDecision } from './decisions.ts'
-import { decisionScopes, decisionSections, decisionStatuses, inScope, keptDecisions } from './filter.ts'
+import { decisionStatuses, keptDecisions } from './filter.ts'
 
 type RunDecision = PlacedDecision['decision']
 
@@ -31,40 +31,20 @@ const other: PlacedDecision = {
 }
 const all = [plan, gate, currency, retried, other]
 
-describe('the scope of decisions', () => {
-  it('counts the decisions of each step, a ticket’s apart from another’s, in the run’s order', () => {
-    expect(decisionScopes(all)).toEqual([
-      { key: 'feature/plan', count: 1 },
-      { key: 'feature/plan-review', count: 1 },
-      { key: 'ticket-01/implement', count: 2 },
-      { key: 'ticket-02/implement', count: 1 },
-    ])
-  })
-
-  it('keeps every attempt of the step asked for, and every decision when none is', () => {
-    expect(inScope(all, 'ticket-01/implement')).toEqual([currency, retried])
-    expect(inScope(all, 'feature/implement')).toEqual([])
-    expect(inScope(all, undefined)).toEqual(all)
-  })
-})
-
-describe('the sections of decisions', () => {
-  it('puts the decisions of an attempt together, apart from the step’s next attempt', () => {
-    const second: PlacedDecision = { ...currency, decision: agent('vat') }
-    expect(decisionSections([currency, retried, second]).map(({ decisions }) => decisions)).toEqual([
-      [currency, second],
-      [retried],
-    ])
-  })
-})
-
 describe('filtering decisions', () => {
   it('counts the statuses found, what waits on a human first', () => {
     expect(decisionStatuses(all)).toEqual([
-      { key: 'awaiting', count: 1 },
-      { key: 'changed', count: 1 },
-      { key: 'taken-alone', count: 2 },
-      { key: 'auto-approval', count: 1 },
+      { status: 'awaiting', count: 1 },
+      { status: 'changed', count: 1 },
+      { status: 'taken-alone', count: 2 },
+      { status: 'auto-approval', count: 1 },
+    ])
+  })
+
+  it('keeps a picked status no decision has, with a count of zero', () => {
+    expect(decisionStatuses([plan], ['changed'])).toEqual([
+      { status: 'changed', count: 0 },
+      { status: 'taken-alone', count: 1 },
     ])
   })
 
@@ -74,13 +54,17 @@ describe('filtering decisions', () => {
     { by: 'the agent’s choice', query: 'eur', kept: [currency] },
     { by: 'another option', query: ' gbp ', kept: [currency] },
     { by: 'the reason', query: 'per the policy', kept: [gate] },
+    { by: 'the ticket', query: 'ticket-02', kept: [other] },
+    { by: 'the step and its attempt', query: 'implement #2', kept: [retried] },
+    { by: 'the status shown, without its accent', query: 'changee', kept: [currency] },
+    { by: 'words from several of its texts', query: 'usd implement', kept: [currency] },
     { by: 'nothing', query: 'zloty', kept: [] },
   ])('finds a decision by $by', ({ query, kept }) => {
-    expect(keptDecisions(all, { query, kinds: [] })).toEqual(kept)
+    expect(keptDecisions(all, { query, statuses: [] })).toEqual(kept)
   })
 
   it('keeps any of the statuses picked, among what the text finds', () => {
-    expect(keptDecisions(all, { query: '', kinds: ['changed', 'awaiting'] })).toEqual([currency, other])
-    expect(keptDecisions(all, { query: 'scope', kinds: ['changed', 'awaiting'] })).toEqual([other])
+    expect(keptDecisions(all, { query: '', statuses: ['changed', 'awaiting'] })).toEqual([currency, other])
+    expect(keptDecisions(all, { query: 'scope', statuses: ['changed', 'awaiting'] })).toEqual([other])
   })
 })
