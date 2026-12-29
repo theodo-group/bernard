@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 31,
+      "reviewed": 31
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 31,
+      "reviewed": 31
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 31,
+      "reviewed": 31
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/run/inspector.test.ts",
+      "line": 161,
+      "rule": null,
+      "finding": "The title says the ticket 'leaves the queue without a slot', but the `unqueue` helper (line 126) never sets `error`, so the event sent is the same one as when the ticket takes its slot (line 139). If the inspector were changed to keep an actor queued on an `unqueue` that carries an error, this test would still pass: the case it names never runs.",
+      "fix": "Give `unqueue` an optional error, `unqueue(ticket, error?: string)` spreading `...(error === undefined ? {} : { error })`, and send `unqueue(id.FIRST_TICKET, 'coder list failed')` in this test.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/run/inspector.test.ts",
+      "line": 149,
+      "rule": null,
+      "finding": "The title says the ticket stays queued 'when its machine moves while it waits', but `noop` changes neither the paths nor the view: the machine does not move. If `traceState` stopped applying `queuedView` when the snapshot really changes, for example when the attempt goes up, this test would still pass.",
+      "fix": "Send `again` and expect the queued view at attempt 2 (`{ state: 'queued', step: 'implement', attempt: 2, crashes: 0, place: 1 }`), or retitle it to what it asserts: 'keeps the ticket queued on a snapshot that changes nothing'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/run/inspector.ts",
+      "line": 21,
+      "rule": "docs/glossary/factory-structure.md § Port",
+      "finding": "`PipelineInspector.runner` is not a runner. It is a listener that feeds runner events into the inspector's queue places. In this codebase `runner` names the runner port (`Runner`, `RunnerContext`, `createRunner`), so the call site `inspector.runner(event)` in session.ts:243 reads as handing the event to a runner.",
+      "fix": "Name the member after what it does, e.g. `onRunnerEvent: (event: RunnerEvent) => void`, and rename the call sites in session.ts:243 and inspector.test.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.test.ts",
+      "line": 335,
+      "rule": null,
+      "finding": "One test checks two behaviours: the `unqueue` with an error when a queued claim fails, and no event for a retry that gets a free slot. The title names both. When it fails, the report does not say which behaviour broke, and line 460 already covers the second one.",
+      "fix": "Keep only the failed queued claim here (assert the `queue` then the `unqueue` with its error), and leave the free-slot retry to the test at line 460.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/ticket/queued-status.int.test.ts",
+      "line": 49,
+      "rule": null,
+      "finding": "`expect(running).toHaveLength(1)` and `expect(queued).toHaveLength(2)` repeat the condition `run.until` already waited for on lines 40-46, on the same `queuedAt`, so they can never fail.",
+      "fix": "Drop the two repeated assertions, or make `run.until` wait for two queued tickets only and keep the running count as the assertion.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/telemetry/src/runs/workspace-queue.test.ts",
+      "line": 79,
+      "rule": null,
+      "finding": "One test covers two cases, a trace written before the `queued` state existed and a line that does not parse, and the title names both. If one of them breaks, the failure does not say which.",
+      "fix": "Split it with `it.each` over the two traces: `[stateLine('ticket-01', running)]` and `['not json', stateLine('ticket-02', { state: 'paused' })]`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 3,
+    "nit": 3
+  }
+}
