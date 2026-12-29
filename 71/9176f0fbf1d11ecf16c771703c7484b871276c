@@ -1,0 +1,49 @@
+packages/cli/src/telemetry.ts
+  s_b952569d1093c8::t_c9a84248448ecb 3,6,33-34,38
+packages/telemetry/src/otlp.ts
+  s_b952569d1093c8::t_c9a84248448ecb 3,9-14,73
+packages/cli/src/adapters/local/session-env.ts
+  s_b952569d1093c8::t_91fd964b3524c7 1
+packages/cli/src/commands/delivery.ts
+  s_b952569d1093c8::t_c9a84248448ecb 2,9,31-32,44
+  s_b952569d1093c8::t_65931145fda315 45
+packages/cli/src/commands/step-io.ts
+  s_b952569d1093c8::t_c9a84248448ecb 3,9-13,15,23
+scripts/biome/env-read.grit
+  s_b952569d1093c8::t_c9a84248448ecb 1-3,11,14-15
+  s_b952569d1093c8::t_9e1ce5ca19f156 7-8,10,12-13
+  s_b952569d1093c8::t_91fd964b3524c7 4-6,9
+packages/cli/src/author.ts
+  s_b952569d1093c8::t_c9a84248448ecb 1,6-10,13,17
+biome.json
+  s_b952569d1093c8::t_c9a84248448ecb 744-752
+  s_b952569d1093c8::t_71a202ac317e40 743
+packages/cli/test/bin/malformed-command-line.test.ts
+  s_b952569d1093c8::t_91fd964b3524c7 85-92
+packages/cli/src/adapters/github/token.ts
+  s_b952569d1093c8::t_c9a84248448ecb 1,27-29,31
+packages/cli/src/credentials/credentials.ts
+  s_b952569d1093c8::t_c9a84248448ecb 5,18-19,114
+packages/cli/src/commands/feature.ts
+  s_b952569d1093c8::t_91fd964b3524c7 91
+packages/cli/src/commands/optimise.ts
+  s_b952569d1093c8::t_c9a84248448ecb 2,7,11
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_b952569d1093c8::t_91fd964b3524c7 57-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "719176f0fbf1d11ecf16c771703c7484b871276c",
+  "prompts": {},
+  "sessions": {
+    "s_b952569d1093c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89024012-1a1f-44b5-9c2f-ee264bdedbcc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
