@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-29-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 24,
+      "reviewed": 24
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/repo/docs-demo-graph.test.ts",
+      "line": 107,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The change merges the test that checked the review step's exhaustion route (`onExhausted: 'merge'`, `maxFailures: 4`) into the test of its parallel lanes and failure route. The single test now checks three behaviours, so a failure no longer shows which one broke. The title names all three, so this is a nit, not a misleading title.",
+      "fix": "Keep two tests: 'runs the verify and proofread lanes in parallel, and sends a failure back to write' asserting `parallel` and `onFail`, and 'merges the ticket once the review step has spent its failures' asserting `onExhausted` and `maxFailures`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/test/parallel.test.ts",
+      "line": 60,
+      "rule": "docs/glossary/pipeline.md § Block",
+      "finding": "The new helper `blocked()` waits for the ticket to be parked in `ticket.BLOCK`, but the glossary keeps `blocked` for the step result a step returns, and says a Block, the human event, is not that result. Here the ticket is parked because its failures ran out, not because a step returned `blocked`. The file's own test titles say \"parks the ticket in BLOCK\", line 470 calls the snapshot `parked`, and write-scopes.test.ts uses `parked` for the BLOCK state and `blocked` for the `implement.blocked` state, so this name points a reader to the wrong concept.",
+      "fix": "Rename the helper to `parked` (`parked: () => waitFor(actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })`) and update its callers.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/orchestrator/test/parallel.test.ts",
+      "line": 61,
+      "rule": null,
+      "finding": "`secondRun(step)` returns the second `StepRequest` sent to the runner for that step. In this codebase a `StepRun` is what a run returns (the outcome), so `run` names the reply, not the request this helper holds.",
+      "fix": "Rename it to `secondRequest(step)`, which matches its content and the `routed` request its callers read.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/orchestrator/test/tracking.test.ts",
+      "line": 366,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The new `observe` helper (line 48) takes a positional boolean that defaults to true. Its one opt-out call, `observe(records, false)`, hides the scenario this test is about, a project that creates no issue, behind a bare `false`. The removed inline `observeFeature({...})` call stated it by leaving out `createsIssues`.",
+      "fix": "Make the parameter named, e.g. `observe(records, { createsIssues: false })`, or call `observeFeature` inline in this one test.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 3
+  }
+}
