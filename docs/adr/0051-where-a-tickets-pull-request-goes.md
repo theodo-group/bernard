@@ -1,6 +1,6 @@
 # Where a ticket's pull request goes
 
-Accepted, amended by ADR-0055, ADR-0056 and ADR-0063 · 2026-11-16
+Accepted · 2026-11-16
 
 ## Context
 
@@ -34,20 +34,17 @@ A ticket's branch is cut from its feature's branch and its pull request targets 
 
 ## Decision
 
-A setting on `delivery`, and four decisions behind it.
+A setting on `delivery`, `pullRequests`, `per-feature` by default. Under `per-ticket`:
 
-1. **Setting and default.** `delivery.pullRequests` is `per-feature` or `per-ticket`, `per-feature` by default. It is part of the `Pipeline`, so a resumed run replays it from the record's `start` line.
-2. **Ticket branches and pull requests against the base branch.** Under `per-ticket`, an unstacked ticket starts from the pipeline's `baseBranch` and its request carries it as its `baseBranch`, so its pull request targets it. A stacked ticket keeps its blocker's branch; a ticket spawned once its blocker merged is unstacked, so it starts from the base branch. The orchestrator learns a merge when a ticket ends, so a ticket already stacked is not retargeted by it. `stackedTooMuch`, `unmerged` and the `merged` tracking are unchanged.
-3. **Records on the feature branch.** The ticket's record, and the feature's upstream documents and reports, stay on the feature's branch, whose own pull request to the base branch holds nothing else. The ticket's branch holds no record: `bernard pull-request` refuses one, naming the files. The runner commits a ticket's record through the feature's working copy.
-4. **Landing and retargeting.** A ticket that merges itself under `per-ticket` lands on the base branch, its merge target is its `baseBranch`, and its dependents start from the base branch once `ticket.landed`, and never stack. `runner.land` receives the target. The factory pushes the base branch only for such a ticket, which is the graph's explicit choice (no gate after `pull-request`). A stacked ticket's pull request stays on its blocker's branch until the forge retargets it when the blocker's branch is deleted on merge: no forge-side watcher.
+- **An unstacked ticket starts from the pipeline's base branch**, and its pull request targets it. A stacked one keeps its blocker's branch.
+- **The feature's documents stay on the feature branch**, whose own pull request holds nothing else.
+- **A ticket that merges itself lands on the base branch.** No other ticket makes the factory push that branch: it is the explicit choice of its graph.
+- **No watcher on the forge.** A stacked ticket's pull request stays on its blocker's branch until the forge retargets it, when that branch is deleted on merge.
+
+This amends ADR-0022 and ADR-0029: a ticket may start from the base branch.
 
 ## Consequences
 
-- Amends ADR-0029: a ticket's branch may start from the base branch, and its record is on the feature's branch.
-- Amends ADR-0041: a ticket that merges itself lands on the base branch under `per-ticket`.
-- ADR-0022: a ticket's `baseBranch` is the pipeline's base branch under `per-ticket`.
-- `bernard pipeline` prints the setting under each pipeline.
 - A protected base branch is the point of `per-ticket`: the team merges each ticket's pull request.
-- A session that commits the record on a ticket branch is caught only at `bernard pull-request`: a graph with no such step is not guarded.
-- A ticket cut from the base branch lacks the feature's plan and tickets: the runner copies them from the feature's branch into its working copy as untracked files its git excludes, without the record.
-- Amended by ADR-0056: "merges itself" reads "ends on `merge`", and the ticket's pull request is the one that `ready-for-review` opens. `bernard merge` lands the ticket on its merge target, the base branch under `per-ticket`, and `runner.land` is gone. A ticket that ends on `ready-for-review` has no landing, and its dependents stack on it: how its merge is learned is left for later.
+- A ticket cut from the base branch lacks the feature's plan and tickets: the runner has to give them to its working copy, out of git's sight.
+- A ticket that ends on `ready-for-review` has no landing, and its dependents stack on it. How its merge is learned is left open (ADR-0056).

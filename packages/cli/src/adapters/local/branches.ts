@@ -96,7 +96,7 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
 
   const featureBranchesOf = async (checkout: Checkout): Promise<{ branch: BranchName; from: string | undefined }> => {
     const { feature, baseBranch } = checkout
-    // A feature without a named branch in its request takes the one a step named, if any (ADR-0029), the
+    // A feature without a named branch in its request takes the one a step named, if any (IDR branches-and-pull-requests), the
     // checkout's or the one another checkout pushed. A checkout without a remote, or offline, has only its own.
     const named = await namedBranchesOf(feature)
     if (checkout.branch === undefined && named.length > 1) {

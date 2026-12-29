@@ -69,7 +69,7 @@ interface BaseRequest {
   attempt: number
   /** The failed attempts that sent the ticket back to this step: one for a plain step. */
   failures?: Failure[]
-  /** The branch the step works on: its ticket's, or its feature's for an upstream step (ADR-0022, ADR-0029). */
+  /** The branch the step works on: its ticket's, or its feature's for a step of the feature (IDR branches-and-pull-requests). */
   branch: BranchName
   /** The branch the work starts from and its pull request targets: the pipeline's base branch for a feature step. */
   baseBranch: BranchName

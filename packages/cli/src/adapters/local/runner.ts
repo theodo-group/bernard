@@ -100,7 +100,7 @@ export function createLocalRunner(
     }
     emit({ type: 'environment', where: worktreeName(owner), action: 'stop' })
     await stopLeftAttemptsIn(folder)
-    // A ticket's record under `per-ticket` is untracked here, committed on the feature's branch: it is no work to keep (ADR-0051).
+    // A ticket's record is untracked here, and the record store keeps it: it is no work to keep (IDR records-and-resume).
     if (owner.ticket !== undefined) {
       await exec('git', { args: ['clean', '-fdq', '--', recordDir(features, owner)], cwd: folder })
     }

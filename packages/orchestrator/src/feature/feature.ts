@@ -50,7 +50,7 @@ export interface FeatureInput {
   feature: FeatureName
   pipeline: Pipeline
   naming: BranchNaming
-  /** The slug of a feature branch named before the run: the branch keeps it (ADR-0029). */
+  /** The slug of a feature branch named before the run: the branch keeps it (IDR branches-and-pull-requests). */
   slug?: string
   /** The tracker issue the feature started from. */
   trackerKey?: string

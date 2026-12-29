@@ -109,7 +109,7 @@ export function createCoderRunner(
       await waitForAgent(name, { emit, onFatal, env })
     }
     // A feature's workspace created again, as a resumed run does, is on its unnamed branch: it takes the
-    // branch the slug named on the remote, if any (ADR-0029).
+    // branch the slug named on the remote, if any (IDR branches-and-pull-requests).
     if (created && checkout.ticket === undefined && checkout.branch === undefined) {
       await adoptNamedBranch({ env, name, naming: context.naming }, checkout.feature)
     }
