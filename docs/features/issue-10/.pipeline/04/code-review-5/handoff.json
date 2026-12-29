@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 43,
+      "reviewed": 43
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 43,
+      "reviewed": 43
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 43,
+      "reviewed": 43
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 136,
+      "rule": null,
+      "finding": "The warning names only launches whose state is 'queued' when `closing` aborts, but queueLaunch calls onQueued only after its first try fails. If the viewer closes while a launch is still on that first try (in takeIfFree, waiting on a Coder `slot.held()` or `slot.take()`), the launch is still in state 'checking'. The listener lists nothing; the launch then moves to 'queued', the aborted pause throws, and queuedLaunch drops it with LaunchDroppedError. `bernard view` exits on SIGINT without the 'feature X: launch dropped: not started' line, so a launch requested just before Ctrl-C disappears silently.",
+      "fix": "Warn where the drop actually happens: in `start`, when the caught error is a LaunchDroppedError, call `options.warn(`feature ${feature}: ${error.message}`)`. Then remove the abort listener and `launches.inQueue()`, or keep `inQueue` but also count launches that are inside queueLaunch and have not been placed yet.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/runs/feature-slots.ts",
+      "line": 6,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "This helper rewrites the `createFeatureSlot` wiring that bin.ts owns (bin.ts:139) and drifts from it. It skips `runnerConfig`, so the runner defaults come from `?? DEFAULT_MAX_WORKSPACES` and not from bin's resolution, and it hands the Coder slot the raw `env` instead of `readEnv(CODER_ENV, env)`. The viewer tests that use it therefore exercise a dispatch the shipped CLI does not run.",
+      "fix": "Export the wired `createFeatureSlot` from a module bin.ts imports, such as a `wiring` module next to bin.ts, and import it in the tests. Or narrow the helper to the local branch the viewer tests need, and let the one Coder test pass its own `coderFeatureSlot`, as who-started-a-run.int.test.ts does.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 108,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title names one behaviour, the launch leaving the queue once it took the feature slot. The test also closes the viewer while the run host is being prepared (line 129) and asserts a second behaviour: closing then neither drops the launch nor warns (`warned` stays empty and the result is `{ started: 'invoices' }`, lines 133 and 142). The title promises less than the test asserts, so a reader who trusts it misses that this test is the only one guarding the close-after-unqueue path.",
+      "fix": "Name both behaviours, e.g. `leaves the queue once it took the feature slot, so closing the viewer while the run host is prepared still starts it`, or split the closing assertion into its own test.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 316,
+      "rule": null,
+      "finding": "Once `bernard view` has exited on the signal, no process is left to claim the slot. A queued launch writes its `feature.invoices.lock` claim only after it takes the slot (`queueLaunch` holds only a `launches/*.lock` while it waits). So the `existsSync(claimOf(project, 'feature.invoices'))` assertion cannot fail, and `freed(holder)` plus the 2-second pause before it add time without proving anything. Even if the signal path never aborted the queue, this line would stay green: only the output assertion on line 315 catches that regression.",
+      "fix": "Drop `await freed(holder)`, the 2-second pause and the claim assertion from the signal test. The in-process test at line 276 already proves that nothing starts once the slot frees.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/telemetry/src/runs/lanes.ts",
+      "line": 12,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`TicketStanding` adds `place?: number` to every tone, although `laneOf` always sets it for `queued` (ActorView's queued `place` is a required number) and never sets it for the others. The wider type forces dead code downstream: the no-place branch of `laneLabel` (packages/viewer/src/run/lanes.ts:18) and a test of a state that cannot occur (packages/viewer/src/run/lanes.test.ts:25).",
+      "fix": "Make `TicketStanding` a union discriminated on `tone`: `{ tone: 'queued'; step: string; place: number } | { tone: Exclude<LaneTone, 'queued' | 'waiting'>; step: string } | { tone: 'waiting'; step: string; waitingOn: 'answers' | 'human' }`. Then remove the unreachable branch and its test.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 110,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Which fixture a shot is served from now depends on its name: a shot whose name ends in `-queued` silently switches to the queued fixture (running run, QUEUED_EVENTS, a stubbed launch), and every other shot to the plain one. The name is also the PNG's file name, so the output name drives the server state, and a declared shot named, say, `launch-queued` for an ordinary page gets the queued data without saying so. The next fixture variant will copy the suffix trick, and the Warning comment at line 19 documents an implicit switch instead of removing it. `shoot` also always serves the fixture a second time, even when no shot asks for the queued state.",
+      "fix": "Make the fixture state an explicit field of a shot, e.g. `Shot = { …; fixture?: 'queued' }`, also accepted by the declared-shots schema in shots.ts. Group the shots by that field in `shoot`, serve each group once, and serve only the groups that have shots. Then drop QUEUED_SUFFIX and its Warning.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/src/components/home/launch.tsx",
+      "line": 85,
+      "rule": null,
+      "finding": "A launch that left the queue goes back to state 'checking' and keeps `at.queued`. On its page, the 'queued' step is marked done, but its time runs from `at.queued` to `at[spawning] ?? at.started ?? at.failed`, all undefined. Its duration therefore keeps growing with `now`. The active 'checking' step shows a fixed checking-to-queued duration. Example: queued at 10:00:05, slot taken at 10:20, host preparing until 10:25. At 10:25 the done queue step reads ~25 min while the active checks step stays frozen at 5 s.",
+      "fix": "Record when the launch leaves the queue, for example by having `unqueued` stamp a time that the client reads. End the 'queued' step's duration there, and time the second 'checking' phase from it. Or, while `state === 'checking'`, show no duration for a done 'queued' step.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 3,
+    "nit": 3
+  }
+}
