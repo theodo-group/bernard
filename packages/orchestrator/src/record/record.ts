@@ -93,7 +93,7 @@ export async function startFeature(
 
 /**
  * Resumes a feature from its records, on the pipeline it started with: fresh machines replay every line, then
- * carry on (ADR-0020). A step the record leaves without a result was running when the run stopped: the runner
+ * carry on (IDR records-and-resume). A step the record leaves without a result was running when the run stopped: the runner
  * rejoins it, and its result is recorded. One the runner cannot rejoin is recorded as a crash, and runs again (ADR-0021).
  */
 export function resumeFeature(options: LaunchOptions & { records: Records }): FeatureRun {
