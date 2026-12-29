@@ -1,0 +1,440 @@
+{
+  "since": "2026-12-24T11:22:38.897Z",
+  "from": "5321e4545a896517d3abfedc5aa78e068a9b9efd",
+  "counts": {
+    "vulnerabilities": 0,
+    "reviewThreads": 18,
+    "appFiles": 149,
+    "testFiles": 115
+  },
+  "vulnerabilities": {
+    "toFix": [],
+    "withoutFix": [],
+    "notAudited": []
+  },
+  "reviewThreads": [
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/177",
+      "path": "packages/orchestrator/src/session/write-scope.ts",
+      "line": 61,
+      "comments": [
+        "Instead of using a mutable variable to store the error temporarily, have the error handled in the catch block beside restoreError"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/176",
+      "path": "docs/idr/handoffs-and-review.md",
+      "line": 99,
+      "comments": [
+        "This kind of referencing will be deprecated at some point. Remove it."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/176",
+      "path": "docs/idr/telemetry-and-viewer.md",
+      "line": 104,
+      "comments": [
+        "Can't this be found already with a swagger? I fear of information duplication and futur divergence. Drop it and reference the file where the data is stored instead."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/175",
+      "path": "packages/cli/test/records/branch.int.test.ts",
+      "line": 375,
+      "comments": [
+        "Consider moving this to beforeEach to factorise the common setup"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/162",
+      "path": "packages/cli/src/answers/resume-command.ts",
+      "line": 70,
+      "comments": [
+        "extract to a shared utils"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/158",
+      "path": "packages/contracts/src/pipeline/call-params.ts",
+      "comments": [
+        "This function seems very common. Doesn't it already exist elsewhere? Shouldn't it be extracted to a shared utils?"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "demo/README.md",
+      "line": 89,
+      "comments": [
+        "The extra sentence is pointless here. We want a concise description, not the whole feature!"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "docs/glossary/pipeline.md",
+      "line": 7,
+      "comments": [
+        "The name is self-explanatory. Remove the entry."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/src/viewer/generated-names.ts",
+      "line": 15,
+      "comments": [
+        "This function is very hard to follow. Can't its content avoid using mutable variables and nested functions? Having smaller pure functions would make testing easier"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/src/viewer/generated-names.ts",
+      "line": 64,
+      "comments": [
+        "What are we catching here? Can't the error considered be made explicit using a monad pattern?"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/src/viewer/generated-names.ts",
+      "line": 75,
+      "comments": [
+        "This try catch section seems to be a different logic from the rest. I wonder if it really belongs here."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/src/feature-name.ts",
+      "line": 30,
+      "comments": [
+        "As it is, I would have written this as an arrow function because there is no logic before the return.\nHowever, these conditions are not explicitly readable. Instantiate constants to name each of the three booleans."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/test/feature/generated-feature-name.int.test.ts",
+      "line": 11,
+      "comments": [
+        "Having a pipeline builder for tests would be nice. So that this paragraph gets renamed with something meaningful. If not relevant, then maybe at least some fixtures that can be reused by multiple int tests."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/test/feature/generated-feature-name.int.test.ts",
+      "line": 83,
+      "comments": [
+        "Move this to a beforeEach. Have a look at neighbouring test files, they probably need similar refactoring."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/test/helpers/runs/terminal.ts",
+      "line": 8,
+      "comments": [
+        "This belongs to a utils function. I bet other tests would be thrilled to use it."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/test/helpers/runs/terminal.ts",
+      "line": 64,
+      "comments": [
+        "This condition is hideous. Name it."
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/157",
+      "path": "packages/cli/test/helpers/runs/terminal.ts",
+      "line": 27,
+      "comments": [
+        "i would be more at ease if all tmux calls were done in a wrapper. We could even have an object that handles the context of the tmux terminal.\nWe would have things like `const terminal = new Tmux(dir, env)`, `terminal.exec(command)`, `terminal.capturePane()`, `terminal.close`"
+      ]
+    },
+    {
+      "pullRequest": "https://github.com/theodo-group/bernard/pull/153",
+      "path": "packages/cli/src/runners/git/steps.ts",
+      "line": 32,
+      "comments": [
+        "This fix should be done everywhere in the codebase. Add a new eslint rule to ban return types on arrow functions at least."
+      ]
+    }
+  ],
+  "hygiene": [
+    {
+      "id": "01",
+      "graph": "app-hygiene",
+      "title": "Improve the app code",
+      "files": [
+        "demo/app/src/http.ts",
+        "demo/scripts/env.sh",
+        "demo/scripts/humans/allow.sh",
+        "demo/scripts/jaeger.sh",
+        "demo/scripts/maintain/maintenance.sh",
+        "demo/scripts/maintain/maintenance.ts",
+        "demo/scripts/maintain/optimise.sh",
+        "demo/scripts/maintain/review-bundle-names.sh",
+        "demo/scripts/maintain/starters.sh",
+        "demo/scripts/maintain/sync-hook.sh",
+        "demo/scripts/pipelines/graphs.sh",
+        "demo/scripts/pipelines/prompts.sh",
+        "demo/scripts/records/otel.sh",
+        "demo/scripts/records/run-archive.sh",
+        "demo/scripts/replay.sh",
+        "demo/scripts/viewer-generated.sh",
+        "demo/scripts/viewer-generated.ts",
+        "demo/scripts/viewer.sh",
+        "packages/cli/src/adapters/coder/runner.ts",
+        "packages/cli/src/adapters/github/token.ts",
+        "packages/cli/src/adapters/local/branches.ts",
+        "packages/cli/src/adapters/local/runner.ts",
+        "packages/cli/src/adapters/local/session-env.ts",
+        "packages/cli/src/answers/command-line-event.ts",
+        "packages/cli/src/answers/resume-command.ts",
+        "packages/cli/src/answers/waits.ts",
+        "packages/cli/src/author.ts",
+        "packages/cli/src/commands/cli.ts",
+        "packages/cli/src/commands/command-catalogue.ts",
+        "packages/cli/src/commands/delivery.ts",
+        "packages/cli/src/commands/feature-picks.ts",
+        "packages/cli/src/commands/feature.ts",
+        "packages/cli/src/commands/optimise.ts",
+        "packages/cli/src/commands/step-io.ts",
+        "packages/cli/src/commands/usage.ts",
+        "packages/cli/src/config.ts",
+        "packages/cli/src/credentials/credentials.ts",
+        "packages/cli/src/delivery/delivery.ts",
+        "packages/cli/src/feature-name.ts",
+        "packages/cli/src/forges/forge.ts",
+        "packages/cli/src/overlay/init.ts",
+        "packages/cli/src/overlay/pipeline.ts",
+        "packages/cli/src/overlay/slots.ts",
+        "packages/cli/src/package.ts",
+        "packages/cli/src/records/port.ts",
+        "packages/cli/src/records/records.ts",
+        "packages/cli/src/records/remote-records.ts",
+        "packages/cli/src/run/run.ts",
+        "packages/cli/src/runners/attempt.ts",
+        "packages/cli/src/runners/git/git.ts",
+        "packages/cli/src/runners/git/steps.ts",
+        "packages/cli/src/runners/push-scripts.ts",
+        "packages/cli/src/runners/runner.ts",
+        "packages/cli/src/runners/supervised-attempt.ts",
+        "packages/cli/src/runners/working-copy.ts",
+        "packages/cli/src/secrets.ts",
+        "packages/cli/src/session/progress.ts",
+        "packages/cli/src/session/pulse.ts",
+        "packages/cli/src/session/resume.ts",
+        "packages/cli/src/session/session.ts",
+        "packages/cli/src/status.ts",
+        "packages/cli/src/sync/sync.ts",
+        "packages/cli/src/telemetry.ts",
+        "packages/cli/src/trackers/mirror.ts",
+        "packages/cli/src/trackers/tracker.ts",
+        "packages/cli/src/viewer/actions.ts",
+        "packages/cli/src/viewer/excerpt.ts",
+        "packages/cli/src/viewer/generated-names.ts",
+        "packages/cli/src/viewer/view.ts",
+        "packages/contracts/src/config.ts",
+        "packages/contracts/src/config/branch-naming.ts",
+        "packages/contracts/src/config/config-input.ts",
+        "packages/contracts/src/config/runner-input.ts",
+        "packages/contracts/src/core/prompts/prepare.ts",
+        "packages/contracts/src/core/prompts/prepare/analysis.ts",
+        "packages/contracts/src/env.ts",
+        "packages/contracts/src/pipeline/call-params.ts",
+        "packages/contracts/src/pipeline/core-pipelines.ts",
+        "packages/contracts/src/pipeline/default-segments.ts",
+        "packages/contracts/src/pipeline/graph-problems.ts",
+        "packages/contracts/src/pipeline/pipeline-input.ts",
+        "packages/contracts/src/pipeline/pipeline.ts",
+        "packages/contracts/src/pipeline/segment-call.ts",
+        "packages/contracts/src/prompt/prompt.ts",
+        "packages/contracts/src/record/record.ts",
+        "packages/contracts/src/record/trace.ts",
+        "packages/contracts/src/step/answer.ts",
+        "packages/contracts/src/step/step-input.ts",
+        "packages/contracts/src/step/step.ts",
+        "packages/contracts/src/thrown-message.ts",
+        "packages/docs/.vitepress/config.ts",
+        "packages/docs/.vitepress/theme/index.ts",
+        "packages/harness-claude-code/src/driver.ts",
+        "packages/harness-copilot/src/driver.ts",
+        "packages/orchestrator/src/failure/budget.ts",
+        "packages/orchestrator/src/feature/branch.ts",
+        "packages/orchestrator/src/feature/feature.ts",
+        "packages/orchestrator/src/graph/describe.ts",
+        "packages/orchestrator/src/graph/request-graphs.ts",
+        "packages/orchestrator/src/ports.ts",
+        "packages/orchestrator/src/record/layout.ts",
+        "packages/orchestrator/src/record/record.ts",
+        "packages/orchestrator/src/session/write-scope.ts",
+        "packages/orchestrator/src/shown-text.ts",
+        "packages/orchestrator/src/status/answer.ts",
+        "packages/orchestrator/src/status/status.ts",
+        "packages/orchestrator/src/step/implementations.ts",
+        "packages/orchestrator/src/step/request.ts",
+        "packages/orchestrator/src/step/step.ts",
+        "packages/orchestrator/src/ticket/ticket-ref.ts",
+        "packages/orchestrator/src/ticket/ticket.ts",
+        "packages/telemetry/src/jsonl.ts",
+        "packages/telemetry/src/otlp.ts",
+        "packages/telemetry/src/spans/spans.ts",
+        "packages/telemetry/src/telemetry.ts",
+        "packages/telemetry/src/trace.ts",
+        "packages/telemetry/src/work-attribution.ts",
+        "packages/viewer/dev/simulated-actions.ts",
+        "packages/viewer/screenshots/fixture-server.ts",
+        "packages/viewer/server/api.ts",
+        "packages/viewer/server/serve.ts",
+        "packages/viewer/shared/actions.ts",
+        "packages/viewer/shared/api.ts",
+        "packages/viewer/src/components/attempt/drawers.tsx",
+        "packages/viewer/src/components/attempt/handoff-view.tsx",
+        "packages/viewer/src/components/attempt/log-panel.tsx",
+        "packages/viewer/src/components/decisions/card.tsx",
+        "packages/viewer/src/components/decisions/counter.tsx",
+        "packages/viewer/src/components/decisions/list.tsx",
+        "packages/viewer/src/components/decisions/panel.tsx",
+        "packages/viewer/src/components/decisions/sections.tsx",
+        "packages/viewer/src/components/decisions/status.tsx",
+        "packages/viewer/src/components/filters/filter-bar.tsx",
+        "packages/viewer/src/components/graph/feature-lane.tsx",
+        "packages/viewer/src/components/graph/pipeline.tsx",
+        "packages/viewer/src/components/graph/step-node.tsx",
+        "packages/viewer/src/components/home/new-run-card.tsx",
+        "packages/viewer/src/components/tooltip-link.tsx",
+        "packages/viewer/src/components/tracker-issues-field.tsx",
+        "packages/viewer/src/routes/__root.tsx",
+        "packages/viewer/src/routes/features.$feature.index.tsx",
+        "packages/viewer/src/routes/features.$feature.tsx",
+        "packages/viewer/src/run/decisions/decisions.ts",
+        "packages/viewer/src/run/decisions/filter.ts",
+        "packages/viewer/src/run/decisions/scope.ts",
+        "packages/viewer/src/run/derive.ts",
+        "scripts/checks/knip-baseline.ts",
+        "scripts/checks/layout/folder-size.ts",
+        "scripts/comments-only.ts"
+      ]
+    },
+    {
+      "id": "02",
+      "graph": "test-hygiene",
+      "title": "Improve the tests",
+      "files": [
+        "demo/app/test/malformed-path.test.ts",
+        "packages/cli/src/adapters/asana/tracker.test.ts",
+        "packages/cli/src/adapters/github/tracker.test.ts",
+        "packages/cli/src/adapters/jira/tracker.test.ts",
+        "packages/cli/src/adapters/local/session-env.test.ts",
+        "packages/cli/src/answers/command-line-event.test.ts",
+        "packages/cli/src/answers/refusal.test.ts",
+        "packages/cli/src/answers/resume-command.test.ts",
+        "packages/cli/src/answers/waits.test.ts",
+        "packages/cli/src/commands/feature-picks.test.ts",
+        "packages/cli/src/commands/usage.test.ts",
+        "packages/cli/src/config.test.ts",
+        "packages/cli/src/feature-name.test.ts",
+        "packages/cli/src/overlay/init.test.ts",
+        "packages/cli/src/overlay/pipeline.test.ts",
+        "packages/cli/src/records/records.test.ts",
+        "packages/cli/src/runners/runner.test.ts",
+        "packages/cli/src/session/progress.test.ts",
+        "packages/cli/src/session/pulse.test.ts",
+        "packages/cli/src/sync/sync.test.ts",
+        "packages/cli/src/trackers/tracker.test.ts",
+        "packages/cli/test/answers/allow.int.test.ts",
+        "packages/cli/test/answers/inbox.int.test.ts",
+        "packages/cli/test/answers/status-display.int.test.ts",
+        "packages/cli/test/bin/malformed-command-line.test.ts",
+        "packages/cli/test/bin/review-bundle.int.test.ts",
+        "packages/cli/test/coder/outdated-workspace.int.test.ts",
+        "packages/cli/test/coder/release-host.int.test.ts",
+        "packages/cli/test/coder/run-mirror.int.test.ts",
+        "packages/cli/test/coder/sessions/sessions.int.test.ts",
+        "packages/cli/test/coder/sessions/step-folders.int.test.ts",
+        "packages/cli/test/coder/sessions/stuck.int.test.ts",
+        "packages/cli/test/coder/sessions/supervisor.int.test.ts",
+        "packages/cli/test/coder/sessions/usage.int.test.ts",
+        "packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts",
+        "packages/cli/test/feature/generated-feature-name.int.test.ts",
+        "packages/cli/test/feature/status.int.test.ts",
+        "packages/cli/test/helpers/fakes/claude.ts",
+        "packages/cli/test/helpers/hostile-text.ts",
+        "packages/cli/test/helpers/projects/cli-project.ts",
+        "packages/cli/test/helpers/records/records-on-remote.ts",
+        "packages/cli/test/helpers/runs/bernard-cli.ts",
+        "packages/cli/test/helpers/runs/changes.ts",
+        "packages/cli/test/helpers/runs/terminal.ts",
+        "packages/cli/test/helpers/runs/viewer-actions.ts",
+        "packages/cli/test/helpers/runs/waiting-on-a-started-run.int.test.ts",
+        "packages/cli/test/optimise/digest.int.test.ts",
+        "packages/cli/test/optimise/optimise-skill-rules.test.ts",
+        "packages/cli/test/repo/checks/comments-only.int.test.ts",
+        "packages/cli/test/repo/checks/lint-rules.int.test.ts",
+        "packages/cli/test/repo/demo-overlay-handoffs.test.ts",
+        "packages/cli/test/repo/docs-demo-graph.test.ts",
+        "packages/cli/test/repo/ui-review-graph.test.ts",
+        "packages/cli/test/resume/fresh-ticket.int.test.ts",
+        "packages/cli/test/resume/stall.int.test.ts",
+        "packages/cli/test/run/on-coder/workspaces.int.test.ts",
+        "packages/cli/test/run/visible-from-launch.int.test.ts",
+        "packages/cli/test/steps/agent-step-prompts.int.test.ts",
+        "packages/cli/test/steps/out-of-scope-patch.int.test.ts",
+        "packages/cli/test/ticket/worktrees.int.test.ts",
+        "packages/cli/test/trackers/jira.int.test.ts",
+        "packages/cli/test/trackers/tracking-issues.int.test.ts",
+        "packages/cli/test/viewer/stopping-a-run-from-the-viewer.int.test.ts",
+        "packages/contracts/src/config.test.ts",
+        "packages/contracts/src/env.test.ts",
+        "packages/contracts/src/pipeline/ending.test.ts",
+        "packages/contracts/src/pipeline/pipeline.test.ts",
+        "packages/contracts/src/record/record.test.ts",
+        "packages/contracts/src/step/answer.test.ts",
+        "packages/contracts/src/step/step.test.ts",
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts",
+        "packages/contracts/test/delivery-graph-refusals.test.ts",
+        "packages/contracts/test/model-tiers.test.ts",
+        "packages/contracts/test/shared-segments.test.ts",
+        "packages/contracts/test/upstream-refusals.test.ts",
+        "packages/docs/diagrams/check-guides.test.ts",
+        "packages/docs/test/draw.test.ts",
+        "packages/harness-claude-code/src/claude-code.test.ts",
+        "packages/harness-claude-code/src/driver.test.ts",
+        "packages/orchestrator/src/record/layout.test.ts",
+        "packages/orchestrator/src/record/records.test.ts",
+        "packages/orchestrator/src/session/write-scope.test.ts",
+        "packages/orchestrator/src/shown-text.test.ts",
+        "packages/orchestrator/src/status/status.test.ts",
+        "packages/orchestrator/src/step/implementations.test.ts",
+        "packages/orchestrator/src/step/node.test.ts",
+        "packages/orchestrator/test/block-and-resume.test.ts",
+        "packages/orchestrator/test/feature-run.test.ts",
+        "packages/orchestrator/test/fresh-start.test.ts",
+        "packages/orchestrator/test/parallel.test.ts",
+        "packages/orchestrator/test/stacking.test.ts",
+        "packages/orchestrator/test/ticket-delivery.test.ts",
+        "packages/orchestrator/test/tracking.test.ts",
+        "packages/orchestrator/test/upstream-graph.test.ts",
+        "packages/orchestrator/test/write-scopes.test.ts",
+        "packages/telemetry/src/otlp.test.ts",
+        "packages/telemetry/src/runs/features.test.ts",
+        "packages/telemetry/test/spans/fixtures.ts",
+        "packages/testing/src/doubles.ts",
+        "packages/viewer/server/subagents.test.ts",
+        "packages/viewer/src/components/attempt/handoff-tree.test.ts",
+        "packages/viewer/src/run/decisions/decisions.test.ts",
+        "packages/viewer/src/run/decisions/filter.test.ts",
+        "packages/viewer/src/run/decisions/scope.test.ts",
+        "packages/viewer/test/attempt-reason.test.ts",
+        "packages/viewer/test/feature-page.int.test.ts",
+        "packages/viewer/test/helpers.ts",
+        "packages/viewer/test/new-run-card.int.test.ts",
+        "packages/viewer/test/screenshots.int.test.ts",
+        "packages/viewer/test/server/actors.int.test.ts",
+        "packages/viewer/test/server/launches.int.test.ts",
+        "packages/viewer/test/server/resumes.int.test.ts",
+        "packages/viewer/test/server/serving.int.test.ts",
+        "packages/viewer/test/server/steps.int.test.ts",
+        "packages/viewer/test/server/tracker-issues.int.test.ts"
+      ]
+    }
+  ]
+}
