@@ -78,7 +78,7 @@ How a command step and a parallel step run, and how a graph ends, are in [Steps 
 ## The tickets and their graphs
 
 - The request of the feature's `tickets` step, and of no other, carries `graphs`: for each graph, in the order declared, `{ name, description?, steps, ending }` (ADR-0065).
-- Its `steps` are `{ id, scope? }`, breadth first from `start` along the edges. The lanes of a parallel step are not among them.
+- Its `steps` are `{ id, scope? }`, breadth first from `start` along the edges. The lanes of a parallel step follow it, a lane that calls a segment as its expanded steps.
 - A ticket that names no graph takes the only one there is (ADR-0028).
 - A ticket stacks on one unmerged ticket at most. One with more is not started, and the run reports it.
 - A `tickets` step that passed fails with the class `invalid-tickets` when the delivery cannot schedule its tickets: none, unless the downstream ends on `report`, a duplicate id, an unknown dependency, a cycle, or a graph missing or unknown. The reason is the `error` of the failure its next attempt receives (ADR-0065).
