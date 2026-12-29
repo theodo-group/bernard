@@ -1,0 +1,55 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. The decisions panel, cards, counters and sections show English with en and the current French wording with fr (browser test).",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts",
+        "packages/viewer/test/pages/feature-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. A notification and the done toast are in the current language at the moment they fire, including after a switch (unit test with the instance set to each language).",
+      "tests": [
+        "packages/viewer/src/run/notifications/notification.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Plural counts are plural keys, correct in both languages.",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Decision text written by Bernard (question, choice, why) is not translated.",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Kept: existing decisions, scope, filter, done-toast, guide, derive, waits tests pass with the same results.",
+      "tests": [
+        "packages/viewer/src/run/decisions/decisions.test.ts",
+        "packages/viewer/src/run/decisions/filter.test.ts",
+        "packages/viewer/src/run/derive.test.ts",
+        "packages/viewer/src/run/notifications/notification.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Catalogues hold the same keys and variables; pnpm check passes.",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
