@@ -1,7 +1,8 @@
 import { type ChildProcessByStdio, spawn } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
-import { changesOf } from './changes.ts'
+import { heard } from '@bernard/testing/waits'
+import { anyOf, changesIn, outputOf } from './changes.ts'
 
 const BIN = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 
@@ -54,24 +55,21 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     })
     const failure = (why: string) => `bernard ${args.join(' ')} ${why}:\n${output}`
     const until: Started['until'] = (done, within) => waitUntil(done, { ...within, ended: () => ended, failure })
-    const reached: Started['reached'] = async (done, { what, signals }) => {
-      const changes = changesOf(child, signals)
-      try {
-        for (;;) {
+    const reached: Started['reached'] = (done, { what, signals }) =>
+      heard(
+        async () => {
           const endedBefore = ended
-          const changed = changes.next()
-          if (await done()) {
-            return
-          }
-          if (endedBefore) {
+          const reachedIt = await done()
+          if (!reachedIt && endedBefore) {
             throw new Error(failure(`ended before ${what}`))
           }
-          await changed
-        }
-      } finally {
-        changes.close()
-      }
-    }
+          return reachedIt
+        },
+        {
+          what: () => failure(`to reach ${what}`),
+          subscribe: anyOf(outputOf(child), ...signals.map((folder) => changesIn(folder))),
+        },
+      )
     const started = { child, output: () => output, closed, until, reached }
     all.add(started)
     return started

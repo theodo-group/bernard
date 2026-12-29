@@ -3,10 +3,11 @@ import { fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
+import { untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
 import { activePaths, isAt } from '#orchestrator/status/status.ts'
-import { at, oneTicket, settle, start, until } from './helpers.ts'
+import { at, oneTicket, settle, start } from './helpers.ts'
 
 const upstreamOf = (steps: Record<string, unknown>, first = 'spec') =>
   aPipeline({ upstream: { start: first, steps: { ...steps, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } } })
@@ -277,9 +278,9 @@ describe('an upstream graph in the feature machine', () => {
     it('runs its lanes at once, and passes once every lane passed', async () => {
       const double = pendingRunner()
       const actor = start(checked, double.runner)
-      await until(() => double.started('spec') === 1)
+      await untilInMemory(() => double.started('spec') === 1)
       double.pass('spec')
-      await until(() => double.started('lint') === 1 && double.started('audit') === 1)
+      await untilInMemory(() => double.started('lint') === 1 && double.started('audit') === 1)
       expect(isAt(actor.getSnapshot(), 'checks')).toBe(true)
 
       double.pass('lint')
@@ -287,22 +288,22 @@ describe('an upstream graph in the feature machine', () => {
       expect(isAt(actor.getSnapshot(), 'checks')).toBe(true)
       expect(double.started('tickets')).toBe(0)
       double.pass('audit')
-      await until(() => double.started('tickets') === 1)
+      await untilInMemory(() => double.started('tickets') === 1)
     })
 
     it('routes the first failed lane through the onFail of the step, once the other lane ended', async () => {
       const double = pendingRunner()
       const actor = start(checked, double.runner)
-      await until(() => double.started('spec') === 1)
+      await untilInMemory(() => double.started('spec') === 1)
       double.pass('spec')
-      await until(() => double.started('lint') === 1 && double.started('audit') === 1)
+      await untilInMemory(() => double.started('lint') === 1 && double.started('audit') === 1)
 
       double.fail('lint')
       await settle()
       expect(isAt(actor.getSnapshot(), 'checks')).toBe(true)
       expect(double.started('spec')).toBe(1)
       double.pass('audit')
-      await until(() => double.started('spec') === 2)
+      await untilInMemory(() => double.started('spec') === 2)
       expect(isAt(actor.getSnapshot(), 'spec')).toBe(true)
     })
   })

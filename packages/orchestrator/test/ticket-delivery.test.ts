@@ -2,10 +2,11 @@ import { StepId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
 import type { AgentRequest, StepOutcome } from '#orchestrator/step/step.ts'
-import { type FeatureActor, historyOf, oneTicket, resumed, start, startRecorded, ticketAt, until } from './helpers.ts'
+import { type FeatureActor, historyOf, oneTicket, resumed, start, startRecorded, ticketAt } from './helpers.ts'
 
 const IMPLEMENTING = 'Implement the ticket.'
 
@@ -80,7 +81,7 @@ describe('ticket delivery', () => {
       { '01:describe': [{}], describe: Array(10).fill(failed(undefined, 'no title')) },
       { graph: {} },
     )
-    await until(() => describes(calls).some((call) => call.ticket === undefined))
+    await untilInMemory(() => describes(calls).some((call) => call.ticket === undefined))
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(actor.getSnapshot().status).not.toBe('done')
     expect(actor.getSnapshot().context.done).toEqual(['01'])
@@ -206,7 +207,7 @@ describe('ticket delivery', () => {
       const resumedRun = resumed(again.runner, { records })
       await ticketAt(resumedRun.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await resumedRun.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
-      await until(() => again.calls.length > 0)
+      await untilInMemory(() => again.calls.length > 0)
       expect(again.calls[0]).toMatchObject({
         step: 'pull-request',
         attempt: 3,

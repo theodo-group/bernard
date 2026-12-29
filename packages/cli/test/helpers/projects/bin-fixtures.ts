@@ -1,10 +1,13 @@
 import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { expect, vi } from 'vitest'
+import { heard } from '@bernard/testing/waits'
+import { startDemoStub } from '#cli-test/helpers/fakes/demo-stubs.ts'
+import { anyOf, changesIn, outputOf } from '#cli-test/helpers/runs/changes.ts'
 import { initRepo, overlayFiles, writeFiles } from './git-project.ts'
 
 export const bin = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
@@ -106,17 +109,59 @@ interface StubIssue {
 }
 
 // The run says where it is followed as it opens: its record is written once its trace holds the `run.pipeline` line.
-async function untilTraced(cwd: string, { line, count = 1 }: { line: string; count?: number }) {
-  const runs = join(cwd, 'tmp/factory/runs')
-  await vi.waitFor(
-    () => {
-      const traces = existsSync(runs) ? readdirSync(runs).map((run) => join(runs, run, 'events.jsonl')) : []
-      expect(traces.filter((trace) => existsSync(trace) && readFileSync(trace, 'utf8').includes(line))).toHaveLength(
-        count,
-      )
-    },
-    { timeout: 20_000, interval: 50 },
+function traced(cwd: string, count = 1): boolean {
+  const runs = runsOf(cwd)
+  const traces = existsSync(runs) ? readdirSync(runs).map((run) => join(runs, run, 'events.jsonl')) : []
+  return (
+    traces.filter((trace) => existsSync(trace) && readFileSync(trace, 'utf8').includes('"run.pipeline"')).length ===
+    count
   )
+}
+
+const runsOf = (cwd: string) => join(cwd, 'tmp/factory/runs')
+
+async function endOf(
+  args: string[],
+  {
+    cwd,
+    env,
+    reached,
+    signals = [],
+  }: {
+    cwd: string
+    env: Record<string, string>
+    reached: (stdout: string) => boolean | Promise<boolean>
+    signals?: string[]
+  },
+): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  const child = spawn(process.execPath, [bin, ...args, '--foreground', '--cwd', cwd], { env })
+  let stdout = ''
+  let stderr = ''
+  child.stdout.on('data', (chunk) => {
+    stdout += chunk
+  })
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk
+  })
+  let ended = false
+  child.once('close', () => {
+    ended = true
+  })
+  const closed = once(child, 'close')
+  try {
+    await heard(async () => ended || (await reached(stdout)), {
+      what: () => `bernard ${args.join(' ')} to reach what stops it, or its end:\n${stdout}${stderr}`,
+      subscribe: anyOf(
+        outputOf(child),
+        changesIn(runsOf(cwd), { deep: true }),
+        ...signals.map((folder) => changesIn(folder)),
+      ),
+    })
+  } finally {
+    child.kill()
+  }
+  const [status] = await closed
+  return { status, stdout, stderr }
 }
 
 /**
@@ -175,21 +220,10 @@ export async function runOnJira(
     JIRA_PROJECT: 'DATA',
   }
   try {
-    return await new Promise<{ status: number | null; stderr: string }>((resolve, reject) => {
-      const child = spawn(process.execPath, [bin, command, key, '--foreground', '--cwd', cwd, ...args], { env })
-      let stderr = ''
-      child.stderr.on('data', (chunk) => {
-        stderr += chunk
-      })
-      child.stdout.on('data', (chunk) => {
-        if (until !== undefined && String(chunk).includes(until)) {
-          void untilTraced(cwd, { line: '"run.pipeline"', count: command === 'resume' ? 2 : 1 }).then(() =>
-            child.kill(),
-          )
-        }
-      })
-      child.on('error', reject)
-      child.on('close', (status) => resolve({ status, stderr }))
+    return await endOf([command, key, ...args], {
+      cwd,
+      env,
+      reached: (stdout) => until !== undefined && stdout.includes(until) && traced(cwd, command === 'resume' ? 2 : 1),
     })
   } finally {
     server.close()
@@ -278,23 +312,10 @@ export async function runOnAsana(
   }
   const env = { ...machine, ASANA_API_URL: `http://127.0.0.1:${address.port}` }
   try {
-    const result = await new Promise<{ status: number | null; stderr: string }>((resolve, reject) => {
-      const child = spawn(process.execPath, [bin, 'run', key, '--foreground', '--cwd', cwd], { env })
-      let stderr = ''
-      let stdout = ''
-      child.stderr.on('data', (chunk) => {
-        stderr += chunk
-      })
-      child.stdout.on('data', (chunk) => {
-        stdout += chunk
-        if (until !== undefined && stdout.includes(until)) {
-          void untilTraced(cwd, { line: '"run.pipeline"' })
-            .finally(() => child.kill())
-            .catch(() => undefined)
-        }
-      })
-      child.on('error', reject)
-      child.on('close', (status) => resolve({ status, stderr }))
+    const result = await endOf(['run', key], {
+      cwd,
+      env,
+      reached: (stdout) => until !== undefined && stdout.includes(until) && traced(cwd),
     })
     return { ...result, writes }
   } finally {
@@ -322,69 +343,29 @@ export async function runOnGithub(
     token?: string
   },
 ) {
-  const dir = tempFolder('factory-github-stub-')
-  const state = join(dir, 'issues.json')
-  writeFileSync(
-    state,
-    JSON.stringify({
+  // biome-ignore lint/style/noProcessEnv: the run finds node and git on the machine's PATH
+  const { PATH = '', HOME = '' } = process.env
+  const stub = await startDemoStub({
+    name: 'github',
+    env: { GH_TOKEN: token },
+    state: {
       issues: issues.map((issue) => ({ id: 100000 + issue.number, pullRequest: false, ...issue })),
       subIssues: [],
       dependencies: [],
       items: [],
-    }),
-  )
-  const probe = createServer()
-  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve))
-  const address = probe.address()
-  const port = typeof address === 'object' && address !== null ? address.port : 0
-  await new Promise((resolve) => probe.close(resolve))
-  // biome-ignore lint/style/noProcessEnv: the stub and the run find node and git on the machine's PATH
-  const { PATH = '', HOME = '' } = process.env
-  const stub = spawn(process.execPath, [stubScript], {
-    env: { PATH, GH_TOKEN: token, GITHUB_STUB_PORT: String(port), GITHUB_STUB_STATE: state },
-    stdio: 'ignore',
+    },
   })
-  const url = `http://127.0.0.1:${port}`
+  const stateOf = async () => (await fetch(`${stub.url}/__issues`)).json()
   try {
-    await vi.waitFor(() => fetch(`${url}/__issues`).then((response) => expect(response.ok).toBe(true)), {
-      timeout: 10_000,
-      interval: 50,
+    const result = await endOf(['run', key], {
+      cwd,
+      env: { PATH, HOME, GITHUB_API_URL: stub.url, ...env },
+      reached: async (stdout) =>
+        stdout.includes(until) && traced(cwd) && (await stateOf()).items[0]?.moves?.length === 2,
+      signals: [stub.folder],
     })
-    const result = await new Promise<{ status: number | null; stderr: string; stdout: string }>((resolve, reject) => {
-      const child = spawn(process.execPath, [bin, 'run', key, '--foreground', '--cwd', cwd], {
-        env: { PATH, HOME, GITHUB_API_URL: url, ...env },
-      })
-      let stderr = ''
-      let stdout = ''
-      child.stderr.on('data', (chunk) => {
-        stderr += chunk
-      })
-      child.stdout.on('data', (chunk) => {
-        stdout += chunk
-        if (stdout.includes(until)) {
-          void untilTraced(cwd, { line: '"run.pipeline"' })
-            .then(() => untilMoved(url))
-            .finally(() => child.kill())
-            .catch(() => undefined)
-        }
-      })
-      child.on('error', reject)
-      child.on('close', (status) => resolve({ status, stderr, stdout }))
-    })
-    return { ...result, state: await (await fetch(`${url}/__issues`)).json() }
+    return { ...result, state: await stateOf() }
   } finally {
-    stub.kill()
+    stub.stop()
   }
 }
-
-async function untilMoved(url: string) {
-  await vi.waitFor(
-    async () => {
-      const { items } = await (await fetch(`${url}/__issues`)).json()
-      expect(items[0]?.moves).toHaveLength(2)
-    },
-    { timeout: 10_000, interval: 50 },
-  )
-}
-
-const stubScript = fileURLToPath(new URL('../../../../../demo/scripts/stubs/github-stub.mjs', import.meta.url))

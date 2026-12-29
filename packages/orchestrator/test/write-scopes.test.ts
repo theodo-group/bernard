@@ -4,9 +4,10 @@ import type { StepRunner } from '@bernard/orchestrator/ports'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { observeFeature } from '#orchestrator/record/observe.ts'
-import { historyOf, oneTicket, resumed, start, startRecorded, TWO_TICKETS, ticketAt, until } from './helpers.ts'
+import { historyOf, oneTicket, resumed, start, startRecorded, TWO_TICKETS, ticketAt } from './helpers.ts'
 
 describe('write scopes', () => {
   const scoped = (scopes: Pipeline['scopes']) => aPipeline({ upstream: aLinearUpstream('plan'), scopes })
@@ -316,7 +317,7 @@ describe('write scopes', () => {
       it('parks the ticket and writes no scope line, and a retry checks the session again', async () => {
         const { runner, restored, records, release } = hanging()
         const run = await startRecorded(pipeline, { runner, records })
-        await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
+        await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
 
         await run.send(block)
 
@@ -332,7 +333,7 @@ describe('write scopes', () => {
       it('replays cleanly from the records it left', async () => {
         const { runner, records } = hanging()
         const run = await startRecorded(pipeline, { runner, records })
-        await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
+        await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
         await run.send(block)
         await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
 
@@ -354,7 +355,7 @@ describe('write scopes', () => {
       })
       const { runner } = checked([['src/a.ts']], {})
       const run = await startRecorded(pipeline, { runner, records })
-      await until(() => commit !== undefined)
+      await untilInMemory(() => commit !== undefined)
 
       await expect(run.send(block)).rejects.toThrow('takes no block now')
 
@@ -384,7 +385,7 @@ describe('write scopes', () => {
     })
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
 
-    await until(() => calls.filter((call) => call.step === 'implement').length === 2)
+    await untilInMemory(() => calls.filter((call) => call.step === 'implement').length === 2)
     const running = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
     expect(saved).toHaveLength(1)
     expect(saved[0]?.paths).toEqual(['tests/non-regression/invoice.sql'])
@@ -406,7 +407,7 @@ describe('write scopes', () => {
     )
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
 
-    await until(() => calls.filter((call) => call.step === 'implement').length === 2)
+    await untilInMemory(() => calls.filter((call) => call.step === 'implement').length === 2)
     const running = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
     expect(running.context.steps[id.defaultStep('implement')]?.last).toMatchObject({
       failureClass: 'out-of-scope-write',
@@ -421,7 +422,7 @@ describe('write scopes', () => {
     const { workingCopy } = fakeWorkingCopy({ implement: [['a\nb.png'], []] }, { notKept: ['a\nb.png'] })
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy })
 
-    await until(() => calls.filter((call) => call.step === 'implement').length === 2)
+    await untilInMemory(() => calls.filter((call) => call.step === 'implement').length === 2)
     const running = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
     const last = running.context.steps[id.defaultStep('implement')]?.last
     expect(last?.restored).toEqual(['a\nb.png'])
@@ -450,7 +451,7 @@ describe('write scopes', () => {
     }
     const actor = start(scoped({ implement: { write: ['src/**'] } }), { ...runner, workingCopy: failing })
 
-    await until(() => restored.length === 1)
+    await untilInMemory(() => restored.length === 1)
     expect(restored).toEqual([['tests/non-regression/invoice.sql']])
     actor.stop()
   })

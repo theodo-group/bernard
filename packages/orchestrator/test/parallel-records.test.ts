@@ -3,10 +3,11 @@ import { TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, pendingRunner, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import type { StepRunner } from '#orchestrator/ports.ts'
 import { RecordDivergence, replayed, resumeFeature } from '#orchestrator/record/record.ts'
-import { oneTicket, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
+import { oneTicket, resumed, settle, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const pipelineOf = (lanes: string[]) =>
   aPipeline({
@@ -109,7 +110,7 @@ describe('replaying the record of a parallel step', () => {
       append: records.append,
     })
     again.actor.start()
-    await until(() => again.divergence() !== undefined)
+    await untilInMemory(() => again.divergence() !== undefined)
 
     expect(again.divergence()).toBeInstanceOf(RecordDivergence)
     expect(again.divergence()?.message).toContain('holds the result of validate #2 where the machine runs validate #1')
@@ -125,7 +126,7 @@ describe('replaying the record of a parallel step', () => {
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { audit: ['missing'] } })
     resumed(runner, { records })
-    await until(() => calls.some((call) => call.step === 'ship'))
+    await untilInMemory(() => calls.some((call) => call.step === 'ship'))
 
     expect(rejoined.map((call) => `${call.step} #${call.attempt}`).sort()).toEqual(['audit #1', 'review #1'])
     expect(
@@ -145,7 +146,7 @@ describe('replaying the record of a parallel step', () => {
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { review: ['hang'], audit: ['hang'] } })
     const again = resumed(runner, { records })
-    await until(() => rejoined.length === 2)
+    await untilInMemory(() => rejoined.length === 2)
     await replayed(again)
 
     expect(again.divergence()).toBeUndefined()
@@ -207,19 +208,19 @@ describe('replaying the record of a parallel step', () => {
     const records = fakeRecords()
     const { runner, started, pass, fail } = pendingRunner()
     const run = await startRecorded(pipeline, { runner, records })
-    await until(() => started('plan') === 1)
+    await untilInMemory(() => started('plan') === 1)
     pass('plan')
-    await until(() => started('tickets') === 1)
+    await untilInMemory(() => started('tickets') === 1)
     pass('tickets', oneTicket.tickets[0])
-    await until(() => started('validate') === 1 && started('review--look') === 1)
+    await untilInMemory(() => started('validate') === 1 && started('review--look') === 1)
     pass('validate', { result: 'blocked' })
     fail('review--look')
-    await until(() => started('review--fix') === 1)
+    await untilInMemory(() => started('review--fix') === 1)
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
-    await until(() => started('validate') === 2)
+    await untilInMemory(() => started('validate') === 2)
     pass('validate')
     pass('review--fix')
-    await until(() => started('review--look') === 2)
+    await untilInMemory(() => started('review--look') === 2)
     fail('review--look')
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await run.settled()
@@ -246,7 +247,7 @@ describe('replaying the record of a parallel step', () => {
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { validate: ['hang'], review: ['hang'] } })
     resumed(runner, { records })
-    await until(() => rejoined.length === 4)
+    await untilInMemory(() => rejoined.length === 4)
 
     expect(rejoined.map((call) => `${call.ticket}:${call.step}`).sort()).toEqual([
       '01:review',

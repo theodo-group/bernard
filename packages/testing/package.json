@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@bernard/contracts": "workspace:*",
-    "@bernard/orchestrator": "workspace:*"
+    "@bernard/orchestrator": "workspace:*",
+    "xstate": "catalog:"
   }
 }

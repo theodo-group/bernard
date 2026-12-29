@@ -8,7 +8,7 @@ import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { waitFor } from 'xstate'
+import { snapshotWhen } from '@bernard/testing/waits'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 import { initRepo, type Overlay, overlayFiles, pushToNewRemote } from './git-project.ts'
 
@@ -76,7 +76,7 @@ export async function recordFeature(
     },
   })
   run.actor.start()
-  await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+  await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
   await run.settled()
   run.actor.stop()
 }

@@ -3,11 +3,12 @@ import { TicketId } from '@bernard/contracts/ids'
 import { fakeRunner, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
 import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
-import { at, idle, start, TWO_TICKETS, ticketAt } from './helpers.ts'
+import { at, start, TWO_TICKETS, ticketAt } from './helpers.ts'
 
 const baseOf = (calls: StepRequest[], ticket: TicketId) =>
   new Set(calls.filter((call) => call.ticket === ticket).map((call) => call.baseBranch))

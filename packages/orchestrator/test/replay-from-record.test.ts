@@ -5,6 +5,7 @@ import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubl
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision, anOutcome } from '@bernard/testing/step'
+import { untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { waitFor } from 'xstate'
 import { ticketActorId } from '#orchestrator/feature/feature.ts'
@@ -14,7 +15,7 @@ import { observeFeature } from '#orchestrator/record/observe.ts'
 import { RecordDivergence, replayed, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
 import type { WaitingView } from '#orchestrator/status/standing.ts'
 import { isAt, pipelineSnapshot, waitingOf } from '#orchestrator/status/status.ts'
-import { at, oneTicket, resumed, settle, startRecorded, TWO_TICKETS, ticketAt, until } from './helpers.ts'
+import { at, oneTicket, resumed, settle, startRecorded, TWO_TICKETS, ticketAt } from './helpers.ts'
 
 async function recordedCrashAndRerun() {
   const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
@@ -190,7 +191,7 @@ describe('writing a feature’s record', () => {
       append,
     })
     run.actor.start()
-    await until(() => run.actor.getSnapshot().status === 'stopped')
+    await untilInMemory(() => run.actor.getSnapshot().status === 'stopped')
     await settle()
 
     expect(run.divergence()?.message).toBe("a result line of feature's record was not written: ssh: handshake failed")
@@ -249,12 +250,12 @@ describe('resuming a feature', () => {
     const run = await startRecorded(pipeline, { runner: asking.runner, records })
     await at(run.actor, 'plan.awaitingAnswers')
     await run.send({ type: 'decisions.answered', answers })
-    await until(() => asking.calls.length === 2)
+    await untilInMemory(() => asking.calls.length === 2)
     run.actor.stop()
 
     const again = fakeRunner()
     const resumedRun = resumed(again.runner, { records })
-    await until(() => again.calls.length > 0)
+    await untilInMemory(() => again.calls.length > 0)
     expect(again.calls[0]).toMatchObject({ step: 'plan', answers })
     resumedRun.actor.stop()
   })
@@ -266,12 +267,12 @@ describe('resuming a feature', () => {
     const run = await startRecorded(pipeline, { runner: asking.runner, records })
     await at(run.actor, 'plan.awaitingAnswers')
     await run.send({ type: 'decisions.confirmed' })
-    await until(() => asking.calls.length === 2)
+    await untilInMemory(() => asking.calls.length === 2)
     run.actor.stop()
 
     const again = fakeRunner({ tickets: ['hang'] })
     const resumedRun = resumed(again.runner, { records })
-    await until(() => again.calls.length > 0)
+    await untilInMemory(() => again.calls.length > 0)
     expect(again.calls.map(({ step }) => step)).toEqual(['tickets'])
     expect(records.lines('feature').filter((line) => line.kind === 'decision')).toEqual([
       expect.objectContaining({ decision: expect.objectContaining({ step: 'plan', status: 'confirmed' }) }),
@@ -444,7 +445,7 @@ describe('resuming a feature', () => {
     const { runner } = fakeRunner({}, { rejoin: {} })
     const { workingCopy, restored, checkpoints } = fakeWorkingCopy({ validate: [['docs/notes.md']] })
     resumed({ ...runner, workingCopy }, { records })
-    await until(() => restored.length > 0)
+    await untilInMemory(() => restored.length > 0)
 
     expect(checkpoints[0]).toBe('validate (rejoined)')
     expect(restored).toEqual([['docs/notes.md']])
@@ -591,7 +592,7 @@ describe('resuming a feature', () => {
       runner: fakeRunner({ ...oneTicket, implement: [new Error('the session died'), 'hang'] }).runner,
       records,
     })
-    await until(() => records.lines('01').length === 1)
+    await untilInMemory(() => records.lines('01').length === 1)
     await settle()
     run.actor.stop()
 
@@ -614,7 +615,7 @@ describe('resuming a feature', () => {
       line.kind === 'result' ? { ...line, step: StepId.parse('other') } : line,
     )
     const again = resumed(fakeRunner().runner, { records, recorded: tampered })
-    await until(() => again.actor.getSnapshot().status === 'stopped')
+    await untilInMemory(() => again.actor.getSnapshot().status === 'stopped')
     expect(again.actor.getSnapshot().status).toBe('stopped')
     expect(again.divergence()?.message).toContain('holds the result of other #1 where the machine runs research #1')
   })
@@ -640,7 +641,7 @@ describe('resuming a feature', () => {
       ...rest,
     ]
     const again = resumed(fakeRunner().runner, { records, recorded })
-    await until(() => again.actor.getSnapshot().status === 'stopped')
+    await untilInMemory(() => again.actor.getSnapshot().status === 'stopped')
 
     const divergence = again.divergence()
     expect(divergence).toBeInstanceOf(RecordDivergence)
@@ -918,7 +919,7 @@ describe('observing a feature', () => {
     it('shows as running once a resume recorded its crash', async () => {
       const { records, script } = await retriedThenStopped()
       const again = resumed(script.runner, { records })
-      await until(() => records.lines(id.FIRST_TICKET).at(-1)?.kind === 'crash')
+      await untilInMemory(() => records.lines(id.FIRST_TICKET).at(-1)?.kind === 'crash')
       again.actor.stop()
 
       const view = await observed(records.records())
@@ -1188,7 +1189,7 @@ describe('replaying a write scope check', () => {
     const run = await startRecorded(pipeline, { runner: { ...first.runner, workingCopy: hanging(3) }, records })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
-    await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'event'))
+    await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'event'))
     await settle()
     run.actor.stop()
     expect(records.lines(id.FIRST_TICKET).map((line) => line.kind)).toEqual(['result', 'scope', 'event'])
@@ -1208,7 +1209,7 @@ describe('replaying a write scope check', () => {
       runner: { ...fakeRunner(oneTicket).runner, workingCopy: hanging(0) },
       records,
     })
-    await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
+    await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
     await settle()
     run.actor.stop()
 
@@ -1253,7 +1254,7 @@ describe('replaying a write scope check', () => {
       runner: { ...fakeRunner(oneTicket).runner, workingCopy: hanging(0) },
       records,
     })
-    await until(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
+    await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
     await settle()
     run.actor.stop()
     const recorded = records.records()
@@ -1304,7 +1305,7 @@ describe('replaying a write scope check', () => {
     ]
     const { calls, workingCopy } = counting()
     const run = resumed({ ...fakeRunner(oneTicket).runner, workingCopy }, { records, recorded })
-    await until(() => run.divergence() !== undefined)
+    await untilInMemory(() => run.divergence() !== undefined)
 
     expect(run.divergence()).toBeInstanceOf(RecordDivergence)
     expect(run.divergence()?.message).toContain(
