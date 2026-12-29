@@ -189,7 +189,7 @@ export async function drive(
 }
 
 export function describeForge(forge: ForgeUnderTest) {
-  describe(`bernard merge and ready-for-review on ${forge.tool}`, { timeout: 20_000 }, () => {
+  describe(`bernard merge and ready-for-review on ${forge.tool}`, () => {
     let fixture: Fixture
     const scenario = (value: Scenario) => writeScenario(fixture.state, value)
     /** Each read of the checks, as `state name` pairs in the neutral states, or `NONE`. */

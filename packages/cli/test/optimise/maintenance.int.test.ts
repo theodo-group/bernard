@@ -60,7 +60,7 @@ const startOf = (project: CliProject, feature: string): string => {
   return JSON.parse(log.split('\n')[0] ?? '').at
 }
 
-describe.concurrent('the maintenance pipeline', { timeout: 300_000 }, () => {
+describe.concurrent('the maintenance pipeline', () => {
   it('ends a day with nothing to do with no ticket and no pull request', async ({ onTestFinished }) => {
     const project = maintainedProject({}, onTestFinished)
     project.claude.answerTickets()

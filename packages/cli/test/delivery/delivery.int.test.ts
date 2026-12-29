@@ -6,7 +6,7 @@ import { calls, writeScenario } from '#cli-test/helpers/fakes/forges.ts'
 import { type DriveOptions, drive, type Fixture, setUp } from './suite.ts'
 
 /** The git half of the commands, the same on every forge: run on GitHub's. */
-describe('bernard merge, pull and ready-for-review, their git', { timeout: 20_000 }, () => {
+describe('bernard merge, pull and ready-for-review, their git', () => {
   let fixture: Fixture
   const run = (options: DriveOptions = {}) =>
     drive(fixture, { forge: (env, cwd) => createGithubForge({ cwd, env }), ...options })

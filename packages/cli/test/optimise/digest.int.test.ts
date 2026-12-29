@@ -108,7 +108,6 @@ describe.concurrent('optimise digest', () => {
   let scratch: ScratchProject
   let digested: Digest
   let names: string[]
-  // WARNING: building the records spawns dozens of git processes, too slow for the default timeout when the suite runs in parallel.
   beforeAll(async () => {
     scratch = await project({
       rich: {
@@ -216,7 +215,7 @@ describe.concurrent('optimise digest', () => {
     })
     digested = await digestOf(scratch.cwd)
     names = digested.features.map(String)
-  }, 120_000)
+  })
 
   it('counts the failures by class, the crashes, the exhausted steps and the feedback across features', () => {
     const counted = digested.causes
@@ -542,7 +541,7 @@ describe.concurrent('optimise digest', () => {
     })
     const { bernard } = bernardCli(empty.cwd, testEnv())
     expect((await bernard(['optimise', 'digest'])).status).toBe(0)
-  }, 60_000)
+  })
 
   it('writes the digest as the handoff of result.json in BERNARD_HANDOFF_DIR', async () => {
     const empty = await project({ live: { script: { pipeline: plain, steps: { '01:implement': ['hang'] } } } })
@@ -553,7 +552,7 @@ describe.concurrent('optimise digest', () => {
     expect(JSON.parse(readFileSync(join(handoff, 'result.json'), 'utf8'))).toEqual({
       handoff: { features: [], skipped: [], causes: [], followUps: [], steps: [], profiled: [] },
     })
-  }, 60_000)
+  })
 
   it('fails, and writes no digest, when the records cannot be fetched from the remote', async () => {
     const unreachable = await project({ plain: { script: { pipeline: plain } } })
@@ -563,7 +562,7 @@ describe.concurrent('optimise digest', () => {
     const { status, stdout } = await bernard(['optimise', 'digest'])
     expect(status).toBe(1)
     expect(stdout).toBe('')
-  }, 60_000)
+  })
 })
 
 describe('optimise digest bounds', () => {
@@ -587,7 +586,7 @@ describe('optimise digest bounds', () => {
     )
     expect(causes.find(({ kind }) => kind === 'changes-requested')?.samples?.[0]?.excerpt).toHaveLength(160)
     expect(causes.find(({ key }) => key === 'failure:implement:class-0')?.samples?.[0]?.excerpt).toHaveLength(160)
-  }, 120_000)
+  })
 
   it('makes the shared costs of the review causes add up to the attempts they failed', async () => {
     const comments = reviewFinding({ category: 'standards', rule: 'CLAUDE.md § Comments', reviewer: 'review-quality' })
@@ -619,7 +618,7 @@ describe('optimise digest bounds', () => {
       { key: 'review:implement:review-security-bugs:bug', count: 0.5, attempts: 1, findings: 1 },
     ])
     expect(causes.reduce((sum, { count }) => sum + count, 0)).toBe(handoffs.length)
-  }, 120_000)
+  })
 
   it('keeps 20 review causes of 21, and a digest of 20 review causes under the 33,000 characters of ADR-0055', async () => {
     const findings = Array.from({ length: 21 }, (_, index) =>
@@ -642,14 +641,14 @@ describe('optimise digest bounds', () => {
     expect(digested.causes).toHaveLength(20)
     expect(digested.causes.every(({ kind, samples }) => kind === 'review' && samples?.length === 1)).toBe(true)
     expect(JSON.stringify(digested.causes).length).toBeLessThan(33_000)
-  }, 120_000)
+  })
 
   it('lists the features in numeric order', async () => {
     const { cwd } = await project({ '11': flakyRuns, '2': flakyRuns })
     const { features, causes } = await digestOf(cwd)
     expect(features).toEqual(['2', '11'])
     expect(causes[0]?.features).toEqual(['2', '11'])
-  }, 120_000)
+  })
 
   it('dates each cause by its last occurrence across features, and samples the latest first', async () => {
     const at = (date: string) => ({
@@ -664,7 +663,7 @@ describe('optimise digest bounds', () => {
     const flakyCause = causes.find(({ key }) => key === 'failure:implement:flaky')
     expect(flakyCause?.lastAt).toBe('2026-11-02T16:10:21.640Z')
     expect(flakyCause?.samples?.map(({ feature }) => feature)).toEqual(['late', 'middle', 'early'])
-  }, 120_000)
+  })
 
   it('ranks a cause of more features first among causes of the same count', async () => {
     const twice = { script: { pipeline: flaky, steps: { '01:implement': [failed('alpha'), failed('alpha')] } } }
@@ -675,7 +674,7 @@ describe('optimise digest bounds', () => {
       ['failure:implement:beta', 2, 2],
       ['failure:implement:alpha', 2, 1],
     ])
-  }, 120_000)
+  })
 
   it('keeps 3 samples of the 6 a cause holds', async () => {
     const { cwd } = await project(
@@ -690,7 +689,7 @@ describe('optimise digest bounds', () => {
     const changes = causes.find(({ kind }) => kind === 'changes-requested')
     expect(changes?.count).toBe(6)
     expect(changes?.samples).toHaveLength(3)
-  }, 120_000)
+  })
 })
 
 describe('optimise digest steps', () => {
@@ -749,7 +748,7 @@ describe('optimise digest steps', () => {
       withoutMachine: 2,
       interventions: 0,
     })
-  }, 120_000)
+  })
 
   it('counts the attempts of records without usage in withoutUsage and gives them no duration', async () => {
     const { cwd } = await project({
@@ -796,7 +795,7 @@ describe('optimise digest steps', () => {
       withoutMachine: 2,
       interventions: 0,
     })
-  }, 120_000)
+  })
 
   it('profiles only the features whose records hold models, and counts their attempts without one in withoutModel', async () => {
     const { cwd } = await project({
@@ -816,7 +815,7 @@ describe('optimise digest steps', () => {
       { step: 'report', attempts: 2, withoutModel: 2 },
       { step: 'tickets', attempts: 1, withoutModel: 1 },
     ])
-  }, 120_000)
+  })
 
   it('leaves out the steps of the features the digest does not analyse', async () => {
     const { cwd } = await project({
@@ -825,7 +824,7 @@ describe('optimise digest steps', () => {
     })
     const implement = stepOf(await digestOf(cwd), 'implement')
     expect(implement).toMatchObject({ attempts: 1, totalMs: 0, withoutUsage: 1 })
-  }, 120_000)
+  })
 
   it('counts a crash as an attempt with the usage it holds', async () => {
     const { cwd } = await project({
@@ -839,7 +838,7 @@ describe('optimise digest steps', () => {
     })
     const implement = stepOf(await digestOf(cwd), 'implement')
     expect(implement).toMatchObject({ attempts: 2, firstPassRate: 0, totalMs: 7000, withoutUsage: 1 })
-  }, 120_000)
+  })
 
   it('gives each step the count of its decisions and the share whose choice a human kept', async () => {
     const decision = (id: string, choice: string) => ({
@@ -878,7 +877,7 @@ describe('optimise digest steps', () => {
       decisions: { count: 4, keptShare: 0.75 },
     })
     expect(steps.find(({ step }) => step === 'report')).not.toHaveProperty('decisions')
-  }, 120_000)
+  })
 
   it('gives each step the machine usage of its records, one row per runner, platform and method', async () => {
     const coder = { runner: 'coder', platform: 'linux', method: 'pss-smaps' }
@@ -923,7 +922,7 @@ describe('optimise digest steps', () => {
         },
       ],
     })
-  }, 120_000)
+  })
 })
 
 describe('optimise digest of write scope checks', () => {
@@ -940,7 +939,7 @@ describe('optimise digest of write scope checks', () => {
         { attempt: 2, excerpt: expect.stringContaining('docs/out.md'), record: expect.stringMatching(/log\.jsonl:6$/) },
       ],
     })
-  }, 60_000)
+  })
 })
 
 describe('optimise digest of a ticket whose outcomes hold open questions', () => {
@@ -960,7 +959,7 @@ describe('optimise digest of a ticket whose outcomes hold open questions', () =>
     expect(causes.map(({ key, count }) => ({ key, count }))).toEqual([
       { key: 'failure:implement:checks-red', count: 2 },
     ])
-  }, 60_000)
+  })
 })
 
 describe('optimise digest follow-up', () => {
@@ -993,7 +992,6 @@ describe('optimise digest follow-up', () => {
   const at = (date: string) => `2026-10-${date}T10:00:00.000Z`
 
   let digested: Digest
-  // WARNING: building the records spawns dozens of git processes, too slow for the default timeout when the suite runs in parallel.
   beforeAll(async () => {
     const { cwd } = await project({
       first: {
@@ -1051,7 +1049,7 @@ describe('optimise digest follow-up', () => {
       },
     })
     digested = await digestOf(cwd)
-  }, 120_000)
+  })
 
   const followUpOf = (key: string) => digested.followUps.find((one) => one.key === key)
 
@@ -1141,7 +1139,7 @@ describe('optimise digest follow-up', () => {
     expect(causes[0]).toMatchObject({ key: 'failure:implement:checks-red', count: 3, features: ['recurring'] })
     expect(causes.slice(1).every(({ count, features }) => count === 2 && features.length === 2)).toBe(true)
     expect(causes.map(({ key }) => key)).not.toContain('failure:implement:flaky')
-  }, 120_000)
+  })
 
   it('resolves an unproven cause after 3 attempts of its step since its date, its failures before the date left out', () => {
     expect(followUpOf('failure:implement:flaky')).toEqual({
@@ -1193,7 +1191,7 @@ describe('optimise digest follow-up', () => {
     expect(followUps).toEqual([
       expect.objectContaining({ key: 'failure:implement:flaky', date: '2026-10-09T00:00:00.000Z' }),
     ])
-  }, 60_000)
+  })
 
   it('follows a changed entry from the latest commit that modifies its optimise.json on the base branch, a failure before it not recurring', async () => {
     const { cwd, git } = await project({
@@ -1224,7 +1222,7 @@ describe('optimise digest follow-up', () => {
         verdict: 'pending',
       },
     ])
-  }, 60_000)
+  })
 
   it('analyses again a feature whose optimise.json has the old format, follows none of its entries, and counts its attempts', () => {
     expect(digested.skipped).toEqual([])
