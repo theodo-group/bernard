@@ -1,0 +1,49 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int packages/cli/test/viewer packages/cli/test/run/launch-slot.int.test.ts packages/viewer/test",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Rendering test: a queued ticket displays a queued badge with its place, distinct from running and waiting",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts",
+        "packages/viewer/src/run/lanes.test.ts",
+        "packages/telemetry/src/runs/lanes.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A launch started from the viewer with no free slot appears queued and starts when a slot frees",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+        "packages/viewer/test/home-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Closing the viewer drops a queued launch and says so",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A trace without queued still renders",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts",
+        "packages/viewer/test/home-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept: running and waiting views and launches with a free slot are unchanged",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+        "packages/viewer/src/components/home/launch-steps.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
