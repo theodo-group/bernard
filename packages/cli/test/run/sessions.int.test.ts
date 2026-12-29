@@ -232,6 +232,38 @@ describe.concurrent.each(KINDS)(
   },
 )
 
+// Preloaded in the wrapper: a machine too loaded to write a file at once, either before it creates it or, as a plain
+// write empties its file first, before it fills it.
+const SLOW_WRITES = `const fs = require('node:fs')
+const write = fs.writeFileSync
+const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2500)
+fs.writeFileSync = (file, text) => {
+  if (process.env.SLOW_WRITES === 'once emptied') write(file, '')
+  pause()
+  write(file, text)
+}
+`
+
+function slowWrites(
+  { onTestFinished }: Pick<TestContext, 'onTestFinished'>,
+  when: 'before they start' | 'once emptied',
+): Record<string, string> {
+  const folder = tempFolder('slow-writes-')
+  onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
+  const preload = join(folder, 'slow-writes.cjs')
+  writeFileSync(preload, SLOW_WRITES)
+  return { NODE_OPTIONS: `--require ${preload}`, SLOW_WRITES: when }
+}
+
+describe.concurrent('a run session kept by its own wrapper, on a loaded machine', () => {
+  it('never takes the exit code it is still writing for a success', async (context) => {
+    const env = { FAKE_LOCK: '0', FAKE_CODE: '3', ...slowWrites(context, 'once emptied') }
+    const { session: run } = await session(context, { kind: 'process', env })
+
+    expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 3, log: '' })
+  })
+})
+
 describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
   it('runs in the tmux session run-<feature>', async (context) => {
     const { root, session: run } = await session(context)

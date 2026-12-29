@@ -8,13 +8,15 @@ import type { RunHost, RunHostOptions, RunSession, RunSessionStart, RunStart } f
 import { sleep } from '#cli/time.ts'
 
 // Warning: the run's process outlives the bernard that starts it, so a wrapper of its own, run by `node -e`, writes
-// the pid of the run and its exit code next to its log, as the tmux run session does.
+// the pid of the run and its exit code next to its log, as the tmux run session does. Each is renamed into place: a
+// reader would take a file still empty for a 0, so a failed run for a success.
 const WRAPPER = `const { spawn } = require('node:child_process')
-const { writeFileSync } = require('node:fs')
+const { renameSync, writeFileSync } = require('node:fs')
 const [pidFile, exitFile, command, ...args] = process.argv.slice(1)
 const child = spawn(command, args, { stdio: 'inherit', windowsHide: true })
-const done = (code) => { writeFileSync(exitFile, String(code)); process.exit(code) }
-child.on('spawn', () => writeFileSync(pidFile, String(child.pid)))
+const write = (file, number) => { writeFileSync(file + '.tmp', String(number)); renameSync(file + '.tmp', file) }
+const done = (code) => { write(exitFile, code); process.exit(code) }
+child.on('spawn', () => write(pidFile, child.pid))
 child.on('error', () => done(127))
 child.on('exit', (code) => done(code ?? 1))
 `
@@ -55,8 +57,9 @@ function filesOf(root: string, session: RunSession): Files {
 
 function numberIn(file: string): number | undefined {
   try {
-    const value = Number(readFileSync(file, 'utf8').trim())
-    return Number.isInteger(value) ? value : undefined
+    const text = readFileSync(file, 'utf8').trim()
+    const value = Number(text)
+    return text !== '' && Number.isInteger(value) ? value : undefined
   } catch {
     return undefined
   }
