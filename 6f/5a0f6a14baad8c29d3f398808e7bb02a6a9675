@@ -1,0 +1,35 @@
+packages/cli/src/feature-name.ts
+  s_38ec893247af5e::t_66f2c03565f694 65-70
+packages/cli/src/commands/maintenance.ts
+  s_38ec893247af5e::t_bc95d18f5b769a 17
+packages/cli/src/records/remote-records.ts
+  s_38ec893247af5e::t_66f2c03565f694 88
+packages/cli/src/viewer/actions.ts
+  s_38ec893247af5e::t_66f2c03565f694 202-207
+packages/cli/test/records/branch.int.test.ts
+  s_38ec893247af5e::t_813b284b5ec1ff 292-308,616-619
+packages/cli/src/adapters/git/records.ts
+  s_38ec893247af5e::t_66f2c03565f694 1-2,21,30,63
+packages/cli/src/adapters/git/record-reads.ts
+  s_38ec893247af5e::t_66f2c03565f694 1-4,15,48-60,153-155,159,166-167
+docs/overlay/records.md
+  s_38ec893247af5e::t_bc95d18f5b769a 41
+packages/cli/src/records/port.ts
+  s_38ec893247af5e::t_66f2c03565f694 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f5a0f6a14baad8c29d3f398808e7bb02a6a9675",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
