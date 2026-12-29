@@ -228,7 +228,7 @@ delivery: {
 <summary>A lighter review for docs and demo tickets</summary>
 
 - A graph whose review is a [parallel step](steps.md#run-steps-at-once) of a command step, which runs the checks and the demos, and an agent step with no write scope, which proofreads: a failure of either goes back to one writer.
-- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/review-and-prompts.md#review-docs-and-demo-tickets-apart)).
+- With `onExhausted: 'merge'`, its ticket merges with its findings left once the review spent its failures; with none, it blocks ([recipe](../recipes/review-and-prompts.md#review-docs-and-demo-tickets-apart)).
 
 </details>
 
