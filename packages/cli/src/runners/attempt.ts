@@ -134,7 +134,7 @@ export abstract class Attempt<R extends StepRequest = StepRequest> {
     if (handoffDir === undefined) {
       return
     }
-    // The handoff joins the ticket's record, committed with the step's result line (IDR records-and-resume, ADR-0025).
+    // The handoff joins the ticket's record, committed with the step's result line (IDR records-and-resume, IDR handoffs-and-review).
     await this.work.turns.git(this.request, {
       kind: 'record',
       script: [
