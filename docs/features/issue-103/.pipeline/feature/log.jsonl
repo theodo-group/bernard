@@ -14,3 +14,4 @@
 {"at":"2026-12-29T00:46:38.976Z","kind":"landed","ticket":"01"}
 {"at":"2026-12-29T01:15:34.763Z","kind":"landed","ticket":"02"}
 {"at":"2026-12-29T01:52:55.209Z","kind":"landed","ticket":"03"}
+{"at":"2026-12-29T01:52:57.555Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":2775,"cpuMs":804,"peakMemoryBytes":3928064,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
