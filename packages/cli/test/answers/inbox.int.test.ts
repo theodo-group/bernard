@@ -110,6 +110,19 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
     expect(inboxFiles(project)).toEqual([])
   })
 
+  it('is dropped, saying so, when a signal stops the run before it takes it, so that no later run does', async (context) => {
+    const { project, run } = await waitingWhileDriven(context.onTestFinished)
+    const answer = { feature: 'invoices', ticket: '02', step: 'review', event: { type: 'gate.approved' } }
+    mkdirSync(join(project.cwd, INBOX), { recursive: true })
+
+    writeFileSync(join(project.cwd, INBOX, '1765000000100-aaaa.json'), JSON.stringify(answer))
+    run.child.kill('SIGTERM')
+    await run.closed
+
+    expect(run.output()).toContain('answer 1765000000100-aaaa dropped: the run ended before it took it')
+    expect(readdirSync(join(project.cwd, INBOX))).toEqual(['closed'])
+  })
+
   it.for([
     { flag: '--retry', args: ['--retry'] },
     { flag: '--allow', args: ['--allow', 'src/**'] },

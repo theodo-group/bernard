@@ -59,3 +59,13 @@ export function archiver(
     return archiving
   }
 }
+
+/** How long the run waits for its last spans to reach the backend before it goes on (ADR-0048). */
+const FLUSH_CEILING_MS = 5_000
+
+export async function closeTelemetry(telemetry: RunWriter, say: (line: string) => void): Promise<void> {
+  const ceiling = new Promise<void>((resolve) => {
+    setTimeout(resolve, FLUSH_CEILING_MS).unref()
+  })
+  await Promise.race([telemetry.close().catch((error: unknown) => say(String(error))), ceiling])
+}
