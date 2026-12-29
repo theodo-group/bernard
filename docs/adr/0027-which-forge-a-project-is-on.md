@@ -1,6 +1,6 @@
 # Which forge a project is on
 
-Accepted, amended by ADR-0036 · 2026-10-26
+Accepted · 2026-10-26
 
 ## Context
 
@@ -30,12 +30,11 @@ The core needs a forge for two things: opening a ticket's pull request, and read
 
 ## Decision
 
-A required `adapters.forge` in the config, behind the forge port, chosen by a required `--forge` at init. `adapters.forge` is `{ type: 'github' }`, `{ type: 'gitlab', host? }` or `{ type: 'azure-devops' }`, and a config without it is refused. `bernard init --forge github|gitlab|azure-devops` writes that forge's starter, from `fixtures/starters/<forge>/`, which sets it. No starter overrides the `pull-request` skill: the core's runs `bernard pull-request`, which drives the pull request on the forge the config names (ADR-0036). CI syncs every starter against the core.
+A required `adapters.forge` in the config, behind the forge port, chosen by a required `--forge` at init. A config without it is refused, and init writes the starter overlay of that forge.
 
-The forge is not the tracker. Many teams on Azure DevOps track their tickets in Jira: the forge creates no work item, and the pull request's title starts with the ticket's key, which the tracker links by.
+The forge is not the tracker. Many teams on Azure DevOps track their tickets in Jira: the forge creates no work item, and the pull request's title carries the ticket's key, which the tracker links by.
 
 ## Consequences
 
-- A forge is added by an adapter of the forge port, one branch of `createForge` in `bin.ts` (ADR-0038), a starter and a type of `adapters.forge`.
-- Each adapter signs in as the developer, with the forge's own tool: `gh auth login`, `glab auth login`, `az login`. A GitLab token forwarded to a Coder workspace waits for a project that needs it.
-- Amended by ADR-0036: the `pull-request` skill and `bernard pull-request` are gone. The git half and the green rule are in `bernard merge` and `bernard ready-for-review`, which go through the forge port as the command did.
+- A forge is added by an adapter of the port, a type of `adapters.forge` and a starter.
+- Each adapter signs in as the developer, with the forge's own tool.
