@@ -18,6 +18,8 @@ import type { StepContext, StepOutcome } from '#orchestrator/step/step.ts'
 import type { HumanEvent } from './answer.ts'
 import type { ActorView, GateEvent, WaitingView } from './standing.ts'
 
+export type WorkspaceQueue = ReadonlyMap<string, number>
+
 /**
  * The active states of a pipeline snapshot as dotted paths, e.g. `spec-review`. State values are
  * built from the project's pipeline, so they are read through paths rather than typed `matches()`.
@@ -201,6 +203,22 @@ function upstreamView(snapshot: ActorSnapshot & { context: Pick<FeatureContext, 
 
 export function viewOf(actor: string, snapshot: ActorSnapshot): ActorView {
   return actor === FEATURE_ACTOR_ID ? upstreamView(snapshot) : actorView(snapshot, insideGraph(snapshot.value))
+}
+
+export function queuedView(view: ActorView, place: number | undefined): ActorView {
+  return view.state === 'running' && place !== undefined ? { ...view, state: 'queued', place } : view
+}
+
+export function queuedFeature(view: FeatureView, queue: WorkspaceQueue): FeatureView {
+  return {
+    ...view,
+    upstream: queuedView(view.upstream, queue.get(FEATURE_ACTOR_ID)),
+    tickets: view.tickets.map((ticket) => {
+      const { ticket: id, trackerKey } = ticket
+      const at = { ticket: id, ...(trackerKey !== undefined && { trackerKey }) }
+      return { ...queuedView(ticket, queue.get(ticketActorId(id))), ...at }
+    }),
+  }
 }
 
 export function waitingOf(actor: string, snapshot: ActorSnapshot): WaitingView | undefined {

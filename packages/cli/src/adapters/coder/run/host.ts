@@ -11,7 +11,8 @@ import { coderRunShell } from './shell.ts'
 function said(say: (line: string) => void) {
   return (event: RunnerEvent) => {
     if (event.type === 'environment') {
-      say(`workspace ${event.where}: ${event.action}${event.error === undefined ? '' : `, ${event.error}`}`)
+      const error = event.action === 'queue' ? undefined : event.error
+      say(`workspace ${event.where}: ${event.action}${error === undefined ? '' : `, ${error}`}`)
     } else if (event.type === 'warning') {
       say(event.message)
     }

@@ -341,14 +341,51 @@ describe('taking a workspace slot for a step', () => {
   const settledWithin = async (promise: Promise<unknown>, ms: number) =>
     Promise.race([promise.then(() => 'settled'), new Promise((resolve) => setTimeout(() => resolve('pending'), ms))])
 
-  it('reject the step when the slots cannot be counted and the run is not stopped', async () => {
+  it('reject the step when the slots cannot be counted and the run is not stopped, reporting no queue', async () => {
+    const events: unknown[] = []
     const taking = takeWorkspaceSlot(failing(), {
       owner: { feature: id.FEATURE, ticket: id.FIRST_TICKET },
       name: 'invoices-01',
-      emit: () => {},
+      emit: (e) => events.push(e),
     })
 
     await expect(taking).rejects.toThrow('coder list failed')
+    expect(events).toEqual([])
+  })
+
+  it('report a queued ticket out of the queue when its claim fails, and nothing for its retry that takes a free slot', async () => {
+    const events: unknown[] = []
+    let slots: 'full' | 'uncountable' | 'free' = 'full'
+    const queue = workspaceSlots(
+      {
+        count: async () => {
+          if (slots === 'uncountable') {
+            throw new Error('coder list failed')
+          }
+          return { features: 1, total: slots === 'full' ? 2 : 1 }
+        },
+        take: async () => () => undefined,
+      },
+      { limit: 2, pollMs: 1 },
+    )
+    const claim = () =>
+      takeWorkspaceSlot(queue, {
+        owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
+        name: 'invoices-02',
+        emit: (e) => events.push(e),
+      })
+    const taking = claim()
+    await vi.waitFor(() => expect(events).toHaveLength(1))
+
+    slots = 'uncountable'
+    await expect(taking).rejects.toThrow('coder list failed')
+    slots = 'free'
+    await claim()
+
+    expect(events).toEqual([
+      { type: 'environment', where: 'invoices-02', action: 'queue', ticket: '02', place: 1, of: 1 },
+      { type: 'environment', where: 'invoices-02', action: 'unqueue', ticket: '02', error: 'coder list failed' },
+    ])
   })
 
   it('never settle a claim whose run was stopped while it waited', async () => {
@@ -370,8 +407,38 @@ describe('taking a workspace slot for a step', () => {
     ).toBe('pending')
   })
 
-  it('claim a feature slot for a feature owner, and tell its place while queued', async () => {
+  it('report nothing more, and never settle, for a claim queued when its run stopped', async () => {
     const events: unknown[] = []
+    const controller = new AbortController()
+    const queue = workspaceSlots(
+      { count: async () => ({ features: 1, total: 1 }), take: async () => () => undefined },
+      { limit: 1, pollMs: 1 },
+    )
+    const taking = takeWorkspaceSlot(queue, {
+      owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
+      name: 'invoices-02',
+      emit: (e) => events.push(e),
+      signal: controller.signal,
+    })
+    await vi.waitFor(() => expect(events).toHaveLength(1))
+
+    controller.abort(new Error('stopped'))
+
+    expect(
+      await settledWithin(
+        taking.catch(() => undefined),
+        50,
+      ),
+    ).toBe('pending')
+    expect(events).toEqual([
+      { type: 'environment', where: 'invoices-02', action: 'queue', ticket: '02', place: 1, of: 1 },
+    ])
+  })
+
+  it('claim a feature slot for a feature owner, and tell its place while queued', async ({ onTestFinished }) => {
+    const events: unknown[] = []
+    const stopped = new AbortController()
+    onTestFinished(() => stopped.abort(new Error('stopped')))
     const queue = workspaceSlots(
       { count: async () => ({ features: 1, total: 1 }), take: async () => () => undefined },
       { limit: 1, pollMs: 1 },
@@ -380,12 +447,50 @@ describe('taking a workspace slot for a step', () => {
       owner: { feature: id.FEATURE },
       name: 'invoices-plan',
       emit: (e) => events.push(e),
+      signal: stopped.signal,
     })
 
     await vi.waitFor(() =>
-      expect(events).toEqual([
-        { type: 'warning', message: 'invoices-plan is queued for a workspace slot: place 1 of 1' },
-      ]),
+      expect(events).toEqual([{ type: 'environment', where: 'invoices-plan', action: 'queue', place: 1, of: 1 }]),
     )
+  })
+
+  it('report a ticket queued at its place, then the slot it takes once one frees', async () => {
+    const events: unknown[] = []
+    let total = 2
+    const queue = workspaceSlots(
+      { count: async () => ({ features: 1, total }), take: async () => () => undefined },
+      { limit: 2, pollMs: 1 },
+    )
+    const taking = takeWorkspaceSlot(queue, {
+      owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
+      name: 'invoices-02',
+      emit: (e) => events.push(e),
+    })
+    await vi.waitFor(() => expect(events).toHaveLength(1))
+
+    total = 1
+    await taking
+
+    expect(events).toEqual([
+      { type: 'environment', where: 'invoices-02', action: 'queue', ticket: '02', place: 1, of: 1 },
+      { type: 'environment', where: 'invoices-02', action: 'unqueue', ticket: '02' },
+    ])
+  })
+
+  it('report nothing for a ticket that takes a free slot at once', async () => {
+    const events: unknown[] = []
+    const queue = workspaceSlots(
+      { count: async () => ({ features: 1, total: 1 }), take: async () => () => undefined },
+      { limit: 2, pollMs: 1 },
+    )
+
+    await takeWorkspaceSlot(queue, {
+      owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
+      name: 'invoices-02',
+      emit: (e) => events.push(e),
+    })
+
+    expect(events).toEqual([])
   })
 })

@@ -10,6 +10,14 @@ export type ActorView =
   | { state: 'tracking' }
   | { state: 'running'; step: StepId; attempt: number; crashes: number; startedOn?: HumanEvent['type'] | undefined }
   | { state: 'left'; step: StepId; attempt: number; crashes: number; startedOn?: HumanEvent['type'] | undefined }
+  | {
+      state: 'queued'
+      step: StepId
+      attempt: number
+      crashes: number
+      place: number
+      startedOn?: HumanEvent['type'] | undefined
+    }
   | WaitingView
 
 /** An actor that waits on a human: at a gate, on its decisions, or for a retry. */
@@ -33,5 +41,15 @@ export type GateEvent = Extract<
 >
 
 export function standing(view: ActorView, { driven }: { driven: boolean }): ActorView {
-  return view.state === 'running' && !driven ? { ...view, state: 'left' } : view
+  if (driven) {
+    return view
+  }
+  if (view.state === 'running') {
+    return { ...view, state: 'left' }
+  }
+  if (view.state === 'queued') {
+    const { step, attempt, crashes, startedOn } = view
+    return { state: 'left', step, attempt, crashes, startedOn }
+  }
+  return view
 }

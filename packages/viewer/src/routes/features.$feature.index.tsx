@@ -179,6 +179,8 @@ const ACTION_TONE: Record<EnvironmentEvent['action'], Tone> = {
   update: 'warning',
   stop: 'default',
   wait: 'warning',
+  queue: 'warning',
+  unqueue: 'success',
 }
 
 /** Each environment the runner worked in, such as a Coder workspace, and the last thing it did to it. */

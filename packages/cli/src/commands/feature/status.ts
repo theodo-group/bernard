@@ -1,6 +1,7 @@
 import { join, resolve } from 'node:path'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { namingOf } from '@bernard/orchestrator/feature/branch'
+import { workspaceQueueOf } from '@bernard/telemetry/runs/workspace-queue'
 import type { Cli } from '#cli/commands/line/cli.ts'
 import { usage } from '#cli/commands/line/usage.ts'
 import { loadConfig } from '#cli/config.ts'
@@ -8,6 +9,7 @@ import { PastRecordError } from '#cli/records/records.ts'
 import { attach, runSessionDriver, runSessionOf } from '#cli/run/session.ts'
 import {
   drivenFeatures,
+  type FeatureStatus,
   featureDetail,
   featureLines,
   featureStatus,
@@ -17,6 +19,7 @@ import {
   recordlessLines,
   unreadableLines,
   withRunSessions,
+  withWorkspaceQueues,
 } from '#cli/status.ts'
 import { interactive } from '#cli/terminal/pick.ts'
 import { pickDriven, pickStatus } from './feature-picks.ts'
@@ -41,11 +44,14 @@ export async function runAttach({ cwd, wiring }: Cli, given: FeatureName | undef
   process.exit(code)
 }
 
-async function runSessionDrivers({ cwd, wiring }: Cli) {
+async function withLiveState({ cwd, wiring }: Cli, statuses: FeatureStatus[]) {
   const root = resolve(cwd)
   const config = await loadConfig(join(root, '.factory'))
-  return (feature: FeatureName) =>
-    runSessionDriver(feature, { root, config, env: process.env, createRunHost: wiring.createRunHost })
+  const telemetry = wiring.createTelemetry(config, root)
+  return withRunSessions(
+    await withWorkspaceQueues(statuses, (feature, { pid }) => workspaceQueueOf(telemetry, { feature, pid })),
+    (feature) => runSessionDriver(feature, { root, config, env: process.env, createRunHost: wiring.createRunHost }),
+  )
 }
 
 export async function runStatus(cli: Cli, feature: FeatureName | undefined) {
@@ -66,7 +72,7 @@ export async function runStatus(cli: Cli, feature: FeatureName | undefined) {
       console.log(pastLines([status]).join('\n'))
       return
     }
-    const [driven = status] = await withRunSessions([status], await runSessionDrivers(cli))
+    const [driven = status] = await withLiveState(cli, [status])
     console.log(featureDetail(driven, cwdFlags).join('\n'))
     return
   }
@@ -80,7 +86,7 @@ export async function runStatus(cli: Cli, feature: FeatureName | undefined) {
     createRecordReads: wiring.createRecordReads,
     env: process.env,
   })
-  const statuses = await withRunSessions(recorded, await runSessionDrivers(cli))
+  const statuses = await withLiveState(cli, recorded)
   const listed = new Set([
     ...statuses.map(({ view }) => view.feature),
     ...[...past, ...unreadable].map(({ feature }) => feature),

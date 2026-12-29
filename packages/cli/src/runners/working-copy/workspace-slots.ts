@@ -1,4 +1,5 @@
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
+import { messageOf } from '#cli/errors.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 
 export type WorkspaceSlotKind = 'feature' | 'ticket'
@@ -49,17 +50,37 @@ export const takeWorkspaceSlot = (
     emit,
     signal,
   }: { owner: RecordOwner; name: string; emit: (event: RunnerEvent) => void; signal?: AbortSignal },
-): Promise<void> =>
-  slots
+): Promise<void> => {
+  const ofTicket = owner.ticket === undefined ? {} : { ticket: owner.ticket }
+  let queued = false
+  return slots
     .acquire(
       { kind: owner.ticket === undefined ? 'feature' : 'ticket', name },
       {
         ...(signal !== undefined && { signal }),
-        onQueued: ({ place, of }) =>
-          emit({ type: 'warning', message: `${name} is queued for a workspace slot: place ${place} of ${of}` }),
+        onQueued: ({ place, of }) => {
+          queued = true
+          emit({ type: 'environment', where: name, action: 'queue', ...ofTicket, place, of })
+        },
       },
     )
-    .catch((error: unknown) => (signal?.aborted === true ? unsettled : Promise.reject(error)))
+    .then(
+      () => {
+        if (queued) {
+          emit({ type: 'environment', where: name, action: 'unqueue', ...ofTicket })
+        }
+      },
+      (error: unknown) => {
+        if (signal?.aborted === true) {
+          return unsettled
+        }
+        if (queued) {
+          emit({ type: 'environment', where: name, action: 'unqueue', ...ofTicket, error: messageOf(error) })
+        }
+        return Promise.reject(error)
+      },
+    )
+}
 
 export function reserveOf(limit: number): number {
   return Math.max(1, Math.floor(limit / 3))

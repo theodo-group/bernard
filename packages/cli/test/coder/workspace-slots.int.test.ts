@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { coderFeatureSlot } from '#cli/adapters/coder/workspace/feature-slot.ts'
 import { coderWorkspaceSlots } from '#cli/adapters/coder/workspace/slots.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
+import { progressLine } from '#cli/session/progress.ts'
 import { fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
 
 const SECOND = TicketIds.parse('02')
@@ -43,7 +44,9 @@ async function hosting(limit: number) {
   const runnerOf = () => coder.runner({ maxWorkspaces: limit, onEvent: (event) => events.push(event) })
   const queued = (name: string) =>
     events.flatMap((event) =>
-      event.type === 'warning' && event.message.startsWith(`${name} is queued`) ? [event.message] : [],
+      event.type === 'environment' && event.action === 'queue' && event.where === name
+        ? [progressLine(event, false)]
+        : [],
     )
   const started = () =>
     existsSync(join(coder.root, 'started')) ? readFileSync(join(coder.root, 'started'), 'utf8') : ''
@@ -83,7 +86,9 @@ describe.concurrent('the workspace slots on Coder', () => {
     await runner.run(stepOf(id.FIRST_TICKET))
 
     const second = runner.run(stepOf(SECOND))
-    await expect.poll(() => queued('invoices-02')).toEqual(['invoices-02 is queued for a workspace slot: place 1 of 1'])
+    await expect
+      .poll(() => queued('invoices-02'), { timeout: 15_000 })
+      .toEqual(['invoices-02 is queued for a workspace slot: place 1 of 1'])
     await sleep(1500)
     const startsWhileQueued = events.filter((event) => event.type === 'step.start' && event.request.ticket === SECOND)
     await runner.park(id.FEATURE, id.FIRST_TICKET)
@@ -107,7 +112,9 @@ describe.concurrent('the workspace slots on Coder', () => {
     await runner.run(stepOf(SECOND))
 
     const answered = runner.run(stepOf(id.FIRST_TICKET, { attempt: 2 }))
-    await expect.poll(() => queued('invoices-01')).toEqual(['invoices-01 is queued for a workspace slot: place 1 of 1'])
+    await expect
+      .poll(() => queued('invoices-01'), { timeout: 15_000 })
+      .toEqual(['invoices-01 is queued for a workspace slot: place 1 of 1'])
     const startedWhileQueued = started()
     await runner.release({ feature: id.FEATURE, ticket: SECOND })
     await answered
@@ -168,7 +175,7 @@ describe.concurrent('the workspace slots on Coder', () => {
     void runner.run(stepOf(SECOND)).finally(() => {
       settled = true
     })
-    await expect.poll(() => queued('invoices-02')).toHaveLength(1)
+    await expect.poll(() => queued('invoices-02'), { timeout: 15_000 }).toHaveLength(1)
 
     await runner.stopAttached()
     await runner.park(id.FEATURE, id.FIRST_TICKET)

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { localFeatureSlot } from '#cli/adapters/local/feature-slot.ts'
 import { localWorkspaceSlots } from '#cli/adapters/local/workspace-slots.ts'
 import { FeatureHeldError } from '#cli/processes/lock.ts'
+import { progressLine } from '#cli/session/progress.ts'
 import { driver, featureStep, localRunner, project, step } from '#cli-test/helpers/projects/local-project.ts'
 
 const SECOND = TicketId.parse('02')
@@ -35,7 +36,9 @@ async function limitedUnder(root: string, { limit, supervisor }: { limit: number
   const runner = await ready
   const queued = (name: string) =>
     events.flatMap((event) =>
-      event.type === 'warning' && event.message.startsWith(`${name} is queued`) ? [event.message] : [],
+      event.type === 'environment' && event.action === 'queue' && event.where === name
+        ? [progressLine(event, false)]
+        : [],
     )
   return { runner, events, queued }
 }

@@ -11,6 +11,7 @@ export type TicketStanding = { tone: LaneTone; step: string; waitingOn?: 'answer
 export function laneOf(view: ActorView): TicketStanding | undefined {
   switch (view.state) {
     case 'running':
+    case 'queued':
       return { tone: 'running', step: view.step }
     case 'left':
       return { tone: 'left', step: view.step }

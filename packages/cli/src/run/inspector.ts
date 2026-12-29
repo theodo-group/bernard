@@ -1,17 +1,25 @@
+import type { TicketId } from '@bernard/contracts/ids'
 import type { Waiting } from '@bernard/contracts/record/snapshot'
-import { FEATURE_ACTOR_ID } from '@bernard/orchestrator/feature/feature'
+import { FEATURE_ACTOR_ID, ticketActorId } from '@bernard/orchestrator/feature/feature'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
 import {
   type ActorSnapshot,
   activePaths,
   insideGraph,
   pipelineSnapshot,
+  queuedView,
   viewOf,
   waitingOf,
 } from '@bernard/orchestrator/status/status'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { InspectionEvent } from 'xstate'
+import type { RunnerEvent } from '#cli/runners/runner.ts'
+
+export interface PipelineInspector {
+  inspect: (event: InspectionEvent) => void
+  runner: (event: RunnerEvent) => void
+}
 
 export function pipelineInspector(
   telemetry: RunWriter,
@@ -20,8 +28,10 @@ export function pipelineInspector(
     say,
     warn,
   }: { trace: (event: TraceEntry) => void; say: (line: string) => void; warn: (line: string) => void },
-): (event: InspectionEvent) => void {
+): PipelineInspector {
   const lastTraced = new Map<string, string>()
+  const latest = new Map<string, ActorSnapshot>()
+  const queued = new Map<string, number>()
   const decisionsSeen = new Map<string, number>()
   const unwritable = new Set<string>()
   const writeSnapshot = (id: string, snapshot: ActorSnapshot) => {
@@ -57,7 +67,7 @@ export function pipelineInspector(
     if (!paths) {
       return
     }
-    const view = viewOf(id, snapshot)
+    const view = queuedView(viewOf(id, snapshot), queued.get(id))
     const traced = JSON.stringify([paths, view])
     if (lastTraced.get(id) !== traced) {
       lastTraced.set(id, traced)
@@ -71,15 +81,37 @@ export function pipelineInspector(
     }
     decisionsSeen.set(id, decisions.length)
   }
-  return (event: InspectionEvent) => {
-    const pipeline = pipelineSnapshot(event)
-    if (pipeline === undefined) {
-      return
+  const placeInQueue = (ticket: TicketId | undefined, place: number | undefined) => {
+    const id = ticket === undefined ? FEATURE_ACTOR_ID : ticketActorId(ticket)
+    if (place === undefined) {
+      queued.delete(id)
+    } else {
+      queued.set(id, place)
     }
-    const { actor: id, snapshot } = pipeline
-    writeSnapshot(id, snapshot)
-    traceState(id, snapshot)
-    traceDecisions(id, snapshot.context.decisions)
+    const snapshot = latest.get(id)
+    if (snapshot !== undefined) {
+      traceState(id, snapshot)
+    }
+  }
+  return {
+    inspect: (event) => {
+      const pipeline = pipelineSnapshot(event)
+      if (pipeline === undefined) {
+        return
+      }
+      const { actor: id, snapshot } = pipeline
+      latest.set(id, snapshot)
+      writeSnapshot(id, snapshot)
+      traceState(id, snapshot)
+      traceDecisions(id, snapshot.context.decisions)
+    },
+    runner: (event) => {
+      if (event.type === 'environment' && event.action === 'queue') {
+        placeInQueue(event.ticket, event.place)
+      } else if (event.type === 'environment' && event.action === 'unqueue') {
+        placeInQueue(event.ticket, undefined)
+      }
+    },
   }
 }
 

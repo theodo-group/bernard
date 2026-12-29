@@ -21,13 +21,20 @@ export function describeActor(actor: ActorView, driven = false): string {
     return 'tracking its tickets in the tracker'
   }
   if (view.state === 'running') {
-    const crashes = view.crashes > 0 ? ` (${view.crashes} crash${view.crashes > 1 ? 'es' : ''})` : ''
-    return `${view.step} #${view.attempt} in progress${crashes}`
+    return describeRunning(view)
   }
   if (view.state === 'left') {
     return describeLeft(view)
   }
+  if (view.state === 'queued') {
+    return `${view.step} queued for a workspace slot, place ${view.place}`
+  }
   return describeWaiting(view)
+}
+
+function describeRunning(actor: Extract<ActorView, { state: 'running' }>): string {
+  const crashes = actor.crashes > 0 ? ` (${actor.crashes} crash${actor.crashes > 1 ? 'es' : ''})` : ''
+  return `${actor.step} #${actor.attempt} in progress${crashes}`
 }
 
 function describeLeft(actor: Extract<ActorView, { state: 'left' }>): string {

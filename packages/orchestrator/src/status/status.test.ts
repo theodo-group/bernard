@@ -9,7 +9,17 @@ import { ticketRequest } from '#orchestrator/step/request.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
 import type { ActorView } from './standing.ts'
-import { activePaths, actorView, type FeatureView, featureView, isAt, trackerEvents } from './status.ts'
+import {
+  activePaths,
+  actorView,
+  type FeatureView,
+  featureView,
+  isAt,
+  queuedFeature,
+  queuedView,
+  trackerEvents,
+  viewOf,
+} from './status.ts'
 
 describe('the states a machine is in', () => {
   it('lists the active states as dotted paths', () => {
@@ -248,5 +258,85 @@ describe('the view of a ticket not started', () => {
       { ticket: first, state: 'done' },
       { ticket: second, state: 'not started', after: [] },
     ])
+  })
+})
+
+describe('the view of an actor its runner reports in the queue for a workspace slot', () => {
+  const implement = id.defaultStep('implement')
+
+  it('shows a ticket at place 2 of the queue as queued at place 2, not running', () => {
+    expect(queuedView(viewOf('ticket-01', snapshotAt({ graph: { implement: 'running' } })), 2)).toEqual({
+      state: 'queued',
+      step: 'implement',
+      attempt: 1,
+      crashes: 0,
+      place: 2,
+    })
+  })
+
+  it('shows the ticket running once it has left the queue', () => {
+    expect(queuedView(viewOf('ticket-01', snapshotAt({ graph: { implement: 'running' } })), undefined)).toEqual({
+      state: 'running',
+      step: 'implement',
+      attempt: 1,
+      crashes: 0,
+    })
+  })
+
+  it('shows the feature queued while the queue holds its own workspace', () => {
+    expect(queuedView(viewOf('feature', snapshotAt({ plan: 'running' })), 1)).toEqual({
+      state: 'queued',
+      step: 'plan',
+      attempt: 1,
+      crashes: 0,
+      place: 1,
+    })
+  })
+
+  it.each([
+    { name: 'waiting on a human', view: atGate },
+    { name: 'done', view: { state: 'done' } },
+    { name: 'left by a stopped run', view: { state: 'left', step: implement, attempt: 1, crashes: 0 } },
+  ] satisfies { name: string; view: ActorView }[])(
+    'keeps an actor $name as it is, even reported in the queue',
+    ({ view }) => {
+      expect(queuedView(view, 1)).toBe(view)
+    },
+  )
+
+  it('queues the running steps of the feature and of its tickets the runner reports, and no other', () => {
+    const feature = view(
+      running,
+      { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...running },
+      { ticket: id.SECOND_TICKET, ...running },
+      { ticket: id.THIRD_TICKET, ...onRetry },
+    )
+
+    const queued = queuedFeature(
+      feature,
+      new Map([
+        ['feature', 1],
+        ['ticket-01', 2],
+        ['ticket-03', 3],
+      ]),
+    )
+
+    expect(queued).toEqual({
+      ...feature,
+      upstream: { ...running, state: 'queued', place: 1 },
+      tickets: [
+        { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...running, state: 'queued' as const, place: 2 },
+        { ticket: id.SECOND_TICKET, ...running },
+        { ticket: id.THIRD_TICKET, ...onRetry },
+      ],
+    })
+  })
+
+  it('moves no tracker issue for a queued ticket', () => {
+    const queued: ActorView = { state: 'queued', step: implement, attempt: 1, crashes: 0, place: 1 }
+
+    expect(
+      trackerEvents(view({ state: 'done' }, { ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...queued })),
+    ).toEqual([{ trackerKey: 'DATA-12', event: 'started' }])
   })
 })
