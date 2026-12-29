@@ -2,7 +2,8 @@ import { spawn, spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { listening } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const SCRIPTS = join(import.meta.dirname, '../../../../demo/scripts')
 const VARIABLES = /^(JIRA_|GITHUB_|GH_TOKEN|ASANA_)/
@@ -147,10 +148,10 @@ describe('pnpm demo:viewer', () => {
     const replays = spawn(process.execPath, [join(SCRIPTS, 'stubs/github-stub.mjs')], {
       // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
       env: { PATH: process.env.PATH, GH_TOKEN: 'replayed', GITHUB_STUB_STATE: join(demo, 'replayed.json') },
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
     try {
-      await vi.waitFor(() => fetch('http://127.0.0.1:7092/__issues'), { timeout: 5_000, interval: 50 })
+      await listening(replays)
 
       const viewed = bash('scripts/viewer.sh')
 
@@ -221,10 +222,10 @@ describe('stopping the stub of a tracker', () => {
     const outsider = spawn(process.execPath, [join(SCRIPTS, 'stubs/github-stub.mjs')], {
       // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
       env: { PATH: process.env.PATH, GH_TOKEN: 'outsider', GITHUB_STUB_STATE: join(demo, 'outsider.json') },
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
     try {
-      await vi.waitFor(() => fetch('http://127.0.0.1:7092/__issues'), { timeout: 5_000, interval: 50 })
+      await listening(outsider)
 
       const stopped = bash(`${stopping('github')}; echo "status: $?"`)
 

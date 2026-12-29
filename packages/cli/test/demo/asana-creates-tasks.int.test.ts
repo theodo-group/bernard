@@ -3,6 +3,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { listening } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const PORT = 7392
 const GAP_PORT = 7393
@@ -50,28 +51,10 @@ async function start(port: number, file: string) {
       ASANA_STUB_PORT: String(port),
       ASANA_STUB_STATE: file,
     },
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
   stubs.push(child)
-  let exited = false
-  child.once('exit', () => {
-    exited = true
-  })
-  for (let attempt = 0; attempt < 50; attempt++) {
-    if (
-      await state(port).then(
-        () => true,
-        () => false,
-      )
-    ) {
-      return
-    }
-    if (exited) {
-      throw new Error('the Asana stub exited before it answered')
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-  throw new Error('the Asana stub did not start')
+  await listening(child)
 }
 
 beforeAll(async () => {
@@ -442,7 +425,7 @@ describe('the startup of the Asana stub', () => {
     spawnSync('node', [SCRIPT], {
       // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
       env: { PATH: process.env.PATH, ...env },
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 10_000,
     })
 
