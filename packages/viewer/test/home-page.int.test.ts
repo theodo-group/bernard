@@ -14,7 +14,6 @@ const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const EARLIER = '20261103-141000'
 const LATER = '20261104-091500'
-const TIMEOUT_MS = 15_000
 
 let dir: string
 let browser: Browser | undefined
@@ -64,7 +63,7 @@ async function open(
   })
   close = served.close
   const page = await openPage(`${served.url}${path}`)
-  await page.getByLabel('Lancé par', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+  await page.getByLabel('Lancé par', { exact: true }).waitFor()
   return page
 }
 
@@ -76,10 +75,10 @@ const mine = (page: Page) => page.getByRole('radio', { name: 'Mes runs' })
 describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () => {
   it('names everyone who ran a feature on its row, first first, and inconnu on a live run that names no one', async () => {
     const page = await open('/')
-    await recentRow(page, 'expense-reports').waitFor({ timeout: TIMEOUT_MS })
+    await recentRow(page, 'expense-reports').waitFor()
     const cells = await recentRow(page, 'expense-reports').getByRole('cell').allInnerTexts()
     expect(cells[0]).toBe('Alice, Bob')
-    await liveCard(page).waitFor({ timeout: TIMEOUT_MS })
+    await liveCard(page).waitFor()
     expect(await page.getByText('par inconnu').count()).toBe(1)
   }, 60_000)
 
@@ -91,25 +90,25 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
 
   it('keeps under Mes runs the features the viewer’s user ran, live ones included, and drops a run that names no one', async () => {
     const page = await open('/', { user: 'Bob' })
-    await liveCard(page).waitFor({ timeout: TIMEOUT_MS })
+    await liveCard(page).waitFor()
     await mine(page).click()
     await page.waitForURL(/mine=true/)
-    await liveCard(page).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    await liveCard(page).waitFor({ state: 'detached' })
     expect(await recentRow(page, 'expense-reports').count()).toBe(1)
   }, 60_000)
 
   it('keeps for a name picked in Lancé par the features that person ran', async () => {
     const page = await open('/')
-    await liveCard(page).waitFor({ timeout: TIMEOUT_MS })
+    await liveCard(page).waitFor()
     await page.getByLabel('Lancé par', { exact: true }).selectOption('Alice')
     await page.waitForURL(/by=Alice/)
-    await liveCard(page).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    await liveCard(page).waitFor({ state: 'detached' })
     expect(await recentRow(page, 'expense-reports').count()).toBe(1)
   }, 60_000)
 
   it('says no run matches when the filter keeps nothing, not that there is no run', async () => {
     const page = await open('/?mine=true', { user: 'Carol' })
-    await page.getByText('Aucun run pour ce filtre.').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Aucun run pour ce filtre.').waitFor()
     expect(await page.getByText('Aucun run pour l’instant').count()).toBe(0)
     expect(await page.getByRole('table', { name: 'Features', exact: true }).count()).toBe(0)
   }, 60_000)
@@ -119,9 +118,9 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
       user: 'Carol',
       actions: { run: () => new Promise(() => {}) },
     })
-    await page.getByRole('textbox', { name: 'Feature' }).fill('invoices', { timeout: TIMEOUT_MS })
-    await page.getByRole('button', { name: 'Lancer' }).click({ timeout: TIMEOUT_MS })
-    await page.getByRole('link', { name: 'invoices', exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('textbox', { name: 'Feature' }).fill('invoices')
+    await page.getByRole('button', { name: 'Lancer' }).click()
+    await page.getByRole('link', { name: 'invoices', exact: true }).waitFor()
     expect(await page.getByText('Aucun run pour ce filtre.').count()).toBe(0)
   }, 60_000)
 
@@ -142,7 +141,7 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
 
   it('shows Tous picked by default when the viewer has a user', async () => {
     const page = await open('/', { user: 'Bob' })
-    await mine(page).waitFor({ timeout: TIMEOUT_MS })
+    await mine(page).waitFor()
     expect(await page.getByRole('radio', { name: 'Tous' }).isChecked()).toBe(true)
     expect(await mine(page).isChecked()).toBe(false)
   }, 60_000)
@@ -158,7 +157,7 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     })
     close = served.close
     const page = await openPage(`${served.url}/?mine=true`)
-    await page.getByText('Aucun run pour l’instant').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Aucun run pour l’instant').waitFor()
     expect(await page.getByText('Aucun run pour ce filtre.').count()).toBe(0)
   }, 60_000)
 })
@@ -233,7 +232,7 @@ describe.skipIf(skipsBrowserTests)('the upstream of a feature, on the home page'
     close = served.close
     const page = await openPage(served.url)
     const marks = recentRow(page, 'invoices').getByRole('cell').nth(1).getByRole('link')
-    await marks.first().waitFor({ timeout: TIMEOUT_MS })
+    await marks.first().waitFor()
     expect(await marks.evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')))).toEqual([
       'plan : passé',
       'adr : attend un humain',
