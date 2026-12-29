@@ -1,0 +1,3 @@
+{
+  "summary": "Wrote 9 tickets in docs/features/issue-140/tickets/, committed and pushed. 01 foundation (viewer graph); 02 CLI dates (ticket, no deps); 03 feature pages, 04 attempts, 05 decisions, 06 project page, 07 launches/errors (viewer, each depends on 01); 08 CI check + CONTRIBUTING + IDR check rules (ticket, depends 01,03-07); 09 docs and demo (ticket, depends 01,03-07). No ticket stacks on a ready-for-review graph; all graphs end on merge. No trackerKey given."
+}
