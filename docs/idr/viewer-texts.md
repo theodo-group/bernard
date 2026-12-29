@@ -1,0 +1,73 @@
+# The viewer's texts
+
+How the run viewer keeps its texts in English and French, picks the language of the page and words dates, numbers and units in it.
+
+- **A project configures it in**: nothing: the reader picks the language in the viewer's header.
+- **Its words**: [the pipeline's glossary](../glossary/pipeline.md).
+
+## The catalogues
+
+- One catalogue per language, `src/i18n/locales/<language>.json`, in the repo: no translation platform (ADR-0083).
+- English is the source: a text is written in `en.json` first, and `fr.json` is its translation (ADR-0083).
+- The format is i18next JSON, one namespace, keys nested by area (`common.`, `root.`, `home.`, `launch.`, `newRun.`…), written in English in `camelCase`.
+- A variable is `{{name}}`. A count is one key with the plural suffixes its language's `Intl.PluralRules` names: `_one`, `_other` in English, `_one`, `_many`, `_other` in French.
+- Markup in a text is a named tag, `<code>…</code>`, rendered with `Trans` and its `components`.
+- Both catalogues are bundled: no lazy loading.
+- The keys are typed by the English catalogue (`CustomTypeOptions` in `i18n.ts`): a key absent from `en.json` fails `pnpm typecheck`.
+- A key is written as a literal, never built by concatenation: a table of keys is `as const` with each key in it.
+- A text Bernard shows but did not write, a handoff, a log line, a ticket title, a step name, a refusal's reason, is not translated.
+
+## The languages
+
+- `LANGUAGES` of `languages.ts` lists each supported language once: its id, its own name and its catalogue. `SUPPORTED`, the `Language` type and the switch read it.
+- A language is added with a catalogue file and one line in `LANGUAGES`.
+
+## The language of the page
+
+| Order | Source | Kept when |
+|---|---|---|
+| 1 | `localStorage` key `language`, the reader's choice | it is a supported language |
+| 2 | `navigator.languages`, in order | its primary subtag (`fr-CA` → `fr`) is supported |
+| 3 | English | always |
+
+- `detectLanguage` is pure; outside a browser it reads no browser language, so the unit tests run in English.
+- The i18next instance is initialised synchronously before the first render, from `main.tsx`; `fallbackLng` is `en`.
+- `index.html` declares `lang="en"` and runs no script for the language; `useLanguage()` keeps `<html lang>` equal to the language in an effect.
+- The header's `LanguageSwitch`, beside the theme switch, is on every page: one toggle per language, labelled `EN`, `FR`, named by the language's own name, with `lang` set to it.
+- Picking a language remembers it under `language`, then `i18n.changeLanguage` re-renders the subscribed components: the route, the scroll, the filters and the open drawers stay.
+- A language the reader never picked is not remembered: the browser's still decides.
+- `I18nProvider locale={language}` of `react-aria-components` wraps the app, so HeroUI's own texts follow.
+- The language is not in the URL.
+- `document.title` comes from `root.title`.
+
+## Dates, numbers and units
+
+- No locale is written in the code: `Intl` objects take the page's language.
+- `formatFor(language)` returns, built once per language, the formats of a language: `clock`, `day`, `duration`, `durationOfMs`, `percent`, `money`, `aiCredits`, `tokens`, `cpuTime`, `memory`, `activityLabel`. Units and labels come from `common.units.*` and `common.activity.*`.
+- A component calls `useFormat()`, which renders it again when the language changes.
+- `NONE`, `orNone`, `utcDayOf`, `utcMinuteOf` and `useNow` are the same in every language.
+
+## Modules that render no component
+
+- A module that runs at render time takes `t`, the `Language` or the `Format` of the caller's `useFormat()` as an argument: `startedByLabel(startedBy, t)`, `runEnvironmentLine(run, language)`, `usageLabel(usage, format)`.
+- A module that runs on an event, a toast or a notification, reads the i18n instance with `i18n.t`.
+
+## Tests
+
+- The browser tests open a page with `newPage` of `test/helpers.ts`: locale `en`, time zone UTC. `screenshots/shoot.ts` shoots in `en`.
+- `test/pages/language.int.test.ts` opens pages with other locales.
+
+## Where it lives
+
+- `packages/viewer/src/i18n/locales/`: the catalogues.
+- `packages/viewer/src/i18n/languages.ts`: the language list.
+- `packages/viewer/src/i18n/detect.ts`: the detection.
+- `packages/viewer/src/i18n/i18n.ts`: the instance, the typed keys, the remembered choice's key.
+- `packages/viewer/src/i18n/language.ts`: `useLanguage()`.
+- `packages/viewer/src/main.tsx`: the initialisation and `I18nProvider`.
+- `packages/viewer/src/routes/__root.tsx`: `LanguageSwitch`, the page title.
+- `packages/viewer/src/format-for.ts`: `formatFor`, memoized per language. `packages/viewer/src/format.ts`: `useFormat`.
+
+## Decisions
+
+- [ADR-0083](../adr/0083-how-the-viewers-texts-are-translated.md): catalogues in the repo, English first, no platform for now.
