@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 45,
+      "reviewed": 45
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/commands/feature/view.ts",
+      "line": 39,
+      "rule": null,
+      "finding": "On SIGINT or SIGHUP, `closeWith` aborts `closing` and then calls `process.exit` straight away. A launch that already left the queue (state `preparing`, waiting on `createRunHost`, which on Coder can take minutes) or is still `checking` dies with the process. It is never started, and `warnWhenClosing` (packages/cli/src/run/launch.ts:43) names only the launches still inside `queuedLaunch`, so nothing is printed. Scenario: maxWorkspaces 2, a launch of `invoices` gets its slot and shows 'preparing' in the viewer, the user presses Ctrl-C at `bernard view`: the process exits 130 with no 'launch dropped' line and `invoices` never runs. The new int test 'leaves the queue once it took the feature slot, so closing the viewer while the run host is prepared still starts it' (queued-launch-from-the-viewer.int.test.ts:108) only passes because it aborts the signal without the `process.exit` that real `bernard view` runs.",
+      "fix": "Make the close path in view.ts wait for the launches that have left the queue (track their `start` promises in viewerActions and await them, with a bound, before `process.exit`). If they are dropped on purpose instead, have `warnWhenClosing` also name launches that are still checking or preparing, and drive the 'still starts it' scenario through `bernard view` plus a signal rather than through `closing.abort()` alone.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 167,
+      "rule": null,
+      "finding": "The title says the refused launch gives its slot back so that 'the next launch starts at once', but LIMITED_TO_2 allows two feature slots. If `checked.slot?.release()` at actions.ts:194 were removed, the claim `feature.invoices.lock` would leak, the `orders` launch would still take the second free slot, and `expect(next).toEqual({ started: 'orders' })` and the sessions assertion would stay green. Only the `existsSync(claimOf(...))` line proves the release, so the 'next launch' half of the title proves nothing.",
+      "fix": "Make the next launch depend on the released slot. Before the refused launch, hold the other slot with `heldByAnother` under a third feature's claim, or give these two tests a config limited to one workspace. Then `next` can start only if the invoices slot came back.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 184,
+      "rule": null,
+      "finding": "Same gap on the failure path. With two slots allowed, removing the release in the `args(...).catch` at actions.ts:190 leaves `feature.invoices.lock` held, yet `orders` still starts on the second slot. The 'next launch starts at once' assertions pass whether or not the slot was given back.",
+      "fix": "As for the refused case, use up every other slot before the failing launch (a `heldByAnother` claim for a third feature, or a limit of one), so that `next` starting proves the release.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 286,
+      "rule": null,
+      "finding": "The fixed 6_000 ms wait that backs 'starts nothing once the slot frees' is silently tied to LAUNCH_POLL_MS (5000) in launch-queue.ts. If that poll is raised above 6 s, a dropped launch that wrongly kept polling would not have retried yet when `sessions()` is read, and the test would stay green.",
+      "fix": "Tie the wait to the queue's poll, for example by exporting the poll interval or passing a short `pollMs` through the test wiring, rather than using a literal that only happens to exceed it.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 20,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Which fixture a shot is served is decided by a suffix of its name (`-queued`, line 110), not by a field of `Shot`. A shot declared in a handoff's shots file only gets the queued fixture if its author knows this naming convention, which neither the `Shot` type nor the shots schema in shots.ts states. The next fixture state will copy the suffix trick.",
+      "fix": "Add an explicit field to `Shot` and to the shots schema of shots.ts, e.g. `state?: 'queued'`. Filter on `shot.state === 'queued'` in `shootServed`, and drop `QUEUED_SUFFIX` and its warning.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/shared/actions.ts",
+      "line": 64,
+      "rule": "docs/glossary/pipeline.md § Run identity",
+      "finding": "The new launch state `preparing` (the launch left the queue and its run host is being prepared, before its process spawns) reuses the word the glossary gives to a run's status `preparing` (a run with an identity and no pipeline traced yet). The launch page shows the first and then hands over to a run that reads the second. In the viewer, `state: 'preparing'` on a `Launch` and `status: 'preparing'` on a `RunSummary` now mean two different stages.",
+      "fix": "Name the launch state after what it does and keep it distinct from the run status, e.g. `hosting` or `slotted`, in `LaunchState`, `ACTIVE`, `ORDER`, `LaunchSteps.unqueued`'s target and the viewer's tables.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "standards",
+      "file": "packages/viewer/src/components/home/launch.tsx",
+      "line": 17,
+      "rule": "CLAUDE.md § Project stage",
+      "finding": "A launch now passes through `queued` (with its place) and `preparing` between the checks and the start of its process, and a ticket shows queued with its place. The docs still describe the old flow: the glossary's Launch entry (docs/glossary/pipeline.md § Launch: 'the checks, then the start of its process') and the launch page paragraph of packages/viewer/README.md were not changed. A reader who trusts them misses the queue.",
+      "fix": "Extend docs/glossary/pipeline.md § Launch and the launch paragraph of packages/viewer/README.md with the queue for a workspace slot, its place, the preparation of the run host, and the drop when `bernard view` closes. Also mention the queued ticket mark next to the Features column paragraph.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 4,
+    "nit": 1
+  }
+}
