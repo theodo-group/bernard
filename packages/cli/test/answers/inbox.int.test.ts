@@ -98,7 +98,10 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
   it('refuses a second answer to a gate that no longer waits, saying why and writing nothing', async (context) => {
     const { project, run } = await waitingWhileDriven(context.onTestFinished)
     expect((await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])).status).toBe(0)
-    await run.until(() => eventLines(project, '01').length > 0, { what: 'the approval recorded', ...WITHIN })
+    await run.reached(async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  DONE'), {
+      what: 'ticket 01 done on the remote',
+      signals: project.signals,
+    })
 
     const again = await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])
 
@@ -135,7 +138,12 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
     const project = cliProject(GATED, context.onTestFinished)
     project.claude.hang('plan')
     const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => project.claude.started('plan') === 1, { what: 'the plan step running', ...WITHIN })
+    await run.reached(
+      async () =>
+        project.claude.started('plan') === 1 &&
+        (await project.bernard(['status', 'invoices'])).stdout.includes('plan #1 in progress'),
+      { what: 'the plan step running on the remote', signals: project.signals },
+    )
 
     const refused = await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])
 

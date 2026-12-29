@@ -21,6 +21,8 @@ const furthest = ({ local, remote }: { local: string; remote: string }) =>
 /**
  * A file of the records of the project's feature: the furthest of the records branch of the project's remote and of the
  * clone the run keeps on this machine, whose push may still be in flight. trimmed, `undefined` when neither holds it.
+ * A `bernard` command reads the remote only: a test that runs one next waits on the remote, through `bernard status`,
+ * since the line may not be pushed yet.
  */
 export function recordFile(cwd: string, path: string): string | undefined {
   const [, , feature = ''] = path.split('/')
