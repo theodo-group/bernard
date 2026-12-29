@@ -8,3 +8,4 @@
 {"at":"2026-12-28T23:42:57.371Z","kind":"decision","decision":{"step":"tickets","kind":"agent","attempt":1,"id":"demo-graph","question":"Which graph for the demo ticket?","choice":"ticket","why":"The demo alias lives in package.json, which docs-demo may not write.","status":"taken-alone","detail":"Which graph for the demo ticket? ticket"}}
 {"at":"2026-12-28T23:53:50.083Z","kind":"landed","ticket":"01"}
 {"at":"2026-12-29T00:03:28.535Z","kind":"landed","ticket":"02"}
+{"at":"2026-12-29T00:03:33.439Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":4349,"cpuMs":1377,"peakMemoryBytes":98364416,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
