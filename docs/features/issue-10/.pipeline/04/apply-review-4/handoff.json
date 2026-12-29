@@ -1,0 +1,47 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/04/code-review-5",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "major",
+      "verdict": "contested",
+      "proof": "The `shots` of the handoff are strict objects { name, route, ready, before } (additionalProperties false), and .factory/prompts/ui-review.ts § step 3 has the UI review copy them into tmp/ui-review/shots.json for `shoot.ts --shots`. A `fixture: 'queued'` field cannot travel through that handoff, so run-queued, home-queued and launch-queued would be shot on the plain fixture, which has no queued ticket or launch; ui-review would then raise a major 'state the fixture lacks'. The name is the only channel that reaches the declared shots; apply-review-2 decided this (queued-shots-name)."
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  },
+  "uiFindingsFrom": "docs/features/issue-10/.pipeline/04/ui-review-6",
+  "uiVerdicts": []
+}
