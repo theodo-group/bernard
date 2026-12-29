@@ -1,0 +1,61 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int (the two workspace-slots int tests)",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "config: default 6 on both runners; 1 and 2.5 rejected; factory.local.ts overrides",
+      "tests": [
+        "packages/contracts/src/config.test.ts the workspace limit",
+        "packages/cli/src/config.test.ts overrides the team's workspace limit with the local one"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "canStart table with limit 6 and limit 2 (reserve 1)",
+      "tests": [
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts whether a workspace can take a slot",
+        "the ticket reserve"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Coder: running/starting of the template count, stopped and other templates do not; parked ticket frees its slot and queues again when answered",
+      "tests": [
+        "packages/cli/test/coder/workspace-slots.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Local: dead pid claim frees its slot, live counts, park and removeWorktree release",
+      "tests": [
+        "packages/cli/test/ticket/workspace-slots.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A waiting ticket records no step failure, crash or silence, and its attempt number is unchanged",
+      "tests": [
+        "packages/cli/test/coder/workspace-slots.int.test.ts",
+        "packages/cli/test/ticket/workspace-slots.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Within one process, two waiting tickets start first in, first out",
+      "tests": [
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts start two waiting tickets first in, first out"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept: no wait below the limit, existing runner tests pass unchanged",
+      "tests": [
+        "pnpm test (226 files, 3070 tests)"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
