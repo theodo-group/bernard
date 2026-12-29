@@ -99,7 +99,7 @@ A pipeline state where the orchestrator waits for a human decision, a document's
 _Avoid_: checkpoint, approval step
 
 **Inbox**:
-A feature's folder of gate answers, `<paths.scratch>/inbox/<feature>/`, one file per answer naming its ticket and gate step. While a process of the checkout drives the feature, `bernard resume` and the viewer write a gate's answer there instead of being refused, and that process takes it within a tick, sending and recording it as `bernard resume` would (ADR-0046). It drives nothing: the feature's lock does.
+A feature's folder of gate answers, `<paths.scratch>/inbox/<feature>/`, one file per answer naming its ticket and gate step. While a process of the checkout drives the feature, `bernard resume` and the viewer write a gate's answer there instead of being refused, and that process takes it within a tick, sending and recording it as `bernard resume` would (IDR records-and-resume). It drives nothing: the feature's lock does.
 _Avoid_: mailbox, queue
 
 **Gate policy**:
@@ -173,7 +173,7 @@ The value of an env var the factory reads and marks secret, such as a harness's 
 _Avoid_: credential, token
 
 **Redaction**:
-Replacing a secret with `[REDACTED:<name>]` in each line and handoff of a record, before the runner commits it. A secret a session wrote in a file of the record, in a file's name, or in the slug that names the feature branch is not redacted: the commit fails, naming the file and the rule, and nothing is committed or pushed.
+Replacing a secret with `[REDACTED:<name>]` in each line and handoff of a record, before it is stored. A secret a session wrote in a file of the record, in a file's name, or in the slug that names the feature branch is not redacted: the write fails, naming the file and the rule, and nothing is stored.
 _Avoid_: masking, scrubbing
 
 **Trace**:

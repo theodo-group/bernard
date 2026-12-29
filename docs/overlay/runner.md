@@ -159,9 +159,9 @@ Once a run ends undone, `stalled`, `failed` or interrupted ([ADR-0082](../adr/00
 <details>
 <summary>When the records cannot be pushed</summary>
 
-- Each working copy commits its record lines and pushes them in the background. A push that fails leaves the remote's records behind the run: the stalled run warns with the working copy, and the command that pushes them by hand.
-- `bernard resume`, from the command line or the viewer, first pushes what the working copies of the steps left without a result still hold, then reads the records.
-- While a push still fails, it refuses with that working copy and the command, and records nothing.
+- With the [`branch` store](records.md#keep-the-records-on-a-branch), the records are pushed in the background, from a clone on the run's machine. A push that fails does not stop the run, which says so when it ends.
+- The lines stay in that clone, as long as its machine or workspace does. A resume there reads them, and pushes them with the next line it records.
+- Another machine sees only what was pushed.
 
 </details>
 

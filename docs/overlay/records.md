@@ -6,6 +6,7 @@ A record is the log of what a run did for a feature or a ticket: it is what `ber
 
 - [keep the records on a branch](#keep-the-records-on-a-branch), the default
 - [keep the records in MongoDB](#keep-the-records-in-mongodb)
+- [resume a feature, or start it again](#resume-a-feature-or-start-it-again)
 - [upgrade with records of an older version](#upgrade-with-records-of-an-older-version)
 
 ## Keep the records on a branch
@@ -38,7 +39,7 @@ adapters: {
 - The branch is never checked out in a ticket's or the feature's working copy. `bernard run` commits to a clone of the project's remote of its own for each feature, under `records/` in `paths.scratch`, and pushes from there.
 - A push that finds the branch moved fetches, rebases and pushes again, five times at most. Any other refusal fails with git's message, and the run's end reports that a record was committed but not pushed.
 - A project with no remote `origin` keeps the records in those clones, and a resume reads them there.
-- With a remote, a resume reads the remote's copy, or this machine's when it extends the remote's: a clone left behind by a run another machine cleared never outvotes the remote (ADR-0020).
+- With a remote, a resume reads the remote's copy, or this machine's when it extends the remote's: a clone left behind by a run another machine cleared never outvotes the remote. A remote that cannot be reached is an error, never an absent record.
 
 </details>
 
@@ -63,7 +64,7 @@ export BERNARD_RECORDS_MONGODB_URI=…   # the connection string: a secret, neve
 | `database` | required | The database that holds the two collections. Their names are fixed. |
 
 - **The server** must be a replica set, which every Atlas cluster is, or a sharded cluster. A self-hosted `mongod` starts with `--replSet` and `rs.initiate()`.
-- **There is no offline resume:** a resume needs the connection, where `branch` falls back on this machine's clone (ADR-0063).
+- **There is no offline resume:** a resume needs the connection. With `branch`, only a project with no remote `origin` resumes without one.
 
 <details>
 <summary>What the two collections hold</summary>
@@ -83,11 +84,50 @@ export BERNARD_RECORDS_MONGODB_URI=…   # the connection string: a secret, neve
 
 </details>
 
+## Resume a feature, or start it again
+
+A feature that has a record is never started by accident: `bernard run` refuses it and names the way on.
+
+```sh
+bernard resume my-feature        # carries on from its records
+bernard run my-feature --fresh   # clears its records and starts from the base branch
+```
+
+<details>
+<summary>What a resume goes on with</summary>
+
+- The pipeline its record holds, not today's config: the feature finishes on the graphs it started with.
+- The prompts, the harness and the adapters of today's config.
+- A step that ran when the run stopped is found again when the [supervisor](runner.md#keep-a-step-alive-when-the-run-stops) allows it. Otherwise it counts as a crash, and runs again while it has [crashes left](pipeline.md#declare-a-pipeline).
+
+</details>
+
+<details>
+<summary>When a resume is refused</summary>
+
+- The feature has no record, or the remote that holds it cannot be reached.
+- The answer you send fits nothing the feature waits on.
+- Another process drives it: the refusal names it, and `bernard attach` follows it. A gate's answer goes through all the same, to the process that drives it on this machine.
+- The config no longer gives a recorded agent step the same params or subagents: put them back, or start again.
+- The records do not replay, or an older Bernard wrote [a pipeline this one cannot run](#upgrade-with-records-of-an-older-version).
+
+</details>
+
+<details>
+<summary>What <code>--fresh</code> clears</summary>
+
+- Every record of the feature, those of its tickets included, even one its own record does not list.
+- The working copy of each ticket, and its branch, reset to the base on the remote when it was pushed.
+- The code of the feature's branch, which keeps its name: it is reset to the base, and force-pushed when it was pushed.
+- For one ticket only, see [Start a ticket afresh](../recipes/operate.md#start-a-ticket-afresh).
+
+</details>
+
 ## Upgrade with records of an older version
 
 Finish the running features before you upgrade. `bernard resume` refuses a feature whose pipeline the new version cannot run: finish it on the version that started it, or start it again with `bernard run <feature> --fresh`.
 
-The features already done need nothing: `bernard status`, `bernard optimise digest` and `bernard view` read their records as they are (ADR-0075).
+The features already done need nothing: `bernard status`, `bernard optimise digest` and `bernard view` read their records as they are ([IDR](../idr/records-and-resume.md#who-reads)).
 
 Records of v0.1.2 and earlier sit on your code branches, in `docs/features/<feature>/.pipeline/`. With the `branch` store, copy those of your base branch, here `main`, to the records branch, from your checkout:
 
@@ -120,5 +160,8 @@ cd - && git worktree remove ../bernard-records
 
 ## What both stores share
 
-- **The layout** under `paths.features`: `<feature>/.pipeline/feature/` for the feature's upstream steps, and `<feature>/.pipeline/<ticket>/` for a ticket. Each holds a `log.jsonl` and the handoffs of its attempts (ADR-0063).
-- **Secrets:** one in a line is redacted. One in a file, or in a file's name, refuses the write and stops the run.
+- **The layout** under `paths.features`: `<feature>/.pipeline/feature/` for the feature's upstream steps, and `<feature>/.pipeline/<ticket>/` for a ticket. Each holds a `log.jsonl` and the handoffs of its attempts. `paths.features` is the only part you can change.
+- **What stays out:** the logs of the sessions, kept with [the run's trace](telemetry.md), and the working files of a step, which go with its working copy.
+- **A record that cannot be written stops the run**, as no resume could replay one with a missing line.
+- **Secrets:** one in a line or a handoff becomes `[REDACTED:<name>]`. One in a file a session wrote, or in its name, refuses the write and stops the run: remove it, then resume.
+- **What counts as a secret:** the secret variables Bernard reads, from 8 characters on, and the shapes of GitHub, AWS and Anthropic keys, private keys and JWTs. It does not know your project's own variables.
