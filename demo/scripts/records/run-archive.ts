@@ -121,6 +121,7 @@ try {
   )
 
   console.log('==> (d) the fake coder deletes the workspace after the run has exited, and after the grace')
+  console.log(`    waiting for the delete of ${HOST}, a few seconds after the run's exit: Ctrl+C if it never comes`)
   await seen(coderDir, () => existsSync(hostDeleted))
   ok(`the fake coder recorded: ${deletions().join(' | ')}`, deletions().includes(`delete ${HOST} --yes`))
   const deletedAt = statSync(hostDeleted).mtimeMs
