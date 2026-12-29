@@ -1,0 +1,8 @@
+{
+  "summary": "The tree was already clean, with the change committed in three commits (shownProse in the orchestrator, the CLI fix, the demo). No merge was needed. I wrote the ticket's pull request description.",
+  "description": {
+    "kind": "ticket",
+    "title": "fix(cli): print agent text safely in status, progress and resume suggestions",
+    "body": "Text an agent wrote (errors, reasons, questions, decision ids, handoffs) is now folded onto the line Bernard gives it, with its control and format characters spelled out (`\\u001b`), so it can no longer fake a Bernard line in `bernard status`, `resume`, the progress output or a stalled run. Every command Bernard suggests is now one its command line accepts: `--allow=<path>` and a quoted `--answer`. The records, the trace and the viewer keep the text as written. Ticket: `docs/features/issue-99/tickets/01-print-agent-text-safely.md`.\n\n**Tested:** unit tests for `shownProse` and for `waits`, `resume-command` and `progress`, with a line break, `U+001B`, `U+009B` and `U+202E` in each printed field. A test checks that the suggested `--allow` for `-x.md` and a quoted path parse back to a matching glob. The `allow.int` integration test and `status-display.int` were updated, and the allow demo gained a hostile-text scenario.\n\n**Not run:** none."
+  }
+}
