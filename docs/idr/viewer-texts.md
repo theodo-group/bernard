@@ -16,6 +16,7 @@ How the run viewer keeps its texts in English and French, picks the language of 
 - The keys are typed by the English catalogue (`CustomTypeOptions` in `i18n.ts`): a key absent from `en.json` fails `pnpm typecheck`.
 - A key is written as a literal, never built by concatenation: a table of keys is `as const` with each key in it.
 - A text Bernard shows but did not write, a handoff, a log line, a ticket title, a step name, a refusal's reason, is not translated.
+- A filter keeps ids, never texts: its labels come from keys when it renders, so a filter picked holds across a language switch (the log's kinds `text`, `failed`, `subagents`).
 
 ## The languages
 

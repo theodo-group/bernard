@@ -1,5 +1,7 @@
 import { Severity } from '@bernard/contracts/handoffs/review'
 import { Chip, Table, Tooltip } from '@heroui/react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { type Finding, type Review, reviewerRows, reviewTotals, SPECIALITY } from './review-rows.ts'
 
 const SHOWN_FINDINGS = 8
@@ -11,7 +13,15 @@ const SEVERITY_TEXT: Record<Severity, string> = {
   nit: 'text-muted',
 }
 
+const specialityOf = (reviewer: string, t: TFunction) => {
+  const key = Object.entries(SPECIALITY).find(([id]) => id === reviewer)?.[1]
+  return key === undefined ? reviewer : t(key)
+}
+
+const progressOf = (progress: string, t: TFunction) => (progress === 'running' ? t('attempt.review.running') : progress)
+
 export function ReviewTable({ review }: { review: Review }) {
+  const { t } = useTranslation()
   const count = (reviewer: string, { severity, findings }: { severity: Severity; findings: Finding[] }) => (
     <Table.Cell className="text-center tabular-nums" key={severity}>
       {findings.length === 0 ? (
@@ -19,7 +29,11 @@ export function ReviewTable({ review }: { review: Review }) {
       ) : (
         <Tooltip delay={150}>
           <Tooltip.Trigger
-            aria-label={`${findings.length} ${severity} de ${SPECIALITY[reviewer] ?? reviewer}`}
+            aria-label={t('attempt.review.findings', {
+              count: findings.length,
+              severity,
+              speciality: specialityOf(reviewer, t),
+            })}
             className={`inline-block cursor-default rounded px-1.5 underline decoration-dotted underline-offset-4 ${SEVERITY_TEXT[severity]}`}
           >
             {findings.length}
@@ -35,17 +49,15 @@ export function ReviewTable({ review }: { review: Review }) {
   const rows = reviewerRows(review)
   if (rows.every((row) => 'coverage' in row && row.coverage.status === 'skipped')) {
     return (
-      <p className="rounded-xl bg-surface-secondary px-4 py-3 text-muted text-sm">
-        Aucun reviewer lancé : la revue s’est arrêtée avant, pour la raison ci-dessus.
-      </p>
+      <p className="rounded-xl bg-surface-secondary px-4 py-3 text-muted text-sm">{t('attempt.review.noReviewer')}</p>
     )
   }
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
-        <Table.Content aria-label="Findings de la revue par spécialité">
+        <Table.Content aria-label={t('attempt.review.table')}>
           <Table.Header>
-            <Table.Column isRowHeader>Spécialité</Table.Column>
+            <Table.Column isRowHeader>{t('attempt.review.speciality')}</Table.Column>
             {Severity.options.map((severity) => (
               <Table.Column className="text-center" key={severity}>
                 {severity}
@@ -56,24 +68,22 @@ export function ReviewTable({ review }: { review: Review }) {
             {rows.map((row) => (
               <Table.Row id={row.reviewer} key={row.reviewer}>
                 <Table.Cell className="whitespace-nowrap">
-                  {SPECIALITY[row.reviewer] ?? row.reviewer}
+                  {specialityOf(row.reviewer, t)}
                   {'coverage' in row && row.coverage.status === 'partial' && (
                     <Chip className="ms-2" color="warning" size="sm" variant="soft">
-                      {row.coverage.reviewed}/{row.coverage.files} fichiers
+                      {t('attempt.review.files', { reviewed: row.coverage.reviewed, count: row.coverage.files })}
                     </Chip>
                   )}
                 </Table.Cell>
                 {'progress' in row ? (
                   <Table.Cell colSpan={Severity.options.length}>
                     <Chip color="accent" size="sm" variant="soft">
-                      {row.progress}
+                      {progressOf(row.progress, t)}
                     </Chip>
                   </Table.Cell>
                 ) : row.coverage.status === 'lost' || row.coverage.status === 'skipped' ? (
                   <Table.Cell className="text-muted text-sm italic" colSpan={Severity.options.length}>
-                    {row.coverage.status === 'lost'
-                      ? 'Aucun rapport rendu : rien n’a été revu, ce qui ne veut pas dire rien trouvé.'
-                      : 'Non lancé.'}
+                    {row.coverage.status === 'lost' ? t('attempt.review.lost') : t('attempt.review.skipped')}
                   </Table.Cell>
                 ) : (
                   Severity.options.map((severity) =>
@@ -84,7 +94,7 @@ export function ReviewTable({ review }: { review: Review }) {
             ))}
             {totals && (
               <Table.Row className="border-separator border-t" id="total">
-                <Table.Cell className="text-muted text-xs">Total</Table.Cell>
+                <Table.Cell className="text-muted text-xs">{t('attempt.review.total')}</Table.Cell>
                 {Severity.options.map((severity) => (
                   <Table.Cell className="text-center text-muted text-xs tabular-nums" key={severity}>
                     {totals[severity].length === 0 ? '·' : totals[severity].length}
@@ -100,6 +110,7 @@ export function ReviewTable({ review }: { review: Review }) {
 }
 
 function FindingList({ findings }: { findings: Finding[] }) {
+  const { t } = useTranslation()
   return (
     <ul className="flex flex-col gap-1.5 text-xs">
       {findings.slice(0, SHOWN_FINDINGS).map((finding) => (
@@ -111,7 +122,7 @@ function FindingList({ findings }: { findings: Finding[] }) {
         </li>
       ))}
       {findings.length > SHOWN_FINDINGS && (
-        <li className="text-muted">+{findings.length - SHOWN_FINDINGS} autres, dans l’onglet Handoff</li>
+        <li className="text-muted">{t('attempt.review.more', { count: findings.length - SHOWN_FINDINGS })}</li>
       )}
     </ul>
   )

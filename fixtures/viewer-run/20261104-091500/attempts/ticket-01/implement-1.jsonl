@@ -1,0 +1,2 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"x","name":"Agent","input":{"subagent_type":"Explore","description":"Find the report model"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"x"}]},"tool_use_result":{"status":"completed","totalTokens":1200,"totalDurationMs":3400,"totalToolUseCount":5}}

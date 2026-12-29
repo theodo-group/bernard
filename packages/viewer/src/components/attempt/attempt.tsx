@@ -1,6 +1,7 @@
 import { Tooltip } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import type { ToOptions } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import type { Subagent } from '#viewer/shared/api.ts'
 import { subagentsQuery } from '#viewer/src/api.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
@@ -36,6 +37,7 @@ const subagentTone = (subagent: Subagent): Tone =>
 const SYMBOL: Record<Tone, string> = { success: '✓', accent: '…', danger: '✗', default: '', warning: '' }
 
 export function AttemptDot({ attempt }: { attempt: Attempt }) {
+  const { t } = useTranslation()
   const { live } = useRun()
   const running = attempt.status === 'running'
   const now = useNow(running)
@@ -58,7 +60,7 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
         </TooltipLink>
         <Tooltip.Content className="max-w-md">
           <p className="font-medium">
-            {attempt.rejoined ? 'rejoint ' : ''}#{attempt.attempt} · {label} ·{' '}
+            {attempt.rejoined ? t('attempt.rejoined', { attempt: attempt.attempt }) : `#${attempt.attempt}`} · {label} ·{' '}
             {attemptDuration(attempt, { now, format })}
             {attempt.model && ` · ${attempt.model}`}
             {attempt.supervisor && ` · ${supervisorLabel(attempt)}`}
@@ -73,7 +75,8 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
                 // A session can launch the same agent twice; the stream keeps their order.
                 <li key={index}>
                   {SYMBOL[subagentTone(subagent)]} {subagent.agent.replace(/^review-/, '')}
-                  {subagent.durationMs !== undefined && ` · ${Math.round(subagent.durationMs / 1000)} s`}
+                  {subagent.durationMs !== undefined &&
+                    ` · ${t('common.units.seconds', { seconds: Math.round(subagent.durationMs / 1000) })}`}
                 </li>
               ))}
             </ul>
