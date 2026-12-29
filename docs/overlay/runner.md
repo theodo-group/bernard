@@ -6,6 +6,7 @@ The runner is where `bernard run` runs each step: in a git worktree on your mach
 
 - [run on my machine](#run-on-my-machine)
 - [run in Coder workspaces](coder.md)
+- [limit the workspaces that run at once](#limit-the-workspaces-that-run-at-once)
 - [keep a step alive when the run stops](#keep-a-step-alive-when-the-run-stops)
 - [follow a run](#where-a-run-goes-on)
 
@@ -31,7 +32,7 @@ The feature and each ticket get a git worktree of their own, on their own branch
 | `worktree.copy` | none | Globs of the git-ignored files to copy into each new worktree, such as `.env`. |
 | `worktree.setup` | none | A shell command run in each worktree before its first step. It must be safe to run twice. |
 | `supervisor` | `'none'` | What keeps each step running: [below](#keep-a-step-alive-when-the-run-stops). |
-| `maxWorkspaces` | `6` | The most worktrees your runs on this project hold at once, at least 2: [ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md). |
+| `maxWorkspaces` | `6` | The most worktrees your runs on this project hold at once, at least 2: [below](#limit-the-workspaces-that-run-at-once). |
 
 > [!WARNING]
 > Nothing isolates the sessions from your machine, and worktrees in parallel share its local services. Keep them apart with `worktree.setup`, such as one database per worktree, as the [demo](../../demo/README.md) does.
@@ -60,6 +61,71 @@ The feature and each ticket get a git worktree of their own, on their own branch
 ## Run in Coder workspaces
 
 Each ticket gets a [Coder](https://coder.com/) workspace of its own, on a Coder your team shares or on one that Bernard starts on your machine. It has its own page: [Coder](coder.md).
+
+## Limit the workspaces that run at once
+
+Your runs on a project hold at most `maxWorkspaces` workspaces at once, features' and tickets' together, across all your features ([ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md)):
+
+- worktrees on `local`, workspaces of the template on `coder`;
+- one that finds no free slot queues, and starts once one frees.
+
+To set it for your machine alone, in `.factory/factory.local.ts`:
+
+```ts
+adapters: { runner: { type: 'local', maxWorkspaces: 4 } },
+```
+
+**Check it worked:** `bernard status my-feature` shows a ticket beyond the limit as `queued for a workspace slot, place 1`, and `pnpm demo:queue` shows it on the [demo](../../demo/README.md).
+
+What past runs on one local Coder measured, per step (293 attempts, medians):
+
+| Workspace | Phase | Peak memory | CPU |
+|---|---|---|---|
+| Feature | plan, tickets | ~275 MB | 0.1 to 0.2 core |
+| Feature | final tests, CI fixes | 1.5 to 2.4 GB | 1.0 to 1.7 cores |
+| Ticket | implement, validate, code review | 2.2 to 2.4 GB | 0.9 to 1.5 cores |
+
+**How to choose:** count 2.4 GB and a core and a half per busy workspace, then add one. A Docker with 8 GB holds about 3 busy tickets at their peak: `maxWorkspaces: 4` leaves 1 slot for tickets only. The default, 6, wants about 12 GB.
+
+A third of the limit, rounded down and at least 1, is the ticket reserve: a feature's workspace starts only while the features would hold no more than the rest, so features never fill the limit and wait on each other's tickets.
+
+| `maxWorkspaces` | Ticket reserve | 1 feature runs | Features at once, before the next queues |
+|---|---|---|---|
+| `2` | 1 | 1 ticket | 1 |
+| `4` | 1 | 3 tickets | 3 |
+| `6` (default) | 2 | 5 tickets | 4, with 2 tickets between them |
+
+<details>
+<summary>What takes a slot, and when it frees</summary>
+
+- A workspace takes its slot just before it is created or started for a step, and frees it once it is stopped or deleted. A step rejoined in a worktree takes its slot without queuing.
+- On `local`, a ticket parked on a human frees its slot, and queues again once answered. A slot is a file under `<scratch>/slots/`, tied to the process that holds it: a dead process frees it.
+- On `coder`, the count is `coder list`: your workspaces of the template that are `pending`, `starting` or `running`. A stopped workspace holds none, so a ticket stopped on a human queues again once answered. A ticket or feature workspace already running takes no new slot.
+- A queued ticket waits inside its feature's run, before its step's attempt starts: the wait counts neither as silence (`maxSilence`) nor as a failure or a crash. Within one run, the first queued starts first.
+
+</details>
+
+<details>
+<summary>What a queued launch and a queued ticket show</summary>
+
+- `bernard run` and `bernard resume` wait at the terminal while the features hold their share, and print `queued: place N of M`. Ctrl+C, or closing the terminal, drops the launch and prints `launch dropped: not started`.
+- Launches from one checkout take turns through `<scratch>/launch.lock`, so two of them never both take the features' last slot.
+- The viewer holds its own launches the same way, each with its place on its page. Closing `bernard view` drops those whose run session has not started.
+- The run's progress says `<workspace> is queued for a workspace slot: place N of M`, then `<workspace> took a workspace slot`.
+- `bernard status` counts the queued tickets, `1 queued`, beside the waiting ones, and the viewer shows a queued ticket with a dashed ring, its place in its tooltip.
+- For a run hosted in a Coder workspace, `bernard status` reads no queue: a queued ticket shows as in progress there ([Coder](coder.md)).
+
+</details>
+
+<details>
+<summary>Where the limit can go one over, and which limit a hosted run uses</summary>
+
+- On `coder`, two runs that read the last free slot at once both take it, and go one over the limit: an accepted race. Between features on Coder, no order is kept: each run tries again on its own, every 5 s.
+- Launches from one checkout take turns, on either runner, so features never fill the reserve that way.
+- `.factory/factory.local.ts` does not reach a run hosted in a Coder workspace. `bernard run` and `bernard resume` hand it the limit they read in `BERNARD_MAX_WORKSPACES`, as they hand `BERNARD_STARTED_BY`.
+- A run reads `BERNARD_MAX_WORKSPACES` from its environment, unless `.factory/factory.local.ts` sets `maxWorkspaces`. A value that is not a whole number is refused.
+
+</details>
 
 ## Keep a step alive when the run stops
 

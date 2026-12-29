@@ -44,6 +44,26 @@ _Avoid_: script step, shell step, hook, deterministic step
 A run or a resume the viewer started, from the click until its process opens its run: the checks, a wait in the queue for a workspace slot when the limit is reached (its place shown), the preparation of the run host, then the start of its process. Closing `bernard view` drops a launch whose process has not started, and says so. The viewer finds the run by the pid of that process and its feature. It fails when its process ends before it opens a run.
 _Avoid_: boot, startup
 
+**Workspace limit**:
+The most workspaces one person's runs hold at once on a project, the features' and the tickets' together, worktrees on the local runner and workspaces of the template on Coder: `maxWorkspaces` of `adapters.runner`, at least 2, 6 by default. A developer sets it for their machine in `.factory/factory.local.ts`; a run hosted in a Coder workspace gets it from its launch, in `BERNARD_MAX_WORKSPACES` (ADR-0083).
+_Avoid_: concurrency, parallelism, quota, capacity
+
+**Workspace slot**:
+One unit of the **Workspace limit**, held by a workspace from just before it is created or started for a step until it is stopped or deleted. On the local runner it is a claim file under `<scratch>/slots/`, tied to the process that holds it, which a dead process frees; on Coder, a workspace of the template that `coder list` shows `pending`, `starting` or `running`. Not a **Slot** of the prompts ([factory-structure.md](factory-structure.md)).
+_Avoid_: seat, lease
+
+**Ticket reserve**:
+The part of the **Workspace limit** only tickets may take, a third of it rounded down and at least 1: a feature's workspace starts only while the features would hold no more than the rest, and a ticket's on any free **Workspace slot**. It keeps features from filling the limit and waiting on each other's tickets.
+_Avoid_: ticket quota, ticket pool
+
+**Workspace queue**:
+Where a workspace that finds no free **Workspace slot** waits, in order, until one frees. Each holder keeps its own: a ticket's wait is held by its feature's run, first in first out within that run, and a **Launch**'s by `bernard run`, `bernard resume` or the viewer that launched it, which take turns per checkout. Between runs on Coder, no order is kept.
+_Avoid_: waiting list
+
+**Queued**:
+What an actor whose step waits in the **Workspace queue** is, with its place: `queued` beside `running` and `waiting` in its standing and its trace. The wait happens before its attempt starts, and counts neither as silence nor as a failure or a crash. A queued actor no process drives is **Left**. A trace written before the state was traced still reads.
+_Avoid_: scheduled, throttled
+
 **Run identity**:
 What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid, its start time and `startedBy`, the name of who started it: the git `user.name` of the person who typed the command, then `USER`, then `unknown`. A command typed on a machine hands the name to the run session it starts in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a workspace with another git identity still names the person, and a resume names who resumed. A run written before the name was recorded has none: the viewer shows it as `unknown`, under `All` only. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing` while a process of its pid drives the feature.
 _Avoid_: run header, run metadata
@@ -138,7 +158,7 @@ What a feature's orchestrator runs in, apart from the command that started it: w
 _Avoid_: background run, detached run
 
 **Left**:
-What a running step no process drives is: the attempt a stopped run left without a result, which a resume rejoins or runs again. `bernard status` and every page of the viewer show an actor through one rule, `standing`, which turns a running step no process drives into a left one: the viewer drives it by the run's status, the CLI by the process that holds the lock.
+What a running step no process drives is: the attempt a stopped run left without a result, which a resume rejoins or runs again. `bernard status` and every page of the viewer show an actor through one rule, `standing`, which turns a running or **Queued** step no process drives into a left one: the viewer drives it by the run's status, the CLI by the process that holds the lock.
 _Avoid_: stalled step, orphaned
 
 **Rejoin**:

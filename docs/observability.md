@@ -182,7 +182,7 @@ A ticket's and an attempt's span carries `bernard.open` while it is open. The ru
 | Span event | Attributes |
 | --- | --- |
 | `human` | `bernard.human_event`, also set on the span of the feature or the ticket it is about. |
-| `state` | `actor`, `paths`, `view` (the actor's `ActorView` as the snapshot gives it: `running` and never `left`, which the readers' `standing` rule derives) |
+| `state` | `actor`, `paths`, `view` (the actor's `ActorView`: `running` or `queued`, never `left`, which the readers' `standing` rule derives) |
 | `tracker` | `bernard.tracker_key`, `bernard.tracker.event`, `bernard.tracker.status` |
 | `environment` | `bernard.environment`, `bernard.environment.action` |
 | `warning` | none: a warning's message is not an attribute (ADR-0042) |
