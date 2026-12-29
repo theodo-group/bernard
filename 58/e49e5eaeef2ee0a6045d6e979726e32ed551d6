@@ -1,0 +1,18 @@
+packages/orchestrator/test/helpers.ts
+  h_18684401eb9aa1 73-74
+packages/orchestrator/test/replay-from-record.test.ts
+  h_18684401eb9aa1 312
+packages/orchestrator/test/stacking.test.ts
+  h_18684401eb9aa1 10,288,305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58e49e5eaeef2ee0a6045d6e979726e32ed551d6",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
