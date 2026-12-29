@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy in three Conventional Commits, one per package: telemetry and docs (queued lane tone), viewer (queued tickets and launches), cli (viewer launches held in the workspace queue, with their tests). The commit hooks passed on all three. The tree is clean. No conflict was reported, so I merged nothing and ran no checks. The handoff schema has no description field, so I wrote none."
+}

@@ -95,3 +95,4 @@
 {"at":"2026-12-29T16:07:40.319Z","kind":"event","event":{"type":"block","reason":"code-review #10 fixed by hand in the workspace, checks green: goes on from screenshots","step":"apply-review"}}
 {"at":"2026-12-29T16:19:52.262Z","kind":"event","event":{"type":"retry","from":"screenshots","step":"apply-review"}}
 {"at":"2026-12-29T16:19:56.294Z","kind":"result","step":"screenshots","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":3038,"cpuMs":235,"peakMemoryBytes":56554496,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
+{"at":"2026-12-29T16:21:00.013Z","kind":"result","step":"merge--prepare","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"inputTokens":93837,"outputTokens":952,"costUsd":0.0973792,"durationMs":61490,"cpuMs":207932,"peakMemoryBytes":2176133120,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
