@@ -52,8 +52,9 @@ function parseArgs(argv) {
   return out
 }
 
+// Warning: without --literal-pathspecs, git reads a file name as a pattern: `src/[a].ts` would also match `src/a.ts`.
 function git(repo, args) {
-  return execFileSync('git', ['-C', repo, '-c', 'core.quotePath=false', ...args], {
+  return execFileSync('git', ['-C', repo, '--literal-pathspecs', ...args], {
     encoding: 'utf8',
     maxBuffer: 512 * 1024 * 1024,
   })
@@ -67,27 +68,44 @@ function gitOrEmpty(repo, args) {
   }
 }
 
+function gitOrNull(repo, args) {
+  try {
+    return git(repo, args)
+  } catch {
+    return null
+  }
+}
+
 const isRange = (scope) => scope.includes('..')
 // The commit a working-tree scope is compared against.
 const baseOf = (scope) => (scope === 'working-tree' ? 'HEAD' : scope)
 
+const CONTROL_OR_FORMAT = /[\p{Cc}\p{Cf}]/gu
+
+// Warning: a change chooses its file names: printed as it is, one may forge a line of the bundle.
+const shownPath = (path) =>
+  path.replace(CONTROL_OR_FORMAT, (char) => `\\u${char.codePointAt(0).toString(16).padStart(4, '0')}`)
+
 function parseNameStatus(raw) {
-  return raw
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => {
-      const [status, ...paths] = line.split('\t')
-      return { status: status[0], path: paths[paths.length - 1] }
-    })
+  const fields = raw.split('\0')
+  const files = []
+  let i = 0
+  while (i < fields.length && fields[i] !== '') {
+    const status = fields[i][0]
+    const names = status === 'R' || status === 'C' ? 2 : 1
+    files.push({ status, path: fields[i + names] })
+    i += names + 1
+  }
+  return files
 }
 
 function changedFiles(repo, scope) {
   if (isRange(scope)) {
-    return parseNameStatus(git(repo, ['diff', '--no-color', '--name-status', scope]))
+    return parseNameStatus(git(repo, ['diff', '--no-color', '--name-status', '-z', scope]))
   }
-  const tracked = parseNameStatus(git(repo, ['diff', '--no-color', '--name-status', baseOf(scope)]))
-  const untracked = git(repo, ['ls-files', '--others', '--exclude-standard'])
-    .split('\n')
+  const tracked = parseNameStatus(git(repo, ['diff', '--no-color', '--name-status', '-z', baseOf(scope)]))
+  const untracked = git(repo, ['ls-files', '--others', '--exclude-standard', '-z'])
+    .split('\0')
     .filter(Boolean)
     .map((path) => ({ status: 'A', path }))
   return [...tracked, ...untracked]
@@ -130,7 +148,7 @@ function newContent({ repo, scope }, { path, status }) {
     }
   }
   const head = scope.slice(scope.lastIndexOf('..') + 2) || 'HEAD'
-  return gitOrEmpty(repo, ['show', `${head}:${path}`]) || null
+  return gitOrNull(repo, ['show', `${head}:${path}`])
 }
 
 function contentLines(content) {
@@ -164,7 +182,7 @@ function omission(entry, listOnly) {
 function renderFile(entry, { index, total }) {
   const { status, path, touched, removed, count, content } = entry
   const lines = contentLines(content)
-  const header = `===== ${index}/${total} · ${LABELS[status] || status} · ${path} · ${lines.length} lines · ${count} hunk(s) · ${touched.size} changed line(s) =====`
+  const header = `===== ${index}/${total} · ${LABELS[status] || status} · ${shownPath(path)} · ${lines.length} lines · ${count} hunk(s) · ${touched.size} changed line(s) =====`
   if (status === 'D') {
     return [header, '  (file deleted: its removed lines follow)', ...removed.map((l) => `  - | ${l}`)].join('\n')
   }
@@ -219,7 +237,7 @@ const manifest = [
   '',
   ...entries.map(
     (e, i) =>
-      `${i + 1}. ${e.status} ${e.path} (${e.touched.size} changed line(s))${e.omitted ? ` · not included: ${e.omitted}` : ''}`,
+      `${i + 1}. ${e.status} ${shownPath(e.path)} (${e.touched.size} changed line(s))${e.omitted ? ` · not included: ${e.omitted}` : ''}`,
   ),
   '',
 ].join('\n')
