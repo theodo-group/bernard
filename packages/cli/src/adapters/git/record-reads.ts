@@ -11,14 +11,35 @@ import type { RecordReads } from '#cli/records/port.ts'
 import { git } from './git-exec.ts'
 import { fetchRecords, REMOTE, type Source } from './remote.ts'
 
-async function show({ cwd, ref }: Source, path: string): Promise<string> {
+async function show({ cwd, ref, cleared }: Source, path: string): Promise<string> {
+  if (cleared?.has(path)) {
+    return ''
+  }
   const shown = await git(cwd, ['show', `${ref}:${path}`])
   return shown.code === 0 ? shown.stdout : ''
 }
 
-async function list({ cwd, ref }: Source, folder: string): Promise<string[]> {
+async function list({ cwd, ref, cleared }: Source, folder: string): Promise<string[]> {
   const listed = await git(cwd, ['ls-tree', '-r', '--name-only', '-z', ref, '--', folder])
-  return listed.code === 0 ? listed.stdout.split('\0').filter((path) => path !== '') : []
+  return listed.code === 0 ? listed.stdout.split('\0').filter((path) => path !== '' && !cleared?.has(path)) : []
+}
+
+// Warning: only what the clone's branch shares with the remote's tells a cleared file from one never pushed: its tracking
+// ref alone moves with each fetch, and the remote's history also holds the files cleared before this clone wrote again.
+async function withoutCleared(
+  clone: Source,
+  { remote, tracking, folder }: { remote: Source; tracking: string; folder: string },
+): Promise<Source> {
+  const base = await git(clone.cwd, ['merge-base', clone.ref, tracking])
+  if (base.code !== 0) {
+    return clone
+  }
+  const [pushed, kept] = await Promise.all([
+    list({ cwd: clone.cwd, ref: base.stdout.trim() }, folder),
+    list(remote, folder),
+  ])
+  const onRemote = new Set(kept)
+  return { ...clone, cleared: new Set(pushed.filter((path) => !onRemote.has(path))) }
 }
 
 /** Where the records are read from: the remote's branch, fetched once per call, and the copies on this machine. */
@@ -36,10 +57,16 @@ export function readsOver(
   { features, branch }: { features: string; branch: string },
   sources: RecordSources,
 ): RecordReads {
-  const gather = async (remote: Source | undefined, feature?: FeatureName): Promise<Gathered> => ({
-    remote,
-    local: await sources.local(feature),
-  })
+  const ref = `${REMOTE}/${branch}`
+
+  const gather = async (remote: Source | undefined, feature?: FeatureName): Promise<Gathered> => {
+    const clones = await sources.local(feature)
+    const local =
+      remote === undefined
+        ? clones
+        : await Promise.all(clones.map((clone) => withoutCleared(clone, { remote, tracking: ref, folder: features })))
+    return { remote, local }
+  }
 
   const sourcesOf = async (feature?: FeatureName) => gather(await sources.remote(), feature)
 
@@ -64,8 +91,6 @@ export function readsOver(
     )
     return [...new Set(found.flat())]
   }
-
-  const ref = `${REMOTE}/${branch}`
 
   return {
     close: async () => {},

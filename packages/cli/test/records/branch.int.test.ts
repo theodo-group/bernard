@@ -350,6 +350,74 @@ describe('the records on a branch', () => {
       expect(attemptsOf(await adapterOn(root).read(first))).toEqual([7])
     })
 
+    it('reads nothing of a clone here once another machine cleared the feature', async () => {
+      const root = project()
+      const elsewhere = project()
+      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+      const mine = adapterOn(root)
+      await mine.append(first, {
+        line: result(1),
+        files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"a":1}' }),
+      })
+      await mine.append(featureOwner, { line: result(1) })
+      await mine.settled()
+      const theirs = adapterOn(elsewhere)
+      await theirs.clear(feature)
+      await theirs.settled()
+      const reads = adapterOn(root)
+
+      expect(await reads.read(first)).toBeUndefined()
+      expect(await reads.tickets(feature)).toEqual([])
+      expect(await reads.features()).toEqual([])
+      expect(await reads.all()).toEqual([])
+      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('')
+    })
+
+    it('reads no line of a clone ahead of a log another machine cleared', async () => {
+      const root = project()
+      const elsewhere = project()
+      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+      const mine = adapterOn(root)
+      await mine.append(first, { line: result(1) })
+      await mine.settled()
+      const reopen = rejectPushes(root)
+      await mine.append(first, { line: result(2) })
+      await expect(mine.settled()).rejects.toThrow()
+      reopen()
+      const theirs = adapterOn(elsewhere)
+      await theirs.clear(feature)
+      await theirs.settled()
+
+      expect(await adapterOn(root).read(first)).toBeUndefined()
+      expect(await adapterOn(root).tickets(feature)).toEqual([])
+    })
+
+    it.each([
+      ['on a branch the remote holds', async () => {}],
+      [
+        'after the feature was cleared',
+        async (records: ReturnType<typeof adapterOn>) => {
+          await records.append(featureOwner, { line: result(1) })
+          await records.clear(feature)
+        },
+      ],
+    ])('reads the records of this machine whose push never landed, %s', async (_, before) => {
+      const root = project()
+      const records = adapterOn(root)
+      await records.append({ feature: other }, { line: result(1) })
+      await before(records)
+      await records.settled()
+      const reopen = rejectPushes(root)
+      await records.append(featureOwner, { line: result(1) })
+      await records.append(first, { line: result(1) })
+      await expect(records.settled()).rejects.toThrow()
+      reopen()
+
+      expect(attemptsOf(await adapterOn(root).read(featureOwner))).toEqual([1])
+      expect(await adapterOn(root).tickets(feature)).toEqual([id.FIRST_TICKET])
+      expect((await adapterOn(root).features()).sort()).toEqual([feature, other])
+    })
+
     it('reads several logs at once, without their fetches racing for the same ref', async () => {
       const root = project()
       const records = adapterOn(root)
