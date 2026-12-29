@@ -1,0 +1,63 @@
+{
+  "criteria": [
+    {
+      "criterion": "status.test.ts: an actor whose runner reports queue place 2 is `queued` with `place: 2`; once it starts it is `running`.",
+      "tests": [
+        "packages/orchestrator/src/status/status.test.ts > the view of an actor its runner reports in the queue for a workspace slot > shows a ticket at place 2 of the queue as queued at place 2, not running",
+        "packages/orchestrator/src/status/status.test.ts > the view of an actor its runner reports in the queue for a workspace slot > shows the ticket running once it has left the queue",
+        "packages/cli/src/run/inspector.test.ts > the states the run inspector traces while a workspace queues for a slot > traces the ticket queued at its place, then at its new place, then running once it takes its slot",
+        "packages/cli/src/run/inspector.test.ts > the states the run inspector traces while a workspace queues for a slot > traces the ticket running at its retry once it leaves the queue without a slot",
+        "packages/cli/src/runners/working-copy/workspace-slots.test.ts > taking a workspace slot for a step > report a ticket queued at its place, then the slot it takes once one frees",
+        "packages/cli/src/runners/working-copy/workspace-slots.test.ts > taking a workspace slot for a step > report a queued ticket out of the queue when its claim fails, and nothing for its retry that takes a free slot",
+        "packages/cli/src/runners/working-copy/workspace-slots.test.ts > taking a workspace slot for a step > reject the step when the slots cannot be counted and the run is not stopped, reporting no queue",
+        "packages/cli/src/session/progress.test.ts > the progress line of an environment queued for a workspace slot > prints why it left the queue without a slot"
+      ]
+    },
+    {
+      "criterion": "standing.test.ts: `queued` does not change the standing computed.",
+      "tests": [
+        "packages/orchestrator/src/status/standing.test.ts > where an actor stands > keeps a view that is queued at its place, driven or not",
+        "packages/orchestrator/src/status/standing.test.ts > where an actor stands > keeps a view that is queued with no place, driven or not"
+      ]
+    },
+    {
+      "criterion": "A trace written before this ticket, with no `queued`, still parses and reads (ADR-0075).",
+      "tests": [
+        "packages/contracts/src/record/trace.test.ts > the environment event of a trace > reads the lines of a run written before workspaces queued, with no ticket nor place",
+        "packages/contracts/src/record/trace.test.ts > the state event of a trace > carries the view of an actor queued",
+        "packages/cli/src/status.test.ts > the queue for a workspace slot the trace of a feature shows > reads a trace written before workspaces queued, and a line it cannot parse, as no queue"
+      ]
+    },
+    {
+      "criterion": "`bernard status` prints a queued ticket apart from running and waiting ones.",
+      "tests": [
+        "packages/cli/test/ticket/queued-status.int.test.ts > the status of a ticket queued for a workspace slot > prints the ticket queued at its place, apart from the running ones, then in progress once it takes a slot",
+        "packages/cli/src/answers/waits.test.ts > the wording of a step queued for a workspace slot > lists the queued ticket apart from the running and the waiting ones, with no command to answer it",
+        "packages/cli/src/status.test.ts > a feature whose run queues a ticket for a workspace slot > shows the ticket its run reports in the queue as queued at its place, apart from the running one",
+        "packages/cli/src/status.test.ts > the queue for a workspace slot the trace of a feature shows > gives each actor whose last state is queued its place, and none to one that left the queue"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: `running` and `waiting` render as before; the tracker mapping is unchanged.",
+      "tests": [
+        "packages/cli/src/answers/waits.test.ts > the wording of a driven running step > counts its crashes in the plural",
+        "packages/cli/src/status.test.ts > a feature whose run queues a ticket for a workspace slot > reads no queue for a feature no process drives",
+        "packages/orchestrator/src/status/status.test.ts > the view of an actor its runner reports in the queue for a workspace slot > keeps an actor waiting on a human as it is, even reported in the queue",
+        "packages/orchestrator/src/status/status.test.ts > the view of an actor its runner reports in the queue for a workspace slot > moves no tracker issue for a queued ticket",
+        "packages/cli/src/runners/working-copy/workspace-slots.test.ts > taking a workspace slot for a step > report nothing for a ticket that takes a free slot at once"
+      ]
+    }
+  ],
+  "findingsFrom": "docs/features/issue-10/.pipeline/03/validate-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/ticket/queued-status.int.test.ts packages/cli/test/ticket/workspace-slots.int.test.ts packages/cli/test/coder/workspace-slots.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
