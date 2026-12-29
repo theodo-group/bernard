@@ -16,7 +16,7 @@ interface TrackerMove {
 /**
  * Moves the feature's issues as the run goes on: each issue as its event maps, once per change of event. An
  * event the adapter maps to nothing moves nothing. A failed move is reported and not tried again until the event
- * changes, as an unwritten record line is (ADR-0017): the tracker mirrors the run, it does not drive it.
+ * changes: the tracker mirrors the run, it does not drive it.
  */
 export function trackerMirror(tracker: Tracker, { report }: { report: (move: TrackerMove) => void }) {
   const handled = new Map<string, TrackerEvent>()

@@ -34,7 +34,7 @@ export interface UnreadableFeature {
 
 /**
  * The features the project's records hold, the most recently active first, at most `limit` of them. Read through
- * the records port (ADR-0063), whatever store the project's config names. A feature whose records do not parse is
+ * the records port (IDR records-and-resume), whatever store the project's config names. A feature whose records do not parse is
  * unreadable whatever its activity; one of the `limit` latest is unreadable when its records do not replay.
  */
 export async function featureStatuses(options: {

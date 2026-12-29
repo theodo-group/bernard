@@ -56,10 +56,10 @@ The viewer's *Project* link, `/project`, shows the project beside its runs, in t
 
 Where the figures come from:
 
-- They are read from the project's records (ADR-0063), over every feature the records hold.
+- They are read from the project's [records](overlay/records.md), over every feature the records hold.
 - Cost in USD and in AI credits are each summed where a harness reports them and shown side by side, never converted. A feature or step with neither shows `–`.
 - A feature that ended on its `report` step counts as done. One whose records hold a line nothing can read is left out, with the reason.
-- A feature run by an older Bernard, on a pipeline this version cannot resume, is a row like the others and counts in the totals (ADR-0075). Its records may hold no time or cost: the page says how many attempts have none. The home page lists it under *Anciennes features*, unless it has a run to show.
+- A feature run by an older Bernard, on a pipeline this version cannot resume, is a row like the others and counts in the totals (IDR records-and-resume). Its records may hold no time or cost: the page says how many attempts have none. The home page lists it under *Anciennes features*, unless it has a run to show.
 
 The filters sit above the tabs and hold across them, except *Configuration*, which they do not touch:
 

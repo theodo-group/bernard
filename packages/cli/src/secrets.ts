@@ -24,7 +24,7 @@ export interface Secrets {
 }
 
 /**
- * Finds secrets: the values of the secret variables the factory reads, then the built-in patterns (ADR-0042).
+ * Finds secrets: the values of the secret variables the factory reads, then the built-in patterns (IDR records-and-resume).
  */
 export function createSecrets(values: readonly Secret[]): Secrets {
   // Longest first, so that a value that holds another one is redacted whole.

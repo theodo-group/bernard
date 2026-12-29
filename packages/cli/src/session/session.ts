@@ -256,7 +256,7 @@ async function assemble(
   const runner = leftOnFatal(counted, () => fatal)
   await runner.prepare({ checked: options.checked ?? false })
   const create = tracker === undefined ? undefined : config.adapters.tracker?.create
-  // A record that cannot be written stops the run (ADR-0017).
+  // A record that cannot be written stops the run (IDR records-and-resume).
   const append = runner.counted(appendThroughRecords({ runner, records, features: config.paths.features, warn }))
 
   return {

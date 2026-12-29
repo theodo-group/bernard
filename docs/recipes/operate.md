@@ -1,6 +1,6 @@
 # Operate a run
 
-Step in on a feature that is under way, or learn from the ones already merged.
+Step in on a feature that is under way, or learn from the ones that ended.
 
 **I want to…**
 
@@ -45,7 +45,7 @@ bernard resume my-feature -t 02 --retry
 <summary>When a block is refused</summary>
 
 - The ticket is done, not started or already blocked by a human, or the feature has nothing left to block.
-- Another process drives the feature: the refusal names it. Stop it, with the viewer's Stop, or wait for it to stall. `bernard block` takes the feature's lock, like `bernard resume` (ADR-0046).
+- Another process drives the feature: the refusal names it. Stop it, with the viewer's Stop, or wait for it to stall. `bernard block` takes the feature's lock, like `bernard resume` ([IDR](../idr/records-and-resume.md#the-lock)).
 - The feature's run session drives it on its run host, such as its Coder workspace: the refusal names the process, the run session and the host. A run host that cannot tell who drives the feature is refused too.
 - A feature with no run host to follow, such as no running workspace, is blocked.
 
@@ -142,7 +142,7 @@ bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 <summary>When the patch does not apply</summary>
 
 - Before anything is recorded, the patch must still apply. If the file changed in the working copy since, the resume stops naming the conflicting files. If the patch is missing, it stops too.
-- A run that dies after the line is recorded and before the files are put back leaves an allowance whose files are missing. Apply the latest saved patch by hand in the ticket's working copy, unless it is empty: `git apply .pipeline/<ticket>/<step>-<n>/out-of-scope.patch`.
+- The files are put back before the allowance is recorded: a run that dies in between leaves them in the ticket's working copy, with no allowance.
 
 </details>
 
@@ -198,7 +198,7 @@ The digest's [profile of a step](../observability.md#what-the-records-hold) says
 
 ## Suggest improvements to your overlay from past runs
 
-Bernard reads the records of your merged features, finds what cost the most, and opens a pull request of small changes to `.factory/` ([ADR-0055](../adr/0055-how-the-factory-suggests-its-own-improvements.md)):
+Bernard reads the records of the features that ended, finds what cost the most, and opens a pull request of small changes to `.factory/` ([ADR-0055](../adr/0055-how-the-factory-suggests-its-own-improvements.md)):
 
 ```sh
 bernard run --pipeline optimise

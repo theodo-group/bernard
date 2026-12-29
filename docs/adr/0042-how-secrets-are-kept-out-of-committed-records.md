@@ -33,17 +33,17 @@ A ticket's record and the handoffs of its steps are committed on its branch and 
 
 ## Decision
 
-Redact, then scan, in `createGitRunner`, which the Coder and the local runner share.
+Redact, then scan. The only option that meets every criterion: a leak in what the factory writes costs the value and not the line, and one it did not write is refused.
 
-- Each part of the factory that reads env vars declares them next to its code, each marked secret or not: a harness's credentials, the Coder runner's session and GitHub tokens, the forges' tokens the local runner gives its sessions, the Jira token. The overlay declares none: the factory knows what it reads. The secrets are the values of every variable marked secret, whichever harness and adapters the project uses, and the credential a login flow got at the terminal; a missing, empty or shorter than 8 characters value is skipped. A few built-in shapes need no variable: GitHub keys, AWS access keys, Anthropic keys, private keys, JWTs.
-- Every record line and every handoff is redacted, on its JSON value rather than its text, and a match becomes `[REDACTED:<name>]`.
-- Before a record is committed, its folder is staged over `HEAD` in an index of its own, the feature's folder for a published upstream step, and the names and added lines of its files are scanned. The tree that was scanned is the one committed, not the working tree a session may still be writing in, and nothing a session staged outside the folder joins it. A match commits and pushes nothing, and ends the run through `onFatal` with an error that names the file and the rule, never the value. The file stays untracked for a human to remove.
-- The slug a passed step returns names the feature's branch, which is pushed: it is scanned too, and a match ends the run the same way, before anything is committed.
+- **The factory knows what it reads.** Each part that reads a variable declares it next to its code, secret or not, and the overlay declares none. A few well-known shapes are secrets whatever variable they come from.
+- **What the factory writes in a record is redacted**, on its value rather than its text.
+- **What a session wrote in a record is scanned before it is stored.** What was scanned is what is stored, not a working tree a session may still be writing in.
+- **A match stores nothing and ends the run**, with an error that names the file and the rule, never the value.
+- **A name a session chose is scanned too** when it ends up on the forge, as the name of the feature's branch does.
 
 ## Consequences
 
-- A leak in a file stops the run, where a failing record is otherwise a warning (ADR-0017): a warning would let the run leak again on the next line.
-- Only added lines are scanned, so a line an older version missed does not block the later commits.
-- The trace is not redacted: it is git-ignored and never committed (see _Trace_ in CONTEXT.md).
+- A leak in a file stops the run, as a warning would let it leak again on the next line. A human removes the file.
+- Only what is added is scanned, so a line an older version missed does not block the later ones.
 - A secret of a shape the list does not know, in a variable the factory does not read, such as a project's own, is not found.
-- An adapter that reads a new secret variable declares it in its spec, and the entry point lists the spec with the others: no overlay changes.
+- An adapter that reads a new secret declares it: no overlay changes.

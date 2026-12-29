@@ -154,7 +154,7 @@ pnpm --dir .factory --ignore-workspace install --frozen-lockfile
 
 Keep the tickets' records out of your linters and formatters: the orchestrator writes them, and no step may touch them.
 
-- `bernard run` stores them in `.pipeline/` of each feature's folder (ADR-0017), on the `bernard/records` branch (ADR-0063).
+- `bernard run` stores them in `.pipeline/` of each feature's folder, on the `bernard/records` branch by default ([Records](overlay/records.md)).
 - The factory git-excludes `.pipeline/` in every working copy, so no code branch and no pull request's diff shows them.
 
 If a tool still reaches them, in a checkout of the records branch or in a working copy:

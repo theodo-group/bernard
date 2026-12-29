@@ -220,5 +220,5 @@ export const literalGlob = (path: string) =>
     .replace(/[*?[{}()+@]|\\/g, (char) => (char === '\\' ? '?' : `[${char}]`))
     .replace(CONTROL_OR_FORMAT, (char) => '?'.repeat(char.length))
 
-/** A ticket's record is written by every step and by the orchestrator: it is outside every write scope (ADR-0017). */
+/** A ticket's record is written by every step and by the orchestrator: it is outside every write scope (IDR records-and-resume). */
 const isRecord = (path: string) => path.split('/').includes('.pipeline')

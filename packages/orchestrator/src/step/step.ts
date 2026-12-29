@@ -101,7 +101,7 @@ interface BaseRequest {
   input?: string
   /**
    * Where, in the working copy, the runner writes the step's handoff, as `handoff.json`, and the step writes the
-   * files it produced for review. It is part of the ticket's record, committed on the ticket's branch (ADR-0017).
+   * files it produced for review. It is stored in the ticket's record (IDR records-and-resume).
    */
   handoffDir?: string
   /**
