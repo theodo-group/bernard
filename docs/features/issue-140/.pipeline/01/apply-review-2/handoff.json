@@ -1,0 +1,158 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/01/code-review-2",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check, and pnpm test:int packages/viewer",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "home-en",
+      "route": "/",
+      "ready": [
+        "New run",
+        "expense-reports"
+      ]
+    },
+    {
+      "name": "home-language-switch",
+      "route": "/",
+      "ready": [
+        "New run"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "radio",
+            "name": "Français"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "heading",
+            "name": "Nouveau run"
+          }
+        }
+      ]
+    },
+    {
+      "name": "project-header",
+      "route": "/project",
+      "ready": [
+        "payroll-export"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "radio",
+            "name": "English"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "heading",
+            "name": "Project"
+          }
+        }
+      ]
+    },
+    {
+      "name": "launch-failed",
+      "route": "/launches/{launch}",
+      "ready": [
+        "payroll-export"
+      ]
+    },
+    {
+      "name": "x-feature",
+      "route": "/features/{feature}",
+      "ready": [
+        "Reprises"
+      ]
+    },
+    {
+      "name": "x-attempts",
+      "route": "/features/{feature}/attempts",
+      "ready": [
+        "implement"
+      ]
+    },
+    {
+      "name": "x-drawer",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": [
+        "Reprises",
+        "ticket-02: human-review"
+      ]
+    },
+    {
+      "name": "x-steps",
+      "route": "/project/steps",
+      "ready": [
+        "Steps"
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-140/.pipeline/01/ui-review-2",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "verdict": "contested",
+      "proof": "Implement decision 'shared-components-left': status.tsx belongs to tickets 03 and 05, so the French status chips on the English home page stay until those land."
+    },
+    {
+      "finding": 3,
+      "verdict": "contested",
+      "proof": "Implement decision 'shared-components-left' and ui-review decision 'mixed-language': the feature page's French labels (Fonctionnalités, Reprises, Tentatives) are translated by ticket 03."
+    }
+  ]
+}
