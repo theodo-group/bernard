@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-05.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "demo/scripts/runs/workspaces/queue.ts",
+      "line": 98,
+      "rule": null,
+      "finding": "The demo waits for every ticket's end stamp before it checks the run's exit code. Take a run that passes both status phases and then fails a ticket's `report` step. It exits 1, and the runner keeps that ticket's worktree: removeWorktree never runs for an undone ticket, and `git worktree remove` without --force keeps a dirty worktree (runner.ts:122-127). So `countEnds()` stays below 3, the demo sleeps 10 s, and it throws 'the end of every workspace was not recorded' with the recording. The real cause and `run.output()` are never printed.",
+      "fix": "Move the `if (code !== 0) throw new Error(`the run did not finish its three tickets:\\n${run.output()}`)` check to just after `await run.closed`, before the loop that waits for the end stamps.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 0
+  }
+}
