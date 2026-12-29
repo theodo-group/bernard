@@ -58,7 +58,7 @@ interface PipelineInput {
    */
   decisions?: 'block' | 'decide-and-log' | undefined
   /**
-   * The paths a step may write, keyed by the step's id, e.g. `{ implement: { write: ['src/**'] } }` (ADR-0014). A step
+   * The paths a step may write, keyed by the step's id, e.g. `{ implement: { write: ['src/**'] } }` (IDR write-scope). A step
    * of a segment call has the id `<call>--<step>`, e.g. `review--code-review`. An unknown id is refused. A step without
    * a scope may write anywhere. A change outside its scope is restored, and fails the step.
    */

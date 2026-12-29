@@ -122,7 +122,7 @@ bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 <details>
 <summary>What <code>--allow</code> does</summary>
 
-- It puts the allowed files back in the ticket's working copy, then the step runs again as its next attempt ([ADR-0060](../adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md)). A file you did not allow stays lost.
+- It puts the allowed files back in the ticket's working copy, then the step runs again as its next attempt, or is only checked again when its check could not run. A file you did not allow stays in the patch, below.
 - It takes paths or globs, and widens the scope of every scoped step of that ticket. It changes neither `.factory/` nor the pipeline the run started with.
 - It needs `-t`, and is refused for a ticket that waits on no retry.
 
@@ -131,10 +131,10 @@ bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 <details>
 <summary>Where the restored writes are kept</summary>
 
-- In a patch in the attempt's folder, `.pipeline/<ticket>/<step>-<n>/out-of-scope.patch`, or `out-of-scope-<n>.patch` for the latest when a crash retry saved again ([ADR-0014](../adr/0014-what-a-step-may-change.md)).
-- Binary files are left out of it: it is empty when every file was binary.
-- A step that returned `blocked` has its writes restored and kept as a patch too ([ADR-0059](../adr/0059-the-scope-check-is-a-step-of-its-own.md)).
-- A step blocked by a scope check whose git calls kept failing restored nothing: its writes stay in the working copy, there is no patch, and `--allow` only widens the scope.
+- In a patch in the attempt's folder, `.pipeline/<ticket>/<step>-<n>/out-of-scope.patch`, or `out-of-scope-<n>.patch` for the latest when a check that ran again saved another ([IDR](../idr/write-scope.md#the-patch)).
+- Binary files are left out of it: it is empty when every file was binary. The step has to make them again.
+- A step that returned `blocked` has its writes restored and kept as a patch too, and stays blocked.
+- A step blocked by a scope check whose git calls kept failing keeps its writes in the working copy: `--allow` widens the scope and checks again, with no new session.
 
 </details>
 

@@ -67,9 +67,9 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 <summary>More on <code>scopes</code></summary>
 
 - A scope is keyed by the step's id, `<call>--<step>` for a step of a segment call. Two steps that run one prompt each have their own.
-- A step without a scope may write anywhere. A change outside its scope fails the step and is restored ([ADR-0014](../adr/0014-what-a-step-may-change.md)).
-- The check is a step of its own: a git failure in it blocks the step with the git error, and never reruns the session ([ADR-0059](../adr/0059-the-scope-check-is-a-step-of-its-own.md)).
-- `bernard resume --allow` widens the scopes of one ticket's steps, without changing the config ([ADR-0060](../adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md)).
+- A step without a scope may write anywhere, unless it is a [lane](steps.md#run-steps-at-once) beside one that has a scope. A change outside its scope is restored and fails the step, unless it returned `blocked` ([IDR](../idr/write-scope.md)).
+- The check is a step of its own: a git failure in it blocks the step with the git error, and a retry checks again without rerunning the session.
+- `bernard resume --allow` widens the scopes of one ticket's steps, without changing the config ([recipe](../recipes/operate.md#let-a-step-write-outside-its-scope)).
 - On Claude Code, a step that may write `.factory/**` also writes the generated files, as the sync hook renders them after each edit: give it `.claude/**` too ([ADR-0053](../adr/0053-how-generated-files-follow-an-edit-of-the-overlay.md)).
 
 </details>

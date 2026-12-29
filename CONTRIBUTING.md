@@ -168,7 +168,7 @@ That is all: don't create a tag, and don't publish by hand. Once merged, the [Re
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The decisions behind it: ports (ADR-0004), write scopes (ADR-0014), records (ADR-0063, ADR-0020). An agent step's prompt is written from the loaded config when its session starts, and handed to the session by the harness's driver (ADR-0078). `bernard sync`, the other half, renders the skills the config declares into the harness's files.
+The decisions behind it: ports (ADR-0004), write scopes (ADR-0014, [IDR](docs/idr/write-scope.md)), records (ADR-0063, ADR-0020). An agent step's prompt is written from the loaded config when its session starts, and handed to the session by the harness's driver (ADR-0078). `bernard sync`, the other half, renders the skills the config declares into the harness's files.
 
 ## How a change lands
 

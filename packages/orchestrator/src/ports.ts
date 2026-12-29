@@ -79,7 +79,7 @@ export class StepCrash extends Error {
 export interface StepRunner {
   run: (request: StepRequest, options?: StepRunOptions) => Promise<StepRun>
   rejoin?: (request: StepRequest, options?: StepRunOptions) => Promise<StepRun>
-  /** Needed to check write scopes (ADR-0014). */
+  /** Needed to check write scopes (IDR write-scope). */
   workingCopy?: WorkingCopy
 }
 

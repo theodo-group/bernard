@@ -1,6 +1,6 @@
 # How a human allows a step to write outside its scope
 
-Accepted, amended by ADR-0059 · 2026-11-19
+Accepted · 2026-11-19
 
 ## Context
 
@@ -34,18 +34,17 @@ A step that changes a file outside its write scope fails with the class `out-of-
 
 ## Decision
 
-A human event `allow`, with a patch of the restored changes. It amends ADR-0014 and ADR-0020.
+A human event `allow`, with a patch of the restored changes.
 
-- **The event.** `allow` carries the paths, as globs, and who allowed them. A path is relative, has no `..` segment and is not under `.pipeline/`. It targets a ticket, and is taken wherever the ticket's machine takes `retry`: the machine adds the paths to the ticket's context, then does what `retry` does. The allowance widens the write scope of every scoped step of that ticket, and no other ticket's. The pipeline recorded at the start is untouched, and the config is not read.
-- **The patch.** Before it restores files, the orchestrator saves the patch of the changes it loses in the attempt's folder, `out-of-scope.patch`, and the `out-of-scope-write` outcome lists the restored paths. A binary file is left out of it, so the patch is empty when every file was binary; a missing patch stops the resume, so a patch named apart from where the command looks fails loudly. A patch that holds a secret is refused like any record file that leaks (ADR-0042).
-- **The command.** `bernard resume <feature> -t <id> --allow <path>...` checks that the patch of the parked attempt still applies, which stops the resume with the conflicting files before anything is recorded. It then records the line, puts the allowed files back, and runs the step again as `--retry` does.
-- **The viewer** offers *Autoriser et relancer* on a step that restored files, with those files, and its server refuses any other path, and turns each allowed path into a literal glob. It launches the same command (ADR-0050).
-- **A blocked step** restores nothing (ADR-0014), so there is no patch: the human names the paths on the command line.
+- **The event carries the paths and who allowed them.** It is taken wherever the ticket takes `retry`, and runs the step again as `retry` does.
+- **It holds for the ticket's steps that are checked, and no other ticket's.** The pipeline recorded at the start is untouched, and the config is not read.
+- **What the orchestrator restores is kept as a patch** in the attempt's record. The allowed files are put back from it, and a patch that no longer applies stops the resume before anything is recorded.
+- **The viewer offers the restored paths only**, and its server refuses any other.
+
+This amends ADR-0014, where the work outside the scope was lost, and ADR-0020.
 
 ## Consequences
 
-- Amends ADR-0014: the changes a step restores are kept as a patch, and a human may allow them; "out-of-scope work is lost" no longer holds.
-- Amends ADR-0020: `allow` is a human event of the record, replayed with `retry`.
-- A run that dies between the line and the apply replays an allowance whose files are not back: the human applies the saved patch with `git apply`.
 - The CLI may allow any path, and the viewer only what a step wrote and the orchestrator restored.
-- A feature-level actor takes no allowance.
+- A binary file is not in the patch: the step has to make it again.
+- A feature's own steps take no allowance.

@@ -196,7 +196,7 @@ A verdict that the code is right, carrying a proof: a located citation or a conc
 _Avoid_: rebuttal, dispute, won't fix
 
 **Write scope**:
-The paths a step, a command step too, may change, set in the overlay and keyed by the step's id (a segment call's step is `<call>--<step>`). The orchestrator restores any other file the step changed and fails the step. The check runs after the session, as a step of its own: git calls that keep failing block the step with the git error, holding the session's outcome, and `bernard resume --retry` checks again with no second session.
+The paths a step, a command step too, may change, set in the overlay and keyed by the step's id (a segment call's step is `<call>--<step>`). The orchestrator restores any other file the step changed, but those that match a git ignore rule, and fails the step, unless it returned `blocked`. The check runs after the session, as a step of its own: git calls that keep failing block the step with the git error, holding the session's outcome, and `bernard resume --retry` checks again with no second session.
 _Avoid_: permissions, sandbox
 
 **Fresh start**:
