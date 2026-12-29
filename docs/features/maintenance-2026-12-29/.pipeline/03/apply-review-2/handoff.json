@@ -1,0 +1,31 @@
+{
+  "findingsFrom": "docs/features/maintenance-2026-12-29/.pipeline/03/code-review-2",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "blocking",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
