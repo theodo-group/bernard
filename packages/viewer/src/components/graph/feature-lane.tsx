@@ -4,6 +4,8 @@ import { isIn } from '@bernard/telemetry/runs/lanes'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
+import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
+import { inScope, scopeOf } from '#viewer/src/run/decisions/filter.ts'
 import { featureGraphs, graphLayout } from '#viewer/src/run/derive.ts'
 import { isInLane } from '#viewer/src/run/lanes.ts'
 import { ranKind, ranSteps } from '#viewer/src/run/ran-steps.ts'
@@ -18,7 +20,7 @@ import { ParallelNode, StepNode } from './step-node.tsx'
  */
 export function FeatureLane() {
   const { view, live } = useRun()
-  const { start, attempts, decisions, actors } = view
+  const { start, attempts, actors } = view
   if (!start) {
     return null
   }
@@ -26,7 +28,8 @@ export function FeatureLane() {
   const graphs = start.pipeline && featureGraphs(start.pipeline)
   const work = live ? inFlight(view) : []
   const own = attempts.filter((a) => a.ticket === undefined)
-  const decided = (step: string) => decisions.filter((d) => d.actor === 'feature' && d.decision.step === step)
+  const decisions = runDecisions(view)
+  const decided = (step: string) => inScope(decisions, scopeOf({ step }))
 
   const stepNode = (
     step: string,

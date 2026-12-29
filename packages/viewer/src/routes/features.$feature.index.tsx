@@ -8,7 +8,7 @@ import { STATUS, StatusChip } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { clock, day } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
-import { runDecisions } from '#viewer/src/run/decisions.ts'
+import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
 import type { EnvironmentEvent } from '#viewer/src/run/trace.ts'
 
 export const Route = createFileRoute('/features/$feature/')({

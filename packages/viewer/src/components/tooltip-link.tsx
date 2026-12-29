@@ -3,7 +3,7 @@ import { Link, type ToOptions } from '@tanstack/react-router'
 import type { ReactNode, SyntheticEvent } from 'react'
 
 interface TooltipLinkProps {
-  to: ToOptions
+  to: ToOptions & { resetScroll?: boolean }
   'aria-label': string
   className: string
   children: ReactNode

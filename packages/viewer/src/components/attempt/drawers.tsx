@@ -2,12 +2,15 @@ import { Alert, Drawer, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { attemptLogUrl, subagentsQuery } from '#viewer/src/api.ts'
+import { DecisionsList } from '#viewer/src/components/decisions/list.tsx'
 import { LaneBadge } from '#viewer/src/components/graph/pipeline.tsx'
 import { SideDrawer } from '#viewer/src/components/side-drawer.tsx'
 import { LiveDot, STATUS } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useNow } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
+import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
+import { NO_DECISION_FILTER } from '#viewer/src/run/decisions/filter.ts'
 import { type Attempt, attemptKey, reasonOf } from '#viewer/src/run/derive.ts'
 import { NO_FILTER } from '#viewer/src/run/log-filter.ts'
 import { useTail } from '#viewer/src/run/tail.ts'
@@ -191,7 +194,11 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
   const { data: subagents = [] } = useQuery(
     subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'agent' }),
   )
+  const { view } = useRun()
+  const decisions = runDecisions(view).filter(({ from }) => from === attemptKey(attempt))
+  const hasTabs = attempt.kind === 'agent' || attempt.handoff !== undefined || decisions.length > 0
   const [filter, setFilter] = useState(NO_FILTER)
+  const [decisionFilter, setDecisionFilter] = useState(NO_DECISION_FILTER)
   const review = reviewOf(attempt.handoff, subagents)
   const reason = reasonOf(attempt)
 
@@ -207,9 +214,7 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
 
       {!review && subagents.length > 0 && <SubagentsTable subagents={subagents} />}
 
-      {attempt.handoff === undefined ? (
-        logPanel
-      ) : (
+      {hasTabs ? (
         <Tabs defaultSelectedKey="log" variant="secondary">
           <Tabs.ListContainer>
             <Tabs.List aria-label="Vues de la session" className="w-max">
@@ -217,8 +222,14 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
                 Log
                 <Tabs.Indicator />
               </Tabs.Tab>
-              <Tabs.Tab className="w-auto" id="handoff">
-                Handoff
+              {attempt.handoff !== undefined && (
+                <Tabs.Tab className="w-auto" id="handoff">
+                  Handoff
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              )}
+              <Tabs.Tab className="w-auto gap-1.5" id="decisions">
+                Décisions <span className="text-muted text-xs tabular-nums">{decisions.length}</span>
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
@@ -226,10 +237,23 @@ function AttemptBody({ attempt }: { attempt: Attempt }) {
           <Tabs.Panel className="pt-3" id="log">
             {logPanel}
           </Tabs.Panel>
-          <Tabs.Panel className="pt-3" id="handoff">
-            <HandoffView handoff={attempt.handoff} />
+          {attempt.handoff !== undefined && (
+            <Tabs.Panel className="pt-3" id="handoff">
+              <HandoffView handoff={attempt.handoff} />
+            </Tabs.Panel>
+          )}
+          <Tabs.Panel className="pt-3" id="decisions">
+            <DecisionsList
+              decisions={decisions}
+              filter={decisionFilter}
+              onClear={() => setDecisionFilter(NO_DECISION_FILTER)}
+              onFilter={setDecisionFilter}
+              origin={false}
+            />
           </Tabs.Panel>
         </Tabs>
+      ) : (
+        logPanel
       )}
     </div>
   )
