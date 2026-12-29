@@ -47,6 +47,7 @@ export interface FeatureRun {
   land: (ticket: TicketId) => Promise<void>
   /** The records that still have lines to replay: `feature`, or a ticket's id. */
   replaying: () => string[]
+  linesToReplay: () => number
   settling: () => string[]
   /** Why the replay stopped the run: a record that does not match the machines. */
   divergence: () => Error | undefined
@@ -101,8 +102,12 @@ export function resumeFeature(options: LaunchOptions & { records: Records }): Fe
 }
 
 export async function replayed(run: FeatureRun): Promise<void> {
-  for (let tick = 0; tick < 1000 && run.replaying().length > 0 && run.divergence() === undefined; tick += 1) {
+  let left = run.linesToReplay()
+  for (let still = 0; still < 1000 && left > 0 && run.divergence() === undefined; ) {
     await new Promise((resolve) => setTimeout(resolve, 0))
+    const now = run.linesToReplay()
+    still = now < left ? 0 : still + 1
+    left = now
   }
   const divergence = run.divergence()
   if (divergence !== undefined) {
@@ -158,6 +163,7 @@ export function launch(
       await written
     },
     replaying: () => [...replay.queues].filter(([, lines]) => lines.length > 0).map(([name]) => name),
+    linesToReplay: () => [...replay.queues.values()].reduce((total, lines) => total + lines.length, 0),
     settling: () => [...replay.settling],
     divergence: () => replay.divergence,
     settled: async (record) => {

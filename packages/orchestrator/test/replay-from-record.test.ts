@@ -802,6 +802,27 @@ describe('observing a feature', () => {
     expect(view.tickets).toEqual([])
   })
 
+  it('reads a record of more than a thousand human events', async () => {
+    const records = fakeRecords()
+    const run = await startRecorded(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
+      runner: fakeRunner().runner,
+      records,
+    })
+    await at(run.actor, 'spec-review')
+    await run.settled()
+    run.actor.stop()
+
+    const recorded = records.records()
+    for (let attempt = 2; attempt <= 1100; attempt += 1) {
+      recorded.feature.push(
+        { kind: 'event', event: { type: 'gate.changesRequested', feedback: 'Split the second use case.' } },
+        { kind: 'result', step: id.defaultStep('spec'), attempt, outcome: anOutcome() },
+      )
+    }
+    const view = await observed(recorded)
+    expect(view.upstream).toMatchObject({ state: 'waiting', step: id.defaultStep('spec-review'), on: 'human' })
+  })
+
   it('shows a ticket waiting on its review gate, and one that waits for a retry', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan'), maxCrashes: 1 })
     const records = fakeRecords()
