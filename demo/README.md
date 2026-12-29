@@ -89,3 +89,4 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | `pnpm demo:maintenance` | The daily maintenance pipeline, run with no feature: `maintenance-<date>`, then `maintenance-<date>-2` the same day |
 | `pnpm demo:vertex` | Google Vertex AI as the Claude Code sessions' credential, and the check of each tier's model |
 | `pnpm demo:optimise` | Improvements suggested from the records |
+| `pnpm demo:review-bundle-names` | The review bundle of files with a tab, a quote, a line break or a pattern in their name |
