@@ -1,0 +1,3 @@
+{
+  "summary": "vulnerabilities: counts.vulnerabilities is 0, toFix and withoutFix are empty and notAudited is empty, so there is no ticket. review-comments: 18 threads; all 18 still apply, none is left out and none asks for anything but a code or doc change. They became one ticket, 03-review-comments, with 18 criteria. Its files left the scope of hygiene ticket 01 (6 files) and ticket 02 (9 files). The hygiene tickets 01-app-hygiene (graph app-hygiene) and 02-test-hygiene (graph test-hygiene) are otherwise unchanged. The lint rule of criterion 18 is registered with an override so the other arrow functions with a return type are left for a later ticket. Nothing is committed."
+}
