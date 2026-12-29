@@ -1,0 +1,29 @@
+docs/adr/0042-how-secrets-are-kept-out-of-committed-records.md
+  s_38ec893247af5e::t_f51c52b112a98c 38-42,46-47,49
+  s_38ec893247af5e::t_fab46ba8c19b61 36
+docs/adr/0020-how-an-interrupted-run-resumes.md
+  s_38ec893247af5e::t_c61b2b9efbc4a9 40
+  s_38ec893247af5e::t_f51c52b112a98c 3,36,38-39,41,45-47
+docs/adr/0046-one-process-drives-a-feature.md
+  s_38ec893247af5e::t_f51c52b112a98c 3,19,34,36-37,39,45-46
+  s_38ec893247af5e::t_c61b2b9efbc4a9 38,44
+docs/adr/0063-where-a-runs-records-are-stored.md
+  s_38ec893247af5e::t_74efb9e25dd3c6 45
+  s_38ec893247af5e::t_f51c52b112a98c 43,46-50,54,56-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d4821a864df6fcd5744c9be249b1f093201c0c74",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
