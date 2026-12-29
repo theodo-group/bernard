@@ -1,0 +1,15 @@
+{
+  "shots": [
+    "launch-gone",
+    "launch-failed",
+    "launch-gone-fr",
+    "launch-failed-fr"
+  ],
+  "screenshots": [
+    "tmp/ui-review/launch-gone.png",
+    "tmp/ui-review/launch-failed.png",
+    "tmp/ui-review/launch-gone-fr.png",
+    "tmp/ui-review/launch-failed-fr.png"
+  ],
+  "findings": []
+}
