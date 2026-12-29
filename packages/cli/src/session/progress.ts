@@ -1,3 +1,4 @@
+import { shownProse, spelledOut } from '@bernard/orchestrator/shown-text'
 import type { RunnerEvent, WorkEvent } from '#cli/runners/runner.ts'
 
 type StepEvent = Extract<RunnerEvent, { request: unknown }>
@@ -9,10 +10,12 @@ export function progressLine(event: Exclude<RunnerEvent, WorkEvent>, handoffs: b
     return `${event.where}: waiting for the agent (${(event.waited ?? 0).toFixed(1)} min)`
   }
   if (event.type === 'warning') {
-    return `warning: ${event.message}`
+    return `warning: ${shownProse(event.message)}`
   }
   if (event.type === 'environment') {
-    return event.error ? `${event.where}: ${event.action} failed, ${event.error}` : `${event.where}: ${event.action}`
+    return event.error
+      ? `${event.where}: ${event.action} failed, ${shownProse(event.error)}`
+      : `${event.where}: ${event.action}`
   }
   if (event.type === 'step.start') {
     return startLine(event)
@@ -21,13 +24,16 @@ export function progressLine(event: Exclude<RunnerEvent, WorkEvent>, handoffs: b
   if (!handoffs || event.handoff === undefined) {
     return line
   }
-  return `${line}\n${JSON.stringify(event.handoff, null, 2).replace(/^/gm, '    ')}`
+  const handoff = JSON.stringify(event.handoff, null, 2)
+    .split('\n')
+    .map((json) => `    ${spelledOut(json)}`)
+  return [line, ...handoff].join('\n')
 }
 
 function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string {
   const modelText = event.model !== undefined ? `, model ${event.model}` : ''
   const sentBy = event.request.failures?.length
-    ? `, sent by ${event.request.failures.map(({ step, class: failureClass }) => `${step.id} (${failureClass ?? 'failed'})`).join(', ')}`
+    ? `, sent by ${event.request.failures.map(({ step, class: failureClass }) => `${shownProse(step.id)} (${shownProse(failureClass ?? 'failed')})`).join(', ')}`
     : ''
   const started = event.rejoined
     ? `${event.request.step} rejoined #${event.request.attempt}`
@@ -53,10 +59,12 @@ function endLine(event: StepEnd): string {
   const modelText = event.model !== undefined ? `, model ${event.model}` : ''
   const usageText = usageOf(event)
   if (event.error) {
-    return `${whoOf(event)}: ${step} crashed${exitText}${modelText}${usageText}: ${event.error}`
+    return `${whoOf(event)}: ${step} crashed${exitText}${modelText}${usageText}: ${shownProse(event.error)}`
   }
   const outcome = event.outcome
-  const detail = outcome?.failureClass ? ` (${outcome.failureClass}: ${outcome.error ?? ''})` : ''
+  const detail = outcome?.failureClass
+    ? ` (${shownProse(outcome.failureClass)}: ${shownProse(outcome.error ?? '')})`
+    : ''
   const tickets = outcome?.tickets ? `, tickets ${outcome.tickets.map((t) => t.id).join(' ')}` : ''
   const decisions = outcome?.decisions.length ? `, ${outcome.decisions.length} decision(s)` : ''
   return `${whoOf(event)}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`

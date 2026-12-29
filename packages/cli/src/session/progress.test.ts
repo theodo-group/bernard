@@ -3,6 +3,7 @@ import { id } from '@bernard/testing/ids'
 import { aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
+import { HOSTILE } from '#cli-test/helpers/hostile-text.ts'
 import { progressLine } from './progress.ts'
 
 const request = aStepRequest({ step: id.defaultStep('validate'), attempt: 2 })
@@ -141,5 +142,66 @@ describe('progress line', () => {
 
   it('keeps to the result line otherwise', () => {
     expect(progressLine(end, false)).toBe('ticket 01: validate #2 passed, $0.50')
+  })
+
+  it.for(HOSTILE)("keeps the agent's failure class and error on the end line, %s spelled out", ([, char, shown]) => {
+    const failed: RunnerEvent = {
+      ...end,
+      outcome: { result: 'failed', failureClass: `checks${char}red`, error: `lint${char}fails`, decisions: [] },
+    }
+
+    expect(progressLine(failed, false)).toBe(
+      `ticket 01: validate #2 failed (checks${shown}red: lint${shown}fails), $0.50`,
+    )
+    expect(progressLine({ ...end, error: `no${char}outcome` }, false)).toBe(
+      `ticket 01: validate #2 crashed, $0.50: no${shown}outcome`,
+    )
+  })
+
+  it.for(HOSTILE)(
+    'keeps the failure class that sent a step back on the start line, %s spelled out',
+    ([, char, shown]) => {
+      expect(
+        progressLine(
+          {
+            type: 'step.start',
+            where: 'invoices-01',
+            request: {
+              ...request,
+              step: id.defaultStep('implement'),
+              failures: [{ step: { id: id.defaultStep('validate'), attempt: 1 }, class: `acceptance${char}gap` }],
+            },
+            attemptId: AttemptId.parse('invoices-01/03-implement-2'),
+            supervisor: 'none',
+          },
+          false,
+        ),
+      ).toBe(
+        `ticket 01: implement #2 started in invoices-01, sent by validate (acceptance${shown}gap), supervisor none, attempt invoices-01/03-implement-2`,
+      )
+    },
+  )
+
+  it('keeps a warning and the error of an environment action on their line', () => {
+    expect(progressLine({ type: 'warning', message: 'slow\n\u001b[2Kdisk' }, false)).toBe(
+      'warning: slow \\u001b[2Kdisk',
+    )
+    expect(
+      progressLine({ type: 'environment', where: 'invoices-01', action: 'start', error: 'no\n\u009bdocker' }, false),
+    ).toBe('invoices-01: start failed, no \\u009bdocker')
+  })
+
+  it("spells out the control and format characters of a printed handoff and keeps the JSON's own line breaks", () => {
+    expect(progressLine({ ...end, handoff: { summary: 'a\u009bb\u202ec\nd' } }, true)).toBe(
+      ['ticket 01: validate #2 passed, $0.50', '    {', '      "summary": "a\\u009bb\\u202ec\\nd"', '    }'].join('\n'),
+    )
+  })
+
+  it('leaves the outcome it prints as written', () => {
+    const outcome = { result: 'failed' as const, failureClass: 'red', error: 'a\nb', decisions: [] }
+
+    progressLine({ ...end, outcome }, false)
+
+    expect(outcome.error).toBe('a\nb')
   })
 })

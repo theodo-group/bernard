@@ -2,7 +2,7 @@ import type { TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { releaseDone } from './pulse.ts'
+import { releaseDone, stalledWaiting } from './pulse.ts'
 
 const pipeline = PipelineSchema.parse({
   delivery: {
@@ -67,5 +67,24 @@ describe('the landing of a done ticket', () => {
     await Promise.all(pulse.releasing)
 
     expect(order).toEqual(['released after 1 landing'])
+  })
+})
+
+describe('the lines of a stalled run', () => {
+  const pulse = { unsent: undefined, featureRun: { replaying: () => [] }, options: { resumeFlags: [] } }
+  const view = { feature: id.FEATURE, upstream: { state: 'done' as const }, tickets: [] }
+
+  it("prints the feature's error on one line, its control characters spelled out", () => {
+    expect(
+      stalledWaiting(pulse, {
+        view,
+        value: 'delivering',
+        error: 'ticket 02 depends on 01\nticket 03  DONE\u001b[2K',
+      }),
+    ).toEqual(['ticket 02 depends on 01 ticket 03 DONE\\u001b[2K'])
+  })
+
+  it('names where the feature stands when nothing waits and it has no error', () => {
+    expect(stalledWaiting(pulse, { view, value: 'delivering', error: undefined })).toEqual(['feature: delivering'])
   })
 })

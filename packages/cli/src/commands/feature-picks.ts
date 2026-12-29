@@ -1,4 +1,5 @@
 import type { DecisionId, FeatureName } from '@bernard/contracts/ids'
+import { shownProse } from '@bernard/orchestrator/shown-text'
 import type { CommandLineEvent } from '#cli/answers/command-line-event.ts'
 import { waitChoices } from '#cli/answers/waits.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
@@ -74,7 +75,12 @@ export async function pickAnswer(status: FeatureStatus | undefined): Promise<Com
   if (answer.type === 'decisions.answered') {
     const answers = new Map<DecisionId, string>()
     for (const { id, question, choice, options } of answer.decisions) {
-      answers.set(id, await enter(`${id}: ${question}`, { placeholder: [choice, ...(options ?? [])].join(', ') }))
+      answers.set(
+        id,
+        await enter(`${shownProse(id)}: ${shownProse(question)}`, {
+          placeholder: [choice, ...(options ?? [])].map(shownProse).join(', '),
+        }),
+      )
     }
     return { ...to, event: { type: answer.type, answers } }
   }

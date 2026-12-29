@@ -1,5 +1,6 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { literalGlob } from '@bernard/orchestrator/session/write-scope'
+import { shownProse, spelledOut } from '@bernard/orchestrator/shown-text'
 import type { GateEvent, WaitingView } from '@bernard/orchestrator/status/standing'
 import { quote } from '#cli/runners/shell.ts'
 import { EVENT_OPTIONS, flag } from './command-line-event.ts'
@@ -23,10 +24,14 @@ export function resumeLines(
     return [
       ...actor.decisions.map(
         ({ id, question, choice, options }) =>
-          `${id}: ${question} Chosen: ${choice}${options === undefined ? '' : ` (or ${options.join(', ')})`}`,
+          `${shownProse(id)}: ${shownProse(question)} Chosen: ${shownProse(choice)}${options === undefined ? '' : ` (or ${options.map(shownProse).join(', ')})`}`,
       ),
       resume(flag('decisions.confirmed')),
-      resume(...actor.decisions.map(({ id }) => `--answer ${quoteForReading(id)}="<text>"`)),
+      resume(
+        ...actor.decisions.map(({ id }) =>
+          spelledOut(`--${EVENT_OPTIONS['decisions.answered'].option}=${quoteValue(id)}="<text>"`),
+        ),
+      ),
     ]
   }
   // A run given --upstream-done completes the interactive steps itself: no command adds it.
@@ -40,7 +45,7 @@ export function resumeLines(
 }
 
 function allowWords(paths: string[]): string[] {
-  return paths.map((path) => `--${EVENT_OPTIONS.allow.option} ${quoteForReading(literalGlob(path))}`)
+  return paths.map((path) => `--${EVENT_OPTIONS.allow.option}=${quoteValue(literalGlob(path))}`)
 }
 
 /** The `bernard resume` command that sends `event`, each word of it already as the shell reads it, to the ticket. */
@@ -59,4 +64,9 @@ export function resumeCommand(
 /** A command-line word as the shell reads it back. A placeholder, such as `<dir>`, is for the reader to replace. */
 function quoteForReading(word: string): string {
   return /^([\w./:=@,+-]+|<[\w-]+>)$/.test(word) ? word : quote(word)
+}
+
+/** A word a session chose, as the shell reads it back: never a placeholder, which would redirect when pasted. */
+function quoteValue(word: string): string {
+  return /^[\w./:=@,+-]+$/.test(word) ? word : quote(word)
 }

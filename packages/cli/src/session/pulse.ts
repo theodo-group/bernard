@@ -1,8 +1,9 @@
 import type { StepId, TicketId } from '@bernard/contracts/ids'
 import { ticketLands } from '@bernard/contracts/pipeline/pipeline'
 import type { FeatureRun } from '@bernard/orchestrator/record/record'
+import { shownProse } from '@bernard/orchestrator/shown-text'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
-import { activePaths, featureView, stepOf, ticketSnapshot } from '@bernard/orchestrator/status/status'
+import { activePaths, type FeatureView, featureView, stepOf, ticketSnapshot } from '@bernard/orchestrator/status/status'
 import type { Inbox } from '#cli/answers/inbox.ts'
 import { drainInbox } from '#cli/answers/inbox-drain.ts'
 import { waitLines } from '#cli/answers/waits.ts'
@@ -78,7 +79,8 @@ export function advance(pulse: Pulse) {
   if (session.runner.busy() || pulse.landing > 0 || pulse.parking > 0 || pulse.putting > 0) {
     return
   }
-  void pulse.finish({ status: 'stalled', waiting: stalledWaiting(pulse, snapshot) })
+  const stalled = { view: featureView(options.feature, snapshot), value: snapshot.value, error: snapshot.context.error }
+  void pulse.finish({ status: 'stalled', waiting: stalledWaiting(pulse, stalled) })
 }
 
 function stopRun(pulse: Pulse): boolean {
@@ -243,8 +245,15 @@ function parkIdle(pulse: Pulse, snapshot: FeatureState) {
   }
 }
 
-function stalledWaiting(pulse: Pulse, snapshot: FeatureState): string[] {
-  const { unsent, featureRun, options } = pulse
+type Stall = Pick<Pulse, 'unsent'> & {
+  featureRun: Pick<FeatureRun, 'replaying'>
+  options: Pick<PulseOptions, 'resumeFlags'>
+}
+
+export function stalledWaiting(
+  { unsent, featureRun, options }: Stall,
+  { view, value, error }: { view: FeatureView; value: FeatureState['value']; error: string | undefined },
+): string[] {
   const replaying = featureRun.replaying()
   // The human waits first, each with the command that answers it, then what no human answers.
   const waiting = [
@@ -253,9 +262,9 @@ function stalledWaiting(pulse: Pulse, snapshot: FeatureState): string[] {
       : [
           `${unsent.event.type} not sent: ${unsent.ticket === undefined ? 'the feature' : `ticket ${unsent.ticket}`} never took it`,
         ]),
-    ...waitLines(featureView(options.feature, snapshot), options.resumeFlags),
-    ...(snapshot.context.error === undefined ? [] : [snapshot.context.error]),
+    ...waitLines(view, options.resumeFlags),
+    ...(error === undefined ? [] : [shownProse(error)]),
     ...(replaying.length === 0 ? [] : [`records not replayed to the end: ${replaying.join(', ')}`]),
   ]
-  return waiting.length > 0 ? waiting : [`feature: ${activePaths(snapshot.value).join(', ')}`]
+  return waiting.length > 0 ? waiting : [`feature: ${activePaths(value).join(', ')}`]
 }

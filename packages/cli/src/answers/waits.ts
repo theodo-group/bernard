@@ -1,6 +1,7 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { StateName } from '@bernard/contracts/step/step'
-import { literalGlob, shownPath } from '@bernard/orchestrator/session/write-scope'
+import { literalGlob } from '@bernard/orchestrator/session/write-scope'
+import { shownPath, shownProse } from '@bernard/orchestrator/shown-text'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
 import { type ActorView, standing, type WaitingView } from '@bernard/orchestrator/status/standing'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
@@ -42,9 +43,9 @@ function describeWaiting(actor: WaitingView): string {
     return `waiting on the decisions of ${actor.step}`
   }
   if (actor.reason !== undefined) {
-    return `${actor.step} blocked by a human: ${actor.reason}`
+    return `${actor.step} blocked by a human: ${shownProse(actor.reason)}`
   }
-  return `${actor.step} waiting for a retry${actor.error === undefined ? '' : `: ${actor.error}`}`
+  return `${actor.step} waiting for a retry${actor.error === undefined ? '' : `: ${shownProse(actor.error)}`}`
 }
 
 /**
