@@ -23,7 +23,7 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - A lane with no crash left fails: it does not park.
 - A change request on a gate that is a lane fails the lane, and its feedback goes to the step the join routes to.
 - Neither a parallel step nor a lane leads to `DONE`: the ending is a step of its own, after the join.
-- Two scopes overlap once one meets a wildcard before their folders differ.
+- Two scopes overlap once one meets a wildcard, or ends, before their folders differ.
 - A write outside every lane's scope fails each lane whose session ran since the last check: nothing tells which one wrote it.
 - When no lane has a scope, nothing is checked: a lane with no scope is read-only only beside one that has a scope.
 - The trace marks an attempt of a lane with `bernard.step.lane_of`, the name of its parallel step.
@@ -75,7 +75,7 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - `packages/orchestrator/src/step/history.ts`: the number of an attempt.
 - `packages/cli/src/runners/attempt.ts`: the runner's `Attempt`, its `CommandAttempt` and `AgentAttempt`.
 - `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/session/command-step.ts`: how a command runs, and what its result means.
-- `packages/orchestrator/src/graph/parallel-node.ts` and `write-scope.ts`: the lanes, their join and their scope check.
+- `packages/orchestrator/src/graph/parallel-node.ts` and `packages/orchestrator/src/session/write-scope.ts`: the lanes, their join and their scope check.
 - `packages/contracts/src/pipeline/lane-problems.ts` and `ending.ts`: what the config load refuses.
 - `packages/orchestrator/src/feature/feature.ts`: when a dependent and the downstream start.
 - `packages/contracts/src/pipeline/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
