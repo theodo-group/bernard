@@ -1,0 +1,90 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. A ticket graph ending on ready-for-review is refused with the stated message",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts",
+        "packages/contracts/src/config.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. A ticket graph ending on merge, and one ending on report, load",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Downstream and upstream still end on any of the three endings",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. The default graph ends on merge and the default pipeline loads",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts",
+        "packages/contracts/src/config.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. A per-ticket pipeline with no delivery.graphs is refused; one declaring graphs loads; per-feature keeps the default",
+      "tests": [
+        "packages/contracts/src/pipeline/pipeline.test.ts",
+        "packages/contracts/src/config.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Every maintenance graph ends on report through ticket-report--report",
+      "tests": [
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. A step id shared by the downstream and a delivery graph is refused, with the report hint",
+      "tests": [
+        "packages/contracts/src/pipeline/pipeline.test.ts",
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. The tickets prompt and dependsOn description drop ready-for-review and stacking",
+      "tests": [
+        "packages/contracts/test/core/prompts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. The demo feature and bugfix pipelines load, with api ending on merge after its gate",
+      "tests": [
+        "packages/cli/test/repo/demo-pipelines.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "10. A recorded pipeline with a ticket graph ended on ready-for-review still parses",
+      "tests": [
+        "packages/contracts/test/trace.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "11. pnpm check passes",
+      "tests": [
+        "pnpm check"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
