@@ -14,7 +14,7 @@ import {
 import { retrySteps } from '#orchestrator/graph/retry-steps.ts'
 import { nextAttempt } from '#orchestrator/step/history.ts'
 import { stepStateOf } from '#orchestrator/step/state.ts'
-import type { StepContext } from '#orchestrator/step/step.ts'
+import type { StepContext, StepOutcome } from '#orchestrator/step/step.ts'
 import type { HumanEvent } from './answer.ts'
 import type { ActorView, GateEvent, WaitingView } from './standing.ts'
 
@@ -122,13 +122,12 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
   const step = lane?.step ?? state
   const { crashes, last, error } = stepStateOf(context, step)
   const failed = error !== undefined && { error }
-  const restored = last?.restored !== undefined && { restored: last.restored }
   const leaf = (lane?.path ?? path).split('.').at(-1)
   if (leaf === 'awaitingAnswers') {
     return { state: 'waiting', step, on: 'answers', decisions: last?.decisions ?? [] }
   }
   if (leaf === 'failed' || leaf === 'blocked') {
-    return { state: 'waiting', step, on: 'retry', ...failed, ...restored, ...retryStepsOf(snapshot) }
+    return { state: 'waiting', step, on: 'retry', ...failed, ...restoredOf(last), ...retryStepsOf(snapshot) }
   }
   if (leaf !== 'running' && Object.values(snapshot.getMeta()).some((node) => node?.kind === 'gate')) {
     const accepts = GATE_EVENTS.filter((event) => snapshot.can(event)).map((event) => event.type)
@@ -157,6 +156,9 @@ function waitingLane(snapshot: ActorSnapshot, paths: string[]): { step: StepId; 
   })[0]
 }
 
+const restoredOf = (last: StepOutcome | undefined) =>
+  last?.restored === undefined || last.restored.length === 0 ? undefined : { restored: last.restored }
+
 function failuresView(snapshot: ActorSnapshot): ActorView {
   const { context } = snapshot
   const step = context.failures?.[0]?.step.id ?? context.resume
@@ -166,7 +168,7 @@ function failuresView(snapshot: ActorSnapshot): ActorView {
     step: step ?? BLOCK,
     on: 'retry',
     ...(error !== undefined && { error }),
-    ...(last?.restored !== undefined && { restored: last.restored }),
+    ...restoredOf(last),
     ...retryStepsOf(snapshot),
   }
 }
