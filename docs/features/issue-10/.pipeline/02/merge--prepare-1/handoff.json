@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as one commit, e219465f, feat(cli): queue launches beyond the workspace limit. I did not split it, because the command-folder moves and the new launch code share imports in bin.ts, so separate commits would not each build. The commit hook passed all 16 checks. The tree is clean, there was no conflict to merge, and I ran no further checks. The code review is exhausted: its two findings stand unfixed (the launch lock held across harnessOf's token prompt, and an untested takeIfFree check). I did not write a description, because the handoff did not ask for one."
+}
