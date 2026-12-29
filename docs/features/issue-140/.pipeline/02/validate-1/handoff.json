@@ -1,0 +1,48 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int status+jira",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "formatMinute gives 2026-12-23 14:05 under two TZ values",
+      "tests": [
+        "packages/cli/src/time.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "bernard status prints dates in that format whatever LANG",
+      "tests": [
+        "packages/cli/test/feature/status.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Session log line is YYYY-MM-DD HH:mm:ss",
+      "tests": [
+        "packages/cli/test/bin/jira.int.test.ts",
+        "packages/cli/src/time.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "grep fr-FR packages/cli/src is empty",
+      "tests": [],
+      "holds": true
+    },
+    {
+      "criterion": "Rest of bernard status output unchanged",
+      "tests": [
+        "packages/cli/test/feature/status.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "pnpm check passes",
+      "tests": [],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
