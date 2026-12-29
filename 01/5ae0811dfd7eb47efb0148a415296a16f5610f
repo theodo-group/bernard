@@ -1,0 +1,34 @@
+docs/overlay/records.md
+  h_18684401eb9aa1 40-41
+packages/cli/src/adapters/git/local-clones.ts
+  h_18684401eb9aa1 1-17
+packages/cli/src/adapters/git/record-reads.ts
+  h_18684401eb9aa1 12,113-115,119,126
+packages/cli/src/adapters/git/records.ts
+  h_18684401eb9aa1 1-2,20,31,70
+packages/cli/src/commands/maintenance.ts
+  h_18684401eb9aa1 17
+packages/cli/src/feature-name.ts
+  h_18684401eb9aa1 65-70
+packages/cli/src/records/port.ts
+  h_18684401eb9aa1 63
+packages/cli/src/records/remote-records.ts
+  h_18684401eb9aa1 88
+packages/cli/src/viewer/actions.ts
+  h_18684401eb9aa1 202-207
+packages/cli/test/helpers/records/records-on-remote.ts
+  h_18684401eb9aa1 24
+packages/cli/test/records/branch.int.test.ts
+  h_18684401eb9aa1 531-534,539-556
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "015ae0811dfd7eb47efb0148a415296a16f5610f",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
