@@ -1,0 +1,29 @@
+.factory/handoffs.ts
+  s_2a1f4db3c68a43::t_3ee7acd50a43fe 1-103
+.factory/pipelines.ts
+  s_2a1f4db3c68a43::t_2903cb62e7072a 1,3,112,131,144-150,164-170,198
+docs/overlay/pipeline.md
+  s_2a1f4db3c68a43::t_5c831a3b0636f4 231
+docs/recipes/review-and-prompts.md
+  s_2a1f4db3c68a43::t_ea1c5826cb0ae7 118,123,132,141
+packages/cli/test/repo/docs-demo-graph.test.ts
+  s_2a1f4db3c68a43::t_6e793272a16d56 107-108
+packages/cli/test/repo/ui-review-graph.test.ts
+  s_2a1f4db3c68a43::t_57339e7bd95ad4 81,84-85,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9dd44f02dd6146993f71f05c2c7c5b4223265549",
+  "prompts": {},
+  "sessions": {
+    "s_2a1f4db3c68a43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1272acda-487c-45f1-8905-71e1de44b486",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
