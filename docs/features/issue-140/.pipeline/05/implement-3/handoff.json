@@ -1,0 +1,84 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The decisions panel, cards, counters and sections show English with en and the current French wording with fr (browser test).",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › shows the decisions card, counters, panel and sections in French, and the decisions Bernard wrote as written",
+        "packages/viewer/test/pages/language.int.test.ts › counts the decisions waiting on a human in French",
+        "packages/viewer/test/pages/language.int.test.ts › says in French that a run took no decision",
+        "packages/viewer/test/pages/feature-page.int.test.ts › opens a panel listing every decision of the run by step and attempt from anywhere on the card, and closes it",
+        "packages/viewer/test/pages/feature-page.int.test.ts › marks each decision taken alone, confirmed or changed, with the human’s answer above the agent’s choice",
+        "packages/viewer/test/pages/feature-page.int.test.ts › opens the panel on a step’s decisions from its counter, and widens it to the run’s",
+        "packages/viewer/test/pages/feature-page.int.test.ts › keeps the decisions a text finds, and says when it finds none",
+        "packages/viewer/test/pages/feature-page.int.test.ts › offers the decisions of a fixture run waiting on its answers, the panel marking each awaiting",
+        "packages/viewer/test/pages/feature-page.int.test.ts › says the run took no decision on a run that took none, with no panel to open",
+        "packages/viewer/test/pages/new-run-card.int.test.ts › notes the list is unavailable when the tracker fails, shows no detail, and still launches"
+      ]
+    },
+    {
+      "criterion": "2. A notification and the done toast are in the current language at the moment they fire, including after a switch (unit test with the instance set to each language).",
+      "tests": [
+        "packages/viewer/src/run/notifications/notification.test.ts › the notification of a trace event (crashed, failed, blocked steps, delivered ticket, each run end in en and fr, after a switch)",
+        "packages/viewer/src/run/notifications/notification.test.ts › the toast of a done run › reads in the language picked after a switch, at the moment it fires",
+        "packages/viewer/src/run/derive.test.ts › crashes an attempt a resumed run left open, saying so in $language",
+        "packages/viewer/src/run/derive.test.ts › says which failures sent a ticket to an attempt, in $language"
+      ]
+    },
+    {
+      "criterion": "3. Plural counts are plural keys, correct in both languages.",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts › counts decisions with the singular for one and the plural above, in either language",
+        "packages/viewer/src/i18n/i18n.test.ts › holds each plural form of the decision count its language asks for"
+      ]
+    },
+    {
+      "criterion": "4. Decision text written by Bernard (question, choice, why) is not translated.",
+      "tests": [
+        "packages/viewer/src/run/decisions/decisions.test.ts › names a gate’s auto-approval after its step in either language, and leaves the question Bernard wrote as it is",
+        "packages/viewer/test/pages/language.int.test.ts › shows the decisions card, counters, panel and sections in French, and the decisions Bernard wrote as written"
+      ]
+    },
+    {
+      "criterion": "5. Kept: existing decisions, scope, filter, done-toast, guide, derive, waits tests pass with the same results.",
+      "tests": [
+        "packages/viewer/src/run/decisions/decisions.test.ts",
+        "packages/viewer/src/run/decisions/scope.test.ts",
+        "packages/viewer/src/run/decisions/filter.test.ts",
+        "packages/viewer/src/run/notifications/notification.test.ts › the toast of a done run",
+        "packages/viewer/src/run/guide.test.ts",
+        "packages/viewer/src/run/derive.test.ts › labels an attempt run attached as attaché, and any other by its supervisor",
+        "packages/viewer/src/run/waits.test.ts"
+      ]
+    },
+    {
+      "criterion": "6. Catalogues hold the same keys and variables; pnpm check passes.",
+      "tests": [
+        "pnpm check (13 checks green)",
+        "pnpm typecheck (CustomTypeOptions types keys by en.json)",
+        "packages/viewer/src/i18n/i18n.test.ts › holds each plural form of the decision count its language asks for"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/viewer/test/pages/language.int.test.ts packages/viewer/test/pages/feature-page.int.test.ts packages/viewer/test/pages/new-run-card.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "decisions-panel",
+      "route": "/features/vat-rates?decisions=true",
+      "ready": [
+        "2 decisions"
+      ]
+    },
+    {
+      "name": "decisions-card",
+      "route": "/features/vat-rates",
+      "ready": [
+        "Decisions"
+      ]
+    }
+  ]
+}
