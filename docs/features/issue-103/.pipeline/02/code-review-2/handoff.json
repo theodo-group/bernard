@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 45,
+      "reviewed": 45
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.ts",
+      "line": 51,
+      "rule": null,
+      "finding": "`placed` holds what `reportOf` read, before any file is placed. Take a dependency whose record has a passed `report` attempt but no handoff: `placed` is `{ error }` and nothing is in the working copy. Even on success, `runner.placeFile` only runs at line 80, after every report has been read. A reader who trusts the name at lines 52-55 thinks the file is already in the working copy, and that the cache records placements rather than reads.",
+      "fix": "Name it after what it holds, as the reference `tickets-handoff.ts` does with `handoff`: `const copy = await reportOf(records, { features, feature, report })`, then `known.set(key, copy)` and `return copy`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/contracts/src/pipeline/ending.ts",
+      "line": 58,
+      "rule": null,
+      "finding": "`reportStepOf` returns only the first closer, while `endingProblems` accepts several report closers, e.g. two calls of one segment holding `report` (shared-segments.test.ts allows two calls of a segment), each wiring its exit to DONE. With ticket graph `spike: { onPass: 'short', onFail: 'long' }`, where `short` and `long` both call segment `ticket-report`, ticket 01 ending through `long--report` makes `Delivery.reports` (delivery.ts:50) hand dependent 02 `{ ticket: '01', step: 'short--report' }`, and `withDependencyReports` blocks every step of 02 with 'ticket 01 has no passed short--report step in its record'; a retry blocks again, so 02 can never start.",
+      "fix": "Make the report step per ticket, not per graph: either return every report closer from the graph (`reportStepsOf`) and have `reportOf` pick the last passed attempt among them, or refuse in `reportProblems` a ticket graph with more than one report closer, so that `reportStepOf` is unambiguous.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/pipeline/pipeline.ts",
+      "line": 284,
+      "rule": "docs/glossary/work-units.md § Identifier",
+      "finding": "`ticketReportStep` returns the report step's name as a bare `string`, though it comes from a pipeline the config load has already parsed. So `Delivery.reports` (packages/orchestrator/src/feature/delivery.ts:51) has to call `StepId.parse(step)` in the orchestrator, far from where a string enters the factory.",
+      "fix": "Brand it where the name is produced: have `reportStepOf` / `ticketReportStep` return `StepId | undefined`, and drop the `StepId.parse` in `Delivery.reports`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/contracts/test/delivery-graph-refusals.test.ts",
+      "line": 60,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The test at line 53 is still titled 'allows BLOCK only in onExhausted, and DONE anywhere but onFail', but this change turns the line 60 assertion into a refusal: a report step with `onExhausted: 'DONE'` is now rejected. The title says DONE is allowed in onExhausted, and the test now proves that a report step may not use it there. Anyone who trusts the title is misled.",
+      "fix": "Move the line 60 assertion into its own test titled `refuses a report step that reaches DONE when it runs out of tries`, and limit line 53 to what it still proves, e.g. `allows BLOCK only in onExhausted, and refuses DONE in onFail`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/test/dependents.test.ts",
+      "line": 194,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title 'starts a ticket with two dependencies that end on report once both are done, with no error' names one behaviour: when the ticket starts. The test also checks the dependent's base branch (line 207) and the `reports` its requests carry (lines 208-215). Those are two other behaviours, and the title does not mention them.",
+      "fix": "Keep this test on AC 4 (lines 198-206), and move the base-branch and `reports` assertions into a separate test titled `gives a ticket with two dependencies that end on report the report of each, from the feature branch`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/orchestrator/test/dependents.test.ts",
+      "line": 208,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Here, and again at lines 341 and 370, the tests check `reports` by JSON-stringifying every request's `reports` into a Set and comparing it with a Set of one stringified array. The test is harder to read than the one-line copy in `ticketFields` that it covers.",
+      "fix": "Assert on the dependent's `implement` request, as the test at line 179 does: `expect(calls.find((call) => call.ticket === id.THIRD_TICKET && call.step === 'implement')?.reports).toEqual([{ ticket: '01', step: 'report' }, { ticket: '02', step: 'report' }])`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 0,
+    "minor": 3,
+    "nit": 2
+  }
+}
