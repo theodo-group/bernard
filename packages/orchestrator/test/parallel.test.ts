@@ -358,6 +358,34 @@ describe('a parallel step in the ticket machine', () => {
       ticket.actor.send({ type: 'retry' })
       await until(() => ticket.started('validate') === 3 && ticket.started('review') === 3)
     })
+    it('refills the budget of the parallel step on a retry when its failures go to another step', async () => {
+      const ticket = startTicket(
+        parallelPipeline({
+          checks: { maxFailures: 1, onFail: 'fix' },
+          steps: { fix: { prompt: 'fix', onPass: 'checks' } },
+        }),
+      )
+      const failChecks = async (round: number) => {
+        await until(() => ticket.started('validate') === round && ticket.started('review') === round)
+        ticket.fail('validate')
+        ticket.pass('review')
+      }
+      await reachChecks(ticket)
+      await failChecks(1)
+      await until(() => ticket.started('fix') === 1)
+      ticket.pass('fix')
+      await failChecks(2)
+      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+
+      ticket.actor.send({ type: 'retry' })
+      await until(() => ticket.started('fix') === 2)
+      expect(ticket.actor.getSnapshot().context.failureCounts).toEqual({})
+      ticket.pass('fix')
+      await failChecks(3)
+
+      await until(() => ticket.started('fix') === 3)
+      expect(isAt(ticket.actor.getSnapshot(), 'ticket.fix')).toBe(true)
+    })
     it('refills the budget of the parallel step on a retry, so a lane that fails again is run again instead of blocking', async () => {
       const ticket = startTicket(parallelPipeline({ checks: { maxFailures: 1 } }))
       await reachChecks(ticket)
