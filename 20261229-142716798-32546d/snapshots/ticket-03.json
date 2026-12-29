@@ -1,0 +1,393 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-10",
+    "ticket": "03",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "workspace-limit-queue",
+    "featureTrackerKey": "#10",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "adr",
+        "question": "Does it deserve an ADR?",
+        "choice": "Yes, ADR-0083 (Proposed)",
+        "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits).",
+        "status": "taken-alone",
+        "detail": "Does it deserve an ADR? Yes, ADR-0083 (Proposed)"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "wait-place",
+        "question": "Where does a queued ticket wait?",
+        "choice": "In the runner's prepare, before the step attempt clock starts",
+        "why": "Covers first start, retry and resume, and counts neither as silence nor a failure.",
+        "status": "taken-alone",
+        "detail": "Where does a queued ticket wait? In the runner's prepare, before the step attempt clock starts"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hosted-limit",
+        "question": "How does a Coder-hosted run get the limit?",
+        "choice": "The launch forwards it in an environment variable",
+        "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace.",
+        "status": "taken-alone",
+        "detail": "How does a Coder-hosted run get the limit? The launch forwards it in an environment variable"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Demo form",
+        "choice": "New pnpm demo:queue script with the local runner and stub steps",
+        "why": "Needs no Coder or token, and fails when the limit is exceeded.",
+        "status": "taken-alone",
+        "detail": "Demo form New pnpm demo:queue script with the local runner and stub steps"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How to split the feature?",
+        "choice": "Six tickets: core slots, queued launch, queued state, viewer, demo, docs",
+        "why": "Specific graphs needed (viewer, docs-demo); demo needs package.json so it goes through ticket; core layers split into runner, launch and state.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Six tickets: core slots, queued launch, queued state, viewer, demo, docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-key",
+        "question": "Which tracker key do the tickets carry?",
+        "choice": "None; trackerKey left out",
+        "why": "The plan names no tracker issue per ticket; #10 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key do the tickets carry? None; trackerKey left out"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "status-queue-source",
+        "question": "How does `bernard status`, in another process, learn that a ticket is queued?",
+        "choice": "From the trace of the feature's latest run, read through the telemetry port: the last `state` line of each actor whose view is `queued`. This applies only to a feature a live process drives.",
+        "why": "The run already traces each actor's view, and ticket 04's viewer reads the same lines. It needs no new file and no record line that a replay would have to know. Reading it only for a driven feature keeps a stopped run from showing queued forever. The limit: for a Coder-hosted run whose telemetry is not readable locally, the ticket shows as in progress.",
+        "options": [
+          "Queue files written by the runner under the scratch folder",
+          "Record the queue in the feature's records"
+        ],
+        "status": "taken-alone",
+        "detail": "How does `bernard status`, in another process, learn that a ticket is queued? From the trace of the feature's latest run, read through the telemetry port: the last `state` line of each actor whose view is `queued`. This applies only to a feature a live process drives.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queue-runner-event",
+        "question": "How does the runner report a workspace in the queue to the run?",
+        "choice": "Environment events `queue` (with ticket, place, of) and `slot` (with ticket, once the slot is taken after a wait). They replace ticket 01's warning, and the progress line keeps the warning's wording.",
+        "why": "The plan names a `queued` environment event. The ticket and place fields let the inspector find the actor without parsing a workspace name. Keeping the wording leaves ticket 01's integration tests' expectations unchanged.",
+        "options": [
+          "Keep the warning and parse its text",
+          "A new trace event type"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the runner report a workspace in the queue to the run? Environment events `queue` (with ticket, place, of) and `slot` (with ticket, once the slot is taken after a wait). They replace ticket 01's warning, and the progress line keeps the warning's wording.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "viewer-interim",
+        "question": "What does the viewer show for `queued` until ticket 04?",
+        "choice": "The run lanes show a queued ticket in the running tone. The environment card gives `queue` the warning tone and `slot` the success tone.",
+        "why": "Typecheck requires an exhaustive mapping. The viewer's queued badge and tone are ticket 04's scope, so the smallest change keeps today's look.",
+        "options": [
+          "Add a queued tone now",
+          "Show no lane for a queued ticket"
+        ],
+        "status": "taken-alone",
+        "detail": "What does the viewer show for `queued` until ticket 04? The run lanes show a queued ticket in the running tone. The environment card gives `queue` the warning tone and `slot` the success tone.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "tracker-queued",
+        "question": "Which tracker event does a queued actor map to?",
+        "choice": "None: `trackerEventOf` is unchanged and a queued view gives no event",
+        "why": "The ticket says the tracker mapping gains nothing. The run's tracker sync reads views without the queue anyway, so a queued ticket still reports `started` there as before.",
+        "options": [
+          "Map queued to started like running"
+        ],
+        "status": "taken-alone",
+        "detail": "Which tracker event does a queued actor map to? None: `trackerEventOf` is unchanged and a queued view gives no event",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "queue-leave-event",
+        "question": "How does the runner report that a queued workspace leaves the queue without taking a slot (its claim rejects), so the run stops showing it queued?",
+        "choice": "takeWorkspaceSlot emits the `slot` environment event with an `error` when a queued claim rejects, unless the run was stopped. The session already clears the actor's queue place on every `slot`. The progress line reads `<where> left the queue for a workspace slot: <error>`.",
+        "why": "Environment events already carry an optional `error` to say an action failed, so the trace schema gains no new action. Clearing happens where the queue is known, before the step's rejection reaches the run.",
+        "options": [
+          "A new environment action such as `unqueue`",
+          "Have the inspector drop an actor's queue place on its step.end"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the runner report that a queued workspace leaves the queue without taking a slot (its claim rejects), so the run stops showing it queued? takeWorkspaceSlot emits the `slot` environment event with an `error` when a queued claim rejects, unless the run was stopped. The session already clears the actor's queue place on every `slot`. The progress line reads `<where> left the queue for a workspace slot: <error>`.",
+        "ticket": "03"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queue-driver-gate",
+        "question": "The quality finding at packages/telemetry/src/runs/lanes.ts:14 says to drop the driver check from withSlotQueues and let standing turn an undriven queued view into left. The security-bugs finding at packages/cli/src/status.ts:208 says to make that check stricter: only a driver holding the lock, and the run whose pid matches. Which fix should apply-review follow?",
+        "choice": "Keep the driver check in withSlotQueues and make it stricter, as security-bugs says: match the run by the driver's pid and use an empty queue when no run matches. Also make standing turn a queued view that no process drives into left, as quality says, so the viewer agrees.",
+        "why": "The blocking bug comes from a trace that is not live for the current driver, and standing cannot see that: a stale mirrored run still looks driven. So the gate must stay where the driver is known. The standing change still fixes the viewer's tone for a killed run without reopening the bug.",
+        "options": [
+          "Drop the driver check from withSlotQueues and rely only on standing (quality's fix as written)"
+        ],
+        "status": "taken-alone",
+        "detail": "The quality finding at packages/telemetry/src/runs/lanes.ts:14 says to drop the driver check from withSlotQueues and let standing turn an undriven queued view into left. The security-bugs finding at packages/cli/src/status.ts:208 says to make that check stricter: only a driver holding the lock, and the run whose pid matches. Which fix should apply-review follow? Keep the driver check in withSlotQueues and make it stricter, as security-bugs says: match the run by the driver's pid and use an empty queue when no run matches. Also make standing turn a queued view that no process drives into left, as quality says, so the viewer agrees.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queued-view-shape",
+        "question": "What does a queued ActorView carry, so `standing` can turn an undriven one into left?",
+        "choice": "queued carries step, attempt, crashes, startedOn and a required place; the persisted trace schema follows. standing turns an undriven queued view into left, without its place.",
+        "why": "The logged decision queue-driver-gate asks standing to turn an undriven queued view into left, as it does for running; that needs attempt and crashes. A place is always known for a queued view, so it is required.",
+        "status": "taken-alone",
+        "detail": "What does a queued ActorView carry, so `standing` can turn an undriven one into left? queued carries step, attempt, crashes, startedOn and a required place; the persisted trace schema follows. standing turns an undriven queued view into left, without its place.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queue-run-by-pid",
+        "question": "Which run does `bernard status` read the queue from, and where is that read?",
+        "choice": "A new workspaceQueueOf in packages/telemetry/src/runs/workspace-queue.ts finds the run of the feature whose pid is the driver's, folds its trace with actorsOf, and keeps the actors whose view is queued. In the CLI, withWorkspaceQueues runs before withRunSessions, so only the lock holder of this checkout counts, never a Coder run session's driver.",
+        "why": "This fixes the stale mirrored trace (blocking) and the duplicated trace fold (major) together, as the logged decision queue-driver-gate says. An empty queue comes back when no run matches.",
+        "status": "taken-alone",
+        "detail": "Which run does `bernard status` read the queue from, and where is that read? A new workspaceQueueOf in packages/telemetry/src/runs/workspace-queue.ts finds the run of the feature whose pid is the driver's, folds its trace with actorsOf, and keeps the actors whose view is queued. In the CLI, withWorkspaceQueues runs before withRunSessions, so only the lock holder of this checkout counts, never a Coder run session's driver.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "unqueue-action",
+        "question": "What do the environment action `slot` and the `SlotQueue` names become?",
+        "choice": "The action is `unqueue`, and `RunnerEvent` splits into a `queue` member (place and of required) and an `unqueue` member (optional error). The names are `WorkspaceQueue`, `workspaceQueueOf`, `withWorkspaceQueues`, `inspector.queued` and `inspector.unqueued`.",
+        "why": "The glossary's Slot is a prompt text, so the names say workspace. The split types cannot hold a queue with no place.",
+        "status": "taken-alone",
+        "detail": "What do the environment action `slot` and the `SlotQueue` names become? The action is `unqueue`, and `RunnerEvent` splits into a `queue` member (place and of required) and an `unqueue` member (optional error). The names are `WorkspaceQueue`, `workspaceQueueOf`, `withWorkspaceQueues`, `inspector.queued` and `inspector.unqueued`.",
+        "ticket": "03"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "coder-hosted-queue",
+        "question": "The major finding at packages/cli/src/commands/status.ts:52 (review-security-bugs) offers two fixes for Coder-hosted runs: read the queue through the run host, or record the limitation in ADR-0083. The implement decision status-queue-source and the apply-review decision queue-run-by-pid already accepted that limitation. Which fix should apply-review follow?",
+        "choice": "Record the limitation in ADR-0083: for a Coder-hosted run whose telemetry is not readable locally, `bernard status` shows a queued ticket as in progress. Keep withWorkspaceQueues before withRunSessions, and leave the code unchanged.",
+        "why": "Two earlier decisions settled this limit on purpose, for a stated reason: queue-run-by-pid counts only the lock holder, so a stale mirrored trace is never read (the earlier blocking bug). Reading the queue through the run host needs a new port on the run host, which is beyond what ticket 03 is about. The reviewer offers recording the limitation as an accepted fix.",
+        "options": [
+          "Read the run's trace through the run host (or have the run session expose its queue), apply withWorkspaceQueues after withRunSessions, and add a Coder-hosted case to the queued-status integration test"
+        ],
+        "status": "taken-alone",
+        "detail": "The major finding at packages/cli/src/commands/status.ts:52 (review-security-bugs) offers two fixes for Coder-hosted runs: read the queue through the run host, or record the limitation in ADR-0083. The implement decision status-queue-source and the apply-review decision queue-run-by-pid already accepted that limitation. Which fix should apply-review follow? Record the limitation in ADR-0083: for a Coder-hosted run whose telemetry is not readable locally, `bernard status` shows a queued ticket as in progress. Keep withWorkspaceQueues before withRunSessions, and leave the code unchanged.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "coder-queue-doc-place",
+        "question": "Where is the Coder-hosted queue limitation recorded, since docs/adr is outside the write scope?",
+        "choice": "In docs/overlay/coder.md, after the settings table, linking ADR-0083",
+        "why": "The logged decision asks to record it in ADR-0083, but only the plan step writes an ADR and docs/adr is outside writeScope; the overlay guide is where a user reads about Coder-hosted runs.",
+        "status": "taken-alone",
+        "detail": "Where is the Coder-hosted queue limitation recorded, since docs/adr is outside the write scope? In docs/overlay/coder.md, after the settings table, linking ADR-0083",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "inspector-runner-method",
+        "question": "How does the session hand queue events to the inspector, to keep session.ts at 300 lines?",
+        "choice": "One method inspector.runner(event) that handles the queue and unqueue environment events, replacing queued and unqueued",
+        "why": "The crashEvent move left session.ts at 301 lines; moving the event dispatch into the inspector shortens it and keeps queue knowledge in one place.",
+        "status": "taken-alone",
+        "detail": "How does the session hand queue events to the inspector, to keep session.ts at 300 lines? One method inspector.runner(event) that handles the queue and unqueue environment events, replacing queued and unqueued",
+        "ticket": "03"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "acceptance-gap"
+      },
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "queue-leave-event",
+              "question": "How does the runner report that a queued workspace leaves the queue without taking a slot (its claim rejects), so the run stops showing it queued?",
+              "choice": "takeWorkspaceSlot emits the `slot` environment event with an `error` when a queued claim rejects, unless the run was stopped. The session already clears the actor's queue place on every `slot`. The progress line reads `<where> left the queue for a workspace slot: <error>`.",
+              "why": "Environment events already carry an optional `error` to say an action failed, so the trace schema gains no new action. Clearing happens where the queue is known, before the step's rejection reaches the run.",
+              "options": [
+                "A new environment action such as `unqueue`",
+                "Have the inspector drop an actor's queue place on its step.end"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "coder-queue-doc-place",
+              "question": "Where is the Coder-hosted queue limitation recorded, since docs/adr is outside the write scope?",
+              "choice": "In docs/overlay/coder.md, after the settings table, linking ADR-0083",
+              "why": "The logged decision asks to record it in ADR-0083, but only the plan step writes an ADR and docs/adr is outside writeScope; the overlay guide is where a user reads about Coder-hosted runs."
+            },
+            {
+              "id": "inspector-runner-method",
+              "question": "How does the session hand queue events to the inspector, to keep session.ts at 300 lines?",
+              "choice": "One method inspector.runner(event) that handles the queue and unqueue environment events, replacing queued and unqueued",
+              "why": "The crashEvent move left session.ts at 301 lines; moving the event dispatch into the inspector shortens it and keeps queue knowledge in one place."
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
