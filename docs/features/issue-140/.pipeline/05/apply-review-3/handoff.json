@@ -1,0 +1,112 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/05/code-review-3",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 8,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "decisions-panel",
+      "route": "/features/vat-rates?decisions=true",
+      "ready": [
+        "2 decisions"
+      ]
+    },
+    {
+      "name": "decisions-card",
+      "route": "/features/vat-rates",
+      "ready": [
+        "Decisions"
+      ]
+    },
+    {
+      "name": "attempt-drawer-decisions",
+      "route": "/features/vat-rates?attempt=20261102-160000/feature/spec-1",
+      "ready": [
+        "attached"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "tab",
+            "name": "Décisions"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "searchbox",
+            "name": "Search a decision"
+          }
+        }
+      ]
+    },
+    {
+      "name": "new-run-tracker-field",
+      "route": "/",
+      "ready": [
+        "Partial list: type the key of a missing ticket"
+      ]
+    },
+    {
+      "name": "attempts-page",
+      "route": "/features/fuel-cards/attempts",
+      "ready": [
+        "sent by spec-review (review-major-findings)"
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-140/.pipeline/05/ui-review-3",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    }
+  ]
+}
