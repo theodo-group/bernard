@@ -188,14 +188,14 @@ export function createCoderRunner(
       park: (feature, ticket) => stopWorkspace(workspaceName(feature, ticket)),
       // The workspace goes with its containers, volume and network: its branch is on the remote.
       release: ({ feature, ticket }) => deleteWorkspace(workspaceName(feature, ticket)),
-      releaseFeature: async (feature, { archived }) => {
+      releaseFeature: async (feature, { archived, pushed }) => {
         ended = true
         const where = workspaceName(feature, undefined)
         if (!runsIn(where, env)) {
           return deleteWorkspace(where)
         }
         keepHost(
-          { workspace: where, archived, end: { mode: 'delete' } },
+          { workspace: where, archived, end: { mode: 'delete', pushed } },
           { emit, say: setup.say, host, log: join(root, context.scratch, `release-${where}.log`), env },
         )
       },

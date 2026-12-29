@@ -94,10 +94,12 @@ describe('the working copies of the feature at the end of a run', () => {
     tickets,
     fatal,
     parkFails = false,
+    unpushed,
   }: {
     tickets: { id: TicketId; dependsOn: TicketId[] }[]
     fatal?: Error
     parkFails?: boolean
+    unpushed?: Error
   }) {
     const { runner } = fakeRunner({ tickets: [{ tickets }] })
     const featureRun = await startFeature({
@@ -118,8 +120,8 @@ describe('the working copies of the feature at the end of a run', () => {
         publishDocuments: async () => {},
         release: async () => {},
         readTicketFile: async () => undefined,
-        releaseFeature: async (feature, { archived }) => {
-          order.push(`release ${feature}, archived: ${archived}`)
+        releaseFeature: async (feature, { archived, pushed }) => {
+          order.push(`release ${feature}, archived: ${archived}, pushed: ${pushed}`)
         },
         parkFeature: async (feature, { archived }) => {
           order.push(`park ${feature}, archived: ${archived}`)
@@ -129,7 +131,14 @@ describe('the working copies of the feature at the end of a run', () => {
         },
       }),
       tracker: undefined,
-      records: { settled: async () => {}, close: async () => {} },
+      records: {
+        settled: async () => {
+          if (unpushed !== undefined) {
+            throw unpushed
+          }
+        },
+        close: async () => {},
+      },
       telemetry: { machines: () => {} },
       fatal: () => fatal,
       say: (line) => {
@@ -174,8 +183,17 @@ describe('the working copies of the feature at the end of a run', () => {
     expect((await ended({ tickets: [ONE_TICKET] })).order).toEqual([
       'run.end done',
       'archive',
-      `release ${id.FEATURE}, archived: true`,
+      `release ${id.FEATURE}, archived: true, pushed: true`,
     ])
+  })
+
+  it('tells the release of the delivered run that a record was not pushed, saying why', async () => {
+    const unpushed = new Error('a record was committed but not pushed: invoices: rejected')
+
+    const { order, said } = await ended({ tickets: [ONE_TICKET], unpushed })
+
+    expect(order).toEqual(['run.end done', 'archive', `release ${id.FEATURE}, archived: true, pushed: false`])
+    expect(said).toContain('Error: a record was committed but not pushed: invoices: rejected')
   })
 
   it('settles the run that stalled, saying so, when the stop of the working copies fails', async () => {

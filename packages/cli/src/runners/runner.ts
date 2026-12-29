@@ -31,9 +31,10 @@ export interface Runner extends StepRunner {
   park: (feature: FeatureName, ticket: TicketId) => Promise<void>
   /**
    * Frees what the feature's own working copy holds once the feature is delivered. Its branch stays. `archived` tells
-   * whether the run's trace was archived where it outlives its host, once the run wrote its end.
+   * whether the run's trace was archived where it outlives its host, once the run wrote its end, and `pushed` whether
+   * every record it committed reached the remote.
    */
-  releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
+  releaseFeature: (feature: FeatureName, release: { archived: boolean; pushed: boolean }) => Promise<void>
   /**
    * Frees what the feature's own working copy, and the tickets' it still holds, take once the run is over undone, such
    * as a workspace's CPU and memory: their disk and branch stay, and a resumed run starts them again (ADR-0082). Once
