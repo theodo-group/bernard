@@ -1,16 +1,18 @@
 import { existsSync } from 'node:fs'
-import type { SupervisorKind } from '@bernard/contracts/config'
+import { DEFAULT_MAX_WORKSPACES, type SupervisorKind } from '@bernard/contracts/config'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { type RecordOwner, recordDir } from '@bernard/orchestrator/record/layout'
 import { ConfigError } from '#cli/config.ts'
 import { exec } from '#cli/processes/process.ts'
-import { type Checkout, createGitRunner, TIMEOUT_PROBE } from '#cli/runners/git/git.ts'
+import { type Checkout, createGitRunner, type Purpose, TIMEOUT_PROBE } from '#cli/runners/git/git.ts'
 import type { Runner, RunnerContext, RunnerSetup } from '#cli/runners/runner.ts'
 import { stopLeftAttempts } from '#cli/runners/supervised-attempt.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
+import { takeWorkspaceSlot } from '#cli/runners/working-copy/workspace-slots.ts'
 import { createBranches } from './branches.ts'
 import { sessionEnv } from './session-env.ts'
 import { supervisorHere } from './supervisor-here.ts'
+import { localWorkspaceSlots } from './workspace-slots.ts'
 import { copyIgnored, worktreeName, worktreeOf } from './worktrees.ts'
 
 export interface LocalSettings {
@@ -20,6 +22,7 @@ export interface LocalSettings {
     setup?: string | undefined
   }
   supervisor: SupervisorKind
+  maxWorkspaces?: number | undefined
 }
 
 /**
@@ -42,6 +45,11 @@ export function createLocalRunner(
   // The worktrees set up by this run for a step: setup runs again in a reused one, whose services may be gone.
   const ready = new Set<string>()
   const created = new Set<string>()
+  const stopped = new AbortController()
+  const slots = localWorkspaceSlots(
+    { root, scratch },
+    { limit: settings.maxWorkspaces ?? DEFAULT_MAX_WORKSPACES, pollMs: context.pollMs },
+  )
 
   const stopLeftAttemptsIn = (folder: string) =>
     exec('bash', {
@@ -91,7 +99,14 @@ export function createLocalRunner(
     created.delete(name)
   }
 
+  const slotForStep = async (owner: Checkout, { name, purpose }: { name: string; purpose: Purpose }) => {
+    if (purpose === 'step') {
+      await takeWorkspaceSlot(slots, { owner, name, emit, signal: stopped.signal })
+    }
+  }
+
   const removeWorktree = async (owner: RecordOwner) => {
+    slots.release(worktreeName(owner))
     const folder = folderOf(owner)
     ready.delete(worktreeName(owner))
     created.delete(worktreeName(owner))
@@ -124,8 +139,10 @@ export function createLocalRunner(
           if (!exists) {
             throw new StepNotFoundError(`${name} has no worktree to rejoin a step in`)
           }
+          await slots.keep({ kind: checkout.ticket === undefined ? 'feature' : 'ticket', name })
           return
         }
+        await slotForStep(checkout, { name, purpose })
         if (!exists) {
           await createWorktree(checkout, { name, folder })
         }
@@ -143,6 +160,7 @@ export function createLocalRunner(
       async discard(feature, ticket) {
         const owner = { feature, ticket }
         const folder = folderOf(owner)
+        slots.release(worktreeName(owner))
         ready.delete(worktreeName(owner))
         created.delete(worktreeName(owner))
         if (existsSync(folder)) {
@@ -164,8 +182,8 @@ export function createLocalRunner(
           await inRoot('branch', '-q', '-D', branch)
         }
       },
-      // A worktree holds nothing but its files.
-      park: async () => {},
+      // A worktree holds nothing but its files, and its slot: the ticket's process lives on while it waits.
+      park: async (feature, ticket) => slots.release(worktreeName({ feature, ticket })),
       releaseFeature: (feature) => removeWorktree({ feature }),
       parkFeature: async () => {},
     },
@@ -173,6 +191,10 @@ export function createLocalRunner(
   )
   return {
     ...runner,
+    stopAttached() {
+      stopped.abort()
+      return runner.stopAttached()
+    },
     async prepare({ checked }) {
       if (!checked) {
         await refuseUnlessReady({ root, scratch }, env)

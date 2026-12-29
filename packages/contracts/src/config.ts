@@ -73,6 +73,10 @@ export type SupervisorKind = z.infer<typeof SupervisorKind>
 
 const FORGE_FIELDS = { waitForPushChecks: z.boolean().default(true) }
 
+export const DEFAULT_MAX_WORKSPACES = 6
+
+const MaxWorkspaces = z.number().int().min(2).default(DEFAULT_MAX_WORKSPACES)
+
 const ConfigObjectSchema = z.strictObject({
   harness: HarnessName,
   project: z.strictObject({
@@ -124,6 +128,7 @@ const ConfigObjectSchema = z.strictObject({
           dockerfile: z.string().min(1).optional(),
           local: z.boolean().default(false),
           supervisor: SupervisorKind.default('none'),
+          maxWorkspaces: MaxWorkspaces,
         }),
         z.strictObject({
           type: z.literal('local'),
@@ -134,6 +139,7 @@ const ConfigObjectSchema = z.strictObject({
             })
             .prefault({}),
           supervisor: SupervisorKind.default('none'),
+          maxWorkspaces: MaxWorkspaces,
         }),
       ])
       .optional(),

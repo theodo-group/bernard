@@ -1,12 +1,13 @@
 import { join } from 'node:path'
-import type { SupervisorKind } from '@bernard/contracts/config'
-import { AttemptId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
+import { DEFAULT_MAX_WORKSPACES, type SupervisorKind } from '@bernard/contracts/config'
+import { AttemptId } from '@bernard/contracts/ids'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { lockOf } from '#cli/processes/lock.ts'
 import { type Checkout, createGitRunner, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
 import { lines } from '#cli/runners/lines.ts'
 import type { Runner, RunnerContext } from '#cli/runners/runner.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
+import { takeWorkspaceSlot } from '#cli/runners/working-copy/workspace-slots.ts'
 import { waitForAgent } from './agent.ts'
 import { coder } from './cli.ts'
 import { type HostRelease, keepHost, runsIn, spawnDetached } from './host-release.ts'
@@ -14,9 +15,11 @@ import { ensureLocalCoder } from './local-server.ts'
 import { type CoderSetup, checkCoderSetup } from './setup.ts'
 import { ssh } from './ssh.ts'
 import { templateFolder } from './template-folder.ts'
+import { adoptNamedBranch, assertBranch, branchesOf } from './workspace/branch.ts'
+import { coderWorkspaceSlots, holdsWorkspaceSlot } from './workspace/slots.ts'
+import { workspaceSupervisor } from './workspace/supervisor.ts'
 import { ensureWorkspace, withRetries, workspaces } from './workspace.ts'
-import { adoptNamedBranch, assertBranch, branchesOf } from './workspace-branch.ts'
-import { workspaceSupervisor } from './workspace-supervisor.ts'
+import { workspaceName } from './workspace-name.ts'
 
 export interface CoderSettings {
   template: string
@@ -24,6 +27,7 @@ export interface CoderSettings {
   dockerfile?: string | undefined
   local?: boolean | undefined
   supervisor: SupervisorKind
+  maxWorkspaces?: number | undefined
 }
 
 /**
@@ -53,6 +57,11 @@ export function createCoderRunner(
   const current = new Set<string>()
   const held = new Set<string>()
   let ended = false
+  const stopped = new AbortController()
+  const slots = coderWorkspaceSlots(
+    { env, template: settings.template },
+    { limit: settings.maxWorkspaces ?? DEFAULT_MAX_WORKSPACES, pollMs: context.pollMs },
+  )
   const workspaceSupervisors = new Map<string, Promise<Supervisor>>()
   const supervisorIn = (name: string) =>
     workspaceSupervisor(name, {
@@ -62,7 +71,16 @@ export function createCoderRunner(
         ssh({ env, workspace: name }, { script: `cd ~/work || exit 2\n${script}`, ...options }),
       emit,
     })
+  const slotUnlessRunning = async (
+    owner: Checkout,
+    { name, existing }: { name: string; existing: { status: string } | undefined },
+  ) => {
+    if (existing === undefined || !holdsWorkspaceSlot(existing)) {
+      await takeWorkspaceSlot(slots, { owner, name, emit, signal: stopped.signal })
+    }
+  }
   const deleteWorkspace = async (where: string) => {
+    slots.release(where)
     checked.delete(where)
     ready.delete(where)
     held.delete(where)
@@ -87,6 +105,7 @@ export function createCoderRunner(
     return code === 0
   }
   const stopWorkspace = async (where: string, { keepDetached = false }: { keepDetached?: boolean } = {}) => {
+    slots.release(where)
     checked.delete(where)
     ready.delete(where)
     if ((await workspaces(env)).get(where)?.status !== 'running') {
@@ -128,9 +147,11 @@ export function createCoderRunner(
         if (ready.has(name) && !update) {
           return
         }
-        if (purpose === 'rejoin' && !(await workspaces(env)).has(name)) {
+        const existing = (await workspaces(env)).get(name)
+        if (purpose === 'rejoin' && existing === undefined) {
           throw new StepNotFoundError(`${name} has no workspace to rejoin a step in`)
         }
+        await slotUnlessRunning(checkout, { name, existing })
         const done = await ensureWorkspace(
           { name, branches: branchesOf(context.naming, checkout), update },
           {
@@ -144,7 +165,10 @@ export function createCoderRunner(
             ),
             onFatal,
           },
-        )
+        ).catch((error: unknown) => {
+          slots.release(name)
+          throw error
+        })
         held.add(name)
         if (update) {
           current.add(name)
@@ -175,6 +199,7 @@ export function createCoderRunner(
       runner: 'coder',
       async discard(feature, ticket) {
         const where = workspaceName(feature, ticket)
+        slots.release(where)
         checked.delete(where)
         ready.delete(where)
         held.delete(where)
@@ -233,6 +258,10 @@ export function createCoderRunner(
   )
   return {
     ...runner,
+    stopAttached: () => {
+      stopped.abort()
+      return runner.stopAttached()
+    },
     prepare: async ({ checked }) => {
       if (!checked) {
         await checkCoderRunner(settings, { checkout: { root, scratch: context.scratch }, setup })
@@ -250,17 +279,4 @@ export async function checkCoderRunner(
     await ensureLocalCoder({ say: setup.say, env: setup.env })
   }
   await checkCoderSetup({ name: settings.template, folder, local: settings.local === true }, setup)
-}
-
-/** Coder names: letters, digits and single hyphens, at most 32 characters. */
-export function workspaceName(feature: FeatureName, ticket?: TicketId): string {
-  const slug = (value: string) =>
-    value
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-  const suffix = slug(ticket ?? 'plan')
-  return `${slug(feature)
-    .slice(0, 31 - suffix.length)
-    .replace(/-$/, '')}-${suffix}`
 }

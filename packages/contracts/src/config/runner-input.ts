@@ -29,6 +29,13 @@ export interface CoderRunnerInput {
    * Default: `none`.
    */
   supervisor?: 'none' | 'tmux' | undefined
+  /**
+   * The most workspaces the runs of one person on this project hold at once, features' and tickets' together
+   * (ADR-0083). A third of it, rounded down and at least one, is kept for tickets: a feature's workspace waits while the
+   * features would hold more than the rest. A workspace that finds no free slot queues until one frees. A developer
+   * sets it for their machine in `.factory/factory.local.ts`. At least 2. Default: 6.
+   */
+  maxWorkspaces?: number | undefined
 }
 
 /**
@@ -49,6 +56,13 @@ export interface LocalRunnerInput {
    * `.factory/factory.local.ts`. Default: `none`.
    */
   supervisor?: 'none' | 'tmux' | undefined
+  /**
+   * The most workspaces the runs of one person on this project hold at once, features' and tickets' together
+   * (ADR-0083). A third of it, rounded down and at least one, is kept for tickets: a feature's workspace waits while the
+   * features would hold more than the rest. A workspace that finds no free slot queues until one frees. A developer
+   * sets it for their machine in `.factory/factory.local.ts`. At least 2. Default: 6.
+   */
+  maxWorkspaces?: number | undefined
 }
 
 /** What makes a new worktree ready, in order: the copies, then the setup. */

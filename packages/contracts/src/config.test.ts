@@ -691,6 +691,27 @@ describe('the config', () => {
       ])
     })
 
+    describe('the workspace limit', () => {
+      const runners = [{ type: 'local' }, { type: 'coder', template: 't', repo: 'r' }]
+      const runnerOf = (settings: Record<string, unknown>) =>
+        parseWith({ adapters: { forge: { type: 'github' }, runner: settings } })
+
+      it.each(runners)('is 6 by default on the $type runner', (settings) => {
+        expect(runnerOf(settings).data?.adapters.runner?.maxWorkspaces).toBe(6)
+      })
+
+      it.each(runners)('takes 2, the smallest limit, on the $type runner', (settings) => {
+        expect(runnerOf({ ...settings, maxWorkspaces: 2 }).data?.adapters.runner?.maxWorkspaces).toBe(2)
+      })
+
+      it.each(runners.flatMap((settings) => [1, 2.5].map((maxWorkspaces) => ({ ...settings, maxWorkspaces }))))(
+        'rejects $maxWorkspaces on the $type runner',
+        (settings) => {
+          expect(pathsOf(runnerOf(settings))).toEqual(['adapters.runner.maxWorkspaces'])
+        },
+      )
+    })
+
     it('rejects a default that names no declared pipeline', () => {
       expect(messages({ pipelines: { feature: {} }, defaultPipeline: 'bugfix' })).toEqual([
         'defaultPipeline: "bugfix" is not a declared pipeline: the declared pipelines are "feature"',

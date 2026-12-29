@@ -2,8 +2,8 @@ import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { type Checkout, GIT_SCRIPT_TIMEOUT } from '#cli/runners/git/git.ts'
 import { quote } from '#cli/runners/shell.ts'
-import { ssh } from './ssh.ts'
-import type { WorkspaceBranches } from './workspace.ts'
+import { ssh } from '../ssh.ts'
+import type { WorkspaceBranches } from '../workspace.ts'
 
 /**
  * The branch a workspace is on, and the one it starts from when the remote has none. A request names them. A

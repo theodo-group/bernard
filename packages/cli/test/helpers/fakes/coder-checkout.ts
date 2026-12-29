@@ -11,7 +11,7 @@ import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
-import type { Runner } from '#cli/runners/runner.ts'
+import type { Runner, RunnerContext } from '#cli/runners/runner.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
@@ -23,7 +23,9 @@ const RUN_IDENTITY = aRunIdentity()
 
 /**
  * A `coder` that runs each workspace as a local clone of `FAKE_REMOTE`, checked out the way
- * core/coder/template/main.tf does: on its branch when the remote has it, else on a new one from its base.
+ * core/coder/template/main.tf does: on its branch when the remote has it, else on a new one from its base. Each
+ * workspace is of the template `any`, or of the one its `template.<workspace>` file holds, and its build has the status
+ * its `status.<workspace>` file holds, else `stopped` once stopped, else `running`.
  */
 const FAKE_CODER = `#!/usr/bin/env bash
 set -eu
@@ -34,12 +36,15 @@ case $cmd in
     printf '['; sep=''
     for d in "$root"/ws/*/; do
       [ -d "$d" ] || continue
-      status=running; [ -e "$root/stopped.$(basename "$d")" ] && status=stopped
-      printf '%s{"name":"%s","latest_build":{"status":"%s","resources":[{"agents":[{"status":"connected","lifecycle_state":"ready"}]}]}}' "$sep" "$(basename "$d")" "$status"; sep=','
+      w=$(basename "$d")
+      status=running; [ -e "$root/stopped.$w" ] && status=stopped; [ -e "$root/status.$w" ] && status=$(cat "$root/status.$w")
+      template=any; [ -e "$root/template.$w" ] && template=$(cat "$root/template.$w")
+      printf '%s{"name":"%s","template_name":"%s","latest_build":{"status":"%s","resources":[{"agents":[{"status":"connected","lifecycle_state":"ready"}]}]}}' "$sep" "$w" "$template" "$status"; sep=','
     done
     printf ']\\n' ;;
   create)
     name=$1; shift; branch=; base=
+    [ -e "$root/fail.$name" ] && exit 1
     while [ $# -gt 0 ]; do
       case $1 in
         --parameter) case $2 in branch=*) branch=\${2#branch=};; base=*) base=\${2#base=};; esac; shift 2;;
@@ -108,9 +113,15 @@ export function fake() {
     FAKE_REMOTE: remote,
     ...IDENTITY,
   }
-  const runner = () =>
+  const runner = ({
+    maxWorkspaces,
+    onEvent = () => {},
+  }: {
+    maxWorkspaces?: number
+    onEvent?: RunnerContext['onEvent']
+  } = {}) =>
     createCoderRunner(
-      { template: 'any', repo: 'any', supervisor: 'none' },
+      { template: 'any', repo: 'any', supervisor: 'none', maxWorkspaces },
       {
         context: {
           naming: DEFAULT_BRANCH_NAMING,
@@ -123,7 +134,7 @@ export function fake() {
           env,
           secrets: createSecrets([]),
           pollMs: 50,
-          onEvent: () => {},
+          onEvent,
           onFatal: () => {},
         },
         setup: { yes: true, env: {}, say: () => {} },
@@ -133,6 +144,7 @@ export function fake() {
   return {
     root,
     remote,
+    env,
     runner,
     remoteBranches: () => git(remote, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/').split('\n'),
     workOf: (workspace: string) => join(root, 'ws', workspace, 'work'),

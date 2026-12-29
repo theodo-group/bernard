@@ -3,8 +3,9 @@ import type { RunHost, RunHostOptions } from '#cli/runners/run-host.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
 import { waitForAgent } from '../agent.ts'
-import { type CoderSettings, workspaceName } from '../runner.ts'
+import type { CoderSettings } from '../runner.ts'
 import { ensureWorkspace, workspaces } from '../workspace.ts'
+import { workspaceName } from '../workspace-name.ts'
 import { coderRunShell } from './shell.ts'
 
 function said(say: (line: string) => void) {

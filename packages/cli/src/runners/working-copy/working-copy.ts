@@ -1,9 +1,9 @@
 import { StepNotFoundError, type WorkingCopy } from '@bernard/orchestrator/ports'
-import type { GitWork } from './git/git.ts'
-import { refuseLeak } from './leaks.ts'
-import { quote } from './shell.ts'
-import { stoppedOnFailure } from './step-run.ts'
-import { stepFolder } from './supervised-attempt.ts'
+import type { GitWork } from '#cli/runners/git/git.ts'
+import { refuseLeak } from '#cli/runners/leaks.ts'
+import { quote } from '#cli/runners/shell.ts'
+import { stoppedOnFailure } from '#cli/runners/step-run.ts'
+import { stepFolder } from '#cli/runners/supervised-attempt.ts'
 
 // A checkpoint commits the whole working tree, untracked files included, so a step is judged on what it
 // changed itself, not on the uncommitted work of the steps before it.

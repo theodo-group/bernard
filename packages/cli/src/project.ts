@@ -23,7 +23,7 @@ export async function openProject(
   options: Pick<RunOptions, 'cwd' | 'env' | 'createTracker'> & Partial<Pick<RunOptions, 'checked'>>,
 ): Promise<Project> {
   const root = resolve(options.cwd)
-  const config = await loadConfig(join(root, '.factory'))
+  const config = await loadConfig(join(root, '.factory'), options.env)
   if (config.harness === 'pi') {
     throw new ConfigError('bernard run has no Pi driver yet')
   }

@@ -9,9 +9,10 @@ import {
   HolderUnknownError,
   heldFeatures,
   holderOf,
+  LockHeldError,
   lockOf,
   stopHolder,
-  takeFeature,
+  takeLock,
 } from './lock.ts'
 import { type Host, localHost } from './processes.ts'
 
@@ -42,10 +43,10 @@ const windows = (run: Host['run']): Host => ({ platform: 'win32', alive: () => t
 const pidIn = (lock: string): number | undefined =>
   existsSync(lock) ? JSON.parse(readFileSync(lock, 'utf8')).pid : undefined
 
-describe('takeFeature', () => {
+describe('takeLock', () => {
   it('takes a free feature for this process, and gives it back on release', () => {
     const lock = freshLock()
-    const release = takeFeature(lock, { refused })
+    const release = takeLock(lock, { refused })
     expect(pidIn(lock)).toBe(process.pid)
     release()
     expect(existsSync(lock)).toBe(false)
@@ -55,22 +56,36 @@ describe('takeFeature', () => {
   it('refuses a feature a live process holds, naming it, and leaves its lock as it was', () => {
     const lock = freshLock()
     writeLock(lock, process.ppid)
-    expect(() => takeFeature(lock, { refused })).toThrow(new FeatureHeldError(`held by ${process.ppid}`))
+    expect(() => takeLock(lock, { refused })).toThrow(new LockHeldError(`held by ${process.ppid}`))
     expect(JSON.parse(readFileSync(lock, 'utf8')).pid).toBe(process.ppid)
     expect(readdirSync(dirname(lock))).toEqual(['invoices.lock'])
+  })
+
+  it('refuses a lock a live process holds with a generic error, not a feature held one', () => {
+    const lock = freshLock()
+    writeLock(lock, process.ppid)
+    const refusal = () => takeLock(lock, { refused })
+    expect(refusal).toThrow(LockHeldError)
+    expect(refusal).not.toThrow(FeatureHeldError)
+  })
+
+  it('refuses with the error the caller names', () => {
+    const lock = freshLock()
+    writeLock(lock, process.ppid)
+    expect(() => takeLock(lock, { refused, heldError: FeatureHeldError })).toThrow(FeatureHeldError)
   })
 
   it('takes over a feature whose holder is gone', () => {
     const lock = freshLock()
     writeLock(lock, DEAD_PID)
-    const release = takeFeature(lock, { refused })
+    const release = takeLock(lock, { refused })
     expect(pidIn(lock)).toBe(process.pid)
     release()
   })
 
   it('leaves on release a lock another process took since', () => {
     const lock = freshLock()
-    const release = takeFeature(lock, { refused })
+    const release = takeLock(lock, { refused })
     writeLock(lock, process.ppid)
     release()
     expect(pidIn(lock)).toBe(process.ppid)
@@ -116,7 +131,7 @@ describe('a lock whose holder is alive but whose start time cannot be read', () 
     const lock = freshLock()
     writeLock(lock, process.ppid)
 
-    expect(() => takeFeature(lock, { refused, host: failingPs })).toThrow(HolderUnknownError)
+    expect(() => takeLock(lock, { refused, host: failingPs })).toThrow(HolderUnknownError)
     expect(JSON.parse(readFileSync(lock, 'utf8'))).toEqual({ pid: process.ppid, since: SINCE })
     expect(readdirSync(dirname(lock))).toEqual(['invoices.lock'])
   })
@@ -138,7 +153,7 @@ describe('a lock whose holder ends between the liveness check and the read of it
   it('is taken over by a run', () => {
     const lock = freshLock()
     writeLock(lock, process.ppid)
-    const release = takeFeature(lock, { refused, host: endingHolder() })
+    const release = takeLock(lock, { refused, host: endingHolder() })
     expect(pidIn(lock)).toBe(process.pid)
     release()
   })

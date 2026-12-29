@@ -1,7 +1,7 @@
 import type { BranchName } from '@bernard/contracts/ids'
-import { excludeFilesFromGit } from './git/exclude.ts'
-import type { Place } from './git/git.ts'
-import { quote } from './shell.ts'
+import { excludeFilesFromGit } from '#cli/runners/git/exclude.ts'
+import type { Place } from '#cli/runners/git/git.ts'
+import { quote } from '#cli/runners/shell.ts'
 
 type TicketBranches = Place['ticketBranches']
 
