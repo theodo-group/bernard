@@ -1,0 +1,3 @@
+{
+  "summary": "Merged origin/feat/issue-140-viewer-i18n-english-french into ticket/issue-140-04. Conflicts were only in the en.json and fr.json catalogues, where both sides added separate top-level sections. I kept both, and both files parse. pnpm lint, typecheck, check and test all pass. The merge is committed and the tree is clean. No description was requested."
+}
