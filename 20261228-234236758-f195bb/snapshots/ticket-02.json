@@ -1,0 +1,366 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-103",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "no-stacked-tickets",
+    "featureTrackerKey": "#103",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-new-adr",
+        "question": "Does this feature need a new ADR?",
+        "choice": "No. ADR-0080 is accepted and the feature only applies it.",
+        "why": "The decision is already taken and accepted. A second ADR would only repeat it.",
+        "status": "taken-alone",
+        "detail": "Does this feature need a new ADR? No. ADR-0080 is accepted and the feature only applies it."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "report-delivery",
+        "question": "How does a dependent step read the report of a dependency?",
+        "choice": "The request gets a `reports` list of `{ticket, step, handoffDir}`. The orchestrator names the dependency's report step, and a new CLI runner decorator, `withDependencyReports`, copies the last passed attempt's handoff into the working copy.",
+        "why": "This mirrors how `tickets-handoff` already works. The orchestrator knows the graphs, and only the runner knows the records store and the features folder.",
+        "status": "taken-alone",
+        "detail": "How does a dependent step read the report of a dependency? The request gets a `reports` list of `{ticket, step, handoffDir}`. The orchestrator names the dependency's report step, and a new CLI runner decorator, `withDependencyReports`, copies the last passed attempt's handoff into the working copy."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "maintenance-report-segment",
+        "question": "How does maintenance avoid the clash between the ticket graphs' `report` step and the downstream's `report` step?",
+        "choice": "A new core segment `ticket-report` that the ticket graphs call, expanded as `ticket-report--report`. The namespace check is extended to refuse a step id shared by the downstream and a delivery graph.",
+        "why": "The ticket asks for a segment on one side. The ending detection already reads the last `--` part of the name as `report`, so no rename is needed and the downstream keeps its step id.",
+        "status": "taken-alone",
+        "detail": "How does maintenance avoid the clash between the ticket graphs' `report` step and the downstream's `report` step? A new core segment `ticket-report` that the ticket graphs call, expanded as `ticket-report--report`. The namespace check is extended to refuse a step id shared by the downstream and a delivery graph."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "per-ticket-no-graph",
+        "question": "How is a `per-ticket` pipeline with no declared ticket graph refused, given that `graphs` is filled by default?",
+        "choice": "Refuse on the declared input: `graphs` absent and `pullRequests` set to `per-ticket`. The default graph is still filled in for `per-feature`.",
+        "why": "The ticket says the load refuses it. `merge` would land on the base branch with no human.",
+        "status": "taken-alone",
+        "detail": "How is a `per-ticket` pipeline with no declared ticket graph refused, given that `graphs` is filled by default? Refuse on the declared input: `graphs` absent and `pullRequests` set to `per-ticket`. The default graph is still filled in for `per-feature`."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-branches-waits",
+        "question": "What happens to the `branches-and-pull-requests` IDR rules?",
+        "choice": "They wait: `docs/idr/branches-and-pull-requests.md` does not exist yet, so only `steps-and-endings` is updated now.",
+        "why": "The ticket's macro-strategy says the rules of #50 and #52 wait for their IDR if it is not merged. #50's IDR exists and #52's does not.",
+        "status": "taken-alone",
+        "detail": "What happens to the `branches-and-pull-requests` IDR rules? They wait: `docs/idr/branches-and-pull-requests.md` does not exist yet, so only `steps-and-endings` is updated now."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-dependent",
+        "question": "Which demo ticket shows a dependent that reads a report?",
+        "choice": "Add ticket 5 to the demo app's plan, 'Summary index'. It is a `storage` ticket that depends on spike ticket 4. A new check, `dependency-reports.mjs`, and a script, `pnpm demo:dependency-reports`, verify it.",
+        "why": "The spike is the only demo graph that ends on `report`. No Coder or token is needed to show the config refusal.",
+        "status": "taken-alone",
+        "detail": "Which demo ticket shows a dependent that reads a report? Add ticket 5 to the demo app's plan, 'Summary index'. It is a `storage` ticket that depends on spike ticket 4. A new check, `dependency-reports.mjs`, and a script, `pnpm demo:dependency-reports`, verify it."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "three-tickets",
+        "question": "How is the feature split into tickets?",
+        "choice": "Three tickets, all on the `ticket` graph: 01 config load and shipped graphs, 02 orchestrator and CLI (no stacking, reports), 03 demo, docs and IDRs.",
+        "why": "This follows the plan's suggested split. Docs, IDRs and demo form one dedicated ticket. The demo's ticket 5 edits `demo/app/docs/**`, which `docs-demo` cannot write, so ticket 03 uses `ticket`.",
+        "status": "taken-alone",
+        "detail": "How is the feature split into tickets? Three tickets, all on the `ticket` graph: 01 config load and shipped graphs, 02 orchestrator and CLI (no stacking, reports), 03 demo, docs and IDRs."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-graphs-in-01",
+        "question": "Which ticket updates the demo's `api` graphs to end on `merge`?",
+        "choice": "Ticket 01, with the config load.",
+        "why": "The load would refuse the demo's graphs otherwise, so every graph that ships must pass the load in the same change.",
+        "status": "taken-alone",
+        "detail": "Which ticket updates the demo's `api` graphs to end on `merge`? Ticket 01, with the config load."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "dependency-chain",
+        "question": "What do the tickets depend on?",
+        "choice": "02 depends on 01. 03 depends on 01 and 02. Every ticket ends on `merge`.",
+        "why": "03 documents and shows the code of both. 02 needs the new endings. No ticket depends on a `ready-for-review` ticket.",
+        "status": "taken-alone",
+        "detail": "What do the tickets depend on? 02 depends on 01. 03 depends on 01 and 02. Every ticket ends on `merge`."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "record-copies-folder",
+        "question": "Where does `dependency-reports.ts` go, now that `folder-size` refuses any new file in `packages/cli/src/runners/` (31 files)?",
+        "choice": "A new subfolder, `packages/cli/src/runners/record-copies/`. It holds `tickets-handoff.ts` (moved there) and `dependency-reports.ts`, with their unit tests: the two decorators that copy a record's handoff into a ticket's working copy.",
+        "why": "The check asks to sort the folder into named subfolders. Moving the two decorators of one category is the smallest change that satisfies it. Sorting all 31 files is out of the ticket's scope.",
+        "options": [
+          "Sort the whole runners/ folder into subfolders",
+          "Put the decorator outside runners/, e.g. in records/"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does `dependency-reports.ts` go, now that `folder-size` refuses any new file in `packages/cli/src/runners/` (31 files)? A new subfolder, `packages/cli/src/runners/record-copies/`. It holds `tickets-handoff.ts` (moved there) and `dependency-reports.ts`, with their unit tests: the two decorators that copy a record's handoff into a ticket's working copy.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "remove-on-merge",
+        "question": "With `merged` gone from the ticket's context, what happens to the gate's `onMerge` option, whose only user was `recordMerge`?",
+        "choice": "Removed `onMerge` from `gate()`, `graphStates` and `graphNode`. A gate's `pr.merged` still moves the gate to `onPass` with `clearFeedback`, the same as an approval.",
+        "why": "No other caller used it, and the project stage forbids keeping dead plumbing. The gate behaviour of AC 8 is unchanged.",
+        "options": [
+          "Keep onMerge with no caller"
+        ],
+        "status": "taken-alone",
+        "detail": "With `merged` gone from the ticket's context, what happens to the gate's `onMerge` option, whose only user was `recordMerge`? Removed `onMerge` from `gate()`, `graphStates` and `graphNode`. A gate's `pr.merged` still moves the gate to `onPass` with `clearFeedback`, the same as an approval.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "reports-cache-on-read-failure",
+        "question": "What does `withDependencyReports` do when the records cannot be read again, for example origin is unreachable on a rejoin?",
+        "choice": "It mirrors `withTicketsHandoff`: it reuses the report it read earlier for the same feature, ticket and step, and rethrows when it has never read it.",
+        "why": "A finished dependency's report never changes, and the sibling decorator already behaves this way. Both unit tests cover it.",
+        "status": "taken-alone",
+        "detail": "What does `withDependencyReports` do when the records cannot be read again, for example origin is unreachable on a rejoin? It mirrors `withTicketsHandoff`: it reuses the report it read earlier for the same feature, ticket and step, and rethrows when it has never read it.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stacking-test-rename",
+        "question": "What is `stacking.test.ts` renamed to?",
+        "choice": "`packages/orchestrator/test/dependents.test.ts`, whose describes are 'the branch a ticket starts from' and 'tickets that end on merge'.",
+        "why": "Tests are named after a behaviour. Its rules are now when a dependent starts, from which branch, and with which reports.",
+        "status": "taken-alone",
+        "detail": "What is `stacking.test.ts` renamed to? `packages/orchestrator/test/dependents.test.ts`, whose describes are 'the branch a ticket starts from' and 'tickets that end on merge'.",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "report-only-on-pass",
+        "question": "How is a dependent kept from being stuck behind a dependency whose report step ends DONE without a passed report?",
+        "choice": "Refuse it at config load: a ticket graph's report step may reach DONE only through onPass (new reportProblems, run for ticket graphs only).",
+        "why": "A report ending then always means a passed report, so the dependent's reports are never silently incomplete. Upstream graphs keep their onExhausted: DONE report steps, which are legitimate there.",
+        "options": [
+          "Leave the dependency out of the step's reports when it has no passed report"
+        ],
+        "status": "taken-alone",
+        "detail": "How is a dependent kept from being stuck behind a dependency whose report step ends DONE without a passed report? Refuse it at config load: a ticket graph's report step may reach DONE only through onPass (new reportProblems, run for ticket graphs only).",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "one-report-per-ticket-graph",
+        "question": "How is reportStepOf's first-closer ambiguity removed?",
+        "choice": "Refuse at config load a ticket graph with more than one report step (reportProblems), so reportStepOf is unambiguous.",
+        "why": "Simpler: the dependent reads one named step, and the refusal states the rule at config load.",
+        "options": [
+          "return every report closer and let reportOf pick the last passed attempt among them"
+        ],
+        "status": "taken-alone",
+        "detail": "How is reportStepOf's first-closer ambiguity removed? Refuse at config load a ticket graph with more than one report step (reportProblems), so reportStepOf is unambiguous.",
+        "ticket": "02"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "single-commit",
+        "question": "Split the change into several atomic commits?",
+        "choice": "One commit for the whole change.",
+        "why": "The contract, orchestrator and CLI changes depend on each other, so a split would leave commits that do not build.",
+        "status": "taken-alone",
+        "detail": "Split the change into several atomic commits? One commit for the whole change.",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "record-copies-folder",
+              "question": "Where does `dependency-reports.ts` go, now that `folder-size` refuses any new file in `packages/cli/src/runners/` (31 files)?",
+              "choice": "A new subfolder, `packages/cli/src/runners/record-copies/`. It holds `tickets-handoff.ts` (moved there) and `dependency-reports.ts`, with their unit tests: the two decorators that copy a record's handoff into a ticket's working copy.",
+              "why": "The check asks to sort the folder into named subfolders. Moving the two decorators of one category is the smallest change that satisfies it. Sorting all 31 files is out of the ticket's scope.",
+              "options": [
+                "Sort the whole runners/ folder into subfolders",
+                "Put the decorator outside runners/, e.g. in records/"
+              ]
+            },
+            {
+              "id": "remove-on-merge",
+              "question": "With `merged` gone from the ticket's context, what happens to the gate's `onMerge` option, whose only user was `recordMerge`?",
+              "choice": "Removed `onMerge` from `gate()`, `graphStates` and `graphNode`. A gate's `pr.merged` still moves the gate to `onPass` with `clearFeedback`, the same as an approval.",
+              "why": "No other caller used it, and the project stage forbids keeping dead plumbing. The gate behaviour of AC 8 is unchanged.",
+              "options": [
+                "Keep onMerge with no caller"
+              ]
+            },
+            {
+              "id": "reports-cache-on-read-failure",
+              "question": "What does `withDependencyReports` do when the records cannot be read again, for example origin is unreachable on a rejoin?",
+              "choice": "It mirrors `withTicketsHandoff`: it reuses the report it read earlier for the same feature, ticket and step, and rethrows when it has never read it.",
+              "why": "A finished dependency's report never changes, and the sibling decorator already behaves this way. Both unit tests cover it."
+            },
+            {
+              "id": "stacking-test-rename",
+              "question": "What is `stacking.test.ts` renamed to?",
+              "choice": "`packages/orchestrator/test/dependents.test.ts`, whose describes are 'the branch a ticket starts from' and 'tickets that end on merge'.",
+              "why": "Tests are named after a behaviour. Its rules are now when a dependent starts, from which branch, and with which reports."
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "one-report-per-ticket-graph",
+              "question": "How is reportStepOf's first-closer ambiguity removed?",
+              "choice": "Refuse at config load a ticket graph with more than one report step (reportProblems), so reportStepOf is unambiguous.",
+              "why": "Simpler: the dependent reads one named step, and the refusal states the rule at config load.",
+              "options": [
+                "return every report closer and let reportOf pick the last passed attempt among them"
+              ]
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "single-commit",
+              "question": "Split the change into several atomic commits?",
+              "choice": "One commit for the whole change.",
+              "why": "The contract, orchestrator and CLI changes depend on each other, so a split would leave commits that do not build."
+            }
+          ]
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

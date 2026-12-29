@@ -1,0 +1,366 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-103",
+    "naming": {},
+    "trackerKey": "#103",
+    "input": "# A ticket ends on what it shares: its code or a report\n\n### Why\n\n[ADR-0080](https://github.com/theodo-group/bernard/blob/main/docs/adr/0080-what-a-ticket-shares-when-it-ends.md), _What a ticket shares when it ends_, answers #3: a ticket ends on what it shares, `merge` for its code or `report` for what it learned. An open pull request shares neither. Nothing of it is built.\n\nToday a ticket may end on `ready-for-review`, so `DONE` can hide an unmerged pull request. One such blocker makes its dependent stack on an unreviewed branch. Two leave it stuck for good: a `DONE` ticket takes no event, `bernard resume --merged` included.\n\n### What\n\nBuild ADR-0080, but for reading the merges on the forge, which is #12. Neither ticket blocks the other: until #12, a human records a merge with `bernard resume --merged`.\n\n### Expected output\n\n- **The endings**: the config load refuses a ticket graph that ends on `ready-for-review`, and says to follow it with a gate and `merge`, or with `report`. A `downstream`, and an upstream graph that ends the feature, still end on any of the three.\n- **No stacking**: `stackOn`, `stackedTooMuch` and `unmerged` go (`packages/orchestrator/src/feature.ts`, `ticket.ts`, `branch.ts`). A dependent starts from the merge target, a dependent of a `report` ticket included.\n- **The reports**: each step of a ticket can read the report of every ticket it depends on that ended on `report`. Today its request only names the `tickets` handoff (`ticketsHandoffDir`).\n- **The default ticket graph** ends on `merge`. The config load refuses a `per-ticket` pipeline that declares no ticket graph.\n- **The core's `maintenance`**: each ticket graph goes `ready-for-review → report → DONE`. Its downstream already has a step named `report`, and the load refuses a step id used in both: one of them needs a segment.\n- **The `tickets` prompt and the `dependsOn` description** no longer limit the dependencies on tickets that end on `ready-for-review`. They say that a ticket whose code others need ends on `merge`.\n- **Demo**: the app's `api` graphs, in `feature` and `bugfix`, end on `merge` after their gate. _Stacking_ in `demo/README.md` gives way to a dependent that reads a report.\n- **Docs**: the guides, the glossary (_Stacked ticket_ goes) and `docs/github.md` follow.\n- **The IDRs**, below, in the same change as the code.\n- What past runs wrote stays readable (ADR-0075).\n\n### Rules for the IDRs\n\nTo write with the `idr` skill, each citing ADR-0080, once the code follows them.\n\n`steps-and-endings` (#50, pull request #102), in place of its rules on stacking:\n\n- A ticket graph ends on `merge` or `report`. A feature ends on any of the three endings.\n- A dependent starts once every ticket it depends on is `DONE`, and each one that ends on `merge` has its `landed` line.\n- A dependent gets the report of each ticket it depends on that ends on `report`, and none of the code that one pushed.\n- The downstream starts with the code of every ticket that ends on `merge`.\n- An approved gate followed by `merge` lands the code. A gate that approves itself does so with no human.\n- A `merge` that a push rule refuses blocks. Once the team has merged on the forge, a retry passes.\n\n`branches-and-pull-requests` (#52):\n\n- A ticket's branch always starts from its merge target: the feature's branch, or the pipeline's base branch under `per-ticket`.\n- A ticket's pull request always targets its merge target, so none is retargeted.\n\nThe rules on hearing a merge come with #12.\n\n### Macro-strategy\n\n1. The config load first, with the default graph and `maintenance`, so that no graph the core ships is refused.\n2. Then the orchestrator: the stacking goes, and the reports reach the dependents.\n3. Then the prompts, the demo, the docs and the IDRs. If #50 or #52 is not merged yet, its rules wait for that IDR.",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-new-adr",
+        "question": "Does this feature need a new ADR?",
+        "choice": "No. ADR-0080 is accepted and the feature only applies it.",
+        "why": "The decision is already taken and accepted. A second ADR would only repeat it.",
+        "status": "taken-alone",
+        "detail": "Does this feature need a new ADR? No. ADR-0080 is accepted and the feature only applies it."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "report-delivery",
+        "question": "How does a dependent step read the report of a dependency?",
+        "choice": "The request gets a `reports` list of `{ticket, step, handoffDir}`. The orchestrator names the dependency's report step, and a new CLI runner decorator, `withDependencyReports`, copies the last passed attempt's handoff into the working copy.",
+        "why": "This mirrors how `tickets-handoff` already works. The orchestrator knows the graphs, and only the runner knows the records store and the features folder.",
+        "status": "taken-alone",
+        "detail": "How does a dependent step read the report of a dependency? The request gets a `reports` list of `{ticket, step, handoffDir}`. The orchestrator names the dependency's report step, and a new CLI runner decorator, `withDependencyReports`, copies the last passed attempt's handoff into the working copy."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "maintenance-report-segment",
+        "question": "How does maintenance avoid the clash between the ticket graphs' `report` step and the downstream's `report` step?",
+        "choice": "A new core segment `ticket-report` that the ticket graphs call, expanded as `ticket-report--report`. The namespace check is extended to refuse a step id shared by the downstream and a delivery graph.",
+        "why": "The ticket asks for a segment on one side. The ending detection already reads the last `--` part of the name as `report`, so no rename is needed and the downstream keeps its step id.",
+        "status": "taken-alone",
+        "detail": "How does maintenance avoid the clash between the ticket graphs' `report` step and the downstream's `report` step? A new core segment `ticket-report` that the ticket graphs call, expanded as `ticket-report--report`. The namespace check is extended to refuse a step id shared by the downstream and a delivery graph."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "per-ticket-no-graph",
+        "question": "How is a `per-ticket` pipeline with no declared ticket graph refused, given that `graphs` is filled by default?",
+        "choice": "Refuse on the declared input: `graphs` absent and `pullRequests` set to `per-ticket`. The default graph is still filled in for `per-feature`.",
+        "why": "The ticket says the load refuses it. `merge` would land on the base branch with no human.",
+        "status": "taken-alone",
+        "detail": "How is a `per-ticket` pipeline with no declared ticket graph refused, given that `graphs` is filled by default? Refuse on the declared input: `graphs` absent and `pullRequests` set to `per-ticket`. The default graph is still filled in for `per-feature`."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-branches-waits",
+        "question": "What happens to the `branches-and-pull-requests` IDR rules?",
+        "choice": "They wait: `docs/idr/branches-and-pull-requests.md` does not exist yet, so only `steps-and-endings` is updated now.",
+        "why": "The ticket's macro-strategy says the rules of #50 and #52 wait for their IDR if it is not merged. #50's IDR exists and #52's does not.",
+        "status": "taken-alone",
+        "detail": "What happens to the `branches-and-pull-requests` IDR rules? They wait: `docs/idr/branches-and-pull-requests.md` does not exist yet, so only `steps-and-endings` is updated now."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-dependent",
+        "question": "Which demo ticket shows a dependent that reads a report?",
+        "choice": "Add ticket 5 to the demo app's plan, 'Summary index'. It is a `storage` ticket that depends on spike ticket 4. A new check, `dependency-reports.mjs`, and a script, `pnpm demo:dependency-reports`, verify it.",
+        "why": "The spike is the only demo graph that ends on `report`. No Coder or token is needed to show the config refusal.",
+        "status": "taken-alone",
+        "detail": "Which demo ticket shows a dependent that reads a report? Add ticket 5 to the demo app's plan, 'Summary index'. It is a `storage` ticket that depends on spike ticket 4. A new check, `dependency-reports.mjs`, and a script, `pnpm demo:dependency-reports`, verify it."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "three-tickets",
+        "question": "How is the feature split into tickets?",
+        "choice": "Three tickets, all on the `ticket` graph: 01 config load and shipped graphs, 02 orchestrator and CLI (no stacking, reports), 03 demo, docs and IDRs.",
+        "why": "This follows the plan's suggested split. Docs, IDRs and demo form one dedicated ticket. The demo's ticket 5 edits `demo/app/docs/**`, which `docs-demo` cannot write, so ticket 03 uses `ticket`.",
+        "status": "taken-alone",
+        "detail": "How is the feature split into tickets? Three tickets, all on the `ticket` graph: 01 config load and shipped graphs, 02 orchestrator and CLI (no stacking, reports), 03 demo, docs and IDRs."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-graphs-in-01",
+        "question": "Which ticket updates the demo's `api` graphs to end on `merge`?",
+        "choice": "Ticket 01, with the config load.",
+        "why": "The load would refuse the demo's graphs otherwise, so every graph that ships must pass the load in the same change.",
+        "status": "taken-alone",
+        "detail": "Which ticket updates the demo's `api` graphs to end on `merge`? Ticket 01, with the config load."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "dependency-chain",
+        "question": "What do the tickets depend on?",
+        "choice": "02 depends on 01. 03 depends on 01 and 02. Every ticket ends on `merge`.",
+        "why": "03 documents and shows the code of both. 02 needs the new endings. No ticket depends on a `ready-for-review` ticket.",
+        "status": "taken-alone",
+        "detail": "What do the tickets depend on? 02 depends on 01. 03 depends on 01 and 02. Every ticket ends on `merge`."
+      },
+      {
+        "step": "ready-for-review--describe",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-branches-waits",
+        "question": "Are the branches-and-pull-requests IDR rules written?",
+        "choice": "No, they wait: docs/idr/branches-and-pull-requests.md does not exist yet. Only steps-and-endings was updated.",
+        "why": "The ticket says the rules of #52 wait for their IDR when it is not merged.",
+        "status": "taken-alone",
+        "detail": "Are the branches-and-pull-requests IDR rules written? No, they wait: docs/idr/branches-and-pull-requests.md does not exist yet. Only steps-and-endings was updated."
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "The config load refuses a ticket graph that ends on `ready-for-review`",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "A dependent starts from the merge target and reads the reports it depends on",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "The demo, the docs and the IDRs follow: a dependent reads a report",
+        "dependsOn": [
+          "01",
+          "02"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03"
+    ],
+    "merged": [
+      "01",
+      "02",
+      "03"
+    ],
+    "landed": [
+      "01",
+      "02",
+      "03"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "no-stacked-tickets",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "no-new-adr",
+              "question": "Does this feature need a new ADR?",
+              "choice": "No. ADR-0080 is accepted and the feature only applies it.",
+              "why": "The decision is already taken and accepted. A second ADR would only repeat it."
+            },
+            {
+              "id": "report-delivery",
+              "question": "How does a dependent step read the report of a dependency?",
+              "choice": "The request gets a `reports` list of `{ticket, step, handoffDir}`. The orchestrator names the dependency's report step, and a new CLI runner decorator, `withDependencyReports`, copies the last passed attempt's handoff into the working copy.",
+              "why": "This mirrors how `tickets-handoff` already works. The orchestrator knows the graphs, and only the runner knows the records store and the features folder."
+            },
+            {
+              "id": "maintenance-report-segment",
+              "question": "How does maintenance avoid the clash between the ticket graphs' `report` step and the downstream's `report` step?",
+              "choice": "A new core segment `ticket-report` that the ticket graphs call, expanded as `ticket-report--report`. The namespace check is extended to refuse a step id shared by the downstream and a delivery graph.",
+              "why": "The ticket asks for a segment on one side. The ending detection already reads the last `--` part of the name as `report`, so no rename is needed and the downstream keeps its step id."
+            },
+            {
+              "id": "per-ticket-no-graph",
+              "question": "How is a `per-ticket` pipeline with no declared ticket graph refused, given that `graphs` is filled by default?",
+              "choice": "Refuse on the declared input: `graphs` absent and `pullRequests` set to `per-ticket`. The default graph is still filled in for `per-feature`.",
+              "why": "The ticket says the load refuses it. `merge` would land on the base branch with no human."
+            },
+            {
+              "id": "idr-branches-waits",
+              "question": "What happens to the `branches-and-pull-requests` IDR rules?",
+              "choice": "They wait: `docs/idr/branches-and-pull-requests.md` does not exist yet, so only `steps-and-endings` is updated now.",
+              "why": "The ticket's macro-strategy says the rules of #50 and #52 wait for their IDR if it is not merged. #50's IDR exists and #52's does not."
+            },
+            {
+              "id": "demo-dependent",
+              "question": "Which demo ticket shows a dependent that reads a report?",
+              "choice": "Add ticket 5 to the demo app's plan, 'Summary index'. It is a `storage` ticket that depends on spike ticket 4. A new check, `dependency-reports.mjs`, and a script, `pnpm demo:dependency-reports`, verify it.",
+              "why": "The spike is the only demo graph that ends on `report`. No Coder or token is needed to show the config refusal."
+            }
+          ],
+          "slug": "no-stacked-tickets"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "three-tickets",
+              "question": "How is the feature split into tickets?",
+              "choice": "Three tickets, all on the `ticket` graph: 01 config load and shipped graphs, 02 orchestrator and CLI (no stacking, reports), 03 demo, docs and IDRs.",
+              "why": "This follows the plan's suggested split. Docs, IDRs and demo form one dedicated ticket. The demo's ticket 5 edits `demo/app/docs/**`, which `docs-demo` cannot write, so ticket 03 uses `ticket`."
+            },
+            {
+              "id": "demo-graphs-in-01",
+              "question": "Which ticket updates the demo's `api` graphs to end on `merge`?",
+              "choice": "Ticket 01, with the config load.",
+              "why": "The load would refuse the demo's graphs otherwise, so every graph that ships must pass the load in the same change."
+            },
+            {
+              "id": "dependency-chain",
+              "question": "What do the tickets depend on?",
+              "choice": "02 depends on 01. 03 depends on 01 and 02. Every ticket ends on `merge`.",
+              "why": "03 documents and shows the code of both. 02 needs the new endings. No ticket depends on a `ready-for-review` ticket."
+            }
+          ],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "The config load refuses a ticket graph that ends on `ready-for-review`",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "A dependent starts from the merge target and reads the reports it depends on",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "The demo, the docs and the IDRs follow: a dependent reads a report",
+              "dependsOn": [
+                "01",
+                "02"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "idr-branches-waits",
+              "question": "Are the branches-and-pull-requests IDR rules written?",
+              "choice": "No, they wait: docs/idr/branches-and-pull-requests.md does not exist yet. Only steps-and-endings was updated.",
+              "why": "The ticket says the rules of #52 wait for their IDR when it is not merged."
+            }
+          ]
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
