@@ -1,0 +1,158 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 17
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/coder/runner.ts",
+      "line": 166,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The caught error that gives the slot back when `ensureWorkspace` fails (lines 166-169) is an error path that no scenario reaches. Neither test/coder/workspace-slots.int.test.ts nor any other test makes the fake `coder create` fail at the limit. If the `.catch` is removed, every test stays green, but a failed creation keeps its slot in `taken` for good and the next ticket queues forever.",
+      "fix": "Add a scenario to test/coder/workspace-slots.int.test.ts. Use `hosting(2)` and make `coder create` fail for invoices-01: the fake can exit non-zero when a `fail.<workspace>` file exists. Run that step and expect it to fail. Then run invoices-02 and assert that `queued('invoices-02')` is empty and that its outcome is `passed`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/coder/slots/slots.ts",
+      "line": 4,
+      "rule": null,
+      "finding": "`HOLDING` counts only `running` and `starting`. Coder reports a build that waits for a provisioner as `pending`, and that is exactly the state of many workspaces created at once. Only the run that created them counts them, through its own `taken`. Scenario: limit 6. Run A takes 4 ticket slots, and their builds sit `pending` behind the provisioners. Run B's `coder list` shows none of them, so B grants 4 more: 10 workspaces, not the 'one over' that ADR-0083 accepts.",
+      "fix": "Count `pending` too (`new Set(['pending', 'starting', 'running'])`), and add a `pending` workspace to the counting test. Arguably `stopping` too, since it still holds its resources.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/coder/slots/slots.ts",
+      "line": 19,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the condition `!kinds.has(name)`, which keeps a workspace this process took, and that `coder list` also shows, from counting twice. The only tests where both are true run at limit 2, where a count of 3 queues the same as a count of 2. A double count would go unnoticed, and with a limit of 3 a ticket beside the feature's workspace and one running ticket would queue for no reason.",
+      "fix": "Add a scenario with `hosting(3)`: run invoices-01 on the hosting runner, then run invoices-02 on the same runner. Assert that `queued('invoices-02')` is empty, which proves the taken and listed invoices-01 counts once.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/coder/slots/slots.ts",
+      "line": 10,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The two adapters' versions of one concept have different file names: `adapters/coder/slots/slots.ts` (a folder holding a single file) and `adapters/local/workspace-slots.ts`.",
+      "fix": "Give both the same name, `workspace-slots.ts`, as the port's `runners/workspace-slots/workspace-slots.ts`. For Coder, sort `adapters/coder/` into subfolders by category rather than adding a one-file `slots/` folder.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/coder/slots/slots.ts",
+      "line": 8,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`kindOf` repeats a private detail of `workspaceName` in `adapters/coder/runner.ts`: a feature's workspace ends in `-plan`. Ousterhout calls this information leakage: if the suffix changes in `workspaceName`, every feature workspace is silently counted as a ticket's, and nothing fails. Meanwhile `takeSlot` works out the kind from the owner, so the same fact is decided in two ways.",
+      "fix": "Keep the naming rule in one place: export a predicate such as `isFeatureWorkspace(name)` next to `workspaceName` (or move both into their own `workspace-name.ts`), and have `kindOf` call it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/local/runner.ts",
+      "line": 102,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the branch where `purpose` is not `step`, under which a `script` prepare on the local runner takes no slot. The Coder runner takes a slot for every purpose, and no test pins this difference, so a change to the condition goes unnoticed.",
+      "fix": "In test/ticket/workspace-slots.int.test.ts, at the limit, run a script on a new ticket's worktree through the runner. Assert that `queued(...)` is empty and that no `ticket.<name>.lock` claim file is written.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/local/workspace-slots.ts",
+      "line": 30,
+      "rule": null,
+      "finding": "`adopt` compares only the pid in the claim (`lockedBy`) with `process.pid`, without the start-time check that `holderOf` does. A stale claim whose pid the OS has reused for the current process is therefore adopted as this process's own, while `count` (which uses `holderOf`) leaves it uncounted. Scenario: a run is killed with SIGKILL and leaves `ticket.invoices-0{1..4}.lock` with pid 42. In a dev container where the scratch folder persists and bernard gets pid 42 again, the resumed run adopts all four claims and counts 0 of them, so it and the other runs can start up to the limit more: 4 over.",
+      "fix": "Adopt only a claim this process really holds: `if (holderOf(file)?.pid !== process.pid) return undefined`, so that a stale claim goes through `takeFeature`, which moves it aside.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/local/workspace-slots.ts",
+      "line": 24,
+      "rule": "docs/glossary/work-units.md § Feature",
+      "finding": "`takeFeature` from `processes/lock.ts` now takes a ticket's slot claim file too (`ticket.<name>.lock`). At this call site its name says that a feature is being taken, which is false for every ticket claim.",
+      "fix": "Rename `takeFeature` in `packages/cli/src/processes/lock.ts` to say what it does, a holder-tied lock file (for example `takeLock`), and update its callers.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/local/workspace-slots.ts",
+      "line": 33,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario releases an adopted claim. The test 'let a second runner of the same process step in the worktree whose claim the first took' never parks or releases on the second runner, so the closure at lines 33-37 and its `lockedBy(file) === process.pid` guard are never run.",
+      "fix": "Extend that scenario, or add one, so that the second runner parks invoices-01 (`second.runner.park(id.FEATURE, id.FIRST_TICKET)`). Then assert that `tmp/factory/slots/ticket.invoices-01.lock` is gone.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 119,
+      "rule": null,
+      "finding": "Any throw from `count()` rejects every queued waiter at once. On Coder, `count` is `coder list` (cli.ts throws `CoderError` on a non-zero exit), polled every 5 s for as long as the queue lasts, which can be hours behind human gates. Elsewhere the runner treats that call as transient (ensureWorkspace wraps it in `withRetries`). Scenario: three tickets queued at the limit, the laptop sleeps, the local Coder restarts (coder.md § How it stays up), one `coder list` fails: all three queued steps fail in `prepare` and record a crash. The ticket's acceptance criteria require that a queued ticket record no step failure and no crash line.",
+      "fix": "Treat a failed count as one missed poll: catch inside the loop, emit one warning, `await pause()` and count again. Reject the waiters only on a final error, or after several failures in a row.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 39,
+      "rule": null,
+      "finding": "`takeSlot` never passes a `signal` to `acquire`, and `placeFor` receives none, so a queued step ignores the run's stop. Scenario on Coder, limit 2: the feature's workspace hosts the run, ticket 01 runs and ticket 02 is queued. The user presses Ctrl+C. `parkFeature` stops 01, whose `release` wakes the pump, which grants 02. 02's `prepare` then creates or starts `invoices-02` after the run has collected the workspaces it holds (`held` is filled only after `ensureWorkspace`), so that workspace is left running. ADR-0082 says it is stopped.",
+      "fix": "Pass the step's `signal` from `run(request, options)` through `placeFor`/`prepare` into `takeSlot`, and on into `slots.acquire({ …, signal })`, so that an aborted run rejects the queued claim instead of granting it.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 21,
+      "rule": "docs/glossary/factory-structure.md § Slot",
+      "finding": "In the glossary, a Slot is a named text that prompts share, and the CLI already uses the word that way (`packages/cli/src/overlay/slots.ts`, `bernard slots`). The change uses the bare word for a workspace's place under the limit: `Slots`, `slots()`, `SlotKind`, `SlotClaim`, `SlotCount`, `SlotSource`, `takeSlot`, `holdsSlot`, and the folder `adapters/coder/slots/`. Someone who reads `Slots` or `slots/slots.ts` in the CLI and trusts the glossary is misled.",
+      "fix": "Qualify every identifier: `WorkspaceSlots`, `workspaceSlots()`, `WorkspaceSlotKind`, `WorkspaceSlotClaim`, `WorkspaceSlotCount`, `WorkspaceSlotSource`, `takeWorkspaceSlot`, `holdsWorkspaceSlot`, and name the Coder file `workspace-slots.ts`, as the folder `runners/workspace-slots/` already does. Point out to ticket 06 that the plan's new glossary entry **Slot** would define a term that already exists: it needs a distinct term, such as **Workspace slot**.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/ticket/workspace-slots.int.test.ts",
+      "line": 14,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "New doc comments on test helpers fall under none of the exceptions (a warning, an unusual pattern, a TODO, the config JSDoc): `clean` (line 14) and `limited` (line 31) here, and `hosting` in `packages/cli/test/coder/workspace-slots.int.test.ts:38`.",
+      "fix": "Delete the three comments. Where the name does not carry what the helper does, rename it instead (for example `cleanSession`, `runnerLimitedTo`).",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 5,
+    "minor": 5,
+    "nit": 3
+  }
+}
