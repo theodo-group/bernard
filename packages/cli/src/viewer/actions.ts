@@ -199,7 +199,12 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
     env: options.env,
     createTracker: options.createTracker,
     openRecords: () =>
-      options.createRecordReads(config.adapters.records, { root, features: config.paths.features, env: options.env }),
+      options.createRecordReads(config.adapters.records, {
+        root,
+        scratch: config.paths.scratch,
+        features: config.paths.features,
+        env: options.env,
+      }),
     warn: options.warn,
   })
 

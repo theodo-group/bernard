@@ -1,4 +1,7 @@
-import type { FeatureName } from '@bernard/contracts/ids'
+import { existsSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { FeatureName } from '@bernard/contracts/ids'
 import {
   attemptDir,
   featureOfRecordLog,
@@ -9,7 +12,7 @@ import {
 } from '@bernard/orchestrator/record/layout'
 import type { RecordReads } from '#cli/records/port.ts'
 import { git } from './git-exec.ts'
-import { fetchRecords, REMOTE, type Source } from './remote.ts'
+import { fetchRecords, hasOrigin, REMOTE, type Source } from './remote.ts'
 
 async function show({ cwd, ref, cleared }: Source, path: string): Promise<string> {
   if (cleared?.has(path)) {
@@ -40,6 +43,19 @@ async function withoutCleared(
   ])
   const onRemote = new Set(kept)
   return { ...clone, cleared: new Set(pushed.filter((path) => !onRemote.has(path))) }
+}
+
+export const clonesDir = (root: string, scratch: string) => join(resolve(root, scratch), 'records')
+
+/** The records branch of each feature's clone on this machine. */
+export async function cloneSources(
+  clones: string,
+  { branch, feature }: { branch: string; feature?: FeatureName | undefined },
+): Promise<Source[]> {
+  const names = feature === undefined ? await readdir(clones).catch(() => []) : [feature]
+  return names
+    .filter((name) => existsSync(join(clones, name, '.git')))
+    .map((name) => ({ cwd: join(clones, name), ref: `refs/heads/${branch}`, feature: FeatureName.parse(name) }))
 }
 
 /** Where the records are read from: the remote's branch, fetched once per call, and the copies on this machine. */
@@ -134,19 +150,21 @@ export function readsOver(
 }
 
 /**
- * The records of the project at `root`, read with `git fetch` and `git show` only, with no clone: for a command that
- * runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read.
+ * The records of the project at `root`, read with `git fetch` and `git show` only, making no clone: for a command that
+ * runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read. A project
+ * with no remote has its records in the clones of this machine only.
  */
 export function createBranchRecordReads(
   { branch }: { branch: string },
-  { root, features }: { root: string; features: string },
+  { root, scratch, features }: { root: string; scratch: string; features: string },
 ): RecordReads {
   let fetched: Promise<Source | undefined> | undefined
   return readsOver(
     { features, branch },
     {
       remote: () => (fetched ??= fetchRecords(root, branch)),
-      local: async () => [],
+      local: async (feature) =>
+        (await hasOrigin(root)) ? [] : cloneSources(clonesDir(root, scratch), { branch, feature }),
     },
   )
 }

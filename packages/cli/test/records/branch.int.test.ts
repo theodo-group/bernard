@@ -289,6 +289,23 @@ describe('the records on a branch', () => {
       expect(await records.features()).toEqual([feature])
     })
 
+    it('reads the clones of this machine for a command that only reads, which makes none', async () => {
+      const root = project()
+      git(root, 'remote', 'remove', 'origin')
+      const records = adapterOn(root)
+      await records.append(first, { line: result(1) })
+      await records.append(featureOwner, { line: result(1) })
+
+      const reads = createBranchRecordReads(
+        { branch: BRANCH },
+        { root, scratch: 'tmp/factory', features: 'docs/features' },
+      )
+
+      expect((await reads.read(first))?.trim().split('\n')).toHaveLength(1)
+      expect(await reads.tickets(feature)).toEqual([id.FIRST_TICKET])
+      expect(await reads.features()).toEqual([feature])
+    })
+
     it('clears a feature on this machine, with nothing to push', async () => {
       const root = project()
       git(root, 'remote', 'remove', 'origin')
@@ -596,7 +613,10 @@ describe('the records on a branch', () => {
     const workspace = project()
     git(workspace, 'remote', 'set-url', 'origin', originOf(root))
 
-    const reads = createBranchRecordReads({ branch: BRANCH }, { root: workspace, features: 'docs/features' })
+    const reads = createBranchRecordReads(
+      { branch: BRANCH },
+      { root: workspace, scratch: 'tmp/factory', features: 'docs/features' },
+    )
 
     expect((await reads.read(first))?.trim().split('\n')).toHaveLength(1)
     expect(existsSync(join(workspace, 'tmp/factory/records'))).toBe(false)
