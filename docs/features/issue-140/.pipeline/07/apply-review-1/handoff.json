@@ -1,0 +1,57 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/07/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/viewer/test/pages/language.int.test.ts packages/viewer/test/pages/feature-page.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "launch-gone",
+      "route": "/launches/forgotten",
+      "ready": [
+        "This launch is no longer followed"
+      ]
+    },
+    {
+      "name": "launch-failed",
+      "route": "/launches/{launch}",
+      "ready": [
+        "Launch: the process stopped without starting a run."
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-140/.pipeline/07/ui-review-1",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "contested",
+      "proof": "A crash needs a failing /api/runs. No fixture route throws: /features/nope and /launches/%E0%A4%A render inline pages, and shoot.ts requires an ok response. Any fixture fault would break every other shot, and a fault mode in the fixture server is outside ticket 07's files. The crash page, in English and in French, is proven by the browser tests in packages/viewer/test/pages/language.int.test.ts › the error page and Bernard loading, in the language of the page."
+    }
+  ]
+}
