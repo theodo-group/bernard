@@ -1,0 +1,30 @@
+{
+  "shots": [
+    "decisions-panel",
+    "decisions-card",
+    "attempt-drawer-decisions",
+    "new-run-tracker-field"
+  ],
+  "screenshots": [
+    "tmp/ui-review/decisions-panel.png",
+    "tmp/ui-review/decisions-card.png",
+    "tmp/ui-review/debug/attempt-drawer-decisions.png",
+    "tmp/ui-review/debug/new-run-tracker-field.png"
+  ],
+  "findings": [
+    {
+      "shot": "attempt-drawer-decisions",
+      "severity": "blocking",
+      "criterion": "Shoot the shots (the shoot exits non-zero)",
+      "summary": "The declared drawer shot waits for 'Résultat', which this attempt's drawer never shows, so the shoot times out and exits 1.",
+      "evidence": "`node packages/viewer/screenshots/shoot.ts --shots tmp/ui-review/shots.json` printed '✗ locator.waitFor: Timeout 15000ms exceeded … waiting for getByText('Résultat')' and exited 1. The shot never ran `new-run-tracker-field`. The drawer of 20261102-160000/feature/spec-1 is open, but that attempt has no reason, so drawers.tsx:175 never renders the 'Résultat' block. A debug shot with ready ['attached'] and the same `before` steps works (tmp/ui-review/debug/attempt-drawer-decisions.png): it shows 'Search a decision', 'changed 1'/'confirmed 1', '2 decisions', and the cards with Answer / Agent's choice / Why this choice. Fix: make the shot's ready a text the drawer shows, such as 'attached'."
+    },
+    {
+      "shot": "/features/{feature}/attempts",
+      "severity": "major",
+      "criterion": "A changed page with no shot",
+      "summary": "The diff edits the attempts route (reasonOf(attempt, t)), but no shot shows the attempts page.",
+      "evidence": "routes/features.$feature.attempts.tsx:105 now calls reasonOf(attempt, t), which shows run.sentBy and run.stoppedInSession in the Reason column. attempt.tsx (AttemptDot tooltip: run.stoppedInSession, run.attached) also changed. Neither the apply-review-1 nor the implement shots cover /features/<feature>/attempts. A debug shot of /features/vat-rates/attempts timed out waiting for 'attached', so pick a ready text from that page. Declare a shot of the attempts page on a fixture run whose attempts carry a reason. If no run in fixtures/viewer-run/ has an attempt sent by a failure or left open by a resumed run, add one."
+    }
+  ]
+}
