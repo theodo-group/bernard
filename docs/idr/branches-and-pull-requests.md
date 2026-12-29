@@ -34,7 +34,7 @@ Which branches a feature works on, who names and creates them, what a request sa
 - A feature branch starts from the pipeline's `baseBranch`: the remote's with `coder`, and with `local` the checkout's, unless the remote's is ahead.
 - The `local` runner refuses a feature when neither has that branch.
 - A feature branch that exists is reused, one that only the remote has included. A working copy prepared with no slug known fails when several named branches match the feature.
-- A ticket branch that exists is reused: the checkout's with the `local` runner, the remote's with `coder`.
+- A ticket branch that exists is reused: with the `local` runner the checkout's, else the remote's, and with `coder` the remote's.
 - A ticket's working copy whose branch lacks the feature's folder gets that folder, without `.pipeline/`, as untracked files its git excludes, so its pull request holds none (ADR-0051).
 
 ## Publishing the feature branch
