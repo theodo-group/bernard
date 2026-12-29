@@ -4,7 +4,7 @@ Accepted · 2026-12-02
 
 ## Context
 
-The tracker port came with its first adapter, Jira Cloud (ADR-0004), and ADR-0038 places each adapter in a folder of its own (it names ADR-0035 for the tracker, but ADR-0035 is about how the package is published). The port spoke in Jira's terms: the config mapped each tracker event to one status name, `reachableStatuses` checked the names against a workflow, `move` took a status, `isKey` knew one key shape (`DATA-12`), and `create` and `link` carried an issue type and a link type. GitHub issues do not fit: an issue has a number, not a project-prefixed key, and it moves by setting fields of a Projects (v2) board, several at once, each a single select with its own options. It has an issue type but no link type, only _blocked by_.
+The tracker port came with its first adapter, Jira Cloud (ADR-0004), and ADR-0038 places each adapter in a folder of its own. The port spoke in Jira's terms: the config mapped each tracker event to one status name, `reachableStatuses` checked the names against a workflow, `move` took a status, `isKey` knew one key shape (`DATA-12`), and `create` and `link` carried an issue type and a link type. GitHub issues do not fit: an issue has a number, not a project-prefixed key, and it moves by setting fields of a Projects (v2) board, several at once, each a single select with its own options. It has an issue type but no link type, only _blocked by_.
 
 ## Criteria
 
@@ -31,18 +31,13 @@ The tracker port came with its first adapter, Jira Cloud (ADR-0004), and ADR-003
 
 ## Decision
 
-The port speaks in tracker events, and each adapter owns its statuses. This reshapes the port of ADR-0004 and moves status ownership into the adapters:
+The port speaks in tracker events, and each adapter owns its statuses: it alone meets the four criteria. This reshapes the port of ADR-0004 and moves status ownership into the adapters.
 
-- `keyOf(value)` replaces `isKey`: it gives the canonical key of a value, or none. Jira gives `DATA-12`; GitHub gives `#331` for `331` or `#331`. `featureOf(key)` names the feature of a key: `data-12`, `issue-331`.
-- `checkStatuses()` replaces `reachableStatuses`: the adapter checks its own mapping, and throws a `ConfigError` naming each bad one. `project.ts` calls it once, before anything else.
-- `move(key, event)` replaces `move(key, status)`: it resolves to a description of what it set, or to nothing for an event the adapter maps to nothing. The mirror's trace keeps its `status` field, filled from that description.
-- `create` and `link` carry no `issueType` nor `linkType`: the adapter reads them from its own config. Jira reads both, GitHub reads the issue type and always links _blocked by_.
-- The config's `tracker` member is a union on `type`: `jira` with a status per event, `github` with a field-to-option map per event. `createTracker` hands the adapter its `statuses` and `create`.
-- The key a run records is the canonical one: `bernard run 331` and `bernard run '#331'` record `#331`, and a `trackerKey` that a `tickets` step returns is rewritten to it.
+The core says that work started, is in review, is blocked or is done. Each adapter reads what an event sets from its own part of the config, and refuses a bad mapping before the run starts, naming each. It also owns what is particular to its tool: the shape of a key, and the kind of issues and links it creates. A run records the canonical key of an issue.
 
 ## Consequences
 
-- A future tracker (GitLab issues, Linear) adds a folder in `adapters/`, a case in `bin.ts` and a config member, and touches no capability.
-- The core can no longer assume a tracker's status is one string: what a move set is a description for the trace.
-- A config written for the Jira tracker keeps its shape. The `github` shape is another, and a project that switches trackers rewrites its `statuses`.
-- `checkStatuses()` is the adapter's to keep honest: a mapping it does not check fails at the first move, as a warning.
+- A new tracker adds its adapter and its settings, and touches no capability.
+- The core cannot assume a tracker's status is one string: what a move set is a description for the trace.
+- Each tracker has its own shape of mapping: a project that switches trackers rewrites it.
+- An adapter's check of its mapping is its own to keep honest: a mapping it does not check fails at the first move, as a warning.

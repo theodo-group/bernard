@@ -175,4 +175,4 @@ The work starts from the pipeline's `baseBranch`, `main` by default. Set it in `
 definePipelines({ pipelines: { default: { baseBranch: 'develop' } } })
 ```
 
-A new kind of runner is a new adapter in the factory ([ADR-0004](../adr/0004-how-the-core-uses-external-tools.md)).
+A new kind of runner is a new adapter in the factory ([IDR](../idr/ports-and-adapters.md#where-an-adapter-lives)).

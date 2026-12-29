@@ -1,5 +1,5 @@
 /**
- * The telemetry port (ADR-0004, IDR telemetry-and-viewer): what a run shows whoever follows it. `bernard run` writes a run's
+ * The telemetry port (IDR ports-and-adapters, IDR telemetry-and-viewer): what a run shows whoever follows it. `bernard run` writes a run's
  * trace, machines, snapshots and attempt logs through it, and the viewer reads them back through it, never from
  * the files an adapter happens to keep.
  */

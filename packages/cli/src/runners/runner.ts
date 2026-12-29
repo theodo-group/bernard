@@ -13,7 +13,7 @@ import type { Choose } from '#cli/terminal/pick.ts'
 
 export type TicketOwner = Required<Pick<RecordOwner, 'feature' | 'ticket'>>
 
-/** A runner adapter (ADR-0004): it runs the harness's sessions where each ticket's working copy lives. */
+/** A runner adapter (IDR ports-and-adapters): it runs the harness's sessions where each ticket's working copy lives. */
 export interface Runner extends StepRunner {
   rejoin: NonNullable<StepRunner['rejoin']>
   /** Checks, before anything else, that the runner can create the environments, and fixes what it may. */

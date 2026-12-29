@@ -118,8 +118,8 @@ bernard/
 └── docs/                     # the guides, the pipeline, the IDRs and the ADRs, which packages/docs renders
 ```
 
-- The adapters live in `packages/cli/src/adapters/`, one folder per tool: `coder/` and `local/` for the runners, `jira/`, `github/` and `asana/` for the tracker (ADR-0038).
-- The ports, and the logic their adapters share, stay in `packages/cli/src/runners/` and `packages/cli/src/trackers/`.
+- The adapters live in `packages/cli/src/adapters/`, one folder per tool ([IDR](docs/idr/ports-and-adapters.md)).
+- The ports, and the logic their adapters share, stay beside them, such as `packages/cli/src/runners/` and `packages/cli/src/trackers/`.
 - The JSON lines telemetry sits next to its port in `packages/telemetry/`, and the run list, with what is derived from it, in `packages/telemetry/src/runs/`.
 
 ## The package
@@ -128,7 +128,7 @@ The root of this repo is the one package projects install, `@theodo/bernard` ([I
 
 A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline/pipeline.ts` or `step/step.ts`, and in `FactoryConfigInput` of `config/config-input.ts`, or `PipelineInput` of `pipeline/pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it.
 
-An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool (ADR-0038). [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder plus one branch there. A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. One the checks find too long is split by concept, each function going to the file of what it acts on. A folder holds one category, named by the folder: when `folder-size` refuses a new file, sort the whole folder into subfolders, and merge the files that turn out to do the same thing.
+An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool>/`, one folder per tool ([IDR](docs/idr/ports-and-adapters.md#where-an-adapter-lives)). [bin.ts](packages/cli/src/bin.ts) wires them, through `createRunner`, `createRecords`, `createRecordReads`, `createTracker` and `createForge`, so a new adapter is a folder, its config and its wiring there. A file holds one concept, named by the file: its type, its schema and the functions that act on it. Utils files are exempt, and a file that needs a section comment to separate two ideas is two files. One the checks find too long is split by concept, each function going to the file of what it acts on. A folder holds one category, named by the folder: when `folder-size` refuses a new file, sort the whole folder into subfolders, and merge the files that turn out to do the same thing.
 
 ## Release
 

@@ -9,7 +9,7 @@ Everything a project adds to or changes in the core. It is owned by the project 
 _Avoid_: plugin, addon, customization
 
 **Port**:
-A capability the core needs from the outside world (tracker, forge, docs, runner, telemetry), named without naming a tool.
+A capability the core needs from the outside world (tracker, forge, runner, records, telemetry), named without naming a tool.
 _Avoid_: integration, connector
 
 **Records port**:
