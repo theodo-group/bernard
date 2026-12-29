@@ -1,0 +1,291 @@
+{
+  "status": "active",
+  "value": {
+    "ready-for-review--ci-fix": "blocked"
+  },
+  "context": {
+    "feature": "issue-99",
+    "naming": {},
+    "trackerKey": "#99",
+    "input": "# An agent's text can fake a terminal line where a human decides on --allow\n\n### Why\n\nA human decides on `--allow` and `--retry` from what `bernard status`, `bernard resume` and a stalled run print. That output includes text an agent wrote, printed as it is. A line break in it makes a line that looks like Bernard's own, and an escape sequence can hide or overwrite others.\n\n#97 closed this for file names. The rest of the agent's text is still open.\n\n### Steps to reproduce\n\nReproduced on `main` (b53cb629) by calling `waitLines` with crafted text:\n\n- ticket 01's `error` is `needs a file`, a line break, then a `bernard resume` command;\n- ticket 02's question holds a line break, then `ticket 03  DONE`.\n\n```\nticket 01  implement waiting for a retry: needs a file\n           bernard resume invoices -t 01 --allow docs/readme.md        <- written by the agent\n           bernard resume invoices -t 01 --retry\n           bernard resume invoices -t 01 --allow -x.md --allow .github/ci.yml\nticket 02  waiting for answers to the open questions of plan\n           q1: Which?\nticket 03  DONE                                                        <- written by the agent\n```\n\nThe same output has a second bug: the command line refuses the suggested `--allow -x.md` (`Option '--allow' argument is ambiguous`). `--allow=-x.md` works.\n\n### Cause\n\nText printed as it is:\n\n| Where | What |\n|---|---|\n| `describeWaiting`, `packages/cli/src/waits.ts` | `error`, `reason` |\n| `resumeLines`, `packages/cli/src/resume-command.ts` | a decision's `id`, `question`, `choice` and `options` |\n| `pickAnswer`, `packages/cli/src/commands/feature-picks.ts` | the same, in the prompt |\n| `endLine` and `startLine`, `packages/cli/src/progress.ts` | `error`, `failureClass` |\n| `progressLine`, same file, when it prints handoffs | the handoff: `JSON.stringify` escapes the line breaks, not `U+009B` or the bidi characters |\n| `stalledWaiting`, `packages/cli/src/pulse.ts` | the feature's `error` |\n\nFor `-x.md`: `allowWords` (`resume-command.ts`) writes `--allow <path>`, while `eventArgs` (`command-line-event.ts`) already writes `--allow=<path>`.\n\n### What\n\n- Agent text printed in the terminal stays on the line Bernard gives it, with its control and format characters spelled out as in a file name (`\\u001b`).\n- Every command Bernard suggests is one its command line accepts.\n- The records, the trace and the viewer keep the text as the agent wrote it.\n\n### Macro-strategy\n\n1. Write the failing tests first: `waits.test.ts`, `resume-command.test.ts` and `progress.test.ts`, with a line break, `U+001B`, `U+009B` and `U+202E` in each field of the table.\n2. Next to `shownPath` (`packages/orchestrator/src/write-scope.ts`), add a function for prose: each run of whitespace becomes one space, then the control and format characters are spelled out. `shownPath` cannot be reused as it is: an `error` may hold one line per problem, and `\\u000a` between them reads badly.\n3. Call it at each place of the table, where the text is printed and not where it is recorded.\n4. For a printed handoff, spell out the characters `JSON.stringify` leaves, and keep the line breaks it adds itself.\n5. In `allowWords`, always write `--allow=<path>`, the form `eventArgs` uses. Check that a quoted path still reads back (`--allow='my docs/[*].md'`).\n6. Do the same for the suggested `--answer`, whose question id is any text the agent chose.\n7. Update the tests that expect the old form (`resume-command.test.ts`, `status-display.int.test.ts`, `allow.int.test.ts`) and the example in `docs/recipes/operate.md`.\n\n### Expected output\n\n- The reproduction above prints one line for ticket 01's state, one per question, and only Bernard's own commands.\n- A test: the `--allow` suggested for `-x.md` parses back to a glob that matches `-x.md`.\n- The checks of `CONTRIBUTING.md` pass.\n\n### Watch out for\n\n- The open pull request of #107 (#121) changes `waits.ts`, `progress.ts` and `pulse.ts` too: start once it is merged, or expect small conflicts.\n- Folding an `error` to one line loses its line per problem in the terminal. The viewer still shows it whole.\n- A very long text can still wrap at the terminal's width. Folding the whitespace keeps it from being padded into a fake line, but does not rule out a wrap.\n\nLeft out of #97.",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does this deserve an ADR?",
+        "choice": "No ADR",
+        "why": "It follows #97 and the ticket's macro-strategy and changes no contract.",
+        "status": "taken-alone",
+        "detail": "Does this deserve an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "shownprose-home",
+        "question": "Where does shownProse live?",
+        "choice": "In packages/orchestrator/src/session/write-scope.ts beside shownPath",
+        "why": "The CLI already imports shownPath from there.",
+        "status": "taken-alone",
+        "detail": "Where does shownProse live? In packages/orchestrator/src/session/write-scope.ts beside shownPath"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "answer-id-fold",
+        "question": "How is the suggested --answer printed when the agent's id holds a line break?",
+        "choice": "Quote the id, then fold it with shownProse",
+        "why": "A forged line is worse than a suggestion that is not copy-pasteable for such an id.",
+        "status": "taken-alone",
+        "detail": "How is the suggested --answer printed when the agent's id holds a line break? Quote the id, then fold it with shownProse"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Which demo shows it?",
+        "choice": "Extend pnpm demo:allow (allow.int test) with a hostile-text scenario",
+        "why": "It already shows the status and resume --allow path.",
+        "status": "taken-alone",
+        "detail": "Which demo shows it? Extend pnpm demo:allow (allow.int test) with a hostile-text scenario"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "one-ticket",
+        "question": "Split the feature?",
+        "choice": "One ticket on the `ticket` graph, with docs and demo included",
+        "why": "A small cross-package fix: no element needs another graph, and a separate docs ticket would only touch one example and one README row.",
+        "status": "taken-alone",
+        "detail": "Split the feature? One ticket on the `ticket` graph, with docs and demo included"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "no-tracker-key",
+        "question": "Which trackerKey does ticket 01 carry?",
+        "choice": "None",
+        "why": "#99 is the feature's own issue, and the plan names no separate tracker issue for the ticket.",
+        "status": "taken-alone",
+        "detail": "Which trackerKey does ticket 01 carry? None"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-commit",
+        "question": "Commit a speculative change when the log is unreadable and the local checks pass?",
+        "choice": "No commit, return blocked",
+        "why": "A change with no known cause would hide the real failure, and the step needs a real commit and a diagnosed cause to pass.",
+        "status": "taken-alone",
+        "detail": "Commit a speculative change when the log is unreadable and the local checks pass? No commit, return blocked"
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "unknown-tracker-key"
+      },
+      {
+        "step": "tickets",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 1,
+        "result": "blocked"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Print an agent's text on its own line",
+        "dependsOn": [],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01"
+    ],
+    "done": [
+      "01"
+    ],
+    "merged": [
+      "01"
+    ],
+    "landed": [
+      "01"
+    ],
+    "failureCounts": {
+      "ready-for-review--publish": 1
+    },
+    "exhausted": [],
+    "slug": "print-agent-text-safely",
+    "failures": [
+      {
+        "step": {
+          "id": "ready-for-review--publish",
+          "attempt": 1
+        },
+        "class": "ci-red",
+        "error": "1 check(s) failed: check"
+      }
+    ],
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "no-adr",
+              "question": "Does this deserve an ADR?",
+              "choice": "No ADR",
+              "why": "It follows #97 and the ticket's macro-strategy and changes no contract."
+            },
+            {
+              "id": "shownprose-home",
+              "question": "Where does shownProse live?",
+              "choice": "In packages/orchestrator/src/session/write-scope.ts beside shownPath",
+              "why": "The CLI already imports shownPath from there."
+            },
+            {
+              "id": "answer-id-fold",
+              "question": "How is the suggested --answer printed when the agent's id holds a line break?",
+              "choice": "Quote the id, then fold it with shownProse",
+              "why": "A forged line is worse than a suggestion that is not copy-pasteable for such an id."
+            },
+            {
+              "id": "demo",
+              "question": "Which demo shows it?",
+              "choice": "Extend pnpm demo:allow (allow.int test) with a hostile-text scenario",
+              "why": "It already shows the status and resume --allow path."
+            }
+          ],
+          "slug": "print-agent-text-safely"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "decisions": [],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Print an agent's text on its own line",
+              "dependsOn": [],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "ci-red",
+          "error": "1 check(s) failed: check",
+          "decisions": []
+        },
+        "error": "1 check(s) failed: check"
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "blocked",
+          "error": "check: CI log unreadable (its run is still in progress) and every local check is green, so there is nothing to fix",
+          "decisions": [
+            {
+              "id": "no-commit",
+              "question": "Commit a speculative change when the log is unreadable and the local checks pass?",
+              "choice": "No commit, return blocked",
+              "why": "A change with no known cause would hide the real failure, and the step needs a real commit and a diagnosed cause to pass."
+            }
+          ]
+        },
+        "error": "check: CI log unreadable (its run is still in progress) and every local check is green, so there is nothing to fix"
+      }
+    }
+  },
+  "waiting": {
+    "step": "ready-for-review--ci-fix",
+    "on": "retry",
+    "error": "check: CI log unreadable (its run is still in progress) and every local check is green, so there is nothing to fix"
+  }
+}
