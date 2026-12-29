@@ -12,6 +12,7 @@ import type { CreateRunHost } from '#cli/runners/run-host.ts'
 import { open, type SessionOptions } from '#cli/session/session.ts'
 import { mirrorOf } from '#cli/trackers/mirror.ts'
 import { featureId } from '#cli/trackers/tracker.ts'
+import { dropLeftovers, inboxOf } from './inbox.ts'
 import { refusal } from './refusal.ts'
 
 export type BlockOptions = SessionOptions & {
@@ -26,6 +27,8 @@ export async function block(given: BlockOptions): Promise<string> {
   await whileTaken(featureLock(project, options.feature), {
     refused: heldBy(options.feature, ' (stop that process, or wait for it to stall)'),
     work: async () => {
+      // Warning: a block takes no answer: with the inbox closed, one sent meanwhile is refused by the lock it holds.
+      dropLeftovers({ folder: inboxOf(project, options.feature), taking: new Set() }, options.log)
       await refuseRunSession(options, project)
       await blockRun(options, project)
     },

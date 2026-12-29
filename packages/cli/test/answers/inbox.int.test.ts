@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
@@ -121,6 +121,29 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
 
     expect(run.output()).toContain('answer 1765000000100-aaaa dropped: the run ended before it took it')
     expect(readdirSync(join(project.cwd, INBOX))).toEqual(['closed'])
+  })
+
+  it('is refused while `bernard block` holds the feature, which takes no answer, writing nothing', async (context) => {
+    const project = cliProject(GATED, context.onTestFinished)
+    project.claude.answerTickets({ id: '01' }, { id: '02' })
+    expect((await project.bernard(['run', 'invoices', '--foreground'])).status).toBe(1)
+    rmSync(join(project.cwd, INBOX), { recursive: true, force: true })
+    const pushing = join(project.root, 'pushing')
+    const release = join(project.root, 'release')
+    const hook = join(project.root, 'origin.git/hooks/pre-receive')
+    writeFileSync(hook, `#!/bin/sh\ntouch '${pushing}'\nwhile [ ! -e '${release}' ]; do sleep 0.2; done\n`)
+    chmodSync(hook, 0o755)
+    const blocking = project.start(['block', 'invoices', '-t', '02', '--reason', 'wait for the design'])
+    await blocking.until(() => existsSync(pushing), { what: 'the push of the block', ...WITHIN })
+
+    const answered = await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])
+    const files = inboxFiles(project)
+    writeFileSync(release, '')
+    await blocking.closed
+
+    expect(answered.status, answered.output).toBe(1)
+    expect(answered.stderr).toContain(`✗ feature invoices is driven by process ${blocking.child.pid}`)
+    expect(files).toEqual([])
   })
 
   it.for([
