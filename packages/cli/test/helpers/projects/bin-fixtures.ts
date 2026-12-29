@@ -175,13 +175,15 @@ export async function runOnJira(
     JIRA_PROJECT: 'DATA',
   }
   try {
-    return await new Promise<{ status: number | null; stderr: string }>((resolve, reject) => {
+    return await new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve, reject) => {
       const child = spawn(process.execPath, [bin, command, key, '--foreground', '--cwd', cwd, ...args], { env })
+      let stdout = ''
       let stderr = ''
       child.stderr.on('data', (chunk) => {
         stderr += chunk
       })
       child.stdout.on('data', (chunk) => {
+        stdout += chunk
         if (until !== undefined && String(chunk).includes(until)) {
           void untilTraced(cwd, { line: '"run.pipeline"', count: command === 'resume' ? 2 : 1 }).then(() =>
             child.kill(),
@@ -189,7 +191,7 @@ export async function runOnJira(
         }
       })
       child.on('error', reject)
-      child.on('close', (status) => resolve({ status, stderr }))
+      child.on('close', (status) => resolve({ status, stdout, stderr }))
     })
   } finally {
     server.close()
