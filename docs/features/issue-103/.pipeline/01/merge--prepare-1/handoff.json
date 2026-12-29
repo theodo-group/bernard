@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy in two commits: docs(pipeline) for the pipeline guide and diagrams, and feat(pipeline) for the code, tests, demo config and lock files. The tree is clean. There was no conflict, so I did not merge the target or rerun the checks. The handoff schema has no description field, so I wrote none. Findings left from the exhausted code review, for the pull request: packages/contracts/src/core/prompts/tickets.ts:20 (the prompt drops the stacking limit, so a merge ticket that depends on a report ticket never starts), and packages/contracts/src/pipeline/graph.ts:72 (a per-ticket graph with steps: undefined passes and defaults to merge)."
+}
