@@ -1,0 +1,41 @@
+{
+  "findingsFrom": "docs/features/issue-103/.pipeline/02/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 1,
+      "severity": "blocking",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "deferred"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
