@@ -25,7 +25,7 @@ type FailureClass = (typeof FAILURE_CLASSES)[number]
 export interface DeliveryOptions {
   /** The working copy, on the branch to deliver. */
   cwd: string
-  /** The branch it merges and goes into, which the request names as `baseBranch` (ADR-0051, IDR steps-and-endings). */
+  /** The branch it merges and goes into, which the request names as `baseBranch` (IDR branches-and-pull-requests). */
   base: BranchName
   feature: FeatureName
   /** Absent for the feature's downstream. */

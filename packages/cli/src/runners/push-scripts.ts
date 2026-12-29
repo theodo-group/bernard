@@ -16,12 +16,12 @@ export const PUSH_FORCE_IF_UPSTREAM = `if ${HAS_UPSTREAM}; then git push -q --fo
 
 /**
  * Refuses to push from any branch but a feature's or a ticket's, such as a base branch a session may have
- * checked out (ADR-0029).
+ * checked out (IDR branches-and-pull-requests).
  */
 export const onAFeatureOrTicketBranch = (naming: BranchNaming, feature: FeatureName) =>
   `case "$(git branch --show-current)" in ${quote(naming.featureBranch(feature))}|${quote(naming.featureBranchPrefix(feature))}*|${quote(naming.ticketBranchPrefix(feature))}*) ;; *) echo 'only the feature branch or one of its tickets is pushed from this working copy' >&2; exit 1 ;; esac`
 
-/** Names the feature's branch with the slug a passed step returned, unless it is named already (ADR-0029). */
+/** Names the feature's branch with the slug a passed step returned, unless it is named already (IDR branches-and-pull-requests). */
 export function nameFeatureBranch(
   naming: BranchNaming,
   { feature, slug }: { feature: FeatureName; slug: string | undefined },

@@ -40,7 +40,7 @@ export interface Place {
   /**
    * Makes the owner's working copy ready: creates it, or starts it. Called before each git script, never twice at
    * once for a name. A feature's working copy created without a named branch is on the branch a step named, if one
-   * did, or on the feature's unnamed branch from the checkout's base branch (ADR-0029). A working copy that has no branch, and a
+   * did, or on the feature's unnamed branch from the checkout's base branch (IDR branches-and-pull-requests). A working copy that has no branch, and a
    * checkout with no base branch to make it from, is a `NoBranchError`. Only a `step` about to start sets it up; a
    * `script` reaches it with nothing run in it. To `rejoin` a step, an existing working copy is reached as it is, and a
    * missing one is a `StepNotFoundError`.

@@ -56,7 +56,7 @@ export interface Runner extends StepRunner {
   ) => Promise<void>
   /**
    * Commits the documents of the feature's folder a passed upstream step wrote, on the feature's branch, and pushes it,
-   * naming it with the slug the step returned: its tickets start from it (ADR-0029). The line is the one that closes the
+   * naming it with the slug the step returned: its tickets start from it (IDR branches-and-pull-requests). The line is the one that closes the
    * step; any other line publishes nothing.
    */
   publishDocuments: (feature: FeatureName, line: RecordLine) => Promise<void>
@@ -80,7 +80,7 @@ export interface Runner extends StepRunner {
   restartFeature: (feature: FeatureName, baseBranch: BranchName) => Promise<void>
   /**
    * The slug of the branch the feature's working copy is on, once a step named it: a run that starts again
-   * keeps it (ADR-0029). Undefined while the branch is unnamed.
+   * keeps it (IDR branches-and-pull-requests). Undefined while the branch is unnamed.
    */
   featureSlug: (feature: FeatureName) => Promise<string | undefined>
 }

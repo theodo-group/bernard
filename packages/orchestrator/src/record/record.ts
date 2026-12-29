@@ -66,7 +66,7 @@ export interface LaunchOptions {
 
 /**
  * Starts a feature on a fresh record: its first line is the pipeline and its name, and `slug`, the one of a feature branch
- * named before the run. The branch keeps that name: the slugs its steps return are ignored (ADR-0029). A feature
+ * named before the run. The branch keeps that name: the slugs its steps return are ignored (IDR branches-and-pull-requests). A feature
  * started from a tracker issue keeps its key and its input there too.
  */
 export async function startFeature(
