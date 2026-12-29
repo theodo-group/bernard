@@ -12,6 +12,7 @@ import { type ScratchProject, scratchProject } from './scratch-project.ts'
 export interface CliProject extends ScratchProject, Omit<BernardCli, 'stopAll'> {
   claude: FakeClaude
   env: Record<string, string>
+  signals: string[]
   terminal: (args: string[], env?: Record<string, string>) => Terminal
   withoutTmux: () => void
 }
@@ -31,6 +32,8 @@ export function cliProject(overlay: Overlay, onTestFinished: TestContext['onTest
     HOME: project.root,
     CLAUDE_CODE_OAUTH_TOKEN: 'token',
   }
+  const pushedRecords = join(project.root, 'origin.git/refs/heads/bernard')
+  mkdirSync(pushedRecords, { recursive: true })
   const { stopAll, ...cli } = bernardCli(project.cwd, env)
   const terminals: Terminal[] = []
   const terminal = (args: string[], extra: Record<string, string> = {}) => {
@@ -48,5 +51,13 @@ export function cliProject(overlay: Overlay, onTestFinished: TestContext['onTest
       project.remove()
     }
   })
-  return { ...project, ...cli, claude, env, terminal, withoutTmux: () => writeFileSync(join(tmuxBin, 'gone'), '') }
+  return {
+    ...project,
+    ...cli,
+    claude,
+    env,
+    signals: [join(project.root, 'claude'), pushedRecords],
+    terminal,
+    withoutTmux: () => writeFileSync(join(tmuxBin, 'gone'), ''),
+  }
 }

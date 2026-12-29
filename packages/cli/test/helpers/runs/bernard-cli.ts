@@ -1,6 +1,7 @@
 import { type ChildProcessByStdio, spawn } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
+import { changesOf } from './changes.ts'
 
 const BIN = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 
@@ -16,6 +17,7 @@ export interface Started {
   output: () => string
   closed: Promise<{ code: number | null; signal: NodeJS.Signals | null }>
   until: (done: () => boolean | Promise<boolean>, within: { what: string; timeout: number }) => Promise<void>
+  reached: (done: () => boolean | Promise<boolean>, on: { what: string; signals: string[] }) => Promise<void>
 }
 
 export interface BernardCli {
@@ -50,13 +52,27 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     void closed.then(() => {
       ended = true
     })
-    const until: Started['until'] = (done, within) =>
-      waitUntil(done, {
-        ...within,
-        ended: () => ended,
-        failure: (why) => `bernard ${args.join(' ')} ${why}:\n${output}`,
-      })
-    const started = { child, output: () => output, closed, until }
+    const failure = (why: string) => `bernard ${args.join(' ')} ${why}:\n${output}`
+    const until: Started['until'] = (done, within) => waitUntil(done, { ...within, ended: () => ended, failure })
+    const reached: Started['reached'] = async (done, { what, signals }) => {
+      const changes = changesOf(child, signals)
+      try {
+        for (;;) {
+          const endedBefore = ended
+          const changed = changes.next()
+          if (await done()) {
+            return
+          }
+          if (endedBefore) {
+            throw new Error(failure(`ended before ${what}`))
+          }
+          await changed
+        }
+      } finally {
+        changes.close()
+      }
+    }
+    const started = { child, output: () => output, closed, until, reached }
     all.add(started)
     return started
   }
