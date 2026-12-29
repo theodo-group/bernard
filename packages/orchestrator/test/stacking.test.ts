@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { createActor, waitFor } from 'xstate'
 import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
-import { at, start, TWO_TICKETS, ticketAt } from './helpers.ts'
+import { at, idle, start, TWO_TICKETS, ticketAt } from './helpers.ts'
 
 const baseOf = (calls: StepRequest[], ticket: TicketId) =>
   new Set(calls.filter((call) => call.ticket === ticket).map((call) => call.baseBranch))
@@ -285,7 +285,7 @@ describe('tickets that end on merge', () => {
     })
     await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
     // The landing has not run: the dependent waits for the feature's branch to hold the ticket's commits.
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await idle()
     expect(calls.some((call) => call.ticket === '02')).toBe(false)
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
@@ -302,7 +302,7 @@ describe('tickets that end on merge', () => {
     })
     await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET) && s.context.done.includes(id.SECOND_TICKET))
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await idle()
     expect(calls.some((call) => call.ticket === third)).toBe(false)
     actor.send({ type: 'ticket.landed', ticket: id.SECOND_TICKET })
     await waitFor(actor, (s) => s.context.done.includes(third))

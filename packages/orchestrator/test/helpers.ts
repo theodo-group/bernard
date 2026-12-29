@@ -70,6 +70,8 @@ export async function until(condition: () => boolean) {
     await new Promise((resolve) => setTimeout(resolve, 2))
   }
 }
+// WARNING: holds for in-memory doubles only: every pending promise settles before the next macrotask, not a timer nor I/O.
+export const idle = () => new Promise((resolve) => setImmediate(resolve))
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 export async function startRecorded(

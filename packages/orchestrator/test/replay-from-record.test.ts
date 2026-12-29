@@ -309,7 +309,7 @@ describe('resuming a feature', () => {
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
     await at(again.actor, 'spec-review')
-    await settle()
+    await replayed(again)
     expect(calls).toEqual([])
     expect(again.replaying()).toEqual([])
     expect(again.actor.getSnapshot().context.history.map((attempt) => `${attempt.step} #${attempt.attempt}`)).toEqual([
