@@ -20,7 +20,7 @@ import {
 } from '#contracts/step/step.ts'
 import { agent } from '#contracts/step/step-input.ts'
 import { SYNC, withDefaultSegments } from './default-segments.ts'
-import { landsCode, MERGE, READY_FOR_REVIEW } from './ending.ts'
+import { landsCode, MERGE, READY_FOR_REVIEW, reportStepOf } from './ending.ts'
 import type { DeliveryGraph } from './graph.ts'
 import { declaredGraphsCheck } from './graph.ts'
 import { graphsProblems, segmentsProblems } from './graph-problems.ts'
@@ -276,6 +276,14 @@ export function ticketLands(
   ticket: { id: TicketId; graph?: string | undefined },
 ): boolean {
   return landsCode(expandGraph(delivery, ticketGraph(delivery, ticket)))
+}
+
+export function ticketReportStep(
+  delivery: Pipeline['delivery'],
+  ticket: { id: TicketId; graph?: string | undefined },
+): StepId | undefined {
+  const step = reportStepOf(expandGraph(delivery, ticketGraph(delivery, ticket)))
+  return step === undefined ? undefined : StepId.parse(step)
 }
 
 export function deliveryGraphs(

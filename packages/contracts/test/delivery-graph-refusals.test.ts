@@ -50,14 +50,19 @@ describe('the delivery graphs of a pipeline', () => {
       ).toEqual(['steps.report.onFail.row-count: "fix" is not a step'])
     })
 
-    it('allows BLOCK only in onExhausted, and DONE anywhere but onFail', () => {
+    it('allows BLOCK only in onExhausted, and refuses DONE in onFail', () => {
       expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'BLOCK' }) } })).toContain(
         'steps.report.onPass: "BLOCK" is not a step',
       )
       expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'DONE', onFail: 'DONE' }) } })).toContain(
         'steps.report.onFail: "DONE" is not a step',
       )
-      expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'DONE', onExhausted: 'DONE' }) } })).toEqual([])
+    })
+
+    it('refuses a report step that reaches DONE when it runs out of tries', () => {
+      expect(problems({ steps: { ...steps, report: agentStep({ onPass: 'DONE', onExhausted: 'DONE' }) } })).toEqual([
+        'steps.report.onPass: "report" must reach DONE only through onPass: a report that fails or runs out of tries leaves no report for the tickets that depend on it',
+      ])
     })
 
     it('rejects a start that is missing or a gate', () => {
@@ -121,6 +126,18 @@ describe('segments shared between ticket graphs', () => {
     const steps = { ...api.steps, review: { segment: 'review', exits: { reviewed: 'report', retry: 'DONE' } } }
     expect(problems({ segments: { review: segment }, graphs: { api: { ...api, steps } } })).toEqual([
       'delivery.graphs.api.steps.review.exits.retry: "DONE" cannot be the target of onFail of "code-review": it leaves by exit "retry"',
+    ])
+  })
+
+  it('refuses a graph with two report steps, through two calls of one segment', () => {
+    const wrapUp = { start: 'report', exits: ['done'], steps: { report: agentStep({ onPass: 'done' }) } }
+    const steps = {
+      implement: agentStep({ onPass: 'short', onFail: { long: 'long' } }),
+      short: { segment: 'wrap-up', exits: { done: 'DONE' } },
+      long: { segment: 'wrap-up', exits: { done: 'DONE' } },
+    }
+    expect(problems({ segments: { 'wrap-up': wrapUp }, graphs: { ticket: { start: 'implement', steps } } })).toEqual([
+      'delivery.graphs.ticket.steps.long.exits: "long" is a second report: a ticket graph has one report step, which the tickets that depend on it read',
     ])
   })
 
@@ -225,6 +242,7 @@ describe('segments shared between ticket graphs', () => {
     }
     expect(problems({ segments: { review: { ...review, steps } }, graphs: { api } })).toEqual([
       'delivery.segments.review.steps.report.onPass: a segment leaves by an exit, not by DONE',
+      'delivery.graphs.api.steps.report.onPass: "report" is a second report: a ticket graph has one report step, which the tickets that depend on it read',
     ])
   })
 

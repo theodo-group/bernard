@@ -1,9 +1,10 @@
 import type { TicketId } from '@bernard/contracts/ids'
-import { ticketLands } from '@bernard/contracts/pipeline/pipeline'
+import { ticketLands, ticketReportStep } from '@bernard/contracts/pipeline/pipeline'
+import type { DependencyReport } from '#orchestrator/step/step.ts'
 import type { DeliveredTicket } from '#orchestrator/ticket/ticket-ref.ts'
 import type { FeatureContext } from './feature.ts'
 
-export type DeliveryContext = Pick<FeatureContext, 'pipeline' | 'tickets' | 'started' | 'done' | 'merged' | 'landed'>
+export type DeliveryContext = Pick<FeatureContext, 'pipeline' | 'tickets' | 'started' | 'done' | 'landed'>
 
 export class Delivery {
   readonly #context: DeliveryContext
@@ -43,23 +44,12 @@ export class Delivery {
     return this.#context.tickets.filter((t) => !this.isStarted(t.id) && this.waitingFor(t).length === 0)
   }
 
-  startable(): DeliveredTicket[] {
-    return this.ready().filter((t) => !this.#stackedTooMuch(t))
-  }
-
-  stuck(): DeliveredTicket[] {
-    return this.ready().filter((t) => this.#stackedTooMuch(t))
-  }
-
-  stuckReason(ticket: DeliveredTicket): string {
-    const unmerged = this.#unmerged(ticket).join(', ')
-    return this.#lands(ticket)
-      ? `ticket ${ticket.id} ends on merge, so it cannot depend on ${unmerged}, done but not merged`
-      : `ticket ${ticket.id} depends on ${unmerged}, done but not merged: a ticket can stack on one unmerged ticket only`
-  }
-
-  stackOn(ticket: DeliveredTicket): TicketId | undefined {
-    return this.#unmerged(ticket)[0]
+  reports(ticket: DeliveredTicket): DependencyReport[] {
+    return ticket.dependsOn.flatMap((dep) => {
+      const dependency = this.#context.tickets.find((t) => t.id === dep)
+      const step = dependency === undefined ? undefined : ticketReportStep(this.#context.pipeline.delivery, dependency)
+      return step === undefined ? [] : [{ ticket: dep, step }]
+    })
   }
 
   dependents(id: TicketId): TicketId[] {
@@ -82,15 +72,5 @@ export class Delivery {
 
   #lands(ticket: DeliveredTicket): boolean {
     return ticketLands(this.#context.pipeline.delivery, ticket)
-  }
-
-  #unmerged(ticket: DeliveredTicket): TicketId[] {
-    return ticket.dependsOn.filter((dep) => !this.#context.merged.includes(dep))
-  }
-
-  // A ticket stacks on one unmerged ticket at most, and one that lands on none: it would carry the
-  // unreviewed commits of the ticket into the feature's branch (ADR-0041).
-  #stackedTooMuch(ticket: DeliveredTicket): boolean {
-    return this.#unmerged(ticket).length > (this.#lands(ticket) ? 0 : 1)
   }
 }

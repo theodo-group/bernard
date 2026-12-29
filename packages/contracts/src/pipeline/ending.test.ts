@@ -13,6 +13,7 @@ import {
   PipelineSchema,
   pipelineProblems,
   ticketLands,
+  ticketReportStep,
   upstreamGraph,
 } from './pipeline.ts'
 
@@ -161,6 +162,16 @@ describe('the ending of a graph', () => {
     const [name = ''] = Object.keys(steps)
     expect(messages(graphOf(steps))).toEqual([
       `delivery.graphs.ticket.steps.${name}.onPass: "${name}" leads to DONE but is not an ending: ${FOLLOWS}`,
+    ])
+  })
+
+  it('refuses a report step that reaches DONE when it runs out of tries', () => {
+    const parsed = graphOf({
+      implement: agentStep({ onPass: 'report' }),
+      report: agentStep({ onPass: 'DONE', onExhausted: 'DONE' }),
+    })
+    expect(messages(parsed)).toEqual([
+      'delivery.graphs.ticket.steps.report.onPass: "report" must reach DONE only through onPass: a report that fails or runs out of tries leaves no report for the tickets that depend on it',
     ])
   })
 
@@ -457,5 +468,27 @@ describe('which tickets land', () => {
 
   it('is true for the core’s ticket graph, which ends on merge', () => {
     expect(ticketLands(PipelineSchema.parse({}).delivery, { id: TicketId.parse('01') })).toBe(true)
+  })
+
+  it('names the report step of a graph that ends on report, and none for a graph that ends on merge', () => {
+    const reportStep = (graph: string) => ticketReportStep(delivery, { id: TicketId.parse('01'), graph })
+
+    expect([reportStep('backend'), reportStep('frontend'), reportStep('spike')]).toEqual([
+      undefined,
+      'report',
+      'report',
+    ])
+  })
+
+  it('names the report step of a segment the graph calls by its expanded name', () => {
+    const wrapUp = { start: 'report', exits: ['done'], steps: { report: agentStep({ onPass: 'done' }) } }
+    const called = PipelineSchema.parse({
+      delivery: {
+        segments: { 'wrap-up': wrapUp },
+        graphs: { ticket: { start: 'close', steps: { close: { segment: 'wrap-up', exits: { done: 'DONE' } } } } },
+      },
+    }).delivery
+
+    expect(ticketReportStep(called, { id: TicketId.parse('01') })).toBe('close--report')
   })
 })

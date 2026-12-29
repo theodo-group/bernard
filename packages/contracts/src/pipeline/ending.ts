@@ -55,6 +55,11 @@ export function endingOf(graph: Ended): Ending {
 
 export const landsCode = (graph: Ended): boolean => endingOf(graph) === MERGE
 
+export function reportStepOf(graph: Ended): string | undefined {
+  const [first] = closers(graph)
+  return first !== undefined && endingOfStep(graph, first) === REPORT ? first.name : undefined
+}
+
 function follows(allowed: readonly Ending[]): string {
   const segments = allowed.filter((ending) => ending !== REPORT).map((ending) => `"${ending}"`)
   return `DONE follows a call to the segment ${segments.join(' or ')}, or an agent step named "${REPORT}"`
@@ -89,4 +94,25 @@ export function endingProblems(graph: Ended, { allowed }: { allowed: readonly En
     }
   }
   return problems
+}
+
+export function reportProblems(graph: Ended): Problem[] {
+  const reports = closers(graph).filter(({ name, step }) => endingOfStep(graph, { name, step }) === REPORT)
+  const offPass = reports.flatMap(({ label, step, path }) =>
+    edgesOf(step).some(({ field, target }) => target === DONE && field[0] !== 'onPass')
+      ? [
+          {
+            message: `"${label}" must reach DONE only through onPass: a report that fails or runs out of tries leaves no report for the tickets that depend on it`,
+            path,
+          },
+        ]
+      : [],
+  )
+  const extra = reports.slice(1).flatMap(({ label, path }) => [
+    {
+      message: `"${label}" is a second report: a ticket graph has one report step, which the tickets that depend on it read`,
+      path,
+    },
+  ])
+  return [...offPass, ...extra]
 }

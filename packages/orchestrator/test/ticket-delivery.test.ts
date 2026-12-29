@@ -59,7 +59,7 @@ describe('ticket delivery', () => {
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'merge--prepare'])
     expect(steps()).toEqual(['plan', 'tickets', 'ready-for-review--describe'])
     expect(describes(calls).map((call) => call.ticket)).toEqual([undefined])
-    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: ['01'], landed: ['01'] })
+    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], landed: ['01'] })
   })
 
   it('runs the downstream only once every ticket that ends on merge has landed', async () => {
@@ -81,7 +81,7 @@ describe('ticket delivery', () => {
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await done(actor)
     expect(describes(calls).map((call) => call.ticket)).toEqual([undefined])
-    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: ['01'], landed: ['01'] })
+    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], landed: ['01'] })
   })
 
   it('does not reach done while the downstream is failing', async () => {
@@ -100,7 +100,7 @@ describe('ticket delivery', () => {
     approve(actor)
     await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'pull-request', 'report'])
-    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: [] })
+    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], landed: [] })
   })
 
   it('leaves the change requests of the default human review to the team', async () => {
@@ -115,7 +115,7 @@ describe('ticket delivery', () => {
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'pr.merged' } })
     await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual([...before, 'report'])
-    expect(actor.getSnapshot().context.merged).toEqual(['01'])
+    expect(actor.getSnapshot().context.done).toEqual(['01'])
   })
 
   it('opens the PR with the remaining findings once the review is out of failures, and refills it', async () => {

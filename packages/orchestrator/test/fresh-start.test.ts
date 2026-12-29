@@ -225,14 +225,13 @@ describe('starting a ticket afresh', () => {
     function holding({
       started,
       done = [],
-      stackOn = {},
+      baseBranches = {},
     }: {
       started: TicketId[]
       done?: TicketId[]
-      stackOn?: Record<string, TicketId>
+      baseBranches?: Record<string, string>
     }) {
-      const base = (t: TicketId) =>
-        BranchName.parse(stackOn[t] === undefined ? `feat/${id.FEATURE}` : `ticket/${id.FEATURE}-${stackOn[t]}`)
+      const base = (t: TicketId) => BranchName.parse(baseBranches[t] ?? `feat/${id.FEATURE}`)
       const context = {
         ...start(pipeline, fakeRunner(oneTicket).runner).getSnapshot().context,
         tickets: [
@@ -248,12 +247,12 @@ describe('starting a ticket afresh', () => {
     }
 
     it('lists the dependents, direct or not, each with its own base branch', () => {
-      const startAfresh = holding({ started: [a, b, c], stackOn: { [b]: a } })
+      const startAfresh = holding({ started: [a, b, c], baseBranches: { [b]: 'develop' } })
 
       expect(startAfresh(a)).toEqual({
         resets: [
           { ticket: a, baseBranch: `feat/${id.FEATURE}` },
-          { ticket: b, baseBranch: `ticket/${id.FEATURE}-${a}` },
+          { ticket: b, baseBranch: 'develop' },
           { ticket: c, baseBranch: `feat/${id.FEATURE}` },
         ],
       })
@@ -298,7 +297,7 @@ describe('starting a ticket afresh', () => {
       expect(start).toEqual({ resets: [{ ticket, baseBranch }] })
     })
 
-    it('resets a ticket stacked on an approved ticket to that ticket’s branch', async () => {
+    it('resets a dependent of an approved ticket to the base branch under per-ticket, never to a ticket’s branch', async () => {
       const records = fakeRecords()
       const perTicket = aPipeline({ upstream: auto, delivery: { pullRequests: 'per-ticket' } })
       const run = await startRecorded(perTicket, {
@@ -313,7 +312,7 @@ describe('starting a ticket afresh', () => {
 
       const start = await freshStartAfter(records, second)
 
-      expect(start).toEqual({ resets: [{ ticket: second, baseBranch: `ticket/${id.FEATURE}-${ticket}` }] })
+      expect(start).toEqual({ resets: [{ ticket: second, baseBranch: 'main' }] })
     })
 
     it('refuses a ticket that is done, naming it', async () => {

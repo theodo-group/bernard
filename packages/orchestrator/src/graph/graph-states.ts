@@ -27,8 +27,6 @@ export interface GraphStatesOptions {
   parkedAt: string
   route: Route
   retry?: RetryFrom
-  /** The actions a merge at a gate runs. */
-  onMerge?: string[]
   /** A step that reruns by itself on a failure of `rerunClass`, and runs the action `onPass` when it passes. */
   recording?: { step: StepId; rerunClass: string; onPass: string }
 }
@@ -52,7 +50,7 @@ export function parallelLeaves(graph: DeliveryGraph): Record<string, StepId[]> {
 
 /** One state per step of the graph that is not a lane, each built with the delivery's node builders. */
 export function graphStates(options: GraphStatesOptions): Record<string, NodeConfig> {
-  const { graph, at, parkedAt, route: topRoute, retry, onMerge, recording } = options
+  const { graph, at, parkedAt, route: topRoute, retry, recording } = options
   const { steps, maxFailures } = graph
 
   const stepNodeOf = ({
@@ -76,7 +74,6 @@ export function graphStates(options: GraphStatesOptions): Record<string, NodeCon
         policy: step.policy,
         onPass: route.pass(step.onPass),
         changes: backTo(step.onChanges),
-        onMerge,
       })
     }
     if (isInteractive(step)) {

@@ -24,7 +24,7 @@ export function graphNode(graph: DeliveryGraph, { at }: { at: string }): NodeCon
   return {
     initial: graph.start,
     states: {
-      ...graphStates({ graph, at, parkedAt: `${at}.${BLOCK}`, route, retry, onMerge: ['recordMerge'] }),
+      ...graphStates({ graph, at, parkedAt: `${at}.${BLOCK}`, route, retry }),
       [BLOCK]: parkedNode(topSteps(graph), {
         before: [{ type: 'refillFailures', params: {} }],
         retry,

@@ -128,7 +128,7 @@ describe.concurrent('optimise digest', () => {
       },
       reported: {
         script: { pipeline: plain },
-        unmergedBranches: [
+        pushedBranches: [
           DEFAULT_BRANCH_NAMING.featureBranch(FeatureName.parse('reported')),
           DEFAULT_BRANCH_NAMING.ticketBranch(FeatureName.parse('reported'), FIRST),
         ],

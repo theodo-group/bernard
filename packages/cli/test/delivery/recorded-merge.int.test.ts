@@ -60,7 +60,7 @@ describe('bernard resume --merged', { timeout: 120_000 }, () => {
     expect(recordFile(project.cwd, FEATURE_RECORD)).toContain('"type":"pr.merged"')
   })
 
-  it('counts a ticket as merged, so that a ticket that depends on two such tickets starts', async (context) => {
+  it('passes a ticket’s gate on a merge, so that a ticket that depends on two such tickets starts', async (context) => {
     const project = invoices(context, TICKET_GATE)
     project.claude.answerTickets({ id: '01' }, { id: '02' }, { id: '03', dependsOn: ['01', '02'] })
     expect((await project.bernard(['run', 'invoices', '--foreground'])).status).toBe(1)

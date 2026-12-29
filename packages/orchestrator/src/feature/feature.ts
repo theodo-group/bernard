@@ -39,7 +39,6 @@ export interface FeatureContext extends FailureBudgetContext, LanesContext {
   tickets: DeliveredTicket[]
   started: TicketId[]
   done: TicketId[]
-  merged: TicketId[]
   /** The tickets whose graph ends on `merge` whose landing on their merge target is done. */
   landed: TicketId[]
   /** Set while a human blocks the feature's delivery: no ticket starts, and a retry revives `tickets`, those it parked. */
@@ -142,11 +141,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
         if (!isTicketDone(event)) {
           throw new Error(`expected a ticket's done event, got ${event.type}`)
         }
-        const { ticket, merged } = event.output
-        return {
-          done: [...context.done, ticket],
-          merged: merged ? [...context.merged, ticket] : context.merged,
-        }
+        return { done: [...context.done, event.output.ticket] }
       }),
       markLanded: assign(({ context, event }) => {
         assertEvent(event, 'ticket.landed')
@@ -162,10 +157,9 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
           return
         }
         const delivery = new Delivery(context)
-        const stuck = delivery.stuck()
-        const starting = delivery.startable()
+        const starting = delivery.ready()
         for (const t of starting) {
-          const stackOn = delivery.stackOn(t)
+          const reports = delivery.reports(t)
           enqueue.spawnChild('ticket', {
             id: ticketActorId(t.id),
             input: {
@@ -174,7 +168,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
               graph: t.graph,
               pipeline: context.pipeline,
               naming: context.naming,
-              ...(stackOn !== undefined && { stackOn }),
+              ...(reports.length > 0 && { reports }),
               ...(context.slug !== undefined && { slug: context.slug }),
               ...(t.trackerKey !== undefined && { trackerKey: t.trackerKey }),
               ...(context.trackerKey !== undefined && { featureTrackerKey: context.trackerKey }),
@@ -182,12 +176,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
             },
           })
         }
-        enqueue.assign({
-          started: [...context.started, ...starting.map((t) => t.id)],
-          ...(stuck.length > 0 && {
-            error: stuck.map((t) => delivery.stuckReason(t)).join('\n'),
-          }),
-        })
+        enqueue.assign({ started: [...context.started, ...starting.map((t) => t.id)] })
       }),
       forwardToTicket: sendTo(
         ({ event }) => {
@@ -213,7 +202,6 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
       tickets: [],
       started: [],
       done: [],
-      merged: [],
       landed: [],
       failureCounts: {},
       exhausted: [],

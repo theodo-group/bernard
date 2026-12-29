@@ -17,8 +17,9 @@ import { pipelineInspector } from '#cli/run/inspector.ts'
 import type { RunOptions } from '#cli/run/run.ts'
 import { attemptKey, serialize } from '#cli/run/trace.ts'
 import { leftOnFatal } from '#cli/runners/left-on-fatal.ts'
+import { withDependencyReports } from '#cli/runners/record-copies/dependency-reports.ts'
+import { withTicketsHandoff } from '#cli/runners/record-copies/tickets-handoff.ts'
 import { ReportedCrash, type RunnerEvent, withHandoffs } from '#cli/runners/runner.ts'
-import { withTicketsHandoff } from '#cli/runners/tickets-handoff.ts'
 import { tracked } from '#cli/runners/tracked.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { startRunWriter } from '#cli/telemetry.ts'
@@ -214,38 +215,34 @@ async function assemble(
     env: options.env,
     onFatal,
   })
+  const created = options.createRunner(config.adapters.runner, {
+    context: {
+      naming,
+      driver: harness.driver,
+      launchOf,
+      telemetry,
+      features,
+      root,
+      scratch,
+      env: options.env,
+      secrets,
+      onEvent: (event) => {
+        if (event.type === 'step.end') {
+          ended.add(attemptKey(event.request))
+        }
+        trace(serialize(event))
+        if (!('workId' in event)) {
+          say(progressLine(event, options.handoffs ?? false))
+        }
+      },
+      onFatal,
+    },
+    setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
+  })
+  const reads = { features: config.paths.features, records }
   const counted = tracked(
     withTrackerKeys(
-      withTicketsHandoff(
-        withHandoffs(
-          options.createRunner(config.adapters.runner, {
-            context: {
-              naming,
-              driver: harness.driver,
-              launchOf,
-              telemetry,
-              features,
-              root,
-              scratch,
-              env: options.env,
-              secrets,
-              onEvent: (event) => {
-                if (event.type === 'step.end') {
-                  ended.add(attemptKey(event.request))
-                }
-                trace(serialize(event))
-                if (!('workId' in event)) {
-                  say(progressLine(event, options.handoffs ?? false))
-                }
-              },
-              onFatal,
-            },
-            setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
-          }),
-          config.paths.features,
-        ),
-        { features: config.paths.features, records },
-      ),
+      withDependencyReports(withTicketsHandoff(withHandoffs(created, config.paths.features), reads), reads),
       { tracker, records, warn },
     ),
   )

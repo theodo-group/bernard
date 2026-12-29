@@ -209,7 +209,7 @@ describe('the view of a snapshot', () => {
 
 describe('the view of a ticket not started', () => {
   const [first, second] = [id.FIRST_TICKET, id.SECOND_TICKET]
-  const delivering = (context: Pick<FeatureContext, 'merged' | 'landed'>) =>
+  const delivering = (context: Pick<FeatureContext, 'landed'>) =>
     featureView(id.FEATURE, {
       status: 'active',
       value: 'delivering',
@@ -237,14 +237,14 @@ describe('the view of a ticket not started', () => {
     }).tickets
 
   it('waits for a dependency done whose graph ends on merge until it has landed', () => {
-    expect(delivering({ merged: [first], landed: [] })).toEqual([
+    expect(delivering({ landed: [] })).toEqual([
       { ticket: first, state: 'done' },
       { ticket: second, state: 'not started', after: [first] },
     ])
   })
 
   it('waits for nothing once its dependency has landed', () => {
-    expect(delivering({ merged: [first], landed: [first] })).toEqual([
+    expect(delivering({ landed: [first] })).toEqual([
       { ticket: first, state: 'done' },
       { ticket: second, state: 'not started', after: [] },
     ])

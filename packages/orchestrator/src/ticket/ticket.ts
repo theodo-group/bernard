@@ -1,6 +1,5 @@
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
-import { landsCode } from '@bernard/contracts/pipeline/ending'
 import type { DeliveryGraph } from '@bernard/contracts/pipeline/graph'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { DONE } from '@bernard/contracts/step/step'
@@ -11,19 +10,17 @@ import { type LanesContext, laneImplementations } from '#orchestrator/graph/lane
 import type { MachineTypes } from '#orchestrator/graph/machine-types.ts'
 import type { Decision, HumanEvent } from '#orchestrator/status/answer.ts'
 import { type MachineOptions, stepImplementations } from '#orchestrator/step/implementations.ts'
+import type { DependencyReport } from '#orchestrator/step/step.ts'
 
 const TICKET_MACHINE_ID = 'ticket'
 
 export interface TicketContext extends FailureBudgetContext, LanesContext {
   ticket: TicketId
   graph: string
-  /** Set when the team merged the ticket's pull request at a gate. A ticket whose graph ends on `merge` needs none (IDR steps-and-endings). */
-  merged?: true | undefined
 }
 
 export interface TicketOutput {
   ticket: TicketId
-  merged: boolean
 }
 
 export interface TicketInput {
@@ -32,7 +29,8 @@ export interface TicketInput {
   graph: string
   pipeline: Pipeline
   naming: BranchNaming
-  stackOn?: TicketId
+  /** The tickets it depends on whose graph ends on `report`, each with its report step. */
+  reports?: DependencyReport[]
   slug?: string
   /** The tracker issue the ticket follows. */
   trackerKey?: string
@@ -50,11 +48,6 @@ export function createTicketMachine(
   pipeline: Pipeline,
   { graphs, ...options }: MachineOptions & { graphs: Record<string, DeliveryGraph> },
 ) {
-  const merging = new Set(
-    Object.entries(graphs)
-      .filter(([, graph]) => landsCode(graph))
-      .map(([name]) => name),
-  )
   const shared = stepImplementations(pipeline, options)
   const types: MachineTypes<TicketContext, TicketInput, HumanEvent, TicketOutput> = {}
   const machine = setup({
@@ -70,7 +63,6 @@ export function createTicketMachine(
       ...shared.actions,
       ...laneImplementations.actions,
       ...failureBudgetImplementations.actions,
-      recordMerge: assign({ merged: true as const }),
       startAfresh: assign({
         failureCounts: {},
         exhausted: [],
@@ -80,17 +72,13 @@ export function createTicketMachine(
         blocked: undefined,
         resume: undefined,
         resuming: undefined,
-        merged: undefined,
       }),
     },
   })
   return machine.createMachine({
     id: TICKET_MACHINE_ID,
     initial: ROUTE,
-    output: ({ context }) => ({
-      ticket: context.ticket,
-      merged: context.merged === true || merging.has(context.graph),
-    }),
+    output: ({ context }) => ({ ticket: context.ticket }),
     context: ({ input }: { input: TicketInput }) => ({
       ...input,
       steps: {},

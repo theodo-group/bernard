@@ -4,7 +4,7 @@ import { id } from '@bernard/testing/ids'
 import { aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RecordReads } from '#cli/records/port.ts'
-import type { Runner } from './runner.ts'
+import type { Runner } from '#cli/runners/runner.ts'
 import { withTicketsHandoff } from './tickets-handoff.ts'
 
 const unused = () => Promise.reject(new Error('not used here'))

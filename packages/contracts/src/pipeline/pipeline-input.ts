@@ -126,7 +126,7 @@ interface DownstreamInput {
 interface DeliveryInput {
   /**
    * Where a ticket's pull request goes (ADR-0051). `per-feature` targets the feature's branch, which has its own pull
-   * request to the base branch. `per-ticket` cuts an unstacked ticket from the base branch and targets it, so the pull
+   * request to the base branch. `per-ticket` cuts each ticket from the base branch and targets it, so the pull
    * request holds the ticket's code only; the records are on `bernard/records`, so no code branch holds them. A ticket
    * whose graph ends on `merge` lands on the base branch, so a `per-ticket` pipeline declares its `graphs`: the core's
    * graph would land each ticket with no human review. Default: `per-feature`.
