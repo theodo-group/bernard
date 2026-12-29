@@ -1,0 +1,100 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The attempt page, the review, subagents table, log panel and the handoff view show English with `en` and the current French wording with `fr` (browser test over both).",
+      "tests": [
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows the sessions table, its filters and its columns in the language",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › names the drawer’s facts, tabs and log filters in the language, and leaves the log lines as written",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows a code review’s findings per speciality, their tooltips’ names and its lost report in the language",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows the subagents of a session in the language, their names and tasks as written",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows a handoff’s sizes, folded parts and flags in the language, and its keys and values as written"
+      ]
+    },
+    {
+      "criterion": "2. Counts of findings, lines and files are plural keys correct in both languages (unit test).",
+      "tests": [
+        "packages/viewer/test/attempt-counts.test.ts › counts a reviewer’s findings with the singular for one and the plural above, in both languages",
+        "packages/viewer/test/attempt-counts.test.ts › counts the findings left out of a tooltip in both languages",
+        "packages/viewer/test/attempt-counts.test.ts › counts the files a reviewer covered out of all, in both languages",
+        "packages/viewer/test/attempt-counts.test.ts › counts the lines a log filter keeps out of all, in both languages",
+        "packages/viewer/test/attempt-counts.test.ts › words the size of a long tool output with its lines and characters, a single line included",
+        "packages/viewer/test/attempt-counts.test.ts › counts the items and fields of a folded part of a handoff, in both languages",
+        "packages/viewer/test/attempt-counts.test.ts › holds each plural form of an attempt count its language asks for: one and other, and many in French"
+      ]
+    },
+    {
+      "criterion": "3. Tooltips and accessible names are translated.",
+      "tests": [
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows a code review’s findings per speciality, their tooltips’ names and its lost report in the language",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › names the drawer’s facts, tabs and log filters in the language, and leaves the log lines as written",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows a handoff’s sizes, folded parts and flags in the language, and its keys and values as written",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows the sessions table, its filters and its columns in the language"
+      ]
+    },
+    {
+      "criterion": "4. Text Bernard shows but did not write (handoff content, log lines, subagent names) is untouched.",
+      "tests": [
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › names the drawer’s facts, tabs and log filters in the language, and leaves the log lines as written",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows the subagents of a session in the language, their names and tasks as written",
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the attempt page and its drawer in en|fr › shows a handoff’s sizes, folded parts and flags in the language, and its keys and values as written"
+      ]
+    },
+    {
+      "criterion": "5. Kept: existing attempt tests (`attempt-reason`, `tail`, `review-rows`, `handoff-tree`) pass; the log's follow-tail and filters keep working after a language switch.",
+      "tests": [
+        "packages/viewer/test/pages/attempt-page.int.test.ts › the log of a live attempt across a language switch › keeps the kinds picked and follows the lines written after the switch, counted in the new language",
+        "packages/viewer/src/components/attempt/review-rows.test.ts › shows each reviewer’s progress until the review hands off",
+        "packages/viewer/src/components/attempt/review-rows.test.ts › shows a reviewer launched twice once, at its first place, with the progress of its latest launch",
+        "packages/viewer/src/run/log-filter.test.ts › filtering a session log › counts each kind the log holds, the tools by use",
+        "packages/viewer/test/attempt-reason.test.ts",
+        "packages/viewer/test/tail.test.ts",
+        "packages/viewer/src/components/attempt/handoff-tree.test.ts",
+        "packages/viewer/test/pages/feature-page.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "6. Catalogues hold the same keys and variables; `pnpm check` passes.",
+      "tests": [
+        "packages/viewer/test/attempt-counts.test.ts › holds each plural form of an attempt count its language asks for: one and other, and many in French",
+        "pnpm check"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/viewer/test/pages/feature-page.int.test.ts packages/viewer/test/pages/attempt-page.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "attempts",
+      "route": "/features/{feature}/attempts",
+      "ready": [
+        "Sessions",
+        "Each attempt of a step, in its session or its command. A row opens its log."
+      ]
+    },
+    {
+      "name": "attempt-handoff",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": [
+        "Views of the session"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "tab",
+            "name": "Handoff"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "table",
+            "name": "criteria"
+          }
+        }
+      ]
+    }
+  ]
+}
