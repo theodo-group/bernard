@@ -1,0 +1,108 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-06.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/viewer/src/components/project/features-table.tsx",
+      "line": 9,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`FEATURE_STATE_LABEL`, the catalogue keys of a feature state, is exported from the features table's component file and imported from there by filters.tsx, so the filters depend on a sibling table for a concept that is neither; the export's noun does not match its file's.",
+      "fix": "Move the table to a file of its own named after the concept, e.g. `components/project/feature-states.ts`, as `step-kinds.ts` does for STEP_KINDS, and import it from both components.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/project/outcome-bar.tsx",
+      "line": 6,
+      "rule": null,
+      "finding": "The local tables this change turns into key tables keep a `label` field that now holds a catalogue key: OUTCOMES (outcome-bar.tsx:6-8), GRANULARITIES (interventions-trend.tsx:8-9, where `({ id, label }) => ({ id, label: t(label) })` gives `label` two meanings in one expression), UNITS and VERSION_ROWS (project.index.tsx:117-118, 156-166) and TABS (project.tsx:20-22). Rendering `{label}` from any of them, as each did before this change, type-checks and shows the reader the raw key, e.g. 'project.tabs.overview' as a tab's text.",
+      "fix": "Name the field `labelKey`, as the viewer's other key tables do (`{ id: 'system', labelKey: 'root.theme.system', … }` in routes/__root.tsx), and read it with `t(labelKey)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/components/project/step-kinds.test.ts",
+      "line": 48,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The new test checks the labels and marks of `STEP_KINDS`, but it sits under `describe('markStepKinds')`. That block title only names a function, and it is not the function this test exercises.",
+      "fix": "Move the test into its own block, for example `describe('the step kinds of the project page')`, or rename the existing block to a behaviour that covers both, such as `the step kinds on the configuration tab`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/project/step-kinds.ts",
+      "line": 8,
+      "rule": null,
+      "finding": "The exported `STEP_KINDS[kind].label` now holds a catalogue key ('project.stepKinds.ai'), not a label, while the viewer's already-translated tables name such a field `labelKey` (launch.tsx, home.tsx, __root.tsx, 33 uses). A caller that renders `STEP_KINDS[kind].label` directly, as the field name invites and as pipeline-flow.tsx and project.config.tsx did before this change, type-checks and shows the reader 'project.stepKinds.ai' instead of 'AI step'.",
+      "fix": "Rename the field to `labelKey` in STEP_KINDS and its `satisfies` type, and in its readers: pipeline-flow.tsx:33, project.config.tsx:91-93, step-kinds.test.ts:49,54.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/i18n/locales/en.json",
+      "line": 222,
+      "rule": "docs/glossary/work-units.md § Feature",
+      "finding": "The key `project.filters.useCase` names the feature filter (it labels the select bound to `filters.features`) with a noun the glossary does not hold; the concept is a Feature, the name the rest of the code gives it. The label's wording is a product decision; the key is an identifier.",
+      "fix": "Rename the key to `project.filters.feature` in en.json, fr.json and filters.tsx:119,121, keeping its text.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/test/pages/project-page-language.int.test.ts",
+      "line": 23,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The new JSDoc on `open` narrates what the function does; it is neither a warning, an unusual pattern nor a TODO. The sibling page tests define the same `open` without one.",
+      "fix": "Delete the comment on line 23.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/project-page-language.int.test.ts",
+      "line": 83,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One test of about 100 lines asserts the French header, tabs, filters, five cards, three tables, the tooltip, the skipped-features notice and four charts. The title lists them, but a single failure stops at its first broken assertion and hides whether the rest still hold.",
+      "fix": "Split it into one test per part of the overview (summary and tabs, filters, cards, features table, interventions, charts), each opening `/project` in `fr-CA`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/project-counts.test.ts",
+      "line": 9,
+      "rule": null,
+      "finding": "The test is titled after the summary's counts, but it builds the summary itself in a local `summary` helper that copies project.tsx lines 51-55, with `done` and `count` always equal. Suppose project.tsx line 54 passed `count: totals.ticketsDone`: a project with 1 of 3 tickets delivered would read '1 / 3 ticket delivered'. This test would stay green, and so would the browser test, whose 33 / 37 is plural either way. The test proves the catalogue's plurals, not the summary the page shows.",
+      "fix": "Retitle it to what it proves, for example `words the feature, attempt and ticket counts in the singular for one and the plural above`, and call `t('project.counts.*')` directly without the copied composition. Or cover the summary's ticket plural where project.tsx composes it, with `done` different from `count` (for example 0 / 1 and 1 / 2).",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 3,
+    "nit": 5
+  }
+}
