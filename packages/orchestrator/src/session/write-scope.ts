@@ -1,6 +1,7 @@
 import { matchesGlob } from 'node:path'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { StepRunner, StepRunOptions, WorkingCopy } from '#orchestrator/ports.ts'
+import { CONTROL_OR_FORMAT, shownPath } from '#orchestrator/shown-text.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
 import type { ScopeVerdict, StepRequest, StepRun } from '#orchestrator/step/step.ts'
 import type { LiveSessions, Strays } from './live-sessions.ts'
@@ -206,12 +207,6 @@ const undotted = (path: string) =>
     .join('/')
 /** @public Read by `bernard resume --allow`, to put back only the restored files an allowance covers. */
 export const inScope = (path: string, glob: string) => matchesGlob(undotted(path), undotted(glob))
-
-const CONTROL_OR_FORMAT = /[\p{Cc}\p{Cf}]/gu
-
-// Warning: a session chooses its file names: printed as it is, one may forge a line of the terminal a human decides from.
-export const shownPath = (path: string) =>
-  path.replace(CONTROL_OR_FORMAT, (char) => `\\u${(char.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}`)
 
 /**
  * The glob that matches `path` and nothing else: each character `matchesGlob` reads as a pattern goes in a bracket.

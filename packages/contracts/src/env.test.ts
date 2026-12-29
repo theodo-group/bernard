@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type EnvSpec, missingOf, readEnv, secretsOf, variablesOf } from './env.ts'
 
 const SPEC = {
@@ -17,6 +17,10 @@ describe('readEnv', () => {
 
   it('leaves out a variable that is unset or empty', () => {
     expect(readEnv(SPEC, { A_TOKEN: '', A_URL: undefined })).toEqual({})
+  })
+
+  it('returns no environment a process can start with', () => {
+    expectTypeOf(readEnv(SPEC, {})).not.toExtend<Record<string, string | undefined>>()
   })
 })
 

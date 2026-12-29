@@ -1,6 +1,6 @@
 import { Card } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
-import { answerOf, type PlacedDecision, questionOf } from '#viewer/src/run/decisions.ts'
+import { answerOf, type PlacedDecision, questionOf } from '#viewer/src/run/decisions/decisions.ts'
 
 const SHOWN = 3
 

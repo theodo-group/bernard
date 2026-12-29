@@ -8,6 +8,8 @@ import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
 import { LiveDot, StatusChip } from '#viewer/src/components/status.tsx'
 import { useNow } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
+import type { PlacedDecision } from '#viewer/src/run/decisions/decisions.ts'
+import { inScope, scopeOf } from '#viewer/src/run/decisions/scope.ts'
 import { type Attempt, graphLayout, graphOf } from '#viewer/src/run/derive.ts'
 import { isInLane, laneChip, laneLabel } from '#viewer/src/run/lanes.ts'
 import { ranKind, ranSteps } from '#viewer/src/run/ran-steps.ts'
@@ -50,9 +52,9 @@ export const LaneBadge = ({ children }: { children: ReactNode }) => (
 )
 
 /** A ticket's way through the ticket graph: the main path to DONE, then the detours. */
-export function TicketLane({ ticket }: { ticket: TicketRef }) {
+export function TicketLane({ ticket, decisions }: { ticket: TicketRef; decisions: PlacedDecision[] }) {
   const { view, live } = useRun()
-  const { start, attempts, decisions, actors, views, done } = view
+  const { start, attempts, actors, views, done } = view
   const pipeline = start?.pipeline
   const name = pipeline && graphOf(pipeline.delivery, ticket)
   const delivery = name === undefined ? undefined : pipeline && deliveryGraphs(pipeline.delivery)[name]
@@ -68,7 +70,7 @@ export function TicketLane({ ticket }: { ticket: TicketRef }) {
   const work = live && !isDone ? inFlight(view, ticket.id) : []
 
   const current = (step: string) => !isDone && isIn(paths, step)
-  const decided = (step: string) => decisions.filter((d) => d.actor === actor && d.decision.step === step)
+  const decided = (step: string) => inScope(decisions, scopeOf({ ticket: ticket.id, step }))
   const kindOf = (step: string) => {
     if (delivery === undefined) {
       return ranKind(own, step)

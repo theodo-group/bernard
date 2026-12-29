@@ -1,4 +1,5 @@
 import type { DecisionId, FeatureName } from '@bernard/contracts/ids'
+import { shownProse } from '@bernard/orchestrator/shown-text'
 import type { CommandLineEvent } from '#cli/answers/command-line-event.ts'
 import { waitChoices } from '#cli/answers/waits.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
@@ -50,12 +51,15 @@ export async function pickResumable(cwd: string, createRecordReads: CreateRecord
   return (await pickStatus('Feature to resume', { statuses, lines })) ?? usage('no feature picked')
 }
 
-export async function pickAnswer(status: FeatureStatus | undefined): Promise<CommandLineEvent | undefined> {
+export async function pickAnswer(
+  status: FeatureStatus | undefined,
+  prompts: { pick: typeof pick; enter: typeof enter } = { pick, enter },
+): Promise<CommandLineEvent | undefined> {
   const choices = status === undefined ? [] : waitChoices(status.view)
   if (choices.length === 0) {
     return undefined
   }
-  const index = await pick('Answer', [
+  const index = await prompts.pick('Answer', [
     ...choices.map((choice, at) => ({ value: at, label: choice.label })),
     { value: -1, label: 'carry the run on, answering nothing' },
   ])
@@ -66,7 +70,7 @@ export async function pickAnswer(status: FeatureStatus | undefined): Promise<Com
   const to = choice.ticket === undefined ? {} : { ticket: choice.ticket }
   const { answer } = choice
   if (answer.type === 'gate.changesRequested') {
-    return { ...to, event: { type: answer.type, feedback: await enter('Feedback') } }
+    return { ...to, event: { type: answer.type, feedback: await prompts.enter('Feedback') } }
   }
   if (answer.type === 'allow') {
     return { ...to, event: answer }
@@ -74,7 +78,12 @@ export async function pickAnswer(status: FeatureStatus | undefined): Promise<Com
   if (answer.type === 'decisions.answered') {
     const answers = new Map<DecisionId, string>()
     for (const { id, question, choice, options } of answer.decisions) {
-      answers.set(id, await enter(`${id}: ${question}`, { placeholder: [choice, ...(options ?? [])].join(', ') }))
+      answers.set(
+        id,
+        await prompts.enter(`${shownProse(id)}: ${shownProse(question)}`, {
+          placeholder: [choice, ...(options ?? [])].map(shownProse).join(', '),
+        }),
+      )
     }
     return { ...to, event: { type: answer.type, answers } }
   }

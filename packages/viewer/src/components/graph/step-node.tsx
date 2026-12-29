@@ -1,13 +1,14 @@
 import type { StepKind } from '@bernard/contracts/step/step'
 import { Person, Sparkles, Terminal } from '@gravity-ui/icons'
-import { Chip, Link, Tooltip } from '@heroui/react'
+import { Link, Tooltip } from '@heroui/react'
 import { type ComponentType, Fragment, type ReactNode, type SVGProps } from 'react'
 import { AttemptDot, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'
 import { Peek, type Peeking } from '#viewer/src/components/bernard/peek.tsx'
+import { DecisionsCounter } from '#viewer/src/components/decisions/counter.tsx'
 import { STATUS } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
+import type { PlacedDecision } from '#viewer/src/run/decisions/decisions.ts'
 import { type Attempt, attemptKey } from '#viewer/src/run/derive.ts'
-import type { DecisionEvent } from '#viewer/src/run/trace.ts'
 import type { Work } from '#viewer/src/run/work.ts'
 import { WorkMarkers } from './work-markers.tsx'
 
@@ -36,7 +37,7 @@ function KindIcon({ kind }: { kind: StepKind }) {
 interface StepNodeProps {
   name: string
   attempts: Attempt[]
-  decisions: DecisionEvent[]
+  decisions: PlacedDecision[]
   /** The actor is in this step now. */
   current: boolean
   standing?: 'live' | 'left'
@@ -55,7 +56,20 @@ function StepTitle({ name, kind }: { name: string; kind: StepKind }) {
   )
 }
 
-/** A step of a lane: its attempts with the subagents each launched, and the decisions taken there without a human. */
+function AttemptDots({ attempts }: { attempts: Attempt[] }) {
+  return attempts.map((attempt, index) => (
+    <Fragment key={attemptKey(attempt)}>
+      {index > 0 && attempts[index - 1]?.run !== attempt.run && (
+        <span aria-hidden className="text-muted text-sm">
+          ↻
+        </span>
+      )}
+      <AttemptDot attempt={attempt} />
+    </Fragment>
+  ))
+}
+
+/** A step of a lane: its attempts with the subagents each launched, and how many decisions it took. */
 export function StepNode({ name, attempts, decisions, current, standing = 'live', kind, detour, work }: StepNodeProps) {
   const touched = current || attempts.length > 0 || decisions.length > 0
   const last = attempts.at(-1)
@@ -85,29 +99,8 @@ export function StepNode({ name, attempts, decisions, current, standing = 'live'
         <StepTitle kind={kind} name={name} />
         {current && <Peek className="mx-5 mt-1.5 -mb-0.5 h-6 w-10" mood={look.mood} />}
         <div className="flex min-h-5 flex-wrap items-center gap-1">
-          {attempts.map((attempt, index) => (
-            <Fragment key={attemptKey(attempt)}>
-              {index > 0 && attempts[index - 1]?.run !== attempt.run && (
-                <span aria-hidden className="text-muted text-sm">
-                  ↻
-                </span>
-              )}
-              <AttemptDot attempt={attempt} />
-            </Fragment>
-          ))}
-          {decisions.map((decision, index) => (
-            // Two decisions can share their millisecond: the trace keeps their order.
-            <Tooltip delay={150} key={`${decision.at}-${index}`}>
-              <Tooltip.Trigger className="pointer-events-auto">
-                <Chip size="sm" variant="tertiary">
-                  auto ✓
-                </Chip>
-              </Tooltip.Trigger>
-              <Tooltip.Content>
-                {decision.decision.kind} : {decision.decision.detail}
-              </Tooltip.Content>
-            </Tooltip>
-          ))}
+          <AttemptDots attempts={attempts} />
+          <DecisionsCounter decisions={decisions} />
           <WorkMarkers work={work ?? []} />
         </div>
       </div>

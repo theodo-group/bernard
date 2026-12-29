@@ -75,6 +75,7 @@
     "demo:per-ticket": "demo/scripts/pipelines/per-ticket.sh",
     "demo:run-archive": "demo/scripts/records/run-archive.sh",
     "demo:replay": "demo/scripts/replay.sh",
+    "demo:review-bundle-names": "demo/scripts/maintain/review-bundle-names.sh",
     "demo:screenshots": "demo/scripts/records/screenshots.sh",
     "demo:scope-check": "demo/scripts/maintain/scope-check.sh",
     "demo:stop": "demo/scripts/runs/stop.sh",

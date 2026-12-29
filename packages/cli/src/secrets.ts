@@ -1,5 +1,5 @@
 import type { Secret } from '@bernard/contracts/env'
-import { shownPath } from '@bernard/orchestrator/session/write-scope'
+import { shownPath } from '@bernard/orchestrator/shown-text'
 
 /** The shapes of secrets found whatever variable holds them: GitHub, AWS and Anthropic keys, private keys, JWTs. */
 const SHAPES: readonly { name: string; pattern: RegExp }[] = [

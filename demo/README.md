@@ -60,7 +60,7 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | --- | --- |
 | `pnpm demo:decisions` | Keep or change an agent's decisions |
 | `pnpm demo:inbox` | Answer a gate while the run goes on |
-| `pnpm demo:allow` | Let a step write outside its scope |
+| `pnpm demo:allow` | Let a step write outside its scope, and read an agent's text on one line |
 | `pnpm demo:block` | Block a ticket, then revive it |
 | `pnpm demo:merged` | Record the merge of a pull request |
 | `pnpm demo:interventions` | Export the human interventions |
@@ -89,3 +89,4 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | `pnpm demo:maintenance` | The daily maintenance pipeline, run with no feature: `maintenance-<date>`, then `maintenance-<date>-2` the same day |
 | `pnpm demo:vertex` | Google Vertex AI as the Claude Code sessions' credential, and the check of each tier's model |
 | `pnpm demo:optimise` | Improvements suggested from the records |
+| `pnpm demo:review-bundle-names` | The review bundle of files with a tab, a quote, a line break or a pattern in their name |

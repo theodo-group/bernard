@@ -17,15 +17,15 @@ import { runStarterLabel } from '#viewer/src/feature-filter.ts'
 import { day, duration, memory, useNow } from '#viewer/src/format.ts'
 import { RunProvider } from '#viewer/src/run/context.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
-import { runDecisions } from '#viewer/src/run/decisions.ts'
+import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
 import { runPeaks } from '#viewer/src/run/peak.ts'
 import { usageLabel, usageOf } from '#viewer/src/run/usage.ts'
 
-/** What the feature's page shows: a run picked, the attempt its drawer opens, and whether the decisions' panel is open. */
+/** What the feature's page shows: a run picked, the attempt its drawer opens, and the decisions its panel lists: the run's, or those of a step, `ticket-01/implement`. */
 interface FeatureSearch {
   run?: string
   attempt?: string
-  decisions?: true
+  decisions?: true | string
 }
 
 // The search parser reads `?attempt=01` as a string but `?attempt=1` as a number: an id is either.
@@ -35,7 +35,7 @@ export const Route = createFileRoute('/features/$feature')({
   validateSearch: (search: Record<string, unknown>): FeatureSearch => ({
     run: asId(search.run),
     attempt: asId(search.attempt),
-    ...(search.decisions === true && { decisions: true }),
+    ...((search.decisions === true || typeof search.decisions === 'string') && { decisions: search.decisions }),
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(runsQuery),
   component: FeaturePage,
@@ -271,13 +271,22 @@ function RunDrawers() {
     navigate({ to: '.', search: (previous) => ({ ...previous, [drawer]: undefined }), resetScroll: false })
   const select = (next: string) =>
     navigate({ to: '.', search: (previous) => ({ ...previous, attempt: next }), replace: true })
+  const scopeTo = (scope: string | undefined) =>
+    navigate({
+      to: '.',
+      search: (previous) => ({ ...previous, decisions: scope ?? true }),
+      replace: true,
+      resetScroll: false,
+    })
   return (
     <>
       <AttemptDrawer onClose={close('attempt')} onSelect={select} attemptKey={attempt} />
       <DecisionsPanel
+        asked={decisions}
+        attempt={attempt}
         decisions={runDecisions(view)}
         onClose={close('decisions')}
-        open={decisions === true && attempt === undefined}
+        onScope={scopeTo}
       />
     </>
   )

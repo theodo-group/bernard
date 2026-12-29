@@ -1,8 +1,12 @@
 import { DecisionId, type FeatureName, type TicketId } from '@bernard/contracts/ids'
+import { inScope } from '@bernard/orchestrator/session/write-scope'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { parseCommandLine } from '#cli/commands/command-line.ts'
+import { HOSTILE } from '#cli-test/helpers/hostile-text.ts'
+import { parseEvent } from './command-line-event.ts'
 import { resumeCommand } from './resume-command.ts'
 import { waitLines } from './waits.ts'
 
@@ -90,7 +94,7 @@ describe('the commands that resume a waiting actor', () => {
       'currency: Which currency? Chosen: EUR (or USD)',
       'vat: Is VAT included? Chosen: Yes',
       `${RESUME} -t 02 --keep`,
-      `${RESUME} -t 02 --answer currency="<text>" --answer vat="<text>"`,
+      `${RESUME} -t 02 --answer=currency="<text>" --answer=vat="<text>"`,
     ])
   })
 
@@ -111,7 +115,7 @@ describe('the commands that resume a waiting actor', () => {
         actor: { ...parked, restored: ['.github/ci.yml', 'my docs/*.md'] },
         flags: FLAGS,
       }),
-    ).toEqual([`${RESUME} -t 03 --retry`, `${RESUME} -t 03 --allow .github/ci.yml --allow 'my docs/[*].md'`])
+    ).toEqual([`${RESUME} -t 03 --retry`, `${RESUME} -t 03 --allow=.github/ci.yml --allow='my docs/[*].md'`])
   })
 
   it('offers a restored path as the glob that matches it alone', () => {
@@ -121,7 +125,7 @@ describe('the commands that resume a waiting actor', () => {
         actor: { ...parked, restored: ['app/[id]/page.tsx'] },
         flags: FLAGS,
       }),
-    ).toEqual([`${RESUME} -t 03 --retry`, `${RESUME} -t 03 --allow 'app/[[]id]/page.tsx'`])
+    ).toEqual([`${RESUME} -t 03 --retry`, `${RESUME} -t 03 --allow='app/[[]id]/page.tsx'`])
   })
 
   it("offers no allowance to the feature's own step, which holds for no ticket", () => {
@@ -157,7 +161,139 @@ describe('the commands that resume a waiting actor', () => {
     ).toEqual([
       "it's $(rm -rf ~): Which shell? Chosen: bash",
       'bernard resume invoices -t 01 --keep',
-      `bernard resume invoices -t 01 --answer 'it'\\''s $(rm -rf ~)'="<text>"`,
+      `bernard resume invoices -t 01 --answer='it'\\''s $(rm -rf ~)'="<text>"`,
     ])
+  })
+})
+
+const eventOf = (...words: string[]) => parseEvent('resume', parseCommandLine(['resume', 'invoices', ...words]).values)
+
+describe('the commands a human pastes back', () => {
+  it('suggests the allowance of a file whose name starts with a dash in the = form, which the command line accepts', () => {
+    const [, allow = ''] = resumeLines(id.FEATURE, {
+      ticket: id.THIRD_TICKET,
+      actor: { ...parked, restored: ['-x.md'] },
+      flags: [],
+    })
+
+    expect(allow).toBe('bernard resume invoices -t 03 --allow=-x.md')
+    expect(eventOf('-t', '03', '--allow=-x.md')).toEqual({
+      ticket: id.THIRD_TICKET,
+      event: { type: 'allow', paths: ['-x.md'] },
+    })
+    expect(inScope('-x.md', '-x.md')).toBe(true)
+  })
+
+  it('reads back the quoted allowance of a path with a space and glob characters as the glob of that path alone', () => {
+    const [, allow = ''] = resumeLines(id.FEATURE, {
+      ticket: id.THIRD_TICKET,
+      actor: { ...parked, restored: ['my docs/*.md'] },
+      flags: [],
+    })
+
+    expect(allow).toBe("bernard resume invoices -t 03 --allow='my docs/[*].md'")
+    expect(eventOf('-t', '03', '--allow=my docs/[*].md')).toEqual({
+      ticket: id.THIRD_TICKET,
+      event: { type: 'allow', paths: ['my docs/[*].md'] },
+    })
+    expect(inScope('my docs/*.md', 'my docs/[*].md')).toBe(true)
+    expect(inScope('my docs/a.md', 'my docs/[*].md')).toBe(false)
+  })
+
+  it('suggests the answer to a decision whose id starts with a dash in the = form, which the command line accepts', () => {
+    const dashed = { id: DecisionId.parse('-x'), question: 'Which x?', choice: 'y', why: 'Because.' }
+    const answer =
+      resumeLines(id.FEATURE, {
+        ticket: id.FIRST_TICKET,
+        actor: { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', decisions: [dashed] },
+        flags: [],
+      }).at(-1) ?? ''
+
+    expect(answer).toBe('bernard resume invoices -t 01 --answer=-x="<text>"')
+    expect(eventOf('-t', '01', '--answer=-x=<text>')).toEqual({
+      ticket: id.FIRST_TICKET,
+      event: { type: 'decisions.answered', answers: new Map([['-x', '<text>']]) },
+    })
+  })
+})
+
+describe("a decision's text in the commands that resume a waiting actor", () => {
+  const answering = (decisions: Extract<WaitingView, { on: 'answers' }>['decisions']) =>
+    resumeLines(id.FEATURE, {
+      ticket: id.FIRST_TICKET,
+      actor: { state: 'waiting', step: id.defaultStep('implement'), on: 'answers', decisions },
+      flags: [],
+    })
+
+  it.for(HOSTILE)(
+    'keeps the id, question, choice and options on one line, %s spelled out',
+    ([, char, shown, spelled]) => {
+      expect(
+        answering([
+          {
+            id: DecisionId.parse(`id${char}1`),
+            question: `Which${char}currency?`,
+            choice: `EUR${char}1`,
+            why: 'The client invoices in euros.',
+            options: [`USD${char}1`, `GBP${char}1`],
+          },
+        ]),
+      ).toEqual([
+        `id${shown}1: Which${shown}currency? Chosen: EUR${shown}1 (or USD${shown}1, GBP${shown}1)`,
+        'bernard resume invoices -t 01 --keep',
+        `bernard resume invoices -t 01 --answer='id${spelled}1'="<text>"`,
+      ])
+    },
+  )
+
+  it('suggests the answer to a decision whose id holds two spaces, which the command line reads back as that id', () => {
+    const spaced = DecisionId.parse('vat  rate')
+
+    expect(answering([{ id: spaced, question: 'VAT?', choice: 'Yes', why: 'Spec.' }]).at(-1)).toBe(
+      `bernard resume invoices -t 01 --answer='vat  rate'="<text>"`,
+    )
+    expect(eventOf('-t', '01', '--answer=vat  rate=<text>')).toEqual({
+      ticket: id.FIRST_TICKET,
+      event: { type: 'decisions.answered', answers: new Map([['vat  rate', '<text>']]) },
+    })
+  })
+
+  it('keeps the suggested answer to a decision whose id holds a line break on one line, though pasted it names no decision', () => {
+    const forged = { id: DecisionId.parse('vat\nticket 03  DONE'), question: 'VAT?', choice: 'Yes', why: 'Spec.' }
+
+    expect(answering([forged])).toEqual([
+      'vat ticket 03 DONE: VAT? Chosen: Yes',
+      'bernard resume invoices -t 01 --keep',
+      `bernard resume invoices -t 01 --answer='vat\\u000aticket 03  DONE'="<text>"`,
+    ])
+  })
+
+  it('suggests an answer to a decision whose id looks like a placeholder, quoted so the shell redirects nothing', () => {
+    const placeholder = DecisionId.parse('<Makefile>')
+
+    expect(answering([{ id: placeholder, question: 'VAT?', choice: 'Yes', why: 'Spec.' }]).at(-1)).toBe(
+      `bernard resume invoices -t 01 --answer='<Makefile>'="<text>"`,
+    )
+    expect(eventOf('-t', '01', '--answer=<Makefile>=<text>')).toEqual({
+      ticket: id.FIRST_TICKET,
+      event: { type: 'decisions.answered', answers: new Map([['<Makefile>', '<text>']]) },
+    })
+  })
+})
+
+describe('the allow command of a restored path that looks like a placeholder', () => {
+  it('quotes the path so the shell redirects nothing', () => {
+    expect(
+      resumeLines(id.FEATURE, {
+        ticket: id.FIRST_TICKET,
+        actor: {
+          state: 'waiting',
+          step: id.defaultStep('implement'),
+          on: 'retry',
+          restored: ['<a>'],
+        },
+        flags: [],
+      }).at(-1),
+    ).toBe("bernard resume invoices -t 01 --allow='<a>'")
   })
 })

@@ -30,6 +30,7 @@ const ATTEMPTS = 1
 const WORKFLOW = '.github/workflows/x.yml'
 const DOC = 'docs/café "x".md'
 const RECORD = 'docs/features/invoices/.pipeline/01'
+const DASHED = '-x.md'
 
 // biome-ignore lint/style/noProcessEnv: `pnpm demo:allow` sets BERNARD_DEMO to print what a human types and reads
 const demo = process.env.BERNARD_DEMO !== undefined
@@ -78,10 +79,10 @@ describe('bernard resume --allow', { timeout: 120_000 }, () => {
     expect(patch).toContain(String.raw`docs/caf\303\251 \"x\".md`)
     const status = (await bernard(['status', 'invoices'])).stdout
     expect(status).toContain(`-t 01 --retry`)
-    expect(status).toContain(`-t 01 --allow ${WORKFLOW} --allow '${DOC}'`)
+    expect(status).toContain(`-t 01 --allow=${WORKFLOW} --allow='${DOC}'`)
     rmSync(join(project.root, 'claude/writes'), { recursive: true })
 
-    const allowed = await bernard(['resume', 'invoices', '-t', '01', '--allow', WORKFLOW, '--foreground'])
+    const allowed = await bernard(['resume', 'invoices', '-t', '01', `--allow=${WORKFLOW}`, '--foreground'])
 
     expect(allowed.status, allowed.output).toBe(1)
     expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
@@ -98,6 +99,36 @@ describe('bernard resume --allow', { timeout: 120_000 }, () => {
     expect(git('log', '--format=%s', 'origin/bernard/records')).toContain(
       `chore(pipeline): record build #${ATTEMPTS + 1} of ticket 01`,
     )
+  })
+
+  it("prints an agent's error on one line, and suggests the allowance of a file named like an option in a form the resume takes", async (context) => {
+    const project = invoices(context)
+    project.claude.block('build', 'needs a file\nticket 02  DONE\u001b[2K')
+    project.claude.write('build', { path: DASHED, content: '# x\n' })
+    const run = await project.bernard(['run', 'invoices', '--foreground'])
+    expect(run.status, run.output).toBe(1)
+
+    const status = (await project.bernard(['status', 'invoices'])).stdout
+
+    for (const output of [run.output, status]) {
+      expect(output).toContain(
+        `ticket 01  build waiting for a retry: needs a file ticket 02 DONE\\u001b[2K the orchestrator restored, outside the write scope (src/**): ${DASHED}`,
+      )
+      expect(output).not.toContain('\u001b')
+      expect(output).not.toMatch(/^\s*ticket 02/m)
+      expect(output).toContain(`-t 01 --allow=${DASHED}`)
+    }
+    project.claude.unblock('build')
+    rmSync(join(project.root, 'claude/writes'), { recursive: true })
+
+    const allowed = await project.bernard(['resume', 'invoices', '-t', '01', `--allow=${DASHED}`, '--foreground'])
+
+    expect(allowed.status, allowed.output).toBe(1)
+    expect(allowLines(project)).toEqual([
+      expect.objectContaining({ event: { type: 'allow', paths: [DASHED], by: 'Bernard', step: 'build' } }),
+    ])
+    expect(readFileSync(worktree(project, DASHED), 'utf8')).toBe('# x\n')
+    expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
   })
 
   it('allows an arbitrary glob, and a step that returned blocked, with no patch to put back', async (context) => {
