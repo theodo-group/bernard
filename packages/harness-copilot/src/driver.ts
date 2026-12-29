@@ -18,7 +18,7 @@ export type CopilotEnv = EnvOf<typeof COPILOT_ENV>
 /**
  * Runs one step as a top-level `copilot -p` session (ADR-0005). Copilot has no structured output nor system prompt
  * option: the prompt carries the request, the step's prompt, its subagents and the answer's contract, and the answer
- * is the JSON of the session's last message, checked against the step's schema (ADR-0025).
+ * is the JSON of the session's last message, checked against the step's schema (IDR handoffs-and-review).
  */
 export function copilotDriver(options: {
   model?: string

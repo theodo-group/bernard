@@ -174,7 +174,7 @@ const StepEndEventSchema = z.object({
   attempt: z.int(),
   request: StepRequestJsonSchema,
   outcome: StepOutcomeSchema.optional(),
-  /** What the session handed off to the next steps, as its skill's schema shaped it (ADR-0025). */
+  /** What the session handed off to the next steps, as its step's schema shaped it (IDR handoffs-and-review). */
   handoff: z.record(z.string(), z.unknown()).optional(),
   /** The session crashed: it produced no valid outcome. */
   error: z.string().optional(),

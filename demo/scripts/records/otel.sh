@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows a run's telemetry as OpenTelemetry spans (ADR-0048): starts Jaeger, replays a recorded trace through the OTLP
+# Shows a run's telemetry as OpenTelemetry spans (IDR telemetry-and-viewer): starts Jaeger, replays a recorded trace through the OTLP
 # decorator, then checks Jaeger's API holds the run → feature → ticket → step → attempt tree it should, and prints the
 # trace's URL in the Jaeger UI. Needs neither Coder nor a token.
 set -euo pipefail

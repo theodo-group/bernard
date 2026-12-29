@@ -53,7 +53,7 @@ export const forgeError =
     throw new ForgeError(kind, messageOf(error))
   }
 
-/** The forge a project opens its pull requests on, and reads their checks from (ADR-0004). */
+/** The forge a project opens its pull requests on, and reads their checks from (IDR ports-and-adapters). */
 export interface Forge {
   /** This user's open pull request from the branch, in this repository, if any. Throws a `ForgeError` `unknown`. */
   findPullRequest: (branch: BranchName) => Promise<PullRequest | undefined>

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Shows optimising from the records (ADR-0055): draws the `optimise` pipeline the core ships, whose upstream steps,
+# Shows optimising from the records (IDR optimise): draws the `optimise` pipeline the core ships, whose upstream steps,
 # `scope` and `tickets`, are commands, then builds a throwaway git repository holding this repository's own feature
-# plans on its `main` and their records on `bernard/records`, prints the digest of the merged features
-# `bernard optimise digest` would hand the `optimise` skill, its review causes split by finding, and checks that an
+# plans on its `main` and their records on `bernard/records`, prints the digest of the features that ended
+# `bernard optimise digest` would hand the `optimise` step, its review causes split by finding, and checks that an
 # `optimise.json` in a feature's folder removes the feature from the next digest. It then follows up a cause that
 # `optimise.json` records `unproven`: `resolved` once a later feature ran 3 attempts of its step, `recurred` once one
 # fails by it. Needs neither Coder nor a token. `replay.sh` followed by

@@ -7,15 +7,15 @@
 # With --local, `bernard run` and `bernard resume` start the feature's run session, a process of its own in the app's
 # checkout, and return at once: the script shows `bernard status` marking the feature running, then follows the run
 # with `bernard attach` until it ends, the run's code being the replay's.
-# With --handoffs, prints each step's handoff under its result line (ADR-0025).
-# With --harness copilot, runs every step as a GitHub Copilot session instead of Claude Code (ADR-0026).
+# With --handoffs, prints each step's handoff under its result line (IDR handoffs-and-review).
+# With --harness copilot, runs every step as a GitHub Copilot session instead of Claude Code (IDR overlay-and-harness-rendering).
 # With --gates, the human-review gates block instead of deciding and logging: the run stalls at the first ticket's
 # gate, and prints the command that answers it. With --resume, the human event flags (--approve,
 # --request-changes, --retry, --answer, --ticket) go to bernard resume (IDR failures-and-human-events). On Coder, a run that ends undone
 # stops the feature's workspace, <feature>-plan, 30 min later, and deletes none (ADR-0082): the replay prints its state
 # once the run has stalled, and fails when it is deleted; a resume prints its state before, and fails when it was stopped
 # and its build number did not move. To see the stop without the wait: coder stop <feature>-plan --yes.
-# With --local, runs it on the local runner instead of Coder (ADR-0030): the feature and each ticket in a worktree of
+# With --local, runs it on the local runner instead of Coder (IDR runner): the feature and each ticket in a worktree of
 # the app's checkout, each with a database of its own on one shared Postgres. A resumed run keeps the runner it had.
 # With --tracker jira, starts the feature from the Jira issue EXP-1 of a local Jira REST stub: the feature
 # exp-1. The plan names no ticket key: the run creates the tickets' issues under EXP-1, EXP-8 first, and links their
@@ -96,7 +96,7 @@ if [ "$local" != true ]; then
   curl -fsS "$CODER_URL/healthz" >/dev/null 2>&1 || { echo "✗ Coder is not running: run demo/scripts/up.sh" >&2; exit 1; }
 fi
 
-# The app runs the factory as a project does (ADR-0035): installed in its .factory/ from the package.
+# The app runs the factory as a project does (IDR packaging-and-process): installed in its .factory/ from the package.
 bernard="$work/.factory/node_modules/.bin/bernard"
 # Warning: on Coder, the replay drives the run in the foreground, in this terminal: the feature's workspace installs no
 # bernard in its .factory/ and holds no Claude Code token, and its telemetry would stay in the workspace.

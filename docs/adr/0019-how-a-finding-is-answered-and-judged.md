@@ -46,14 +46,14 @@ Two controllers send a ticket back: `validate` to `implement`, `code-review` to 
 
 A verdict for every finding, a contest settled by rediscovery.
 
-- **A verdict for every finding.** The fixing step writes one verdict per finding it received, in its handoff: `fixed`; `contested`, with a required proof, a located citation (`path § section` of the ticket, the plan, an ADR, a standard) or a concrete scenario; `deferred`, for a `minor` or `nit` review finding only; `questioned`, when the step raised an open question instead (below). A verdict cites its finding by position in the handoff it answers, and that handoff's path is in the fixing step's handoff.
-- **Pass condition.** `implement` passes when every validation finding has a verdict, every acceptance criterion has a test and the checks are green. `apply-review` passes when every `blocking` and `major` finding is `fixed`, `contested` or `questioned`, and the checks are green.
+- **A verdict for every finding.** The fixing step writes one verdict per finding it received, in its handoff: `fixed`; `contested`, with a required proof, a located citation or a concrete scenario; `deferred`, for a minor or nit review finding only; `questioned`, when the step raised a question instead of contesting again.
+- **Pass condition.** A fixing step passes when the checks are green and nothing it must answer is left without a verdict: every validation finding for `implement`, with a test for every acceptance criterion, and every blocking and major finding for `apply-review`.
 - **Controllers judge cold.** `validate` and `code-review` read the code, the ticket and the project's context, never an earlier verdict or contest.
-- **A contest is settled by rediscovery.** The fixing step reads its own previous handoff. When an independent controller finds again a defect the step contested (same place, same problem), the contest is rejected: the step fixes it or raises an open question, and may not contest it twice. The step judges whether two findings are the same defect. A contest nobody finds again stands, and the pull request lists it for the human review.
-- **The failed handoff is named.** A request sent back by a failure carries `failure.handoffDir`, the failed attempt's handoff directory in the ticket's record (ADR-0012, ADR-0017), so the fixing step reads its findings without guessing.
+- **A contest is settled by rediscovery.** The fixing step reads its own previous handoff. When an independent controller finds again a defect the step contested (same place, same problem), the contest is rejected: the step fixes it or raises a question, and may not contest it twice. The step judges whether two findings are the same defect. A contest nobody finds again stands, for the human review.
+- **The failed handoff is named.** A request sent back by a failure says where the failed attempt's handoff is (ADR-0012, ADR-0017), so the fixing step reads its findings without guessing.
 
 ## Consequences
 
 - A step can only drop a blocking or major finding by proving the code right, and an independent controller rediscovering the defect overrides it.
-- The contests that stand reach the human review through the pull request's description.
-- The handoffs' schemas carry the rules one handoff can prove (ADR-0025): verdicts are a union on `verdict`, so a `contested` one requires its `proof` and a `questioned` one its `question`, and in `apply-review` a `deferred` verdict copies a `minor` or `nit` severity. The rules that span handoffs stay in the skills: one verdict per finding of `findingsFrom`, a contest made only once, and whether `passed` is deserved.
+- Where the graph writes a pull request's description, the findings left unfixed reach the human review through it.
+- The handoffs' schemas carry the rules one handoff can prove (ADR-0025). The rules that span handoffs stay in the prompts.

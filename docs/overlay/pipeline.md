@@ -70,7 +70,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 - A step without a scope may write anywhere, unless it is a [lane](steps.md#run-steps-at-once) beside one that has a scope. A change outside its scope is restored and fails the step, unless it returned `blocked` ([IDR](../idr/write-scope.md)).
 - The check is a step of its own: a git failure in it blocks the step with the git error, and a retry checks again without rerunning the session.
 - `bernard resume --allow` widens the scopes of one ticket's steps, without changing the config ([recipe](../recipes/operate.md#let-a-step-write-outside-its-scope)).
-- On Claude Code, a step that may write `.factory/**` also writes the generated files, as the sync hook renders them after each edit: give it `.claude/**` too ([ADR-0053](../adr/0053-how-generated-files-follow-an-edit-of-the-overlay.md)).
+- On Claude Code, a step that may write `.factory/**` also writes the generated files, as the sync hook renders them after each edit: give it `.claude/**` too ([IDR](../idr/overlay-and-harness-rendering.md#the-sync-hook)).
 
 </details>
 

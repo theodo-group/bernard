@@ -51,7 +51,7 @@ jobs:
         run: scripts/record-test-durations.sh unit
       - run: pnpm check --base HEAD^1
       - run: node scripts/checks/adrs.ts HEAD^1
-      # The package a release attaches installs and runs in a project outside this repo (ADR-0023).
+      # The package installs and runs in a project outside this repo (IDR packaging-and-process).
       - if: steps.changes.outputs.code == 'true'
         run: scripts/checks/package.sh
 

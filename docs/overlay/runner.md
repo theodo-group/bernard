@@ -24,7 +24,7 @@ adapters: {
 
 **Check it worked:** `bernard run my-feature` starts the feature, and `bernard attach my-feature` shows its steps.
 
-The feature and each ticket get a git worktree of their own, on their own branch, under `<scratch>/worktrees/`. Your checkout is left as it is ([ADR-0030](../adr/0030-a-runner-without-coder.md)).
+The feature and each ticket get a git worktree of their own, on their own branch, under `<scratch>/worktrees/`. Your checkout is left as it is.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -40,7 +40,8 @@ The feature and each ticket get a git worktree of their own, on their own branch
 
 - It runs after the copies: it installs the dependencies, or makes a database.
 - A resumed run runs it again in the worktrees it reuses, before the first step it starts there.
-- It runs only as a step starts, once the steps a stopped run left there are stopped. It never runs to read a record, to rejoin a step, which may still work there under `tmux`, or to check its write scope (ADR-0057).
+- It runs only as a step starts, once the steps a stopped run left there are stopped. It never runs to read a record, to rejoin a step, which may still work there under `tmux`, or to check its write scope.
+- A failed setup keeps the worktree, with its work: the next attempt runs it again.
 - It gets the machine's basic variables (`PATH`, `HOME`, `SSH_AUTH_SOCK`…) and the forges' sign-in (`GH_TOKEN`, `GITLAB_TOKEN`…), not the factory's environment.
 
 </details>
@@ -49,7 +50,7 @@ The feature and each ticket get a git worktree of their own, on their own branch
 <summary>What the runner copies, refuses and starts from</summary>
 
 - A worktree only has the files its branch tracks: `worktree.copy` adds the ones git ignores, and never copies a tracked file.
-- The runner refuses to start unless git ignores `paths.scratch`.
+- The runner refuses to start unless git ignores `paths.scratch`, and without a `timeout` that takes `-s` and `-k`: on macOS before 26, `brew install coreutils`.
 - It fails a feature when neither the checkout nor its remote has the pipeline's `baseBranch`.
 - The base is taken from the remote when that is ahead of the checkout's.
 
@@ -61,7 +62,7 @@ Each ticket gets a [Coder](https://coder.com/) workspace of its own, on a Coder 
 
 ## Keep a step alive when the run stops
 
-By default, a step stops with its run. Set `supervisor: 'tmux'`, on either runner, and the step outlives it ([ADR-0057](../adr/0057-how-a-detached-step-is-found-again.md)):
+By default, a step stops with its run. Set `supervisor: 'tmux'`, on either runner, and the step outlives it:
 
 | `supervisor` | A step runs | On `bernard resume` |
 |---|---|---|
@@ -73,8 +74,9 @@ To set it for your machine alone, use `.factory/factory.local.ts`: `adapters: { 
 <details>
 <summary>When <code>tmux</code> is missing</summary>
 
-- At a terminal, `bernard run` and `bernard resume` offer to install it with the machine's package manager (`brew`, `apt-get` or `dnf`), to run the steps attached this time, or to stop asking: once confirmed, that writes `supervisor: 'none'` into `.factory/factory.local.ts`.
-- Without a terminal, such as a run the viewer starts, the steps run attached, with one warning in the progress that names the install and `supervisor: 'none'`.
+- On `local`, the run session needs it too: without `--foreground`, a start that still lacks it is refused, the viewer's included.
+- At a terminal, `bernard run` and `bernard resume` offer to install it with the machine's package manager (`brew`, `apt-get` or `dnf`), to run the steps attached this time, or to stop asking: once confirmed, that writes `supervisor: 'none'` into `.factory/factory.local.ts`, which the next command reads. If that file exists, you add the line yourself.
+- With `--foreground` and no terminal, the steps run attached, with one warning in the progress that names the install and `supervisor: 'none'`.
 - A Coder workspace whose image lacks `tmux` runs its steps attached, with one warning per run that names it: add `tmux` to the image's Dockerfile.
 - A step `tmux` ran before it went away can neither be followed nor stopped. `bernard resume` asks whether to install `tmux` and rejoin it, to restart it attached, which runs it twice if the old one still runs, or to cancel. The viewer offers the same three choices.
 - Without a terminal, that resume refuses, changing nothing, until `bernard resume --restart-attached`.
@@ -100,7 +102,7 @@ bernard status my-feature   # where its tickets stand, and the command that answ
 
 Ctrl+C leaves `bernard attach` only: the run goes on. `--foreground` drives the run in your terminal instead, without `tmux`.
 
-The runner picks where the orchestrator runs, never a field of the overlay ([ADR-0047](../adr/0047-where-the-orchestrator-runs.md), [ADR-0068](../adr/0068-how-a-run-session-is-kept-alive.md)):
+The runner picks where the orchestrator runs, never a field of the overlay:
 
 | Runner | Where the run goes on | Its run session |
 |---|---|---|
@@ -137,7 +139,7 @@ The runner picks where the orchestrator runs, never a field of the overlay ([ADR
 <details>
 <summary>When the feature's workspace is stopped or deleted</summary>
 
-Once the feature is delivered ([ADR-0073](../adr/0073-where-a-runs-trace-outlives-its-host.md)):
+Once the feature is delivered ([IDR](../idr/telemetry-and-viewer.md#the-coder-workspace-of-a-delivered-run)):
 
 - On `coder` with the telemetry `branch`, the run archives its trace and exits, then a detached process runs `coder delete <feature>-plan --yes`. If the archive fails, the workspace stays.
 - On `coder` with the telemetry `jsonl` only, the workspace stays, and the run says how to delete it: `coder delete <feature>-plan --yes`.
@@ -173,4 +175,4 @@ The work starts from the pipeline's `baseBranch`, `main` by default. Set it in `
 definePipelines({ pipelines: { default: { baseBranch: 'develop' } } })
 ```
 
-A new kind of runner is a new adapter in the factory ([ADR-0004](../adr/0004-how-the-core-uses-external-tools.md)).
+A new kind of runner is a new adapter in the factory ([IDR](../idr/ports-and-adapters.md#where-an-adapter-lives)).

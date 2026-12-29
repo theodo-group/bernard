@@ -13,7 +13,7 @@ import type { Choose } from '#cli/terminal/pick.ts'
 
 export type TicketOwner = Required<Pick<RecordOwner, 'feature' | 'ticket'>>
 
-/** A runner adapter (ADR-0004): it runs the harness's sessions where each ticket's working copy lives. */
+/** A runner adapter (IDR ports-and-adapters): it runs the harness's sessions where each ticket's working copy lives. */
 export interface Runner extends StepRunner {
   rejoin: NonNullable<StepRunner['rejoin']>
   /** Checks, before anything else, that the runner can create the environments, and fixes what it may. */
@@ -187,7 +187,7 @@ export interface RunnerContext {
   naming: BranchNaming
   driver: HarnessDriver
   launchOf: (request: AgentRequest) => Launch
-  /** The run's telemetry, where each session's raw output and readable log are written (ADR-0031). */
+  /** The run's telemetry, where each session's raw output and readable log are written (IDR telemetry-and-viewer). */
   telemetry: RunWriter
   /** The project's features folder, where each record lives (IDR records-and-resume). */
   features: string

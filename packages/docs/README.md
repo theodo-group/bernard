@@ -1,6 +1,6 @@
 # Documentation site
 
-The factory's README, guides, vocabulary and ADRs, rendered as a website with [VitePress](https://vitepress.dev). The package ships it, and `bernard view` serves it under `/docs/`, next to the run viewer: each links to the other from its header (ADR-0037).
+The factory's README, guides, vocabulary, IDRs and ADRs, rendered as a website with [VitePress](https://vitepress.dev). The package ships it, and `bernard view` serves it under `/docs/`, next to the run viewer: each links to the other from its header ([IDR](../../docs/idr/packaging-and-process.md#the-documentation)).
 
 ```sh
 pnpm dev          # the viewer and this site, live, on http://localhost:4321: the viewer proxies /docs to VitePress

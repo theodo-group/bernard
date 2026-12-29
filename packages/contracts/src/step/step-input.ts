@@ -96,8 +96,8 @@ export interface AgentStepInput {
   effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined
   /**
    * The handoff the step's session answers with, whatever prompt it runs: one of the core's (`implement`, `validate`,
-   * `code-review`, `apply-review`, `optimise`, `describe`) or one of `handoffs` of this file. Default: the handoff with the
-   * step's name, or `{ summary }` when there is none. A segment's step keeps its name in every call's copy.
+   * `code-review`, `apply-review`, `optimise`, `describe`, `prepare`, `ci-fix`, `report`) or one of `handoffs` of this
+   * file. Default: the handoff with the step's name, or `{ summary }` when there is none. A segment's step keeps its name in every call's copy.
    */
   handoff?: string | undefined
 }

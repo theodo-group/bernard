@@ -35,14 +35,12 @@ ADR-0047 starts the orchestrator in a `tmux` session of the feature's working co
 
 The run kept by the runner's supervisor, through the runner's host. It alone works by default everywhere, with the one setting projects already have. This amends ADR-0047: a port abstracts how the host keeps the run, and the run session is a `tmux` session only where the supervisor or the runner says so.
 
-- `RunHost` carries `startRun` and `attach`; `startRunSession` and `attach` of `run-session.ts` call them. The CLI and the viewer go through them alike.
-- The local runner with `supervisor: 'none'` starts `bernard <run|resume> … --foreground --checked` through a wrapper run by `node -e`, detached, its output in the feature's progress log. The wrapper writes the run's pid and, once it ends, its exit code beside the log, as the `tmux` session does: the `bernard` that started it may be gone. No `bash`, no `tmux`.
-- With `supervisor: 'tmux'`, and on Coder, the run session stays the `tmux` session `run-<feature>`.
-- A second start is refused while the feature's lock is held, or while the run's pid lives with no exit code written.
+- The CLI and the viewer start and follow a run through the runner's host alike.
+- The local runner keeps the run as its supervisor says: a detached process of its own with `none`, which needs no `tmux`, or a `tmux` session.
+- Coder keeps the `tmux` session in the workspace, whose image must ship it, so that an SSH session that ends does not end the run.
+- A feature has one run session at a time.
 
 ## Consequences
 
-- A project on the defaults runs on Windows, from the CLI and the viewer.
-- A local run kept by no supervisor runs its steps attached to it, as before: a killed run process loses its running step, which `bernard resume` runs again.
-- The lock's liveness check still asks `ps` for a process's start time, which a Windows machine without it cannot answer: the next gap on the way to Windows.
-- Amended later: on Coder, each call the run host makes to the workspace gives up after 60 s, except the follow of `attach`, which lasts as long as the run. A call that does not answer refuses the launch, naming the workspace and `coder restart <workspace> --yes`.
+- A project on the defaults starts a run from the CLI and the viewer with no `tmux`, on Windows too.
+- A local run kept by no supervisor runs its steps attached to it: a killed run process loses its running step, which a resume runs again.

@@ -170,7 +170,7 @@ export interface Failure {
   exhausted?: true
 }
 
-/** What the machine branches on and logs: the first key of the session's answer (ADR-0025). */
+/** What the machine branches on and logs: the first key of the session's answer (IDR handoffs-and-review). */
 export interface StepOutcome {
   /** `failed` asks for another iteration: validation is red, or the review found blocking or major defects. */
   result: StepResult
@@ -192,8 +192,8 @@ export type SessionOutcome = StepOutcome & { scopeCheck?: { checkpoint: string }
 export type ScopeVerdict = StepOutcome | { restart: true }
 
 /**
- * What a step's session ends with (ADR-0025): the outcome for the orchestrator, and the handoff for the next
- * steps, which the runner writes to the step's handoff directory.
+ * What a step's session ends with (IDR handoffs-and-review): the outcome for the orchestrator, and the handoff for
+ * the next steps, which the runner writes to the step's handoff directory.
  */
 export interface StepAnswer {
   outcome: StepOutcome

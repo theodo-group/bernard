@@ -36,16 +36,16 @@ In one existing factory, Workflow phase agents were themselves subagents, and a 
 
 ## Decision
 
-The step's own fan-out, in foreground subagents. A fan-out that belongs to one step, such as the code reviewers, runs inside that step's session: its skill launches each branch as a subagent, waits for all of them, and merges what they return into the step's handoff. The orchestrator runs steps, not the branches inside one. The loops between steps, such as validate back to implement or code-review back to apply-review, stay in its graph (ADR-0015). Skills also use subagents to save context when delegating is a judgment call: exploring code, digging into the legacy, summarizing a large document. On Pi, subagents come from the `pi-subagents` extension, at a version pinned by each core release.
+The step's own fan-out, in foreground subagents. A fan-out that belongs to one step, such as the code reviewers, runs inside that step's session: the session launches each branch as a subagent, waits for all of them, and merges what they return into the step's handoff. The orchestrator runs steps, not the branches inside one. The loops between steps, such as validate back to implement or code-review back to apply-review, stay in its graph (ADR-0015). Sessions also use subagents to save context when delegating is a judgment call: exploring code, digging into the legacy, summarizing a large document. On Pi, subagents come from the `pi-subagents` extension, at a version pinned by each core release.
 
-The subagents run in the foreground, so the session ends once it has the step's outcome. The Claude Code driver turns background tasks off (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`).
+The subagents run in the foreground, so the session ends once it has the step's outcome.
 
-What makes a review auditable is its files, not its sessions: each reviewer writes its report, and the merged handoff says what each one covered, so a branch that returned nothing, or covered less than its share, shows instead of passing for a clean one. The session's stream also gives each subagent's status, tokens and duration.
+What makes a review auditable is its files, not its sessions: each reviewer writes its report, and the merged handoff says what each one covered, so a branch that returned nothing, or covered less than its share, shows instead of passing for a clean one.
 
-Our steps are top-level sessions (ADR-0005), so their skills can spawn subagents.
+Our steps are top-level sessions (ADR-0005), so they can spawn subagents.
 
 ## Consequences
 
 - One step is one session, one cost and one log; its subagents' work is in them.
-- A step's skill launches its subagents once; re-running a review is a loop of the graph, bounded by the step's failure budget (ADR-0015). See ADR-0034.
+- A step's session launches its subagents once; re-running a review is a loop of the graph, bounded by the step's failure budget (ADR-0015). See ADR-0034.
 - Revisit if a harness runs subagents unreliably, or if a project needs each reviewer's exact cost.

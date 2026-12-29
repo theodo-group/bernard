@@ -85,7 +85,7 @@ export interface StepRunner {
 
 /**
  * Wraps each step's session, then its write scope check: the feature's records replay their results, or record
- * the result of the live run, or of the step a stopped run started, which `rejoin` follows again (IDR records-and-resume, ADR-0021).
+ * the result of the live run, or of the step a stopped run started, which `rejoin` follows again (IDR records-and-resume, IDR runner).
  */
 export interface StepRecorder {
   run: (

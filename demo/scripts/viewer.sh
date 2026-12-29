@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Follows the demo's runs in the browser: `bernard view` on the app, from the package the replay installed in it,
-# serves the viewer that package ships and reads the runs through the app's telemetry, in demo/runs/ (ADR-0035).
+# serves the viewer that package ships and reads the runs through the app's telemetry, in demo/runs/ (IDR packaging-and-process).
 # When the app's config names a tracker, as after `pnpm demo:replay --tracker jira|github|asana`, it starts that
 # tracker's stub unless one already serves, and leaves it serving, and gives `bernard view` the variables the replay gives the run:
 # Nouveau run lists the stub's open issues, without the ones the replay tracks. Its Pipeline field offers the core's
