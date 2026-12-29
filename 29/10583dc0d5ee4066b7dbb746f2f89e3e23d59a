@@ -5,6 +5,8 @@ packages/cli/test/records/branch.int.test.ts
 packages/cli/src/adapters/git/record-reads.ts
   s_38ec893247af5e::t_0a25bebb06fdb5 29-33,41-42,67
   s_38ec893247af5e::t_4147384afa044f 14-17,22,24-28,34-40,60-66,68-69
+docs/overlay/records.md
+  s_38ec893247af5e::t_c8959a5418ad64 43
 ---
 {
   "schema_version": "authorship/3.0.0",
