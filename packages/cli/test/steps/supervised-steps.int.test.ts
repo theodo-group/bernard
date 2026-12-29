@@ -5,17 +5,18 @@ import type { SupervisorKind } from '@bernard/contracts/config'
 import { HandoffName, StepId } from '@bernard/contracts/ids'
 import { type HarnessDriver, StepCrash, StepNotFoundError } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
-import { describe, expect, it, type TestContext, vi } from 'vitest'
+import { describe, expect, it, type TestContext } from 'vitest'
 import { exec } from '#cli/processes/process.ts'
 import { none } from '#cli/runners/none.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
-import { alive } from '#cli-test/helpers/machine/processes.ts'
+import { alive, gone } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import { driver, localRunner, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
+import { seen, written } from '#cli-test/helpers/runs/changes.ts'
 
 const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'
 
@@ -56,22 +57,17 @@ const session = (script: string, answer?: HarnessDriver['answer']): HarnessDrive
 const stepFolder = (root: string, name = 'implement-1') =>
   join(worktree(root, id.FIRST_TICKET), 'tmp/factory/steps', name)
 
-const RECORDS_ITS_PID = 'echo $$ > step.pid; exec sleep 30'
+// WARNING: longer than vitest's limit, so that a session nothing stops fails its test rather than ends by itself.
+const OUTLIVES_THE_TEST = 'exec sleep 600'
 
-const recordedPid = (root: string, file = 'step.pid') =>
-  vi.waitFor(
-    () => {
-      const path = join(worktree(root, id.FIRST_TICKET), file)
-      const written = existsSync(path) ? Number(readFileSync(path, 'utf8')) : 0
-      expect(written).toBeGreaterThan(0)
-      return written
-    },
-    { timeout: 30_000 },
-  )
+const RECORDS_ITS_PID = `echo $$ > step.pid; ${OUTLIVES_THE_TEST}`
 
-const gone = (pid: number) => vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 15_000 })
+const recordedPid = async (root: string, file = 'step.pid') =>
+  Number(await written(join(worktree(root, id.FIRST_TICKET), file)))
 
-describe.concurrent('a step the local runner runs', { timeout: 60_000 }, () => {
+const gitDir = (root: string) => inWorktree(root, 'git rev-parse --absolute-git-dir').trim()
+
+describe.concurrent('a step the local runner runs', () => {
   it('reports the model the driver resolved on the step’s start and end, and none for the session’s default', async () => {
     const root = project()
     const { ready, events } = localRunner(root, {
@@ -118,7 +114,7 @@ describe.concurrent('a step the local runner runs', { timeout: 60_000 }, () => {
     const root = project()
     const hanging: HarnessDriver = {
       ...driver,
-      command: () => ['sh', '-c', 'echo $$ > session.pid; exec sleep 60'],
+      command: () => ['sh', '-c', `echo $$ > session.pid; ${OUTLIVES_THE_TEST}`],
       answer: () => {
         throw new Error('the session was stopped')
       },
@@ -127,28 +123,18 @@ describe.concurrent('a step the local runner runs', { timeout: 60_000 }, () => {
     const blocked = new AbortController()
 
     const running = runner.run(step(), { signal: blocked.signal })
-    const pidFile = join(worktree(root, id.FIRST_TICKET), 'session.pid')
-    const pid = await vi.waitFor(
-      () => {
-        const written = existsSync(pidFile) ? Number(readFileSync(pidFile, 'utf8')) : 0
-        expect(written).toBeGreaterThan(0)
-        return written
-      },
-      { timeout: 10_000 },
-    )
+    const pid = await recordedPid(root, 'session.pid')
     blocked.abort()
 
     await expect(running).rejects.toThrow('the session was stopped')
-    await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 10_000 })
+    await gone(pid)
   })
 
-  it('ends a step that was blocked before it started, without waiting for its session', {
-    timeout: 15_000,
-  }, async () => {
+  it('ends a step that was blocked before it started, without waiting for its session', async () => {
     const root = project()
     const hanging: HarnessDriver = {
       ...driver,
-      command: () => ['sh', '-c', 'exec sleep 60'],
+      command: () => ['sh', '-c', OUTLIVES_THE_TEST],
       answer: () => {
         throw new Error('the session was stopped')
       },
@@ -157,7 +143,7 @@ describe.concurrent('a step the local runner runs', { timeout: 60_000 }, () => {
     const blocked = new AbortController()
     blocked.abort()
 
-    await expect(runner.run(step(), { signal: blocked.signal })).rejects.toThrow()
+    await expect(runner.run(step({ maxSilence: 600_000 }), { signal: blocked.signal })).rejects.toThrow()
   })
 
   it('fails the step when its handoff cannot be written', async () => {
@@ -289,7 +275,7 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
     expect(start).toMatchObject({ supervisor })
     expect(start).not.toHaveProperty('rejoined')
     expect(start === undefined ? [] : await output(start.attemptId)).toEqual([ANSWER])
-  }, 60_000)
+  })
 
   it('crashes a step whose process was stopped before it answered', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
@@ -300,13 +286,13 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
 
     const running = runner.run(step())
     const pid = await recordedPid(root)
-    await vi.waitFor(() => expect(runs(root, supervisor)).toBe(true), { timeout: 30_000 })
+    await seen(gitDir(root), () => runs(root, supervisor))
     inWorktree(root, SUPERVISORS[supervisor].stop(IMPLEMENT_1))
 
     await expect(running).rejects.toThrow('no outcome (exit unknown)')
     await gone(pid)
     expect(existsSync(stepFolder(root))).toBe(false)
-  }, 60_000)
+  })
 
   it('crashes a step its supervisor did not start, and removes its step folder', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
@@ -321,7 +307,7 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
 
     expect(events.at(-1)).toMatchObject({ type: 'step.end', error: 'the attempt implement-1 did not start: refused' })
     expect(existsSync(stepFolder(root))).toBe(false)
-  }, 60_000)
+  })
 
   it('crashes a step that answered but ended without its exit code', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
@@ -333,20 +319,20 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
 
     expect(events.at(-1)).toMatchObject({ type: 'step.end', error: 'the session ended without its exit code' })
     expect(existsSync(stepFolder(root))).toBe(false)
-  }, 60_000)
+  })
 
   it('crashes a step that wrote nothing for its maxSilence, and stops it', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
     const runner = await localRunner(root, { session: session(RECORDS_ITS_PID), supervisor }).ready
 
     const running = runner.run(step({ maxSilence: 1_000 }))
+    await expect(running).rejects.toThrow('the session wrote nothing for 1 s')
     const pid = await recordedPid(root)
 
-    await expect(running).rejects.toThrow('the session wrote nothing for 1 s')
     await gone(pid)
     expect(runs(root, supervisor)).toBe(false)
     expect(existsSync(stepFolder(root))).toBe(false)
-  }, 60_000)
+  })
 
   it('stops a step whose process ignores its hangup and TERM', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
@@ -354,12 +340,12 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
     const runner = await localRunner(root, { session: stubborn, supervisor }).ready
 
     const running = runner.run(step({ maxSilence: 1_000 }))
+    await expect(running).rejects.toThrow('the session wrote nothing for 1 s')
     const pid = await recordedPid(root)
 
-    await expect(running).rejects.toThrow('the session wrote nothing for 1 s')
     await gone(pid)
     expect(runs(root, supervisor)).toBe(false)
-  }, 60_000)
+  })
 
   it('stops the step when it is blocked', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
@@ -373,7 +359,7 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
     await expect(running).rejects.toThrow('the session was stopped')
     await gone(pid)
     expect(runs(root, supervisor)).toBe(false)
-  }, 60_000)
+  })
 
   it('is read from its step folder once it ended while no run followed it', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
@@ -384,7 +370,7 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
     const [start] = startOf(resumed.events)
     expect(start).toMatchObject({ supervisor, rejoined: true })
     expect(start === undefined ? [] : await resumed.output(start.attemptId)).toEqual([ANSWER])
-  }, 60_000)
+  })
 
   it('is read whole from its step folder once it ended, though its stream outgrows one poll', async ({
     onTestFinished,
@@ -399,10 +385,10 @@ describe.concurrent.each(['none', 'tmux'] as const)('a step run under the superv
     const output = start === undefined ? [] : await resumed.output(start.attemptId)
     expect(output).toHaveLength(1101)
     expect(output.at(-1)).toBe(ANSWER)
-  }, 60_000)
+  })
 })
 
-describe.concurrent('the attempts a killed run left in a working copy', { timeout: 60_000 }, () => {
+describe.concurrent('the attempts a killed run left in a working copy', () => {
   it('are stopped before the next step starts there, whatever supervisor ran them', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
     const runner = await localRunner(root, {
@@ -421,16 +407,7 @@ describe.concurrent('the attempts a killed run left in a working copy', { timeou
     inWorktree(root, `mkdir -p tmp/factory/steps/build-1 && printf 'sleep 30\\n' > ${quote(left.script)}`)
     const orphan = spawn('bash', ['-c', none.start(left)], { cwd: where, detached: true, stdio: 'ignore' })
     orphan.unref()
-    const pid = await vi.waitFor(
-      () => {
-        const written = Number(
-          inWorktree(root, 'cat "$(git rev-parse --git-dir)/bernard-step-build-1.pid" 2>/dev/null || echo 0'),
-        )
-        expect(written).toBeGreaterThan(0)
-        return written
-      },
-      { timeout: 10_000 },
-    )
+    const pid = Number(await written(join(gitDir(root), 'bernard-step-build-1.pid')))
     expect(runs(root, 'tmux')).toBe(true)
 
     await runner.run(step({ attempt: 2 }))
@@ -457,7 +434,7 @@ describe.concurrent('the attempts a killed run left in a working copy', { timeou
   })
 })
 
-describe.concurrent('a step run attached', { timeout: 60_000 }, () => {
+describe.concurrent('a step run attached', () => {
   it('is stopped by its held shell on a hangup, though it ignores it', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
     const deaf = session("trap '' HUP; echo $$ > step.pid; while :; do sleep 0.1; done", () => {
@@ -478,7 +455,7 @@ describe.concurrent('a step run attached', { timeout: 60_000 }, () => {
   })
 })
 
-describe.concurrent('the pid file of a step run attached', { timeout: 60_000 }, () => {
+describe.concurrent('the pid file of a step run attached', () => {
   const pidScript = 'cat "$(git rev-parse --git-dir)"/bernard-step-*.pid 2>/dev/null || echo none'
 
   it('goes once the step ended', async ({ onTestFinished }) => {
@@ -486,7 +463,7 @@ describe.concurrent('the pid file of a step run attached', { timeout: 60_000 }, 
 
     await (await localRunner(root).ready).run(step())
 
-    await vi.waitFor(() => expect(inWorktree(root, pidScript).trim()).toBe('none'), { timeout: 5_000 })
+    await seen(gitDir(root), () => inWorktree(root, pidScript).trim() === 'none')
   })
 
   it('stops no step of another working copy, whose process has the pid it names', async ({ onTestFinished }) => {
@@ -501,14 +478,7 @@ describe.concurrent('the pid file of a step run attached', { timeout: 60_000 }, 
       stdio: 'ignore',
     })
     held.unref()
-    const pid = await vi.waitFor(
-      () => {
-        const written = Number(inWorktree(root, pidScript))
-        expect(written).toBeGreaterThan(0)
-        return written
-      },
-      { timeout: 10_000 },
-    )
+    const pid = Number(await written(join(gitDir(root), 'bernard-step-build-1.pid')))
     execFileSync('bash', ['-c', `${launch} && echo ${pid} > "$(git rev-parse --git-dir)/bernard-step-build-1.pid"`], {
       cwd: root,
     })
@@ -521,7 +491,7 @@ describe.concurrent('the pid file of a step run attached', { timeout: 60_000 }, 
 
 const ANSWERS_ONCE_GO = `while [ ! -e go ]; do sleep 0.1; done; echo started; echo '${ANSWER}'`
 
-describe.concurrent('a step a stopped run left, rejoined by the resumed run', { timeout: 60_000 }, () => {
+describe.concurrent('a step a stopped run left, rejoined by the resumed run', () => {
   const leftRunning = async (root: string, supervisor: SupervisorKind) => {
     const where = worktree(root, id.FIRST_TICKET)
     const first = await localRunner(root).ready
@@ -547,7 +517,7 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', { 
     const resumed = localRunner(root, { session: session(ANSWERS_ONCE_GO) })
 
     const rejoined = (await resumed.ready).rejoin(step())
-    await vi.waitFor(() => expect(startOf(resumed.events)).toHaveLength(1), { timeout: 10_000 })
+    await resumed.emitted(() => startOf(resumed.events).length === 1)
     expect(runs(root, 'tmux')).toBe(true)
     writeFileSync(join(where, 'go'), '')
 
@@ -599,7 +569,7 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', { 
 
     const checkpoint = await runner.workingCopy?.checkpoint(request, { rejoin: true })
     const rejoined = runner.rejoin(request)
-    await vi.waitFor(() => expect(startOf(resumed.events)).toHaveLength(1), { timeout: 10_000 })
+    await resumed.emitted(() => startOf(resumed.events).length === 1)
     writeFileSync(join(where, 'go'), '')
 
     await expect(rejoined).resolves.toMatchObject({ outcome: { result: 'passed' } })
@@ -715,7 +685,7 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', { 
   })
 })
 
-describe.concurrent('a local runner set to tmux on a machine without it', { timeout: 60_000 }, () => {
+describe.concurrent('a local runner set to tmux on a machine without it', () => {
   it('runs its steps attached, with one warning that names the way to stop it', async () => {
     const root = project()
     const { ready, events } = localRunner(root, { supervisor: 'tmux', supervisors: tmuxGone })

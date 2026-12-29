@@ -20,6 +20,7 @@ import {
   localRunner,
   worktree as worktreeOf,
 } from '#cli-test/helpers/projects/local-project.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 
 const HANDOFF_DIR = 'docs/features/invoices/.pipeline/01/lint-1'
 
@@ -149,17 +150,14 @@ describe('a command step on the local runner', () => {
     const running = runner.run(command({ command: 'echo $$ > shell.pid; sleep 60; true' }), {
       signal: controller.signal,
     })
-    const started = Date.now()
-    const pidFile = join(worktree, 'shell.pid')
-    while (!existsSync(pidFile) && Date.now() - started < 10_000) {
-      await new Promise((resolve) => setTimeout(resolve, 50))
-    }
+    const pid = Number(await written(join(worktree, 'shell.pid')))
+    const stopped = Date.now()
     controller.abort()
 
     await expect(running).rejects.toThrow('the session was stopped')
 
-    expect(Date.now() - started).toBeLessThan(20_000)
-    expect(() => process.kill(Number(readFileSync(pidFile, 'utf8')), 0)).toThrow()
+    expect(Date.now() - stopped).toBeLessThan(20_000)
+    expect(() => process.kill(pid, 0)).toThrow()
   })
 
   it('crashes on the timeout, and kills the command’s children', async () => {
@@ -181,7 +179,7 @@ describe('a command step on the local runner', () => {
     ).rejects.toThrow(/killed, by the timeout/)
 
     expect(events.find((event) => event.type === 'step.end')).toMatchObject({ exitCode: 137 })
-  }, 30_000)
+  })
 
   it('takes the failure class, the handoff and the error from `result.json`, and leaves it out of the record', async () => {
     const { runner, worktree } = await project()
@@ -285,7 +283,7 @@ describe.concurrent.each(['none', 'tmux'] as const)('a command step under the su
 
     expect(outcome).toMatchObject({ result: 'failed', failureClass: 'lint' })
     expect(JSON.parse(readFileSync(join(worktree, HANDOFF_DIR, 'handoff.json'), 'utf8'))).toEqual({ errors: 2 })
-  }, 60_000)
+  })
 
   it('is read from its step folder, `result.json` included, once it ended while no run followed it', async ({
     onTestFinished,
@@ -302,7 +300,7 @@ describe.concurrent.each(['none', 'tmux'] as const)('a command step under the su
     expect(JSON.parse(readFileSync(join(worktree, HANDOFF_DIR, 'handoff.json'), 'utf8'))).toEqual({ errors: 2 })
     expect(readFileSync(join(worktree, 'runs.txt'), 'utf8')).toBe('x\n')
     expect(resumed.events.find((event) => event.type === 'step.start')).toMatchObject({ supervisor, rejoined: true })
-  }, 60_000)
+  })
 
   it('crashes when the command ended without its exit code, and removes its step folder', async ({
     onTestFinished,
@@ -314,5 +312,5 @@ describe.concurrent.each(['none', 'tmux'] as const)('a command step under the su
       'the runner failed before the command reported its exit code',
     )
     expect(existsSync(join(worktree, 'tmp/factory/steps/lint-1'))).toBe(false)
-  }, 60_000)
+  })
 })
