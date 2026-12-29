@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 30,
+      "reviewed": 30
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 30,
+      "reviewed": 30
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 30,
+      "reviewed": 30
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/answers/waits.test.ts",
+      "line": 206,
+      "rule": "packages/contracts/src/core/slots/review.ts § tests",
+      "finding": "One test checks two behaviours of describeActor for a queued step: the wording while a process drives it, and the fallback to 'left by a stopped run' when none does. If one breaks, the failure does not say which. The title names both, so this is a nit.",
+      "fix": "Split it into two tests: `words its place in the queue while a process drives it` (driven: true) and `words a queued step no process drives as left by a stopped run` (driven: false).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/commands/status.ts",
+      "line": 52,
+      "rule": null,
+      "finding": "Take a run hosted in a Coder workspace with `maxWorkspaces: 2` and three ready tickets. Its lock and its trace live in the feature's workspace, so `repo.driver(feature)` is undefined on the local checkout. `withWorkspaceQueues` skips the feature, and only afterwards does `withRunSessions` find the driver through the run session. `bernard status <feature>` then prints the two queued tickets as `build #1 in progress`, not `queued for a workspace slot`, which breaks the ticket's criterion for runs hosted on Coder (ADR-0083 § Hosted anywhere). Changing the order alone would not fix it: `workspaceQueueOf` reads the local telemetry, which holds no run under the workspace process's pid.",
+      "fix": "Read the queue where the driver lives. For a driver found through a run session, read the run's trace through the run host (or have the run session expose its queue), and apply `withWorkspaceQueues` after `withRunSessions` so every driven feature gets its queue. Add a Coder-hosted case to the queued-status integration test, or record the limitation in ADR-0083 if it is accepted.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/commands/status.ts",
+      "line": 47,
+      "rule": null,
+      "finding": "`withDrivers` now overlays each driven feature's workspace queue on its view as well as finding the run-session driver, so its name names only half of what it returns: `runStatus` calls it on line 75 and gets queued tickets back without the name saying so.",
+      "fix": "Rename it after both, e.g. `withLiveState` or `withQueuesAndDrivers`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/run/inspector.ts",
+      "line": 84,
+      "rule": null,
+      "finding": "The local `queue(ticket, place)` both puts an actor in the queue and, with `place` undefined, takes it out (`unqueued: (ticket) => queue(ticket, undefined)`), so its name says half of what it does. It also sits beside a Map named `queued` and a method named `queued` in the same function.",
+      "fix": "Rename it after what it sets, e.g. `setQueuePlace(ticket, place)` or `placeInQueue`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/run/trace.ts",
+      "line": 39,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`crashEvent`, which builds the runner event a step crash becomes, moved out of session.ts into `run/trace.ts`, a file named after the trace (its writer and its serialization). Its noun is a crash event, not the trace, so a reader looking for how a crash is reported would not look here.",
+      "fix": "Move `crashEvent` (and its test) to a file named after it, such as `packages/cli/src/run/crash-event.ts`, importing `attemptKey` from trace.ts.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 4
+  }
+}
