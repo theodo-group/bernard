@@ -1,0 +1,162 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 53,
+      "reviewed": 52
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 53,
+      "reviewed": 49
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 53,
+      "reviewed": 53
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/src/components/attempt/attempt.tsx",
+      "line": 22,
+      "rule": "docs/idr/viewer-texts.md § Modules that render no component",
+      "finding": "`attemptDuration` is called while rendering `AttemptDot`, `AttemptMeta` and the attempts table, but words the duration with `formatFor()`, which reads the i18n instance. Neither the IDR's render-time form (`t` or `Language` as an argument) nor its component form (`useFormat()`) is used. `AttemptDot` subscribes to no language hook, so nothing re-renders it when the language changes.",
+      "fix": "Drop the helper's own formatter: callers call `useFormat().duration({ from: attempt.startedAt, to: attempt.endedAt }, now)`, or `attemptDuration` takes the `duration` function as an argument.",
+      "automatable": "A Biome GritQL plugin in scripts/biome/ that flags `formatFor()` called with no argument in packages/viewer/src/** outside the modules the IDR lists as event-time",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/home/home.tsx",
+      "line": 246,
+      "rule": null,
+      "finding": "The new key tables keep a field named `label` that now holds a catalogue key, not a label: `TICKET` here, `LAUNCH` and the refused chip in launch.tsx (lines 26 and 50), `WHOSE` in home-filter.tsx (line 8), `DONE` and `UNFINISHED` in old-features.tsx (lines 9-10), and `THEMES` in __root.tsx (line 148). Line 270 already has to rename it on the way out (`label: key`). Failure scenario: a caller that trusts the name and writes `<Chip.Label>{LAUNCH[launch.state].label}</Chip.Label>` renders `launch.state.checking` on the page, and typecheck passes, because a key is a string.",
+      "fix": "Rename the field to what it holds, e.g. `{ tone: 'success', key: 'home.ticket.done' }` or `labelKey`, in every one of these tables, and drop the `label: key` rename at line 270.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/feature-filter.test.ts",
+      "line": 45,
+      "rule": "docs/glossary/pipeline.md § Run identity",
+      "finding": "The titles at lines 45, 49, 53, 63, 69 and 74 still name the filter's options `Tous` and `Mes runs`. The change makes English the source language, so these options are now `All` and `My runs`, and the glossary entry now says `All`. The browser tests in home-page.int.test.ts were retitled to the English labels, but this file was not.",
+      "fix": "Retitle with the English labels, as home-page.int.test.ts does, e.g. 'keeps every feature under All, one with no name included' and 'keeps under My runs a feature the user ran last, after someone else'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/src/i18n/i18n.ts",
+      "line": 18,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the caught error of `storedLanguage` (a `localStorage.getItem` that throws, as storage blocked by the browser does), nor the one around `setItem` in `language.ts:15`. If either catch were removed, the module would throw on import and the viewer would render nothing, and every test would stay green.",
+      "fix": "Add a browser test to language.int.test.ts. It uses `page.addInitScript` to make `Storage.prototype.getItem` and `setItem` throw, opens `/` with locale `fr-CA`, and asserts that the `Nouveau run` heading shows and that clicking the English switch still turns the page to `New run`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/src/interventions.ts",
+      "line": 22,
+      "rule": "docs/idr/viewer-texts.md § Modules that render no component",
+      "finding": "`firstPassOf` runs while `Overview` and `VERSION_ROWS` render (project.index.tsx lines 26 and 139), but formats its percent with `formatFor()` with no language. That is the event-time form the IDR reserves for toasts and notifications.",
+      "fix": "Take the percent formatter or the `Language` as an argument, e.g. `firstPassOf(firstPass, percent)`, with `Overview` passing `useFormat().percent`.",
+      "automatable": "A Biome GritQL plugin in scripts/biome/ that flags `formatFor()` called with no argument in packages/viewer/src/** outside the modules the IDR lists as event-time",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/viewer/src/interventions.ts",
+      "line": 22,
+      "rule": null,
+      "finding": "formatFor() with no language is called at render time by components that do not subscribe to i18n, so their numbers keep the old language after a switch. On /project in English, Overview (useFormat) and VersionComparison (firstPassOf through VERSION_ROWS, no useTranslation) both show '82%'. After the reader clicks FR, Overview re-renders to '82 %' but VersionComparison keeps '82%' until something else re-renders it. The same happens on a finished run's feature page: AttemptDot (attempt.tsx:22 and :61, machineUsageLabel) keeps 'peak 1.5 GB', and pipeline.tsx TicketFacts (usageLabel) keeps '$1.50' instead of '1,50 $'. With no live run, nothing ticks to refresh them.",
+      "fix": "Pass the Format or the Language into these render-time helpers (firstPassOf, attemptDuration, usageLabel, machineUsageLabel, workTimes/workLabel), as the IDR asks for runEnvironmentLine. Callers get it from useFormat(), which subscribes them to the language. Keep formatFor() with no language for event-time code only.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/run/environment-line.test.ts",
+      "line": 7,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The test helper quietly defaults to `'fr'`. Most cases call `environmentLine({...})`, which returns French although no language appears at the call site. The IDR states that unit tests run in English.",
+      "fix": "Remove the default, so that every case passes `'fr'` or `'en'` explicitly.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/src/run/usage.ts",
+      "line": 38,
+      "rule": "docs/idr/viewer-texts.md § Modules that render no component",
+      "finding": "`usageLabel` (line 38) and `machineUsageLabel` (line 54) run at render time (attempt-meta.tsx, attempt.tsx, features.$feature.tsx, features.$feature.attempts.tsx, graph/pipeline.tsx) but call `formatFor()` with no language and so read the i18n instance. The IDR this change adds keeps that form for modules that run on an event and makes a render-time module take `t` or the `Language`. Each call also rebuilds every `Intl` formatter and a fixed `t`, once per table row and per render.",
+      "fix": "Take the formats as an argument, e.g. `usageLabel(usage, format: Format)` and `machineUsageLabel(usage, format: Format)`, and have the calling components pass `useFormat()`.",
+      "automatable": "A Biome GritQL plugin in scripts/biome/ that flags `formatFor()` called with no argument in packages/viewer/src/** outside the modules the IDR lists as event-time (toasts, notifications)",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "performance",
+      "file": "packages/viewer/src/run/usage.ts",
+      "line": 38,
+      "rule": null,
+      "finding": "Each formatFor() call builds 4 Intl formatters (two NumberFormat, two DateTimeFormat) plus a getFixedT, and aiCredits/memory build another NumberFormat per call. On the attempts table of a live run, useNow ticks every second and each row calls attemptDuration (1 formatFor) and usageLabel (2: itself and machineUsageLabel), so about 12 to 14 Intl constructions per row per second. For a 100-attempt run that is about 1,200 per second, against 0 before (toFixed and string templates). At tens of microseconds per Intl constructor, that is tens of ms of main-thread work on every tick, more than a 16 ms frame. AttemptDot, WorkDetail and the pipeline lanes add more for each attempt and each piece of work.",
+      "fix": "Memoize formatFor per language, e.g. `const formats = new Map<Language, Format>()` with `formatFor = (language) => formats.get(language) ?? build-and-set`. Hoist `fixed(1)` and `fixed(2)` to formatters built once. useFormat then returns the cached object, and the render-time helpers take it as an argument (see the finding on interventions.ts:22).",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/src/run/work.ts",
+      "line": 92,
+      "rule": "docs/idr/viewer-texts.md § Modules that render no component",
+      "finding": "`workTimes`, and `workLabel` through it, runs at render time (work-total.tsx, graph/work-markers.tsx, graph/pipeline.tsx) but reads the instance's language through `formatFor()` with no argument. The IDR reserves that form for modules that run on an event.",
+      "fix": "Pass the formats in, e.g. `workTimes(work, { now, format })` to stay within two parameters, and have the components pass `useFormat()`.",
+      "automatable": "A Biome GritQL plugin in scripts/biome/ that flags `formatFor()` called with no argument in packages/viewer/src/** outside the modules the IDR lists as event-time",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 79,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises that the switch changes 'the text, the numbers and lang', but the test asserts no number. It checks a heading, `<html lang>`, the select's value, the window marker, the URL and the scroll. A number format left in English after the switch would pass.",
+      "fix": "Assert a number the page shows under `?by=Alice` before and after the switch, such as a date in the Features table read in `en` and then in `fr`. Otherwise, drop 'the numbers' from the title.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 129,
+      "rule": null,
+      "finding": "Suppose `detectLanguage` returned the stored value without checking it. With `stored: 'klingon'` and locale `de-DE`, i18next would get `lng: 'klingon'`, fall back to `fallbackLng: 'en'`, and `<html lang>` would still be `en`. The test stays green, so it cannot prove what its title claims, 'ignores a remembered language that is not supported'. Only the `fr-CA`/`de` case at line 123 tells the two behaviours apart.",
+      "fix": "Delete this test, since line 123 already covers the case, or retitle it to the behaviour it proves: 'shows English for an unsupported remembered language and an unsupported browser language'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 137,
+      "rule": null,
+      "finding": "The page opens with browser locale `fr-CA`. Without `I18nProvider`, React Aria already takes its default locale from `navigator.language`, so 'Afficher les suggestions' shows even if `main.tsx` never passes the viewer's language. The French half of 'names the HeroUI controls in French when the page is French' therefore proves nothing about the wiring. Only the English half after the switch catches a missing provider.",
+      "fix": "Open the page with locale `en` and `stored: 'fr'`, or click `Français` from an English browser, then assert 'Afficher les suggestions'. HeroUI's French then comes only from the page's language.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 7,
+    "minor": 5,
+    "nit": 1
+  }
+}
