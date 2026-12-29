@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { CommandAnswer } from '@bernard/contracts/step/command-answer'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DeliveryOptions } from '#cli/delivery/delivery.ts'
 import { merge } from '#cli/delivery/merge.ts'
 import { pull } from '#cli/delivery/pull.ts'
@@ -143,14 +143,16 @@ export interface Driven {
   stderr: string
 }
 
-/** Runs a command, short timings standing for its 90 s registration window and its 9 min cap. */
+const POLL_MS = 5
+
+/** Runs a command on a clock that only its polls move: a window lasts as many reads as it holds polls, however slow each read is. */
 export interface DriveOptions {
   command?: 'merge' | 'pull' | 'ready-for-review'
   base?: string
   cwd?: string
   env?: Record<string, string>
-  registerMs?: number
-  watchMs?: number
+  registerPolls?: number
+  watchPolls?: number
   /** The downstream of a feature, which has no ticket. */
   downstream?: boolean
   /** `adapters.forge.waitForPushChecks`: `true` when left out, as the config's default. */
@@ -182,10 +184,19 @@ export async function drive(
     waitForPushChecks: options.waitForPushChecks ?? true,
     out: (line) => stdout.push(line),
     err: (line) => stderr.push(line),
-    timing: { registerMs: options.registerMs ?? 0, watchMs: options.watchMs ?? 60_000, pollMs: 5 },
+    timing: {
+      registerMs: (options.registerPolls ?? 0) * POLL_MS,
+      watchMs: (options.watchPolls ?? 1_000) * POLL_MS,
+      pollMs: POLL_MS,
+    },
   }
-  const { code, answer } = await COMMANDS[options.command ?? 'merge'](delivery)
-  return { code, answer, stdout: stdout.join('\n'), stderr: stderr.join('\n') }
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] }).setTimerTickMode('nextTimerAsync')
+  try {
+    const { code, answer } = await COMMANDS[options.command ?? 'merge'](delivery)
+    return { code, answer, stdout: stdout.join('\n'), stderr: stderr.join('\n') }
+  } finally {
+    vi.useRealTimers()
+  }
 }
 
 export function describeForge(forge: ForgeUnderTest) {
@@ -368,16 +379,16 @@ export function describeForge(forge: ForgeUnderTest) {
           title: 'a check that never concludes',
           code: 75,
           watched: { reads: reads(['pending build']) },
-          watchMs: 1_000,
+          watchPolls: 2,
         },
         {
           title: 'a conflict with its base',
           code: 1,
           watched: { reads: reads(['passed build']), conflicts: ['CONFLICT'] },
         },
-      ])('keeps a draft on $title', async ({ code, watched, watchMs }) => {
+      ])('keeps a draft on $title', async ({ code, watched, watchPolls }) => {
         scenario({ prs: [{ id: 12, draft: true }], ...watched })
-        expect((await reviewing({ ...(watchMs && { watchMs }) })).code).toBe(code)
+        expect((await reviewing({ ...(watchPolls && { watchPolls }) })).code).toBe(code)
         expect(madeReady(fixture.state)).toEqual([])
       })
 
@@ -454,10 +465,10 @@ export function describeForge(forge: ForgeUnderTest) {
 
       it('keeps polling checks that have not concluded, then is blocked, neither red nor green', async () => {
         scenario({ reads: reads(['pending build']) })
-        const driven = await reviewing({ watchMs: 10_000 })
+        const driven = await reviewing({ watchPolls: 2 })
         expect(driven.code).toBe(75)
         expect(driven.answer.error).toContain('have not concluded: build')
-        expect(readCount(fixture.state)).toBeGreaterThan(1)
+        expect(readCount(fixture.state)).toBe(3)
       })
 
       it('polls again while a check is pending inside the watch window, then is ready', async () => {
@@ -476,15 +487,14 @@ export function describeForge(forge: ForgeUnderTest) {
         scenario({
           reads: reads(['passed build'], ['passed build'], ['passed build'], ['passed build', 'failed external']),
         })
-        // The window outlasts four reads on any machine: a glab read starts three processes.
-        const driven = await reviewing({ registerMs: 10_000, watchMs: 15_000 })
+        const driven = await reviewing({ registerPolls: 4 })
         expect(driven.code).toBe(1)
         expect(driven.answer.handoff).toMatchObject({ failedChecks: [{ name: 'external' }] })
       })
 
       it('is blocked on the wait budget when every check passes but the set changes on each read', async () => {
-        scenario({ reads: reads(...Array.from({ length: 400 }, (_, index) => [index % 2 ? 'passed b' : 'passed a'])) })
-        const driven = await reviewing({ watchMs: 2500 })
+        scenario({ reads: reads(...Array.from({ length: 40 }, (_, index) => [index % 2 ? 'passed b' : 'passed a'])) })
+        const driven = await reviewing({ watchPolls: 20 })
         expect(driven.code).toBe(75)
         expect(driven.answer.error).toContain('keep changing')
       })
@@ -498,7 +508,7 @@ export function describeForge(forge: ForgeUnderTest) {
 
       it('waits for the first check to register, then is ready', async () => {
         scenario({ reads: reads('NONE', 'NONE', ['passed build'], ['passed build']) })
-        expect((await reviewing({ registerMs: 2_000 })).code).toBe(0)
+        expect((await reviewing({ registerPolls: 3 })).code).toBe(0)
       })
 
       it('is blocked when no check is ever registered', async () => {
@@ -565,7 +575,7 @@ export function describeForge(forge: ForgeUnderTest) {
             reads: reads('NONE', 'NONE', ['passed build'], ['passed build']),
             conflicts: ['UNKNOWN', 'UNKNOWN', 'CLEAN'],
           })
-          const driven = await reviewing({ registerMs: 2_000 })
+          const driven = await reviewing({ registerPolls: 3 })
           expect(driven.code).toBe(0)
           expect(pushes()).toHaveLength(1)
         })
