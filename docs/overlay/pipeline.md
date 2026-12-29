@@ -88,8 +88,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 <details>
 <summary>More on <code>baseBranch</code></summary>
 
-- A feature's tickets start from and merge into its feature branch (ADR-0029), unless [`delivery.pullRequests`](#the-pull-request-mode) is `per-ticket`: then they start from and target this branch.
-- The run records it with the pipeline, so a resumed run keeps it.
+- A feature's tickets start from and merge into its feature branch, unless [`delivery.pullRequests`](#the-pull-request-mode) is `per-ticket`: then they start from and target this branch. A [stacked ticket](#the-pull-request-mode) starts from its blocker's. A resumed run keeps the one it started with.
 
 </details>
 
@@ -244,7 +243,8 @@ delivery: {
 <details>
 <summary>Stacked tickets, <code>merge</code> and resumed runs</summary>
 
-- A ticket stacked on a blocker keeps its blocker's branch until the blocker merged.
+- A ticket that starts while its blocker is done but not known to be merged stacks on it, for good: it starts from the blocker's branch and targets it. Bernard knows of a merge it made itself, or one you told it at a gate. A ticket that ends on `merge` never stacks.
+- With `per-ticket`, a ticket's working copy gets the feature's plan and tickets as files git ignores, so its pull request does not hold them.
 - With `per-ticket`, a graph that ends on `merge` lands its tickets on the base branch itself.
 - The run records the setting with the pipeline, so a resumed run keeps it. `bernard pipeline` prints it under each pipeline.
 

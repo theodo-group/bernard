@@ -74,7 +74,7 @@ The [reference template](../../core/coder/template/main.tf) works as it is, on D
 |---|---|
 | `repo` | Has the repository cloned at `~/work`. |
 | `branch` | Has `~/work` on this branch. |
-| `base` | Creates `branch` from this branch when the remote has none: the pipeline's `baseBranch`. |
+| `base` | Creates `branch` from this branch when the remote has none: the pipeline's `baseBranch` for a step of the feature, and for a ticket's the [branch it starts from](pipeline.md#the-pull-request-mode). |
 | `with_db` | Has a database of its own when `true`: ticket workspaces get one, the feature's does not. |
 
 The workspace also has, before the runner connects:
