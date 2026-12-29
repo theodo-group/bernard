@@ -1,0 +1,92 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/04/code-review-2",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "nit",
+      "verdict": "contested",
+      "proof": "The shots a ticket declares reach the screenshot step through the handoff shot schema, whose fields are name, route, ready and before only (docs/features/issue-10/.pipeline/04/apply-review-1/handoff.json shows the shape); a `state` field on Shot has nowhere to be read from, so the name convention stays, now documented by its Warning comment in shoot.ts."
+    },
+    {
+      "finding": 9,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 11,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 12,
+      "severity": "minor",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/viewer packages/cli/test/run packages/viewer/test",
+    "green": true
+  },
+  "uiFindingsFrom": "docs/features/issue-10/.pipeline/04/ui-review-3",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "contested",
+      "proof": "In the queued fixture, ticket 01 is one of the fixture's tickets that already ran implement (live-run.ts writePassedImplements writes a passed implement attempt for tickets 01 to 05), so '1 session' is a real earlier attempt, and the ticket queued again stands at implement, which is the current step: the card is rightly highlighted, and the chip says it is queued."
+    },
+    {
+      "finding": 1,
+      "verdict": "contested",
+      "proof": "The shots share the doc screenshots' 1280x800 VIEWPORT constant in shoot.ts, and the handoff shot schema's before actions only click or wait (no scroll); a taller viewport would change every doc PNG. The shot's ready list already waits for both chips, so both states are on the page."
+    },
+    {
+      "finding": 2,
+      "verdict": "fixed"
+    }
+  ]
+}
