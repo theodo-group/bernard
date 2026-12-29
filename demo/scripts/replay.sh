@@ -15,7 +15,7 @@
 # stops the feature's workspace, <feature>-plan, 30 min later, and deletes none (ADR-0082): the replay prints its state
 # once the run has stalled, and fails when it is deleted; a resume prints its state before, and fails when it was stopped
 # and its build number did not move. To see the stop without the wait: coder stop <feature>-plan --yes.
-# With --local, runs it on the local runner instead of Coder (ADR-0030): the feature and each ticket in a worktree of
+# With --local, runs it on the local runner instead of Coder (IDR runner): the feature and each ticket in a worktree of
 # the app's checkout, each with a database of its own on one shared Postgres. A resumed run keeps the runner it had.
 # With --tracker jira, starts the feature from the Jira issue EXP-1 of a local Jira REST stub: the feature
 # exp-1. The plan names no ticket key: the run creates the tickets' issues under EXP-1, EXP-8 first, and links their

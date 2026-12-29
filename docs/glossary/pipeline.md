@@ -118,7 +118,7 @@ A project-defined label on a failed result. A step of the ticket graph maps it t
 _Avoid_: error code, category
 
 **Attempt**:
-One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls (ADR-0021, ADR-0057). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again. Its number is the next one of the step in the history, which the orchestrator chooses and the request carries. In the code the word names three things: the runner's `Attempt`, a `CommandAttempt` or an `AgentAttempt`, holds the attempt as an object while it runs, in memory only, and a rejoin builds a new one from its step folder; `SupervisedAttempt` is its process, as its supervisor starts, finds and stops it; `StepAttempt` is its line of the history, with its number and result.
+One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls ([IDR](../idr/runner.md#supervisors-and-step-folders)). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again. Its number is the next one of the step in the history, which the orchestrator chooses and the request carries. In the code the word names three things: the runner's `Attempt`, a `CommandAttempt` or an `AgentAttempt`, holds the attempt as an object while it runs, in memory only, and a rejoin builds a new one from its step folder; `SupervisedAttempt` is its process, as its supervisor starts, finds and stops it; `StepAttempt` is its line of the history, with its number and result.
 _Avoid_: run log, transcript
 
 **Orchestrator's work**:
@@ -126,7 +126,7 @@ What the orchestrator runs itself in a working copy, in the working copy's turn:
 _Avoid_: housekeeping, overhead, git ops
 
 **Supervisor**:
-What runs an attempt's process in its working copy, finds it again and stops it, as `adapters.runner.supervisor` names it (ADR-0057): `none`, the default, runs it attached to the run, a child that a stopped run takes with it; `tmux` runs it detached in a step session, which outlives the run. Whatever the supervisor, the attempt writes its step folder. A step's start stops what both supervisors left in its working copy.
+What runs an attempt's process in its working copy, finds it again and stops it, as `adapters.runner.supervisor` names it ([IDR](../idr/runner.md#supervisors-and-step-folders)): `none`, the default, runs it attached to the run, a child that a stopped run takes with it; `tmux` runs it detached in a step session, which outlives the run. Whatever the supervisor, the attempt writes its step folder. A step's start stops what both supervisors left in its working copy.
 _Avoid_: launcher, executor, job runner
 
 **Step session**:
@@ -134,7 +134,7 @@ The `tmux` session an attempt runs in under the `tmux` supervisor, `step-<step>-
 _Avoid_: tmux job, background session
 
 **Run session**:
-The `tmux` session a feature's orchestrator runs in, `run-<feature>`, on the working copy's own run server (`bernard-run-<cksum of the working copy's path>`), apart from the step sessions' server (ADR-0047). The working copy is the checkout with the local runner, the feature's workspace on Coder. `bernard run` and `bernard resume` start it and return; it outlives the developer's terminal, and `bernard attach` follows it.
+What a feature's orchestrator runs in, apart from the command that started it: with the local runner and `supervisor: 'none'`, a process of its own; otherwise the `tmux` session `run-<feature>`, apart from the step sessions ([IDR](../idr/runner.md#the-run-session)). Its working copy is the checkout with the local runner, the feature's workspace on Coder. `bernard run` and `bernard resume` start it and return; it outlives the developer's terminal, and `bernard attach` follows it.
 _Avoid_: background run, detached run
 
 **Left**:

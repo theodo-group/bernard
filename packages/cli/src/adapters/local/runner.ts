@@ -25,7 +25,7 @@ export interface LocalSettings {
 /**
  * The runner port on the developer's machine: the feature's steps run in a git worktree on the feature's branch,
  * and each ticket in flight in one on its own branch, all under the scratch folder. The developer's checkout is
- * left as it is. Each step is a fresh harness session. Nothing isolates the steps from the machine (ADR-0030).
+ * left as it is. Each step is a fresh harness session. Nothing isolates the steps from the machine (IDR runner).
  */
 export function createLocalRunner(
   settings: LocalSettings,

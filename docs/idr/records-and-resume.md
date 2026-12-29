@@ -60,7 +60,7 @@ What a record's lines are, who writes and reads them, how secrets stay out, how 
 
 - A resume queues the lines of the feature, and of each ticket of its last passed `tickets` step, then runs fresh machines that take them in turn (ADR-0020).
 - A step whose next line is its result takes it and starts no session. An `event` is sent once its machine can take it.
-- A step with no line is rejoined when nothing ran live before it in this resume, and starts otherwise. One the runner cannot find is recorded as a crash (ADR-0021).
+- A step with no line is rejoined when nothing ran live before it in this resume, and starts otherwise. One the runner cannot find is recorded as a crash ([rejoin](runner.md#rejoining-a-step)).
 - A step whose next line is a `block` or a `fresh` gets neither a result nor a crash: the machine takes that event (ADR-0049).
 - A scope check with no line runs live, and is never rejoined.
 - An `allow` only widens the scopes on replay: its files were put back before its line was written (ADR-0060).
