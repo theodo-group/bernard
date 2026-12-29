@@ -1,0 +1,45 @@
+{
+  "shots": [
+    "home-en",
+    "home-language-switch",
+    "project-header",
+    "launch-failed",
+    "x-feature",
+    "x-attempts",
+    "x-drawer",
+    "x-steps"
+  ],
+  "screenshots": [
+    "tmp/ui-review/home-en.png",
+    "tmp/ui-review/home-language-switch.png",
+    "tmp/ui-review/project-header.png",
+    "tmp/ui-review/launch-failed.png",
+    "tmp/ui-review/x-feature.png",
+    "tmp/ui-review/x-attempts.png",
+    "tmp/ui-review/x-drawer.png",
+    "tmp/ui-review/x-steps.png"
+  ],
+  "findings": [
+    {
+      "shot": "home-en",
+      "severity": "minor",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "The English home page still shows French status chips ('préparation', 'à l'arrêt').",
+      "evidence": "home-en.png: the running launch and the Features table show 'préparation' and 'à l'arrêt'. This is expected under the implement decision 'shared-components-left': status.tsx belongs to tickets 03 and 05."
+    },
+    {
+      "shot": "launch-failed",
+      "severity": "nit",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "The English launch page mixes the translated launch.tsx texts with French page labels (Demandé, Durée, Effacer, Démarrage, progress.log subtitle).",
+      "evidence": "launch-failed.png: 'The process stopped before starting the run (code 1)' and the boot steps are English, while the header stats, the retry card and the Démarrage card are French. The route's own texts belong to ticket 07. The page otherwise reads: no clipping or overlap."
+    },
+    {
+      "shot": "x-feature",
+      "severity": "nit",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "The English feature, attempts and drawer pages mix English dates with French labels (Fonctionnalités, Reprises, Tentatives, Début).",
+      "evidence": "x-feature.png, x-attempts.png, x-drawer.png. Expected until tickets 03 and 04. The 24-hour clock fits on one line (09:36:42) in the Début column and the drawer log."
+    }
+  ]
+}
