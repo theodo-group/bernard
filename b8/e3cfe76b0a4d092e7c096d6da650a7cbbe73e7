@@ -1,0 +1,25 @@
+packages/orchestrator/test/feature-run.test.ts
+  s_38ec893247af5e::t_ecef93c4b4ca7e 809-849
+packages/orchestrator/src/graph/request-graphs.ts
+  s_38ec893247af5e::t_87e19b07d60657 1,4,8,11
+docs/idr/pipeline-graph.md
+  s_38ec893247af5e::t_95274fe0b9e900 81
+packages/cli/test/repo/docs-demo-graph.test.ts
+  s_38ec893247af5e::t_0b688f8c4029dc 162-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b8e3cfe76b0a4d092e7c096d6da650a7cbbe73e7",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
