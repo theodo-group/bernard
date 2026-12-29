@@ -1,0 +1,56 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int (queued-launch-from-the-viewer, feature-page, home-page)",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Rendering test: a queued ticket displays a queued badge with its place, distinct from running and waiting",
+      "tests": [
+        "packages/viewer/test/feature-page.int.test.ts: shows a ticket queued for a workspace slot with its place, apart from a running and a waiting one",
+        "packages/viewer/src/run/lanes.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A launch started from the viewer with no free slot appears queued and starts when a slot frees",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts: appears queued at its place while no feature slot is free, then starts once one frees",
+        "packages/viewer/test/home-page.int.test.ts: a launch queued for a workspace slot"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Closing the viewer drops a queued launch and says so",
+      "tests": [
+        "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts: drops the launch queued for a feature slot, says so, and starts nothing once the slot frees"
+      ],
+      "holds": false
+    },
+    {
+      "criterion": "A trace without `queued` still renders",
+      "tests": [
+        "existing feature-page and home-page int tests, lanes unit tests"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept: running and waiting views and launches with a free slot are unchanged",
+      "tests": [
+        "queued-launch-from-the-viewer.int.test.ts: starts at once with a free feature slot, never queued",
+        "existing viewer int tests"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": [
+    {
+      "class": "acceptance-gap",
+      "criterion": "Closing the viewer drops a queued launch and says so",
+      "file": "packages/cli/src/commands/feature/view.ts",
+      "line": 39,
+      "finding": "The only way a user closes `bernard view` is the new process.once('SIGINT'/'SIGHUP') handlers in runView, which call served.close() and process.exit(130/129). No test drives them: the int test calls view().close() directly, so wiring the handlers wrongly (or not at all) would still pass. Ctrl-C was previously default behaviour and is now custom.",
+      "fix": "Add an int test that spawns `bernard view` through cliProject with a queued launch (feature slot held by another process), sends SIGINT (and SIGHUP), and asserts the exit code (130/129), the stderr line `✗ feature invoices: launch dropped: not started`, and that nothing is started."
+    }
+  ]
+}
