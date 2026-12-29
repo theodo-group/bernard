@@ -1,0 +1,53 @@
+{
+  "shots": [
+    "project-overview",
+    "project-export-menu",
+    "project-trend",
+    "project-cost-aic",
+    "project-steps",
+    "project-config",
+    "project-overview-fr",
+    "project-export-menu-fr",
+    "project-trend-fr",
+    "project-cost-aic-fr",
+    "project-steps-fr",
+    "project-config-fr"
+  ],
+  "screenshots": [
+    "tmp/ui-review/project-overview.png",
+    "tmp/ui-review/project-export-menu.png",
+    "tmp/ui-review/project-trend.png",
+    "tmp/ui-review/project-cost-aic.png",
+    "tmp/ui-review/project-steps.png",
+    "tmp/ui-review/project-config.png",
+    "tmp/ui-review/project-overview-fr.png",
+    "tmp/ui-review/project-export-menu-fr.png",
+    "tmp/ui-review/project-trend-fr.png",
+    "tmp/ui-review/project-cost-aic-fr.png",
+    "tmp/ui-review/project-steps-fr.png",
+    "tmp/ui-review/project-config-fr.png"
+  ],
+  "findings": [
+    {
+      "shot": "project-overview-fr",
+      "severity": "minor",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "The ticket's declared shots show only English, but AC1 claims the project page in French too.",
+      "evidence": "The implement-3 handoff declares project-overview, project-steps and project-config, all in English, with no French shot and nothing scrolled to the charts or the export menu. The French shots in this review take a click on the FR switch (role radio, name 'Français'). They show the page fully translated, numbers in French form (83 %, 6,50 $, 30,00 AIC) and no layout breakage."
+    },
+    {
+      "shot": "project-overview-fr",
+      "severity": "nit",
+      "criterion": "The page reads",
+      "summary": "In French, the From/To date filters still show the browser's US format (mm/dd/yyyy, 10/28/2026).",
+      "evidence": "The filter row of project-overview-fr shows 'Du 10/28/2026' and 'Au mm/dd/yyyy'. A native <input type=date> takes its format from the browser locale (en in the shots), not from the viewer's language, so it does not follow AC2's 'dates follow the language'."
+    },
+    {
+      "shot": "project-trend-fr",
+      "severity": "nit",
+      "criterion": "The page reads",
+      "summary": "The French versions table header 'Avant · –' wraps, leaving the dash alone on a second line.",
+      "evidence": "In the 'Versions de la factory' card, the longer French row label 'Taux de premier passage' narrows the middle column. Its header reads 'Avant ·' with '–' on the line below, while the English header 'Before · –' fits on one line."
+    }
+  ]
+}
