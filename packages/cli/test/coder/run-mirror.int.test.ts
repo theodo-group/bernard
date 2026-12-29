@@ -14,13 +14,14 @@ import { dirname, join, relative } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { createRunList } from '@bernard/telemetry/runs/run-list'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { heard } from '@bernard/testing/waits'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
 import type { MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { runsDir } from '#cli/telemetry.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
-import { written } from '#cli-test/helpers/runs/changes.ts'
+import { seen, written } from '#cli-test/helpers/runs/changes.ts'
 
 // A fake `coder`: each folder of `workspaces` is a workspace, its `state` file holds its build status, its agent's
 // status and lifecycle. Every call is logged in `calls`. `ssh` logs the workspace it reaches, prints the notice of a
@@ -62,8 +63,8 @@ case "$1" in
       find-broken) PATH="$FAKE_DIR/find-broken:$PATH" exec bash -c "$5" ;;
       vanishing) PATH="$FAKE_DIR/vanishing:$PATH" exec bash -c "$5" ;;
       renaming) PATH="$FAKE_DIR/renaming:$PATH" exec bash -c "$5" ;;
-      hangs) echo $$ >> "$FAKE_DIR/ssh-pids"; exec sleep 30 ;;
-      deaf) echo $$ >> "$FAKE_DIR/ssh-pids"; trap '' TERM; exec sleep 30 ;;
+      hangs) echo $$ >> "$FAKE_DIR/ssh-pids"; exec sleep 600 ;;
+      deaf) trap '' TERM; echo $$ >> "$FAKE_DIR/ssh-pids"; exec sleep 600 ;;
     esac
     exec bash -c "$5" ;;
   *) exit 1 ;;
@@ -194,6 +195,27 @@ beforeEach(async () => {
   )
   into = runsDir(await loadConfig(configDir()), root)
 })
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+// WARNING: the timeout runs on a clock that stands still until the test moves it, so that a copy that answers has all the time it needs, on any machine.
+const stopClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+// WARNING: a poll, as nothing tells the end of a copy inside a pass: each copy that ends clears its timer.
+const copiesLeft = (count: number) =>
+  heard(() => vi.getTimerCount() === count, {
+    what: () => `${count} copies left, there are ${vi.getTimerCount()}`,
+    subscribe: (changed) => {
+      const poll = setInterval(changed, 50)
+      return () => clearInterval(poll)
+    },
+  })
+
+const copying = async () => {
+  await written(join(dir, 'ssh-pids'))
+  await written(join(dir, 'tar-pids'))
+}
 
 const FIX = (name: string) => `coder restart ${name} --yes, or coder delete ${name} --yes`
 
@@ -287,7 +309,13 @@ describe('the run mirror on Coder', () => {
     workspace('refunds-plan', { state: 'running connected ready', fault: 'hangs' })
     workspace('invoices-plan', { state: 'running connected ready' })
 
-    const pass = await mirror({ timeout: 300 })
+    stopClock()
+    const passing = mirror({ timeout: 300 })
+    await copying()
+    await seen(join(into, 'invoices'), () => copied('invoices'))
+    await copiesLeft(1)
+    vi.advanceTimersByTime(300)
+    const pass = await passing
 
     expect(pass.get('refunds-plan')).toBe('workspace refunds-plan did not answer within 0.3 s')
     expect(pass.get('invoices-plan')).toBeUndefined()
@@ -297,7 +325,11 @@ describe('the run mirror on Coder', () => {
   it('leaves neither coder ssh nor tar running after a timeout', async () => {
     workspace('refunds-plan', { state: 'running connected ready', fault: 'hangs' })
 
-    await mirror({ timeout: 300 })
+    stopClock()
+    const passing = mirror({ timeout: 300 })
+    await copying()
+    vi.advanceTimersByTime(300)
+    await passing
 
     const pids = spawned()
     expect(pids).toHaveLength(2)
@@ -307,7 +339,13 @@ describe('the run mirror on Coder', () => {
   it('kills with SIGKILL a coder ssh that ignores SIGTERM, after the kill grace', async () => {
     workspace('refunds-plan', { state: 'running connected ready', fault: 'deaf' })
 
-    const pass = await mirror({ timeout: 300, killGrace: 300 })
+    stopClock()
+    const passing = mirror({ timeout: 300, killGrace: 300 })
+    await copying()
+    vi.advanceTimersByTime(300)
+    expect(logged('ssh-pids').map(Number).some(gone)).toBe(false)
+    vi.advanceTimersByTime(300)
+    const pass = await passing
 
     expect(pass.get('refunds-plan')).toBe('workspace refunds-plan did not answer within 0.3 s')
     const pids = spawned()
@@ -319,10 +357,9 @@ describe('the run mirror on Coder', () => {
     workspace('refunds-plan', { state: 'running connected ready', fault: 'hangs' })
     writeFileSync(join(dir, 'tar-broken'), '')
 
-    const started = Date.now()
-    const pass = await mirror({ timeout: 20_000 })
+    stopClock()
+    const pass = await mirror()
 
-    expect(Date.now() - started).toBeLessThan(10_000)
     expect(pass.get('refunds-plan')).toBe(
       "workspace refunds-plan's runs were not copied: tar: cannot write into the runs folder",
     )
@@ -336,8 +373,7 @@ describe('the run mirror on Coder', () => {
     const aborter = new AbortController()
 
     const pass = mirror({ signal: aborter.signal, killGrace: 300 })
-    await written(join(dir, 'ssh-pids'))
-    await written(join(dir, 'tar-pids'))
+    await copying()
     aborter.abort()
     const outcomes = await pass
 
