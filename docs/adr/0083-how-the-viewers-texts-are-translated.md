@@ -1,6 +1,6 @@
 # How the viewer's texts are translated
 
-Proposed · 2026-12-29
+Accepted · 2026-12-29
 
 ## Context
 
