@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 63,
+      "reviewed": 63
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 63,
+      "reviewed": 63
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 63,
+      "reviewed": 28
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 19,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The screenshot fixture's launch is split: its id `SHOT_LAUNCH_ID` lives in `shots.ts` and the launch itself, `SHOT_LAUNCH`, in `shoot.ts`. `SHOT_LAUNCH` is exported, but only `shoot.ts` uses it.",
+      "fix": "Declare the launch in one place with its id: keep `SHOT_LAUNCH` in `shots.ts`, reading `SHOT_LAUNCH.id` for `{launch}`, or keep it in `shoot.ts` unexported.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/screenshots/shots.ts",
+      "line": 142,
+      "rule": "CLAUDE.md § Project stage",
+      "finding": "Declared shots gain a `{launch}` placeholder, but `packages/viewer/README.md` § Screenshots still lists only `{run}` and `{feature}` as replaced in a shot's `route`.",
+      "fix": "In README § Screenshots, `route`, add: \"`{launch}` is replaced by the id of the fixture's launch (`launch-failed`).\"",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/i18n/current-language.ts",
+      "line": 4,
+      "rule": "docs/idr/viewer-texts.md § Where it lives",
+      "finding": "The page's language is read through two hooks in two files: `useCurrentLanguage()` in a one-line `current-language.ts` and `useLanguage().language` in `language.ts`. The IDR this change writes lists only `language.ts: useLanguage()`. So a reader who needs the `Language` for `runEnvironmentLine(run, language)` (§ Modules that render no component) finds only the hook that also writes `<html lang>`, and never learns about the read-only one that `format.ts` and `home.tsx` use.",
+      "fix": "Move `useCurrentLanguage` into `src/i18n/language.ts` beside `useLanguage`, and have `useLanguage` read it, as it already does. Then name it in the IDR's § Where it lives (`language.ts`: `useLanguage()` and `useCurrentLanguage()`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/i18n/i18n.ts",
+      "line": 13,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The remembered choice is one concept split across two files. `i18n.ts` reads `localStorage[LANGUAGE_KEY]` in its own try/catch, and `language.ts` writes it in another, so the storage key has to be exported to keep them in sync. In `theme.ts`, the reference, one module reads and writes its own key.",
+      "fix": "Keep the stored choice in one module, e.g. `rememberedLanguage()` / `rememberLanguage(language)` next to `LANGUAGE_KEY`, with `i18n.ts` and `useLanguage` calling them, and stop exporting the key.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 153,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title 'names the HeroUI controls in French when the page is French' names one behaviour, but the test also switches to English and asserts the control is renamed 'Show suggestions' (line 158-160): it proves that HeroUI's texts follow a live switch, which the title does not say.",
+      "fix": "Retitle to say both behaviours, e.g. `names the HeroUI controls in the language of the page, and renames them on a switch`, or split the switch-back into its own test.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 4
+  }
+}
