@@ -1,0 +1,81 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/01/code-review-2/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 11,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 12,
+      "severity": "minor",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 13,
+      "severity": "minor",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm check green; pnpm test green except one flaky telemetry test that failed in one run and passed in another; pnpm test:int on test/ticket/workspace-slots and test/coder/workspace-slots green (the stop scenario of the coder one flaked once in a full-folder run and passed alone)",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
