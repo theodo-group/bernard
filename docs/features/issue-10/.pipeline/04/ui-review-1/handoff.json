@@ -1,0 +1,40 @@
+{
+  "shots": [
+    "run-queued",
+    "home-queued"
+  ],
+  "screenshots": [
+    "tmp/ui-review/run-queued.png",
+    "tmp/ui-review/home-queued.png"
+  ],
+  "findings": [
+    {
+      "shot": "run-queued",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "The feature page shot shows no ticket queued for a workspace slot, because fixtures/viewer-run/ has no such state.",
+      "evidence": "run-queued.png shows expense-reports stopped, with ticket 01 delivered and ticket-02 at human-review, and no 'attend un slot, place N' chip. fixtures/viewer-run/*/events.jsonl only has work.queued events (prepare/checkpoint/...), not a step queued for a slot. The ticket diff adds no fixture state; fixture-server.ts gained an `events` option, but shoot.ts and --shots never pass it. Add a queued ticket to fixtures/viewer-run/ (or a declared-shot way to serve one) and re-shoot."
+    },
+    {
+      "shot": "home-queued",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "The home page shot shows neither a queued ticket mark nor a queued launch card ('en file, place N sur M').",
+      "evidence": "home-queued.png shows the live payroll-export run as 'préparation' and expense-reports tickets as warning diamonds. No ticket is 'attend un slot, place N' and no launch is 'en file'. The fixture has no queued ticket, and the screenshot server serves no queued launch (REFUSING_ACTIONS lists none). Add both states to fixtures/viewer-run/ and the screenshot fixture."
+    },
+    {
+      "shot": "/launches/$launchId",
+      "severity": "major",
+      "criterion": "A changed page with no shot",
+      "summary": "The launch page changed (a queued status line, the 'Le process démarre dès qu’un slot de workspace se libère.' card, and the 'En file pour un slot de workspace, place N sur M' boot step) but has no shot.",
+      "evidence": "The diff touches packages/viewer/src/routes/launches.$launchId.tsx and components/home/launch.tsx (BootSteps, LaunchChip, STEPS). The implement-2 shots only cover /features/{feature} and /. A queued launch has to exist in the screenshot fixture to shoot it."
+    },
+    {
+      "shot": "home-queued",
+      "severity": "minor",
+      "criterion": "A state is never told by a color alone",
+      "summary": "On the home page, a queued ticket's mark is the same filled square as a ticket left by a stopped run, so the two only differ in the tooltip.",
+      "evidence": "home.tsx TICKET maps both queued and left to tone 'default', and step-mark.tsx draws 'default' as a filled muted square. It does differ by shape from running (ring with dot) and waiting (diamond), so the README rule holds, but at a glance a queued ticket reads as stopped."
+    }
+  ]
+}
