@@ -60,11 +60,11 @@ It starts at `implement`.
 |---|---|---|---|---|
 | `implement` | 2 failures | `validate` | `implement` | `BLOCK` |
 | `validate` | 2 failures | `code-review` | `implement` | `BLOCK` |
-| `code-review` | 2 failures | `ready-for-review--describe` | `apply-review` | `ready-for-review--describe` |
+| `code-review` | 2 failures | `merge--prepare` | `apply-review` | `merge--prepare` |
 | `apply-review` | 2 failures | `code-review` | `apply-review` | `BLOCK` |
-| `ready-for-review--describe` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--describe` | `BLOCK` |
-| `ready-for-review--publish` (segment `ready-for-review`), runs a command | 2 failures | `DONE` | `ready-for-review--publish`, conflict: `ready-for-review--describe`, uncommitted: `ready-for-review--describe`, ci-red: `ready-for-review--ci-fix` | `BLOCK` |
-| `ready-for-review--ci-fix` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--ci-fix` | `BLOCK` |
+| `merge--prepare` (segment `merge`) | 2 failures | `merge--land` | `merge--prepare` | `BLOCK` |
+| `merge--land` (segment `merge`), runs a command | 2 failures | `DONE` | `merge--land`, conflict: `merge--prepare`, uncommitted: `merge--prepare`, ci-red: `merge--ci-fix` | `BLOCK` |
+| `merge--ci-fix` (segment `merge`) | 2 failures | `merge--land` | `merge--ci-fix` | `BLOCK` |
 
 ![State diagram: ticket](assets/pipeline/ticket-state-light.svg#gh-light-mode-only)
 ![State diagram: ticket](assets/pipeline/ticket-state-dark.svg#gh-dark-mode-only)
