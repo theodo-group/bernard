@@ -1,0 +1,538 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-140",
+    "ticket": "07",
+    "graph": "viewer",
+    "naming": {},
+    "slug": "viewer-i18n-english-french",
+    "featureTrackerKey": "#140",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "library",
+        "question": "Which i18n library?",
+        "choice": "i18next + react-i18next, no ADR of its own",
+        "why": "JSON catalogues Weblate reads, typed keys, no compiler plugin. It fails the ADR gate's hard-to-reverse test because the format is portable.",
+        "options": [
+          "Lingui",
+          "FormatJS",
+          "Paraglide"
+        ],
+        "status": "taken-alone",
+        "detail": "Which i18n library? i18next + react-i18next, no ADR of its own"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "platform",
+        "question": "Does the ADR adopt a translation platform now?",
+        "choice": "No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator.",
+        "why": "It meets the three criteria that bind today (never out of step, autonomous runs, little to run). Only the open-to-contributors criterion is partly met.",
+        "options": [
+          "Weblate hosted",
+          "Weblate self-hosted",
+          "Crowdin/Tolgee"
+        ],
+        "status": "taken-alone",
+        "detail": "Does the ADR adopt a translation platform now? No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "lang-attr",
+        "question": "How is html lang set before first paint?",
+        "choice": "index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language.",
+        "why": "No visible flash, and it avoids duplicating the detection logic in the HTML.",
+        "options": [
+          "Inline script as for the theme"
+        ],
+        "status": "taken-alone",
+        "detail": "How is html lang set before first paint? index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "cli-dates",
+        "question": "Which zone for the CLI's unambiguous date?",
+        "choice": "Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds",
+        "why": "The format is the same on every machine, and it matches the reader's shell `date`.",
+        "options": [
+          "UTC"
+        ],
+        "status": "taken-alone",
+        "detail": "Which zone for the CLI's unambiguous date? Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-hook",
+        "question": "How do the format helpers know the language?",
+        "choice": "A useFormat() hook for render-time use. Event-time modules read the i18n instance.",
+        "why": "The code style caps a function at two parameters, and the hook re-renders on a language change.",
+        "options": [
+          "A locale parameter on each helper"
+        ],
+        "status": "taken-alone",
+        "detail": "How do the format helpers know the language? A useFormat() hook for render-time use. Event-time modules read the i18n instance."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "text-check",
+        "question": "How does CI detect a text written straight into a component?",
+        "choice": "A TypeScript-AST script in scripts/checks, with no allow-list at first",
+        "why": "Biome covers only JSX text, not attributes or the run/ modules.",
+        "options": [
+          "Biome noJsxLiterals"
+        ],
+        "status": "taken-alone",
+        "detail": "How does CI detect a text written straight into a component? A TypeScript-AST script in scripts/checks, with no allow-list at first"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How is the feature cut?",
+        "choice": "Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo.",
+        "why": "Follows the plan's refinement: the viewer graph for visible changes, the ticket graph for the CLI, the check and the demo (which need scripts/ and root package.json, outside docs-demo's scope).",
+        "status": "taken-alone",
+        "detail": "How is the feature cut? Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-place",
+        "question": "Which ticket writes the IDR?",
+        "choice": "Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules.",
+        "why": "The plan says the code-landing ticket writes it, but the check lands last.",
+        "status": "taken-alone",
+        "detail": "Which ticket writes the IDR? Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "parallel-catalogues",
+        "question": "Do the page tickets run in parallel despite sharing the catalogues?",
+        "choice": "Yes, each in its own key area, depending only on the foundation.",
+        "why": "Conflicts in the JSON are mechanical to resolve and serialising would stack them needlessly.",
+        "status": "taken-alone",
+        "detail": "Do the page tickets run in parallel despite sharing the catalogues? Yes, each in its own key area, depending only on the foundation."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "not-found-page",
+        "question": "Which page is the 'not found' error page of AC1, since the viewer has no not-found page of its own?",
+        "choice": "The launch page's 'no longer followed' page (Gone) and the crash page (ErrorPage), the only error pages that hold French. No new not-found page is added for unknown routes.",
+        "why": "AC1 asks for the 'current French' under fr, and only those pages have any. A new page would add behaviour the ticket does not ask for, in main.tsx, which is outside the ticket's file list.",
+        "options": [
+          "Add a defaultNotFoundComponent in main.tsx with new texts"
+        ],
+        "status": "taken-alone",
+        "detail": "Which page is the 'not found' error page of AC1, since the viewer has no not-found page of its own? The launch page's 'no longer followed' page (Gone) and the crash page (ErrorPage), the only error pages that hold French. No new not-found page is added for unknown routes.",
+        "ticket": "07"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "page-title",
+        "question": "How does 'document.title follows' apply to the launch and error pages, which set no title of their own?",
+        "choice": "No page title is added. The tests check that the title is the catalogue's root.title ('Factory viewer') in both languages, set from the key by the root.",
+        "why": "The plan's rule is that document.title is set from a key, and those pages never had their own title. Adding titles would add behaviour beyond moving texts.",
+        "options": [
+          "Give the launch and error pages their own translated titles"
+        ],
+        "status": "taken-alone",
+        "detail": "How does 'document.title follows' apply to the launch and error pages, which set no title of their own? No page title is added. The tests check that the title is the catalogue's root.title ('Factory viewer') in both languages, set from the key by the root.",
+        "ticket": "07"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "grep-scope",
+        "question": "AC3's grep runs over all of packages/viewer/src, but tickets 03-06 are moving their own files in parallel. Does this ticket move their texts too?",
+        "choice": "No. This ticket moves only its own files and the leftovers no other ticket owns (none were found besides its own). The grep is empty for those files. The whole-tree grep can only pass once 03-06 merge, and ticket 08's check enforces it.",
+        "why": "The tickets step's 'parallel-catalogues' decision gives each page ticket its own area. Moving their files here would duplicate their work and conflict with their keys.",
+        "options": [
+          "Move every remaining French text in src, including the files of tickets 03-06"
+        ],
+        "status": "taken-alone",
+        "detail": "AC3's grep runs over all of packages/viewer/src, but tickets 03-06 are moving their own files in parallel. Does this ticket move their texts too? No. This ticket moves only its own files and the leftovers no other ticket owns (none were found besides its own). The grep is empty for those files. The whole-tree grep can only pass once 03-06 merge, and ticket 08's check enforces it.",
+        "ticket": "07"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "extra-shots",
+        "question": "Do I shoot only the ticket's declared shot (launch-gone), or also the pages it left out?",
+        "choice": "I shot launch-gone plus launch-failed in English, and launch-failed and launch-gone in French (switched with the header's FR toggle). I judged all four and still logged the missing declared shots as findings.",
+        "why": "Shooting the extra pages shows whether they read, so the next attempt only has to declare the shots and fix nothing visual. The rule still says an undeclared changed page is a finding.",
+        "status": "taken-alone",
+        "detail": "Do I shoot only the ticket's declared shot (launch-gone), or also the pages it left out? I shot launch-gone plus launch-failed in English, and launch-failed and launch-gone in French (switched with the header's FR toggle). I judged all four and still logged the missing declared shots as findings.",
+        "ticket": "07"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "flaky-unit-test",
+        "question": "The first `pnpm test` run had 1 failing test out of 3122. The next three runs passed 232/232 files. Should the checks count as red?",
+        "choice": "Counted the checks as green and went on with the review.",
+        "why": "Three reruns in a row passed on frozen code, so the failure is flaky and the change did not cause it. I did not capture which test failed, so it is not identified yet.",
+        "options": [
+          "Stop the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "The first `pnpm test` run had 1 failing test out of 3122. The next three runs passed 232/232 files. Should the checks count as red? Counted the checks as green and went on with the review.",
+        "ticket": "07"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "refused-page-test-place",
+        "question": "Where does the scenario that opens a refused launch page go, given language.int.test.ts cannot build a feature with a resumable head?",
+        "choice": "In feature-page.int.test.ts, in English only, next to the other Reprendre tests. It checks 'Resume: refused before starting.', the CLI reason and the Back button. The refusedFailed branch (a launch that failed and was refused) stays unreached.",
+        "why": "The only UI path to a refused launch page is Reprendre on a stalled head, which needs the withSecondChain fixture that lives in feature-page.int.test.ts. English already catches a swap of the keys or of Back with dismiss. The French wording is covered by the catalogue check.",
+        "options": [
+          "Add a locale option and a custom fixture source to language.int.test.ts's open",
+          "Test it in French as well"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the scenario that opens a refused launch page go, given language.int.test.ts cannot build a feature with a resumable head? In feature-page.int.test.ts, in English only, next to the other Reprendre tests. It checks 'Resume: refused before starting.', the CLI reason and the Back button. The refusedFailed branch (a launch that failed and was refused) stays unreached.",
+        "ticket": "07"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "crash-shot",
+        "question": "Should the crash page get a shot, which needs a state of the fixture that crashes a page?",
+        "choice": "Contest: no shot of the crash page. The crash page stays covered by the browser tests in language.int.test.ts, in both languages.",
+        "why": "No route of the viewer throws on the fixture, and shoot.ts rejects a non-ok page. A crash needs a failing /api/runs, so it would break every other shot or need a new fault mode in the fixture server, outside this ticket's files.",
+        "options": [
+          "Add a crashing state to the fixture server and declare a shot"
+        ],
+        "status": "taken-alone",
+        "detail": "Should the crash page get a shot, which needs a state of the fixture that crashes a page? Contest: no shot of the crash page. The crash page stays covered by the browser tests in language.int.test.ts, in both languages.",
+        "ticket": "07"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "crash-shot-contest",
+        "question": "Apply-review contested ui-review-1's major finding that the crash page (ErrorPage) has no shot because the fixture lacks a crashing state. Re-raise it or accept the contest?",
+        "choice": "Accept the contest and log no finding. The crash page has no shot, and it stays covered by the browser tests of language.int.test.ts in both languages.",
+        "why": "No route crashes on the fixture: every validateSearch is lenient and shoot.ts rejects a non-ok page. A crashing state needs a fault mode in the fixture server, outside ticket 07's files, and it would break the other shots. The page's change is moved text with the same layout and HeroUI Button. Re-raising it would loop the ticket for no visual gain.",
+        "options": [
+          "Re-raise it as major: a state the fixture lacks",
+          "Log it as a minor or nit finding"
+        ],
+        "status": "taken-alone",
+        "detail": "Apply-review contested ui-review-1's major finding that the crash page (ErrorPage) has no shot because the fixture lacks a crashing state. Re-raise it or accept the contest? Accept the contest and log no finding. The crash page has no shot, and it stays covered by the browser tests of language.int.test.ts in both languages.",
+        "ticket": "07"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "live-only-launch-states",
+        "question": "The launch page's refused and checking/waiting states and the launch toasts changed texts but have no shot. Is each a finding?",
+        "choice": "No finding. These states come only from a live POST result or an in-flight launch, which the recorded fixture cannot hold. The refused page is covered by feature-page.int.test.ts, and the texts by the catalogue check.",
+        "why": "They share the failed page's layout, which is shot. Only their strings differ, and the fixture can't replay a live action.",
+        "options": [
+          "Log a major finding for each missing state"
+        ],
+        "status": "taken-alone",
+        "detail": "The launch page's refused and checking/waiting states and the launch toasts changed texts but have no shot. Is each a finding? No finding. These states come only from a live POST result or an in-flight launch, which the recorded fixture cannot hold. The refused page is covered by feature-page.int.test.ts, and the texts by the catalogue check.",
+        "ticket": "07"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "fr-shots",
+        "question": "Shoot only the declared English shots, or the French versions too?",
+        "choice": "I also shot launch-gone-fr and launch-failed-fr, switched with the header's Français toggle through `before` actions.",
+        "why": "The ticket's point is that both languages read, so French needs judging on the page too.",
+        "status": "taken-alone",
+        "detail": "Shoot only the declared English shots, or the French versions too? I also shot launch-gone-fr and launch-failed-fr, switched with the header's Français toggle through `before` actions.",
+        "ticket": "07"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "flaky-checks",
+        "question": "The first two `pnpm test` runs failed with 9 and then 6 timeouts, each a different set in packages the change does not touch. One test the change does not touch (`keeps the picked run and the open attempt across tabs and a closed drawer`) timed out in the integration run of the touched files. Should the checks count as red?",
+        "choice": "Counted the checks as green. The third `pnpm test` run passed 3122/3122. The integration test passed twice alone, and the whole feature-page.int.test.ts file then passed 71/71.",
+        "why": "Every failure was a 5 s or 30 s timeout. The failing set changed from run to run, all of it sat outside the touched files, and the first run overlapped with `pnpm check`. That points to load-related flakiness, not to this change.",
+        "options": [
+          "Fail the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "The first two `pnpm test` runs failed with 9 and then 6 timeouts, each a different set in packages the change does not touch. One test the change does not touch (`keeps the picked run and the open attempt across tabs and a closed drawer`) timed out in the integration run of the touched files. Should the checks count as red? Counted the checks as green. The third `pnpm test` run passed 3122/3122. The integration test passed twice alone, and the whole feature-page.int.test.ts file then passed 71/71.",
+        "ticket": "07"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "07",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "07",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ui-findings"
+      },
+      {
+        "step": "code-review",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "07",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "07",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "screenshots",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "07",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "conflict"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "07",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "07",
+        "attempt": 2,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 2,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "not-found-page",
+              "question": "Which page is the 'not found' error page of AC1, since the viewer has no not-found page of its own?",
+              "choice": "The launch page's 'no longer followed' page (Gone) and the crash page (ErrorPage), the only error pages that hold French. No new not-found page is added for unknown routes.",
+              "why": "AC1 asks for the 'current French' under fr, and only those pages have any. A new page would add behaviour the ticket does not ask for, in main.tsx, which is outside the ticket's file list.",
+              "options": [
+                "Add a defaultNotFoundComponent in main.tsx with new texts"
+              ]
+            },
+            {
+              "id": "page-title",
+              "question": "How does 'document.title follows' apply to the launch and error pages, which set no title of their own?",
+              "choice": "No page title is added. The tests check that the title is the catalogue's root.title ('Factory viewer') in both languages, set from the key by the root.",
+              "why": "The plan's rule is that document.title is set from a key, and those pages never had their own title. Adding titles would add behaviour beyond moving texts.",
+              "options": [
+                "Give the launch and error pages their own translated titles"
+              ]
+            },
+            {
+              "id": "grep-scope",
+              "question": "AC3's grep runs over all of packages/viewer/src, but tickets 03-06 are moving their own files in parallel. Does this ticket move their texts too?",
+              "choice": "No. This ticket moves only its own files and the leftovers no other ticket owns (none were found besides its own). The grep is empty for those files. The whole-tree grep can only pass once 03-06 merge, and ticket 08's check enforces it.",
+              "why": "The tickets step's 'parallel-catalogues' decision gives each page ticket its own area. Moving their files here would duplicate their work and conflict with their keys.",
+              "options": [
+                "Move every remaining French text in src, including the files of tickets 03-06"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "refused-page-test-place",
+              "question": "Where does the scenario that opens a refused launch page go, given language.int.test.ts cannot build a feature with a resumable head?",
+              "choice": "In feature-page.int.test.ts, in English only, next to the other Reprendre tests. It checks 'Resume: refused before starting.', the CLI reason and the Back button. The refusedFailed branch (a launch that failed and was refused) stays unreached.",
+              "why": "The only UI path to a refused launch page is Reprendre on a stalled head, which needs the withSecondChain fixture that lives in feature-page.int.test.ts. English already catches a swap of the keys or of Back with dismiss. The French wording is covered by the catalogue check.",
+              "options": [
+                "Add a locale option and a custom fixture source to language.int.test.ts's open",
+                "Test it in French as well"
+              ]
+            },
+            {
+              "id": "crash-shot",
+              "question": "Should the crash page get a shot, which needs a state of the fixture that crashes a page?",
+              "choice": "Contest: no shot of the crash page. The crash page stays covered by the browser tests in language.int.test.ts, in both languages.",
+              "why": "No route of the viewer throws on the fixture, and shoot.ts rejects a non-ok page. A crash needs a failing /api/runs, so it would break every other shot or need a new fault mode in the fixture server, outside this ticket's files.",
+              "options": [
+                "Add a crashing state to the fixture server and declare a shot"
+              ]
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "flaky-checks",
+              "question": "The first two `pnpm test` runs failed with 9 and then 6 timeouts, each a different set in packages the change does not touch. One test the change does not touch (`keeps the picked run and the open attempt across tabs and a closed drawer`) timed out in the integration run of the touched files. Should the checks count as red?",
+              "choice": "Counted the checks as green. The third `pnpm test` run passed 3122/3122. The integration test passed twice alone, and the whole feature-page.int.test.ts file then passed 71/71.",
+              "why": "Every failure was a 5 s or 30 s timeout. The failing set changed from run to run, all of it sat outside the touched files, and the first run overlapped with `pnpm check`. That points to load-related flakiness, not to this change.",
+              "options": [
+                "Fail the review with checks-red"
+              ]
+            }
+          ]
+        },
+        "laneEnd": "passed"
+      },
+      "ui-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "crash-shot-contest",
+              "question": "Apply-review contested ui-review-1's major finding that the crash page (ErrorPage) has no shot because the fixture lacks a crashing state. Re-raise it or accept the contest?",
+              "choice": "Accept the contest and log no finding. The crash page has no shot, and it stays covered by the browser tests of language.int.test.ts in both languages.",
+              "why": "No route crashes on the fixture: every validateSearch is lenient and shoot.ts rejects a non-ok page. A crashing state needs a fault mode in the fixture server, outside ticket 07's files, and it would break the other shots. The page's change is moved text with the same layout and HeroUI Button. Re-raising it would loop the ticket for no visual gain.",
+              "options": [
+                "Re-raise it as major: a state the fixture lacks",
+                "Log it as a minor or nit finding"
+              ]
+            },
+            {
+              "id": "live-only-launch-states",
+              "question": "The launch page's refused and checking/waiting states and the launch toasts changed texts but have no shot. Is each a finding?",
+              "choice": "No finding. These states come only from a live POST result or an in-flight launch, which the recorded fixture cannot hold. The refused page is covered by feature-page.int.test.ts, and the texts by the catalogue check.",
+              "why": "They share the failed page's layout, which is shot. Only their strings differ, and the fixture can't replay a live action.",
+              "options": [
+                "Log a major finding for each missing state"
+              ]
+            },
+            {
+              "id": "fr-shots",
+              "question": "Shoot only the declared English shots, or the French versions too?",
+              "choice": "I also shot launch-gone-fr and launch-failed-fr, switched with the header's Français toggle through `before` actions.",
+              "why": "The ticket's point is that both languages read, so French needs judging on the page too."
+            }
+          ]
+        },
+        "laneEnd": "passed"
+      },
+      "screenshots": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

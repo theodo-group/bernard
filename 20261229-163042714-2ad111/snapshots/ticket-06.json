@@ -1,0 +1,396 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-140",
+    "ticket": "06",
+    "graph": "viewer",
+    "naming": {},
+    "slug": "viewer-i18n-english-french",
+    "featureTrackerKey": "#140",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "library",
+        "question": "Which i18n library?",
+        "choice": "i18next + react-i18next, no ADR of its own",
+        "why": "JSON catalogues Weblate reads, typed keys, no compiler plugin. It fails the ADR gate's hard-to-reverse test because the format is portable.",
+        "options": [
+          "Lingui",
+          "FormatJS",
+          "Paraglide"
+        ],
+        "status": "taken-alone",
+        "detail": "Which i18n library? i18next + react-i18next, no ADR of its own"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "platform",
+        "question": "Does the ADR adopt a translation platform now?",
+        "choice": "No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator.",
+        "why": "It meets the three criteria that bind today (never out of step, autonomous runs, little to run). Only the open-to-contributors criterion is partly met.",
+        "options": [
+          "Weblate hosted",
+          "Weblate self-hosted",
+          "Crowdin/Tolgee"
+        ],
+        "status": "taken-alone",
+        "detail": "Does the ADR adopt a translation platform now? No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "lang-attr",
+        "question": "How is html lang set before first paint?",
+        "choice": "index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language.",
+        "why": "No visible flash, and it avoids duplicating the detection logic in the HTML.",
+        "options": [
+          "Inline script as for the theme"
+        ],
+        "status": "taken-alone",
+        "detail": "How is html lang set before first paint? index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "cli-dates",
+        "question": "Which zone for the CLI's unambiguous date?",
+        "choice": "Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds",
+        "why": "The format is the same on every machine, and it matches the reader's shell `date`.",
+        "options": [
+          "UTC"
+        ],
+        "status": "taken-alone",
+        "detail": "Which zone for the CLI's unambiguous date? Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-hook",
+        "question": "How do the format helpers know the language?",
+        "choice": "A useFormat() hook for render-time use. Event-time modules read the i18n instance.",
+        "why": "The code style caps a function at two parameters, and the hook re-renders on a language change.",
+        "options": [
+          "A locale parameter on each helper"
+        ],
+        "status": "taken-alone",
+        "detail": "How do the format helpers know the language? A useFormat() hook for render-time use. Event-time modules read the i18n instance."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "text-check",
+        "question": "How does CI detect a text written straight into a component?",
+        "choice": "A TypeScript-AST script in scripts/checks, with no allow-list at first",
+        "why": "Biome covers only JSX text, not attributes or the run/ modules.",
+        "options": [
+          "Biome noJsxLiterals"
+        ],
+        "status": "taken-alone",
+        "detail": "How does CI detect a text written straight into a component? A TypeScript-AST script in scripts/checks, with no allow-list at first"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How is the feature cut?",
+        "choice": "Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo.",
+        "why": "Follows the plan's refinement: the viewer graph for visible changes, the ticket graph for the CLI, the check and the demo (which need scripts/ and root package.json, outside docs-demo's scope).",
+        "status": "taken-alone",
+        "detail": "How is the feature cut? Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-place",
+        "question": "Which ticket writes the IDR?",
+        "choice": "Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules.",
+        "why": "The plan says the code-landing ticket writes it, but the check lands last.",
+        "status": "taken-alone",
+        "detail": "Which ticket writes the IDR? Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "parallel-catalogues",
+        "question": "Do the page tickets run in parallel despite sharing the catalogues?",
+        "choice": "Yes, each in its own key area, depending only on the foundation.",
+        "why": "Conflicts in the JSON are mechanical to resolve and serialising would stack them needlessly.",
+        "status": "taken-alone",
+        "detail": "Do the page tickets run in parallel despite sharing the catalogues? Yes, each in its own key area, depending only on the foundation."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "project-dates",
+        "question": "Do the project page's dates (feature started/last activity, interventions, first run) follow the language, given AC2 and AC5?",
+        "choice": "Keep them as UTC ISO days (YYYY-MM-DD, YYYY-MM-DD HH:mm) in both languages; numbers, money, percents, durations and counts in texts follow the language.",
+        "why": "The date filter compares UTC days in the same ISO form, these dates read the same in English and French, and AC5 requires project-page.int.test.ts to pass unchanged in en, which reads '2026-10-25' and '2026-11-03 09:00'.",
+        "options": [
+          "Format them with Intl.DateTimeFormat(language) in UTC"
+        ],
+        "status": "taken-alone",
+        "detail": "Do the project page's dates (feature started/last activity, interventions, first run) follow the language, given AC2 and AC5? Keep them as UTC ISO days (YYYY-MM-DD, YYYY-MM-DD HH:mm) in both languages; numbers, money, percents, durations and counts in texts follow the language.",
+        "ticket": "06"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "count-format",
+        "question": "How does a count inside a text follow the language's number format?",
+        "choice": "The catalogue writes it with i18next's built-in formatter, {{count, number}}, which uses Intl.NumberFormat of the language (1,000 / 1 000). Bare integers alone in a table cell stay raw.",
+        "why": "It keeps one variable for the plural and the number, and does not change format-for.ts, which parallel page tickets share. The check ticket (08) must read '{{count, number}}' as the variable 'count'.",
+        "options": [
+          "Add an integer helper to format-for.ts and pass a preformatted string beside count"
+        ],
+        "status": "taken-alone",
+        "detail": "How does a count inside a text follow the language's number format? The catalogue writes it with i18next's built-in formatter, {{count, number}}, which uses Intl.NumberFormat of the language (1,000 / 1 000). Bare integers alone in a table cell stay raw.",
+        "ticket": "06"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "identifiers-kept",
+        "question": "Which project texts count as identifiers that are not translated (AC4)?",
+        "choice": "Not translated: adapter ports and types (tracker, github…), pipeline and graph names and descriptions, step names, the config row's kind (agent, command, gate), models, versions, trend periods and server errors. Translated: the viewer's own labels for feature states, intervention kinds, step kinds, 'upstream', 'unknown' and the fallback 'step'.",
+        "why": "The states and kinds are words the viewer chose to show an enum, not something Bernard or the project wrote. The ports, kinds and names are config identifiers a reader matches against bernard.config.",
+        "options": [
+          "Also leave the feature states and intervention kinds untranslated, since they are enum values"
+        ],
+        "status": "taken-alone",
+        "detail": "Which project texts count as identifiers that are not translated (AC4)? Not translated: adapter ports and types (tracker, github…), pipeline and graph names and descriptions, step names, the config row's kind (agent, command, gate), models, versions, trend periods and server errors. Translated: the viewer's own labels for feature states, intervention kinds, step kinds, 'upstream', 'unknown' and the fallback 'step'.",
+        "ticket": "06"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "export-proof",
+        "question": "How does a test prove the export yields the same file in both languages, when the fixture server has no export route?",
+        "choice": "The browser test captures the export request from the menu in English and in French and asserts the same URL. The server builds the file from that URL alone, and the server code is untouched.",
+        "why": "It keeps the fixture server out of the ticket's scope and still proves the one thing the language could change, the request.",
+        "options": [
+          "Add an export route to the fixture server and compare downloaded files"
+        ],
+        "status": "taken-alone",
+        "detail": "How does a test prove the export yields the same file in both languages, when the fixture server has no export route? The browser test captures the export request from the menu in English and in French and asserts the same URL. The server builds the file from that URL alone, and the server code is untouched.",
+        "ticket": "06"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "french-shots",
+        "question": "The implement handoff declares only English shots, but AC1 claims the page also renders in French. How should the French rendering be judged?",
+        "choice": "I added French shots myself: one click on the FR language switch, which the shoot's page keeps in localStorage for the later shots. I also added shots that scroll to the export menu, the trend chart and the cost chart. Missing French shot declarations are logged as a minor finding, not a major one.",
+        "why": "The fixture holds every state needed, and the French pages render and read well. Failing the ticket only because a shot declaration is missing would send it back for no visible defect.",
+        "options": [
+          "Fail as major: the claimed shots don't show the French state",
+          "Judge only the three declared English shots"
+        ],
+        "status": "taken-alone",
+        "detail": "The implement handoff declares only English shots, but AC1 claims the page also renders in French. How should the French rendering be judged? I added French shots myself: one click on the FR language switch, which the shoot's page keeps in localStorage for the later shots. I also added shots that scroll to the export menu, the trend chart and the cost chart. Missing French shot declarations are logged as a minor finding, not a major one.",
+        "ticket": "06"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "one-commit",
+        "question": "One commit or several?",
+        "choice": "One commit for the whole project page change",
+        "why": "Catalogue JSON, components and tests are interdependent, so splitting would not build per commit.",
+        "status": "taken-alone",
+        "detail": "One commit or several? One commit for the whole project page change",
+        "ticket": "06"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "06",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "06",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "screenshots",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 2,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "project-dates",
+              "question": "Do the project page's dates (feature started/last activity, interventions, first run) follow the language, given AC2 and AC5?",
+              "choice": "Keep them as UTC ISO days (YYYY-MM-DD, YYYY-MM-DD HH:mm) in both languages; numbers, money, percents, durations and counts in texts follow the language.",
+              "why": "The date filter compares UTC days in the same ISO form, these dates read the same in English and French, and AC5 requires project-page.int.test.ts to pass unchanged in en, which reads '2026-10-25' and '2026-11-03 09:00'.",
+              "options": [
+                "Format them with Intl.DateTimeFormat(language) in UTC"
+              ]
+            },
+            {
+              "id": "count-format",
+              "question": "How does a count inside a text follow the language's number format?",
+              "choice": "The catalogue writes it with i18next's built-in formatter, {{count, number}}, which uses Intl.NumberFormat of the language (1,000 / 1 000). Bare integers alone in a table cell stay raw.",
+              "why": "It keeps one variable for the plural and the number, and does not change format-for.ts, which parallel page tickets share. The check ticket (08) must read '{{count, number}}' as the variable 'count'.",
+              "options": [
+                "Add an integer helper to format-for.ts and pass a preformatted string beside count"
+              ]
+            },
+            {
+              "id": "identifiers-kept",
+              "question": "Which project texts count as identifiers that are not translated (AC4)?",
+              "choice": "Not translated: adapter ports and types (tracker, github…), pipeline and graph names and descriptions, step names, the config row's kind (agent, command, gate), models, versions, trend periods and server errors. Translated: the viewer's own labels for feature states, intervention kinds, step kinds, 'upstream', 'unknown' and the fallback 'step'.",
+              "why": "The states and kinds are words the viewer chose to show an enum, not something Bernard or the project wrote. The ports, kinds and names are config identifiers a reader matches against bernard.config.",
+              "options": [
+                "Also leave the feature states and intervention kinds untranslated, since they are enum values"
+              ]
+            },
+            {
+              "id": "export-proof",
+              "question": "How does a test prove the export yields the same file in both languages, when the fixture server has no export route?",
+              "choice": "The browser test captures the export request from the menu in English and in French and asserts the same URL. The server builds the file from that URL alone, and the server code is untouched.",
+              "why": "It keeps the fixture server out of the ticket's scope and still proves the one thing the language could change, the request.",
+              "options": [
+                "Add an export route to the fixture server and compare downloaded files"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      },
+      "ui-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "french-shots",
+              "question": "The implement handoff declares only English shots, but AC1 claims the page also renders in French. How should the French rendering be judged?",
+              "choice": "I added French shots myself: one click on the FR language switch, which the shoot's page keeps in localStorage for the later shots. I also added shots that scroll to the export menu, the trend chart and the cost chart. Missing French shot declarations are logged as a minor finding, not a major one.",
+              "why": "The fixture holds every state needed, and the French pages render and read well. Failing the ticket only because a shot declaration is missing would send it back for no visible defect.",
+              "options": [
+                "Fail as major: the claimed shots don't show the French state",
+                "Judge only the three declared English shots"
+              ]
+            }
+          ]
+        },
+        "laneEnd": "passed"
+      },
+      "screenshots": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "one-commit",
+              "question": "One commit or several?",
+              "choice": "One commit for the whole project page change",
+              "why": "Catalogue JSON, components and tests are interdependent, so splitting would not build per commit."
+            }
+          ]
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
