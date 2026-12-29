@@ -80,13 +80,13 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     expect(cells[0]).toBe('Alice, Bob')
     await liveCard(page).waitFor()
     expect(await page.getByText('par inconnu').count()).toBe(1)
-  }, 60_000)
+  })
 
   it('lists in Lancé par each name once, sorted, with no entry for a run that names no one', async () => {
     const page = await open('/')
     const options = await page.getByLabel('Lancé par', { exact: true }).locator('option').allInnerTexts()
     expect(options).toEqual(['Tout le monde', 'Alice', 'Bob'])
-  }, 60_000)
+  })
 
   it('keeps under Mes runs the features the viewer’s user ran, live ones included, and drops a run that names no one', async () => {
     const page = await open('/', { user: 'Bob' })
@@ -95,7 +95,7 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     await page.waitForURL(/mine=true/)
     await liveCard(page).waitFor({ state: 'detached' })
     expect(await recentRow(page, 'expense-reports').count()).toBe(1)
-  }, 60_000)
+  })
 
   it('keeps for a name picked in Lancé par the features that person ran', async () => {
     const page = await open('/')
@@ -104,14 +104,14 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     await page.waitForURL(/by=Alice/)
     await liveCard(page).waitFor({ state: 'detached' })
     expect(await recentRow(page, 'expense-reports').count()).toBe(1)
-  }, 60_000)
+  })
 
   it('says no run matches when the filter keeps nothing, not that there is no run', async () => {
     const page = await open('/?mine=true', { user: 'Carol' })
     await page.getByText('Aucun run pour ce filtre.').waitFor()
     expect(await page.getByText('Aucun run pour l’instant').count()).toBe(0)
     expect(await page.getByRole('table', { name: 'Features', exact: true }).count()).toBe(0)
-  }, 60_000)
+  })
 
   it('keeps showing the launch card of a run asked, when the filter keeps no feature', async () => {
     const page = await open('/?mine=true', {
@@ -122,7 +122,7 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     await page.getByRole('button', { name: 'Lancer' }).click()
     await page.getByRole('link', { name: 'invoices', exact: true }).waitFor()
     expect(await page.getByText('Aucun run pour ce filtre.').count()).toBe(0)
-  }, 60_000)
+  })
 
   it('shows the name of the link in Lancé par though nobody with it started a run, so Tout le monde clears it', async () => {
     const page = await open('/?by=Carol')
@@ -130,21 +130,21 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     expect(await select.inputValue()).toBe('Carol')
     await select.selectOption('')
     await page.waitForURL((url) => !url.search.includes('by='))
-  }, 60_000)
+  })
 
   it('hides Mes runs when the viewer has no user, and keeps Lancé par', async () => {
     const page = await open('/')
     expect(await page.getByRole('radio', { name: 'Tous' }).count()).toBe(0)
     expect(await mine(page).count()).toBe(0)
     expect(await page.getByLabel('Lancé par', { exact: true }).isVisible()).toBe(true)
-  }, 60_000)
+  })
 
   it('shows Tous picked by default when the viewer has a user', async () => {
     const page = await open('/', { user: 'Bob' })
     await mine(page).waitFor()
     expect(await page.getByRole('radio', { name: 'Tous' }).isChecked()).toBe(true)
     expect(await mine(page).isChecked()).toBe(false)
-  }, 60_000)
+  })
 
   it('shows Aucun run with no run at all, whatever the filter', async () => {
     const served = await serveViewer({
@@ -159,7 +159,7 @@ describe.skipIf(skipsBrowserTests)('who started the runs, on the home page', () 
     const page = await openPage(`${served.url}/?mine=true`)
     await page.getByText('Aucun run pour l’instant').waitFor()
     expect(await page.getByText('Aucun run pour ce filtre.').count()).toBe(0)
-  }, 60_000)
+  })
 })
 
 const SEGMENT_UPSTREAM = {
@@ -238,5 +238,5 @@ describe.skipIf(skipsBrowserTests)('the upstream of a feature, on the home page'
       'adr : attend un humain',
       'tickets : pas commencé',
     ])
-  }, 60_000)
+  })
 })

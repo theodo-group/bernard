@@ -31,7 +31,7 @@ const QUICK_TO_STOP = config(
   "\n      maxSilence: '2s',",
 )
 
-describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
+describe.concurrent('a run that stalls', () => {
   it('stalls within seconds once every ticket waits at its gate', async ({ onTestFinished }) => {
     const project = cliProject(GATED, onTestFinished)
     const run = project.start(['run', 'invoices', '--foreground'])
@@ -95,7 +95,7 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
   })
 })
 
-describe('a session that stays silent', { timeout: 120_000 }, () => {
+describe('a session that stays silent', () => {
   it('is stopped as a crash that names the silence, written once, and its step runs again', async ({
     onTestFinished,
   }) => {

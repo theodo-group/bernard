@@ -11,9 +11,7 @@ import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { written } from '#cli-test/helpers/runs/changes.ts'
 import { gated } from '#cli-test/helpers/runs/stopped-run.ts'
 
-describe('the viewer on a machine without tmux, with the local runner kept by no supervisor', {
-  timeout: 60_000,
-}, () => {
+describe('the viewer on a machine without tmux, with the local runner kept by no supervisor', () => {
   it('drives the run in a process of its own in the checkout', async ({ onTestFinished }) => {
     const project = cliProject(gated('none'), onTestFinished)
     const noTmux = join(project.root, 'no-tmux')

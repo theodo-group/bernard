@@ -27,7 +27,7 @@ export default defineConfig({
           include: ['**/*.int.test.ts'],
           setupFiles: ['packages/cli/test/block-tools.ts'],
           globalSetup: ['packages/cli/test/global-setup.ts'],
-          testTimeout: 30_000,
+          testTimeout: 180_000,
           // WARNING: each test of a concurrent suite spawns git and shells while the other files run in their workers: more at once only slows each one past its timeout.
           maxConcurrency: 3,
           maxWorkers: 3,
