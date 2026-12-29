@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the two refactors as two atomic commits; tree clean. No conflict, so no merge or extra checks.",
+  "description": {
+    "kind": "ticket",
+    "title": "refactor(app-hygiene): hoist loop bound and reuse messageOf",
+    "body": "Small behaviour-preserving cleanups: the loop-problems check computes the step count once instead of on every hop, and the ticket refs reuse `messageOf` to turn an error into a message. Ticket: `docs/features/maintenance-2026-12-29/tickets/01-app-hygiene.md`.\n\n**Tested:** no new tests, since both refactors keep behaviour identical; the existing unit tests and the commit hooks (lint, typecheck, knip, docs checks) pass.\n\n**Not run:** the full integration suite, which runs after this step.\n\n**Left from the review:** the missing error handler on `createReadStream` in `packages/viewer/server/serve.ts` is left unchanged: fixing it changes behaviour and the race (file deleted between stat and read) is not reliably testable."
+  }
+}
