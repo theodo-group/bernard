@@ -1,0 +1,53 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int attempt-page + feature-page",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Attempt page, review, subagents table, log panel and handoff view show English with en and the current French with fr (browser test over both)",
+      "tests": [
+        "packages/viewer/test/pages/attempt-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Counts of findings, lines and files are plural keys correct in both languages (unit test)",
+      "tests": [
+        "packages/viewer/test/attempt-counts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Tooltips and accessible names are translated",
+      "tests": [
+        "packages/viewer/test/pages/attempt-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Text Bernard shows but did not write is untouched",
+      "tests": [
+        "packages/viewer/test/pages/attempt-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. Existing attempt tests pass; follow-tail and filters keep working after a language switch",
+      "tests": [
+        "packages/viewer/src/run/log-filter.test.ts",
+        "packages/viewer/src/components/attempt/review-rows.test.ts",
+        "packages/viewer/test/pages/attempt-page.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Catalogues hold the same keys and variables; pnpm check passes",
+      "tests": [
+        "pnpm check"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
