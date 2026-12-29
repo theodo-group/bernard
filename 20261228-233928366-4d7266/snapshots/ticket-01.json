@@ -1,0 +1,598 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-10",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "workspace-limit-queue",
+    "featureTrackerKey": "#10",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "adr",
+        "question": "Does it deserve an ADR?",
+        "choice": "Yes, ADR-0083 (Proposed)",
+        "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits).",
+        "status": "taken-alone",
+        "detail": "Does it deserve an ADR? Yes, ADR-0083 (Proposed)"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "wait-place",
+        "question": "Where does a queued ticket wait?",
+        "choice": "In the runner's prepare, before the step attempt clock starts",
+        "why": "Covers first start, retry and resume, and counts neither as silence nor a failure.",
+        "status": "taken-alone",
+        "detail": "Where does a queued ticket wait? In the runner's prepare, before the step attempt clock starts"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hosted-limit",
+        "question": "How does a Coder-hosted run get the limit?",
+        "choice": "The launch forwards it in an environment variable",
+        "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace.",
+        "status": "taken-alone",
+        "detail": "How does a Coder-hosted run get the limit? The launch forwards it in an environment variable"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Demo form",
+        "choice": "New pnpm demo:queue script with the local runner and stub steps",
+        "why": "Needs no Coder or token, and fails when the limit is exceeded.",
+        "status": "taken-alone",
+        "detail": "Demo form New pnpm demo:queue script with the local runner and stub steps"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How to split the feature?",
+        "choice": "Six tickets: core slots, queued launch, queued state, viewer, demo, docs",
+        "why": "Specific graphs needed (viewer, docs-demo); demo needs package.json so it goes through ticket; core layers split into runner, launch and state.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Six tickets: core slots, queued launch, queued state, viewer, demo, docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-key",
+        "question": "Which tracker key do the tickets carry?",
+        "choice": "None; trackerKey left out",
+        "why": "The plan names no tracker issue per ticket; #10 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key do the tickets carry? None; trackerKey left out"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queued-report",
+        "question": "How does the runner report a workspace waiting for a slot before ticket 03 adds the `queued` state?",
+        "choice": "`onQueued` emits a runner `warning` event: `<workspace> is queued for a workspace slot: place N of M`, once per change of place",
+        "why": "The trace schema and the queued state belong to ticket 03 (its scope names trace.ts and status). A warning already reaches the trace and the progress, and records no failure, crash or silence.",
+        "options": [
+          "Add a `queue` action to the trace's environment events now",
+          "Add a new RunnerEvent type"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the runner report a workspace waiting for a slot before ticket 03 adds the `queued` state? `onQueued` emits a runner `warning` event: `<workspace> is queued for a workspace slot: place N of M`, once per change of place",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "slots-port-shape",
+        "question": "What shape does the Slots port take?",
+        "choice": "`acquire({ kind, name }, { onQueued, signal })` resolves once the slot is held; `release(name)` frees it; `held()` counts. A source gives `count`, `take` and an optional `adopt`",
+        "why": "The runners free a slot by workspace name in stop, delete, park and discard, far from where it was taken. Coder must also know which workspace already runs, and the local claim file is named after the workspace.",
+        "options": [
+          "`acquire(kind, …)` returning a release function, as the plan sketched"
+        ],
+        "status": "taken-alone",
+        "detail": "What shape does the Slots port take? `acquire({ kind, name }, { onQueued, signal })` resolves once the slot is held; `release(name)` frees it; `held()` counts. A source gives `count`, `take` and an optional `adopt`",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "which-purposes-take-a-slot",
+        "question": "Which `prepare` calls take a slot?",
+        "choice": "Coder: any prepare that would create or start a workspace that is not running or starting, including a script or rejoin that starts a stopped one. Local: only a `step`",
+        "why": "A slot counts a running workspace. On Coder, any start makes one run. A local worktree uses no CPU for a git script or a record read, and a rejoined step was already counted by the run that started it.",
+        "options": [
+          "Only a step on both runners",
+          "Every purpose on both runners"
+        ],
+        "status": "taken-alone",
+        "detail": "Which `prepare` calls take a slot? Coder: any prepare that would create or start a workspace that is not running or starting, including a script or rejoin that starts a stopped one. Local: only a `step`",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "fifo-scope",
+        "question": "Does a feature refused by the reserve block the tickets queued behind it?",
+        "choice": "No: first in, first out among the claims the rule lets start; tickets are strictly FIFO among themselves",
+        "why": "Strict FIFO would leave the reserved ticket slots idle behind a refused feature, which is what the reserve exists to prevent (ADR-0083, no deadlock).",
+        "options": [
+          "Strict FIFO over every claim"
+        ],
+        "status": "taken-alone",
+        "detail": "Does a feature refused by the reserve block the tickets queued behind it? No: first in, first out among the claims the rule lets start; tickets are strictly FIFO among themselves",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "env-precedence",
+        "question": "How does BERNARD_MAX_WORKSPACES rank against the config files?",
+        "choice": "Team config < BERNARD_MAX_WORKSPACES < factory.local.ts. It is read only from the `env` argument of `loadConfig`, which `openProject` passes from the run's environment. A non-integer value is a ConfigError, and values below 2 fail the schema",
+        "why": "The ticket says the variable is read 'below factory.local.ts on a machine'. The project forbids reading process.env outside the entry point.",
+        "options": [
+          "The variable wins over factory.local.ts",
+          "Read the process env inside loadConfig"
+        ],
+        "status": "taken-alone",
+        "detail": "How does BERNARD_MAX_WORKSPACES rank against the config files? Team config < BERNARD_MAX_WORKSPACES < factory.local.ts. It is read only from the `env` argument of `loadConfig`, which `openProject` passes from the run's environment. A non-integer value is a ConfigError, and values below 2 fail the schema",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "coder-template-filter",
+        "question": "Which Coder workspaces count?",
+        "choice": "Workspaces in `coder list` (the person's own) whose `template_name` equals the runner's template and whose status is running or starting. A workspace listed without `template_name` does not count. A name ending in `-plan` is a feature's workspace",
+        "why": "It follows the plan. Real `coder list` always gives `template_name`, and treating its absence as 'not ours' leaves the older fakes and existing tests unchanged.",
+        "options": [
+          "Count every running workspace of the person"
+        ],
+        "status": "taken-alone",
+        "detail": "Which Coder workspaces count? Workspaces in `coder list` (the person's own) whose `template_name` equals the runner's template and whose status is running or starting. A workspace listed without `template_name` does not count. A name ending in `-plan` is a feature's workspace",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "optional-setting-in-adapters",
+        "question": "Is `maxWorkspaces` required in CoderSettings and LocalSettings?",
+        "choice": "Optional, falling back to DEFAULT_MAX_WORKSPACES (6, exported from contracts and used by the schema too)",
+        "why": "The config always fills it through the schema default. Keeping it optional keeps the existing runner tests unchanged, as an acceptance criterion requires, with one source for the default.",
+        "options": [
+          "Required, touching every test that builds a runner"
+        ],
+        "status": "taken-alone",
+        "detail": "Is `maxWorkspaces` required in CoderSettings and LocalSettings? Optional, falling back to DEFAULT_MAX_WORKSPACES (6, exported from contracts and used by the schema too)",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "same-process-claim",
+        "question": "What happens when a second runner in the same process (a resumed run in one process) asks for a worktree whose claim this process already holds?",
+        "choice": "The local source adopts the claim instead of queueing behind itself",
+        "why": "Otherwise the existing resumed-run worktree tests failed, and the claim would wait for ever at the limit counting itself.",
+        "options": [
+          "Refuse it as held by another process"
+        ],
+        "status": "taken-alone",
+        "detail": "What happens when a second runner in the same process (a resumed run in one process) asks for a worktree whose claim this process already holds? The local source adopts the claim instead of queueing behind itself",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "subfolders",
+        "question": "Where do the new slot files go, given folder-size refuses a new file in runners/ (31 files) and adapters/coder/ (13)?",
+        "choice": "`runners/workspace-slots/workspace-slots.ts` (+ test), `adapters/coder/slots/slots.ts`, `adapters/local/workspace-slots.ts`",
+        "why": "Re-sorting 31 files is out of the ticket's scope. A subfolder named after the concept passes the check, and the adapter import rule forbids importing coder's workspace files from a sibling subfolder.",
+        "options": [
+          "Re-sort the whole runners/ and coder/ folders"
+        ],
+        "status": "taken-alone",
+        "detail": "Where do the new slot files go, given folder-size refuses a new file in runners/ (31 files) and adapters/coder/ (13)? `runners/workspace-slots/workspace-slots.ts` (+ test), `adapters/coder/slots/slots.ts`, `adapters/local/workspace-slots.ts`",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "tests-collision-runner-166",
+        "question": "review-tests named a collision with the bugs dimension at packages/cli/src/adapters/coder/runner.ts:166 (the slot given back when ensureWorkspace fails); how is it merged?",
+        "choice": "Keep the review-tests finding as is: review-security-bugs reported nothing at that anchor, so there is neither a duplicate nor a contradictory fix",
+        "why": "The finding is about a missing test of an error path, which the tests dimension owns. The code's behaviour is not in question.",
+        "options": [
+          "Treat it as a bug finding owned by review-security-bugs"
+        ],
+        "status": "taken-alone",
+        "detail": "review-tests named a collision with the bugs dimension at packages/cli/src/adapters/coder/runner.ts:166 (the slot given back when ensureWorkspace fails); how is it merged? Keep the review-tests finding as is: review-security-bugs reported nothing at that anchor, so there is neither a duplicate nor a contradictory fix",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stop-signal-source",
+        "question": "Where does the queued claim's stop signal come from, since placeFor carries none?",
+        "choice": "Each adapter runner owns an AbortController, aborted by its `stopAttached`, and passes the signal to `takeSlot`. A claim aborted that way never settles",
+        "why": "Threading the step's signal through placeFor and prepare touches the shared git runner. The run's stop is what ADR-0082 names, and no step settles once the run stops, as in steps.ts.",
+        "status": "taken-alone",
+        "detail": "Where does the queued claim's stop signal come from, since placeFor carries none? Each adapter runner owns an AbortController, aborted by its `stopAttached`, and passes the signal to `takeSlot`. A claim aborted that way never settles",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "count-failure-tolerance",
+        "question": "How many consecutive failed counts reject the queue?",
+        "choice": "Three. Fewer count as missed polls",
+        "why": "A transient `coder list` failure must not crash queued tickets. A persistent one must still surface instead of waiting forever.",
+        "status": "taken-alone",
+        "detail": "How many consecutive failed counts reject the queue? Three. Fewer count as missed polls",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "quality-collision-coder-slots-8",
+        "question": "review-quality named a collision with the bugs dimension at packages/cli/src/adapters/coder/slots/slots.ts:8 (the '-plan' suffix misclassifying a ticket workspace as a feature's); how is it merged?",
+        "choice": "Keep the review-quality finding as written, with its fix: move the naming rule into one module (isFeatureWorkspace beside workspaceName) built on an encoding a ticket id cannot produce",
+        "why": "review-security-bugs reported nothing at that anchor, so there is neither a duplicate nor a contradictory fix. The fix covers both the information leakage and the miscount.",
+        "options": [
+          "Treat it as a bugs-dimension finding and wait for review-security-bugs to report it on the next review"
+        ],
+        "status": "taken-alone",
+        "detail": "review-quality named a collision with the bugs dimension at packages/cli/src/adapters/coder/slots/slots.ts:8 (the '-plan' suffix misclassifying a ticket workspace as a feature's); how is it merged? Keep the review-quality finding as written, with its fix: move the naming rule into one module (isFeatureWorkspace beside workspaceName) built on an encoding a ticket id cannot produce",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "sort-by-subfolders",
+        "question": "How to answer the two one-file-subfolder findings without re-sorting 30+ files?",
+        "choice": "runners/: new `working-copy/` category (working-copy, branches, branch-scripts, workspace-slots + test). adapters/coder/: new `workspace/` subfolder (workspace-branch + test, workspace-supervisor, workspace-slots). agent, list, workspace and the new workspace-name stay at the top, as run/ may not import sibling subfolders",
+        "why": "Each subfolder now holds files that share a category, folder-size passes, and the move stays small. A full re-sort of runners/ is out of the ticket's scope.",
+        "status": "taken-alone",
+        "detail": "How to answer the two one-file-subfolder findings without re-sorting 30+ files? runners/: new `working-copy/` category (working-copy, branches, branch-scripts, workspace-slots + test). adapters/coder/: new `workspace/` subfolder (workspace-branch + test, workspace-supervisor, workspace-slots). agent, list, workspace and the new workspace-name stay at the top, as run/ may not import sibling subfolders",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "workspace-name-escape",
+        "question": "How can a ticket workspace never be mistaken for a feature's `-plan` workspace?",
+        "choice": "Move workspaceName and a new isFeatureWorkspace to coder/workspace-name.ts. A ticket whose last word is `plan` or `x` gets `-x` appended, so ticket names never end in `-plan` and stay distinct",
+        "why": "Names are free kebab-case on both sides, so only an escape makes the encoding injective. Slots and the mirror both use isFeatureWorkspace.",
+        "status": "taken-alone",
+        "detail": "How can a ticket workspace never be mistaken for a feature's `-plan` workspace? Move workspaceName and a new isFeatureWorkspace to coder/workspace-name.ts. A ticket whose last word is `plan` or `x` gets `-x` appended, so ticket names never end in `-plan` and stay distinct",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "rejoin-claim",
+        "question": "How does a rejoined local step take its claim without queueing?",
+        "choice": "A new `keep(claim)` on the workspace slots port takes (or adopts) the claim regardless of the count. Only the local runner calls it on rejoin",
+        "why": "A running step must not wait. Coder already counts a rejoined workspace through `coder list`.",
+        "status": "taken-alone",
+        "detail": "How does a rejoined local step take its claim without queueing? A new `keep(claim)` on the workspace slots port takes (or adopts) the claim regardless of the count. Only the local runner calls it on rejoin",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "queued-event-deferred",
+        "question": "Report the queue wait as a structured `environment` event instead of a warning?",
+        "choice": "Deferred (minor)",
+        "why": "The event schema and the queued state belong to ticket 03 (earlier decision queued-report). Changing the trace schema here would overlap it.",
+        "status": "taken-alone",
+        "detail": "Report the queue wait as a structured `environment` event instead of a warning? Deferred (minor)",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "lock-held-error",
+        "question": "How does takeLock stop throwing FeatureHeldError for slot claims?",
+        "choice": "takeLock throws a new LockHeldError by default. FeatureHeldError extends it, and feature callers (whileTaken, the run host start lock) pass `heldError: FeatureHeldError`",
+        "why": "The callers that check `instanceof FeatureHeldError` keep their behaviour, and a slot refusal no longer reads as a driven feature.",
+        "status": "taken-alone",
+        "detail": "How does takeLock stop throwing FeatureHeldError for slot claims? takeLock throws a new LockHeldError by default. FeatureHeldError extends it, and feature callers (whileTaken, the run host start lock) pass `heldError: FeatureHeldError`",
+        "ticket": "01"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "commit-split",
+        "question": "How to group the commits?",
+        "choice": "Two commits: the code with its tests, then the docs",
+        "why": "The slot port, the subfolder moves and the adapter changes depend on each other, so a finer split would not build.",
+        "status": "taken-alone",
+        "detail": "How to group the commits? Two commits: the code with its tests, then the docs",
+        "ticket": "01"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "rename-in-workspace-folder",
+        "question": "How to pass the file-prefixes check on coder/workspace/?",
+        "choice": "Renamed workspace-branch, workspace-slots and workspace-supervisor to branch, slots and supervisor inside the folder",
+        "why": "The pre-commit check asks to drop the shared first word once files are in a folder named after it.",
+        "status": "taken-alone",
+        "detail": "How to pass the file-prefixes check on coder/workspace/? Renamed workspace-branch, workspace-slots and workspace-supervisor to branch, slots and supervisor inside the folder",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "code-review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "queued-report",
+              "question": "How does the runner report a workspace waiting for a slot before ticket 03 adds the `queued` state?",
+              "choice": "`onQueued` emits a runner `warning` event: `<workspace> is queued for a workspace slot: place N of M`, once per change of place",
+              "why": "The trace schema and the queued state belong to ticket 03 (its scope names trace.ts and status). A warning already reaches the trace and the progress, and records no failure, crash or silence.",
+              "options": [
+                "Add a `queue` action to the trace's environment events now",
+                "Add a new RunnerEvent type"
+              ]
+            },
+            {
+              "id": "slots-port-shape",
+              "question": "What shape does the Slots port take?",
+              "choice": "`acquire({ kind, name }, { onQueued, signal })` resolves once the slot is held; `release(name)` frees it; `held()` counts. A source gives `count`, `take` and an optional `adopt`",
+              "why": "The runners free a slot by workspace name in stop, delete, park and discard, far from where it was taken. Coder must also know which workspace already runs, and the local claim file is named after the workspace.",
+              "options": [
+                "`acquire(kind, …)` returning a release function, as the plan sketched"
+              ]
+            },
+            {
+              "id": "which-purposes-take-a-slot",
+              "question": "Which `prepare` calls take a slot?",
+              "choice": "Coder: any prepare that would create or start a workspace that is not running or starting, including a script or rejoin that starts a stopped one. Local: only a `step`",
+              "why": "A slot counts a running workspace. On Coder, any start makes one run. A local worktree uses no CPU for a git script or a record read, and a rejoined step was already counted by the run that started it.",
+              "options": [
+                "Only a step on both runners",
+                "Every purpose on both runners"
+              ]
+            },
+            {
+              "id": "fifo-scope",
+              "question": "Does a feature refused by the reserve block the tickets queued behind it?",
+              "choice": "No: first in, first out among the claims the rule lets start; tickets are strictly FIFO among themselves",
+              "why": "Strict FIFO would leave the reserved ticket slots idle behind a refused feature, which is what the reserve exists to prevent (ADR-0083, no deadlock).",
+              "options": [
+                "Strict FIFO over every claim"
+              ]
+            },
+            {
+              "id": "env-precedence",
+              "question": "How does BERNARD_MAX_WORKSPACES rank against the config files?",
+              "choice": "Team config < BERNARD_MAX_WORKSPACES < factory.local.ts. It is read only from the `env` argument of `loadConfig`, which `openProject` passes from the run's environment. A non-integer value is a ConfigError, and values below 2 fail the schema",
+              "why": "The ticket says the variable is read 'below factory.local.ts on a machine'. The project forbids reading process.env outside the entry point.",
+              "options": [
+                "The variable wins over factory.local.ts",
+                "Read the process env inside loadConfig"
+              ]
+            },
+            {
+              "id": "coder-template-filter",
+              "question": "Which Coder workspaces count?",
+              "choice": "Workspaces in `coder list` (the person's own) whose `template_name` equals the runner's template and whose status is running or starting. A workspace listed without `template_name` does not count. A name ending in `-plan` is a feature's workspace",
+              "why": "It follows the plan. Real `coder list` always gives `template_name`, and treating its absence as 'not ours' leaves the older fakes and existing tests unchanged.",
+              "options": [
+                "Count every running workspace of the person"
+              ]
+            },
+            {
+              "id": "optional-setting-in-adapters",
+              "question": "Is `maxWorkspaces` required in CoderSettings and LocalSettings?",
+              "choice": "Optional, falling back to DEFAULT_MAX_WORKSPACES (6, exported from contracts and used by the schema too)",
+              "why": "The config always fills it through the schema default. Keeping it optional keeps the existing runner tests unchanged, as an acceptance criterion requires, with one source for the default.",
+              "options": [
+                "Required, touching every test that builds a runner"
+              ]
+            },
+            {
+              "id": "same-process-claim",
+              "question": "What happens when a second runner in the same process (a resumed run in one process) asks for a worktree whose claim this process already holds?",
+              "choice": "The local source adopts the claim instead of queueing behind itself",
+              "why": "Otherwise the existing resumed-run worktree tests failed, and the claim would wait for ever at the limit counting itself.",
+              "options": [
+                "Refuse it as held by another process"
+              ]
+            },
+            {
+              "id": "subfolders",
+              "question": "Where do the new slot files go, given folder-size refuses a new file in runners/ (31 files) and adapters/coder/ (13)?",
+              "choice": "`runners/workspace-slots/workspace-slots.ts` (+ test), `adapters/coder/slots/slots.ts`, `adapters/local/workspace-slots.ts`",
+              "why": "Re-sorting 31 files is out of the ticket's scope. A subfolder named after the concept passes the check, and the adapter import rule forbids importing coder's workspace files from a sibling subfolder.",
+              "options": [
+                "Re-sort the whole runners/ and coder/ folders"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/cli/src/adapters/coder/workspace-name.ts:1: coder/workspace/ subfolder leaves workspace-name.ts and workspace.ts outside",
+          "decisions": []
+        },
+        "error": "packages/cli/src/adapters/coder/workspace-name.ts:1: coder/workspace/ subfolder leaves workspace-name.ts and workspace.ts outside"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "sort-by-subfolders",
+              "question": "How to answer the two one-file-subfolder findings without re-sorting 30+ files?",
+              "choice": "runners/: new `working-copy/` category (working-copy, branches, branch-scripts, workspace-slots + test). adapters/coder/: new `workspace/` subfolder (workspace-branch + test, workspace-supervisor, workspace-slots). agent, list, workspace and the new workspace-name stay at the top, as run/ may not import sibling subfolders",
+              "why": "Each subfolder now holds files that share a category, folder-size passes, and the move stays small. A full re-sort of runners/ is out of the ticket's scope."
+            },
+            {
+              "id": "workspace-name-escape",
+              "question": "How can a ticket workspace never be mistaken for a feature's `-plan` workspace?",
+              "choice": "Move workspaceName and a new isFeatureWorkspace to coder/workspace-name.ts. A ticket whose last word is `plan` or `x` gets `-x` appended, so ticket names never end in `-plan` and stay distinct",
+              "why": "Names are free kebab-case on both sides, so only an escape makes the encoding injective. Slots and the mirror both use isFeatureWorkspace."
+            },
+            {
+              "id": "rejoin-claim",
+              "question": "How does a rejoined local step take its claim without queueing?",
+              "choice": "A new `keep(claim)` on the workspace slots port takes (or adopts) the claim regardless of the count. Only the local runner calls it on rejoin",
+              "why": "A running step must not wait. Coder already counts a rejoined workspace through `coder list`."
+            },
+            {
+              "id": "queued-event-deferred",
+              "question": "Report the queue wait as a structured `environment` event instead of a warning?",
+              "choice": "Deferred (minor)",
+              "why": "The event schema and the queued state belong to ticket 03 (earlier decision queued-report). Changing the trace schema here would overlap it."
+            },
+            {
+              "id": "lock-held-error",
+              "question": "How does takeLock stop throwing FeatureHeldError for slot claims?",
+              "choice": "takeLock throws a new LockHeldError by default. FeatureHeldError extends it, and feature callers (whileTaken, the run host start lock) pass `heldError: FeatureHeldError`",
+              "why": "The callers that check `instanceof FeatureHeldError` keep their behaviour, and a slot refusal no longer reads as a driven feature."
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "commit-split",
+              "question": "How to group the commits?",
+              "choice": "Two commits: the code with its tests, then the docs",
+              "why": "The slot port, the subfolder moves and the adapter changes depend on each other, so a finer split would not build."
+            },
+            {
+              "id": "rename-in-workspace-folder",
+              "question": "How to pass the file-prefixes check on coder/workspace/?",
+              "choice": "Renamed workspace-branch, workspace-slots and workspace-supervisor to branch, slots and supervisor inside the folder",
+              "why": "The pre-commit check asks to drop the shared first word once files are in a folder named after it."
+            }
+          ]
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
