@@ -1,0 +1,37 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int workspaces-at-once; pnpm demo:queue",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "pnpm demo:queue prints one ticket queued in bernard status, then running, and exits 0 when all three tickets finish",
+      "tests": [
+        "ran pnpm demo:queue: ticket 02 queued, then in progress, exit 0"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Exits non-zero if more workspaces than the limit ever ran at once (tested against a recorded overrun)",
+      "tests": [
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists it",
+      "tests": [
+        "demo/README.md diff"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Other demo:* scripts unchanged",
+      "tests": [
+        "git diff: only the demo:queue line added to package.json"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
