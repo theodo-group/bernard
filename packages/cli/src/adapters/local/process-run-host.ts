@@ -8,11 +8,22 @@ import {
   readSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
-import { FeatureHeldError, heldBy, holderOf, lockedBy, stopHolder, takeFeature } from '#cli/processes/lock.ts'
+import {
+  FeatureHeldError,
+  HolderUnknownError,
+  heldBy,
+  holderOf,
+  holds,
+  lockedBy,
+  stopHolder,
+  takeFeature,
+} from '#cli/processes/lock.ts'
+import { localHost } from '#cli/processes/processes.ts'
 import { RecordError } from '#cli/records/records.ts'
 import type { RunHost, RunHostOptions, RunSession, RunSessionStart, RunStart } from '#cli/runners/run-host.ts'
 import { sleep } from '#cli/time.ts'
@@ -37,11 +48,6 @@ interface Files {
   exit: string
   wrapper: string
   lock: string
-}
-
-interface Wrapper {
-  pid: number | undefined
-  exited: () => boolean
 }
 
 type Host = Pick<RunHostOptions, 'root' | 'bernard' | 'env'> & { where: string }
@@ -82,21 +88,37 @@ function numberIn(file: string): number | undefined {
   }
 }
 
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return error instanceof Error && 'code' in error && error.code === 'EPERM'
-  }
+// Warning: after a reboot or a kill, another process may have taken the pid: the one a pid file names started before the file was written.
+function processIn(file: string): number | undefined {
+  const pid = numberIn(file)
+  const written = statSync(file, { throwIfNoEntry: false })?.mtime.toISOString()
+  return pid !== undefined && written !== undefined && holds({ pid, since: written }, localHost) ? pid : undefined
 }
 
 // Warning: a run that ended is still running until its wrapper, which may be slow to, has written its exit code.
-function running(files: Files): number | undefined {
-  if (numberIn(files.exit) !== undefined) {
-    return undefined
+const running = (files: Files): number | undefined =>
+  numberIn(files.exit) === undefined ? (processIn(files.pid) ?? processIn(files.wrapper)) : undefined
+
+// Warning: reading a start time runs a command, too slow to run at each poll: a process found once is followed by its pid alone, which nothing else takes between two polls.
+function follower(files: Files): () => boolean {
+  let found: number | undefined
+  return () => {
+    if (numberIn(files.exit) !== undefined) {
+      return false
+    }
+    if (found !== undefined && localHost.alive(found)) {
+      return true
+    }
+    try {
+      found = running(files)
+      return found !== undefined
+    } catch (error) {
+      if (error instanceof HolderUnknownError) {
+        return true
+      }
+      throw error
+    }
   }
-  return [numberIn(files.pid), numberIn(files.wrapper)].find((pid) => pid !== undefined && alive(pid))
 }
 
 const finalCode = (files: Files) => numberIn(files.exit) ?? 1
@@ -128,7 +150,10 @@ function startedMessage({ host, session: { feature } }: Kept, pid: number): stri
   return `feature ${feature} is driven by process ${pid} in ${host.where}: \`bernard attach ${feature}\` follows it, answer it from \`bernard status\` once it stalls`
 }
 
-function spawnRun({ host, files }: { host: Host; files: Files }, { args, forwarded }: RunStart): Wrapper {
+function spawnRun(
+  { host, files }: { host: Host; files: Files },
+  { args, forwarded }: RunStart,
+): { exited: () => boolean } {
   rmSync(files.pid, { force: true })
   rmSync(files.exit, { force: true })
   rmSync(files.wrapper, { force: true })
@@ -159,7 +184,7 @@ function spawnRun({ host, files }: { host: Host; files: Files }, { args, forward
       renameSync(`${files.wrapper}.tmp`, files.wrapper)
     }
     wrapper.unref()
-    return { pid: wrapper.pid, exited: () => exited }
+    return { exited: () => exited }
   } finally {
     closeSync(out)
   }
@@ -167,14 +192,13 @@ function spawnRun({ host, files }: { host: Host; files: Files }, { args, forward
 
 async function booted(
   files: Files,
-  { wrapper, start }: { wrapper: Wrapper; start: RunStart },
+  { wrapper, start }: { wrapper: { exited: () => boolean }; start: RunStart },
 ): Promise<RunSessionStart> {
   const ended = endedOf(files)
-  const { pid: starting, exited } = wrapper
   const deadline = Date.now() + (start.timeoutMs ?? 60_000)
   for (;;) {
     // Warning: asked before the exit code is read, which the wrapper writes before it exits.
-    const over = starting === undefined || exited()
+    const over = wrapper.exited()
     const code = numberIn(files.exit)
     if (code !== undefined || over) {
       return { state: 'exited', code: code ?? 1, log: logOf(files) }
@@ -183,8 +207,9 @@ async function booted(
     if (pid !== undefined && lockedBy(files.lock) === pid) {
       return { state: 'driving', pid, ended }
     }
-    if (Date.now() >= deadline) {
-      return { state: 'starting', pid: pid ?? starting, ended }
+    // Warning: past the limit, it still waits for the run's own pid: callers know the run by it, and stop it with it.
+    if (pid !== undefined && Date.now() >= deadline) {
+      return { state: 'starting', pid, ended }
     }
     await sleep(start.pollMs ?? 100)
   }
@@ -192,12 +217,11 @@ async function booted(
 
 function endedOf(files: Files): () => Promise<number> {
   return async () => {
-    for (;;) {
-      if (running(files) === undefined) {
-        return finalCode(files)
-      }
+    const isRunning = follower(files)
+    while (isRunning()) {
       await sleep(1000)
     }
+    return finalCode(files)
   }
 }
 
@@ -208,6 +232,7 @@ async function attach({ host, session }: Kept, { write }: { write: (chunk: strin
       `feature ${session.feature} has no run session in ${host.where}: \`bernard run ${session.feature}\` starts one`,
     )
   }
+  const isRunning = follower(files)
   const file = openSync(files.log, 'r')
   try {
     let offset = 0
@@ -222,7 +247,7 @@ async function attach({ host, session }: Kept, { write }: { write: (chunk: strin
       }
     }
     for (;;) {
-      const live = running(files) !== undefined
+      const live = isRunning()
       drain()
       if (!live) {
         const code = finalCode(files)

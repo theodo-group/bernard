@@ -1,12 +1,12 @@
 import { type ChildProcessByStdio, execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
 import { FeatureName } from '@bernard/contracts/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { waiting } from '@bernard/testing/waits'
-import { describe, expect, it, type TestContext } from 'vitest'
+import { describe, expect, it, type TestContext, vi } from 'vitest'
 import { processRunHost } from '#cli/adapters/local/process-run-host.ts'
 import { loadConfig } from '#cli/config.ts'
 import { FeatureHeldError, HolderUnknownError } from '#cli/processes/lock.ts'
@@ -303,18 +303,55 @@ describe.concurrent('a run session kept by its own wrapper, on a loaded machine'
     expect(await started.ended()).toBe(1)
   })
 
-  it('claims no exit of a run still starting at the limit, and refuses a second one', async (context) => {
-    const env = slowWrites(context, 'before they start')
+  it('answers a run still starting at the limit with its own pid, claiming no exit, and refuses a second one', async (context) => {
+    const env = { FAKE_LOCK: '0', ...slowWrites(context, 'before they start') }
     const { root, session: run } = await session(context, { kind: 'process', env })
     const release = hold(root)
     context.onTestFinished(release)
 
     const started = await startRunSession(run, { ...start, timeoutMs: 1 })
 
-    expect(started).toEqual({ state: 'starting', pid: expect.any(Number), ended: expect.any(Function) })
+    const pid = Number(readFileSync(join(root, run.pid), 'utf8'))
+    expect(started).toEqual({ state: 'starting', pid, ended: expect.any(Function) })
     await expect(startRunSession(run, start)).rejects.toThrow(FeatureHeldError)
     release()
     expect(await (started.state === 'starting' ? started.ended() : undefined)).toBe(0)
+  })
+})
+
+describe('a run session kept by its own wrapper, whose pids may be reused', () => {
+  it('waits on no process that took the pids of a run ended with no exit code, and refuses no start for it', async (context) => {
+    const { root, session: run } = await session(context, { kind: 'process', env: { FAKE_LOCK: '0' } })
+    mkdirSync(join(root, run.pid, '..'), { recursive: true })
+    writeFileSync(join(root, run.log), 'cut short\n')
+    const before = new Date(Date.now() - 3_600_000)
+    for (const file of [run.pid, join(run.pid, '..', 'run-session.wrapper.pid')]) {
+      writeFileSync(join(root, file), String(bystander(context).pid))
+      utimesSync(join(root, file), before, before)
+    }
+
+    expect(await attach(run, { write: () => {} })).toBe(1)
+    expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 0, log: '' })
+  })
+
+  it.for([
+    { ps: 'slow to answer', script: 'out=$(/bin/ps "$@") || exit 1; sleep 3; echo "$out"' },
+    { ps: 'failing', script: 'exit 1' },
+  ])('follows a live run to its end while `ps` is $ps', async ({ script }, context) => {
+    const { root, session: run } = await session(context, { kind: 'process' })
+    const release = hold(root)
+    context.onTestFinished(release)
+    const started = await startRunSession(run, start)
+    const bin = join(root, 'ps-bin')
+    mkdirSync(bin)
+    // The run ends 10 s after `ps` is first asked, past the time a wrong answer takes to declare it dead.
+    const ending = `[ -e '${bin}/asked' ] || { touch '${bin}/asked'; (sleep 10; rm -f '${root}/hold') >/dev/null 2>&1 & }`
+    writeFileSync(join(bin, 'ps'), `#!/bin/sh\n${ending}\n${script}\n`, { mode: 0o755 })
+    vi.stubEnv('PATH', `${bin}:${testEnv().PATH}`)
+    context.onTestFinished(() => void vi.unstubAllEnvs())
+
+    expect(await (started.state === 'driving' ? started.ended() : undefined)).toBe(0)
+    expect(existsSync(join(bin, 'asked'))).toBe(true)
   })
 })
 
