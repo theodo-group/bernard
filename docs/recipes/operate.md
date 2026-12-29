@@ -198,7 +198,7 @@ The digest's [profile of a step](../observability.md#what-the-records-hold) says
 
 ## Suggest improvements to your overlay from past runs
 
-Bernard reads the records of the features that ended, finds what cost the most, and opens a pull request of small changes to `.factory/` ([ADR-0055](../adr/0055-how-the-factory-suggests-its-own-improvements.md)):
+Bernard reads the records of the features that ended, finds what cost the most, and opens a pull request of small changes to `.factory/` ([IDR](../idr/optimise.md)):
 
 ```sh
 bernard run --pipeline optimise
@@ -265,11 +265,11 @@ Use it in a graph that runs once per feature: in one that runs several times, ea
 <details>
 <summary>How the next runs follow up a change</summary>
 
-Each cause recorded `changed` or `unproven` is followed from the day its change merged:
+Each cause recorded `changed` is followed from the day its change merged, and each `unproven` one from the date of the commit it waits on:
 
 - `resolved`, once its step ran 3 attempts with no failure by it;
 - `recurred`, back among the causes, when one failed by it;
-- `expired`, when 3 runs went by without 3 attempts.
+- `expired`, when 3 runs went by without 3 attempts. A `usage` cause is only ever `pending`, then `expired`.
 
 </details>
 

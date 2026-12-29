@@ -238,7 +238,7 @@ The `result` and `crash` lines of a record carry, from the same measurement as t
 
 The trace's `step.start` carries the model the driver resolved and the tier.
 
-`bernard optimise digest` profiles the lines per step, so `optimise` can challenge a step's model and effort ([ADR-0055](adr/0055-how-the-factory-suggests-its-own-improvements.md)):
+`bernard optimise digest` profiles the lines per step, so `optimise` can challenge a step's model and effort ([IDR](idr/optimise.md#step-profiles)):
 
 - `profiled`, the features the profiles cover: those whose records hold a model, which Bernard records since v0.1.4. The causes cover every feature of `features`;
 - each step's `models`, `tiers` and `efforts`;
