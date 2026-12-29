@@ -1,0 +1,68 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int packages/cli/test/demo/checks; pnpm demo:dependency-reports; pnpm demo:maintenance; pnpm demo:old-records",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. pnpm demo:dependency-reports passes with no token, lists each graph's ending, shows the refusal",
+      "tests": [
+        "pnpm demo:dependency-reports (exit 0)",
+        "packages/cli/test/demo/checks/dependency-reports.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. demo:replay passes endings.mjs and dependency-reports.mjs for feature",
+      "tests": [
+        "packages/cli/test/demo/checks/endings.int.test.ts",
+        "packages/cli/test/demo/checks/dependency-reports.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. pnpm demo:maintenance still runs with ticket-report--report",
+      "tests": [
+        "pnpm demo:maintenance (exit 0)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. no stacking rule left in docs, demo, README, CONTEXT, packages/docs; no Stacked ticket entry",
+      "tests": [
+        "git grep -i stack (only an unrelated 'tech stack' hit in README.md)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. steps-and-endings carries six rules citing ADR-0080, no stackOn/stuck/stacked, Where it lives files exist",
+      "tests": [
+        "pnpm lint",
+        "pnpm check (docs)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. branches-and-pull-requests IDR not added while absent",
+      "tests": [
+        "ls docs/idr"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. pnpm demo:old-records passes unchanged",
+      "tests": [
+        "pnpm demo:old-records"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. pnpm check passes",
+      "tests": [
+        "pnpm check (13 passed)"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
