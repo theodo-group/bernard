@@ -1,0 +1,27 @@
+docs/pipeline.md
+  s_38ec893247af5e::t_49259491646d98 90,102-103
+packages/cli/src/answers/command-line-event.ts
+  s_38ec893247af5e::t_78a066820bb724 38-44,57
+packages/cli/src/overlay/pipeline.test.ts
+  s_38ec893247af5e::t_82c3ca893526f9 29-37
+packages/cli/src/overlay/pipeline.ts
+  s_38ec893247af5e::t_c871e623d1fc41 84
+packages/orchestrator/src/graph/describe.ts
+  s_38ec893247af5e::t_09ee166c85f37a 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "adc4a71bc15b65ecbfa8ef39b99e9b11e74d7e19",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
