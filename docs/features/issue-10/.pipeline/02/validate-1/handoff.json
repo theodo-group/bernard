@@ -1,0 +1,52 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int (queued-launch, who-started-a-run, coder/workspace-slots)",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "bernard run with no free feature slot prints `queued: place N of M`, then starts when a slot frees",
+      "tests": [
+        "queued-launch.int.test.ts: prints its place in the queue with `bernard run`, starts nothing, then starts once a slot frees"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Same for bernard resume",
+      "tests": [
+        "queued-launch.int.test.ts: prints its place in the queue with `bernard resume`, then resumes once a slot frees"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Abort (Ctrl-C / SIGHUP) while queued prints `launch dropped: not started` and starts nothing",
+      "tests": [
+        "queued-launch.int.test.ts: is dropped by SIGINT/SIGHUP while it waits, saying so, and starts nothing"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Two concurrent launches from one checkout acquire in turn: with limit 2 they never both take the feature slot",
+      "tests": [
+        "queued-launch.int.test.ts: take the one feature slot of a limit of 2 in turn, the second once the first run ends"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A Coder launch passes BERNARD_MAX_WORKSPACES with the limit of the launching machine's config",
+      "tests": [
+        "who-started-a-run.int.test.ts: hands the run the limit of workspaces of the config of the machine bernard run is typed on, with no place in the queue",
+        "malformed-command-line.test.ts: forwarding BERNARD_MAX_WORKSPACES refused"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A launch with a free slot starts at once and prints no queue line",
+      "tests": [
+        "queued-launch.int.test.ts: start at once with a free slot, printing no place"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
