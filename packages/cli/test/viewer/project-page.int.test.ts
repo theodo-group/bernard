@@ -55,12 +55,11 @@ const FEATURES: Record<string, Fixture> = {
 describe.concurrent('the project page payload', () => {
   let scratch: ScratchProject
   let read: ReturnType<typeof projectPage>
-  // WARNING: building the records spawns dozens of git processes, too slow for the default timeout when the suite runs in parallel.
   beforeAll(async () => {
     scratch = await mergedProject(FEATURES)
     const config = await loadConfig(`${scratch.cwd}/.factory`)
     read = projectPage(config, { cwd: scratch.cwd, createRecordReads: branchRecordReads, env: {} })
-  }, 120_000)
+  })
 
   afterAll(() => scratch.remove())
 
@@ -232,7 +231,7 @@ describe('the project page payload on records with other dates', () => {
       untimed: { script: { pipeline: plain }, untimed: true },
     })
     config = await loadConfig(`${scratch.cwd}/.factory`)
-  }, 120_000)
+  })
 
   afterAll(() => scratch.remove())
 
@@ -331,7 +330,7 @@ describe('the project page payload on a feature whose step crashed', () => {
       },
     })
     config = await loadConfig(`${scratch.cwd}/.factory`)
-  }, 120_000)
+  })
 
   afterAll(() => scratch.remove())
 
@@ -383,7 +382,7 @@ describe('the project page payload on records a human stepped into', () => {
     })
     const config = await loadConfig(`${scratch.cwd}/.factory`)
     read = projectPage(config, { cwd: scratch.cwd, createRecordReads: branchRecordReads, env: {} })
-  }, 120_000)
+  })
 
   afterAll(() => scratch.remove())
 

@@ -5,6 +5,7 @@ import { FeatureName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { untilInMemory, waiting } from '@bernard/testing/waits'
 import { createApi } from '@bernard/viewer/server/api'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { loadConfig } from '#cli/config.ts'
@@ -40,18 +41,22 @@ describe('bernard view on a runner that keeps its runs in the feature workspaces
     const { root, config, runs } = await project()
     const local = jsonlTelemetry(runs).start(aRunIdentity({ feature: FeatureName.parse('invoices') }))
     local.append({ kind: 'trace' }, JSON.stringify({ type: 'run.start', at: '2026-11-01T10:00:00.000Z' }))
+    const copied = Promise.withResolvers<void>()
     const remote: MirrorRuns = async (_config, { into }) => {
       const run = jsonlTelemetry(into).start(aRunIdentity({ feature: FeatureName.parse('refunds'), pid: 2 }))
       run.append({ kind: 'trace' }, JSON.stringify({ type: 'run.start', at: '2026-11-01T10:00:01.000Z' }))
+      copied.resolve()
       return new Map([['refunds-plan', undefined]])
     }
 
     const stop = followMirror({ mirror: remote }, { config, root, env: {}, into: runs, warn: () => {}, say: () => {} })
     onTestFinished(stop)
 
-    await vi.waitFor(async () => {
-      expect(await listedFeatures(runs)).toEqual(['invoices', 'refunds'])
-    })
+    await waiting(
+      () => 'the first copy',
+      () => copied.promise,
+    )
+    expect(await listedFeatures(runs)).toEqual(['invoices', 'refunds'])
   })
 
   it('starts following before the first copy ends, so the viewer serves at once', async () => {
@@ -223,9 +228,8 @@ describe('bernard view on a runner that keeps its runs in the feature workspaces
     )
     onTestFinished(stop)
 
-    await vi.waitFor(() => {
-      expect(order).toEqual(['prepared', 'copied'])
-    })
+    await untilInMemory(() => order.length === 2)
+    expect(order).toEqual(['prepared', 'copied'])
     expect(say).toHaveBeenCalledWith('starting the local Coder')
   })
 
@@ -249,9 +253,7 @@ describe('bernard view on a runner that keeps its runs in the feature workspaces
     )
     onTestFinished(stop)
 
-    await vi.waitFor(() => {
-      expect(passes).toBe(1)
-    })
+    await untilInMemory(() => passes === 1)
     expect(warn).toHaveBeenCalledWith('the local Coder did not answer at http://localhost:7080')
   })
 })

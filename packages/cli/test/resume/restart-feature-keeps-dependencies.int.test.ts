@@ -10,7 +10,7 @@ const write = (path: string) => {
   writeFileSync(path, 'x\n')
 }
 
-describe.concurrent('a fresh run of a feature', { timeout: 60_000 }, () => {
+describe.concurrent('a fresh run of a feature', () => {
   it('restart: removes the ignored .pipeline folders and keeps the ignored dependencies', async () => {
     const root = project()
     const runner = await localRunner(root).ready

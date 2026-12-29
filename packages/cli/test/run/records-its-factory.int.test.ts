@@ -38,7 +38,7 @@ function scratch(): { dir: string; git: (...args: string[]) => string; remove: (
   return { dir, git, remove: () => rmSync(dir, { recursive: true, force: true }) }
 }
 
-describe('a run records the factory it runs with', { timeout: 120_000 }, () => {
+describe('a run records the factory it runs with', () => {
   it('on its start line: the factory version, and the last commit of the overlay', async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     project.claude.answerTickets({ id: '01' })

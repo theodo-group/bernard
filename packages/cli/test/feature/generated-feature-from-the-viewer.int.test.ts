@@ -69,7 +69,7 @@ async function viewerOf(
   return { project, actions, sessions }
 }
 
-describe.concurrent('a run launched from the viewer with no feature', { timeout: 60_000 }, () => {
+describe.concurrent('a run launched from the viewer with no feature', () => {
   it("lists the pipelines whose feature is generated, the project's and the core's", async (context) => {
     const { actions } = await viewerOf(context)
 
@@ -298,7 +298,7 @@ describe.concurrent('a run launched from the viewer with no feature', { timeout:
   })
 })
 
-describe('a run launched from the viewer with a feature', { timeout: 60_000 }, () => {
+describe('a run launched from the viewer with a feature', () => {
   it('starts it under the name it is given, on a generated pipeline too', async (context) => {
     const { actions, sessions } = await viewerOf(context)
 

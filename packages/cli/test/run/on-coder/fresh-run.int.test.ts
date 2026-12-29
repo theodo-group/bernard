@@ -61,5 +61,5 @@ describe.concurrent('a fresh run on Coder', () => {
     await fresh.run(ticket)
     expect(git(workOf('invoices-01'), 'rev-parse', 'HEAD')).toBe(main)
     expect(git(workOf('invoices-01'), 'status', '--porcelain')).toBe('')
-  }, 60_000)
+  })
 })

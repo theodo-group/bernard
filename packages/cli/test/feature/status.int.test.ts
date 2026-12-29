@@ -34,14 +34,13 @@ function holdLock(cwd: string, feature: string) {
 
 describe.concurrent('the status of a feature', () => {
   let cwd: string
-  // WARNING: building the records spawns dozens of git processes, too slow for the default timeout when the suite runs in parallel.
   beforeAll(async () => {
     cwd = await project({
       invoices: '2026-10-20T10:00:00.000Z',
       customers: '2026-10-25T10:00:00.000Z',
       archive: '2026-10-01T10:00:00.000Z',
     })
-  }, 30_000)
+  })
 
   it('lists the most recently active features first, at most as many as asked', async () => {
     const { statuses } = await featureStatuses({ cwd, limit: 2, createRecordReads: branchRecordReads, env: {} })
