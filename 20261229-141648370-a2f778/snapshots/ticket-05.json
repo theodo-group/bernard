@@ -1,0 +1,313 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-10",
+    "ticket": "05",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "workspace-limit-queue",
+    "featureTrackerKey": "#10",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "adr",
+        "question": "Does it deserve an ADR?",
+        "choice": "Yes, ADR-0083 (Proposed)",
+        "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits).",
+        "status": "taken-alone",
+        "detail": "Does it deserve an ADR? Yes, ADR-0083 (Proposed)"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "wait-place",
+        "question": "Where does a queued ticket wait?",
+        "choice": "In the runner's prepare, before the step attempt clock starts",
+        "why": "Covers first start, retry and resume, and counts neither as silence nor a failure.",
+        "status": "taken-alone",
+        "detail": "Where does a queued ticket wait? In the runner's prepare, before the step attempt clock starts"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hosted-limit",
+        "question": "How does a Coder-hosted run get the limit?",
+        "choice": "The launch forwards it in an environment variable",
+        "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace.",
+        "status": "taken-alone",
+        "detail": "How does a Coder-hosted run get the limit? The launch forwards it in an environment variable"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Demo form",
+        "choice": "New pnpm demo:queue script with the local runner and stub steps",
+        "why": "Needs no Coder or token, and fails when the limit is exceeded.",
+        "status": "taken-alone",
+        "detail": "Demo form New pnpm demo:queue script with the local runner and stub steps"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How to split the feature?",
+        "choice": "Six tickets: core slots, queued launch, queued state, viewer, demo, docs",
+        "why": "Specific graphs needed (viewer, docs-demo); demo needs package.json so it goes through ticket; core layers split into runner, launch and state.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Six tickets: core slots, queued launch, queued state, viewer, demo, docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-key",
+        "question": "Which tracker key do the tickets carry?",
+        "choice": "None; trackerKey left out",
+        "why": "The plan names no tracker issue per ticket; #10 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key do the tickets carry? None; trackerKey left out"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-folder",
+        "question": "Where does the queue demo live, now that demo/scripts/runs/ would hold 14 files and fail the folder-size check?",
+        "choice": "demo/scripts/runs/workspaces/queue.sh and queue.ts, so pnpm demo:queue runs demo/scripts/runs/workspaces/queue.sh",
+        "why": "The ticket requires the other demo:* scripts to stay unchanged, and a subfolder of its own satisfies the folder-size check without moving them.",
+        "options": [
+          "Split demo/scripts/runs/ into subfolders and move the other demos with it"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the queue demo live, now that demo/scripts/runs/ would hold 14 files and fail the folder-size check? demo/scripts/runs/workspaces/queue.sh and queue.ts, so pnpm demo:queue runs demo/scripts/runs/workspaces/queue.sh",
+        "ticket": "05"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "overrun-check",
+        "question": "Where does the check of the workspaces that ran at once live, given that the AC wants a test of it against a recorded overrun?",
+        "choice": "A check script, demo/scripts/checks/workspaces-at-once.mjs <recording> <limit>, that queue.ts runs, with an int test in packages/cli/test/demo/checks/workspaces-at-once.int.test.ts",
+        "why": "This follows the existing demo checks (log-times.mjs, tickets-handoff.mjs), each of which is tested by running it as a process on recorded input.",
+        "options": [
+          "Inline the check in queue.ts with no test"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the check of the workspaces that ran at once live, given that the AC wants a test of it against a recorded overrun? A check script, demo/scripts/checks/workspaces-at-once.mjs <recording> <limit>, that queue.ts runs, with an int test in packages/cli/test/demo/checks/workspaces-at-once.int.test.ts",
+        "ticket": "05"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "recording-source",
+        "question": "What does the demo record as the workspaces that ran?",
+        "choice": "Each ticket's build step stamps its start and end in its worktree, and the demo counts the feature's workspace from the launch until the run exits; the limit is 3, so the feature plus two builds fill it and the third ticket queues",
+        "why": "Step stamps are evidence from outside the runner. Sampling the claim files would only check the runner against itself and could miss short overlaps.",
+        "options": [
+          "Sample the runner's slot claim files under tmp/factory/slots/"
+        ],
+        "status": "taken-alone",
+        "detail": "What does the demo record as the workspaces that ran? Each ticket's build step stamps its start and end in its worktree, and the demo counts the feature's workspace from the launch until the run exits; the limit is 3, so the feature plus two builds fill it and the third ticket queues",
+        "ticket": "05"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "records-fetch-race",
+        "question": "Some runs show a first build attempt crash with 'cannot lock ref refs/remotes/origin/bernard/records' when parallel tickets fetch the records at once. Fix it here?",
+        "choice": "Leave it: the crash is retried and the demo still exits 0 within the limit",
+        "why": "This is an existing race in the records adapter, and the ticket leaves out source changes outside demo/. It deserves its own issue.",
+        "options": [
+          "Fix the concurrent records fetch in packages/cli/src/adapters/git/remote.ts"
+        ],
+        "status": "taken-alone",
+        "detail": "Some runs show a first build attempt crash with 'cannot lock ref refs/remotes/origin/bernard/records' when parallel tickets fetch the records at once. Fix it here? Leave it: the crash is retried and the demo still exits 0 within the limit",
+        "ticket": "05"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "dedupe-recording-window",
+        "question": "review-security-bugs and review-tests both report the major defect at queue.ts:36 (the recorded window covers the build step, not the workspace's life). Which dimension owns it?",
+        "choice": "Keep the review-security-bugs finding (category bug), merge the review-tests one as its duplicate",
+        "why": "queue.ts is demo code, not a test: the defect is that the demo's recording proves less than it claims. The two fixes agree, so there is nothing to arbitrate.",
+        "options": [
+          "Keep the review-tests finding (category tests)"
+        ],
+        "status": "taken-alone",
+        "detail": "review-security-bugs and review-tests both report the major defect at queue.ts:36 (the recorded window covers the build step, not the workspace's life). Which dimension owns it? Keep the review-security-bugs finding (category bug), merge the review-tests one as its duplicate",
+        "ticket": "05"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "workspace-end-stamp",
+        "question": "How does the demo record the end of a workspace's life, after the report step, given that a ticket graph cannot end on DONE from a command step?",
+        "choice": "build.sh leaves a background watcher that stamps `end` when the worktree directory disappears; queue.ts waits for the three end stamps before the check",
+        "why": "The graph must keep `report` (an ending rule forbids a command step leading to DONE). The worktree directory's removal is observed from outside the runner and sits right before the slot is released. Dropping `report` was refused by the pipeline validation.",
+        "options": [
+          "Drop report from the ticket graph (refused: DONE must follow report, merge or ready-for-review)",
+          "Stamp end when build exits (the reviewed defect)"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the demo record the end of a workspace's life, after the report step, given that a ticket graph cannot end on DONE from a command step? build.sh leaves a background watcher that stamps `end` when the worktree directory disappears; queue.ts waits for the three end stamps before the check",
+        "ticket": "05"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "05",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "05",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "demo-folder",
+              "question": "Where does the queue demo live, now that demo/scripts/runs/ would hold 14 files and fail the folder-size check?",
+              "choice": "demo/scripts/runs/workspaces/queue.sh and queue.ts, so pnpm demo:queue runs demo/scripts/runs/workspaces/queue.sh",
+              "why": "The ticket requires the other demo:* scripts to stay unchanged, and a subfolder of its own satisfies the folder-size check without moving them.",
+              "options": [
+                "Split demo/scripts/runs/ into subfolders and move the other demos with it"
+              ]
+            },
+            {
+              "id": "overrun-check",
+              "question": "Where does the check of the workspaces that ran at once live, given that the AC wants a test of it against a recorded overrun?",
+              "choice": "A check script, demo/scripts/checks/workspaces-at-once.mjs <recording> <limit>, that queue.ts runs, with an int test in packages/cli/test/demo/checks/workspaces-at-once.int.test.ts",
+              "why": "This follows the existing demo checks (log-times.mjs, tickets-handoff.mjs), each of which is tested by running it as a process on recorded input.",
+              "options": [
+                "Inline the check in queue.ts with no test"
+              ]
+            },
+            {
+              "id": "recording-source",
+              "question": "What does the demo record as the workspaces that ran?",
+              "choice": "Each ticket's build step stamps its start and end in its worktree, and the demo counts the feature's workspace from the launch until the run exits; the limit is 3, so the feature plus two builds fill it and the third ticket queues",
+              "why": "Step stamps are evidence from outside the runner. Sampling the claim files would only check the runner against itself and could miss short overlaps.",
+              "options": [
+                "Sample the runner's slot claim files under tmp/factory/slots/"
+              ]
+            },
+            {
+              "id": "records-fetch-race",
+              "question": "Some runs show a first build attempt crash with 'cannot lock ref refs/remotes/origin/bernard/records' when parallel tickets fetch the records at once. Fix it here?",
+              "choice": "Leave it: the crash is retried and the demo still exits 0 within the limit",
+              "why": "This is an existing race in the records adapter, and the ticket leaves out source changes outside demo/. It deserves its own issue.",
+              "options": [
+                "Fix the concurrent records fetch in packages/cli/src/adapters/git/remote.ts"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "workspace-end-stamp",
+              "question": "How does the demo record the end of a workspace's life, after the report step, given that a ticket graph cannot end on DONE from a command step?",
+              "choice": "build.sh leaves a background watcher that stamps `end` when the worktree directory disappears; queue.ts waits for the three end stamps before the check",
+              "why": "The graph must keep `report` (an ending rule forbids a command step leading to DONE). The worktree directory's removal is observed from outside the runner and sits right before the slot is released. Dropping `report` was refused by the pipeline validation.",
+              "options": [
+                "Drop report from the ticket graph (refused: DONE must follow report, merge or ready-for-review)",
+                "Stamp end when build exits (the reviewed defect)"
+              ]
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
