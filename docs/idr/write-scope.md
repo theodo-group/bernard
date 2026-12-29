@@ -23,7 +23,7 @@ How the files a step changed are compared with the ones it may write, what happe
 
 - It compares the checkpoint with the working tree by content: what the step committed counts, and a rename is a deletion and an addition.
 - A glob matches folders that start with a dot. A `!` excludes nothing.
-- `.pipeline/` is never checked, nor is a file that matches an ignore rule, a tracked one included. A lane may also write what its siblings' scopes hold.
+- `.pipeline/` is never checked, nor is an untracked file that matches an ignore rule. A lane may also write what its siblings' scopes hold.
 - No other file is exempt, a generated one included.
 - Beside a lane still running, a check that finds nothing ends at once. One that finds a file waits until no session of the working copy runs, then looks again.
 - What a write outside every lane's scope does to the lanes is in [Parallel steps](steps-and-endings.md#parallel-steps).
