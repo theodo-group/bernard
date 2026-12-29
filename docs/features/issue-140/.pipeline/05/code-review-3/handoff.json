@@ -1,0 +1,118 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-05.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 32,
+      "reviewed": 32
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 32,
+      "reviewed": 32
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 32,
+      "reviewed": 32
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/attempt/attempt.tsx",
+      "line": 49,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The change stops writing the stopped-in-session text into `attempt.error` and adds a branch to the attempt row's failure chip: `stoppedInSession ? t('run.stoppedInSession') : error`. derive.test.ts proves only `reasonOf` and the `stoppedInSession` flag. No page scenario opens an attempt a resumed run left open, so if this branch fell back to `attempt.error` (now undefined), the chip would vanish and every test would still pass.",
+      "fix": "Add a page scenario on a resumed run whose earlier segment left an attempt open, and assert that its row shows the chip `the run stopped during the session`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/decisions/counter.tsx",
+      "line": 11,
+      "rule": "docs/glossary/pipeline.md § Decision",
+      "finding": "`const decisions = t('decisions.count', …)` holds a count text such as '2 decisions', yet in this file `decisions` is the `PlacedDecision[]` prop of `DecisionsCounter`. `list.tsx:19` repeats this beside `DecisionsList`'s own `decisions` array. Someone who trusts the glossary's term reads a list of decisions where there is a string.",
+      "fix": "Name the local `count` (or `counted`), and pass it as `{ decisions: count }` to the interpolation, in both `countLabel` (counter.tsx:11-17) and `countOf` (list.tsx:19-20).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/decisions/counter.tsx",
+      "line": 17,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The change moves the counter's three wordings onto catalogue keys. The page tests reach the plain count (`feature · spec: 2 decisions`) and the all-awaiting one (`feature · research: 1 decision awaiting`, `1 décision en attente`). No scenario reaches the `someAwaiting` branch (`{{decisions}}, {{awaiting}} awaiting`) or asserts the tooltip's `decisions.counter.status` lines, in either language, so a wrong placeholder in those keys stays green.",
+      "fix": "In feature-page.int.test.ts, use `withEditedEvents` to make one of the spec decisions of 20261102-160000 awaiting while the other stays recorded. Then assert the counter link `feature · spec: 2 decisions, 1 awaiting` and its tooltip line `awaiting: 1`, and the French `2 décisions, 1 en attente` in language.int.test.ts.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/viewer/src/run/decisions/filter.ts",
+      "line": 12,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`STATUS_KEY`, the catalogue key of each decision status, is exported from `filter.ts`, but its readers are mostly not filtering: the status chip (`status.tsx`) and the counter's tooltip (`counter.tsx`) import it too. Its noun is the decision status, which `decisions.ts` defines (`DecisionStatus`), not the filter.",
+      "fix": "Move `STATUS_KEY` next to `DecisionStatus` in `run/decisions/decisions.ts` (or into a `status.ts` of that folder), and import it from there in filter.ts, list.tsx, counter.tsx and status.tsx.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/run/derive.ts",
+      "line": 49,
+      "rule": "docs/glossary/pipeline.md § Left",
+      "finding": "The new field `stoppedInSession` marks the attempt that a stopped run, later resumed, left without a result (`crashOpenAttempts`, line 151). The glossary calls this concept a left attempt. The field invents a second name for it, and that name also leans on 'stop', a word the glossary keeps away from parking terms. The same name carries over to the catalogue key `run.stoppedInSession` and to `attempt.tsx:49`.",
+      "fix": "Rename the field to `left?: true` (and the key to `run.left`), keeping the user-facing text 'the run stopped during the session' as it is.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/run/notifications/notification.test.ts",
+      "line": 170,
+      "rule": null,
+      "finding": "The `the toast of a done run` block repeats what the `$status` table above already asserts. Its done row checks the delivery wording in both languages and the language switch at the moment of firing, so only `reads as an ending with no tickets` adds a case: the empty-tickets branch.",
+      "fix": "Keep one scenario for the empty-tickets branch, in English and French, and drop `reads as a delivery when the run had tickets`, `reads in English when the page is in English, with tickets or none` (keep its empty half) and `reads in the language picked after a switch, at the moment it fires`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "folder-size refuses a new file in `src/run/` (more than 12 files), so the change opens a subfolder `notifications/` that holds only the new file, while `notify.ts`, which toasts what this file words and is its only caller, stays in the parent. The README now has to point from one to the other (`notify.ts`, worded by `notifications/notification.ts`). The rule says to sort the whole folder into subfolders named by category. A one-file subfolder that leaves its own category split gets around the check without doing that, and later changes will copy the pattern.",
+      "fix": "Move `src/run/notify.ts` into `src/run/notifications/` beside `notification.ts`, update `context.tsx`'s import and the README's Layout line, so the folder holds the whole notifications category. Better still, sort the rest of `src/run/` into named subfolders as the rule asks.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 5,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The file and its entry point name the concept 'notification' (`notification.ts`, `notificationOf`), but the type it returns is `ToastContent`, and its helpers are `doneToast`, `stepEndToast` and `runEndToast`. In `notify.ts:46` a `ToastContent` lands in a variable called `notification`. Either name works alone, but this one concept travels under two.",
+      "fix": "Pick one noun for the file, its type and its function, for instance `toast.ts` exporting `Toast` and `toastOf` (with `const toast = toastOf(…)` in notify.ts). Avoid `Notification`, which shadows the DOM global.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 187,
+      "rule": null,
+      "finding": "`toMatch(/Pourquoi ce choix\\s+/)` asserts only the label. If the row showed `Pourquoi ce choix` over an empty value, or over another decision's reason, the test would still pass, although the fixture pins this decision's reason.",
+      "fix": "Anchor on the fixture's reason: `expect(changed).toMatch(/Pourquoi ce choix\\s+The ticket names the standard rate alone\\./)`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 4,
+    "nit": 4
+  }
+}
