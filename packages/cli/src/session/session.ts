@@ -24,6 +24,7 @@ import { startRunWriter } from '#cli/telemetry.ts'
 import { reportTo, trackTickets } from '#cli/trackers/track.ts'
 import { withTrackerKeys } from '#cli/trackers/tracker.ts'
 import { appendThroughRecords } from './append-record.ts'
+import { flushed } from './flush.ts'
 import { progressLine } from './progress.ts'
 
 export type SessionOptions = Pick<
@@ -110,12 +111,7 @@ export async function open<T>(
   } else if (command === 'resume') {
     say(`feature ${feature}: run ${telemetry.run} resumed from its records, in ${telemetry.location}`)
   }
-  const close = async () => {
-    const ceiling = new Promise<void>((resolve) => {
-      setTimeout(resolve, FLUSH_CEILING_MS).unref()
-    })
-    await Promise.race([telemetry.close().catch((error: unknown) => say(String(error))), ceiling])
-  }
+  const close = () => flushed(telemetry, say)
   const { trace, ended } = endingTrace(telemetry, say)
   const end = (status: 'failed' | 'interrupted', error?: string) => {
     if (!ended()) {
@@ -166,9 +162,6 @@ export async function open<T>(
     release()
   }
 }
-
-/** How long the run waits for its last spans to reach the backend before it goes on (ADR-0048). */
-const FLUSH_CEILING_MS = 5_000
 
 /** The project's runner, and what a run and a resumed run share. */
 async function assemble(

@@ -104,6 +104,7 @@ describe('a run stopped by a signal while it still exports its spans', { timeout
     run.child.kill('SIGTERM')
 
     expect(await run.closed).toEqual({ code: 143, signal: null })
+    expect(run.output()).toContain("the run's last spans did not reach the backend within 5 s")
     expect(pids(pidFile)).toHaveLength(1)
     expect(pids(pidFile).filter(alive)).toEqual([])
     expect(project.git('log', '--format=%s', 'ticket/invoices-01')).not.toContain('crash')
