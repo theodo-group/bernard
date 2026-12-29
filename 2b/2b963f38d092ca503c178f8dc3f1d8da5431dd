@@ -1,0 +1,40 @@
+docs/adr/0043-how-ticket-graphs-share-segments.md
+  s_38ec893247af5e::t_4a2d8caf5b42a9 3,38,40-45,49-50
+  s_38ec893247af5e::t_5f65826d46fee2 51
+docs/adr/0028-several-ticket-flows-in-one-pipeline.md
+  s_38ec893247af5e::t_5ab9e6fc4a0c7e 43
+  s_38ec893247af5e::t_4a2d8caf5b42a9 3,14,19,38,40-42,47
+  s_38ec893247af5e::t_5f65826d46fee2 48
+docs/adr/0015-how-a-project-shapes-its-ticket-flow.md
+  s_38ec893247af5e::t_3146efc4d21004 53,61
+  s_38ec893247af5e::t_5f65826d46fee2 49,51
+  s_38ec893247af5e::t_4a2d8caf5b42a9 3,45,47-48,50,52,54,59-60
+docs/adr/0045-named-pipelines.md
+  s_38ec893247af5e::t_f1b9d0ec6de6f8 42
+  s_38ec893247af5e::t_5f65826d46fee2 39,41
+  s_38ec893247af5e::t_4a2d8caf5b42a9 3,37,40,46-47
+docs/adr/0065-how-the-tickets-step-learns-the-graphs.md
+  s_38ec893247af5e::t_4a2d8caf5b42a9 3,36-39,43-45
+docs/adr/0071-how-upstream-is-written.md
+  s_38ec893247af5e::t_4a2d8caf5b42a9 41-42,44,49-51
+  s_38ec893247af5e::t_5ab9e6fc4a0c7e 43
+  s_38ec893247af5e::t_5f65826d46fee2 45
+docs/adr/0005-what-drives-the-pipeline.md
+  s_38ec893247af5e::t_5f65826d46fee2 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2b2b963f38d092ca503c178f8dc3f1d8da5431dd",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
