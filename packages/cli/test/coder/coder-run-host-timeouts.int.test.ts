@@ -10,6 +10,7 @@ import { exec } from '#cli/processes/process.ts'
 import { RunnerError } from '#cli/records/records.ts'
 import type { RunHost, RunSession } from '#cli/runners/run-host.ts'
 import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
 vi.mock('#cli/processes/process.ts', async (original) => {
@@ -179,7 +180,8 @@ describe('the calls of the Coder run host', () => {
     }
     hang(dir, `cat 'tmp/factory/locks/invoices.lock'`)
     const ended = started.ended()
-    setTimeout(() => rmSync(join(dir, 'hang')), 1500)
+    await written(join(dir, 'ssh-pids'), (pids) => pids.split('\n').length > 2)
+    rmSync(join(dir, 'hang'))
 
     expect(await ended).toBe(3)
     expect(sshPids(dir)).not.toHaveLength(0)

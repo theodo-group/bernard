@@ -14,12 +14,13 @@ import { dirname, join, relative } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { createRunList } from '@bernard/telemetry/runs/run-list'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
 import type { MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { runsDir } from '#cli/telemetry.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 
 // A fake `coder`: each folder of `workspaces` is a workspace, its `state` file holds its build status, its agent's
 // status and lifecycle. Every call is logged in `calls`. `ssh` logs the workspace it reaches, prints the notice of a
@@ -335,10 +336,8 @@ describe('the run mirror on Coder', () => {
     const aborter = new AbortController()
 
     const pass = mirror({ signal: aborter.signal, killGrace: 300 })
-    await vi.waitFor(() => {
-      expect(logged('ssh-pids')).toHaveLength(1)
-      expect(logged('tar-pids')).toHaveLength(1)
-    })
+    await written(join(dir, 'ssh-pids'))
+    await written(join(dir, 'tar-pids'))
     aborter.abort()
     const outcomes = await pass
 

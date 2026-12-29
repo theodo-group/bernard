@@ -73,7 +73,7 @@ const lines = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8').t
 const statuses = async (dir: string) =>
   Object.fromEntries([...(await listed(coderEnv(dir)))].map(([name, { status }]) => [name, status]))
 
-describe('a run on Coder that ends undone', { timeout: 120_000 }, () => {
+describe('a run on Coder that ends undone', () => {
   it('stops its feature’s workspace once it has written its stall and archived it', async (context) => {
     const { project, dir, env } = onCoder(context)
     project.claude.block('plan')
@@ -122,7 +122,10 @@ describe('a run on Coder that ends undone', { timeout: 120_000 }, () => {
       const { project, dir, env } = onCoder(context)
       project.claude.hang('plan')
       const run = project.start(['run', 'invoices', '--foreground', '--checked'], env)
-      await run.until(() => project.claude.started('plan') === 1, { what: 'the session of plan', timeout: 60_000 })
+      await run.reached(() => project.claude.started('plan') === 1, {
+        what: 'the session of plan',
+        signals: project.signals,
+      })
 
       process.kill(run.child.pid ?? 0, signal)
 
@@ -135,7 +138,7 @@ describe('a run on Coder that ends undone', { timeout: 120_000 }, () => {
   )
 })
 
-describe('a run on Coder that ends undone with its trace not archived', { timeout: 120_000 }, () => {
+describe('a run on Coder that ends undone with its trace not archived', () => {
   it('stops, never deletes, its feature’s workspace when the remote refuses the archive', async (context) => {
     const { project, dir, env } = onCoder(context)
     const hook = join(project.root, 'origin.git/hooks/pre-receive')
@@ -167,7 +170,7 @@ describe('a run on Coder that ends undone with its trace not archived', { timeou
   })
 })
 
-describe('the stopped workspace of a run that ended undone', { timeout: 120_000 }, () => {
+describe('the stopped workspace of a run that ended undone', () => {
   async function stalled(context: TestContext): Promise<OnCoder> {
     const on = onCoder(context)
     on.project.claude.block('plan')
@@ -183,9 +186,9 @@ describe('the stopped workspace of a run that ended undone', { timeout: 120_000 
     project.claude.hang('tickets')
     const resumed = project.start(['resume', 'invoices', '--retry', '--foreground', '--checked'], env)
 
-    await resumed.until(() => project.claude.started('tickets') === 1, {
+    await resumed.reached(() => project.claude.started('tickets') === 1, {
       what: 'the session of tickets',
-      timeout: 60_000,
+      signals: project.signals,
     })
 
     expect(lines(join(dir, 'started'))).toEqual(['invoices-plan'])

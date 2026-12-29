@@ -14,6 +14,7 @@ import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-
 import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
 import { driver } from '#cli-test/helpers/fakes/driver.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 
 let dir: string
 
@@ -163,13 +164,10 @@ describe('the detached waiter', () => {
 
     const closedAt = await exited
     expect(deleted()).toEqual([])
-    const file = join(dir, 'deleted')
-    while (!existsSync(file) && Date.now() < closedAt + afterGrace + 5_000) {
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    }
+    await written(join(dir, 'deleted'))
     expect(deleted()).toEqual(['demo-plan'])
     expect(Date.now() - closedAt).toBeGreaterThanOrEqual(afterGrace - 100)
-  }, 20_000)
+  })
 })
 
 describe('the Coder runner parks the workspaces of a feature over undone', () => {
@@ -331,7 +329,7 @@ describe('the detached waiter of a parked feature', () => {
     expect(stopped()).toEqual(['demo-plan'])
     expect(deleted()).toEqual([])
     expect(Date.now() - closedAt).toBeGreaterThanOrEqual(STOP_GRACE - 100)
-  }, 20_000)
+  })
 
   it('stops the workspace when the feature’s lock names a process that is gone', async () => {
     const gone = await exitedProcess()
@@ -341,7 +339,7 @@ describe('the detached waiter of a parked feature', () => {
     await exited(waiter)
 
     expect(stopped()).toEqual(['demo-plan'])
-  }, 20_000)
+  })
 
   it('leaves the workspace running when a step of the tmux supervisor still runs in the run’s folder', async () => {
     const gone = await exitedProcess()
@@ -356,7 +354,7 @@ describe('the detached waiter of a parked feature', () => {
 
     expect(stopped()).toEqual([])
     expect(deleted()).toEqual([])
-  }, 20_000)
+  })
 
   it('stops the workspace under the tmux supervisor when no step runs', async () => {
     const gone = await exitedProcess()
@@ -365,7 +363,7 @@ describe('the detached waiter of a parked feature', () => {
     await exited(waiter)
 
     expect(stopped()).toEqual(['demo-plan'])
-  }, 20_000)
+  })
 
   it('leaves the stop to the waiter of a later run that ended undone while it waited', async () => {
     const gone = await exitedProcess()
@@ -374,14 +372,14 @@ describe('the detached waiter of a parked feature', () => {
     const laterWaiter = await parkedWaiter(later.pid ?? 0)
 
     const waited = exited(waiter)
-    await expect.poll(() => existsSync(LATEST())).toBe(true)
+    await written(LATEST())
     const laterWaited = exited(laterWaiter)
     await waited
     expect(stopped()).toEqual([])
     await laterWaited
 
     expect(stopped()).toEqual(['demo-plan'])
-  }, 20_000)
+  })
 
   it('leaves the workspace running when a live process holds the feature’s lock as it wakes', async () => {
     const gone = await exitedProcess()
@@ -392,5 +390,5 @@ describe('the detached waiter of a parked feature', () => {
 
     expect(stopped()).toEqual([])
     expect(deleted()).toEqual([])
-  }, 20_000)
+  })
 })
