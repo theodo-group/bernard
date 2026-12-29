@@ -31,7 +31,7 @@ import { Effort, ModelTier } from './step/step.ts'
 import { type AgentOptions, agent, type InteractiveOptions, interactive } from './step/step-input.ts'
 import { TrackerSchema } from './tracker.ts'
 
-/** The Zod a project declares its handoffs with: the core's own (ADR-0011). */
+/** The Zod a project declares its handoffs with: the core's own (IDR packaging-and-process). */
 export { z }
 
 const DEFAULT_RECORDS_BRANCH = 'bernard/records'

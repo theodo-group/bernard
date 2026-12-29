@@ -39,6 +39,7 @@ alias bernard=.factory/node_modules/.bin/bernard
 
 - It installs the factory's package, [`@theodo/bernard`](https://www.npmjs.com/package/@theodo/bernard), from npm in `.factory/`.
 - `@latest` installs the latest version, `@0.1.0` a given one.
+- A version with a suffix, such as `-beta.0`, is a pre-release: `@latest` never installs it, `@next` installs the last one published.
 - `-E` pins the exact version, which a minor of a 0.x version may break.
 - `.factory/package.json` now pins the factory. Commit it, with `.factory/pnpm-lock.yaml`: your team and your CI install the factory with `pnpm --dir .factory --ignore-workspace install`.
 - `--ignore-workspace` keeps the factory out of your own pnpm workspace, if your project has one.

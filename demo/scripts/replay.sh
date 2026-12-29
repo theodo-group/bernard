@@ -96,7 +96,7 @@ if [ "$local" != true ]; then
   curl -fsS "$CODER_URL/healthz" >/dev/null 2>&1 || { echo "✗ Coder is not running: run demo/scripts/up.sh" >&2; exit 1; }
 fi
 
-# The app runs the factory as a project does (ADR-0035): installed in its .factory/ from the package.
+# The app runs the factory as a project does (IDR packaging-and-process): installed in its .factory/ from the package.
 bernard="$work/.factory/node_modules/.bin/bernard"
 # Warning: on Coder, the replay drives the run in the foreground, in this terminal: the feature's workspace installs no
 # bernard in its .factory/ and holds no Claude Code token, and its telemetry would stay in the workspace.

@@ -122,7 +122,7 @@ function Logo() {
   )
 }
 
-/** The documentation site, which `bernard view` serves under /docs/ (ADR-0037): a page the router does not own. */
+/** The documentation site, which `bernard view` serves under /docs/ (IDR packaging-and-process): a page the router does not own. */
 function DocsLink() {
   return (
     <a

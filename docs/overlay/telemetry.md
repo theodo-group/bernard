@@ -22,7 +22,7 @@ bernard view   # http://localhost:4321; --port changes it
 
 - It reads them back through the telemetry port, never from a run's files (ADR-0031).
 - With the `branch` adapter, it first restores the archived runs into the runs folder, which the port then reads (fetch only, every 30 s).
-- The factory's package ships the viewer (ADR-0035), and the documentation site, which the viewer serves under `/docs/` (ADR-0037).
+- The factory's package ships the viewer, and the documentation site, which the viewer serves under `/docs/`.
 
 </details>
 

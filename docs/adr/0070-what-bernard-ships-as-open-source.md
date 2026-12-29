@@ -37,12 +37,20 @@ Publishing cannot be taken back. Beyond the tree, the 870 commits of `main`, the
 
 ## Decision
 
-A generic core in a fresh public repo, the migration knowledge in `future-of-software`: with the migration pack, it is the only option that meets criteria 1 and 2, and unlike it, it needs no mechanism the core lacks. Bernard ships under Apache 2.0. This repo is renamed `bernard-archive` and stays private, with the history, issues and pull requests the public repo loses. One issue cleans and relicenses the tree, and another creates the public repo from it. This supersedes ADR-0001, and ADR-0033 for the license, and amends ADR-0004 and ADR-0007.
+A generic core in a fresh public repo, the migration knowledge in `future-of-software`: with the migration pack, it is the only option that meets criteria 1 and 2, and unlike it, it needs no mechanism the core lacks.
+
+This ADR holds three decisions:
+
+- The core is generic: the migration knowledge leaves it for `future-of-software`.
+- Bernard ships under Apache 2.0.
+- It opens in a fresh public repo. This repo is renamed `bernard-archive` and stays private, with the history, issues and pull requests the public repo loses.
+
+This supersedes ADR-0001, and ADR-0033 for the license, and amends ADR-0004 and ADR-0007.
 
 ## Consequences
 
 - A client forks and runs Bernard without Theodo. A migration project takes what it needs from `future-of-software` through its overlay.
-- A pipeline with no `upstream` runs `tickets` alone: the core ships no planning step.
+- The core ships no planning step: a project brings its own.
 - The public `git blame` starts at one commit. The reasons behind the code live in the ADRs, which carry over without references to this repo's issues and pull requests.
-- ADR-0039 rejected Apache 2.0 because a project that overrides a core skill must mark the file as changed. The override, declared with a reason in `factory.config.ts` (ADR-0010), already marks it.
-- npm's trusted publishing (ADR-0035), the secrets, branch protection and GitHub Apps are set up again for the new repo before 0.2.0, the first release under Apache 2.0.
+- ADR-0039 rejected Apache 2.0 because a project that overrides a core skill must mark the file as changed. A project changes no file of the core: what it changes is in its own overlay (ADR-0079).
+- What is set up on a repo, such as trusted publishing (ADR-0035), secrets, branch protection and GitHub Apps, is set up again for the new one.

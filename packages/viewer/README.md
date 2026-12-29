@@ -10,9 +10,9 @@ pnpm dev:viewer                                 # from the factory's repo: Vite,
 pnpm build                                      # the CLI, then this page into dist/viewer/
 ```
 
-The package ships the page in `dist/viewer/`, which `bernard view` serves (ADR-0035). From this repo's source, `pnpm bernard view` serves the `dist/viewer/` that `pnpm build` built, and warns when a file that build bundled changed since: a page built before a change of the trace's schema skips the lines it no longer parses. The build records those files, with a hash of each, in `dist/viewer-inputs.json`, which the package leaves out.
+The package ships the page in `dist/viewer/`, which `bernard view` serves ([IDR](../../docs/idr/packaging-and-process.md#the-package)). From this repo's source, `pnpm bernard view` serves the `dist/viewer/` that `pnpm build` built, and warns when a file that build bundled changed since: a page built before a change of the trace's schema skips the lines it no longer parses. The build records those files, with a hash of each, in `dist/viewer-inputs.json`, which the package leaves out.
 
-`bernard view` also serves the documentation site in `dist/docs/` under `/docs/` (ADR-0037). The header's *Documentation* button opens it, and the site's *Run viewer* button comes back. `pnpm dev:viewer` proxies `/docs` to `pnpm dev:docs` on port 5173; `pnpm dev` runs both, live.
+`bernard view` also serves the documentation site in `dist/docs/` under `/docs/` ([IDR](../../docs/idr/packaging-and-process.md#the-documentation)). The header's *Documentation* button opens it, and the site's *Run viewer* button comes back. `pnpm dev:viewer` proxies `/docs` to `pnpm dev:docs` on port 5173; `pnpm dev` runs both, live.
 
 The page draws only the kind of diagram the orchestrator draws, `MERMAID_DIAGRAM`: the build drops Mermaid's other diagram types, its other layout engines and KaTeX (`mermaid-diagram.ts`), over 4 MB. Drawing another kind of diagram means allowing it there. The documentation site uses the same plugin.
 

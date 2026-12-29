@@ -21,7 +21,7 @@ export class ViewError extends Error {}
 
 /**
  * Serves the run viewer on the project's runs, read from its telemetry (ADR-0031), and the documentation site under
- * /docs/ (ADR-0037): the ones the package ships, or that `pnpm build` built from this repo's source (ADR-0035). The
+ * /docs/ (IDR packaging-and-process): the ones the package ships, or that `pnpm build` built from this repo's source. The
  * viewer drives the project's runs through `actions` (ADR-0050). At a terminal, it logs in to the harness first, and
  * its actions start their runs with those credentials.
  */

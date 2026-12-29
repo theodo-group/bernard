@@ -124,7 +124,7 @@ bernard/
 
 ## The package
 
-The root of this repo is the one package projects install, `@theodo/bernard` (ADR-0011). `pnpm build` bundles `packages/*` into `dist/` with tsdown ([tsdown.config.ts](tsdown.config.ts)), and builds the viewer's page into `dist/viewer/` with Vite: its React packages are the viewer's `devDependencies`, inputs of that build, never installed by a project. It then builds the documentation site into `dist/docs/` with VitePress, a `devDependency` of `packages/docs` likewise (ADR-0037). The package ships all three; `files` in `package.json` adds `core/` and the starter overlays. A project's config imports two modules: `@theodo/bernard/config`, the builders (`defineConfig`, `definePipelines`, `agent`, `definePrompt`, `defineSlots`, `defineAgent`), and `@theodo/bernard/prompts`, the core's prompts, `coreSlots` and `coreReviewers`, from [packages/contracts/src/core/core.ts](packages/contracts/src/core/core.ts). The CLI finds them, and `core/`, through [packages/cli/src/package.ts](packages/cli/src/package.ts), from its source as from `dist/`.
+The root of this repo is the one package projects install, `@theodo/bernard` ([IDR](docs/idr/packaging-and-process.md#the-package)). `pnpm build` bundles `packages/*` into `dist/` with tsdown ([tsdown.config.ts](tsdown.config.ts)), and builds the viewer's page into `dist/viewer/` with Vite: its React packages are the viewer's `devDependencies`, inputs of that build, never installed by a project. It then builds the documentation site into `dist/docs/` with VitePress, a `devDependency` of `packages/docs` likewise. The package ships all three; `files` in `package.json` adds `core/` and the starter overlays. A project's config imports two modules: `@theodo/bernard/config`, the builders (`defineConfig`, `definePipelines`, `agent`, `definePrompt`, `defineSlots`, `defineAgent`), and `@theodo/bernard/prompts`, the core's prompts, `coreSlots` and `coreReviewers`, from [packages/contracts/src/core/core.ts](packages/contracts/src/core/core.ts). The CLI finds them, and `core/`, through [packages/cli/src/package.ts](packages/cli/src/package.ts), from its source as from `dist/`.
 
 A config field goes in the schema of [packages/contracts/src/config.ts](packages/contracts/src/config.ts), or of `pipeline/pipeline.ts` or `step/step.ts`, and in `FactoryConfigInput` of `config/config-input.ts`, or `PipelineInput` of `pipeline/pipeline-input.ts`, the documented types a project writes against, in `.factory/factory.config.ts` or in `.factory/pipelines.ts`: a type test fails while they differ. The schema keeps the validation and the defaults, and the written type the docs: a field's default is stated in its doc, since a type cannot carry it.
 
@@ -132,7 +132,7 @@ An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool
 
 ## Release
 
-A version is published on npm, and a GitHub release of this repo holds its notes (ADR-0035).
+A version is published on npm, and a GitHub release of this repo holds its notes ([IDR](docs/idr/packaging-and-process.md#a-release)).
 
 1. On a branch, run `pnpm release` and pick the next version. It writes it to `package.json` and runs `pnpm sync:all`, so the lock files record it.
 2. Commit, open a pull request, and merge it.
@@ -176,8 +176,9 @@ The decisions behind it: ports (ADR-0004), write scopes (ADR-0014, [IDR](docs/id
 - **The vocabulary** of [CONTEXT.md](CONTEXT.md), whose terms live in `docs/glossary/`.
 - **An ADR** in [docs/adr/](docs/adr/), written with the `/adr` skill, for a decision that is hard to reverse: one decision and its reasons. A later ADR that reverses it supersedes it. In a run, only the `plan` step writes one, as `Proposed`, and the `adr--review` gate stops the `feature` upstream before the tickets are split: approve it and `adr--accept` switches the ADR to `Accepted`; request changes and `plan` reworks the plan and the ADR with your feedback; or rework both by hand on the feature branch, push, then approve ([recipe](docs/recipes/graphs.md#have-a-human-accept-an-adr-before-the-tickets)). Any other step that meets such a decision returns `blocked`.
 - **An IDR** in `docs/idr/`, written with the `/idr` skill, in every change that alters a rule of how the factory is built: the rules of a subject as they stand today, rewritten in place. It is written with the code or after it, by the `docs-demo` graph. Code is reviewed against the IDRs, and an ADR is read for the reasons.
+- **Code with its consumer**: a contract, schema or helper comes in with the production source that uses it, and the baseline of `knip.json` only shrinks ([IDR](docs/idr/packaging-and-process.md#when-code-lands)).
 - **The guides** in `docs/` and the starters in [fixtures/starters/](fixtures/starters/) follow every change a project sees.
 - **The rules** of [CLAUDE.md](CLAUDE.md), for humans too.
 - **Core prompts** in English, following [core/README.md](core/README.md).
 - **Commits** merged after peer review with CI green.
-- **Under the Apache License 2.0**, like the rest of the repo ([LICENSE](LICENSE)): no CLA to sign, no DCO sign-off, and you keep the copyright on your change (ADR-0070).
+- **Under the Apache License 2.0**, like the rest of the repo ([LICENSE](LICENSE)): no CLA to sign, no DCO sign-off, and you keep the copyright on your change ([IDR](docs/idr/packaging-and-process.md#open-source)).

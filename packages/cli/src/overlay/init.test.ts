@@ -14,7 +14,7 @@ const project = () => tempFolder('factory-init-')
 
 const PINNED = '{ "devDependencies": { "@theodo/bernard": "file:./theodo-bernard.tgz" } }\n'
 
-/** The factory installed in `.factory/`, as a project pins it (ADR-0011). */
+/** The factory installed in `.factory/`, as a project pins it (IDR packaging-and-process). */
 function install(cwd: string): string {
   mkdirSync(join(cwd, '.factory/node_modules'), { recursive: true })
   writeFileSync(join(cwd, '.factory/package.json'), PINNED)
