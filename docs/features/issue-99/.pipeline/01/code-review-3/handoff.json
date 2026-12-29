@@ -1,0 +1,91 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-99-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 23,
+      "reviewed": 23
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 23,
+      "reviewed": 23
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 23,
+      "reviewed": 23
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/answers/resume-command.test.ts",
+      "line": 261,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises 'though pasted it names no decision', but the test only asserts the printed lines. Nothing parses the suggested `--answer='vat\\u000aticket 03  DONE'` back or shows that it fails to match the decision id, so that half of the title is never checked.",
+      "fix": "Either drop the clause from the title ('keeps the suggested answer to a decision whose id holds a line break on one line'), or assert it: parse it with `eventOf('-t', '01', '--answer=vat\\\\u000aticket 03  DONE=<text>')` and expect an answers map whose key is not `forged.id`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/cli/src/answers/resume-command.ts",
+      "line": 32,
+      "rule": null,
+      "finding": "`quoteValue` leaves `=` bare, but `parseAnswers` splits `--answer` at the first `=` (command-line-event.ts:167). For a session decision id `vat=rate`, `bernard status` suggests `--answer=vat=rate=\"<text>\"`, and pasting it is refused with 'has no decision vat'. Quoting cannot help, because the shell removes the quotes. This line was rewritten to make every suggested command one the command line accepts, and it still produces one that is refused.",
+      "fix": "Make the parser and the suggestion agree. Either refuse or escape `=` in a decision id where the session's outcome is parsed, or have `parseAnswers` split on the last `=` that matches a known open decision. If neither is done, leave out the `--answer` line for an id that holds `=` and point to the picker instead.",
+      "automatable": "none",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/answers/waits.test.ts",
+      "line": 101,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The HOSTILE titles read '…, a line break spelled out', but for the line-break row (hostile-text.ts:2) the expected value is a single space: shownProse folds the line break, it does not spell it out. The same false title is at waits.test.ts:107, progress.test.ts:147 and 161, feature-picks.test.ts:23, and for the prose part of resume-command.test.ts:229. A reader who trusts the title expects `\\u000a` where the test asserts ' '.",
+      "fix": "Make the titles say what all four rows assert, e.g. 'keeps the error of a step waiting for a retry on its line, with %s' or '…, %s folded or spelled out'. Or relabel the first HOSTILE row so the title holds, e.g. 'a line break folded into a space' with the others '… spelled out'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/cli/src/session/pulse.ts",
+      "line": 266,
+      "rule": null,
+      "finding": "The feature's `context.error` is not only agent text: the orchestrator itself joins one stuck reason per ticket with '\\n' (packages/orchestrator/src/feature/feature.ts:187, built from kebab-case ticket ids). With tickets 02 and 03 both depending on 01, done but not merged, the stalled run used to print two lines; `shownProse` now folds them into one run-on line: '...a ticket can stack on one unmerged ticket only ticket 03 depends on 01, done but not merged...', where the second reason reads as part of the first sentence.",
+      "fix": "Keep the orchestrator's own line breaks and make each line safe: `...(error === undefined ? [] : error.split('\\n').map(shownProse))`. You could also have the orchestrator store the stuck reasons as a list instead of a joined string.",
+      "automatable": "none",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/test/helpers/hostile-text.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The new helper sits directly under `packages/cli/test/helpers/`, but the documented layout keeps CLI-only helpers one folder per kind (`projects/`, `fakes/`, `records/`, `runs/`, `machine/`, `suites/`). It is the only file at that level, and later changes will copy it. The fixture is also not CLI-only in spirit: `packages/orchestrator/src/shown-text.test.ts` (lines 20-27) lists the same hostile characters again by hand because it cannot import this one.",
+      "fix": "Move `HOSTILE` into `@bernard/testing` (for example `packages/testing/src/hostile-text.ts`), which the documented layout reserves for fixtures several packages need, and have `shown-text.test.ts` use it as well. If it really stays CLI-only, put it in a kind folder instead of the helpers root.",
+      "automatable": "a scripts/checks rule that rejects any file directly under packages/cli/test/helpers/",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/shown-text.ts",
+      "line": 7,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`shownPath` only passes its argument to `spelledOut` (a pass-through function in Ousterhout's sense). So the module exports two names for one behaviour, and callers have to choose between them: `secrets.ts`, `waits.ts` and `write-scope.ts` call `shownPath`, while `progress.ts` and `resume-command.ts` call `spelledOut` for the same spelling-out.",
+      "fix": "Keep one exported name for spelling out control and format characters (for example `shownPath` renamed to a single `spelledOut`, or the reverse), and move the Warning comment onto it. Export only that function and `shownProse`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 4,
+    "nit": 1
+  }
+}
