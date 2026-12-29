@@ -1,0 +1,30 @@
+{
+  "shots": [
+    "launch-gone",
+    "launch-failed",
+    "launch-failed-fr",
+    "launch-gone-fr"
+  ],
+  "screenshots": [
+    "tmp/ui-review/launch-gone.png",
+    "tmp/ui-review/launch-failed.png",
+    "tmp/ui-review/launch-failed-fr.png",
+    "tmp/ui-review/launch-gone-fr.png"
+  ],
+  "findings": [
+    {
+      "shot": "/launches/{launch}",
+      "severity": "major",
+      "criterion": "A changed page with no shot",
+      "summary": "The launch page of a launch that failed to start is the main page this ticket changed, but the ticket declares no shot of it. It only declares the 'no longer followed' page.",
+      "evidence": "The diff moves every text of LaunchPage, NotStarted and LaunchButtons in routes/launches.$launchId.tsx to the catalogue (summary, stats, Startup card, progress.log card, relaunch line, Back/Clear). The implement-3 shots list only launch-gone (/launches/forgotten). shoot.ts already serves a failed launch at /launches/{launch} (SHOT_LAUNCH). My own shots of it (launch-failed.png, launch-failed-fr.png) read correctly in both languages, so declaring the shot is all that is missing, e.g. {\"name\":\"launch-failed\",\"route\":\"/launches/{launch}\",\"ready\":[\"Launch: the process stopped without starting a run.\"]}."
+    },
+    {
+      "shot": "/ (any route, defaultErrorComponent)",
+      "severity": "major",
+      "criterion": "A state the fixture lacks",
+      "summary": "The crash page (ErrorPage) changed but has no shot, and fixtures/viewer-run/ has no state that makes a page crash, so no shot can show it.",
+      "evidence": "components/error-page.tsx moves its title, description, Reload button, Home page link and error-details summary to errors.crash.* and errors.home. main.tsx mounts it as the router's defaultErrorComponent. The implement-3 shots have no shot of it, and neither the fixture nor shoot.ts gives a route that throws. The ticket needs to add a crashing state to fixtures/viewer-run/ (or to the fixture server) and declare a shot of the crash page."
+    }
+  ]
+}
