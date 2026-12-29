@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-99-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/answers/resume-command.test.ts",
+      "line": 253,
+      "rule": null,
+      "finding": "The test pins as correct an `--answer` that the human cannot paste back. A decision with id `vat\\nticket 03  DONE` gets the suggestion `--answer='vat ticket 03 DONE'=\"<text>\"`. Pasted back, that sends the id `vat ticket 03 DONE`, which `refusal` rejects with `ticket 01 has no decision vat ticket 03 DONE`. The HOSTILE case at line 249 does the same for `id\\u001b1` (the pasted text is a literal backslash-u, not the escape). The ticket's goal says every suggested command is one the command line accepts, and the `-x` and `my docs` scenarios at lines 179-224 check this by parsing the command back. These two scenarios never parse theirs back, so the green proves the line is one line, not that the command answers the decision.",
+      "fix": "Add the same read-back as the `the commands a human pastes back` block: feed the suggested id through `eventOf('-t', '01', '--answer=<id>=x')`, then check it with `refusal` against the view, which must return undefined. Then either suggest a form that reads back to the recorded id, or have the test state outright that such an id cannot be answered by pasting and pin the fallback the code offers instead.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/answers/resume-command.test.ts",
+      "line": 39,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The same `HOSTILE` table (line break, ESC, CSI, RLO with their spelled-out forms) is copied verbatim into four CLI tests: `resume-command.test.ts:39`, `waits.test.ts:43`, `feature-picks.test.ts:20` and `progress.test.ts:18`.",
+      "fix": "Move the table to one helper under `packages/cli/test/helpers/` and import it in the four tests.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/answers/resume-command.test.ts",
+      "line": 175,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc comment on the test-local `eventOf` repeats what the one-line function does. It is not a warning, an unusual pattern, a TODO or JSDoc of `@theodo/bernard/config`.",
+      "fix": "Remove the comment. If the name alone is not clear enough, rename the function, e.g. `eventOfPastedResume`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/answers/resume-command.ts",
+      "line": 31,
+      "rule": null,
+      "finding": "`shownProse` runs over the whole `--answer=<quoted id>=\"<text>\"` word after quoting, so it folds whitespace inside the quoted id too. DecisionId is any non-empty string (`packages/contracts/src/ids.ts:35`). For an agent decision id `vat  rate` (two spaces) or `vat\\trate`, `bernard status` now suggests `--answer='vat rate'=\"<text>\"`. Pasted, that answers no recorded id, so `refusal.ts:128-131` refuses it with `has no decision vat rate` and prints the same unusable command again. Before this change, `--answer 'vat  rate'=...` kept the id and worked. For an id holding a line break, the same refusal also prints the recorded id raw on line 131 of the untouched `refusal.ts`, which brings back the forged line this ticket removes.",
+      "fix": "Do not fold whitespace inside the quoted id. Build the word as `--answer=${quoteForReading(id)}=\"<text>\"` and pass it through `spelledOut` alone: the quotes already keep spaces and tabs, and `spelledOut` turns a line break or an escape into `\\uXXXX` on one line. Add a scenario with an id that holds two spaces and check that the suggested command, parsed by `parseEvent`, gives back that exact id.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/orchestrator/src/session/write-scope.ts",
+      "line": 220,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`spelledOut` and `shownProse`, which make an agent's text (errors, block reasons, decisions, warnings, handoffs) safe to print in a terminal, are added to `write-scope.ts`, whose concept is the write scope check. Five CLI modules with no write scope concern (`progress.ts`, `pulse.ts`, `waits.ts`, `feature-picks.ts`, `resume-command.ts`) now import terminal sanitizing from `@bernard/orchestrator/session/write-scope`, and the next caller that needs safe text will do the same. `shownPath` also becomes a pass-through alias of `spelledOut`.",
+      "fix": "Move `CONTROL_OR_FORMAT`, `spelledOut`, `shownPath` and `shownProse` into their own file named after the concept, e.g. `packages/orchestrator/src/shown-text.ts` (the orchestrator still needs `shownPath` for the scope check's error). Have `write-scope.ts` and the CLI callers import them from there, and keep `literalGlob` and `inScope` in `write-scope.ts`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 3,
+    "minor": 0,
+    "nit": 2
+  }
+}
