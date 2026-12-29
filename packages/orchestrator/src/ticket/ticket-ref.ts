@@ -7,7 +7,7 @@ export interface TicketRef {
   id: TicketId
   title?: string | undefined
   dependsOn: TicketId[]
-  /** The graph the ticket goes through. Required when the pipeline declares several (ADR-0028). */
+  /** The graph the ticket goes through. Required when the pipeline declares several (IDR pipeline-graph). */
   graph?: string | undefined
   /** The key of the tracker issue the ticket follows. */
   trackerKey?: string | undefined

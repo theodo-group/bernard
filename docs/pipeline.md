@@ -7,7 +7,7 @@ A pipeline is the route a feature takes from its first step to its ending. The d
 ![A feature's run, from its plan to its pull request: the upstream steps, the tickets, each ticket's graph, the gates and the record.](assets/feature-run-light.svg#gh-light-mode-only)
 ![A feature's run, from its plan to its pull request: the upstream steps, the tickets, each ticket's graph, the gates and the record.](assets/feature-run-dark.svg#gh-dark-mode-only)
 
-A project declares one or more pipelines in `.factory/pipelines.ts`, each with its own upstream steps and ticket graphs (ADR-0045). Amber states wait on a human.
+A project declares one or more pipelines in `.factory/pipelines.ts`, each with its own upstream steps and ticket graphs (IDR pipeline-graph). Amber states wait on a human.
 
 ## `default`
 

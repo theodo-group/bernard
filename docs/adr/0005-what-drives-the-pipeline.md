@@ -25,10 +25,9 @@ Both existing factories moved their loops out of agent conversations after measu
 
 ## Decision
 
-An external orchestrator process. A state machine, written in TypeScript and versioned with the core, runs a declarative pipeline definition. It launches each step as a top-level harness session (`claude -p`, `pi --mode json`) through one driver per harness. Skills implement steps; they don't chain to each other.
+An external orchestrator process. A state machine, versioned with the core, runs a declarative pipeline definition. It launches each agent step as a top-level harness session, through one driver per harness. The orchestrator starts the steps: they don't chain to each other.
 
 ## Consequences
 
 - Every step can still be run by hand.
 - An overlay can add, replace or remove steps in the pipeline definition.
-- The orchestrator's owner decides the engine, the format of the pipeline definition, and the retry and resume semantics.

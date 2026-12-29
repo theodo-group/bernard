@@ -36,7 +36,7 @@ export class RecordDivergence extends Error {
 }
 
 export interface FeatureRun {
-  /** The name of the pipeline the feature runs on, as the config declares it, kept in the record (ADR-0045). */
+  /** The name of the pipeline the feature runs on, as the config declares it, kept in the record (IDR pipeline-graph). */
   name: string
   /** The pipeline the feature runs on: the one it started with. */
   pipeline: Pipeline

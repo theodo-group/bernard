@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows how the `tickets` step learns the ticket graphs (ADR-0065): the app's pipelines give each graph a
+# Shows how the `tickets` step learns the ticket graphs (IDR pipeline-graph): the app's pipelines give each graph a
 # `description`, the core's `tickets` prompt routes on it, and the `feature` pipeline runs it as it is. It prints
 # the descriptions and runs the orchestrator tests of the request's `graphs` and of a wrong graph, which fails the
 # step instead of the run. It also prints how each graph ends (IDR steps-and-endings): `storage` on `merge`, `api` on

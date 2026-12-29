@@ -72,7 +72,7 @@ export type FeatureEvent =
 
 /**
  * Takes one feature through the project's upstream steps, then delivers its tickets, each in its own
- * child machine, in dependency order (ADR-0005, ADR-0007).
+ * child machine, in dependency order (IDR pipeline-graph, ADR-0007).
  */
 export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions = {}) {
   const shared = stepImplementations(pipeline, options)
