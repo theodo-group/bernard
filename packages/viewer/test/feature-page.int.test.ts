@@ -1045,7 +1045,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('keeps the decisions a text finds, and says when it finds none', async () => {
     const page = await open(FIXTURE, '/features/vat-rates?decisions=true')
-    const search = panel(page).getByRole('searchbox', { name: 'Chercher dans les décisions' })
+    const search = panel(page).getByRole('searchbox', { name: 'Chercher une décision' })
     await search.fill('TEDB', { timeout: TIMEOUT_MS })
     await panel(page).getByText('1 décision sur 4').waitFor({ timeout: TIMEOUT_MS })
     await search.fill('zloty')

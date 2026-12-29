@@ -65,7 +65,7 @@ export function DecisionsList({
             label: STATUS_LABEL[status],
             count,
           }))}
-          label="Chercher dans les décisions"
+          label="Chercher une décision"
           legend="Statuts"
           onClear={filtering ? onClear : undefined}
           onFilter={(next) => onFilter({ query: next.query, statuses: next.kinds.filter(isDecisionStatus) })}
