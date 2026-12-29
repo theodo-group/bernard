@@ -1,0 +1,141 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-29-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 24,
+      "reviewed": 24
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "biome.json",
+      "line": 754,
+      "rule": null,
+      "finding": "The new rule comes with a baseline of about 258 excluded files and nothing that keeps the baseline from growing. The knip baseline has `pnpm check knip-baseline` for that job; this one has no equivalent. Scenario: a later change writes `export const f = (): T => …` in any file, adds `!<that file>` to this list, and `pnpm lint` stays green. This change already does exactly that with generated-names.ts and cli-project.ts.",
+      "fix": "Add a shrink-only check for this list under scripts/checks/, modelled on knip-baseline.ts: it refuses any entry the base branch does not have, and lets a moved file keep its entry.",
+      "automatable": "scripts/checks/ baseline check over the `includes` of the `arrow-return-type.grit` override in biome.json",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "performance",
+      "file": "packages/cli/src/feature-name.ts",
+      "line": 25,
+      "rule": null,
+      "finding": "The rewrite replaced the short-circuiting `locked || await recorded || await driven` with three eager checks, so every taken candidate name now also reads the records and asks the run host. On the Coder runner, `runSessionDriver` -> `coderRunHost({ purpose: 'follow' })` runs `coder list` for each candidate, plus a `coder ssh` tmux probe when that workspace is still running (kept for 30 min under `--gates`, and the code notes such an ssh can stall for tens of seconds on macOS). So with k earlier runs today, generating `maintenance-<date>-<k+1>` costs k more `coder list` calls, and up to k ssh probes, than before. In the viewer this runs inside `NameReservations`, so every queued generated launch also waits.",
+      "fix": "Restore the short circuit: `if (holderOf(lockOf(...)) !== undefined) return true; if (await featureTaken(records, feature)) return true; return (await runSessionDriver(...)) !== undefined`, or the original `||` chain inside a function declaration.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/viewer/generated-names.test.ts",
+      "line": 40,
+      "rule": null,
+      "finding": "The title promises that names are generated one at a time and that a failed generation reserves nothing, but the assertions prove neither. Rewrite `reserve` as `return this.take(generate)`, with no chaining on `naming`: the first generator still pushes 'first' and throws before the second one pushes 'second', so `order` is still ['first', 'second'], `next` still resolves to NAME, and the test stays green while two launches generate at the same time. Nothing asserts the reservations after the failure either.",
+      "fix": "Make the first generator wait on a deferred promise, and assert that `order` is ['first'] (the second has not started) before you resolve or reject it. Then assert the final order. Either assert that the reservations hold only NAME after the failure, or drop 'reserves none' from the title.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/cli/src/viewer/generated-names.ts",
+      "line": 17,
+      "rule": "CONTRIBUTING.md § Style rules",
+      "finding": "This change adds the `arrow-return-type` plugin and also writes new arrows with return types in this file: `settle` (`: Promise<Settled<T>> =>`, line 17) and `unsettled` (`: T =>`, line 25). The file is then listed in the plugin's exclusion (biome.json line 841), which hides them. Before this change the file had no arrow with a return type (`git show HEAD:` confirms it), so the exclusion only exists to cover code this change wrote.",
+      "fix": "Remove the return types, or write `settle` and `unsettled` as function declarations, as the plugin's message says. Then delete `!packages/cli/src/viewer/generated-names.ts` from the exclusion in biome.json.",
+      "automatable": "a scripts/checks/ check that fails when a change adds an entry to the `includes` of the `arrow-return-type.grit` override in biome.json, as knip-baseline does for knip.json",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/viewer/generated-names.ts",
+      "line": 25,
+      "rule": null,
+      "finding": "`unsettled` takes a `Settled<T>` and returns its value, or throws its error. The name says the reverse, a value that has not settled yet, so a reader of `return unsettled(launched)` (line 118) expects a pending value rather than the unwrapped result.",
+      "fix": "Rename it after what it returns, for example `settledValue` (or `valueOrThrow`), here, at line 118 and in generated-names.test.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/viewer/generated-names.ts",
+      "line": 15,
+      "rule": null,
+      "finding": "This change replaces one try/catch with a generic `Settled<T>` type and three exported helpers, `settle`, `wasRefused` and `unsettled`. Their interfaces are as large as their bodies, which makes them shallow modules (Ousterhout). They hold a generic promise-result concept rather than the generated names this file is named after, and they are exported only for generated-names.test.ts. In the same change, write-scope.ts lines 71-74 build the same settle-into-`{ error }` shape inline, a second time.",
+      "fix": "Restore the try/catch in `launch`, which releases the reservation on a refusal or a throw, and test that through `NameReservations` and `generatedNames`. If a settled type is still needed, use the lib's `PromiseSettledResult<T>` and keep it unexported.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/feature/generated-feature-name.int.test.ts",
+      "line": 26,
+      "rule": null,
+      "finding": "The fixture `maintained` is a project with the generated-feature overlay and no defaultPipeline. Tests about a required pipeline or a missing default have to rename it on destructuring (`maintained: required`, `maintained: undecided`), which shows the name fits only some of its uses.",
+      "fix": "Name the fixture after what it holds, for example `project` (and rename the local `project` builder to `projectOf`), so tests destructure it without aliases.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/machine/quoted.ts",
+      "line": 1,
+      "rule": null,
+      "finding": "`quoted` is a character-for-character copy of `quote` in packages/cli/src/runners/shell.ts (line 12). Tests already import `#cli/...` sources: tmux.ts imports `#cli/runners/supervised-attempt.ts`.",
+      "fix": "Delete quoted.ts and import `quote` from `#cli/runners/shell.ts` in terminal.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/test/helpers/machine/tmux.ts",
+      "line": 40,
+      "rule": null,
+      "finding": "`Tmux.capturePane` hard-codes the target session `bernard`. That session is created only by terminal.ts line 21 (`new-session -s bernard`), so the session name leaks across both modules (Ousterhout, information leakage): a second caller that opens another session through `Tmux` captures nothing.",
+      "fix": "Give `Tmux` the session as a constructor argument, add a method that opens it, and make `capturePane` and the `send-keys` calls target that field. terminal.ts then no longer spells `bernard` itself.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/cli/test/helpers/projects/cli-project.ts",
+      "line": 18,
+      "rule": "CONTRIBUTING.md § Style rules",
+      "finding": "`generatedFeatureOverlay = (defaultPipeline?: string): Overlay =>` is new in this change and puts a return type on an arrow, which the rule added in this same change refuses. The file is excluded from the plugin (biome.json line 858), but it had no such arrow before this change, so the exclusion only hides new code.",
+      "fix": "Write `export function generatedFeatureOverlay(defaultPipeline?: string): Overlay { … }`, or drop `: Overlay`. Then remove `!packages/cli/test/helpers/projects/cli-project.ts` from the exclusion in biome.json.",
+      "automatable": "a scripts/checks/ check that fails when a change adds an entry to the `includes` of the `arrow-return-type.grit` override in biome.json, as knip-baseline does for knip.json",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/records/branch.int.test.ts",
+      "line": 327,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The new `beforeEach` builds a second project and points its origin at the first for every test of 'the reads'. Four of those tests (lines 391, 435, 497, 509) never use `elsewhere`. Each test's setup now sits in mutable `let`s away from the test, where before each test stated its own machines.",
+      "fix": "Keep the setup explicit in each test that needs a second machine, or move it into a small `twoMachines()` helper that returns `{ root, elsewhere }`, called only by the tests that read from `elsewhere`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 4,
+    "minor": 2,
+    "nit": 5
+  }
+}
