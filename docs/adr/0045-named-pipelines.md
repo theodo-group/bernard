@@ -1,8 +1,6 @@
 # Named pipelines
 
-Accepted, amended by ADR-0055 and ADR-0061 · 2026-11-09
-
-This amends ADR-0015 and ADR-0043.
+Accepted · 2026-11-09
 
 ## Context
 
@@ -36,13 +34,15 @@ A repo runs different kinds of work, such as features, bugfixes or an optimiser,
 
 ## Decision
 
-The config holds `pipelines`, by kebab-case name, and an optional `defaultPipeline`. The `segments` move to the config's top level: every pipeline calls them, and each pipeline is validated on its own against that pool. `bernard run` takes `--pipeline <name>`, else uses `defaultPipeline`, and fails listing the declared pipelines when neither names one. A config that declares no `pipelines` gets the core's pipeline, named `default` and the default; one that declares them is explicit, even with a single one.
+Named pipelines in one config, with global segments and a declared default.
 
-The `start` line of the feature's record keeps the pipeline's name beside the pipeline itself, and the trace's `run.pipeline` carries it. Amended by ADR-0061: the trace's first line, which carried the pipeline's name, is now `run.pipeline`. Nothing routes on the name: it is a label for humans and the viewer. `bernard resume` takes no `--pipeline`: the record names it.
+- **A project names its pipelines**, each with its own upstream steps and ticket graphs, and one may be the default. A run names its pipeline or takes the default, and never picks one that neither says.
+- **A project that declares none gets the core's**, which is then the default. One that declares any is explicit, even with a single one.
+- **The segments are the config's**, not a pipeline's: every pipeline calls them, and each pipeline is checked on its own against that pool.
+- **The record keeps the pipeline and its name.** The name is a label for humans: no step is routed on it. A resume takes the pipeline from the record, never from the caller.
 
 ## Consequences
 
-- `pipeline` and `pipeline.delivery.segments` are gone from the config, with no shim: no project consumes them yet.
-- The saved pipeline stays self-contained: it holds the segments its graphs call, so a record replays with no second source.
-- `bernard pipeline` draws every pipeline, each under its name, or the one `--pipeline` names. `bernard sync` renders the skills of every pipeline and warns on drift of the default delivery when any pipeline differs from it.
+- The saved pipeline is self-contained: it holds the segments, so a record replays with no second source.
+- The orchestrator receives one pipeline and does not know there are others.
 - A segment no pipeline calls is allowed.
