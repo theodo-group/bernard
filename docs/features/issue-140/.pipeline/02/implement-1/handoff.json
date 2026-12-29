@@ -1,0 +1,52 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. formatMinute(new Date(...)) gives 2026-12-23 14:05 under two different TZ values, each the local time (unit test)",
+      "tests": [
+        "packages/cli/src/time.test.ts › a date as the CLI shows it › is the local time of Paris to the minute, under TZ=Europe/Paris",
+        "packages/cli/src/time.test.ts › is the local time of New York to the minute, under TZ=America/New_York",
+        "packages/cli/src/time.test.ts › takes the local date, already the next day where the zone is ahead of UTC",
+        "packages/cli/src/time.test.ts › pads the month, the day, the hour and the minute to two digits"
+      ]
+    },
+    {
+      "criterion": "2. bernard status prints its dates in that format whatever LANG is (integration test)",
+      "tests": [
+        "packages/cli/test/feature/status.int.test.ts › the status of a feature › prints the dates of a feature, in the listing and in its detail, as YYYY-MM-DD HH:mm in the local time zone, with LANG=fr_FR.UTF-8 / en_US.UTF-8"
+      ]
+    },
+    {
+      "criterion": "3. The session log line is YYYY-MM-DD HH:mm:ss",
+      "tests": [
+        "packages/cli/src/time.test.ts › keeps the seconds, padded to two digits, in the session log line",
+        "packages/cli/test/bin/jira.int.test.ts › bernard › stamps its log lines with the date and time of the machine's zone, to the second"
+      ]
+    },
+    {
+      "criterion": "4. grep -r \"fr-FR\" packages/cli/src is empty",
+      "tests": [
+        "grep -rn fr-FR packages/cli/src (empty, run by hand)"
+      ]
+    },
+    {
+      "criterion": "5. Kept: the rest of bernard status output (columns, sentences, ordering) is unchanged",
+      "tests": [
+        "packages/cli/test/feature/status.int.test.ts (all existing cases unchanged and green, plus the new exact-line assertion of the listing)",
+        "packages/cli/src/status.test.ts"
+      ]
+    },
+    {
+      "criterion": "6. pnpm check passes",
+      "tests": [
+        "pnpm check"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/feature/status.int.test.ts packages/cli/test/bin/jira.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
