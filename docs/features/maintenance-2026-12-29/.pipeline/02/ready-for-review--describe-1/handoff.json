@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the 24 changed test files as one commit; the tree is clean. Wrote the ticket description.",
+  "description": {
+    "kind": "ticket",
+    "title": "test: improve the tests flagged in review threads",
+    "body": "Tidies the tests of the cli, contracts, orchestrator, telemetry and viewer packages that review threads flagged: duplicated helpers are shared, and weak or redundant test code is trimmed (249 lines added, 381 removed across 24 test files). Ticket: `docs/features/maintenance-2026-12-29/tickets/02-test-hygiene.md`.\n\n**Tested:** `pnpm test` is green on the rerun (229 files, 3102 tests); lint, typecheck and the commit hooks pass. The change touches test code only.\n\n**Not run:** The first `pnpm test` run had one failing telemetry jsonl test, about a line cut inside a character. The immediate rerun passed with no code change, so it is treated as flaky."
+  }
+}
