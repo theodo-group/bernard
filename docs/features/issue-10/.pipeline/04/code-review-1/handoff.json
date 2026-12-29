@@ -1,0 +1,161 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 37,
+      "reviewed": 37
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 37,
+      "reviewed": 37
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 37,
+      "reviewed": 37
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 43,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on `queuedAtTerminal` describes what the function does. It is not a warning, an unusual pattern, a TODO or the JSDoc of `@theodo/bernard/config`.",
+      "fix": "Remove the comment. The function's name and its signal handlers already say it.",
+      "automatable": "a GritQL plugin in scripts/biome/ that flags a new `/** */` block outside the files `@theodo/bernard/config` exposes",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/session/launches.test.ts",
+      "line": 252,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says the queue leaves out a launch that is 'checking or one started', but no launch in the scenario is ever in the `started` state: l3 leaves the queue for `spawning` (line 258). A reader trusts the title to cover a started launch that the test never builds.",
+      "fix": "Rename the test to 'names the features of the launches in the queue, not of one checking or one that left the queue to spawn', or add a launch that goes on to `booting` and is listed as `started` against a run with its pid.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/runs/feature-slots.ts",
+      "line": 6,
+      "rule": null,
+      "finding": "The helper says it builds the feature slot 'as `bernard` wires it', but it does not. With a Coder runner, `bin.ts` builds `coderFeatureSlot` with `readEnv(CODER_ENV, env)`, an object keyed `url`, `sessionToken`, ... with no PATH. The helper hands it the raw environment instead. So the viewer test on Coder (`stopping-an-undone-run.int.test.ts:219`) goes through a slot `bernard` never builds, and stays green whatever env `bin.ts` gives the slot.",
+      "fix": "Make the helper match `bin.ts`. Better, export the runner-to-feature-slot wiring from one module that both `bin.ts` and the helper import. Otherwise, drop the claim from the comment.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 225,
+      "rule": null,
+      "finding": "The new `LaunchDroppedError` branch of `refusalResult` (actions.ts:82-84) is never told apart. The in-process closing test passes an `isRefusal` that accepts every Error (line 210), and it throws away the dropped launch's answer (`await answer`). If you delete actions.ts lines 82-84, the whole suite stays green. With the production `isRefusal` (bin.ts), which does not list `LaunchDroppedError`, the dropped launch's action would then reject instead of returning `{ refused: 'launch dropped: not started', why: 'refused' }`.",
+      "fix": "Add an in-process scenario: build `viewerActions` with your own `AbortController` as `closing` and an `isRefusal` that returns false, start `actions.run` while the slot is held, abort, then assert `await result` equals `{ refused: 'launch dropped: not started', why: 'refused' }`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 157,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "`freePort` is a third copy of the same helper: one is in `interventions-export.int.test.ts:18`, and `view-serves-project-page.int.test.ts:40-44` has it inline. The test's `served` also repeats the `view(...)` wiring of `view-serves-project-page.int.test.ts` `serve`.",
+      "fix": "Move `freePort` (and a shared `view` test wiring) to `packages/cli/test/helpers/` (e.g. `machine/` or `runs/`), and import it from the three tests.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 253,
+      "rule": null,
+      "finding": "Once `bernard view` has exited, the 2-second pause and the check that `feature.invoices.lock` is absent cannot fail: the dead process cannot take the slot, and the holder kept it until after the exit. The test pays 2 s for an assertion that protects nothing.",
+      "fix": "Drop the pause and the claim assertion. The exit code and the drop message already prove what the title promises.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/screenshots/fixture-server.ts",
+      "line": 134,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on `FixtureOptions.events` describes the field. None of the other fields of `FixtureOptions` has one, and it falls under none of the allowed kinds of comment.",
+      "fix": "Remove the comment. If the field needs explaining, give it a name such as `liveEvents`.",
+      "automatable": "a GritQL plugin in scripts/biome/ that flags a new `/** */` block outside the files `@theodo/bernard/config` exposes",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/fixture-server.ts",
+      "line": 135,
+      "rule": null,
+      "finding": "`events?: object[]` (and `events?: object[]` in `live-run.ts:16`) accepts any object as a trace event. In `feature-page.int.test.ts:526`, a test that misspells `type: 'state'` or leaves out `paths` still compiles. The fixture then writes a trace line the viewer drops, and the test fails on its 15 s wait, not at type-check.",
+      "fix": "Type the field with the trace event's input type from `@bernard/contracts/record/trace` (e.g. `z.input<typeof TraceEventSchema>[]`, or a `Pick` of `TraceEvent`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/home/home.tsx",
+      "line": 254,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The home page's ticket dots now add the place of a queued ticket ('attend un slot, place 2') to their tooltip and aria-label, but no scenario renders a queued ticket on the home page. Only the feature page's lane is tested.",
+      "fix": "In home-page.int.test.ts, serve a live run whose ticket is queued at place 2 and assert the ticket dot's accessible name, such as `getByRole('link', { name: '11 : implement : attend un slot, place 2' })`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/src/components/home/launch-steps.ts",
+      "line": 5,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on `stepsOf` repeats what its one-line filter says (the queue step only when `at.queued` is set).",
+      "fix": "Remove the comment.",
+      "automatable": "a GritQL plugin in scripts/biome/ that flags a new `/** */` block outside the files `@theodo/bernard/config` exposes",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/run/lanes.test.ts",
+      "line": 62,
+      "rule": null,
+      "finding": "The title compares the queued lane with 'a running or waiting one', but the test asserts only the queued and waiting chips. The running chip is asserted by the test above it.",
+      "fix": "Rename the test to 'shows no live dot for a step queued for a workspace slot, in the default colour, unlike a waiting one', or add the running assertion.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 526,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The queued ticket in this scenario has no open attempt, so `inFlight` returns no work for it. The new guard in `TicketStatus` (pipeline.tsx:210: a queued lane ignores `props.work[0]`) is never reached. If you revert that line, the test stays green.",
+      "fix": "Give ticket-11 a `step.start` with no `step.end` before its `queued` state event, and keep asserting that its lane reads 'implement : attend un slot, place 2' rather than a work label; or add a separate scenario for that case.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/home-page.int.test.ts",
+      "line": 262,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title names only the queue step between the checks and the start, but the test also asserts the progress.log placeholder (line 281). The page header's new queued status line (launches.$launchId.tsx:110-112, 'en file, il démarre dès qu’un slot de workspace se libère.') is asserted by no scenario.",
+      "fix": "Make the title name both behaviours, for example 'shows on its page the queue between the checks and the start of the process, and that the process waits for a slot'. Also assert `page.getByText('Lancement : en file, il démarre dès qu’un slot de workspace se libère.')`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 6,
+    "nit": 7
+  }
+}
