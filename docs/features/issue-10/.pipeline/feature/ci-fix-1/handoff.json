@@ -1,0 +1,3 @@
+{
+  "summary": "The failing check was the integration test `workspace-slots.int.test.ts`. The test 'start no queued ticket once the run is stopped' called the global `expect.poll` inside a `describe.concurrent` block, which vitest rejects. It now takes `expect` from the test context. That file passes 12/12 and lint and typecheck are green. I didn't run `pnpm test` or `pnpm check` myself; the commit hook ran its commit checks (15 passed). The fix is committed as a9eb1d14."
+}
