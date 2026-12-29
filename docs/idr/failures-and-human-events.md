@@ -52,7 +52,7 @@ What a step can end on, how a crash counts, and what each event of a human does 
 - A block of a step whose write scope was not checked yet keeps the outcome of its session: a `retry` only checks again.
 - A feature in delivery is held: no ticket starts, and each ticket that started and is not done gets a `block` of its own, marked `byFeature`. One already in `BLOCK` keeps its reason.
 - The feature's `block` holds the tickets it parked. Its `retry` ends the hold and sends a `retry` to those a human did not revive or block since.
-- A `retry` of one ticket leaves the feature held, and that ticket runs. When every ticket is done, the downstream starts, held or not.
+- A `retry` of one ticket leaves the feature held, and that ticket runs. The downstream starts once every ticket is done and the feature is not held.
 
 ## Retry from another step
 
