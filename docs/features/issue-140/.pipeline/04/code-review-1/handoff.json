@@ -1,0 +1,118 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 19,
+      "reviewed": 19
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 19,
+      "reviewed": 19
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/attempt/log-panel.tsx",
+      "line": 19,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario renders the `failed` or `subagents` kind labels (`attempt.log.kinds.failed` / `.subagents`) in either language. The browser fixtures only show `text`, Read, Edit and Bash (attempt-page.int.test.ts:130,179). The ids-not-texts rule of docs/idr/viewer-texts.md:19 names all three kinds, but its language-switch test (attempt-page.int.test.ts:334) exercises `text` only.",
+      "fix": "In `withReviewAndSubagent`, give the implement session a failed call and a nested subagent line, then assert `kindButtons` holds `failures N` / `échecs N` and `subagents N` / `sous-agents N`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/components/attempt/log-panel.tsx",
+      "line": 25,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`kindLabel` here and `specialityOf` in review.tsx:16 repeat, line for line, the lookup `environmentLine` already does in src/run/environment-line.ts:23: find an id's key in an `as const` table with `Object.entries(...).find`, then translate it or fall back to the id. The change makes it three copies of one idea.",
+      "fix": "Extract one helper beside the i18n instance, e.g. `labelOf(table, id, t)` returning `t(key)` or the id, and call it from log-panel.tsx, review.tsx and environment-line.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/attempt/review.tsx",
+      "line": 21,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Several branches of the review table now render translated texts that no scenario reaches in either language: the `running` progress chip (`progressOf`, line 21), the `skipped` cell (line 86) and the `noReviewer` paragraph (line 52). The browser test covers only an ended review with a lost report. Likewise, log.tsx's `showLess` / `noOutput` texts and log-panel.tsx's `waiting` / `empty` texts are never rendered.",
+      "fix": "Add en/fr browser scenarios for a review in progress (a code-review session with a running reviewer and no handoff), for a handoff whose reviewers all have `reviewed: 0` and were never launched, and for an empty or waiting log. Assert each text in both languages.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/routes/features.$feature.attempts.tsx",
+      "line": 64,
+      "rule": "docs/glossary/work-units.md § Ticket",
+      "finding": "The change brings the translation function `t` into `AttemptsPage` (line 38), and the existing callback `view.tickets.map((t) => ...)` now names a ticket with the same one-letter abbreviation, shadowing it. Inside that callback `t` is no longer the translator.",
+      "fix": "Rename the callback parameter to `ticket`: `view.tickets.map((ticket) => ({ id: ticket.id, label: ticket.title ? `${ticket.id} · ${ticket.title}` : ticket.id }))`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/attempt-counts.test.ts",
+      "line": 38,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises how a long tool output's size is worded, but the `showAll` helper copies log.tsx:53-56's nesting of `attempt.log.lines` and `attempt.log.characters` into `attempt.log.showAll`, so the test checks only the catalogue strings. If `ToolResult` passed the wrong variable or stopped nesting the plural keys, the test would stay green. No browser test renders the button.",
+      "fix": "Retitle it to what it asserts (`words the lines and characters of the show-all button with their plural forms, in both languages`), or prove the behaviour where `ToolResult` renders it: add to attempt-page.int.test.ts a fixture tool output longer than 12 lines and assert the button text in each language.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/attempt-counts.test.ts",
+      "line": 59,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`holds each plural form of an attempt count` loops over only 4 of the 9 plural keys the change adds (`findings`, `files`, `lines`, `items`). It leaves out `shown`, `characters`, `more`, `fields` and `itemNoun`, so a missing `_many` on one of those passes. The test also asserts a second behaviour, the French `many` rendering for 1,000,000, and the two `as const` tuple loops make it harder to read than the catalogues it checks.",
+      "fix": "List every plural key under `attempt.` (or derive the bases from the keys that end in `_one`) so the title holds, and move the 1,000,000 `many` assertion into a test of its own, e.g. `words a count of a million with the French many form`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/test/pages/attempt-page.int.test.ts",
+      "line": 33,
+      "rule": "docs/idr/viewer-texts.md § The languages",
+      "finding": "The test declares its own `type Language = 'en' | 'fr'`. The IDR makes `LANGUAGES` the one list of languages, and `Language` of `src/i18n/languages.ts` is read from it, so this copy is a second source.",
+      "fix": "Write `import type { Language } from '#viewer/src/i18n/languages.ts'` and delete the local type.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/test/pages/attempt-page.int.test.ts",
+      "line": 90,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The new test file adds a JSDoc that describes what `withReviewAndSubagent` builds. It is neither a warning, an unusual pattern, a TODO nor config JSDoc, so the rule on comments does not allow it.",
+      "fix": "Delete the comment. The function's name and body already say what it builds.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/attempt-page.int.test.ts",
+      "line": 297,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "For `en`, the handoff-view scenario repeats the assertions feature-page.int.test.ts:836-860 already makes on the same ticket-02 handoff: the headings, the `yes` flag, the `tests, row 1: 2 items` fold and the Raw JSON region.",
+      "fix": "Keep the language-parameterised scenario in attempt-page.int.test.ts and trim the duplicated heading, flag and fold assertions from feature-page.int.test.ts, keeping only what that test owns (the raw JSON equality).",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 4,
+    "nit": 5
+  }
+}
