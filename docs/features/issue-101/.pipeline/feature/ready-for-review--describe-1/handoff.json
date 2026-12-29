@@ -1,0 +1,9 @@
+{
+  "summary": "The tree was clean and the change already committed (04384d96, test(cli)). Wrote the feature pull request description. No checks run, since there was no merge.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "test(cli): fix flaky inbox and fresh-ticket tests",
+    "featureSection": "Four integration tests asserted a state before the driving process had pushed it, so they failed now and then in CI (seen on #97). They now wait on the state `bernard resume` and `bernard status` read from the remote, and `until` checks its condition once more after the process ends. Bernard's behaviour does not change; no retry and no fixed sleep is added. Tickets: `01` wait on the state the inbox and fresh-ticket tests assert.\n\n**Tested:** the integration tests `inbox` and `fresh-ticket` pass with the push delayed by 2 s and without the delay, and a new integration test covers waiting on a started run.",
+    "featureCloses": "Closes #101"
+  }
+}
