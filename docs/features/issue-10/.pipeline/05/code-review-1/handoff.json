@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-05.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 6,
+      "reviewed": 6
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 6,
+      "reviewed": 6
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "demo/scripts/runs/workspaces/queue.ts",
+      "line": 36,
+      "rule": null,
+      "finding": "The recording stamps a ticket's `end` when its `build` command exits. But the ticket's worktree, and its slot, live on through the `report` step until `removeWorktree` calls `slots.release` (packages/cli/src/adapters/local/runner.ts). So the check measures how long builds take, not how long workspaces live. Scenario: a runner regression frees a ticket's slot when its build step ends, not when its worktree is removed. Ticket 03 then starts while invoices-01 is still running its report step, so 4 workspaces exist at once, yet the recording shows `end invoices-01` before `start invoices-03`. workspaces-at-once.mjs prints `at most 3` and the demo passes, even though README line 72 says it proves there are never more workspaces at once than the limit.",
+      "fix": "Make the recorded interval cover the whole life of the workspace. Either stamp `end` from the last step of the ticket graph, for example a final `command` step that runs after `report`, or drop `report` from the ticket graph so that `build` is both the first and the last step a workspace runs.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts",
+      "line": 109,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One test checks three refusals (missing arguments, limit 0, non-numeric limit), so a failure does not say which one broke. Also, its first assertion checks the usage text but not exit code 2. The title does name the refusals, so this is a nit.",
+      "fix": "Split into `asks for the recording and the limit when they are missing` (assert status 2 and the usage text), `refuses a limit below 1`, and `refuses a limit that is not a whole number`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 1
+  }
+}
