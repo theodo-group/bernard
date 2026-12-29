@@ -1,0 +1,67 @@
+{
+  "criteria": [
+    {
+      "criterion": "A launch page, the mascot's lines and the error pages (not found, crash) show English with en and the current French with fr; document.title follows (browser test).",
+      "tests": [
+        "packages/viewer/test/pages/launch-page.int.test.ts › the launch page, in the language of the page › words a launch that failed to start in English, its log as the process wrote it",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the launch page, in the language of the page › words a launch that failed to start in French, and keeps the log of the process in English",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the launch page, in the language of the page › says a launch under way moves to its run once started, in English and in French",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the launch page, in the language of the page › says a resume still checked starts its process once the checks pass, in English and in French",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the launch page, in the language of the page › says in English that a launch is no longer followed, with a link to the home page",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the launch page, in the language of the page › says in French that a launch is no longer followed, with a link to the home page",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the toasts of a launch, in the language of the page › tells in English that the run of a feature started, with a link to open it",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the toasts of a launch, in the language of the page › tells in French that a feature failed to start, with a link to see it",
+        "packages/viewer/test/pages/feature-page.int.test.ts › sends an approval to the inbox from a live run and opens no launch",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the error page and Bernard loading, in the language of the page › says in English that the page could not be shown, and offers to reload it",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the error page and Bernard loading, in the language of the page › says in French that the page could not be shown, and keeps the error of the server in English",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the error page and Bernard loading, in the language of the page › names Bernard loading a block in English and in French"
+      ]
+    },
+    {
+      "criterion": "A CLI message shown in the viewer, such as the reason a launch is refused, stays in English in both languages.",
+      "tests": [
+        "packages/viewer/test/pages/launch-page.int.test.ts › the toasts of a launch, in the language of the page › shows in French the reason the CLI refused a launch, in the English the CLI wrote",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the launch page, in the language of the page › words a launch that failed to start in French, and keeps the log of the process in English",
+        "packages/viewer/test/pages/launch-page.int.test.ts › the error page and Bernard loading, in the language of the page › says in French that the page could not be shown, and keeps the error of the server in English"
+      ]
+    },
+    {
+      "criterion": "git grep -nP \"[éèêàçùôîï]\" packages/viewer/src -- ':!*.json' ':!*.test.*' finds only comments or none of the viewer's texts.",
+      "tests": [
+        "git grep -nP \"[éèêàçùôîïÉ]\" over routes/launches.$launchId.tsx, run/launch.tsx, run/context.tsx, run/current-run.ts, run/trace.ts, components/bernard/**, components/bernard.tsx, components/error-page.tsx: empty. No other file outside tickets 03-06 holds French; what remains in their files passes the whole-tree grep once they merge, and ticket 08's check enforces it (decision grep-scope)"
+      ]
+    },
+    {
+      "criterion": "Kept: standing.test.ts and the launch browser flows pass.",
+      "tests": [
+        "packages/viewer/src/components/bernard/standing.test.ts (pnpm test, 3122 green)",
+        "packages/viewer/test/pages/new-run-card.int.test.ts",
+        "packages/viewer/test/pages/home-page.int.test.ts",
+        "packages/viewer/test/pages/language.int.test.ts",
+        "packages/viewer/test/pages/feature-page.int.test.ts",
+        "packages/viewer/test/pages/project-page.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "Catalogues hold the same keys and variables; pnpm check passes.",
+      "tests": [
+        "en.json and fr.json gain the same keys (common.loading, launch.page.*, launch.gone.*, launch.toast.*, errors.*) with the same {{status}}/{{feature}} variables; pnpm typecheck rejects a key absent from en.json; pnpm check green (13 passed)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/viewer/test/pages/launch-page.int.test.ts packages/viewer/test/pages/feature-page.int.test.ts packages/viewer/test/pages/new-run-card.int.test.ts packages/viewer/test/pages/language.int.test.ts packages/viewer/test/pages/home-page.int.test.ts packages/viewer/test/pages/project-page.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "launch-gone",
+      "route": "/launches/forgotten",
+      "ready": [
+        "This launch is no longer followed"
+      ]
+    }
+  ]
+}
