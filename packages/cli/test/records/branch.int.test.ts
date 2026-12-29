@@ -528,9 +528,30 @@ describe('the records on a branch', () => {
     const workspace = project()
     git(workspace, 'remote', 'set-url', 'origin', originOf(root))
 
-    const reads = createBranchRecordReads({ branch: BRANCH }, { root: workspace, features: 'docs/features' })
+    const reads = createBranchRecordReads(
+      { branch: BRANCH },
+      { root: workspace, scratch: 'tmp/factory', features: 'docs/features' },
+    )
 
     expect((await reads.read(first))?.trim().split('\n')).toHaveLength(1)
     expect(existsSync(join(workspace, 'tmp/factory/records'))).toBe(false)
+  })
+
+  it('reads the lines this machine has not pushed yet, for a command other than the run', async () => {
+    const root = project()
+    const records = adapterOn(root)
+    await records.append(first, { line: result(1) })
+    await records.settled()
+    rejectPushes(root)
+    await records.append(first, { line: result(2) })
+    await records.settled().catch(() => undefined)
+
+    const reads = createBranchRecordReads(
+      { branch: BRANCH },
+      { root, scratch: 'tmp/factory', features: 'docs/features' },
+    )
+
+    expect(logOnRemote(root, first).trim().split('\n')).toHaveLength(1)
+    expect((await reads.read(first))?.trim().split('\n')).toHaveLength(2)
   })
 })

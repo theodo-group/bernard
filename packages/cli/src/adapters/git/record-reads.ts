@@ -9,6 +9,7 @@ import {
 } from '@bernard/orchestrator/record/layout'
 import type { RecordReads } from '#cli/records/port.ts'
 import { git } from './git-exec.ts'
+import { clonesFolder, localClones } from './local-clones.ts'
 import { fetchRecords, REMOTE, type Source } from './remote.ts'
 
 async function show({ cwd, ref }: Source, path: string): Promise<string> {
@@ -109,19 +110,20 @@ export function readsOver(
 }
 
 /**
- * The records of the project at `root`, read with `git fetch` and `git show` only, with no clone: for a command that
- * runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read.
+ * The records of the project at `root`, read with `git fetch` and `git show` only, making no clone: for a command
+ * that runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read, and a
+ * clone a run left on this machine counts where it extends the remote.
  */
 export function createBranchRecordReads(
   { branch }: { branch: string },
-  { root, features }: { root: string; features: string },
+  { root, scratch, features }: { root: string; scratch: string; features: string },
 ): RecordReads {
   let fetched: Promise<Source | undefined> | undefined
   return readsOver(
     { features, branch },
     {
       remote: () => (fetched ??= fetchRecords(root, branch)),
-      local: async () => [],
+      local: localClones({ clones: clonesFolder({ root, scratch }), branch }),
     },
   )
 }

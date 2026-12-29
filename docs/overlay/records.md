@@ -37,8 +37,8 @@ adapters: {
 
 - The branch is never checked out in a ticket's or the feature's working copy. `bernard run` commits to a clone of the project's remote of its own for each feature, under `records/` in `paths.scratch`, and pushes from there.
 - A push that finds the branch moved fetches, rebases and pushes again, five times at most. Any other refusal fails with git's message, and the run's end reports that a record was committed but not pushed.
-- A project with no remote `origin` keeps the records in those clones, and a resume reads them there.
-- With a remote, a resume reads the remote's copy, or this machine's when it extends the remote's: a clone left behind by a run another machine cleared never outvotes the remote (ADR-0020).
+- A project with no remote `origin` keeps the records in those clones, and a resume and `bernard status` read them there.
+- With a remote, a resume, `bernard status` and every other command that reads the records take the remote's copy, or this machine's when it extends the remote's: a clone left behind by a run another machine cleared never outvotes the remote (ADR-0020).
 
 </details>
 

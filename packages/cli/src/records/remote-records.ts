@@ -85,7 +85,7 @@ export async function openRecords({
     return refs
   }
   const baseRefs = () => (bases ??= fetchBases())
-  const reads = createRecordReads(config.adapters.records, { root, features, env })
+  const reads = createRecordReads(config.adapters.records, { root, scratch: config.paths.scratch, features, env })
 
   return {
     featuresFolder: features,

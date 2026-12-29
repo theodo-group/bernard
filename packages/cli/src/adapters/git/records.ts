@@ -1,7 +1,5 @@
-import { existsSync } from 'node:fs'
-import { readdir } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
-import { FeatureName } from '@bernard/contracts/ids'
+import { join } from 'node:path'
+import type { FeatureName } from '@bernard/contracts/ids'
 import { type RecordLine, type RecordOwner, recordDir, recordLog } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
 import type { RecordsContext, RecordsPort } from '#cli/records/port.ts'
@@ -19,6 +17,7 @@ import {
   writeLog,
 } from './clone.ts'
 import { bash, git, succeeded } from './git-exec.ts'
+import { clonesFolder, localClones } from './local-clones.ts'
 import { recordMessage } from './record-message.ts'
 import { readsOver } from './record-reads.ts'
 import { fetchRecords, type Source } from './remote.ts'
@@ -29,7 +28,7 @@ import { fetchRecords, type Source } from './remote.ts'
  */
 export function createBranchRecords({ branch }: { branch: string }, context: RecordsContext): RecordsPort {
   const { root, features, secrets, onFatal } = context
-  const clones = join(resolve(root, context.scratch), 'records')
+  const clones = clonesFolder(context)
   const prepared = new Map<FeatureName, Promise<Clone>>()
   const queue = serialQueues()
   const scheduled = new Set<FeatureName>()
@@ -62,20 +61,13 @@ export function createBranchRecords({ branch }: { branch: string }, context: Rec
     })
   }
 
-  const local = async (feature?: FeatureName): Promise<Source[]> => {
-    const names = feature === undefined ? await readdir(clones).catch(() => []) : [feature]
-    return names
-      .filter((name) => existsSync(join(clones, name, '.git')))
-      .map((name) => ({ cwd: join(clones, name), ref: `refs/heads/${branch}`, feature: FeatureName.parse(name) }))
-  }
-
   let fetching: Promise<Source | undefined> | undefined
   const remote = () =>
     (fetching ??= fetchRecords(root, branch).finally(() => {
       fetching = undefined
     }))
 
-  const reads = readsOver({ features, branch }, { remote, local })
+  const reads = readsOver({ features, branch }, { remote, local: localClones({ clones, branch }) })
 
   const commitLine = async (
     clone: Clone,

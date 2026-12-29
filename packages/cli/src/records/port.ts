@@ -60,5 +60,5 @@ export type CreateRecords = (config: FactoryConfig['adapters']['records'], conte
 
 export type CreateRecordReads = (
   config: FactoryConfig['adapters']['records'],
-  context: Pick<RecordsContext, 'root' | 'features' | 'env'>,
+  context: Pick<RecordsContext, 'root' | 'scratch' | 'features' | 'env'>,
 ) => RecordReads
