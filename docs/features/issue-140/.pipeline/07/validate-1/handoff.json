@@ -1,0 +1,46 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int packages/viewer/test/pages/launch-page.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "Launch page, mascot lines and error pages show English with en and French with fr; document.title follows",
+      "tests": [
+        "launch-page.int.test.ts: words a launch that failed to start in English/French",
+        "launch-page.int.test.ts: the error page and Bernard loading, in the language of the page"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A CLI message shown in the viewer stays in English in both languages",
+      "tests": [
+        "launch-page.int.test.ts: shows in French the reason the CLI refused a launch, in the English the CLI wrote"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "git grep for French letters under packages/viewer/src finds none of this ticket's texts",
+      "tests": [
+        "git grep: remaining hits are all in files owned by tickets 03-06"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "standing.test.ts and the launch browser flows pass",
+      "tests": [
+        "pnpm test (unit)",
+        "launch-page.int.test.ts (12 passed)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Catalogues hold the same keys and variables; pnpm check passes",
+      "tests": [
+        "pnpm check (13 passed)"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
