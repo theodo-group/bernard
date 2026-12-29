@@ -1,0 +1,14 @@
+docs/idr/optimise.md
+  h_18684401eb9aa1 46,56,63,82,112-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f19ba5e90868201ed150ad3bde6770a6e10acc2b",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
