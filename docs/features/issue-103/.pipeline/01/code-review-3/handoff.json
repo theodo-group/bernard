@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 78,
+      "reviewed": 78
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 78,
+      "reviewed": 78
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 78,
+      "reviewed": 78
+    }
+  ],
+  "findings": [
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/contracts/src/core/prompts/tickets.ts",
+      "line": 20,
+      "rule": null,
+      "finding": "The prompt (and the `dependsOn` description at packages/contracts/src/handoffs/handoff.ts:36) drops the stacking limit and tells the agent that a dependent of a `report` ticket 'reads its report, not its code'. But the orchestrator still treats every non-merged dependency as one to stack on (packages/orchestrator/src/feature/delivery.ts:87-95). `validTickets` does not refuse this shape, so the agent is never told to fix it. Scenario: in the demo `feature` pipeline, the agent writes 01 (`spike`, ends on `report`) and 02 (`api`, ends on `merge`) with `dependsOn: ['01']`, as the new text allows. Once 01 is DONE, 02 never starts and the feature records 'ticket 02 ends on merge, so it cannot depend on 01, done but not merged'. A `report` ticket that depends on two other `report` tickets gets stuck the same way.",
+      "fix": "Pick one of two fixes. Either restore the constraint in the prompt and in the `dependsOn` description: a ticket that ends on `merge` depends on no `report` ticket, and any ticket depends on at most one ticket that is not merged. Or make `Delivery` count a finished `report` ticket as nothing to stack on, so its dependents start from the feature branch, and test that with a merge ticket depending on a report ticket.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/pipeline/ending.ts",
+      "line": 63,
+      "rule": null,
+      "finding": "`endingProblems` takes any `allowed` list, but its messages assume the list is `TICKET_ENDINGS`. `refusedEnding` always says \"cannot end a ticket graph ... or with \\\"report\\\"\", and `follows` always adds the `report` step. A downstream checked with `{ allowed: [MERGE, READY_FOR_REVIEW] }` that ends on `report` would be told '\"report\" cannot end a ticket graph: follow it with a gate and \"merge\", or with \"report\"', which is wrong on both counts. The rule of which endings each kind of graph allows is split between ending.ts (the wording) and its callers (which pick `ENDINGS` or `TICKET_ENDINGS`), so it leaks out of the module (Ousterhout, information leakage).",
+      "fix": "Have `endingProblems` take the kind of graph (`{ graph: 'ticket' | 'feature' }`), as the ticket's scope says, and keep the mapping to `TICKET_ENDINGS`/`ENDINGS` and the matching messages inside ending.ts. Callers then pass a kind, not a list.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/contracts/src/pipeline/graph.ts",
+      "line": 72,
+      "rule": null,
+      "finding": "`declaredGraphsCheck` only tests `'steps' in graph`, but `GraphSchema.steps` prefaults on `undefined`. So `delivery: { pullRequests: 'per-ticket', graphs: { fix: { description: 'x', steps: undefined } } }` (which `GraphInput.steps?: ... | undefined` allows, e.g. `steps: flag ? custom : undefined`) passes the check. That graph is then given the default steps, which end on `merge`, so each ticket lands on the base branch with no human review. That is the exact case PER_TICKET_WITHOUT_STEPS exists to refuse. `graphs: undefined` is caught because that branch compares against `undefined`, but the steps branch does not.",
+      "fix": "Refuse a missing or undefined value: `if (typeof graph === 'object' && graph !== null && (graph as { steps?: unknown }).steps === undefined)`. Add a test that declares `steps: undefined` under `per-ticket`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/contracts/src/pipeline/graph.ts",
+      "line": 68,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the early return of `declaredGraphsCheck` for a `per-ticket` delivery whose `graphs` is not an object. The new `the ticket graphs of a per-ticket pipeline` tests only cover `graphs` left out, a graph without `steps`, and declared graphs. If the guard is dropped, `{ pullRequests: 'per-ticket', graphs: null }` makes `Object.entries(null)` throw a TypeError instead of failing the load with a schema issue, and every test stays green.",
+      "fix": "Add one scenario to the `it.each` over the definition and the pipeline in `pipeline.test.ts` § 'the ticket graphs of a per-ticket pipeline', e.g. `it('refuses graphs that are not an object in $title, as the schema does', ...)`. It should assert that `parse({ delivery: { pullRequests: 'per-ticket', graphs: null } })` fails with one issue at `delivery.graphs` and does not throw.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/contracts/src/pipeline/graph.ts",
+      "line": 58,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`declaredGraphsCheck` and its two messages are a refinement of the delivery's declared input. They read `pullRequests` and `graphs`, and only the delivery schemas of pipeline.ts use them. Yet they sit in graph.ts, which holds the `DeliveryGraph` type and its lane walk, and graph.ts now imports zod for this one function. The other refinement of those schemas, `upstreamRefinement`, lives in pipeline.ts beside the schema it refines.",
+      "fix": "Move the per-ticket check and its two messages into pipeline.ts, next to `DeliveryDefinitionSchema` and `DeliveryFields`. Name it after the existing pattern (e.g. `perTicketGraphsRefinement`), and drop the zod import and the second `./graph.ts` import line.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/contracts/src/pipeline/upstream-problems.ts",
+      "line": 197,
+      "rule": "docs/glossary/work-units.md § Ticket graph",
+      "finding": "In `clashesWithDelivery`, the parameter `graph` (line 189) now holds the label `'upstream'` or `'downstream'`, not a graph. The ticket graph that used to be called `graph` is now called `delivered`, which reads as something already delivered. Someone reading `graph` and `delivered` is misled about both.",
+      "fix": "Rename the label parameter to `feature`/`side`, or name it after its content (e.g. `featureGraph: typeof UPSTREAM | typeof DOWNSTREAM`). Rename `delivered` to `ticketGraph`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 1,
+    "minor": 2,
+    "nit": 2
+  }
+}
