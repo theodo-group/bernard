@@ -1,0 +1,80 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int packages/viewer/test",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. detectLanguage cases",
+      "tests": [
+        "packages/viewer/src/i18n/detect.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. fr-CA shows French with lang=fr; de-DE English",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Switch on every page, no reload, keeps route and scroll",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Choice survives reload; unsupported stored value ignored",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. HeroUI text in French",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. useFormat in en and fr; plural keys",
+      "tests": [
+        "packages/viewer/src/format.test.ts",
+        "packages/viewer/src/i18n/i18n.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. No fr-FR; environment-line has no hand-made comma",
+      "tests": [
+        "packages/viewer/src/run/environment-line.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. Home French wording moved unchanged",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. Other pages still pass on en locale",
+      "tests": [
+        "packages/viewer/test/pages"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "10. Literal keys; pnpm check passes",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
