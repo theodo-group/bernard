@@ -107,7 +107,7 @@ ${environments.join('\n') || 'None.'}
 
 ## The tickets' branches
 
-A \`storage\` ticket ends on \`merge\`: it lands, its commits are on the feature's branch, and its own branch is gone. An \`api\` ticket keeps its branch, its pull request, which nobody merges, stacked on the branch of the ticket it depends on, or on the feature's branch.
+Every ticket lands or reports. A \`storage\` or an \`api\` ticket ends on \`merge\`: it lands, its commits are on the feature's branch, and its own branch is gone. A \`spike\` ticket ends on \`report\`: it lands no code, and its dependents read its report. Every ticket starts from the feature's branch.
 
 \`\`\`
 ${git('log', '--graph', '--format=%h%d %s', '--branches')}

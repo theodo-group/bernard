@@ -172,6 +172,16 @@ try {
   for (const session of claude.sessions().filter((line) => /^(upgrade-dependencies|address-comments) /.test(line))) {
     console.log(`    ${session}`)
   }
+  console.log('==> each ticket ends on report, through the core segment ticket-report: its step ticket-report--report')
+  for (const id of ['01', '03', '04']) {
+    const attempts = project
+      .git('ls-tree', '--name-only', `origin/bernard/records:docs/features/${first}/.pipeline/${id}`)
+      .split('\n')
+    expect(`ticket ${id} ended through ticket-report--report`, attempts.includes('ticket-report--report-1'))
+    console.log(
+      `    ${id}: ${attempts.filter((attempt) => /^(ready-for-review--publish|ticket-report)/.test(attempt)).join(' → ')}`,
+    )
+  }
   console.log('==> a pull request per ticket with a change, left open on main for the team')
   for (const call of pullRequests()) {
     const head = call[call.indexOf('--head') + 1]

@@ -180,7 +180,7 @@ if [ "$command" = run ]; then
     mv "$work/CLAUDE.md" "$work/AGENTS.md"
   fi
   if [ -n "$gates" ]; then
-    # A human reviews each `api` ticket before its pull request is made ready: the gate waits on `bernard resume --approve`.
+    # A human reviews each `api` ticket before it lands: the gate waits on `bernard resume --approve`.
     sed -i.bak "s/policy: 'decide-and-log'/policy: 'block'/" "$pipelines" && rm "$pipelines.bak"
   fi
   if [ "$local" = true ]; then
@@ -353,8 +353,10 @@ if [ -n "$out" ] && [ "$command" = run ] && [ "$status" -eq 0 ] && [ "${pipeline
   node "$DEMO_DIR/scripts/checks/lanes.mjs" "$out" || status=1
 fi
 if [ -n "$out" ] && [ "$command" = run ] && [ "$run_status" -eq 0 ] && [ "${pipeline[1]:-}" != bugfix ]; then
-  echo "==> the endings, in the trace: merge, ready-for-review and report for the tickets, ready-for-review for the feature's downstream"
+  echo "==> the endings, in the trace: merge and report for the tickets, ready-for-review for the feature's downstream"
   node "$DEMO_DIR/scripts/checks/endings.mjs" "$out" || status=1
+  echo "==> the reports, in the trace: a ticket that depends on the spike reads its report, from the feature's branch"
+  node "$DEMO_DIR/scripts/checks/dependency-reports.mjs" "$out" || status=1
 fi
 if [ -n "$out" ] && [ "$command" = run ] && [ "${pipeline[1]:-}" = bugfix ]; then
   echo "==> the tickets handoff each ticket's first step read from its ticketsHandoffDir: the app's sharedRisk"

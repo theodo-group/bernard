@@ -15,7 +15,17 @@ export default definePipelines({ pipelines: {
   main: {
     upstream: { start: 'tickets', steps: { tickets: agent('Cut the plan into tickets.', { onPass: 'DELIVER' }) } },
     downstream: { start: 'report', steps: { report: agent('Say what the feature delivered.', { onPass: 'DONE' }) } },
-    delivery: { graphs: { ticket: { start: 'report', steps: { report: agent(note({ lines: 3 }), { onPass: 'DONE' }) } } } },
+    delivery: {
+      graphs: {
+        ticket: {
+          start: 'note',
+          steps: {
+            note: agent(note({ lines: 3 }), { onPass: 'report' }),
+            report: { segment: 'ticket-report', exits: { reported: 'DONE' } },
+          },
+        },
+      },
+    },
   },
 } })
 `
@@ -51,7 +61,7 @@ const env = {
 const bin = resolve(import.meta.dirname, '..', '..', '..', 'packages', 'cli', 'src', 'bin.ts')
 
 try {
-  console.log('==> a throwaway project: a free-text tickets step and downstream report, a ticket report with params')
+  console.log('==> a throwaway project: a free-text tickets step and downstream report, a ticket note with params')
   console.log(PIPELINES.replace(/^/gm, '    '))
   const run = spawnSync(process.execPath, [bin, 'run', 'invoices', '--foreground', '--cwd', project.cwd], {
     env,
@@ -73,7 +83,7 @@ try {
   const prompts = {
     'upstream tickets': pipeline.upstream.steps.tickets.prompt,
     'downstream report': pipeline.downstream.steps.report.prompt,
-    'ticket report': pipeline.delivery.graphs.ticket.steps.report.prompt,
+    'ticket note': pipeline.delivery.graphs.ticket.steps.note.prompt,
   }
   console.log("==> the record's start line: each agent step's params, or freeText for a text, never the text")
   for (const [step, prompt] of Object.entries(prompts)) {
@@ -83,7 +93,7 @@ try {
     JSON.stringify(Object.values(prompts)) !==
     JSON.stringify([{ freeText: true }, { freeText: true }, { params: { lines: 3 } }])
   ) {
-    throw new Error('the start line does not record the params of the ticket report and freeText for the others')
+    throw new Error('the start line does not record the params of the ticket note and freeText for the others')
   }
   if (start?.includes('in 3 lines')) {
     throw new Error("the start line holds a prompt's text")

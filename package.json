@@ -57,6 +57,7 @@
     "demo:block": "demo/scripts/humans/block.sh",
     "demo:branch-names": "demo/scripts/pipelines/branch-names.sh",
     "demo:decisions": "demo/scripts/humans/decisions.sh",
+    "demo:dependency-reports": "demo/scripts/pipelines/dependency-reports.sh",
     "demo:down": "demo/scripts/down.sh",
     "demo:docs-demo": "demo/scripts/pipelines/docs-demo.sh",
     "demo:otel": "demo/scripts/records/otel.sh",

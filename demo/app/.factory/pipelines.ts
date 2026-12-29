@@ -102,7 +102,7 @@ export default definePipelines({
         steps: { 'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } } },
       },
     },
-    // A bugfix reuses the review loop of factory.config.ts, and its tickets open their pull requests to develop (ADR-0051).
+    // A bugfix reuses the review loop of factory.config.ts, and its tickets land on develop (ADR-0051, ADR-0080).
     bugfix: {
       // A bugfix goes into develop: its feature branch starts there.
       baseBranch: 'develop',
@@ -111,7 +111,7 @@ export default definePipelines({
         start: 'plan',
         steps: {
           plan: planStep,
-          tickets: agent(bugfixTickets({ maxTickets: 4 }), { onPass: 'DELIVER' }),
+          tickets: agent(bugfixTickets({ maxTickets: 5 }), { onPass: 'DELIVER' }),
         },
       },
       decisions: 'decide-and-log',
@@ -123,7 +123,7 @@ export default definePipelines({
         'review--code-review': { write: ['tmp/**'] },
       },
       delivery: {
-        // Tickets branch from develop and their pull requests target it: the feature branch holds only the plan and the tickets.
+        // Tickets branch from develop and land on it: the feature branch holds only the plan and the tickets.
         pullRequests: 'per-ticket',
         graphs: {
           api: {

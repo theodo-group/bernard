@@ -54,5 +54,6 @@ An employee sees, for one month, the total of their expenses per category and th
 2. **Submit an expense.** `POST /employees/:id/expenses`, its validation and its errors, with API tests. Depends on 1.
 3. **Monthly summary.** `GET /employees/:id/expenses/summary`, with API tests. Depends on 1.
 4. **Summary cost.** A spike, no code to land: measure the time of the repository's monthly totals on 100,000 expenses of one employee, and say whether an index on `(employee_id, spent_on)` is needed. Depends on 1.
+5. **Summary index.** The data layer: read the report of item 4, and add the index on `(employee_id, spent_on)` in a migration of its own, `db/migrations/003_expenses_summary_index.sql`, only when the report says it is needed. When it is not, add nothing. Depends on 4.
 
 Items 2 and 3 are independent of each other.

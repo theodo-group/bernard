@@ -16,8 +16,8 @@ const project = scratchProject({
     upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
     downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: {
-      build: { prompt: 'Build the ticket.', onPass: 'report' },
-      report: { prompt: 'Report on the ticket.', onPass: 'DONE' },
+      build: { prompt: 'Build the ticket.', onPass: 'ticket-report' },
+      'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } },
     } } } },
   },
 } }
