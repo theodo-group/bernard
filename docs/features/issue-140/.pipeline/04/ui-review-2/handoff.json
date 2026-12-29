@@ -1,0 +1,42 @@
+{
+  "shots": [
+    "attempts",
+    "attempt-log",
+    "attempt-handoff",
+    "attempt-review",
+    "attempt-subagents",
+    "attempts-fr",
+    "attempt-log-fr",
+    "attempt-handoff-fr",
+    "attempt-review-fr",
+    "attempt-subagents-fr"
+  ],
+  "screenshots": [
+    "tmp/ui-review/attempts.png",
+    "tmp/ui-review/attempt-log.png",
+    "tmp/ui-review/attempt-handoff.png",
+    "tmp/ui-review/attempt-review.png",
+    "tmp/ui-review/attempt-subagents.png",
+    "tmp/ui-review/extra/attempts-fr.png",
+    "tmp/ui-review/extra/attempt-log-fr.png",
+    "tmp/ui-review/extra/attempt-handoff-fr.png",
+    "tmp/ui-review/extra/attempt-review-fr.png",
+    "tmp/ui-review/extra/attempt-subagents-fr.png"
+  ],
+  "findings": [
+    {
+      "shot": "attempts-fr",
+      "severity": "minor",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "The ticket declares no French shot, although AC1 claims the attempt page and its drawers in French.",
+      "evidence": "All five shots in apply-review-1 render with locale 'en'. I added the French variants here (tmp/ui-review/extra-shots.json: click radio 'Français' on /features/{feature}/attempts, then a gridcell to open the drawer). They show the French wording: 'Chercher dans le log', 'texte 2', 'JSON brut', '2 éléments / 1 élément', 'aucun', 'oui', 'Sécurité & bugs 14/16 fichiers', 'Aucun rapport rendu…', 'Tâche / A écrit'. Declaring them would keep French in the ticket's own shots."
+    },
+    {
+      "shot": "attempts-fr",
+      "severity": "nit",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "In French the sessions table wraps the run ids at their hyphen, and some step names before '#1', so rows are two lines tall. In English they stay on one line.",
+      "evidence": "extra/attempts-fr.png: '20261104-/091500' and 'pull-request/#1' wrap, and so does 'peak 972 / MB'. attempts.png keeps each row on one line. The wider French column headers ('Pourquoi', 'Après') take the width. Adding whitespace-nowrap to the run and step cells would fix it."
+    }
+  ]
+}
