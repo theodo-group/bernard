@@ -1,0 +1,128 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 47,
+      "reviewed": 47
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 47,
+      "reviewed": 29
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 47,
+      "reviewed": 47
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 43,
+      "rule": null,
+      "finding": "`warnWhenClosing` keeps a second registry of in-flight launches next to `createLaunches`. It wraps the whole action in `actions.ts:162-201` (checks, preflight, run host, `spawn`), but the closing signal only aborts `queuedLaunch`. The warning therefore names launches that closing does not drop. If the viewer closes while a launch is `spawning` (`startRunSession` has created the tmux run session and is waiting to see whether it exits at once), the terminal prints `feature X: launch dropped: not started` while the run session outlives `bernard view` and the run goes on. The test at `queued-launch-from-the-viewer.int.test.ts:108-142` locks this in: it expects both `{ started: 'invoices' }` and the 'not started' warning for the same launch.",
+      "fix": "Keep one source for which launches closing drops. On abort, derive the warned launches from the `createLaunches` registry, taking those whose state is before `spawning`, and make the dropping and the warning cover the same states. Then move the closing logic out of `run/launch.ts`, which `bernard run` shares, into the viewer's launch tracking (`session/launches.ts` / `viewer/actions.ts`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 162,
+      "rule": null,
+      "finding": "`waiting(feature, ...)` wraps `spawn` (line 196) as well as the queue, and the tmux run host's `startRun` creates the detached run session and then polls up to 60 s for the run to take its lock. Suppose a viewer launch has reached `spawning`, the tmux session `run-invoices` already exists, and the user hits Ctrl-C on `bernard view`. The viewer prints `feature invoices: launch dropped: not started` and exits, but the run keeps going in its tmux session. This breaks the glossary's promise (docs/glossary/pipeline.md § Launch) that only a launch whose process has not started is dropped, and the user is told a live run never started.",
+      "fix": "Stop counting a launch as waiting once its process starts: wrap only `before`, `preflight` and `args` in `waiting(...)` and call `spawn` outside it, or remove the launch from the set when `steps.spawning` is reached.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 188,
+      "rule": null,
+      "finding": "The viewer now checks the feature's record (`runArguments` → `recordedStatus`) only after `preflight` has waited in the workspace queue and prepared the run host. Take `maxWorkspaces: 2` with both slots taken, and a *Nouveau run* of `invoices`, which already has a record. The launch shows `en file` until a slot frees, possibly hours later, then takes that slot and the launch lock just long enough to be refused with `feature invoices has a record`. It could have been refused at once, and other queued launches wait behind it for nothing.",
+      "fix": "Run the record check before the queue: move the `fresh`/record refusal into `before` (it only needs the feature, which `resolveFeature` gives without the slot), or have `preflight` call an `args` check before `launchSlot`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/viewer/view.ts",
+      "line": 26,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "This sentence is added to the JSDoc of `view`, which is not part of `@theodo/bernard/config`. It is also narrower than the behaviour: closing warns about every launch that has not started, not only the ones queued for a workspace slot.",
+      "fix": "Drop the added sentence; the glossary entry `Launch` and the viewer README already state the rule.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 167,
+      "rule": null,
+      "finding": "The titles of this test and the next one (line 184) offer 'the next launch starts at once' as the proof that the slot was given back, but the project is limited to 2 workspaces. Remove `checked.slot?.release()` from the `!Array.isArray(decided)` branch of actions.ts (line 193) and invoices' slot leaks, yet orders still takes the second free slot: `next` is still `{ started: 'orders' }` and `sessions()` is unchanged. Only the `existsSync(claimOf(...))` assertion catches the leak, so the title points to evidence that proves nothing.",
+      "fix": "Make the next launch depend on the released slot: before the refused launch, call `heldByAnother` on a third feature, so a leaked invoices slot would make `orders` queue. Or drop the 'next launch starts at once' claim and title the tests on the claim being removed.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 133,
+      "rule": "docs/glossary/pipeline.md § Launch",
+      "finding": "The test closes the viewer while the launch is preparing, then expects both the warning 'feature invoices: launch dropped: not started' and the result `{ started: 'invoices' }`, so a run session does start. The glossary says closing drops a launch whose process has not started. The test locks in a warning that announces a drop which did not happen, and a reader trusting it learns the opposite of the rule.",
+      "fix": "Decide what closing does to a preparing launch, and assert that alone: either the launch is dropped (`{ refused: 'launch dropped: not started', why: 'refused' }` and `sessions()` empty), or no warning is expected for it. Do not assert both the drop warning and the start.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 108,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One test checks two behaviours: leaving the queue for `preparing` once the slot is taken, and the warning given when the viewer closes during preparation. Its title names both, but when it fails, the failure does not say which one broke.",
+      "fix": "Split it: 'lists a launch that took its feature slot as preparing, with no place' and 'names a launch still preparing its run host as not started when the viewer closes'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/shared/actions.ts",
+      "line": 64,
+      "rule": "docs/glossary/pipeline.md § Run identity",
+      "finding": "The new `LaunchState` `'preparing'` means the run host is being prepared. The glossary already uses `preparing` for a run that has an identity but no pipeline traced yet (`RunStatus 'preparing'`), and on the launch side that phase is `booting`, labelled 'Préparation du run'. So `launch.state === 'preparing'` and `run.status === 'preparing'` name two different phases of the same start.",
+      "fix": "Rename the launch state to something that names the run host, such as `hosting` or `preparingHost`, across `LaunchState`, `ACTIVE`, `ORDER`, `LaunchSteps.unqueued`, `NOT_SPAWNED` and the tests.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/graph/step-mark.tsx",
+      "line": 61,
+      "rule": null,
+      "finding": "The `tone` prop of `StepMark` now accepts `'queued'`, which is a ticket state, not a `Tone` (`'default' | 'accent' | 'success' | 'warning' | 'danger'`). Callers end up with a nested ternary that puts a state into a colour slot (`home.tsx:265`). A reader who trusts the name expects a colour and gets a silhouette selector.",
+      "fix": "Name the prop for what it selects, for example `mark: Tone | 'queued' | undefined`, and key `MARKS` by that type.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/test/feature-page.int.test.ts",
+      "line": 508,
+      "rule": null,
+      "finding": "The `ticket` and `state` event builders here copy `ticketOf` and `stateEvent` from the new `screenshots/queued.ts`. `home-page.int.test.ts:271` also redefines a queued `Launch` with the same shape as `QUEUED_LAUNCH`. The queued fixture now lives in three places.",
+      "fix": "Export the builders from `screenshots/queued.ts` and reuse them, and reuse `QUEUED_LAUNCH` in the home-page test, as that test already does with `QUEUED_EVENTS`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 2,
+    "minor": 4,
+    "nit": 3
+  }
+}
