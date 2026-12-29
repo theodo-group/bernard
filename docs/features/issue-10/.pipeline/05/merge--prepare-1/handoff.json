@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the change as one commit, 8fb90ce2 `feat(demo): add a demo of the workspace limit and its queue`: the `pnpm demo:queue` script, demo/scripts/runs/workspaces/queue.{sh,ts}, the workspaces-at-once check and its int test, and a line in demo/README.md. The commit hooks (16 checks) passed and the tree is clean. There was no conflict, so I did no merge and ran no further checks. The review left no findings."
+}
