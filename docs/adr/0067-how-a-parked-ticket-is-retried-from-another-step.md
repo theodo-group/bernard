@@ -34,20 +34,16 @@ A parked ticket, out of failures in `BLOCK` or left `failed` or `blocked` by a s
 
 ## Decision
 
-`retry` carries an optional `from`. It amends ADR-0015 and ADR-0020.
+`retry` carries an optional `from`, the step of the ticket's graph to run instead of the parked one.
 
-- **The event.** `{ type: 'retry', from?: StepId }`, recorded as a `retry` line with `from`. The replay takes the event the live run took.
-- **The targets.** The run steps of the ticket's graph at its top level: skill, command and parallel steps. A parallel step runs again as a new entry, all its lanes included. Gates, and the steps inside a lane, are not targets.
-- **The machine.** `BLOCK` and the `failed` and `blocked` states of a step take the event, and enter `from` with the history kept, so its next attempt is `#n+1`. `blocked` is cleared and the crashes are reset.
-- **The failure.** The step's `failures` holds the latest `failed` attempt of a step whose `onFail` routes to it, the implicit route to itself included and `onExhausted` edges excluded, with its `exhausted` mark dropped, since the human chose to rerun. When none exists, `failures` is empty.
-- **The budgets.** The failure budgets of the parked step and of `from` are refilled.
-- **The refusal.** `bernard status` lists the targets of a ticket waiting on a retry as `waiting.from`. `--from` needs `--retry` and `--ticket`, and is refused for any other wait and for a step outside the list, with the steps there are.
-- **The viewer.** *Relancer* gains a dropdown of `waiting.from`: the button alone sends `retry`, an item sends `retry` with its `from`.
+- **On the same branch.** The step sees the files the parked ticket holds, and the history is kept.
+- **The routes choose the failure it receives**: the latest one they send to it, or none.
+- **The budgets of the parked step and of that one are refilled**, since a human chose to run it.
+- **Only what a graph can enter is a target**: neither a gate nor a step inside a lane.
+
+This amends ADR-0015 and ADR-0020.
 
 ## Consequences
 
-- Amends ADR-0015: `BLOCK` also leaves for a step the human names, and the budget of that step is refilled.
-- Amends ADR-0020: the `retry` line carries `from`.
-- The human cannot pick which failure is forwarded: the routes decide.
-- A feature's own steps take no `--from`; retrying a feature from an upstream step is `bernard run <feature> --fresh`.
-- The branch is never reset: a step entered this way sees the files the parked ticket holds.
+- The human cannot pick which failure is forwarded.
+- A feature's own steps take no `from`: going back to upstream restarts the whole feature, from its first step.

@@ -49,7 +49,7 @@ How a command step and a parallel step run, and how a graph ends, are in [Steps 
 | A step passes | Its own |
 | A step leaves through `onExhausted` to a step or `DONE` | Its own |
 | `retry` or `allow` from `BLOCK` | The step a human blocked, else the last one exhausted; with a parallel step, those of its lanes too |
-| `retry --from <step>` | The parked step's and the named step's (ADR-0067) |
+| `retry --from <step>` | The parked step's and the named step's ([its rules](failures-and-human-events.md#retry-from-another-step)) |
 | A fresh start of the ticket | Every step's |
 
 - A `retry` from `BLOCK` runs again the step the last failure was routed to, or the step a human blocked: for a lane, its parallel step.

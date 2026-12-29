@@ -88,7 +88,7 @@ interface BaseRequest {
   checkpoint?: string
   siblingScopes?: string[]
   laneOf?: StepId
-  /** A ticket's: the failure classes the step's `onFail` routes apart from its default route (ADR-0044). */
+  /** The failure classes the step's `onFail` routes apart from its default route (IDR failures-and-human-events). */
   failureClasses?: string[]
   graphs?: RequestGraph[]
   /** What a reviewer asked the step to change in its work. */

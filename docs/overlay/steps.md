@@ -50,7 +50,7 @@ The prompt is a core one of `@theodo/bernard/prompts`, one you [write](prompts.m
 <details>
 <summary>Route a failure by its class</summary>
 
-The classes of the `onFail` map are the ones the session is told to return, in its request's `failureClasses` ([ADR-0044](../adr/0044-which-failure-classes-a-step-is-told.md)). Any other class takes the default route. See the [recipe](../recipes/graphs.md#route-a-failure-by-its-class).
+The classes of the `onFail` map, but `default` and `out-of-scope-write`, are the ones the session is told to return, in its request's `failureClasses` ([IDR](../idr/failures-and-human-events.md#what-a-step-ends-on)). Any other class takes the default route. See the [recipe](../recipes/graphs.md#route-a-failure-by-its-class).
 
 </details>
 

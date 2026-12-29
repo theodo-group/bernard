@@ -3,12 +3,12 @@ import type { RecordedDecision } from '@bernard/contracts/record/record'
 import type { StepContext, StepOutcome } from '#orchestrator/step/step.ts'
 
 /**
- * A decision on record (ADR-0007, ADR-0081): one an agent step logged, with its status and a human's answer, or a gate
+ * A decision on record (IDR decisions): one an agent step logged, with its status and a human's answer, or a gate
  * the orchestrator approved instead of a human under a `decide-and-log` policy.
  */
 export type Decision = RecordedDecision
 
-/** Events a human (through the CLI, a forge or a tracker adapter) sends to a waiting pipeline. */
+/** Events a human (through the CLI or the viewer) sends to a waiting pipeline. */
 export type HumanEvent =
   | { type: 'gate.approved' }
   | { type: 'gate.changesRequested'; feedback: string }
