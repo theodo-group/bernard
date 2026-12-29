@@ -1,6 +1,7 @@
 import { FeatureName } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
 import type { FactoryFigures, TrendPoint } from '#viewer/shared/project.ts'
+import { formatFor } from './format-for.ts'
 import { comparisonOf, firstPassOf, trendOf } from './interventions.ts'
 
 const payroll = FeatureName.parse('payroll-export')
@@ -22,14 +23,18 @@ const factory = (
 
 describe('the human interventions on the project page', () => {
   it('shows the first-pass rate as a share of the tickets delivered and its counts', () => {
-    expect(firstPassOf({ ticketsClean: 9, ticketsDelivered: 11, rate: 9 / 11 })).toEqual({
-      value: '82 %',
+    expect(firstPassOf({ ticketsClean: 9, ticketsDelivered: 11, rate: 9 / 11 }, formatFor('en'))).toEqual({
+      value: '82%',
       detail: '9 of 11 tickets delivered with no one stepping in',
     })
   })
 
+  it('words the first-pass rate in the language of the format it is given', () => {
+    expect(firstPassOf({ ticketsClean: 9, ticketsDelivered: 11, rate: 9 / 11 }, formatFor('fr')).value).toBe('82 %')
+  })
+
   it('shows no first-pass rate when no ticket is delivered', () => {
-    expect(firstPassOf({ ticketsClean: 0, ticketsDelivered: 0 })).toEqual({
+    expect(firstPassOf({ ticketsClean: 0, ticketsDelivered: 0 }, formatFor('en'))).toEqual({
       value: '–',
       detail: '0 of 0 tickets delivered with no one stepping in',
     })

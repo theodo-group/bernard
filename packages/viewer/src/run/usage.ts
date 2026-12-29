@@ -1,4 +1,4 @@
-import { aiCredits, cpuTime, memory, money, tokens } from '#viewer/src/format.ts'
+import type { Format } from '#viewer/src/format-for.ts'
 import type { Usage } from './trace.ts'
 
 /**
@@ -31,10 +31,11 @@ export function usageOf(attempts: { usage?: Usage | undefined }[]): Usage | unde
  * A usage, as the words of what it reports: tokens, dollars, AI credits, CPU time and peak of memory. Empty when it
  * reports none.
  */
-export function usageLabel(usage: Usage | undefined): string {
+export function usageLabel(usage: Usage | undefined, format: Format): string {
   if (usage === undefined) {
     return ''
   }
+  const { tokens, money, aiCredits } = format
   const tokenCount =
     usage.inputTokens === undefined && usage.outputTokens === undefined
       ? undefined
@@ -43,13 +44,13 @@ export function usageLabel(usage: Usage | undefined): string {
     tokenCount === undefined ? '' : tokens(tokenCount),
     money(usage.costUsd),
     aiCredits(usage.aiCredits),
-    machineUsageLabel(usage),
+    machineUsageLabel(usage, format),
   ]
     .filter(Boolean)
     .join(' · ')
 }
 
-export function machineUsageLabel(usage: Usage | undefined): string {
+export function machineUsageLabel(usage: Usage | undefined, { cpuTime, memory }: Format): string {
   return [cpuTime(usage?.cpuMs), usage?.peakMemoryBytes === undefined ? '' : `peak ${memory(usage.peakMemoryBytes)}`]
     .filter(Boolean)
     .join(' · ')

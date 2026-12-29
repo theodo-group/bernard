@@ -6,7 +6,7 @@ import { Chip, Tooltip } from '@heroui/react'
 import type { ReactNode } from 'react'
 import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
 import { LiveDot, StatusChip } from '#viewer/src/components/status.tsx'
-import { useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import type { PlacedDecision } from '#viewer/src/run/decisions/decisions.ts'
 import { inScope, scopeOf } from '#viewer/src/run/decisions/scope.ts'
@@ -144,6 +144,7 @@ export function TicketLane({ ticket, decisions }: { ticket: TicketRef; decisions
 }
 
 function TicketFacts({ ticket, own }: { ticket: TicketRef; own: Attempt[] }) {
+  const format = useFormat()
   return (
     <>
       {ticket.dependsOn.length > 0 && (
@@ -151,7 +152,9 @@ function TicketFacts({ ticket, own }: { ticket: TicketRef; own: Attempt[] }) {
       )}
       {own.length > 0 && (
         <span className="text-muted text-xs">
-          {[`${own.length} session${own.length > 1 ? 's' : ''}`, usageLabel(usageOf(own))].filter(Boolean).join(', ')}
+          {[`${own.length} session${own.length > 1 ? 's' : ''}`, usageLabel(usageOf(own), format)]
+            .filter(Boolean)
+            .join(', ')}
         </span>
       )}
     </>
@@ -193,6 +196,7 @@ function TicketStatus(props: {
 }) {
   const { done } = useRun().view
   const now = useNow(props.work.length > 0)
+  const format = useFormat()
   if (props.isDone) {
     return <StatusChip status="done" />
   }
@@ -213,7 +217,7 @@ function TicketStatus(props: {
     <Chip color={color} size="sm" variant="soft">
       {liveDot && <LiveDot />}
       <Chip.Label>
-        {step} : {props.work[0] ? workLabel(props.work[0], now) : laneLabel(props.lane)}
+        {step} : {props.work[0] ? workLabel(props.work[0], { now, format }) : laneLabel(props.lane)}
       </Chip.Label>
     </Chip>
   )
@@ -221,13 +225,14 @@ function TicketStatus(props: {
 
 export function WorkChip({ work }: { work: Work[] }) {
   const now = useNow(work.length > 0)
+  const format = useFormat()
   if (!work[0]) {
     return null
   }
   return (
     <Chip color="accent" size="sm" variant="soft">
       <LiveDot />
-      <Chip.Label>{workLabel(work[0], now)}</Chip.Label>
+      <Chip.Label>{workLabel(work[0], { now, format })}</Chip.Label>
     </Chip>
   )
 }

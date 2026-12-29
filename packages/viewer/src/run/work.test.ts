@@ -2,10 +2,12 @@ import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } fro
 import type { WorkKind } from '@bernard/contracts/record/trace'
 import { aFinishedWork, aStartedWork } from '@bernard/testing/trace'
 import { describe, expect, it } from 'vitest'
+import { formatFor } from '#viewer/src/format-for.ts'
 import { deriveRun } from './derive.ts'
 import type { TraceEvent } from './trace.ts'
 import { inFlight, spentMs, workAround, workLabel, workResult, workTimes } from './work.ts'
 
+const format = formatFor('en')
 const ticket = TicketId.parse('08')
 const t = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString()
 
@@ -148,7 +150,7 @@ describe('the orchestrator’s work around a session', () => {
     const [work] = deriveRun([
       { run: 'r', events: aFinishedWork({ queuedAt: t(0), startedAt: t(0), endedAt: t(2) }) },
     ]).work
-    expect(work && workTimes(work, 0)).toBe('2 s')
+    expect(work && workTimes(work, { now: 0, format })).toBe('2 s')
   })
 
   it.each([
@@ -174,7 +176,7 @@ describe('the orchestrator’s work around a session', () => {
       },
     ]).work
     expect(work && spentMs(work, 0)).toBe(232_000)
-    expect(work && workTimes(work, 0)).toBe('en file 3 min 50, 2 s')
+    expect(work && workTimes(work, { now: 0, format })).toBe('en file 3 min 50, 2 s')
   })
 })
 
@@ -186,8 +188,10 @@ describe('the orchestrator’s work in flight', () => {
     ])
     const [waiting] = inFlight(queued, TicketId.parse('01'))
     const [pushing] = inFlight(running, TicketId.parse('01'))
-    expect(waiting && workLabel(waiting, Date.parse(t(120)))).toBe('push 123-08, en file 2 min 00')
-    expect(pushing && workLabel(pushing, Date.parse(t(124)))).toBe('push 123-08, en file 2 min 00, 4 s')
+    expect(waiting && workLabel(waiting, { now: Date.parse(t(120)), format })).toBe('push 123-08, en file 2 min 00')
+    expect(pushing && workLabel(pushing, { now: Date.parse(t(124)), format })).toBe(
+      'push 123-08, en file 2 min 00, 4 s',
+    )
   })
 
   it('shows a ticket’s landing and the feature’s push in the feature lane, not the ticket’s', () => {

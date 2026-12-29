@@ -1,6 +1,6 @@
 import { AttemptId, StepId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import { activityLabel, duration, durationOfMs, money, tokens } from './format.ts'
+import { formatFor } from './format-for.ts'
 
 const NOW = new Date('2026-01-01T01:00:00.000Z').getTime()
 
@@ -14,83 +14,149 @@ const attempt = (fields: { lastActivityAt?: string; waitingOn?: { tool: string; 
   ...fields,
 })
 
+const en = formatFor('en')
+const fr = formatFor('fr')
+
 describe('formatting a run for the viewer', () => {
   it('words a duration in seconds, minutes or hours', () => {
     const from = '2026-01-01T00:00:00.000Z'
-    expect(duration({ from, to: '2026-01-01T00:00:42.000Z' }, 0)).toBe('42 s')
-    expect(duration({ from, to: '2026-01-01T00:03:05.000Z' }, 0)).toBe('3 min 05')
-    expect(duration({ from, to: '2026-01-01T02:07:00.000Z' }, 0)).toBe('2 h 07')
+    expect(en.duration({ from, to: '2026-01-01T00:00:42.000Z' }, 0)).toBe('42 s')
+    expect(en.duration({ from, to: '2026-01-01T00:03:05.000Z' }, 0)).toBe('3 min 05')
+    expect(en.duration({ from, to: '2026-01-01T02:07:00.000Z' }, 0)).toBe('2 h 07')
+  })
+
+  it('words a duration with the same units in French', () => {
+    const from = '2026-01-01T00:00:00.000Z'
+    expect(fr.duration({ from, to: '2026-01-01T00:00:42.000Z' }, 0)).toBe('42 s')
+    expect(fr.duration({ from, to: '2026-01-01T00:03:05.000Z' }, 0)).toBe('3 min 05')
+    expect(fr.duration({ from, to: '2026-01-01T02:07:00.000Z' }, 0)).toBe('2 h 07')
   })
 
   it('counts a duration that goes on up to now', () => {
     const from = '2026-01-01T00:00:00.000Z'
-    expect(duration({ from, to: undefined }, new Date('2026-01-01T00:00:10.000Z').getTime())).toBe('10 s')
+    expect(en.duration({ from, to: undefined }, new Date('2026-01-01T00:00:10.000Z').getTime())).toBe('10 s')
   })
 
   it('words a duration whose start is still ahead of now as 0 s', () => {
     const now = new Date('2026-01-01T00:00:05.000Z').getTime()
-    expect(duration({ from: '2026-01-01T00:00:10.000Z', to: undefined }, now)).toBe('0 s')
+    expect(en.duration({ from: '2026-01-01T00:00:10.000Z', to: undefined }, now)).toBe('0 s')
   })
 
   it('switches unit at 60 seconds and at 3600 seconds', () => {
     const from = '2026-01-01T00:00:00.000Z'
-    expect(duration({ from, to: '2026-01-01T00:00:59.000Z' }, 0)).toBe('59 s')
-    expect(duration({ from, to: '2026-01-01T00:01:00.000Z' }, 0)).toBe('1 min 00')
-    expect(duration({ from, to: '2026-01-01T00:59:59.000Z' }, 0)).toBe('59 min 59')
-    expect(duration({ from, to: '2026-01-01T01:00:00.000Z' }, 0)).toBe('1 h 00')
+    expect(en.duration({ from, to: '2026-01-01T00:00:59.000Z' }, 0)).toBe('59 s')
+    expect(en.duration({ from, to: '2026-01-01T00:01:00.000Z' }, 0)).toBe('1 min 00')
+    expect(en.duration({ from, to: '2026-01-01T00:59:59.000Z' }, 0)).toBe('59 min 59')
+    expect(en.duration({ from, to: '2026-01-01T01:00:00.000Z' }, 0)).toBe('1 h 00')
   })
 
   it('words nothing for a duration without a start', () => {
-    expect(duration({ from: undefined, to: undefined }, 0)).toBe('')
+    expect(en.duration({ from: undefined, to: undefined }, 0)).toBe('')
   })
 
   it('words a duration given in milliseconds', () => {
-    expect(durationOfMs(90_000)).toBe('1 min 30')
+    expect(en.durationOfMs(90_000)).toBe('1 min 30')
+    expect(en.durationOfMs(-1000)).toBe('0 s')
   })
 
-  it('words a cost in dollars and a count of tokens in thousands', () => {
-    expect(money(1.5)).toBe('$1.50')
-    expect(tokens(12_400)).toBe('12k tok')
+  it('words a cost in dollars, in the number format of the language', () => {
+    expect(en.money(1.5)).toBe('$1.50')
+    expect(fr.money(1.5)).toBe('1,50\u00a0$')
   })
 
-  it('words nothing for a cost or a token count that is absent', () => {
-    expect(money(undefined)).toBe('')
-    expect(tokens(undefined)).toBe('')
+  it('words a count of tokens in thousands, grouped as the language groups digits', () => {
+    expect(en.tokens(12_400)).toBe('12k tok')
+    expect(en.tokens(1_234_567)).toBe('1,235k tok')
+    expect(fr.tokens(1_234_567)).toBe('1\u202f235k tok')
+  })
+
+  it('words AI credits with two decimals, in the decimal sign of the language', () => {
+    expect(en.aiCredits(3.456)).toBe('3.46 AIC')
+    expect(fr.aiCredits(3.456)).toBe('3,46 AIC')
+  })
+
+  it('words a rate as a percent, spaced as the language spaces it', () => {
+    expect(en.percent(0.424)).toBe('42%')
+    expect(fr.percent(0.424)).toBe('42 %')
+  })
+
+  it('words CPU time as a duration', () => {
+    expect(en.cpuTime(90_000)).toBe('1 min 30 CPU')
+    expect(fr.cpuTime(90_000)).toBe('1 min 30 CPU')
+  })
+
+  it('words memory in megabytes under a thousand of them, in gigabytes from there', () => {
+    expect(en.memory(512_000_000)).toBe('512 MB')
+    expect(en.memory(999_499_999)).toBe('999 MB')
+    expect(en.memory(999_500_000)).toBe('1.0 GB')
+    expect(en.memory(1_500_000_000)).toBe('1.5 GB')
+    expect(fr.memory(1_500_000_000)).toBe('1,5 GB')
+  })
+
+  it('words nothing for a cost, a token count, credits, CPU time or memory that is absent', () => {
+    expect(en.money(undefined)).toBe('')
+    expect(en.tokens(undefined)).toBe('')
+    expect(en.aiCredits(undefined)).toBe('')
+    expect(en.cpuTime(undefined)).toBe('')
+    expect(en.memory(undefined)).toBe('')
+  })
+})
+
+describe('formatting a date for the viewer', () => {
+  const At = new Date(2026, 10, 4, 14, 5, 9).toISOString()
+
+  it('words the time of day in the clock of the language', () => {
+    expect(formatFor('en').clock(At)).toBe('14:05:09')
+    expect(formatFor('fr').clock(At)).toBe('14:05:09')
+  })
+
+  it('words a day and its minute in the date order of the language', () => {
+    expect(formatFor('en').day(At)).toBe('11/4/26, 2:05 PM')
+    expect(formatFor('fr').day(At)).toBe('04/11/2026 14:05')
+  })
+
+  it('words nothing for a date that is absent', () => {
+    expect(en.clock(undefined)).toBe('')
+    expect(en.day(undefined)).toBe('')
   })
 })
 
 describe('wording what a live attempt last did', () => {
   it('words the tool a pending call waits on and for how long', () => {
-    expect(activityLabel(attempt({ waitingOn: { tool: 'Bash', at: secondsAgo(240) } }), NOW)).toBe(
+    expect(en.activityLabel(attempt({ waitingOn: { tool: 'Bash', at: secondsAgo(240) } }), NOW)).toBe(
+      'waiting on Bash · 4 min',
+    )
+    expect(fr.activityLabel(attempt({ waitingOn: { tool: 'Bash', at: secondsAgo(240) } }), NOW)).toBe(
       'attend Bash · 4 min',
     )
   })
 
   it('words the pending call over the last activity when the attempt has both', () => {
-    const label = activityLabel(
+    const label = en.activityLabel(
       attempt({ lastActivityAt: secondsAgo(10), waitingOn: { tool: 'Read', at: secondsAgo(30) } }),
       NOW,
     )
-    expect(label).toBe('attend Read · 30 s')
+    expect(label).toBe('waiting on Read · 30 s')
   })
 
   it('words how long ago an idle attempt last wrote', () => {
-    expect(activityLabel(attempt({ lastActivityAt: secondsAgo(180) }), NOW)).toBe('dernière activité il y a 3 min')
+    expect(en.activityLabel(attempt({ lastActivityAt: secondsAgo(180) }), NOW)).toBe('last activity 3 min ago')
+    expect(fr.activityLabel(attempt({ lastActivityAt: secondsAgo(180) }), NOW)).toBe('dernière activité il y a 3 min')
   })
 
   it('words nothing for an attempt with no stamped line and no pending call', () => {
-    expect(activityLabel(attempt({}), NOW)).toBeUndefined()
+    expect(en.activityLabel(attempt({}), NOW)).toBeUndefined()
   })
 
   it('switches unit at 60 seconds and at 3600 seconds', () => {
-    const idle = (seconds: number) => activityLabel(attempt({ lastActivityAt: secondsAgo(seconds) }), NOW)
-    expect(idle(59)).toBe('dernière activité il y a 59 s')
-    expect(idle(60)).toBe('dernière activité il y a 1 min')
-    expect(idle(3599)).toBe('dernière activité il y a 59 min')
-    expect(idle(3600)).toBe('dernière activité il y a 1 h')
+    const idle = (seconds: number) => en.activityLabel(attempt({ lastActivityAt: secondsAgo(seconds) }), NOW)
+    expect(idle(59)).toBe('last activity 59 s ago')
+    expect(idle(60)).toBe('last activity 1 min ago')
+    expect(idle(3599)).toBe('last activity 59 min ago')
+    expect(idle(3600)).toBe('last activity 1 h ago')
   })
 
   it('words a last activity still ahead of now as 0 s', () => {
-    expect(activityLabel(attempt({ lastActivityAt: secondsAgo(-5) }), NOW)).toBe('dernière activité il y a 0 s')
+    expect(en.activityLabel(attempt({ lastActivityAt: secondsAgo(-5) }), NOW)).toBe('last activity 0 s ago')
   })
 })

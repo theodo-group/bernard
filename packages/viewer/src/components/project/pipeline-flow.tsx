@@ -1,7 +1,7 @@
 import { ArrowRight, Layers } from '@gravity-ui/icons'
 import { type ReactNode, useState } from 'react'
 import type { Project, StepProfile, StepRow } from '#viewer/shared/project.ts'
-import { durationOfMs } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 import { ChartCard, Picker } from './charts.tsx'
 import { OutcomeBar } from './outcome-bar.tsx'
 import { STEP_KINDS } from './step-kinds.ts'
@@ -26,6 +26,7 @@ function FlowNode({
   row: StepRow | undefined
   profile: StepProfile | undefined
 }) {
+  const { durationOfMs } = useFormat()
   const Icon = row?.stepKind ? STEP_KINDS[row.stepKind].Icon : Layers
   const kindLabel = row?.stepKind ? STEP_KINDS[row.stepKind].label : (row?.kind ?? 'step')
   const ran = profile !== undefined && profile.attempts > 0

@@ -1,11 +1,12 @@
 import { slowOf } from '@bernard/telemetry/runs/slow'
 import type { ActorSummary } from '@bernard/telemetry/runs/summary'
 import { Chip, Tooltip } from '@heroui/react'
-import { durationOfMs } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 
 const minutes = (ms: number) => Math.round(ms / 60_000)
 
 export function SlowBadge({ attempt, now }: { attempt: NonNullable<ActorSummary['attempt']>; now: number }) {
+  const { durationOfMs } = useFormat()
   const { baseline, rejoined } = attempt
   const elapsedMs = now - new Date(attempt.startedAt).getTime()
   const slow = baseline && slowOf({ elapsedMs, baseline })

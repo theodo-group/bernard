@@ -1,7 +1,7 @@
 import type { AttemptId, TicketId, WorkId } from '@bernard/contracts/ids'
 import type { WorkKind } from '@bernard/contracts/record/trace'
 import type { WorkAround, WorkAttribution } from '@bernard/telemetry/work-attribution'
-import { duration } from '#viewer/src/format.ts'
+import type { Format } from '#viewer/src/format-for.ts'
 import type { Attempt, RunView } from './derive.ts'
 import type { WorkEvent } from './trace.ts'
 
@@ -88,16 +88,18 @@ export function inFlight(view: RunView, ticket?: TicketId): Work[] {
 export const spentMs = (work: Work, now: number) =>
   Math.max(0, (work.endedAt === undefined ? now : time(work.endedAt)) - time(work.queuedAt))
 
-export function workTimes(work: Work, now: number): string {
+export function workTimes(work: Work, { now, format }: { now: number; format: Format }): string {
+  const { duration, durationOfMs } = format
   const queued = duration({ from: work.queuedAt, to: work.startedAt }, now)
   if (work.startedAt === undefined) {
     return `en file ${queued}`
   }
   const running = duration({ from: work.startedAt, to: work.endedAt }, now)
-  return queued === '0 s' ? running : `en file ${queued}, ${running}`
+  return queued === durationOfMs(0) ? running : `en file ${queued}, ${running}`
 }
 
-export const workLabel = (work: Work, now: number) => `${work.kind} ${work.where}, ${workTimes(work, now)}`
+export const workLabel = (work: Work, when: { now: number; format: Format }) =>
+  `${work.kind} ${work.where}, ${workTimes(work, when)}`
 
 export function workResult(work: Work): { label: string; ko: boolean } {
   if (work.endedAt === undefined) {

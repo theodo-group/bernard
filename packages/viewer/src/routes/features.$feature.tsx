@@ -2,6 +2,7 @@ import { latestRun, runsOfFeature } from '@bernard/telemetry/runs/features'
 import { Alert, Chip, ListBox, Select, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { runsQuery } from '#viewer/src/api.ts'
 import { ResumeAction } from '#viewer/src/components/actions/resume-action.tsx'
@@ -14,7 +15,7 @@ import { DecisionsPanel } from '#viewer/src/components/decisions/panel.tsx'
 import { PipelineStat, Stat } from '#viewer/src/components/stat.tsx'
 import { STATUS, type Status, StatusChip } from '#viewer/src/components/status.tsx'
 import { runStarterLabel } from '#viewer/src/feature-filter.ts'
-import { day, duration, memory, useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
 import { RunProvider } from '#viewer/src/run/context.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
@@ -92,6 +93,8 @@ const MOOD: Partial<Record<Status, Mood>> = {
 }
 
 function RunHeader() {
+  const format = useFormat()
+  const { day, duration, memory } = format
   const { view, status, live, resuming, supersededBy } = useRun()
   const { feature } = Route.useParams()
   const now = useNow(live)
@@ -125,7 +128,7 @@ function RunHeader() {
           <PipelineStat name={view.start?.pipelineName} />
           <Stat label="démarré">{day(view.start?.at)}</Stat>
           <Stat label="durée">{duration({ from: view.start?.at, to: view.end?.at }, now) || '–'}</Stat>
-          <Stat label="usage">{usageLabel(usageOf(view.attempts)) || '–'}</Stat>
+          <Stat label="usage">{usageLabel(usageOf(view.attempts), format) || '–'}</Stat>
           {peaks.length > 0 && (
             <Stat label="pic mémoire">
               <span className="flex flex-col gap-0.5">
@@ -177,6 +180,8 @@ function RunHeader() {
 }
 
 function RunSelect() {
+  const { day, duration } = useFormat()
+  const { t } = useTranslation()
   const { id } = useRun()
   const { feature } = Route.useParams()
   const { run: picked } = Route.useSearch()
@@ -213,7 +218,7 @@ function RunSelect() {
               <div className="flex w-full items-center justify-between gap-3 whitespace-nowrap pe-6">
                 <span className="font-mono">{run.id}</span>
                 <span className="flex items-center gap-2 text-muted text-xs">
-                  {runStarterLabel(run)} · {day(run.startedAt)} ·{' '}
+                  {runStarterLabel(run, t)} · {day(run.startedAt)} ·{' '}
                   {duration({ from: run.startedAt, to: run.updatedAt }, now)} · {STATUS[run.status].label}
                   {run.resumes !== undefined && (
                     <Chip size="sm" variant="soft">

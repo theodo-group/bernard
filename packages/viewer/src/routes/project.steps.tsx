@@ -4,13 +4,14 @@ import { Meter } from '#viewer/src/components/project/charts.tsx'
 import { useProject } from '#viewer/src/components/project/context.tsx'
 import { OutcomeBar, OutcomeLegend } from '#viewer/src/components/project/outcome-bar.tsx'
 import { PipelineFlow } from '#viewer/src/components/project/pipeline-flow.tsx'
-import { aiCredits, durationOfMs, money, NONE, orNone, tokens } from '#viewer/src/format.ts'
+import { NONE, orNone, useFormat } from '#viewer/src/format.ts'
 
 export const Route = createFileRoute('/project/steps')({
   component: Steps,
 })
 
 function Steps() {
+  const { aiCredits, durationOfMs, money, tokens } = useFormat()
   const project = useProject()
   const { steps } = project
   const mostRuns = Math.max(0, ...steps.map(({ attempts }) => attempts))

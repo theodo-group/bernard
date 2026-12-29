@@ -1,8 +1,9 @@
 import { Chip, Table } from '@heroui/react'
 import type { Subagent } from '#viewer/shared/api.ts'
-import { tokens } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 
 export function SubagentsTable({ subagents }: { subagents: Subagent[] }) {
+  const { tokens } = useFormat()
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>

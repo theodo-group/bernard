@@ -1,5 +1,5 @@
 import type { StepProfile } from '#viewer/shared/project.ts'
-import { percent } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 
 const OUTCOMES = [
   { rate: 'firstPassRate', label: 'passed first time', mark: '✓', bar: 'bg-success' },
@@ -11,6 +11,7 @@ const OUTCOMES = [
 // red-green colour-blind reader tells the not-passed part by its hatching, and the retry part takes the bronze, as the gold
 // fails the 3:1 of WCAG 1.4.11 on a white card.
 export function OutcomeBar({ profile }: { profile: StepProfile }) {
+  const { percent } = useFormat()
   const summary = OUTCOMES.map(({ rate, label }) => `${percent(profile[rate])} ${label}`).join(', ')
   return (
     <div aria-label={summary} className="flex min-w-36 flex-col gap-1" role="img" title={summary}>

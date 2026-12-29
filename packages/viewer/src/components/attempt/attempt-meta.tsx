@@ -4,7 +4,7 @@ import { runsQuery } from '#viewer/src/api.ts'
 import { SlowBadge } from '#viewer/src/components/slow-badge.tsx'
 import { StatusChip } from '#viewer/src/components/status.tsx'
 import { WorkTotal } from '#viewer/src/components/work-total.tsx'
-import { activityLabel, clock } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, supervisorLabel } from '#viewer/src/run/derive.ts'
 import { usageLabel } from '#viewer/src/run/usage.ts'
@@ -12,7 +12,10 @@ import { workAround } from '#viewer/src/run/work.ts'
 import { attemptDuration } from './attempt.tsx'
 
 export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; running: boolean; now: number }) {
+  const format = useFormat()
+  const { activityLabel, clock } = format
   const { view } = useRun()
+  const usage = usageLabel(attempt.usage, format)
   const around = workAround(view, attempt)
   const { data: runs } = useQuery(runsQuery)
   const live = running
@@ -32,7 +35,7 @@ export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; runni
       )}
       {attempt.rejoined && <Meta label="reprise">rejoint #{attempt.attempt}</Meta>}
       <Meta label="début">{clock(attempt.startedAt)}</Meta>
-      <Meta label="durée">{attemptDuration(attempt, now)}</Meta>
+      <Meta label="durée">{attemptDuration(attempt, { now, format })}</Meta>
       {activity && <Meta label="dernière activité">{activity}</Meta>}
       {live && <SlowBadge attempt={live} now={now} />}
       {around.before.length + around.after.length > 0 && (
@@ -50,7 +53,7 @@ export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; runni
           <span className="font-mono">exit {attempt.exitCode}</span>
         </Meta>
       )}
-      {usageLabel(attempt.usage) && <Meta label="usage">{usageLabel(attempt.usage)}</Meta>}
+      {usage && <Meta label="usage">{usage}</Meta>}
       {attempt.usage?.machine && (
         <Meta label="mesure">
           <span className="font-mono">

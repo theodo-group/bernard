@@ -10,9 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import { serveViewer } from '#viewer/server/serve.ts'
 import type { Actions } from '#viewer/shared/actions.ts'
-import { skipsBrowserTests } from './browser.ts'
+import { skipsBrowserTests } from '#viewer/test/browser.ts'
+import { newPage } from '#viewer/test/helpers.ts'
 
-const repo = join(import.meta.dirname, '..', '..', '..')
+const repo = join(import.meta.dirname, '..', '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const EARLIER = '20261103-141000'
@@ -41,7 +42,7 @@ async function openWith({ path, ...options }: { path: string } & Omit<FixtureOpt
   const served = await serveFixture({ ...options, dist: DIST })
   close = served.close
   browser = await chromium.launch()
-  const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC' })
+  const page = await newPage(browser)
   await page.goto(`${served.url}${path}`)
   return page
 }
@@ -151,7 +152,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(options.join(' ')).not.toContain(OTHER_FEATURE_RUN)
   }, 60_000)
 
-  it('names who started each run in the select, and inconnu for a run that names no one', async () => {
+  it('names who started each run in the select, and unknown for a run that names no one', async () => {
     const source = withSecondChain()
     const file = join(source, LATER, 'run.json')
     writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), startedBy: 'Alice' }))
@@ -162,7 +163,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(options[2]).toContain(LATER)
     expect(options[2]).toContain('Alice')
     expect(options[3]).toContain(EARLIER)
-    expect(options[3]).toContain('inconnu')
+    expect(options[3]).toContain('unknown')
   }, 60_000)
 
   it('shows a picked run alone at its own URL, with a banner leading to the feature’s page', async () => {
@@ -630,7 +631,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     close = served.close
     browser = await chromium.launch()
-    const page = await browser.newPage()
+    const page = await newPage(browser)
     await page.goto(`${served.url}/features/expense-reports`)
     await stopButton(page).click({ timeout: TIMEOUT_MS })
     await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
@@ -771,7 +772,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     close = served.close
     browser = await chromium.launch()
-    const page = await browser.newPage()
+    const page = await newPage(browser)
     await page.goto(`${served.url}/features/expense-reports`)
     await selectTrigger(page).filter({ hasText: EARLIER }).waitFor({ timeout: TIMEOUT_MS })
     await page.evaluate(() => Reflect.set(window, 'marker', 'kept'))
@@ -916,7 +917,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('shows what a live session waits on and its slow badge on its card and in its drawer, with no last command', async () => {
     const page = await openWith({ source: FIXTURE, path: '/', running: true })
     const card = page.getByRole('link', { name: /implement #1/ })
-    await card.getByText(/attend Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
+    await card.getByText(/waiting on Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
     expect(await card.innerText()).not.toContain('→')
     const badge = card.getByText(/lent · \d+ min \(habituel 5\)/)
     await hoverUntilTooltip(badge, page.getByText(/médiane 5 min 00 · p90 6 min 52 · 7 tentatives réussies/))
@@ -924,7 +925,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await card.click()
     const dialog = page.getByRole('dialog')
     await dialog.getByText('dernière activité', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
-    await dialog.getByText(/attend Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByText(/waiting on Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
     await dialog.getByText(/lent · \d+ min \(habituel 5\)/).waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
   const Deciding = '20261102-160000'

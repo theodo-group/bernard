@@ -1,0 +1,190 @@
+{
+  "common": {
+    "unknown": "inconnu",
+    "units": {
+      "seconds": "{{seconds}} s",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h",
+      "minutesSeconds": "{{minutes}} min {{seconds}}",
+      "hoursMinutes": "{{hours}} h {{minutes}}",
+      "percent": "{{value}} %",
+      "aiCredits": "{{value}} AIC",
+      "kiloTokens": "{{value}}k tok",
+      "cpuTime": "{{duration}} CPU",
+      "megabytes": "{{value}} MB",
+      "gigabytes": "{{value}} GB"
+    },
+    "activity": {
+      "waiting": "attend {{tool}} · {{ago}}",
+      "idle": "dernière activité il y a {{ago}}"
+    }
+  },
+  "root": {
+    "title": "Factory viewer",
+    "tagline": "les runs du projet, suivis par Bernard the taktician",
+    "product": "Bernard the taktician",
+    "nav": {
+      "label": "Main",
+      "features": "Features",
+      "project": "Project"
+    },
+    "documentation": "Documentation",
+    "bernard": {
+      "name": "Bernard",
+      "working": "Bernard travaille : un run est en cours ou se prépare.",
+      "waiting": "Bernard attend le prochain run."
+    },
+    "theme": {
+      "label": "Thème",
+      "system": "Thème du système",
+      "light": "Thème clair",
+      "dark": "Thème sombre"
+    },
+    "language": {
+      "label": "Langue"
+    }
+  },
+  "home": {
+    "noRuns": {
+      "title": "Aucun run pour l’instant",
+      "body": "Le viewer suit les runs du projet, lus dans sa télémétrie. Lance un run ci-dessus, ou <code>bernard run</code> : il apparaît ici dès qu’il démarre."
+    },
+    "running": {
+      "title": "En cours",
+      "idle": "Rien ne tourne : Bernard attend le prochain run.",
+      "started": "démarré {{day}}",
+      "by": "par {{name}}",
+      "resumed": "repris ×{{times}}"
+    },
+    "recent": {
+      "title": "Features",
+      "columns": {
+        "feature": "Feature",
+        "startedBy": "Lancé par",
+        "upstream": "Features",
+        "tickets": "Tickets",
+        "status": "Statut",
+        "lastActivity": "Dernière activité"
+      },
+      "none": "Aucune autre feature.",
+      "runs_one": "{{count}} run",
+      "runs_many": "{{count}} runs",
+      "runs_other": "{{count}} runs"
+    },
+    "step": {
+      "where": "{{step}} : {{label}}",
+      "waiting": "attend un humain",
+      "notStarted": "pas commencé"
+    },
+    "ticket": {
+      "where": "{{ticket}} : {{label}}",
+      "done": "livré",
+      "running": "en cours",
+      "left": "laissé par le run arrêté",
+      "failed": "en échec",
+      "blocked": "bloqué",
+      "waiting": "question ouverte",
+      "idle": "en attente"
+    },
+    "filter": {
+      "runs": "Runs",
+      "all": "Tous",
+      "mine": "Mes runs",
+      "startedBy": "Lancé par",
+      "everyone": "Tout le monde",
+      "noMatch": "Aucun run pour ce filtre."
+    },
+    "old": {
+      "title": "Anciennes features",
+      "intro": "Cette version de Bernard ne sait plus reprendre leur pipeline. Leurs chiffres sont sur la page projet.",
+      "columns": {
+        "feature": "Feature",
+        "upstream": "Étapes amont",
+        "ticketsDone": "Tickets livrés",
+        "status": "Statut",
+        "lastActivity": "Dernière activité"
+      },
+      "done": "livré",
+      "unfinished": "inachevé",
+      "noRun": "Pas de run à ouvrir : pipeline d’une autre version de Bernard"
+    },
+    "environment": {
+      "failed": "{{where}} : en échec",
+      "waiting": "{{where}} : attend l'agent {{minutes}} min",
+      "action": "{{where}} : {{action}}",
+      "actions": {
+        "create": "création",
+        "start": "démarrage",
+        "restart": "redémarrage",
+        "update": "mise à jour",
+        "stop": "arrêt"
+      }
+    }
+  },
+  "launch": {
+    "steps": {
+      "checking": "Vérifications : tracker, accès, runner",
+      "spawning": "Démarrage du process",
+      "spawningPid": "Démarrage du process (pid {{pid}})",
+      "booting": "Préparation du run",
+      "started": "Ouverture du run"
+    },
+    "state": {
+      "checking": "vérifications",
+      "spawning": "démarrage",
+      "booting": "préparation",
+      "started": "démarré",
+      "failed": "échec du démarrage",
+      "refused": "refusé"
+    },
+    "mark": {
+      "done": " : terminé",
+      "active": " : en cours",
+      "failed": " : échec",
+      "todo": " : à venir"
+    },
+    "noLog": "Le process n’a encore rien écrit.",
+    "refusal": {
+      "of": "{{feature}} : {{title}}",
+      "driven": "Un process pilote déjà cette feature",
+      "refused": "Action refusée",
+      "guide": "Voir la documentation"
+    },
+    "stranded": {
+      "heading": "Une étape tourne peut-être encore, hors de portée",
+      "install": "Installe-le dans un terminal, puis réessaie : <code>{{install}}</code>",
+      "restartWarning": "Relancer en attaché lance l’étape à nouveau : si l’ancienne tourne encore, les deux écrivent dans la copie de travail.",
+      "cancel": "Annuler",
+      "restart": "Relancer en attaché",
+      "retry": "Réessayer après installation"
+    },
+    "failure": {
+      "title": "Le process s’est arrêté avant de démarrer le run (code {{code}})",
+      "description": "Ses dernières lignes, dans le log, disent pourquoi."
+    },
+    "card": {
+      "ran": "lancé il y a {{duration}}",
+      "resumed": "repris il y a {{duration}}"
+    }
+  },
+  "newRun": {
+    "title": "Nouveau run",
+    "description": "Lance <code>bernard run</code> en arrière-plan : le viewer le suit dès qu’il démarre.",
+    "pipeline": "Pipeline",
+    "feature": "Feature",
+    "generated": "généré par Bernard",
+    "featurePlaceholder": "slug ou clé du tracker",
+    "fresh": "Repartir de zéro",
+    "launch": "Lancer",
+    "cancel": "Annuler",
+    "lost": "Ses branches, records compris, sont remises à la base : le travail déjà fait est perdu.",
+    "confirm": {
+      "heading": "Repartir de zéro sur {{feature}} ?"
+    },
+    "recorded": {
+      "heading": "{{feature}} a déjà un record",
+      "body": "Reprends-la là où elle s’est arrêtée, ou repars de zéro.",
+      "resume": "Reprendre"
+    }
+  }
+}

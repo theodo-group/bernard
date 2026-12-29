@@ -8,7 +8,8 @@ import { useProject } from '#viewer/src/components/project/context.tsx'
 import { FeaturesTable } from '#viewer/src/components/project/features-table.tsx'
 import { InterventionsTable } from '#viewer/src/components/project/interventions-table.tsx'
 import { InterventionsTrend } from '#viewer/src/components/project/interventions-trend.tsx'
-import { aiCredits, durationOfMs, money, NONE, orNone, percent, tokens, utcDayOf } from '#viewer/src/format.ts'
+import { NONE, orNone, useFormat, utcDayOf } from '#viewer/src/format.ts'
+import type { Format } from '#viewer/src/format-for.ts'
 import { comparisonOf, firstPassOf } from '#viewer/src/interventions.ts'
 
 export const Route = createFileRoute('/project/')({
@@ -16,13 +17,15 @@ export const Route = createFileRoute('/project/')({
 })
 
 function Overview() {
+  const format = useFormat()
+  const { aiCredits, durationOfMs, money, percent, tokens } = format
   const project = useProject()
   const { totals, features } = project
   const delivered = totals.ticketsTotal === 0 ? 0 : totals.ticketsDone / totals.ticketsTotal
   const helped = features.filter((row) => row.interventions.length > 0).length
   const helpedRate = features.length === 0 ? 0 : helped / features.length
   const interventions = features.reduce((count, row) => count + row.interventions.length, 0)
-  const firstPass = firstPassOf(project.interventions.firstPass)
+  const firstPass = firstPassOf(project.interventions.firstPass, format)
   return (
     <>
       <dl aria-label="Totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -104,6 +107,7 @@ const UNITS = [
 
 /** USD and AI credits are never converted: the chart shows one unit at a time. */
 function CostByStep() {
+  const { aiCredits, money } = useFormat()
   const { steps } = useProject()
   const [unit, setUnit] = useState<(typeof UNITS)[number]['id']>('usd')
   return (
@@ -133,8 +137,8 @@ const VERSION_ROWS = [
   { label: 'Tickets', of: (figures: FactoryFigures) => String(figures.tickets) },
   {
     label: 'First-pass rate',
-    of: (figures: FactoryFigures) => {
-      const { value, detail } = firstPassOf(figures.firstPass)
+    of: (figures: FactoryFigures, format: Format) => {
+      const { value, detail } = firstPassOf(figures.firstPass, format)
       return `${value} · ${detail}`
     },
   },
@@ -143,6 +147,7 @@ const VERSION_ROWS = [
 
 function VersionComparison() {
   const { byFactory } = useProject().interventions
+  const format = useFormat()
   const [version, setVersion] = useState<string | undefined>(undefined)
   const picked = byFactory.some((figures) => figures.version === version) ? version : byFactory.at(-1)?.version
   const comparison = comparisonOf(byFactory, picked ?? '')
@@ -183,8 +188,8 @@ function VersionComparison() {
                 {VERSION_ROWS.map(({ label, of }) => (
                   <Table.Row id={label} key={label}>
                     <Table.Cell>{label}</Table.Cell>
-                    <Table.Cell>{comparison.before === undefined ? NONE : of(comparison.before)}</Table.Cell>
-                    <Table.Cell>{of(comparison.after)}</Table.Cell>
+                    <Table.Cell>{comparison.before === undefined ? NONE : of(comparison.before, format)}</Table.Cell>
+                    <Table.Cell>{of(comparison.after, format)}</Table.Cell>
                   </Table.Row>
                 ))}
               </Table.Body>

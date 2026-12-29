@@ -3,9 +3,10 @@ import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
-import { skipsBrowserTests } from './browser.ts'
+import { skipsBrowserTests } from '#viewer/test/browser.ts'
+import { newPage } from '#viewer/test/helpers.ts'
 
-const repo = join(import.meta.dirname, '..', '..', '..')
+const repo = join(import.meta.dirname, '..', '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const TIMEOUT_MS = 15_000
@@ -33,7 +34,7 @@ async function open(
   const projectFile = join(served.fixture, 'project', 'project.json')
   beforeLoad?.(projectFile)
   browser = await chromium.launch()
-  const page = await browser.newPage({ locale: 'en-US', timezoneId })
+  const page = await newPage(browser, { timezoneId })
   const queries: string[] = []
   page.on('request', (request) => {
     const url = new URL(request.url())
@@ -104,14 +105,14 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
 
   it('lists a feature whose records are read only in part on /, with its summary and a disabled name', async () => {
     const { page } = await open('/')
-    const table = page.getByRole('table', { name: 'Anciennes features' })
+    const table = page.getByRole('table', { name: 'Old features' })
     await table.waitFor({ timeout: TIMEOUT_MS })
     expect(await table.locator('tbody tr').count()).toBe(1)
     expect(await table.locator('tbody tr').locator('th, td').allInnerTexts()).toEqual([
       expect.stringMatching(/^Legacy billing\s*old-billing$/),
       '2',
       '3 / 3',
-      'livré',
+      'delivered',
       expect.stringMatching(/\S/),
     ])
     expect(await table.getByRole('button', { name: 'Legacy billing' }).isDisabled()).toBe(true)
@@ -139,9 +140,9 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     const { page } = await openAll('/project')
     await waitForRows(page, { table: 'Features', count: 13 })
     expect(await statValue(page, 'Tickets')).toBe('33 / 37')
-    expect(await statDetail(page, 'Tickets')).toBe('89 % of the tickets delivered')
+    expect(await statDetail(page, 'Tickets')).toBe('89% of the tickets delivered')
     expect(await statValue(page, 'Human interventions')).toBe('7 / 13')
-    expect(await statDetail(page, 'Human interventions')).toBe('54 % of the features needed a human, 10 interventions')
+    expect(await statDetail(page, 'Human interventions')).toBe('54% of the features needed a human, 10 interventions')
     expect(await statValue(page, 'Cost (USD)')).toBe('$17.25')
     expect(await statDetail(page, 'Cost (USD)')).toBe(
       '80.00 AIC · 570k tok in, 120k tok out · 12 runs recorded no usage',
@@ -160,11 +161,11 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
       await flow.locator('[data-step]').evaluateAll((all) => all.map((one) => one.getAttribute('data-step'))),
     ).toEqual(['research', 'spec', 'spec-review', 'plan', 'tickets', 'implement', 'validate', 'checks'])
     expect((await node('implement').innerText()).replace(/\s+/g, ' ')).toBe(
-      'implement deep · high 12 runs median 4 min 00 ✓ 75 % ↻ 15 % ✗ 10 %',
+      'implement deep · high 12 runs median 4 min 00 ✓ 75% ↻ 15% ✗ 10%',
     )
     expect(
       await node('implement')
-        .getByRole('img', { name: '75 % passed first time, 15 % passed after a retry, 10 % not passed' })
+        .getByRole('img', { name: '75% passed first time, 15% passed after a retry, 10% not passed' })
         .count(),
     ).toBe(1)
     expect((await node('research').innerText()).replace(/\s+/g, ' ')).toBe('research no runs')
@@ -188,10 +189,10 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     const { page } = await openAll('/project/steps')
     await waitForRows(page, { table: 'Steps profile', count: 4 })
     expect(await rowsOf(page, 'Steps profile')).toEqual([
-      'implement | 12 | 4 min 00 | 420k tok | 90k tok | $9.50 | 30.00 AIC | ✓ 75 %↻ 15 %✗ 10 % | 4 | claude-opus-5-5',
-      'validate | 8 | 2 min 00 | 150k tok | 30k tok | $2.00 | – | ✓ 50 %↻ 25 %✗ 25 % | 2 | claude-sonnet-5-5',
-      'spec | 3 | – | – | – | – | 12.00 AIC | ✓ 100 %↻ 0 %✗ 0 % | 1 | –',
-      'checks | 5 | – | – | – | – | – | ✓ 80 %↻ 10 %✗ 10 % | 1 | –',
+      'implement | 12 | 4 min 00 | 420k tok | 90k tok | $9.50 | 30.00 AIC | ✓ 75%↻ 15%✗ 10% | 4 | claude-opus-5-5',
+      'validate | 8 | 2 min 00 | 150k tok | 30k tok | $2.00 | – | ✓ 50%↻ 25%✗ 25% | 2 | claude-sonnet-5-5',
+      'spec | 3 | – | – | – | – | 12.00 AIC | ✓ 100%↻ 0%✗ 0% | 1 | –',
+      'checks | 5 | – | – | – | – | – | ✓ 80%↻ 10%✗ 10% | 1 | –',
     ])
     const legend = await page.getByRole('list', { name: 'Outcome legend' }).getByRole('listitem').allInnerTexts()
     expect(legend.map((text) => text.replace(/\s+/g, ' '))).toEqual([
@@ -235,7 +236,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
   it('shows the first-pass rate as the share of the tickets delivered with no one stepping in, and its counts', async () => {
     const { page } = await openAll('/project')
     await waitForRows(page, { table: 'Features', count: 13 })
-    expect(await statValue(page, 'First-pass rate')).toBe('83 %')
+    expect(await statValue(page, 'First-pass rate')).toBe('83%')
     expect(await statDetail(page, 'First-pass rate')).toBe('25 of 30 tickets delivered with no one stepping in')
   })
 
@@ -336,7 +337,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
       'Interventions | 3 | 3',
       'Features | 2 | 3',
       'Tickets | 5 | 13',
-      'First-pass rate | 60 % · 3 of 5 tickets delivered with no one stepping in | 89 % · 8 of 9 tickets delivered with no one stepping in',
+      'First-pass rate | 60% · 3 of 5 tickets delivered with no one stepping in | 89% · 8 of 9 tickets delivered with no one stepping in',
       'First run | 2026-10-08 | 2026-10-25',
     ])
     await page.getByLabel('Factory version', { exact: true }).selectOption('0.1.0 a1b2c3d')
@@ -350,7 +351,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
         'Interventions | – | 4',
         'Features | – | 7',
         'Tickets | – | 16',
-        'First-pass rate | – | 88 % · 14 of 16 tickets delivered with no one stepping in',
+        'First-pass rate | – | 88% · 14 of 16 tickets delivered with no one stepping in',
         'First run | – | 2026-09-01',
       ])
   })

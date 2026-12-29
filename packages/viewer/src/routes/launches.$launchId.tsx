@@ -7,7 +7,7 @@ import { launchesQuery } from '#viewer/src/api.ts'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
 import { BootLog, BootSteps, FailureAlert, LaunchChip, RefusalAlert } from '#viewer/src/components/home/launch.tsx'
 import { Stat } from '#viewer/src/components/stat.tsx'
-import { day, duration, useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 
 export const Route = createFileRoute('/launches/$launchId')({
@@ -15,6 +15,7 @@ export const Route = createFileRoute('/launches/$launchId')({
 })
 
 function LaunchPage() {
+  const { day, duration } = useFormat()
   const { launchId } = Route.useParams()
   const { launchOf } = useLaunches()
   const { isPending } = useQuery(launchesQuery)

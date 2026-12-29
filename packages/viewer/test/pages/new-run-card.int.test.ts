@@ -4,9 +4,10 @@ import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import type { ActionResult, Actions, OpenIssues } from '#viewer/shared/actions.ts'
-import { skipsBrowserTests } from './browser.ts'
+import { skipsBrowserTests } from '#viewer/test/browser.ts'
+import { newPage } from '#viewer/test/helpers.ts'
 
-const repo = join(import.meta.dirname, '..', '..', '..')
+const repo = join(import.meta.dirname, '..', '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const TIMEOUT_MS = 15_000
@@ -36,7 +37,7 @@ async function home(
   close = served.close
   browser = await chromium.launch()
   // Warning: while the list animates open, Playwright retries a click then scrolls the page, which closes the list.
-  const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'reduce' })
+  const page = await newPage(browser, { reducedMotion: 'reduce' })
   await beforeOpening?.(page)
   await page.goto(served.url)
   return page
@@ -81,9 +82,9 @@ const MAINTAINED: Actions['pipelines'] = {
 
 const featureField = (page: Page) => page.getByRole('textbox', { name: 'Feature' })
 const issuesField = (page: Page) => page.getByRole('combobox', { name: 'Feature' })
-const launchButton = (page: Page) => page.getByRole('button', { name: 'Lancer' })
+const launchButton = (page: Page) => page.getByRole('button', { name: 'Start' })
 const pipelineTrigger = (page: Page) => page.getByRole('button', { name: /Pipeline/ })
-const freshBox = (page: Page) => page.getByRole('checkbox', { name: 'Repartir de zéro' })
+const freshBox = (page: Page) => page.getByRole('checkbox', { name: 'Start from scratch' })
 const formLabels = (page: Page) => page.locator('form [data-slot="label"]').allTextContents()
 
 async function pickPipeline(page: Page, name: string) {
@@ -96,19 +97,19 @@ async function launch(page: Page, feature: string) {
   await launchButton(page).click({ timeout: TIMEOUT_MS })
 }
 
-describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
+describe.skipIf(skipsBrowserTests)('the New run card', () => {
   it('empties its fields once a run is asked, and launches another feature while the first is still checked', async () => {
     const { runs, run } = checkingRuns()
     const page = await home({ run })
     await pipelineTrigger(page).click({ timeout: TIMEOUT_MS })
     await page.getByRole('option', { name: 'api' }).click({ timeout: TIMEOUT_MS })
-    await page.getByText('Repartir de zéro', { exact: true }).click({ timeout: TIMEOUT_MS })
+    await page.getByText('Start from scratch', { exact: true }).click({ timeout: TIMEOUT_MS })
     await launch(page, 'invoices')
-    await page.getByRole('dialog').getByRole('button', { name: 'Repartir de zéro' }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('dialog').getByRole('button', { name: 'Start from scratch' }).click({ timeout: TIMEOUT_MS })
 
     await expect.poll(() => featureField(page).inputValue(), { timeout: TIMEOUT_MS }).toBe('')
     expect(await pipelineTrigger(page).textContent()).toContain('feature')
-    expect(await page.getByRole('checkbox', { name: 'Repartir de zéro' }).isChecked()).toBe(false)
+    expect(await page.getByRole('checkbox', { name: 'Start from scratch' }).isChecked()).toBe(false)
 
     await launch(page, 'payroll-export')
     await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(2)
@@ -130,9 +131,9 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await launch(page, 'invoices')
 
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('heading', { name: 'invoices a déjà un record' }).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('heading', { name: 'invoices already has a record' }).waitFor({ timeout: TIMEOUT_MS })
     expect(await featureField(page).inputValue()).toBe('')
-    await dialog.getByRole('button', { name: 'Reprendre' }).click({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('button', { name: 'Resume' }).click({ timeout: TIMEOUT_MS })
     await expect.poll(() => resumes, { timeout: TIMEOUT_MS }).toEqual(['invoices'])
   }, 60_000)
 
@@ -145,7 +146,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await launch(page, 'payroll-export')
     await page.getByRole('alert').getByText('no tracker ticket payroll-export').waitFor({ timeout: TIMEOUT_MS })
     expect(await page.getByRole('alert').getByText('no tracker ticket invoices').count()).toBe(0)
-    expect(await page.getByRole('alert').getByText('payroll-export : Action refusée').count()).toBe(1)
+    expect(await page.getByRole('alert').getByText('payroll-export: Action refused').count()).toBe(1)
   }, 60_000)
 
   it('lists each open issue of the tracker with its key, title and status', async () => {
@@ -175,7 +176,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     expect(await narrowed('data-21')).toEqual(['DATA-21Payer le personnelIn progress'])
   }, 60_000)
 
-  it('fills the field with the key of a picked issue and launches nothing until Lancer', async () => {
+  it('fills the field with the key of a picked issue and launches nothing until Start', async () => {
     const { runs, run } = checkingRuns()
     const page = await home({ run, trackerIssues: listing().trackerIssues })
     await issuesField(page).fill('factures', { timeout: TIMEOUT_MS })
@@ -206,14 +207,14 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     ])
   }, 60_000)
 
-  it('starts a picked issue from scratch once Repartir de zéro is confirmed', async () => {
+  it('starts a picked issue from scratch once Start from scratch is confirmed', async () => {
     const { runs, run } = checkingRuns()
     const page = await home({ run, trackerIssues: listing().trackerIssues })
     await issuesField(page).click({ timeout: TIMEOUT_MS })
     await page.getByRole('option', { name: /DATA-21/ }).click({ timeout: TIMEOUT_MS })
-    await page.getByText('Repartir de zéro', { exact: true }).click({ timeout: TIMEOUT_MS })
+    await page.getByText('Start from scratch', { exact: true }).click({ timeout: TIMEOUT_MS })
     await launchButton(page).click({ timeout: TIMEOUT_MS })
-    await page.getByRole('dialog').getByRole('button', { name: 'Repartir de zéro' }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('dialog').getByRole('button', { name: 'Start from scratch' }).click({ timeout: TIMEOUT_MS })
 
     await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(1)
     expect(runs.map(({ feature, fresh }) => ({ feature, fresh }))).toEqual([{ feature: 'DATA-21', fresh: true }])
@@ -250,7 +251,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     const labelTop = await topOf(label('Feature'))
     expect(labelTop).toBeTypeOf('number')
     expect(await topOf(label('Pipeline'))).toBe(labelTop)
-    expect(await topOf(label('Repartir de zéro'))).toBe(labelTop)
+    expect(await topOf(label('Start from scratch'))).toBe(labelTop)
     expect(await topOf(pipelineTrigger(page))).toBe(await topOf(issuesField(page)))
   }, 60_000)
 
@@ -308,7 +309,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
       await issuesField(page).click({ timeout: TIMEOUT_MS })
       await page.getByRole('option').first().waitFor({ timeout: TIMEOUT_MS })
       await page.keyboard.press('Escape')
-      await page.getByRole('heading', { name: 'Nouveau run' }).click({ timeout: TIMEOUT_MS })
+      await page.getByRole('heading', { name: 'New run' }).click({ timeout: TIMEOUT_MS })
     }
     const landed = async () => {
       await page.evaluate(() => fetch('/api/actions').then(() => undefined))
@@ -338,10 +339,10 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     const page = await home({})
     await featureField(page).waitFor({ timeout: TIMEOUT_MS })
 
-    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Repartir de zéro'])
+    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Start from scratch'])
   }, 60_000)
 
-  it('disables Feature and Repartir de zéro on a generated pipeline, keeps every field, and launches with no feature', async () => {
+  it('disables Feature and Start from scratch on a generated pipeline, keeps every field, and launches with no feature', async () => {
     const { runs, run } = checkingRuns()
     const page = await home({ run, pipelines: MAINTAINED })
     await featureField(page).waitFor({ timeout: TIMEOUT_MS })
@@ -350,11 +351,11 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await pickPipeline(page, 'maintenance')
 
     await expect.poll(() => featureField(page).isDisabled(), { timeout: TIMEOUT_MS }).toBe(true)
-    expect(await featureField(page).getAttribute('placeholder')).toBe('généré par Bernard')
+    expect(await featureField(page).getAttribute('placeholder')).toBe('generated by Bernard')
     expect(await featureField(page).inputValue()).toBe('')
     expect(await freshBox(page).isDisabled()).toBe(true)
     expect(await launchButton(page).isDisabled()).toBe(false)
-    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Repartir de zéro'])
+    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Start from scratch'])
 
     await launchButton(page).click({ timeout: TIMEOUT_MS })
     await expect.poll(() => runs.length, { timeout: TIMEOUT_MS }).toBe(1)
@@ -368,7 +369,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await pickPipeline(page, 'maintenance')
 
     await expect.poll(() => issuesField(page).isDisabled(), { timeout: TIMEOUT_MS }).toBe(true)
-    expect(await issuesField(page).getAttribute('placeholder')).toBe('généré par Bernard')
+    expect(await issuesField(page).getAttribute('placeholder')).toBe('generated by Bernard')
     expect(await launchButton(page).isDisabled()).toBe(false)
   }, 60_000)
 
@@ -380,10 +381,10 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await launchButton(page).click({ timeout: TIMEOUT_MS })
 
     await page.getByRole('alert').getByText('the records are unreachable').waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByRole('alert').getByText('maintenance : Action refusée').count()).toBe(1)
+    expect(await page.getByRole('alert').getByText('maintenance: Action refused').count()).toBe(1)
   }, 60_000)
 
-  it('opens on a generated default pipeline with Feature disabled and Lancer enabled', async () => {
+  it('opens on a generated default pipeline with Feature disabled and Start enabled', async () => {
     const page = await home({ pipelines: { ...MAINTAINED, defaultPipeline: 'maintenance' } })
     await featureField(page).waitFor({ timeout: TIMEOUT_MS })
 
@@ -391,13 +392,13 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     expect(await launchButton(page).isDisabled()).toBe(false)
   }, 60_000)
 
-  it('requires a feature on a required pipeline: Lancer stays disabled until it is filled', async () => {
+  it('requires a feature on a required pipeline: Start stays disabled until it is filled', async () => {
     const { runs, run } = checkingRuns()
     const page = await home({ run, pipelines: MAINTAINED })
     await featureField(page).waitFor({ timeout: TIMEOUT_MS })
 
     expect(await featureField(page).isDisabled()).toBe(false)
-    expect(await featureField(page).getAttribute('placeholder')).toBe('slug ou clé du tracker')
+    expect(await featureField(page).getAttribute('placeholder')).toBe('slug or tracker key')
     expect(await launchButton(page).isDisabled()).toBe(true)
     await featureField(page).fill('invoices', { timeout: TIMEOUT_MS })
     expect(await launchButton(page).isDisabled()).toBe(false)
@@ -409,10 +410,10 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     ])
   }, 60_000)
 
-  it('re-enables Feature and Repartir de zéro, unticked, when a required pipeline is picked back', async () => {
+  it('re-enables Feature and Start from scratch, unticked, when a required pipeline is picked back', async () => {
     const page = await home({ pipelines: MAINTAINED })
     await featureField(page).fill('invoices', { timeout: TIMEOUT_MS })
-    await page.getByText('Repartir de zéro', { exact: true }).click({ timeout: TIMEOUT_MS })
+    await page.getByText('Start from scratch', { exact: true }).click({ timeout: TIMEOUT_MS })
     expect(await freshBox(page).isChecked()).toBe(true)
 
     await pickPipeline(page, 'maintenance')
@@ -424,7 +425,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     expect(await freshBox(page).isChecked()).toBe(false)
   }, 60_000)
 
-  it('empties a typed feature when a generated pipeline is picked, and keeps Lancer disabled when it is picked back', async () => {
+  it('empties a typed feature when a generated pipeline is picked, and keeps Start disabled when it is picked back', async () => {
     const page = await home({ pipelines: MAINTAINED })
     await featureField(page).fill('invoices', { timeout: TIMEOUT_MS })
 

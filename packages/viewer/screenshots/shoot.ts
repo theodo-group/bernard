@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { oxipngSync } from 'oxipng'
 import { chromium } from 'playwright'
+import type { Launch } from '#viewer/shared/actions.ts'
 import { serveFixture } from './fixture-server.ts'
-import { readShots, type Shot, toShots } from './shots.ts'
+import { readShots, SHOT_LAUNCH_ID, type Shot, toShots } from './shots.ts'
 
 const repo = resolve(import.meta.dirname, '..', '..', '..')
 
@@ -14,6 +15,16 @@ const SCALE = 1
 // Warning: the pages read this clock, so a run's durations and "ago" labels never drift between two runs.
 const NOW = new Date('2026-11-04T10:05:00Z')
 const TIMEOUT_MS = 15_000
+
+export const SHOT_LAUNCH: Launch = {
+  id: SHOT_LAUNCH_ID,
+  command: 'run',
+  feature: 'payroll-export',
+  state: 'failed',
+  at: { checking: '2026-11-04T10:00:00.000Z', failed: '2026-11-04T10:00:03.000Z' },
+  code: 1,
+  log: ['checking the feature', 'the pipeline refused to start'],
+}
 
 const EARLIER_RUN = '20261103-141000'
 // Warning: the page draws a trace as it reads it, so a shot waits for the run before it and for its last line, not for the first step.
@@ -82,9 +93,10 @@ export async function shoot(options: {
   dist: string
   out: string
   shots?: (served: { run: string; feature: string }) => Shot[]
+  launches?: Launch[]
 }) {
-  const { fixture, dist, out, shots = docShots } = options
-  const { url, run, feature, close } = await serveFixture({ source: fixture, dist })
+  const { fixture, dist, out, shots = docShots, launches } = options
+  const { url, run, feature, close } = await serveFixture({ source: fixture, dist, ...(launches && { launches }) })
   // Warning: a partial repaint antialiases a rounded corner one level off a full one, and which one Chromium makes varies between two runs, so the shots take full ones only.
   const browser = await chromium.launch({ args: ['--disable-partial-raster'] }).catch((error: unknown) => {
     close()
@@ -96,7 +108,7 @@ export async function shoot(options: {
       deviceScaleFactor: SCALE,
       colorScheme: 'light',
       reducedMotion: 'reduce',
-      locale: 'en-US',
+      locale: 'en',
       timezoneId: 'UTC',
     })
     const page = await context.newPage()
@@ -149,7 +161,7 @@ if (import.meta.main) {
     const shots = shotsOf(declared === undefined ? undefined : resolve(declared))
     temp = dryRun ? mkdtempSync(join(tmpdir(), 'bernard-screenshots-')) : undefined
     const out = temp ?? resolve(asked ?? join(repo, 'docs', 'assets', 'screenshots'))
-    await shoot({ fixture, dist, out, shots })
+    await shoot({ fixture, dist, out, shots, ...(declared !== undefined && { launches: [SHOT_LAUNCH] }) })
   } catch (error) {
     process.stderr.write(`✗ ${error instanceof Error ? error.message : String(error)}\n`)
     process.exitCode = 1

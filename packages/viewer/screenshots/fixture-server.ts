@@ -8,7 +8,7 @@ import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { stampLine } from '@bernard/telemetry/log-stamp'
 import type { RunActivity, RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
 import { serveViewer } from '#viewer/server/serve.ts'
-import type { Actions } from '#viewer/shared/actions.ts'
+import type { Actions, Launch } from '#viewer/shared/actions.ts'
 import {
   type FeatureRow,
   factoryVersionOf,
@@ -218,9 +218,18 @@ export interface FixtureOptions {
   running?: boolean
   waits?: Record<string, Waiting>
   user?: string
+  launches?: Launch[]
 }
 
-export async function serveFixture({ source, dist, actions = {}, running = false, waits, user }: FixtureOptions) {
+export async function serveFixture({
+  source,
+  dist,
+  actions = {},
+  running = false,
+  waits,
+  user,
+  launches = [],
+}: FixtureOptions) {
   if (!existsSync(join(dist, 'index.html'))) {
     throw new Error(`no viewer built in ${dist}: run \`pnpm --filter @bernard/viewer build\``)
   }
@@ -256,6 +265,7 @@ export async function serveFixture({ source, dist, actions = {}, running = false
           ? undefined
           : {
               ...REFUSING_ACTIONS,
+              launches: () => launches,
               driven: async () => [
                 {
                   feature: PREPARING.feature,

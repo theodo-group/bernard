@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { attemptDuration, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'
 import { StatusChip } from '#viewer/src/components/status.tsx'
 import { WorkTotal } from '#viewer/src/components/work-total.tsx'
-import { clock, useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, attemptKey, reasonOf } from '#viewer/src/run/derive.ts'
 import { usageLabel } from '#viewer/src/run/usage.ts'
@@ -34,6 +34,8 @@ const RESULTS: Record<NonNullable<AttemptsSearch['result']>, (attempt: Attempt) 
 
 /** Every attempt of the run, newest first: one harness session or command each. */
 function AttemptsPage() {
+  const format = useFormat()
+  const { clock } = format
   const { view, live } = useRun()
   const chained = view.runs.length > 1
   const { of, result } = Route.useSearch()
@@ -120,7 +122,7 @@ function AttemptsPage() {
                         {reason.length > 220 ? `${reason.slice(0, 220)}…` : reason}
                       </Table.Cell>
                       <Table.Cell className="whitespace-nowrap text-muted tabular-nums">
-                        {attemptDuration(attempt, now)}
+                        {attemptDuration(attempt, { now, format })}
                       </Table.Cell>
                       <Table.Cell className="text-muted tabular-nums">
                         <WorkTotal around={around} now={now} side="before" />
@@ -128,7 +130,7 @@ function AttemptsPage() {
                       <Table.Cell className="text-muted tabular-nums">
                         <WorkTotal around={around} now={now} side="after" />
                       </Table.Cell>
-                      <Table.Cell className="text-muted tabular-nums">{usageLabel(attempt.usage)}</Table.Cell>
+                      <Table.Cell className="text-muted tabular-nums">{usageLabel(attempt.usage, format)}</Table.Cell>
                     </Table.Row>
                   )
                 })}

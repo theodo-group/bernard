@@ -1,0 +1,189 @@
+{
+  "common": {
+    "unknown": "unknown",
+    "units": {
+      "seconds": "{{seconds}} s",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h",
+      "minutesSeconds": "{{minutes}} min {{seconds}}",
+      "hoursMinutes": "{{hours}} h {{minutes}}",
+      "percent": "{{value}}%",
+      "aiCredits": "{{value}} AIC",
+      "kiloTokens": "{{value}}k tok",
+      "cpuTime": "{{duration}} CPU",
+      "megabytes": "{{value}} MB",
+      "gigabytes": "{{value}} GB"
+    },
+    "activity": {
+      "waiting": "waiting on {{tool}} · {{ago}}",
+      "idle": "last activity {{ago}} ago"
+    }
+  },
+  "root": {
+    "title": "Factory viewer",
+    "tagline": "the project's runs, followed by Bernard the taktician",
+    "product": "Bernard the taktician",
+    "nav": {
+      "label": "Main",
+      "features": "Features",
+      "project": "Project"
+    },
+    "documentation": "Documentation",
+    "bernard": {
+      "name": "Bernard",
+      "working": "Bernard is working: a run is under way or getting ready.",
+      "waiting": "Bernard waits for the next run."
+    },
+    "theme": {
+      "label": "Theme",
+      "system": "System theme",
+      "light": "Light theme",
+      "dark": "Dark theme"
+    },
+    "language": {
+      "label": "Language"
+    }
+  },
+  "home": {
+    "noRuns": {
+      "title": "No runs yet",
+      "body": "The viewer follows the project's runs, read from its telemetry. Start a run above, or <code>bernard run</code>: it shows here as soon as it starts."
+    },
+    "running": {
+      "title": "Running",
+      "idle": "Nothing is running: Bernard waits for the next run.",
+      "started": "started {{day}}",
+      "by": "by {{name}}",
+      "resumed": "resumed ×{{times}}"
+    },
+    "recent": {
+      "title": "Features",
+      "columns": {
+        "feature": "Feature",
+        "startedBy": "Started by",
+        "upstream": "Features",
+        "tickets": "Tickets",
+        "status": "Status",
+        "lastActivity": "Last activity"
+      },
+      "none": "No other feature.",
+      "runs_one": "{{count}} run",
+      "runs_other": "{{count}} runs"
+    },
+    "step": {
+      "where": "{{step}}: {{label}}",
+      "waiting": "waiting on a human",
+      "notStarted": "not started"
+    },
+    "ticket": {
+      "where": "{{ticket}}: {{label}}",
+      "done": "delivered",
+      "running": "running",
+      "left": "left by the stopped run",
+      "failed": "failing",
+      "blocked": "blocked",
+      "waiting": "open question",
+      "idle": "pending"
+    },
+    "filter": {
+      "runs": "Runs",
+      "all": "All",
+      "mine": "My runs",
+      "startedBy": "Started by",
+      "everyone": "Everyone",
+      "noMatch": "No run matches this filter."
+    },
+    "old": {
+      "title": "Old features",
+      "intro": "This version of Bernard can no longer resume their pipeline. Their figures are on the project page.",
+      "columns": {
+        "feature": "Feature",
+        "upstream": "Upstream steps",
+        "ticketsDone": "Tickets delivered",
+        "status": "Status",
+        "lastActivity": "Last activity"
+      },
+      "done": "delivered",
+      "unfinished": "unfinished",
+      "noRun": "No run to open: a pipeline of another version of Bernard"
+    },
+    "environment": {
+      "failed": "{{where}}: failing",
+      "waiting": "{{where}}: waiting on the agent {{minutes}} min",
+      "action": "{{where}}: {{action}}",
+      "actions": {
+        "create": "creating",
+        "start": "starting",
+        "restart": "restarting",
+        "update": "updating",
+        "stop": "stopping"
+      }
+    }
+  },
+  "launch": {
+    "steps": {
+      "checking": "Checks: tracker, access, runner",
+      "spawning": "Starting the process",
+      "spawningPid": "Starting the process (pid {{pid}})",
+      "booting": "Preparing the run",
+      "started": "Opening the run"
+    },
+    "state": {
+      "checking": "checking",
+      "spawning": "starting",
+      "booting": "preparing",
+      "started": "started",
+      "failed": "failed to start",
+      "refused": "refused"
+    },
+    "mark": {
+      "done": ": done",
+      "active": ": in progress",
+      "failed": ": failed",
+      "todo": ": to come"
+    },
+    "noLog": "The process has written nothing yet.",
+    "refusal": {
+      "of": "{{feature}}: {{title}}",
+      "driven": "A process already drives this feature",
+      "refused": "Action refused",
+      "guide": "See the documentation"
+    },
+    "stranded": {
+      "heading": "A step may still be running, out of reach",
+      "install": "Install it in a terminal, then try again: <code>{{install}}</code>",
+      "restartWarning": "Restarting attached runs the step again: if the old one still runs, both write in the working copy.",
+      "cancel": "Cancel",
+      "restart": "Restart attached",
+      "retry": "Try again after installing"
+    },
+    "failure": {
+      "title": "The process stopped before starting the run (code {{code}})",
+      "description": "Its last lines, in the log, say why."
+    },
+    "card": {
+      "ran": "started {{duration}} ago",
+      "resumed": "resumed {{duration}} ago"
+    }
+  },
+  "newRun": {
+    "title": "New run",
+    "description": "Starts <code>bernard run</code> in the background: the viewer follows it as soon as it starts.",
+    "pipeline": "Pipeline",
+    "feature": "Feature",
+    "generated": "generated by Bernard",
+    "featurePlaceholder": "slug or tracker key",
+    "fresh": "Start from scratch",
+    "launch": "Start",
+    "cancel": "Cancel",
+    "lost": "Its branches, records included, are reset to the base: the work already done is lost.",
+    "confirm": {
+      "heading": "Start {{feature}} from scratch?"
+    },
+    "recorded": {
+      "heading": "{{feature}} already has a record",
+      "body": "Resume it where it stopped, or start from scratch.",
+      "resume": "Resume"
+    }
+  }
+}

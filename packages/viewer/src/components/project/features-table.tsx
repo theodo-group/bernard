@@ -1,6 +1,6 @@
 import { Chip, Table } from '@heroui/react'
 import type { FeatureState } from '#viewer/shared/project.ts'
-import { aiCredits, durationOfMs, money, NONE, orNone, utcDayOf } from '#viewer/src/format.ts'
+import { NONE, orNone, useFormat, utcDayOf } from '#viewer/src/format.ts'
 import { interventionKinds, interventionOf } from '#viewer/src/interventions.ts'
 import { Meter } from './charts.tsx'
 import { useProject } from './context.tsx'
@@ -13,6 +13,7 @@ const STATE_CHIP: Record<FeatureState, 'success' | 'accent' | 'danger' | 'defaul
 }
 
 export function FeaturesTable() {
+  const { aiCredits, durationOfMs, money } = useFormat()
   const { features, skipped } = useProject()
   return (
     <>

@@ -1,6 +1,6 @@
 import type { PairedLine, PairedToolLine, ResultLine } from '@bernard/telemetry/log-line'
 import { type ReactNode, useState } from 'react'
-import { clock } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 import { holds, isShown, type LogFilter, shownText } from '#viewer/src/run/log-filter.ts'
 
 // A session's readable log, as the drivers write it (harness-claude-code/src/session-log.ts, harness-copilot/src/session-log.ts),
@@ -81,6 +81,7 @@ function ToolCall({ call, query }: { call: PairedToolLine; query: string }) {
 }
 
 function Line({ line, query }: { line: PairedLine; query: string }) {
+  const { clock } = useFormat()
   return (
     <div className="flex items-baseline gap-2">
       <time className="w-[8ch] shrink-0 text-muted tabular-nums" dateTime={line.at}>

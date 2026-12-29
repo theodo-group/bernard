@@ -6,7 +6,7 @@ import { FeatureLane } from '#viewer/src/components/graph/feature-lane.tsx'
 import { TicketLane } from '#viewer/src/components/graph/pipeline.tsx'
 import { STATUS, StatusChip } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
-import { clock, day } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
 import type { EnvironmentEvent } from '#viewer/src/run/trace.ts'
@@ -102,6 +102,7 @@ const DOT: Record<Tone, string> = {
 }
 
 function ResumesCard() {
+  const { clock, day } = useFormat()
   const { runs } = useRun().view
   return (
     <Card>
@@ -166,6 +167,7 @@ const ACTION_TONE: Record<EnvironmentEvent['action'], Tone> = {
 
 /** Each environment the runner worked in, such as a Coder workspace, and the last thing it did to it. */
 function EnvironmentsCard() {
+  const { clock } = useFormat()
   const { environments } = useRun().view
   const last = [...new Map(environments.map((event) => [event.where, event])).values()]
   return (

@@ -1,5 +1,6 @@
 import type { FactoryFigures, FirstPass, Intervention, InterventionRow, TrendPoint } from '#viewer/shared/project.ts'
-import { NONE, percent, utcDayOf } from './format.ts'
+import { NONE, utcDayOf } from './format.ts'
+import type { Format } from './format-for.ts'
 
 const LABEL: Record<Intervention, string> = {
   retry: 'retry',
@@ -18,7 +19,7 @@ export const interventionOf = ({ event, ticket, at }: InterventionRow) =>
 export const interventionKinds = (rows: InterventionRow[]) =>
   [...new Set(rows.map(({ event }) => LABEL[event]))].join(', ')
 
-export const firstPassOf = ({ ticketsClean, ticketsDelivered, rate }: FirstPass) => ({
+export const firstPassOf = ({ ticketsClean, ticketsDelivered, rate }: FirstPass, { percent }: Format) => ({
   value: rate === undefined ? NONE : percent(rate),
   detail: `${ticketsClean} of ${ticketsDelivered} tickets delivered with no one stepping in`,
 })

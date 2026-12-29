@@ -1,29 +1,34 @@
 import { Alert, Button, Card, Chip, Modal } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useLayoutEffect, useRef } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { activeLaunch, type Launch, type LaunchState } from '#viewer/shared/actions.ts'
 import { LaunchScene } from '#viewer/src/components/bernard/launch/scene.tsx'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
-import { duration, useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
 import { guideUrl } from '#viewer/src/run/guide.ts'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 import { type Mark, markOf, ORDER } from './launch-steps.ts'
 
-const STEPS: { state: LaunchState; label: (launch: Launch) => string }[] = [
-  { state: 'checking', label: () => 'Vérifications : tracker, accès, runner' },
-  { state: 'spawning', label: ({ pid }) => `Démarrage du process${pid === undefined ? '' : ` (pid ${pid})`}` },
-  { state: 'booting', label: () => 'Préparation du run' },
-  { state: 'started', label: () => 'Ouverture du run' },
+const STEPS: { state: LaunchState; label: (launch: Launch, t: TFunction) => string }[] = [
+  { state: 'checking', label: (_, t) => t('launch.steps.checking') },
+  {
+    state: 'spawning',
+    label: ({ pid }, t) => (pid === undefined ? t('launch.steps.spawning') : t('launch.steps.spawningPid', { pid })),
+  },
+  { state: 'booting', label: (_, t) => t('launch.steps.booting') },
+  { state: 'started', label: (_, t) => t('launch.steps.started') },
 ]
 
-const LAUNCH: Record<LaunchState, { label: string; tone: Tone }> = {
-  checking: { label: 'vérifications', tone: 'accent' },
-  spawning: { label: 'démarrage', tone: 'accent' },
-  booting: { label: 'préparation', tone: 'accent' },
-  started: { label: 'démarré', tone: 'success' },
-  failed: { label: 'échec du démarrage', tone: 'danger' },
-}
+const LAUNCH = {
+  checking: { labelKey: 'launch.state.checking', tone: 'accent' },
+  spawning: { labelKey: 'launch.state.spawning', tone: 'accent' },
+  booting: { labelKey: 'launch.state.booting', tone: 'accent' },
+  started: { labelKey: 'launch.state.started', tone: 'success' },
+  failed: { labelKey: 'launch.state.failed', tone: 'danger' },
+} as const satisfies Record<LaunchState, { labelKey: string; tone: Tone }>
 
 const MARK_TONE: Record<Mark, Tone | undefined> = {
   done: 'success',
@@ -32,19 +37,27 @@ const MARK_TONE: Record<Mark, Tone | undefined> = {
   todo: undefined,
 }
 
-const SPOKEN: Record<Mark, string> = { done: 'terminé', active: 'en cours', failed: 'échec', todo: 'à venir' }
+const SPOKEN = {
+  done: 'launch.mark.done',
+  active: 'launch.mark.active',
+  failed: 'launch.mark.failed',
+  todo: 'launch.mark.todo',
+} as const satisfies Record<Mark, string>
 
 export function LaunchChip({ launch, refused }: { launch: Launch; refused?: Refused | undefined }) {
-  const { label, tone } = refused === undefined ? LAUNCH[launch.state] : { label: 'refusé', tone: 'danger' as const }
+  const { t } = useTranslation()
+  const { labelKey, tone } =
+    refused === undefined ? LAUNCH[launch.state] : ({ labelKey: 'launch.state.refused', tone: 'danger' } as const)
   return (
     <Chip color={tone} size="sm" variant="soft">
       {activeLaunch(launch) && refused === undefined && <Loading size="line" />}
-      <Chip.Label>{label}</Chip.Label>
+      <Chip.Label>{t(labelKey)}</Chip.Label>
     </Chip>
   )
 }
 
 function StepRow({ mark, label, time }: { mark: Mark; label: string; time: string }) {
+  const { t } = useTranslation()
   return (
     <li aria-current={mark === 'active' ? 'step' : undefined} className="flex items-center gap-3">
       <span aria-hidden className="flex size-5 items-center justify-center">
@@ -55,7 +68,7 @@ function StepRow({ mark, label, time }: { mark: Mark; label: string; time: strin
       </span>
       <span className={mark === 'todo' ? 'text-muted' : ''}>
         {label}
-        <span className="sr-only"> : {SPOKEN[mark]}</span>
+        <span className="sr-only">{t(SPOKEN[mark])}</span>
       </span>
       <span className="ms-auto whitespace-nowrap font-mono text-muted text-xs tabular-nums">{time}</span>
     </li>
@@ -64,10 +77,12 @@ function StepRow({ mark, label, time }: { mark: Mark; label: string; time: strin
 
 export function BootSteps({ launch, refused }: { launch: Launch; refused: Refused | undefined }) {
   const now = useNow(activeLaunch(launch) && refused === undefined)
+  const { t } = useTranslation()
+  const { duration } = useFormat()
   return (
     <LaunchScene
       steps={STEPS.map(({ state, label }) => ({
-        name: label(launch),
+        name: label(launch, t),
         tone: MARK_TONE[markOf(state, { launch, refused: refused !== undefined })],
       }))}
     >
@@ -77,7 +92,7 @@ export function BootSteps({ launch, refused }: { launch: Launch; refused: Refuse
           const next = ORDER[index + 1]
           const end = launch.at[next ?? 'started'] ?? launch.at.failed
           const time = state === 'started' || mark === 'todo' ? '' : duration({ from: launch.at[state], to: end }, now)
-          return <StepRow key={state} label={label(launch)} mark={mark} time={time} />
+          return <StepRow key={state} label={label(launch, t)} mark={mark} time={time} />
         })}
       </ol>
     </LaunchScene>
@@ -88,6 +103,7 @@ export function BootLog({ lines }: { lines: string[] }) {
   const box = useRef<HTMLPreElement>(null)
   const atEnd = useRef(true)
   const last = lines.at(-1)
+  const { t } = useTranslation()
   useLayoutEffect(() => {
     if (last !== undefined && atEnd.current) {
       box.current?.scrollTo({ top: box.current.scrollHeight })
@@ -103,25 +119,24 @@ export function BootLog({ lines }: { lines: string[] }) {
       ref={box}
       role="log"
     >
-      {lines.length === 0 ? <span className="text-muted">Le process n’a encore rien écrit.</span> : lines.join('\n')}
+      {lines.length === 0 ? <span className="text-muted">{t('launch.noLog')}</span> : lines.join('\n')}
     </pre>
   )
 }
 
 export function RefusalAlert({ refused, feature }: { refused: Refused; feature?: string }) {
+  const { t } = useTranslation()
+  const title = refused.why === 'driven' ? t('launch.refusal.driven') : t('launch.refusal.refused')
   return (
     <Alert role="alert" status="danger">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Title>
-          {feature !== undefined && `${feature} : `}
-          {refused.why === 'driven' ? 'Un process pilote déjà cette feature' : 'Action refusée'}
-        </Alert.Title>
+        <Alert.Title>{feature === undefined ? title : t('launch.refusal.of', { feature, title })}</Alert.Title>
         <Alert.Description>
           <pre className="whitespace-pre-wrap font-mono text-xs">{refused.refused}</pre>
           {refused.guide !== undefined && (
             <a className="underline" href={guideUrl(refused.guide)} rel="noopener" target="_blank">
-              Voir la documentation
+              {t('launch.refusal.guide')}
             </a>
           )}
         </Alert.Description>
@@ -132,34 +147,36 @@ export function RefusalAlert({ refused, feature }: { refused: Refused; feature?:
 
 export function StrandedDialog() {
   const { stranded, settleStranded } = useLaunches()
+  const { t } = useTranslation()
   return (
     <Modal.Backdrop isOpen={stranded !== undefined} onOpenChange={(open) => open || settleStranded('cancel')}>
       <Modal.Container>
         <Modal.Dialog className="sm:max-w-lg">
           <Modal.CloseTrigger />
           <Modal.Header>
-            <Modal.Heading>Une étape tourne peut-être encore, hors de portée</Modal.Heading>
+            <Modal.Heading>{t('launch.stranded.heading')}</Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4 text-sm">
             <pre className="whitespace-pre-wrap font-mono text-xs">{stranded?.refused.refused}</pre>
             {stranded?.refused.install !== undefined && (
               <p>
-                Installe-le dans un terminal, puis réessaie : <code>{stranded.refused.install}</code>
+                <Trans
+                  components={{ code: <code /> }}
+                  i18nKey="launch.stranded.install"
+                  values={{ install: stranded.refused.install }}
+                />
               </p>
             )}
-            <p>
-              Relancer en attaché lance l’étape à nouveau : si l’ancienne tourne encore, les deux écrivent dans la copie
-              de travail.
-            </p>
+            <p>{t('launch.stranded.restartWarning')}</p>
           </Modal.Body>
           <Modal.Footer className="flex-wrap">
             <Button onPress={() => settleStranded('cancel')} variant="secondary">
-              Annuler
+              {t('launch.stranded.cancel')}
             </Button>
             <Button onPress={() => settleStranded('restart')} variant="danger">
-              Relancer en attaché
+              {t('launch.stranded.restart')}
             </Button>
-            <Button onPress={() => settleStranded('retry')}>Réessayer après installation</Button>
+            <Button onPress={() => settleStranded('retry')}>{t('launch.stranded.retry')}</Button>
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>
@@ -168,12 +185,13 @@ export function StrandedDialog() {
 }
 
 export function FailureAlert({ code }: { code: number | undefined }) {
+  const { t } = useTranslation()
   return (
     <Alert role="alert" status="danger">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Title>Le process s’est arrêté avant de démarrer le run (code {code})</Alert.Title>
-        <Alert.Description>Ses dernières lignes, dans le log, disent pourquoi.</Alert.Description>
+        <Alert.Title>{t('launch.failure.title', { code: code ?? '' })}</Alert.Title>
+        <Alert.Description>{t('launch.failure.description')}</Alert.Description>
       </Alert.Content>
     </Alert>
   )
@@ -182,6 +200,9 @@ export function FailureAlert({ code }: { code: number | undefined }) {
 export function LaunchCard({ launch }: { launch: Launch }) {
   const now = useNow(activeLaunch(launch))
   const last = launch.log.at(-1)
+  const { t } = useTranslation()
+  const { duration } = useFormat()
+  const since = duration({ from: launch.at.checking, to: undefined }, now)
   return (
     <Card className="lift relative transition-shadow hover:shadow-md">
       <Card.Header className="flex-row flex-wrap items-baseline justify-start gap-x-3 gap-y-1 text-start">
@@ -194,8 +215,9 @@ export function LaunchCard({ launch }: { launch: Launch }) {
         </Link>
         <LaunchChip launch={launch} />
         <span className="text-muted text-xs tabular-nums">
-          {launch.command === 'run' ? 'lancé' : 'repris'} il y a{' '}
-          {duration({ from: launch.at.checking, to: undefined }, now)}
+          {launch.command === 'run'
+            ? t('launch.card.ran', { duration: since })
+            : t('launch.card.resumed', { duration: since })}
         </span>
       </Card.Header>
       {last !== undefined && (

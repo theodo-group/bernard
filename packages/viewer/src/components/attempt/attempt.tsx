@@ -6,7 +6,8 @@ import { subagentsQuery } from '#viewer/src/api.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { TooltipLink } from '#viewer/src/components/tooltip-link.tsx'
-import { duration, useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
+import type { Format } from '#viewer/src/format-for.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, attemptKey, supervisorLabel } from '#viewer/src/run/derive.ts'
 import { machineUsageLabel } from '#viewer/src/run/usage.ts'
@@ -18,8 +19,8 @@ export const attemptHref = (attempt: Attempt): ToOptions => ({
 })
 
 /** How long an attempt took, or has taken so far. */
-export const attemptDuration = (attempt: Attempt, now: number) =>
-  duration({ from: attempt.startedAt, to: attempt.endedAt }, now)
+export const attemptDuration = (attempt: Attempt, { now, format }: { now: number; format: Format }) =>
+  format.duration({ from: attempt.startedAt, to: attempt.endedAt }, now)
 
 const DOT: Record<Tone, string> = {
   default: 'bg-border',
@@ -38,6 +39,8 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
   const { live } = useRun()
   const running = attempt.status === 'running'
   const now = useNow(running)
+  const format = useFormat()
+  const machineUsage = machineUsageLabel(attempt.usage, format)
   const { tone, label } = STATUS[attempt.status]
   const failure = attempt.outcome?.failureClass ?? attempt.error?.split('\n')[0]?.slice(0, 80)
   const { data: subagents = [] } = useQuery(
@@ -55,10 +58,11 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
         </TooltipLink>
         <Tooltip.Content className="max-w-md">
           <p className="font-medium">
-            {attempt.rejoined ? 'rejoint ' : ''}#{attempt.attempt} · {label} · {attemptDuration(attempt, now)}
+            {attempt.rejoined ? 'rejoint ' : ''}#{attempt.attempt} · {label} ·{' '}
+            {attemptDuration(attempt, { now, format })}
             {attempt.model && ` · ${attempt.model}`}
             {attempt.supervisor && ` · ${supervisorLabel(attempt)}`}
-            {machineUsageLabel(attempt.usage) && ` · ${machineUsageLabel(attempt.usage)}`}
+            {machineUsage && ` · ${machineUsage}`}
             {failure && (
               <span className="ms-1.5 rounded bg-danger/15 px-1 font-mono text-danger text-xs">{failure}</span>
             )}
@@ -78,7 +82,7 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
       </Tooltip>
       {running && live && (
         <span className="whitespace-nowrap text-accent-soft-foreground text-xs tabular-nums">
-          {attemptDuration(attempt, now)}
+          {attemptDuration(attempt, { now, format })}
         </span>
       )}
     </>
