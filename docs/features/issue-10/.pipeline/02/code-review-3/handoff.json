@@ -1,0 +1,128 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 47,
+      "reviewed": 47
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 47,
+      "reviewed": 47
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 47,
+      "reviewed": 47
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "architecture",
+      "file": "packages/cli/src/commands/delivery/sync.ts",
+      "line": 20,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The folder sort puts `bernard sync`, which renders the overlay into the harness's files, under `commands/delivery/`, beside merge, pull and ready-for-review, the delivery commands of `#cli/delivery/`. The folder no longer names one category, and a reader looking for the overlay commands finds init and pipeline in `factory/` but not sync.",
+      "fix": "Move sync.ts to `commands/factory/`, with init.ts and pipeline.ts, and update its importers (bin.ts, run-command.ts).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "architecture",
+      "file": "packages/cli/src/commands/feature/slots.ts",
+      "line": 7,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`bernard slots` lists the overlay's prompt slots, which belong to no feature, yet the sort files it under `commands/feature/`, beside run, resume, block and status. The folder name says something false about this file.",
+      "fix": "Move slots.ts to `commands/factory/`, beside init.ts and pipeline.ts, the other commands on the overlay.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/processes/lock.ts",
+      "line": 44,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`LAUNCHED_BY`, the forwarded variable that names the launching process, is exported from lock.ts, whose concept is the lock file. Its sibling `STARTED_BY` lives with its concept in author.ts. local/runner.ts:55 also parses the variable inline in the adapter.",
+      "fix": "Move `LAUNCHED_BY` to run/launch.ts, together with a `launchedByOf(env): number | undefined` that local/runner.ts calls.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/processes/lock.ts",
+      "line": 46,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The new JSDoc on `adoptLock` restates what the function does. It is not a warning, an unusual pattern, a TODO, or part of the `@theodo/bernard/config` surface.",
+      "fix": "Drop the JSDoc. The warning on `handLock` already explains the hand-over.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 14,
+      "rule": "docs/glossary/pipeline.md § Launch",
+      "finding": "The glossary defines a Launch as a run or a resume the viewer started. `queuedLaunch`, `LaunchDroppedError`, `LaunchSlot`, `queueLaunch` and `LAUNCHED_BY` use the word for a `bernard run`/`resume` typed at a terminal, up to the start of its run session. A reader who trusts the glossary takes this code to be the viewer's path.",
+      "fix": "Widen the glossary's Launch entry to cover a run or resume started from the terminal as well as from the viewer, since ADR-0083 and this code use the word that way. Otherwise, rename the identifiers to a term the glossary defines.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/working-copy/feature-slot.ts",
+      "line": 5,
+      "rule": "docs/glossary/factory-structure.md § Slot",
+      "finding": "In the glossary, a Slot is a named text the prompts share (`bernard slots`, `commands/feature/slots.ts`). The earlier code kept workspace slots apart with the `WorkspaceSlot*` qualifier, but the new `FeatureSlot`, `CreateFeatureSlot`, `createFeatureSlot`, `LaunchSlot`, `launchSlot` and `Preflight.slot` drop it. A file named `feature-slot.ts` now reads as a feature's prompt slot.",
+      "fix": "Keep the qualifier, as `workspace-slots.ts` does: `FeatureWorkspaceSlot` in `feature-workspace-slot.ts`, `CreateFeatureWorkspaceSlot`, `LaunchWorkspaceSlot`, `launchWorkspaceSlot`, and `Preflight.workspaceSlot`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.test.ts",
+      "line": 325,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "'frees the launch lock when its check refuses' passes a check that throws on its first call, so `queueLaunch` refuses at launch-queue.ts:73, before `tryLock` ever takes the launch lock. `existsSync(launchLock) === false` therefore holds even if nothing frees the lock: the test reports coverage that does not exist. No scenario reaches the second check either, the one in `takeIfFree` (launch-queue.ts:111) that runs while the launch lock is held. That check is the re-check that stops two launches of the same feature, and line 304's scenario fails at line 73 too.",
+      "fix": "Make the check pass on its first call and throw on its second, so it refuses inside `takeIfFree` while the launch lock is held: `let calls = 0; check: () => { calls += 1; if (calls > 1) throw new Error('driven') }`. Then assert the rejection, that the launch lock is gone, that `launches()` is empty and that `most()` is 0. Either retitle the current test as refusing before it takes the launch lock, or replace it with this scenario.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/session/preflight.ts",
+      "line": 87,
+      "rule": null,
+      "finding": "The launch slot, and with it the checkout-wide `launch.lock`, is taken at line 65, before `harnessOf`, which can block on an interactive prompt (`claudeToken` asks 'Paste the token it printed:' when no token is stored). If a developer runs `bernard run invoices` in one terminal and leaves the token prompt unanswered, a `bernard run orders` in another terminal prints 'queued: place 1 of 1' and waits for as long as the prompt stays open, even though workspace slots are free. The same happens while `createRunHost` and `settleLeftAttempts` run.",
+      "fix": "Resolve everything that can prompt or fail without needing a slot (`harnessOf`, and `settleLeftAttempts` and `recordedStatus` if possible) before calling `options.launchSlot`. Then hold the launch lock only from taking the slot to handing it over (createRunHost and startRunSession).",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/session/preflight.ts",
+      "line": 27,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "preflight.ts exports `LaunchOf`, the input of a launch's queueing, which only run/launch.ts consumes. Its noun does not match the file's, and its function-style `…Of` name hides that it is a type.",
+      "fix": "Move it into run/launch.ts (or launch-queue.ts) as `LaunchRequest`, and have preflight.ts import it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/session/preflight.ts",
+      "line": 32,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The same function is called `stillFree` in preflight.ts (32, 54, 70) and `check` in launch-queue.ts (51, 73, 111). `stillFree` reads as a boolean query, but it returns void and throws `FeatureHeldError` when another process drives the feature.",
+      "fix": "Use one imperative name in both files, such as `refuseIfDriven`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 4,
+    "nit": 4
+  }
+}
