@@ -8,7 +8,7 @@ import { STATUS, StatusChip } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { clock, day } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
-import { runDecisions } from '#viewer/src/run/decisions.ts'
+import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
 import type { EnvironmentEvent } from '#viewer/src/run/trace.ts'
 
 export const Route = createFileRoute('/features/$feature/')({
@@ -17,6 +17,7 @@ export const Route = createFileRoute('/features/$feature/')({
 
 function PipelinePage() {
   const { view, failure } = useRun()
+  const decisions = runDecisions(view)
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex flex-col gap-4">
@@ -53,9 +54,9 @@ function PipelinePage() {
           <Card.Content>
             {view.start ? (
               <>
-                <FeatureLane />
+                <FeatureLane decisions={decisions} />
                 {view.tickets.map((ticket) => (
-                  <TicketLane key={ticket.id} ticket={ticket} />
+                  <TicketLane decisions={decisions} key={ticket.id} ticket={ticket} />
                 ))}
                 {view.tickets.length === 0 && (
                   <p className="rounded-xl border border-separator border-dashed p-4 text-center text-muted text-sm">
@@ -84,7 +85,7 @@ function PipelinePage() {
         </Card>
       </div>
       <div className="flex flex-col gap-4">
-        <DecisionsCard decisions={runDecisions(view)} />
+        <DecisionsCard decisions={decisions} />
         {view.runs.length > 1 && <ResumesCard />}
         <EnvironmentsCard />
       </div>

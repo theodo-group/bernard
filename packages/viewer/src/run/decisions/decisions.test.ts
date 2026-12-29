@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
+import { deriveRun } from '#viewer/src/run/derive.ts'
 import { answerOf, questionOf, runDecisions, whyOf } from './decisions.ts'
-import { deriveRun } from './derive.ts'
 
 const minute = (n: number) => `2026-12-01T10:${String(n).padStart(2, '0')}:00.000Z`
 
@@ -139,6 +139,7 @@ describe('the decisions of a run', () => {
         question: 'Which currency?',
         choice: 'EUR',
         why: 'The client invoices in euros.',
+        options: ['USD'],
         answer: 'USD',
         status: 'changed',
       },
@@ -163,12 +164,14 @@ describe('the decisions of a run', () => {
         ticket: '02',
         step: 'implement',
         attempt: 1,
+        from: 'run-1/ticket-02/implement-1',
         decision: {
           kind: 'agent',
           id: 'currency',
           question: 'Which currency?',
           choice: 'EUR',
           why: 'The client invoices in euros.',
+          options: ['USD'],
           status: 'awaiting',
         },
       },
@@ -187,8 +190,35 @@ describe('the decisions of a run', () => {
     expect(
       decisionsOf([early, ...attempt({ step: 'plan', attempt: 1, at: 1 }, { result: 'passed', decisions: [pdf] })]),
     ).toEqual([
-      { ticket: undefined, step: 'plan', attempt: 1, decision: { kind: 'agent', ...pdf, status: 'taken-alone' } },
+      {
+        ticket: undefined,
+        step: 'plan',
+        attempt: 1,
+        from: 'run-1/feature/plan-1',
+        decision: { kind: 'agent', ...pdf, status: 'taken-alone' },
+      },
     ])
+  })
+
+  it('gives each decision the attempt that took it, and a gate’s approval none', () => {
+    expect(decisionsOf(run).map(({ from }) => from)).toEqual([
+      'run-1/feature/plan-1',
+      undefined,
+      'run-1/ticket-01/implement-1',
+      'run-1/ticket-01/implement-1',
+    ])
+  })
+
+  it('gives a decision the attempt that ended, when a resumed run ran again the one an earlier run left', () => {
+    const [start, end] = attempt({ step: 'plan', attempt: 1, at: 1 }, { result: 'passed', decisions: [pdf] })
+    const events = (...lines: (object | undefined)[]) =>
+      lines.flatMap((line) => parseTraceLine(JSON.stringify(line)) ?? [])
+    const view = deriveRun([
+      { run: 'run-1', events: events(start) },
+      { run: 'run-2', events: events(start, end) },
+      { run: 'run-3', events: events(start) },
+    ])
+    expect(runDecisions(view).map(({ from }) => from)).toEqual(['run-2/feature/plan-1'])
   })
 
   it('is empty for a run that took no decision', () => {
@@ -209,6 +239,7 @@ describe('the decisions of a run recorded with open questions', () => {
         ticket: undefined,
         step: 'spec',
         attempt: 1,
+        from: 'run-1/feature/spec-1',
         decision: { kind: 'open-question', id: 'scope', question: 'Does the export include drafts?' },
       },
     ])
@@ -216,7 +247,7 @@ describe('the decisions of a run recorded with open questions', () => {
 })
 
 describe('the decisions of the viewer fixture', () => {
-  const fixture = join(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'viewer-run')
+  const fixture = join(import.meta.dirname, '..', '..', '..', '..', '..', 'fixtures', 'viewer-run')
   const decisionsOfRun = (run: string) =>
     runDecisions(
       deriveRun([
@@ -249,6 +280,7 @@ describe('the decisions of the viewer fixture', () => {
         ticket: undefined,
         step: 'research',
         attempt: 1,
+        from: '20261103-141000/feature/research-1',
         decision: { kind: 'open-question', id: 'receipts', question: 'Must every expense carry a receipt?' },
       },
     ])

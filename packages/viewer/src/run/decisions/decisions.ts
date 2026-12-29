@@ -1,11 +1,20 @@
 import type { RecordedDecision } from '@bernard/contracts/record/record'
-import type { Attempt, RunView } from './derive.ts'
-import type { DecisionEvent } from './trace.ts'
+import { type Attempt, attemptKey, type RunView } from '#viewer/src/run/derive.ts'
+import type { DecisionEvent } from '#viewer/src/run/trace.ts'
 
 type AgentStatus = Extract<RecordedDecision, { kind: 'agent' }>['status'] | 'awaiting'
 
-export type RunDecision =
-  | { kind: 'agent'; id: string; question: string; choice: string; why: string; answer?: string; status: AgentStatus }
+type RunDecision =
+  | {
+      kind: 'agent'
+      id: string
+      question: string
+      choice: string
+      why: string
+      options?: string[]
+      answer?: string
+      status: AgentStatus
+    }
   | { kind: 'open-question'; id: string; question: string }
   | { kind: 'auto-approval'; detail: string }
 
@@ -15,7 +24,9 @@ interface Place {
   attempt?: number | undefined
 }
 
-export type PlacedDecision = Place & { decision: RunDecision }
+export type PlacedDecision = Place & { from?: string | undefined; decision: RunDecision }
+
+export type DecisionStatus = AgentStatus | Exclude<RunDecision['kind'], 'agent'>
 
 type DecisionGroup = Place & { decisions: RunDecision[] }
 
@@ -36,6 +47,9 @@ export function whyOf({ decision }: PlacedDecision) {
   return decision.kind === 'agent' ? decision.why : undefined
 }
 
+export const statusOf = ({ decision }: PlacedDecision): DecisionStatus =>
+  decision.kind === 'agent' ? decision.status : decision.kind
+
 const keyOf = ({ ticket, step, attempt }: Place) => JSON.stringify([ticket ?? null, step, attempt ?? null])
 
 function groupOf(groups: Map<string, DecisionGroup>, place: Place): DecisionGroup {
@@ -50,7 +64,15 @@ function fromAttempt(attempt: Attempt): RunDecision[] {
     ({ id, question }): RunDecision => ({ kind: 'open-question', id, question }),
   )
   const agents = (attempt.outcome?.decisions ?? []).map(
-    ({ id, question, choice, why }): RunDecision => ({ kind: 'agent', id, question, choice, why, status: 'awaiting' }),
+    ({ id, question, choice, why, options }): RunDecision => ({
+      kind: 'agent',
+      id,
+      question,
+      choice,
+      why,
+      ...(options && { options }),
+      status: 'awaiting',
+    }),
   )
   return [...questions, ...agents]
 }
@@ -65,7 +87,7 @@ function applyDecisionEvent(groups: Map<string, DecisionGroup>, { decision }: De
     })
   }
   if (decision.kind === 'agent') {
-    const { ticket, step, attempt, id, question, choice, why, answer, status } = decision
+    const { ticket, step, attempt, id, question, choice, why, options, answer, status } = decision
     const recorded: RunDecision = {
       kind: 'agent',
       id,
@@ -73,12 +95,19 @@ function applyDecisionEvent(groups: Map<string, DecisionGroup>, { decision }: De
       choice,
       why,
       status,
+      ...(options && { options }),
       ...(answer !== undefined && { answer }),
     }
     const { decisions } = groupOf(groups, { ticket, step, attempt })
     const index = decisions.findIndex((each) => each.kind === 'agent' && each.id === id)
     decisions.splice(index === -1 ? decisions.length : index, index === -1 ? 0 : 1, recorded)
   }
+}
+
+// Warning: a resumed run can run again, or rejoin, an attempt the run before it left under the same number: the one that ended took the decisions.
+function attemptAt(attempts: Attempt[], { ticket, step, attempt }: Place): Attempt | undefined {
+  const same = attempts.filter((a) => a.ticket === ticket && a.step === step && a.attempt === attempt)
+  return same.findLast((a) => a.outcome !== undefined) ?? same.at(-1)
 }
 
 export function runDecisions(view: Pick<RunView, 'attempts' | 'decisions'>): PlacedDecision[] {
@@ -100,7 +129,8 @@ export function runDecisions(view: Pick<RunView, 'attempts' | 'decisions'>): Pla
       group.decisions.push(...decisions.filter((each) => !('id' in each && recorded.has(each.id))))
     }
   }
-  return [...groups.values()].flatMap(({ decisions, ...place }) =>
-    decisions.map((decision) => ({ ...place, decision })),
-  )
+  return [...groups.values()].flatMap(({ decisions, ...place }) => {
+    const attempt = attemptAt(view.attempts, place)
+    return decisions.map((decision) => ({ ...place, ...(attempt && { from: attemptKey(attempt) }), decision }))
+  })
 }
