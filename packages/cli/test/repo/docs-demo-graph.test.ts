@@ -159,6 +159,8 @@ describe("this repo's docs-demo graph", () => {
         ],
       },
       { id: 'review' },
+      { id: 'verify', scope: ['tmp/**', 'packages/docs/.vitepress/.temp/**'] },
+      { id: 'proofread' },
       { id: 'merge--prepare' },
       { id: 'merge--land' },
       { id: 'merge--ci-fix' },
