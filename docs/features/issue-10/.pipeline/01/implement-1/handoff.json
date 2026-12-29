@@ -1,0 +1,91 @@
+{
+  "criteria": [
+    {
+      "criterion": "config.test.ts: default is 6 on both runners; 1 and 2.5 are rejected; factory.local.ts overrides it",
+      "tests": [
+        "packages/contracts/src/config.test.ts > the workspace limit > is 6 by default on the $type runner",
+        "packages/contracts/src/config.test.ts > the workspace limit > takes 2, the smallest limit, on the $type runner",
+        "packages/contracts/src/config.test.ts > the workspace limit > rejects $maxWorkspaces on the $type runner",
+        "packages/cli/src/config.test.ts > loadConfig with a local config > overrides the team's workspace limit with the local one",
+        "packages/cli/src/config.test.ts > loadConfig with the workspace limit a launch hands over > sets the runner’s limit from BERNARD_MAX_WORKSPACES",
+        "packages/cli/src/config.test.ts > loadConfig with the workspace limit a launch hands over > keeps the limit factory.local.ts sets over BERNARD_MAX_WORKSPACES",
+        "packages/cli/src/config.test.ts > loadConfig with the workspace limit a launch hands over > takes BERNARD_MAX_WORKSPACES when factory.local.ts sets the runner but not its limit",
+        "packages/cli/src/config.test.ts > loadConfig with the workspace limit a launch hands over > keeps the default limit without BERNARD_MAX_WORKSPACES",
+        "packages/cli/src/config.test.ts > loadConfig with the workspace limit a launch hands over > refuses a BERNARD_MAX_WORKSPACES that is no whole number",
+        "packages/cli/src/config.test.ts > loadConfig with the workspace limit a launch hands over > refuses a BERNARD_MAX_WORKSPACES below 2, as the config would",
+        "packages/cli/src/config.test.ts > loadConfig with the workspace limit a launch hands over > adds no runner to a config that sets none"
+      ]
+    },
+    {
+      "criterion": "canStart table with limit 6: a feature is refused once 5 feature workspaces hold slots; a ticket is accepted until 6 are held; limit 2 gives reserve 1",
+      "tests": [
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > whether a workspace can take a slot > a fourth feature starts with 6",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > whether a workspace can take a slot > a fifth feature is refused with 6",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > whether a workspace can take a slot > a feature is refused once every slot is held",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > whether a workspace can take a slot > a ticket starts on the last free slot of 6",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > whether a workspace can take a slot > a ticket is refused once 6 slots are held",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > whether a workspace can take a slot > a second feature is refused with 2",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > whether a workspace can take a slot > a ticket starts beside a feature with 2",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the ticket reserve > is $reserve of a limit of $limit"
+      ]
+    },
+    {
+      "criterion": "Coder, with the fake coder: running and starting workspaces of the template count, stopped ones and other templates do not; a parked ticket frees its slot and queues again when answered",
+      "tests": [
+        "packages/cli/test/coder/workspace-slots.int.test.ts > the workspace slots on Coder > count the running and starting workspaces of the template, and not the stopped ones nor another template’s",
+        "packages/cli/test/coder/workspace-slots.int.test.ts > the workspace slots on Coder > queue a ticket while its workspace would go over the limit, and start it once a parked ticket frees its slot",
+        "packages/cli/test/coder/workspace-slots.int.test.ts > the workspace slots on Coder > queue a parked ticket again once it is answered, and start its workspace once a slot frees",
+        "packages/cli/test/coder/workspace-slots.int.test.ts > the workspace slots on Coder > take no slot for a ticket whose workspace already runs, even at the limit",
+        "packages/cli/test/coder/workspace-slots.int.test.ts > the workspace slots on Coder > take no slot for the feature’s workspace that hosts the run, even at the limit"
+      ]
+    },
+    {
+      "criterion": "Local: a claim file of a dead pid frees its slot; a live one counts; park and removeWorktree release",
+      "tests": [
+        "packages/cli/test/ticket/workspace-slots.int.test.ts > the workspace slots on this machine > count the claims of live processes, and not a dead one’s",
+        "packages/cli/test/ticket/workspace-slots.int.test.ts > the workspace slots on this machine > count none with no claim yet",
+        "packages/cli/test/ticket/workspace-slots.int.test.ts > the workspace slots on this machine > start a queued ticket once the process that held a claim dies",
+        "packages/cli/test/ticket/workspace-slots.int.test.ts > the workspace slots on this machine > queue a ticket at the limit, unfailed, and start it once a parked ticket frees its claim",
+        "packages/cli/test/ticket/workspace-slots.int.test.ts > the workspace slots on this machine > queue a parked ticket again once answered, and start it once a released ticket frees its claim",
+        "packages/cli/test/ticket/workspace-slots.int.test.ts > the workspace slots on this machine > let a second runner of the same process step in the worktree whose claim the first took, at the limit"
+      ]
+    },
+    {
+      "criterion": "A ticket that waits in the queue records no step failure, no crash line, no silence, and its attempt number is unchanged once it starts",
+      "tests": [
+        "packages/cli/test/ticket/workspace-slots.int.test.ts > the workspace slots on this machine > queue a ticket at the limit, unfailed, and start it once a parked ticket frees its claim",
+        "packages/cli/test/coder/workspace-slots.int.test.ts > the workspace slots on Coder > queue a ticket while its workspace would go over the limit, and start it once a parked ticket frees its slot"
+      ]
+    },
+    {
+      "criterion": "Within one process, two waiting tickets start first in, first out",
+      "tests": [
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > start two waiting tickets first in, first out",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > start a ticket on a reserved slot while a feature waits ahead of it",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > drop an aborted claim from the queue, and tell the one behind it its new place",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > refuse a claim whose signal is aborted already, taking nothing",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > reject every waiting claim when the slots cannot be counted",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > reject the claim whose slot cannot be taken, and hold no slot for it",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > adopt a slot the adapter finds the claim holds already, even at the limit, and free it on release"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: with a limit not reached, runs start without wait and the existing runner tests pass unchanged",
+      "tests": [
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > give a free slot at once, without queuing",
+        "packages/cli/src/runners/workspace-slots/workspace-slots.test.ts > the workspace slots > give a claim that holds a slot already its slot again, without taking another",
+        "packages/cli/test/ticket (all files, unchanged)",
+        "packages/cli/test/coder (all files, unchanged)",
+        "packages/cli/test/run (all files, unchanged)",
+        "packages/cli/test/steps (all files, unchanged)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/ticket packages/cli/test/coder packages/cli/test/run packages/cli/test/feature packages/cli/test/steps packages/cli/test/answers packages/cli/test/resume",
+    "green": true
+  },
+  "shots": []
+}
