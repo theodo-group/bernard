@@ -1,0 +1,181 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-100",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "review-bundle-odd-names",
+    "featureTrackerKey": "#100",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does the fix deserve an ADR?",
+        "choice": "No ADR",
+        "why": "It is a bug fix in one script that follows the shownPath rule of #97.",
+        "status": "taken-alone",
+        "detail": "Does the fix deserve an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-home",
+        "question": "Where does the demo live?",
+        "choice": "demo/scripts/maintain/review-bundle-names.sh with a pnpm demo:review-bundle-names alias",
+        "why": "It is a standalone check that needs no Coder and no token, like the other maintain scripts.",
+        "status": "taken-alone",
+        "detail": "Where does the demo live? demo/scripts/maintain/review-bundle-names.sh with a pnpm demo:review-bundle-names alias"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "two-tickets",
+        "question": "One ticket or several?",
+        "choice": "Two: the script fix with its tests, then the demo",
+        "why": "The guidelines give docs and demo their own ticket.",
+        "status": "taken-alone",
+        "detail": "One ticket or several? Two: the script fix with its tests, then the demo"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-graph",
+        "question": "Which graph for the demo ticket?",
+        "choice": "ticket",
+        "why": "The demo alias lives in package.json, which docs-demo may not write.",
+        "status": "taken-alone",
+        "detail": "Which graph for the demo ticket? ticket"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "deleted-reason-test",
+        "question": "AC8 asks that a deleted file be left out with its true reason, but the script shows a deleted text file in the bundle with its removed lines. Which case should the test cover?",
+        "choice": "Test a deleted empty file, which the script leaves out as `not included: deleted, no text content`, and leave the rule for deleted text files as it is",
+        "why": "The ticket only asks to keep today's behaviour. Changing how deleted text files are shown is outside its scope.",
+        "options": [
+          "Make every deleted file `not included: deleted`"
+        ],
+        "status": "taken-alone",
+        "detail": "AC8 asks that a deleted file be left out with its true reason, but the script shows a deleted text file in the bundle with its removed lines. Which case should the test cover? Test a deleted empty file, which the script leaves out as `not included: deleted, no text content`, and leave the rule for deleted text files as it is",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "non-utf8-linux-only",
+        "question": "How should the test for a name that is not valid UTF-8 be run, given that macOS file systems refuse such names?",
+        "choice": "Run that test with it.runIf(process.platform === 'linux'), as other integration tests already do",
+        "why": "CI runs on ubuntu, and a filesystem name covers both the working tree and the range.",
+        "options": [
+          "Build the name with git plumbing, only on the range"
+        ],
+        "status": "taken-alone",
+        "detail": "How should the test for a name that is not valid UTF-8 be run, given that macOS file systems refuse such names? Run that test with it.runIf(process.platform === 'linux'), as other integration tests already do",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "deleted-reason-test",
+              "question": "AC8 asks that a deleted file be left out with its true reason, but the script shows a deleted text file in the bundle with its removed lines. Which case should the test cover?",
+              "choice": "Test a deleted empty file, which the script leaves out as `not included: deleted, no text content`, and leave the rule for deleted text files as it is",
+              "why": "The ticket only asks to keep today's behaviour. Changing how deleted text files are shown is outside its scope.",
+              "options": [
+                "Make every deleted file `not included: deleted`"
+              ]
+            },
+            {
+              "id": "non-utf8-linux-only",
+              "question": "How should the test for a name that is not valid UTF-8 be run, given that macOS file systems refuse such names?",
+              "choice": "Run that test with it.runIf(process.platform === 'linux'), as other integration tests already do",
+              "why": "CI runs on ubuntu, and a filesystem name covers both the working tree and the range.",
+              "options": [
+                "Build the name with git plumbing, only on the range"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-100",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "review-bundle-odd-names",
+    "featureTrackerKey": "#100",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does the fix deserve an ADR?",
+        "choice": "No ADR",
+        "why": "It is a bug fix in one script that follows the shownPath rule of #97.",
+        "status": "taken-alone",
+        "detail": "Does the fix deserve an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-home",
+        "question": "Where does the demo live?",
+        "choice": "demo/scripts/maintain/review-bundle-names.sh with a pnpm demo:review-bundle-names alias",
+        "why": "It is a standalone check that needs no Coder and no token, like the other maintain scripts.",
+        "status": "taken-alone",
+        "detail": "Where does the demo live? demo/scripts/maintain/review-bundle-names.sh with a pnpm demo:review-bundle-names alias"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "two-tickets",
+        "question": "One ticket or several?",
+        "choice": "Two: the script fix with its tests, then the demo",
+        "why": "The guidelines give docs and demo their own ticket.",
+        "status": "taken-alone",
+        "detail": "One ticket or several? Two: the script fix with its tests, then the demo"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-graph",
+        "question": "Which graph for the demo ticket?",
+        "choice": "ticket",
+        "why": "The demo alias lives in package.json, which docs-demo may not write.",
+        "status": "taken-alone",
+        "detail": "Which graph for the demo ticket? ticket"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-both-scopes",
+        "question": "Should the demo check only the working tree, or a range too?",
+        "choice": "It checks the working tree, then the same changes committed and read as start..HEAD. It fails on either scope if git prints a 'fatal:' line on stderr.",
+        "why": "The ticket fixed two separate read paths: the working tree and a range (newContent, and the 'path does not exist' error). Checking only one would leave the other unshown.",
+        "options": [
+          "Working tree only"
+        ],
+        "status": "taken-alone",
+        "detail": "Should the demo check only the working tree, or a range too? It checks the working tree, then the same changes committed and read as start..HEAD. It fails on either scope if git prints a 'fatal:' line on stderr.",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "dedupe-stderr-loss",
+        "question": "review-security-bugs (minor, bug) and review-tests (nit, tests) both report that stderr is lost when review-bundle-names.sh:36 exits non-zero under set -e. Which one is kept?",
+        "choice": "Keep the review-security-bugs finding and count the review-tests finding as its duplicate.",
+        "why": "It is one defect: the error path drops stderr. Bugs on an error path belong to the security-bugs dimension. The extra point in the tests finding, printing $errors in each ✗ branch, comes from the same fix.",
+        "options": [
+          "Keep both findings as separate defects"
+        ],
+        "status": "taken-alone",
+        "detail": "review-security-bugs (minor, bug) and review-tests (nit, tests) both report that stderr is lost when review-bundle-names.sh:36 exits non-zero under set -e. Which one is kept? Keep the review-security-bugs finding and count the review-tests finding as its duplicate.",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "demo-both-scopes",
+              "question": "Should the demo check only the working tree, or a range too?",
+              "choice": "It checks the working tree, then the same changes committed and read as start..HEAD. It fails on either scope if git prints a 'fatal:' line on stderr.",
+              "why": "The ticket fixed two separate read paths: the working tree and a range (newContent, and the 'path does not exist' error). Checking only one would leave the other unshown.",
+              "options": [
+                "Working tree only"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "dedupe-stderr-loss",
+              "question": "review-security-bugs (minor, bug) and review-tests (nit, tests) both report that stderr is lost when review-bundle-names.sh:36 exits non-zero under set -e. Which one is kept?",
+              "choice": "Keep the review-security-bugs finding and count the review-tests finding as its duplicate.",
+              "why": "It is one defect: the error path drops stderr. Bugs on an error path belong to the security-bugs dimension. The extra point in the tests finding, printing $errors in each ✗ branch, comes from the same fix.",
+              "options": [
+                "Keep both findings as separate defects"
+              ]
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

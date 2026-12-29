@@ -1,0 +1,259 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-100",
+    "naming": {},
+    "trackerKey": "#100",
+    "input": "# The review bundle leaves out files with unusual names, and mixes up their changes\n\n### Why\n\nA code review can skip a changed file and still look complete. `bernard review-bundle` marks a file whose name holds a tab, a quote, a backslash or a line break as `unreadable`, and leaves it out of the `Reviewable files` count that the reviewers' coverage is measured against.\n\nIt also shows a reviewer changes that are not in the file, when its name reads as a git pattern.\n\n### Steps to reproduce\n\nReproduced on `main` (b53cb629), in a repository where these files changed:\n\n```\nFiles: 7, Reviewable files: 3\n\n1. A \" lead \\\"q\\\".ts\" (0 changed line(s)) · not included: unreadable\n2. A \"line\\nbreak.ts\" (0 changed line(s)) · not included: unreadable\n3. M \"quo\\\"te.ts\" (0 changed line(s)) · not included: unreadable\n4. M \"tab\\tname.ts\" (0 changed line(s)) · not included: unreadable\n5. M café.ts (1 changed line(s))\n6. M src/[a].ts (2 changed line(s))\n7. M src/a.ts (1 changed line(s))\n```\n\nOnly one line of `src/[a].ts` changed. The bundle marks two, and lists three removed lines, two of them from `src/a.ts`: its line `one`, and its diff header `-- a/src/a.ts`.\n\nNames with an accent already work.\n\n### Cause\n\nIn `core/scripts/build-bundle.mjs`:\n\n- `changedFiles` lists the names without `-z`, so git quotes the unusual ones. `core.quotePath=false` only spares the accents. The quoted name is then read as a path, which does not exist. It does not match a `--list-only` prefix either.\n- `hunks` gives the name to `git diff` as a pattern: `src/[a].ts` also matches `src/a.ts`.\n- `newContent` takes an empty file for a missing one on a range (`|| null`): an empty file added in `A..B` is marked `unreadable`. Reproduced on `main` (7cac6b25). On the working tree, it is in the bundle.\n\n### What\n\n- Every changed file whose name is valid UTF-8 is in the bundle, with its own changed lines only, or left out for a true reason (`listed only`, `binary`, `deleted`).\n- A file name cannot forge a line of the bundle.\n\n### Macro-strategy\n\nSteps 2 to 4 were tried on the reproduction: 7 reviewable files out of 7, and one changed line in `src/[a].ts`.\n\n1. Write the failing tests first, in `packages/cli/test/bin/review-bundle.int.test.ts`: a tab, a quote, a line break, a leading space, `[a].ts` beside `a.ts`, and an unusual name under a `--list-only` prefix. Cover the working tree and a range (`A..B`), which read the content differently.\n2. Pass `-z` to both `git diff --name-status` calls and to `git ls-files`.\n3. Rewrite `parseNameStatus` for it: the fields are separated by NUL, and a rename or a copy has two names, of which the second is kept.\n4. Pass `--literal-pathspecs` in `git()`, and drop `core.quotePath=false`, which `-z` makes useless.\n5. Spell out the control and format characters of a name in the manifest and in the `=====` header (`\\u000a`), as `shownPath` does. The script runs on its own from the package, with no import from the workspace, so it needs its own copy.\n6. On a range, tell an empty file from one git cannot read, and test it.\n\n### Expected output\n\n- The tests of step 1 pass.\n- An empty file added in a range is in the bundle, as on the working tree.\n- The reproduction gives 7 reviewable files, with no `fatal: path … does not exist` from git on a range.\n- The checks of `CONTRIBUTING.md` pass.\n\n### Not covered\n\nA name that is not valid UTF-8 is still marked `unreadable`, the same limit as #97.\n\nLeft out of #97.",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does the fix deserve an ADR?",
+        "choice": "No ADR",
+        "why": "It is a bug fix in one script that follows the shownPath rule of #97.",
+        "status": "taken-alone",
+        "detail": "Does the fix deserve an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-home",
+        "question": "Where does the demo live?",
+        "choice": "demo/scripts/maintain/review-bundle-names.sh with a pnpm demo:review-bundle-names alias",
+        "why": "It is a standalone check that needs no Coder and no token, like the other maintain scripts.",
+        "status": "taken-alone",
+        "detail": "Where does the demo live? demo/scripts/maintain/review-bundle-names.sh with a pnpm demo:review-bundle-names alias"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "two-tickets",
+        "question": "One ticket or several?",
+        "choice": "Two: the script fix with its tests, then the demo",
+        "why": "The guidelines give docs and demo their own ticket.",
+        "status": "taken-alone",
+        "detail": "One ticket or several? Two: the script fix with its tests, then the demo"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo-graph",
+        "question": "Which graph for the demo ticket?",
+        "choice": "ticket",
+        "why": "The demo alias lives in package.json, which docs-demo may not write.",
+        "status": "taken-alone",
+        "detail": "Which graph for the demo ticket? ticket"
+      },
+      {
+        "step": "ci-fix",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "race-fix",
+        "question": "The two failing int tests pass alone and have nothing to do with review-bundle: skip, call them flaky, or fix a cause?",
+        "choice": "Fixed a probable race in the supervised poll: it now waits up to 2s for the exit file once the attempt is read as not running.",
+        "why": "Both failures showed 'exit unknown', which fits the running probe (ps) failing under load before the launch script wrote its exit file. I did not reproduce the failure, so the cause is not proven.",
+        "status": "taken-alone",
+        "detail": "The two failing int tests pass alone and have nothing to do with review-bundle: skip, call them flaky, or fix a cause? Fixed a probable race in the supervised poll: it now waits up to 2s for the exit file once the attempt is read as not running."
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Review bundle carries every file, whatever its name",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "Demo of the review bundle with unusual names",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02"
+    ],
+    "done": [
+      "01",
+      "02"
+    ],
+    "merged": [
+      "01",
+      "02"
+    ],
+    "landed": [
+      "01",
+      "02"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "review-bundle-odd-names",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "no-adr",
+              "question": "Does the fix deserve an ADR?",
+              "choice": "No ADR",
+              "why": "It is a bug fix in one script that follows the shownPath rule of #97."
+            },
+            {
+              "id": "demo-home",
+              "question": "Where does the demo live?",
+              "choice": "demo/scripts/maintain/review-bundle-names.sh with a pnpm demo:review-bundle-names alias",
+              "why": "It is a standalone check that needs no Coder and no token, like the other maintain scripts."
+            }
+          ],
+          "slug": "review-bundle-odd-names"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "two-tickets",
+              "question": "One ticket or several?",
+              "choice": "Two: the script fix with its tests, then the demo",
+              "why": "The guidelines give docs and demo their own ticket."
+            },
+            {
+              "id": "demo-graph",
+              "question": "Which graph for the demo ticket?",
+              "choice": "ticket",
+              "why": "The demo alias lives in package.json, which docs-demo may not write."
+            }
+          ],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Review bundle carries every file, whatever its name",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "Demo of the review bundle with unusual names",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "race-fix",
+              "question": "The two failing int tests pass alone and have nothing to do with review-bundle: skip, call them flaky, or fix a cause?",
+              "choice": "Fixed a probable race in the supervised poll: it now waits up to 2s for the exit file once the attempt is read as not running.",
+              "why": "Both failures showed 'exit unknown', which fits the running probe (ps) failing under load before the launch script wrote its exit file. I did not reproduce the failure, so the cause is not proven."
+            }
+          ]
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
