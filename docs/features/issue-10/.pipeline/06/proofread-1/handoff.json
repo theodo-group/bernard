@@ -1,0 +1,25 @@
+{
+  "findings": [
+    {
+      "file": "docs/glossary/pipeline.md",
+      "line": 52,
+      "severity": "minor",
+      "summary": "The Workspace slot entry says a workspace holds its slot from when it is created or started 'for a step' until it is 'stopped or deleted'. That misses two cases: on local, `park` frees the slot while the worktree stays, and on Coder `prepare` also takes a slot to read a record or check a scope.",
+      "evidence": "Glossary: 'held by a workspace from just before it is created or started for a step until it is stopped or deleted'. packages/cli/src/adapters/local/runner.ts:191 `park: async (feature, ticket) => slots.release(...)` keeps the worktree. packages/cli/src/adapters/coder/runner.ts:154 `slotUnlessRunning` runs for any purpose."
+    },
+    {
+      "file": "docs/overlay/coder.md",
+      "line": 31,
+      "severity": "minor",
+      "summary": "The `maxWorkspaces` row of the Coder page still links only to ADR-0083, while the matching row of the runner page now links to the new section 'Limit the workspaces that run at once'.",
+      "evidence": "coder.md:31 '| `maxWorkspaces` | `6` | The most workspaces of the template you run at once, at least 2: [ADR-0083](...)' vs runner.md: '[below](#limit-the-workspaces-that-run-at-once)'"
+    },
+    {
+      "file": "docs/glossary/pipeline.md",
+      "line": 123,
+      "severity": "minor",
+      "summary": "The Inbox entry still lists 'queue' under _Avoid_, but the glossary now defines **Workspace queue**, and the docs use 'queue' and 'queues' freely for it. A reader could take the word as banned, or mix the two meanings up.",
+      "evidence": "pipeline.md:123 '_Avoid_: mailbox, queue' next to the new term at line 59 '**Workspace queue**:'"
+    }
+  ]
+}
