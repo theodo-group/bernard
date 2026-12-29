@@ -1,0 +1,3 @@
+{
+  "summary": "Fixed the red `pnpm test:int`. Five tests in packages/cli/test/trackers/tracking-issues.int.test.ts failed because the test's in-memory records double returned no record for a ticket. withDependencyReports therefore blocked ticket 02, which depends on ticket 01, whose graph now ends on the report step. The double now keeps per-ticket lines and serves a handoff for report steps. The tracking-issues test file passes, and so do lint, typecheck, test and check. The supervised-steps tmux failure in the first log passes on its own, so it was a flake under load. Committed as 8d5a54c6."
+}
