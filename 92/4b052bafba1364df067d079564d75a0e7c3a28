@@ -1,0 +1,21 @@
+packages/viewer/src/components/decisions/list.tsx
+  s_973dff69c579e5::t_52cfdaf3dd463d 68
+packages/viewer/test/feature-page.int.test.ts
+  s_973dff69c579e5::t_616882c5f402f7 1048
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "924b052bafba1364df067d079564d75a0e7c3a28",
+  "prompts": {},
+  "sessions": {
+    "s_973dff69c579e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80b03451-61d3-4d4a-b323-ec81bc301a49",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
