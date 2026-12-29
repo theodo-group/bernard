@@ -1,8 +1,8 @@
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import { block } from '#cli/answers/block.ts'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { ask, interactive } from '#cli/terminal/pick.ts'
-import type { Cli } from './cli.ts'
-import { usage } from './usage.ts'
 
 export async function runBlock({ values, cwd, cwdFlags, wiring }: Cli, feature: FeatureName | undefined) {
   const { reason } = values

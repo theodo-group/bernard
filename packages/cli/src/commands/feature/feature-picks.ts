@@ -2,6 +2,7 @@ import type { DecisionId, FeatureName } from '@bernard/contracts/ids'
 import { shownProse } from '@bernard/orchestrator/shown-text'
 import type { CommandLineEvent } from '#cli/answers/command-line-event.ts'
 import { waitChoices } from '#cli/answers/waits.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
 import { RecordError } from '#cli/records/records.ts'
 import {
@@ -14,7 +15,6 @@ import {
   unreadableLines,
 } from '#cli/status.ts'
 import { enter, pick } from '#cli/terminal/pick.ts'
-import { usage } from './usage.ts'
 
 export async function pickStatus(
   message: string,

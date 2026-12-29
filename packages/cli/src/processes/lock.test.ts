@@ -1,12 +1,14 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { basename, dirname } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it } from 'vitest'
 import {
+  adoptLock,
   FeatureHeldError,
   HolderUnknownError,
+  handLock,
   heldFeatures,
   holderOf,
   LockHeldError,
@@ -89,6 +91,74 @@ describe('takeLock', () => {
     writeLock(lock, process.ppid)
     release()
     expect(pidIn(lock)).toBe(process.ppid)
+  })
+})
+
+describe('handLock', () => {
+  it('hands a lock this process holds to the process named, which then holds it', () => {
+    const lock = freshLock()
+    takeLock(lock, { refused })
+
+    handLock(lock, process.ppid)
+
+    expect(pidIn(lock)).toBe(process.ppid)
+    expect(holderOf(lock)?.pid).toBe(process.ppid)
+    expect(readdirSync(dirname(lock))).toEqual([basename(lock)])
+  })
+
+  it('leaves a lock another process holds as it was', () => {
+    const lock = freshLock()
+    writeLock(lock, process.ppid)
+
+    handLock(lock, DEAD_PID)
+
+    expect(JSON.parse(readFileSync(lock, 'utf8'))).toEqual({ pid: process.ppid, since: SINCE })
+  })
+
+  it('writes no lock where none is held', () => {
+    const lock = freshLock()
+
+    handLock(lock, process.ppid)
+
+    expect(existsSync(lock)).toBe(false)
+  })
+})
+
+describe('adoptLock', () => {
+  it('adopts a lock this process holds, and gives it back on release', () => {
+    const lock = freshLock()
+    takeLock(lock, { refused })
+
+    const release = adoptLock(lock)
+    release?.()
+
+    expect(release).toBeDefined()
+    expect(existsSync(lock)).toBe(false)
+  })
+
+  it('adopts a lock the process that launched this one holds, which this process then holds', () => {
+    const lock = freshLock()
+    writeLock(lock, process.ppid)
+
+    const release = adoptLock(lock, process.ppid)
+
+    expect(release).toBeDefined()
+    expect(pidIn(lock)).toBe(process.pid)
+    release?.()
+    expect(existsSync(lock)).toBe(false)
+  })
+
+  it('leaves a lock a process other than its launcher holds', () => {
+    const lock = freshLock()
+    writeLock(lock, process.ppid)
+
+    expect(adoptLock(lock, process.pid + 1)).toBeUndefined()
+    expect(adoptLock(lock)).toBeUndefined()
+    expect(pidIn(lock)).toBe(process.ppid)
+  })
+
+  it('adopts no lock that is not held', () => {
+    expect(adoptLock(freshLock(), process.ppid)).toBeUndefined()
   })
 })
 

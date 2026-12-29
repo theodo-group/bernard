@@ -6,6 +6,7 @@ import type { FindRunArchive } from '#cli/run/archive.ts'
 import type { CreateRunHost } from '#cli/runners/run-host.ts'
 import type { FindRunMirror } from '#cli/runners/run-mirror.ts'
 import type { CheckRunner, CreateRunner, FindStranded } from '#cli/runners/runner.ts'
+import type { CreateFeatureSlot } from '#cli/runners/working-copy/feature-slot.ts'
 import type { CreateTelemetry } from '#cli/telemetry.ts'
 import type { CreateTracker } from '#cli/trackers/tracker.ts'
 import type { Values } from './command-line.ts'
@@ -17,6 +18,7 @@ interface Wiring {
   createRecordReads: CreateRecordReads
   checkRunner: CheckRunner
   createRunHost: CreateRunHost
+  createFeatureSlot: CreateFeatureSlot
   findStranded: FindStranded
   createTracker: CreateTracker
   createForge: CreateForge

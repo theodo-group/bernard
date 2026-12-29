@@ -1,12 +1,12 @@
 import { text } from 'node:stream/consumers'
 import { editContext } from '@bernard/harness-claude-code/sync-hook'
 import { RenderError } from '@bernard/render/render'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { ConfigError } from '#cli/config.ts'
 import { syncOnEdit } from '#cli/sync/hook.ts'
 import { SyncBusyError } from '#cli/sync/lock.ts'
 import { OutdatedFactoryError, pendingUpgrade, SyncConflictError, sync } from '#cli/sync/sync.ts'
-import type { Cli } from './cli.ts'
-import { usage } from './usage.ts'
 
 export function isSyncRefusal(error: unknown): error is Error {
   return (

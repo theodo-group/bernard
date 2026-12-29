@@ -126,6 +126,20 @@ export function workspaceSlots(
     }
   }
 
+  // A claim handed to this process while it waits, as a launch hands its slot to the run session it starts, is its own.
+  const adoptHanded = (): boolean => {
+    for (const waiter of waiting) {
+      const adopted = adopt?.(waiter.claim)
+      if (adopted !== undefined) {
+        waiting.splice(waiting.indexOf(waiter), 1)
+        held.set(waiter.claim.name, adopted)
+        waiter.resolve()
+        return true
+      }
+    }
+    return false
+  }
+
   const countOrMiss = async (): Promise<WorkspaceSlotCount | undefined> => {
     try {
       const counted = await count()
@@ -140,22 +154,29 @@ export function workspaceSlots(
     }
   }
 
+  const turn = async () => {
+    if (adoptHanded()) {
+      return
+    }
+    const counted = await countOrMiss()
+    if (counted === undefined) {
+      await pause()
+      return
+    }
+    const next = waiting.find(({ claim }) => canStart({ limit, ...counted, kind: claim.kind }))
+    if (next !== undefined) {
+      await grant(next)
+      return
+    }
+    tell()
+    await pause()
+  }
+
   const pump = async () => {
     pumping = true
     try {
       while (waiting.length > 0) {
-        const counted = await countOrMiss()
-        if (counted === undefined) {
-          await pause()
-          continue
-        }
-        const next = waiting.find(({ claim }) => canStart({ limit, ...counted, kind: claim.kind }))
-        if (next !== undefined) {
-          await grant(next)
-          continue
-        }
-        tell()
-        await pause()
+        await turn()
       }
     } catch (error) {
       for (const waiter of waiting.splice(0)) {

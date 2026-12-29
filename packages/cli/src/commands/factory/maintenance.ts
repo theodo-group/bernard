@@ -1,12 +1,12 @@
 import { join, resolve } from 'node:path'
 import { COMMAND_EXIT } from '@bernard/contracts/step/command-answer'
+import type { Cli } from '#cli/commands/line/cli.ts'
 import { loadConfig } from '#cli/config.ts'
 import { ForgeError } from '#cli/forges/forge.ts'
 import { writeHygieneTickets } from '#cli/maintenance/hygiene.ts'
 import { maintenanceScope } from '#cli/maintenance/scope.ts'
 import { RENDERED_FOLDERS } from '#cli/overlay/targets.ts'
 import { redactUserinfo } from '#cli/secrets.ts'
-import type { Cli } from './cli.ts'
 import { requestOf, writeAnswer } from './step-io.ts'
 
 export async function runMaintenanceScope({ cwd, wiring }: Cli) {

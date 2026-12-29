@@ -1,9 +1,9 @@
 import { join } from 'node:path'
 import { readEnv } from '@bernard/contracts/env'
+import type { Cli } from '#cli/commands/line/cli.ts'
 import { loadConfig } from '#cli/config.ts'
 import { digest } from '#cli/optimise/digest.ts'
 import { scope, tickets } from '#cli/optimise/optimise.ts'
-import type { Cli } from './cli.ts'
 import { requestOf, STEP_ENV, writeAnswer } from './step-io.ts'
 
 export async function runOptimiseDigest({ cwd, wiring }: Cli) {

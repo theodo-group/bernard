@@ -2,8 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Cli } from './cli.ts'
-import { parseCommandLine } from './command-line.ts'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { parseCommandLine } from '#cli/commands/line/command-line.ts'
 import { runInit } from './init.ts'
 
 const unwired = () => {
@@ -17,6 +17,7 @@ const wiring: Cli['wiring'] = {
   createRecordReads: unwired,
   checkRunner: unwired,
   createRunHost: unwired,
+  createFeatureSlot: unwired,
   findStranded: unwired,
   createTracker: unwired,
   createForge: unwired,

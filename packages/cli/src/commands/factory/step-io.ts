@@ -4,7 +4,7 @@ import { type EnvSpec, readEnv } from '@bernard/contracts/env'
 import { parseJson } from '@bernard/contracts/json'
 import type { CommandAnswer } from '@bernard/contracts/step/command-answer'
 import { StepRequestJsonSchema } from '@bernard/contracts/step/step-request'
-import { usage } from './usage.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 
 export const STEP_ENV = {
   request: { name: 'BERNARD_REQUEST', secret: false },

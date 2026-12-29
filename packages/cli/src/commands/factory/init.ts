@@ -1,10 +1,10 @@
 import { basename, resolve } from 'node:path'
 import { HarnessName } from '@bernard/contracts/config'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { init } from '#cli/overlay/init.ts'
 import { FORGES } from '#cli/package.ts'
 import { enter, interactive, pick } from '#cli/terminal/pick.ts'
-import type { Cli } from './cli.ts'
-import { usage } from './usage.ts'
 
 export async function runInit({ values, cwd }: Cli) {
   const harness = HarnessName.safeParse(

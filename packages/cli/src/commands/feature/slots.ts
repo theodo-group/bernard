@@ -1,8 +1,8 @@
 import { join, resolve } from 'node:path'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { loadConfig } from '#cli/config.ts'
 import { slotDetail, slotList, slotRows } from '#cli/overlay/slots.ts'
-import type { Cli } from './cli.ts'
-import { usage } from './usage.ts'
 
 export async function runSlots({ cwd }: Cli, slot: string | undefined) {
   const rows = slotRows(await loadConfig(join(resolve(cwd), '.factory')))

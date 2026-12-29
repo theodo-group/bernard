@@ -41,8 +41,33 @@ export function holderOf(lock: string, host: Host = localHost): Holder | undefin
   return holder !== undefined && holds(holder, host) ? holder : undefined
 }
 
-export function adoptLock(lock: string): (() => void) | undefined {
-  return holderOf(lock)?.pid === process.pid ? holding(lock) : undefined
+export const LAUNCHED_BY = 'BERNARD_LAUNCHED_BY'
+
+/** A lock this process holds, or that the process which launched it holds and has not handed over yet, is its own. */
+export function adoptLock(lock: string, launchedBy?: number): (() => void) | undefined {
+  const pid = holderOf(lock)?.pid
+  if (pid === process.pid) {
+    return holding(lock)
+  }
+  if (pid === undefined || pid !== launchedBy) {
+    return undefined
+  }
+  rewrite(lock, { from: pid, to: process.pid })
+  return readHolder(lock)?.pid === process.pid ? holding(lock) : undefined
+}
+
+// Warning: the run session a launch starts holds the slot the launch took for it, with no moment when the slot is free.
+export function handLock(lock: string, pid: number): void {
+  rewrite(lock, { from: process.pid, to: pid })
+}
+
+function rewrite(lock: string, { from, to }: { from: number; to: number }): void {
+  if (readHolder(lock)?.pid !== from) {
+    return
+  }
+  const own = `${lock}.${process.pid}.tmp`
+  writeFileSync(own, JSON.stringify({ pid: to, since: new Date().toISOString() } satisfies Holder))
+  renameSync(own, lock)
 }
 
 export function lockedBy(lock: string): number | undefined {

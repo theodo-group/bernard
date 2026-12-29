@@ -1,4 +1,4 @@
-import { COMMANDS } from '#cli/commands/command-catalogue.ts'
+import { COMMANDS } from '#cli/commands/line/command-catalogue.ts'
 import type { Choice } from '#cli/terminal/pick.ts'
 import { usage } from './usage.ts'
 

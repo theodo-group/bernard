@@ -1,6 +1,6 @@
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { pipelinePage } from '#cli/overlay/pipeline.ts'
-import type { Cli } from './cli.ts'
-import { usage } from './usage.ts'
 
 export async function runPipeline({ values, cwd }: Cli) {
   const { out } = values

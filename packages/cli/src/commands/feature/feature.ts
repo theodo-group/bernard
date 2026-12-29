@@ -4,22 +4,23 @@ import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { PipelineDefinition } from '@bernard/contracts/pipeline/pipeline'
 import { type CommandLineEvent, eventArgs, parseEvent } from '#cli/answers/command-line-event.ts'
 import { answerDriven } from '#cli/answers/inbox.ts'
-import { authorOf, STARTED_BY } from '#cli/author.ts'
-import { loadConfig } from '#cli/config.ts'
+import { STARTED_BY } from '#cli/author.ts'
+import type { Cli, FeatureCommand } from '#cli/commands/line/cli.ts'
+import { checkFeatureFlags, usage } from '#cli/commands/line/usage.ts'
+import { loadConfig, MAX_WORKSPACES } from '#cli/config.ts'
 import { freeGeneratedFeature } from '#cli/feature-name.ts'
+import { LAUNCHED_BY } from '#cli/processes/lock.ts'
 import { chosenPipeline, openProject } from '#cli/project.ts'
 import { RecordError } from '#cli/records/records.ts'
+import { LaunchDroppedError, queuedLaunch, startedIn } from '#cli/run/launch.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
-import { startRunSession } from '#cli/run/session.ts'
 import { preflight } from '#cli/session/preflight.ts'
 import { resume } from '#cli/session/resume.ts'
 import { type FeatureStatus, recordedStatus } from '#cli/status.ts'
 import { askPasting } from '#cli/terminal/paste.ts'
 import { ask, choose, enter, interactive, pick } from '#cli/terminal/pick.ts'
 import { featureId } from '#cli/trackers/tracker.ts'
-import type { Cli, FeatureCommand } from './cli.ts'
 import { pickAnswer, pickResumable } from './feature-picks.ts'
-import { checkFeatureFlags, usage } from './usage.ts'
 
 type ChosenPipeline = { name: string; given: string | undefined; feature: PipelineDefinition['feature'] }
 
@@ -95,6 +96,12 @@ function forwardedOf({ values }: Cli): Record<string, string> {
       }
       if (name === STARTED_BY) {
         usage(`--forward ${name}: bernard forwards it itself, the name of who starts the run`)
+      }
+      if (name === LAUNCHED_BY) {
+        usage(`--forward ${name}: bernard forwards it itself, the process that launches the run`)
+      }
+      if (name === MAX_WORKSPACES) {
+        usage(`--forward ${name}: bernard forwards it itself, the limit of workspaces of this machine's config`)
       }
       if (value === undefined) {
         usage(`--forward ${name}: ${name} is not set in this environment`)
@@ -261,13 +268,21 @@ async function runInSession(
     checkRunner: wiring.checkRunner,
     createRunHost: wiring.createRunHost,
     createRecordReads: wiring.createRecordReads,
+    launchSlot: (launch) =>
+      queuedLaunch(launch, {
+        createFeatureSlot: wiring.createFeatureSlot,
+        env: options.env,
+        onQueued: ({ place, of }) => console.log(`queued: place ${place} of ${of}`),
+      }),
     bernard: [process.execPath, ...process.execArgv, process.argv[1] ?? ''],
+  }).catch((error: unknown) => {
+    if (error instanceof LaunchDroppedError) {
+      console.error(error.message)
+      process.exit(1)
+    }
+    throw error
   })
-  const startedBy = await authorOf(options.cwd, options.env)
-  const started = await startRunSession(checked.session, {
-    args: [...args, ...(checked.restartAttached ? ['--restart-attached'] : [])],
-    forwarded: { ...checked.credentials, [STARTED_BY]: startedBy, ...forwarded },
-  })
+  const started = await startedIn(checked, { options, args, forwarded })
   if (started.state === 'exited') {
     process.stdout.write(started.log)
     if (started.code !== 0) {

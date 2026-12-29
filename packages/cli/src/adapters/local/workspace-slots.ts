@@ -8,13 +8,13 @@ import {
   workspaceSlots,
 } from '#cli/runners/working-copy/workspace-slots.ts'
 
-const slotsDir = ({ root, scratch }: { root: string; scratch: string }) => join(root, scratch, 'slots')
+export const slotsDir = ({ root, scratch }: { root: string; scratch: string }) => join(root, scratch, 'slots')
 
-const claimFile = (dir: string, { kind, name }: WorkspaceSlotClaim) => join(dir, `${kind}.${name}.lock`)
+export const claimFile = (dir: string, { kind, name }: WorkspaceSlotClaim) => join(dir, `${kind}.${name}.lock`)
 
 export function localWorkspaceSlots(
   checkout: { root: string; scratch: string },
-  { limit, pollMs }: { limit: number; pollMs?: number | undefined },
+  { limit, pollMs, launchedBy }: { limit: number; pollMs?: number | undefined; launchedBy?: number | undefined },
 ): WorkspaceSlots {
   const dir = slotsDir(checkout)
   const count = async (): Promise<WorkspaceSlotCount> => {
@@ -29,8 +29,8 @@ export function localWorkspaceSlots(
         takeLock(claimFile(dir, claim), {
           refused: ({ pid, since }) => `${claim.name} holds a workspace slot for process ${pid} since ${since}`,
         }),
-      // A claim this process holds already, as another runner of the same process took it, is its own.
-      adopt: (claim) => adoptLock(claimFile(dir, claim)),
+      // A claim this process holds already, as another runner of the same process took it, or that its launch took for it, is its own.
+      adopt: (claim) => adoptLock(claimFile(dir, claim), launchedBy),
     },
     { limit, pollMs },
   )

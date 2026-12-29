@@ -123,6 +123,27 @@ describe('the workspace slots', () => {
     expect(released).toEqual(['t1'])
   })
 
+  it('start a queued claim once the adapter finds it handed to this process, even at the limit', async () => {
+    let handed = false
+    const take = vi.fn(async () => () => undefined)
+    const queue = workspaceSlots(
+      {
+        count: async () => ({ features: 1, total: 2 }),
+        take,
+        adopt: () => (handed ? () => undefined : undefined),
+      },
+      { limit: 2, pollMs: 5 },
+    )
+    const onQueued = vi.fn()
+    const waiting = queue.acquire(feature('f1'), { onQueued })
+    await vi.waitFor(() => expect(onQueued).toHaveBeenCalledWith({ place: 1, of: 1 }))
+
+    handed = true
+    await waiting
+
+    expect(take).not.toHaveBeenCalled()
+  })
+
   it('queue a ticket while every slot is held, telling its place, and start it once one frees', async () => {
     const { acquire, held, started, told } = holding([feature('f1'), ...tickets(5)])
     const waiting = acquire(ticket('t6'))

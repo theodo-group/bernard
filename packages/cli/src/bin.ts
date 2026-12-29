@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import type { FactoryConfig } from '@bernard/contracts/config'
 import { readEnv } from '@bernard/contracts/env'
-import { FeatureName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { ASANA_ENV } from './adapters/asana/env.ts'
 import { createAsanaTracker } from './adapters/asana/tracker.ts'
@@ -12,6 +11,7 @@ import { ensureLocalCoder, LOCAL_CODER_URL } from './adapters/coder/local-server
 import { coderRunHost } from './adapters/coder/run/host.ts'
 import { createCoderRunMirror } from './adapters/coder/run/mirror.ts'
 import { checkCoderRunner, createCoderRunner } from './adapters/coder/runner.ts'
+import { coderFeatureSlot } from './adapters/coder/workspace/feature-slot.ts'
 import { createBranchRecordReads } from './adapters/git/record-reads.ts'
 import { createBranchRecords } from './adapters/git/records.ts'
 import { createBranchTelemetry } from './adapters/git/run-archive.ts'
@@ -24,6 +24,7 @@ import { createGitlabForge } from './adapters/gitlab/forge.ts'
 import { JIRA_ENV } from './adapters/jira/env.ts'
 import { createJiraTracker } from './adapters/jira/tracker.ts'
 import { FORGE_ENV } from './adapters/local/env.ts'
+import { localFeatureSlot } from './adapters/local/feature-slot.ts'
 import { localRunHost } from './adapters/local/run-host.ts'
 import { checkLocalRunner, createLocalRunner } from './adapters/local/runner.ts'
 import { strandedAttempts } from './adapters/local/supervisor-here.ts'
@@ -34,24 +35,14 @@ import { npmAuditor } from './adapters/npm/audit.ts'
 import { pnpmAuditor } from './adapters/pnpm/audit.ts'
 import { tmux } from './adapters/tmux/supervisor.ts'
 import { UsageError } from './answers/command-line-event.ts'
-import { runBlock } from './commands/block.ts'
-import type { Cli } from './commands/cli.ts'
-import { isCommand } from './commands/command-catalogue.ts'
-import { commandOf, parseCommandLine } from './commands/command-line.ts'
-import { runMerge, runPull, runReadyForReview } from './commands/delivery.ts'
-import { runFeature } from './commands/feature.ts'
-import { runInit } from './commands/init.ts'
-import { runInterventionsExport } from './commands/interventions.ts'
-import { runMaintenanceScope } from './commands/maintenance.ts'
-import { MENU, operandOf } from './commands/menu.ts'
-import { runOptimiseDigest, runOptimiseStep } from './commands/optimise.ts'
-import { runPipeline } from './commands/pipeline.ts'
-import { exitOnReviewBundle } from './commands/review-bundle.ts'
-import { runSlots } from './commands/slots.ts'
-import { runAttach, runStatus } from './commands/status.ts'
-import { isSyncRefusal, runSync } from './commands/sync.ts'
-import { commandGuide, overview, printUsage, unknownCommand } from './commands/usage.ts'
-import { runView } from './commands/view.ts'
+import { exitOnReviewBundle } from './commands/delivery/review-bundle.ts'
+import { isSyncRefusal } from './commands/delivery/sync.ts'
+import type { Cli } from './commands/line/cli.ts'
+import { isCommand } from './commands/line/command-catalogue.ts'
+import { commandOf, parseCommandLine } from './commands/line/command-line.ts'
+import { MENU, operandOf } from './commands/line/menu.ts'
+import { isDispatched, runCommand } from './commands/line/run-command.ts'
+import { commandGuide, overview, printUsage, unknownCommand } from './commands/line/usage.ts'
 import { ConfigError } from './config.ts'
 import type { CreateForge } from './forges/forge.ts'
 import { FACTORY_VERSION } from './package.ts'
@@ -63,6 +54,7 @@ import type { CreateRunHost } from './runners/run-host.ts'
 import type { FindRunMirror } from './runners/run-mirror.ts'
 import type { CheckRunner, CreateRunner, FindStranded } from './runners/runner.ts'
 import type { Supervisors } from './runners/supervisor.ts'
+import type { CreateFeatureSlot } from './runners/working-copy/feature-slot.ts'
 import { type CreateTelemetry, runsDir } from './telemetry.ts'
 import { interactive, pick } from './terminal/pick.ts'
 import type { CreateTracker } from './trackers/tracker.ts'
@@ -143,6 +135,18 @@ const createRunHost: CreateRunHost = async (given, options) => {
   return coderRunHost(config, options)
 }
 
+/** The adapter the project's config names. */
+const createFeatureSlot: CreateFeatureSlot = (given, { root, scratch, feature, env }) => {
+  const config = runnerConfig(given)
+  if (config.type === 'local') {
+    return localFeatureSlot({ root, scratch }, { feature, limit: config.maxWorkspaces })
+  }
+  return coderFeatureSlot(
+    { env: readEnv(CODER_ENV, env), template: config.template },
+    { feature, limit: config.maxWorkspaces },
+  )
+}
+
 const findStranded: FindStranded = async (config, found) =>
   config?.type === 'local' ? strandedAttempts(found, SUPERVISORS) : []
 
@@ -213,6 +217,7 @@ const cli: Cli = {
     createRecordReads,
     checkRunner,
     createRunHost,
+    createFeatureSlot,
     findStranded,
     createTracker,
     createForge,
@@ -249,42 +254,11 @@ try {
     process.exit(2)
   }
   const operand = operandOf(command, operands)
-  const feature = operand === undefined || command === 'slots' ? undefined : FeatureName.parse(operand)
-  if (command === 'init') {
-    await runInit(cli)
-  } else if (command === 'sync') {
-    await runSync(cli)
-  } else if (command === 'pipeline') {
-    await runPipeline(cli)
-  } else if (command === 'slots') {
-    await runSlots(cli, operand)
-  } else if (command === 'run' || command === 'resume') {
-    await runFeature(cli, { command, given: feature })
-  } else if (command === 'block') {
-    await runBlock(cli, feature)
-  } else if (command === 'attach') {
-    await runAttach(cli, feature)
-  } else if (command === 'status') {
-    await runStatus(cli, feature)
-  } else if (command === 'view') {
-    await runView(cli)
-  } else if (command === 'merge') {
-    await runMerge(cli)
-  } else if (command === 'pull') {
-    await runPull(cli)
-  } else if (command === 'ready-for-review') {
-    await runReadyForReview(cli)
-  } else if (command === 'coder up') {
+  if (command === 'coder up') {
     await ensureLocalCoder({ say: (line) => console.log(line), env: readEnv(CODER_ENV, process.env) })
     console.log(`✓ local Coder ready at ${LOCAL_CODER_URL}`)
-  } else if (command === 'interventions export') {
-    await runInterventionsExport(cli)
-  } else if (command === 'optimise digest') {
-    await runOptimiseDigest(cli)
-  } else if (command === 'optimise scope' || command === 'optimise tickets') {
-    await runOptimiseStep(cli, command)
-  } else if (command === 'maintenance scope') {
-    await runMaintenanceScope(cli)
+  } else if (isDispatched(command)) {
+    await runCommand(cli, { command, operand })
   }
 } catch (error) {
   if (error instanceof UsageError) {

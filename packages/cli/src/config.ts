@@ -130,7 +130,7 @@ export function loadTeamConfig(factoryDir: string): Promise<FactoryConfig> {
   return load(factoryDir, { localFile: undefined, env: {} })
 }
 
-const MAX_WORKSPACES = 'BERNARD_MAX_WORKSPACES'
+export const MAX_WORKSPACES = 'BERNARD_MAX_WORKSPACES'
 
 function withMaxWorkspaces(
   config: unknown,

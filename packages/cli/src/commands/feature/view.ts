@@ -1,9 +1,9 @@
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { DOCS_DIR, VIEWER_BUILD, VIEWER_DIR } from '#cli/package.ts'
 import { askPasting } from '#cli/terminal/paste.ts'
 import { interactive } from '#cli/terminal/pick.ts'
 import { view } from '#cli/viewer/view.ts'
-import type { Cli } from './cli.ts'
-import { usage } from './usage.ts'
 
 export async function runView({ values, cwd, wiring }: Cli) {
   const port = Number(values.port ?? 4321)

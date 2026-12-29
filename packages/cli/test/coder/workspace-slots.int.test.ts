@@ -4,6 +4,7 @@ import { BranchName, HandoffName, type TicketId, TicketId as TicketIds } from '@
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { coderFeatureSlot } from '#cli/adapters/coder/workspace/feature-slot.ts'
 import { coderWorkspaceSlots } from '#cli/adapters/coder/workspace/slots.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
@@ -176,4 +177,38 @@ describe.concurrent('the workspace slots on Coder', () => {
     expect(existsSync(join(root, 'ws', 'invoices-02'))).toBe(false)
     expect(settled).toBe(false)
   }, 60_000)
+})
+
+describe.concurrent('the slot of a feature launched on Coder', () => {
+  const launchedUnder = ({ running, stopped = [] }: { running: string[]; stopped?: string[] }) => {
+    const { root, env } = fake()
+    for (const name of running) {
+      mkdirSync(join(root, 'ws', name), { recursive: true })
+    }
+    for (const name of stopped) {
+      writeFileSync(join(root, `stopped.${name}`), '')
+    }
+    return coderFeatureSlot({ env, template: 'any' }, { feature: id.FEATURE, limit: 2 })
+  }
+
+  it('holds a slot already for a feature whose workspace runs', async () => {
+    expect(await launchedUnder({ running: ['orders-plan', 'invoices-plan'] }).holding?.()).toBe(true)
+  })
+
+  it('holds no slot for a feature whose workspace is stopped', async () => {
+    expect(
+      await launchedUnder({ running: ['orders-plan', 'invoices-plan'], stopped: ['invoices-plan'] }).holding?.(),
+    ).toBe(false)
+  })
+
+  it('holds no slot for a feature with no workspace', async () => {
+    expect(await launchedUnder({ running: ['orders-plan'] }).holding?.()).toBe(false)
+  })
+
+  it('counts the running workspaces, and those of features, against the limit of 2', async () => {
+    const slot = launchedUnder({ running: ['orders-plan', 'orders-01'] })
+
+    expect(slot.limit).toBe(2)
+    expect(await slot.held()).toEqual({ features: 1, total: 2 })
+  })
 })

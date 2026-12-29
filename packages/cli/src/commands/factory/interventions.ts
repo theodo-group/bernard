@@ -1,12 +1,12 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { EXPORT_FORMATS, type ProjectFilters, TREND_PERIODS } from '@bernard/viewer/shared/project'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import type { Values } from '#cli/commands/line/command-line.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { loadConfig } from '#cli/config.ts'
 import { exportInterventions } from '#cli/project-page/intervention-export.ts'
 import { projectPage } from '#cli/project-page/project-page.ts'
-import type { Cli } from './cli.ts'
-import type { Values } from './command-line.ts'
-import { usage } from './usage.ts'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 

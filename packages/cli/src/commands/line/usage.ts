@@ -1,8 +1,8 @@
 import type { ParseArgsOptionDescriptor } from 'node:util'
 import { UsageError } from '#cli/answers/command-line-event.ts'
-import type { Cli, FeatureCommand } from '#cli/commands/cli.ts'
-import { COMMANDS, type Command, type CommandName, TERMINAL } from '#cli/commands/command-catalogue.ts'
-import { OPTIONS, OPTIONS_CONFIG, type Option, type OptionName } from '#cli/commands/usage-options.ts'
+import type { Cli, FeatureCommand } from '#cli/commands/line/cli.ts'
+import { COMMANDS, type Command, type CommandName, TERMINAL } from '#cli/commands/line/command-catalogue.ts'
+import { OPTIONS, OPTIONS_CONFIG, type Option, type OptionName } from '#cli/commands/line/usage-options.ts'
 
 const ENTRIES: [string, Command][] = Object.entries(COMMANDS)
 

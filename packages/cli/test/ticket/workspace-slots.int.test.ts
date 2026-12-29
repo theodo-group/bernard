@@ -6,7 +6,9 @@ import { TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { localFeatureSlot } from '#cli/adapters/local/feature-slot.ts'
 import { localWorkspaceSlots } from '#cli/adapters/local/workspace-slots.ts'
+import { FeatureHeldError } from '#cli/processes/lock.ts'
 import { driver, featureStep, localRunner, project, step } from '#cli-test/helpers/projects/local-project.ts'
 
 const SECOND = TicketId.parse('02')
@@ -58,6 +60,21 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
       features: 0,
       total: 0,
     })
+  })
+
+  it('give a feature’s claim, which its launch took, to the run session it started, and not to another process', async () => {
+    const root = project()
+    writeClaim(root, { file: 'feature.invoices.lock', pid: process.ppid })
+    const claimed = { kind: 'feature', name: 'invoices' } as const
+
+    await localWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6, launchedBy: process.pid + 1 })
+      .keep(claimed)
+      .catch(() => undefined)
+    const refused = JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid
+    await localWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6, launchedBy: process.ppid }).keep(claimed)
+
+    expect(refused).toBe(process.ppid)
+    expect(JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid).toBe(process.pid)
   })
 
   it('queue a ticket at the limit, unfailed, and start it once a parked ticket frees its claim', async ({ expect }) => {
@@ -224,5 +241,61 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
     await second.runner.park(id.FEATURE, id.FIRST_TICKET)
 
     expect(JSON.parse(readFileSync(claim(root, 'ticket.invoices-01.lock'), 'utf8')).pid).toBe(process.ppid)
+  })
+})
+
+describe.concurrent('the slot of a feature launched on this machine', () => {
+  const slotOf = (root: string, limit = 6) =>
+    localFeatureSlot({ root, scratch: SCRATCH }, { feature: id.FEATURE, limit })
+
+  it('counts the claims held, with its limit', async () => {
+    const root = project()
+    writeClaim(root, { file: 'feature.orders.lock', pid: process.pid })
+
+    const slot = slotOf(root, 4)
+
+    expect(slot.limit).toBe(4)
+    expect(await slot.held()).toEqual({ features: 1, total: 1 })
+  })
+
+  it('takes the claim of its feature, and hands it to the run session it starts', async () => {
+    const root = project()
+    const slot = slotOf(root)
+
+    await slot.take()
+    const taken = JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid
+    slot.handOver(process.ppid)
+
+    expect(taken).toBe(process.pid)
+    expect(JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid).toBe(process.ppid)
+  })
+
+  it('gives the claim back on release', async () => {
+    const root = project()
+    const slot = slotOf(root)
+
+    await slot.take()
+    slot.release()
+
+    expect(existsSync(claim(root, 'feature.invoices.lock'))).toBe(false)
+  })
+
+  it('refuses to take the claim of its feature while another live process holds it, saying who drives it', async () => {
+    const root = project()
+    writeClaim(root, { file: 'feature.invoices.lock', pid: process.ppid })
+
+    await expect(slotOf(root).take()).rejects.toThrow(
+      new RegExp(`^feature invoices is driven by process ${process.ppid} since `),
+    )
+    await expect(slotOf(root).take()).rejects.toBeInstanceOf(FeatureHeldError)
+  })
+
+  it('takes the claim of its feature once the process that held it is gone', async () => {
+    const root = project()
+    writeClaim(root, { file: 'feature.invoices.lock', pid: deadPid() })
+
+    await slotOf(root).take()
+
+    expect(JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid).toBe(process.pid)
   })
 })

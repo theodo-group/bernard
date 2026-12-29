@@ -1,6 +1,8 @@
 import { join, resolve } from 'node:path'
 import type { FeatureName } from '@bernard/contracts/ids'
 import { namingOf } from '@bernard/orchestrator/feature/branch'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { usage } from '#cli/commands/line/usage.ts'
 import { loadConfig } from '#cli/config.ts'
 import { PastRecordError } from '#cli/records/records.ts'
 import { attach, runSessionDriver, runSessionOf } from '#cli/run/session.ts'
@@ -17,9 +19,7 @@ import {
   withRunSessions,
 } from '#cli/status.ts'
 import { interactive } from '#cli/terminal/pick.ts'
-import type { Cli } from './cli.ts'
 import { pickDriven, pickStatus } from './feature-picks.ts'
-import { usage } from './usage.ts'
 
 export async function runAttach({ cwd, wiring }: Cli, given: FeatureName | undefined) {
   const feature = given ?? (interactive() ? await pickDriven(cwd) : usage('bernard attach needs a feature'))
