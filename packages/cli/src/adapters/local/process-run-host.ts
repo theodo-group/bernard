@@ -39,6 +39,11 @@ interface Files {
   lock: string
 }
 
+interface Wrapper {
+  pid: number | undefined
+  exited: () => boolean
+}
+
 type Host = Pick<RunHostOptions, 'root' | 'bernard' | 'env'> & { where: string }
 
 interface Kept {
@@ -123,17 +128,13 @@ function startedMessage({ host, session: { feature } }: Kept, pid: number): stri
   return `feature ${feature} is driven by process ${pid} in ${host.where}: \`bernard attach ${feature}\` follows it, answer it from \`bernard status\` once it stalls`
 }
 
-function spawnRun(
-  { host, files }: { host: Host; files: Files },
-  { args, forwarded }: RunStart,
-): { exited: () => boolean } {
+function spawnRun({ host, files }: { host: Host; files: Files }, { args, forwarded }: RunStart): Wrapper {
   rmSync(files.pid, { force: true })
   rmSync(files.exit, { force: true })
   rmSync(files.wrapper, { force: true })
   mkdirSync(dirname(files.log), { recursive: true })
   const [command = '', ...rest] = host.bernard
   const out = openSync(files.log, 'w')
-  let exited = false
   try {
     const wrapper = spawn(
       process.execPath,
@@ -146,6 +147,7 @@ function spawnRun(
         env: { ...host.env, ...forwarded },
       },
     )
+    let exited = false
     wrapper.on('error', () => {
       exited = true
     })
@@ -157,31 +159,35 @@ function spawnRun(
       renameSync(`${files.wrapper}.tmp`, files.wrapper)
     }
     wrapper.unref()
+    return { pid: wrapper.pid, exited: () => exited }
   } finally {
     closeSync(out)
   }
-  return { exited: () => exited }
 }
 
 async function booted(
   files: Files,
-  { wrapper, start }: { wrapper: { exited: () => boolean }; start: RunStart },
+  { wrapper, start }: { wrapper: Wrapper; start: RunStart },
 ): Promise<RunSessionStart> {
   const ended = endedOf(files)
+  const { pid: starting, exited } = wrapper
   const deadline = Date.now() + (start.timeoutMs ?? 60_000)
-  while (Date.now() < deadline) {
+  for (;;) {
+    // Warning: asked before the exit code is read, which the wrapper writes before it exits.
+    const over = starting === undefined || exited()
     const code = numberIn(files.exit)
-    if (code !== undefined || (wrapper.exited() && numberIn(files.exit) === undefined)) {
-      return { state: 'exited', code: numberIn(files.exit) ?? 1, log: logOf(files) }
+    if (code !== undefined || over) {
+      return { state: 'exited', code: code ?? 1, log: logOf(files) }
     }
     const pid = numberIn(files.pid)
     if (pid !== undefined && lockedBy(files.lock) === pid) {
       return { state: 'driving', pid, ended }
     }
+    if (Date.now() >= deadline) {
+      return { state: 'starting', pid: pid ?? starting, ended }
+    }
     await sleep(start.pollMs ?? 100)
   }
-  const pid = numberIn(files.pid)
-  return pid === undefined ? { state: 'exited', code: 1, log: logOf(files) } : { state: 'starting', pid, ended }
 }
 
 function endedOf(files: Files): () => Promise<number> {

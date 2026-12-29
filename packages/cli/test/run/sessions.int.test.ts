@@ -291,6 +291,20 @@ describe.concurrent('a run session kept by its own wrapper, on a loaded machine'
 
     expect(await started.ended()).toBe(1)
   })
+
+  it('claims no exit of a run still starting at the limit, and refuses a second one', async (context) => {
+    const env = slowWrites(context, 'before they start')
+    const { root, session: run } = await session(context, { kind: 'process', env })
+    const release = hold(root)
+    context.onTestFinished(release)
+
+    const started = await startRunSession(run, { ...start, timeoutMs: 1 })
+
+    expect(started).toEqual({ state: 'starting', pid: expect.any(Number), ended: expect.any(Function) })
+    await expect(startRunSession(run, start)).rejects.toThrow(FeatureHeldError)
+    release()
+    expect(await (started.state === 'starting' ? started.ended() : undefined)).toBe(0)
+  })
 })
 
 describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {
