@@ -1,0 +1,574 @@
+{
+  "status": "active",
+  "value": {
+    "viewer": "BLOCK"
+  },
+  "context": {
+    "feature": "issue-10",
+    "ticket": "04",
+    "graph": "viewer",
+    "naming": {},
+    "slug": "workspace-limit-queue",
+    "featureTrackerKey": "#10",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "adr",
+        "question": "Does it deserve an ADR?",
+        "choice": "Yes, ADR-0083 (Proposed)",
+        "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits).",
+        "status": "taken-alone",
+        "detail": "Does it deserve an ADR? Yes, ADR-0083 (Proposed)"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "wait-place",
+        "question": "Where does a queued ticket wait?",
+        "choice": "In the runner's prepare, before the step attempt clock starts",
+        "why": "Covers first start, retry and resume, and counts neither as silence nor a failure.",
+        "status": "taken-alone",
+        "detail": "Where does a queued ticket wait? In the runner's prepare, before the step attempt clock starts"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hosted-limit",
+        "question": "How does a Coder-hosted run get the limit?",
+        "choice": "The launch forwards it in an environment variable",
+        "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace.",
+        "status": "taken-alone",
+        "detail": "How does a Coder-hosted run get the limit? The launch forwards it in an environment variable"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Demo form",
+        "choice": "New pnpm demo:queue script with the local runner and stub steps",
+        "why": "Needs no Coder or token, and fails when the limit is exceeded.",
+        "status": "taken-alone",
+        "detail": "Demo form New pnpm demo:queue script with the local runner and stub steps"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How to split the feature?",
+        "choice": "Six tickets: core slots, queued launch, queued state, viewer, demo, docs",
+        "why": "Specific graphs needed (viewer, docs-demo); demo needs package.json so it goes through ticket; core layers split into runner, launch and state.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Six tickets: core slots, queued launch, queued state, viewer, demo, docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-key",
+        "question": "Which tracker key do the tickets carry?",
+        "choice": "None; trackerKey left out",
+        "why": "The plan names no tracker issue per ticket; #10 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key do the tickets carry? None; trackerKey left out"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queued-lane-tone",
+        "question": "Where does the viewer tell a queued ticket apart from a running one, when ticket 03 mapped queued to the running tone in telemetry's laneOf?",
+        "choice": "Gave LaneTone a 'queued' tone carrying the place (packages/telemetry/src/runs/lanes.ts), so the ticket lane, its chip and the home page's ticket dots all show it",
+        "why": "The lane model is shared by the feature page and the home summary; one tone keeps both consistent, and the ticket asks for the queued state apart from running.",
+        "options": [
+          "Check view.state === 'queued' only inside packages/viewer and keep telemetry mapping it to running"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the viewer tell a queued ticket apart from a running one, when ticket 03 mapped queued to the running tone in telemetry's laneOf? Gave LaneTone a 'queued' tone carrying the place (packages/telemetry/src/runs/lanes.ts), so the ticket lane, its chip and the home page's ticket dots all show it",
+        "ticket": "04"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "viewer-launch-in-cli",
+        "question": "The viewer's launches run in packages/cli/src/viewer (the bernard view process), outside packages/viewer/**. Where does the queued launch go?",
+        "choice": "Wired queuedLaunch into viewerActions' preflight and the run session start into startedIn (which forwards BERNARD_MAX_WORKSPACES and BERNARD_LAUNCHED_BY and hands the slot over), all inside writeScope",
+        "why": "The ticket says the launch is held by the viewer process, and that process lives in packages/cli. The plan's ticket 02 provided the launch handle for the viewer to reuse.",
+        "options": [
+          "Return blocked for missing scope"
+        ],
+        "status": "taken-alone",
+        "detail": "The viewer's launches run in packages/cli/src/viewer (the bernard view process), outside packages/viewer/**. Where does the queued launch go? Wired queuedLaunch into viewerActions' preflight and the run session start into startedIn (which forwards BERNARD_MAX_WORKSPACES and BERNARD_LAUNCHED_BY and hands the slot over), all inside writeScope",
+        "ticket": "04"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "close-message",
+        "question": "Where and how does closing the viewer say that it dropped a queued launch?",
+        "choice": "bernard view handles SIGINT/SIGHUP by closing the viewer: view().close() aborts a closing signal and synchronously warns 'feature <f>: launch dropped: not started' on the viewer's terminal for each queued launch, then the process exits 130/129",
+        "why": "The browser goes away with the viewer, so only the terminal can show the message. Saying it synchronously makes sure the line is printed before process.exit.",
+        "options": [
+          "Say it only from the async catch of the dropped launch",
+          "Toast it in the browser"
+        ],
+        "status": "taken-alone",
+        "detail": "Where and how does closing the viewer say that it dropped a queued launch? bernard view handles SIGINT/SIGHUP by closing the viewer: view().close() aborts a closing signal and synchronously warns 'feature <f>: launch dropped: not started' on the viewer's terminal for each queued launch, then the process exits 130/129",
+        "ticket": "04"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queued-labels",
+        "question": "How does the French UI word and colour a queued ticket and a queued launch?",
+        "choice": "Ticket chip 'implement : attend un slot, place N' in the default colour with no live dot; launch chip 'en file, place N sur M' (warning) and an extra boot step 'En file pour un slot de workspace, place N sur M' shown only when the launch queued",
+        "why": "It must read differently from running (accent, live dot) and waiting (warning). 'en file' alone already means a ticket not started.",
+        "options": [
+          "Reuse 'en file', which already names a ticket not started"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the French UI word and colour a queued ticket and a queued launch? Ticket chip 'implement : attend un slot, place N' in the default colour with no live dot; launch chip 'en file, place N sur M' (warning) and an extra boot step 'En file pour un slot de workspace, place N sur M' shown only when the launch queued",
+        "ticket": "04"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "held-pending-request",
+        "question": "Does the viewer's POST /api/run return when the launch queues, or stay open until it starts?",
+        "choice": "It stays open until the launch starts or is dropped. The page follows the launch through /api/launches, which lists it as queued.",
+        "why": "This is the smallest change. The launch is held by the viewer process whatever happens to the request, and refusals after the queue still reach the caller.",
+        "options": [
+          "Answer at once with a new 'queued' result and finish the launch in the background"
+        ],
+        "status": "taken-alone",
+        "detail": "Does the viewer's POST /api/run return when the launch queues, or stay open until it starts? It stays open until the launch starts or is dropped. The page follows the launch through /api/launches, which lists it as queued.",
+        "ticket": "04"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queued-mark-same-as-left",
+        "question": "Is the home page's queued ticket mark (the 'default' tone's filled square, shared with 'left') a README rule breach?",
+        "choice": "Minor finding, not blocking",
+        "why": "Its shape is distinct from running (ring with dot) and waiting (diamond), so no state rests on colour alone; it only matches 'left', and the tooltip label tells them apart.",
+        "status": "taken-alone",
+        "detail": "Is the home page's queued ticket mark (the 'default' tone's filled square, shared with 'left') a README rule breach? Minor finding, not blocking",
+        "ticket": "04"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "queued-shots-name",
+        "question": "How does a declared shot get a queued ticket and a queued launch, when fixtures/viewer-run/ also feeds the doc screenshots and the handoff shot schema has no extra field?",
+        "choice": "A shot named *-queued is served by a second fixture server with the live run, a queued and a running ticket, and a queued launch (QUEUED_EVENTS, QUEUED_LAUNCH in fixture-server.ts)",
+        "why": "Editing the fixture or the live run would change every doc screenshot; the name convention works with the --shots file the UI review writes from the handoff.",
+        "options": [
+          "Add a queued ticket to fixtures/viewer-run/",
+          "Queue the live run for every shot",
+          "A queued flag on the declared shot (rejected: the handoff shot schema forbids it)"
+        ],
+        "status": "taken-alone",
+        "detail": "How does a declared shot get a queued ticket and a queued launch, when fixtures/viewer-run/ also feeds the doc screenshots and the handoff shot schema has no extra field? A shot named *-queued is served by a second fixture server with the live run, a queued and a running ticket, and a queued launch (QUEUED_EVENTS, QUEUED_LAUNCH in fixture-server.ts)",
+        "ticket": "04"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "flaky-unit-test",
+        "question": "pnpm test failed twice on a 5s timeout in packages/telemetry/src/jsonl.test.ts ('follows a line written in two parts...'), a file this change does not touch, then passed in isolation and on a third full run. Are the checks red?",
+        "choice": "Treated the checks as green and went on with the review",
+        "why": "The test is not part of the change, passes alone (16/16) and in the third full run (3177/3177), so it is a load-dependent flake, not a defect of this ticket; it is worth fixing separately.",
+        "status": "taken-alone",
+        "detail": "pnpm test failed twice on a 5s timeout in packages/telemetry/src/jsonl.test.ts ('follows a line written in two parts...'), a file this change does not touch, then passed in isolation and on a third full run. Are the checks red? Treated the checks as green and went on with the review",
+        "ticket": "04"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "feature-slots-helper-fix",
+        "question": "review-quality (nit, CLAUDE.md § Comments) and review-tests (nit, helper drift) both anchor at packages/cli/test/helpers/runs/feature-slots.ts:6 with different fixes: drop the JSDoc or pass readEnv(CODER_ENV, env), versus export createFeatureSlot from bin.ts's wiring. Which fix should apply-review take?",
+        "choice": "Export the real createFeatureSlot wiring and reuse it from the helper, dropping the JSDoc",
+        "why": "This settles both findings: the comment goes, as the comments rule asks, and the eight tests follow the real wiring instead of a copy that already drifts.",
+        "options": [
+          "Only drop the JSDoc, keeping the reimplementation",
+          "Keep the copy but pass readEnv(CODER_ENV, env) to match bin.ts"
+        ],
+        "status": "taken-alone",
+        "detail": "review-quality (nit, CLAUDE.md § Comments) and review-tests (nit, helper drift) both anchor at packages/cli/test/helpers/runs/feature-slots.ts:6 with different fixes: drop the JSDoc or pass readEnv(CODER_ENV, env), versus export createFeatureSlot from bin.ts's wiring. Which fix should apply-review take? Export the real createFeatureSlot wiring and reuse it from the helper, dropping the JSDoc",
+        "ticket": "04"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "hanging-shoot",
+        "question": "The shoot writes all three PNGs and then, in about 5 of 9 runs, never exits until killed (exit 124/143); it never exits non-zero by itself. Does that count as a failed shoot?",
+        "choice": "Treated it as shoot-failed, and still judged the PNGs it wrote so the page findings are handed off too",
+        "why": "The step's command does not finish, so every later UI review can stall on it, as attempt 2 likely did, since it left no handoff. Doc shots (5/5) and declared shots with no -queued name (5/5) always exit, so the hang comes in with this ticket's -queued server pass. The pages themselves read well, so their findings are minor only.",
+        "status": "taken-alone",
+        "detail": "The shoot writes all three PNGs and then, in about 5 of 9 runs, never exits until killed (exit 124/143); it never exits non-zero by itself. Does that count as a failed shoot? Treated it as shoot-failed, and still judged the PNGs it wrote so the page findings are handed off too",
+        "ticket": "04"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "unqueued-back-to-checking",
+        "question": "What does a viewer launch show between getting its workspace slot and spawning, while the run host is prepared?",
+        "choice": "LaunchSteps.unqueued moves it back to 'checking', clears its place and keeps the queued time; the launch steps mark the queue done and the checks active",
+        "why": "The slot is held, so it must not read or drop as queued (inQueue, closing warning). A dedicated 'preparing' state would widen LaunchState and the viewer for no gain.",
+        "status": "taken-alone",
+        "detail": "What does a viewer launch show between getting its workspace slot and spawning, while the run host is prepared? LaunchSteps.unqueued moves it back to 'checking', clears its place and keeps the queued time; the launch steps mark the queue done and the checks active",
+        "ticket": "04"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "feature-slots-helper-fix-revised",
+        "question": "How to settle the two nits on the test helper feature-slots.ts, given the earlier decision to export bin.ts's createFeatureSlot?",
+        "choice": "Dropped the JSDoc and made the helper pass readEnv(CODER_ENV, env) like bin.ts, without exporting from bin.ts",
+        "why": "bin.ts runs the CLI at import and runnerConfig lives there; moving both is out of proportion. The review itself offers this alternative and it removes the comment and the visible drift.",
+        "status": "taken-alone",
+        "detail": "How to settle the two nits on the test helper feature-slots.ts, given the earlier decision to export bin.ts's createFeatureSlot? Dropped the JSDoc and made the helper pass readEnv(CODER_ENV, env) like bin.ts, without exporting from bin.ts",
+        "ticket": "04"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "shoot-hang-cause",
+        "question": "Why does the -queued server pass of the shoot hang, and where is it fixed?",
+        "choice": "In packages/viewer/server/api.ts follow(): abort the tail at once when the response is already closed, else bind 'close'",
+        "why": "The trace route awaits telemetry.runs() before follow; a client closing meanwhile missed the 'close' event so the tail polled forever. Reproduced 2/4 hangs before and 0/6 after; a runs.int test fails without the fix.",
+        "status": "taken-alone",
+        "detail": "Why does the -queued server pass of the shoot hang, and where is it fixed? In packages/viewer/server/api.ts follow(): abort the tail at once when the response is already closed, else bind 'close'",
+        "ticket": "04"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "queued-home-mark",
+        "question": "How to tell a queued ticket's home mark from a left one?",
+        "choice": "New 'queued' silhouette in StepMark (dashed ring), used only by the home ticket dots",
+        "why": "Cheap, keeps the Tone type and chip colours unchanged, and makes no state rest on colour alone.",
+        "status": "taken-alone",
+        "detail": "How to tell a queued ticket's home mark from a left one? New 'queued' silhouette in StepMark (dashed ring), used only by the home ticket dots",
+        "ticket": "04"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 4,
+        "id": "contested-ui-findings-dropped",
+        "question": "Should the run-queued findings that apply-review-2 contested (implement card highlighted as current, running ticket 02 below the fold) be raised again?",
+        "choice": "Dropped both. They are not findings of this review.",
+        "why": "The proofs hold: ticket 01 did run implement earlier in the fixture, so its card and '1 session' are right and the chip says it is queued. The 1280x800 viewport is shared with the doc shots, and the ready list waits for both chips.",
+        "status": "taken-alone",
+        "detail": "Should the run-queued findings that apply-review-2 contested (implement card highlighted as current, running ticket 02 below the fold) be raised again? Dropped both. They are not findings of this review.",
+        "ticket": "04"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 4,
+        "id": "close-warning-tracking",
+        "question": "How does the viewer warn about a launch dropped on close when it may still be on its first slot attempt (state checking)?",
+        "choice": "warnWhenClosing in run/launch.ts tracks each launch waiting inside queuedLaunch and warns for it synchronously when the viewer closes; the launches.inQueue() list is gone",
+        "why": "The review's fix (warn in the catch) is async, and bernard view calls process.exit right after close(), so the line would be lost. Tracking the wait covers checking and queued launches, and never names one that already holds its slot.",
+        "status": "taken-alone",
+        "detail": "How does the viewer warn about a launch dropped on close when it may still be on its first slot attempt (state checking)? warnWhenClosing in run/launch.ts tracks each launch waiting inside queuedLaunch and warns for it synchronously when the viewer closes; the launches.inQueue() list is gone",
+        "ticket": "04"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 4,
+        "id": "shot-fixture-field",
+        "question": "Should the queued fixture become an explicit Shot field instead of the -queued name suffix?",
+        "choice": "Kept the suffix; contested the finding",
+        "why": "The handoff's shots schema (name, route, ready, before; no extra fields) is what the UI review copies into --shots, so a fixture field could not travel and queued shots would be shot on the plain fixture.",
+        "status": "taken-alone",
+        "detail": "Should the queued fixture become an explicit Shot field instead of the -queued name suffix? Kept the suffix; contested the finding",
+        "ticket": "04"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 6,
+        "id": "jsonl-flake-again",
+        "question": "pnpm test failed once on the known jsonl.test.ts flake (untouched file) then passed 3184/3184 on rerun. Are unit tests red?",
+        "choice": "Treated unit tests as green, as the earlier code-review attempt did",
+        "why": "Same load-dependent flake already logged (flaky-unit-test); it passed on the immediate rerun and is outside this change.",
+        "status": "taken-alone",
+        "detail": "pnpm test failed once on the known jsonl.test.ts flake (untouched file) then passed 3184/3184 on rerun. Are unit tests red? Treated unit tests as green, as the earlier code-review attempt did",
+        "ticket": "04"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "acceptance-gap"
+      },
+      {
+        "step": "implement",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ui-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "04",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "04",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "shoot-failed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "04",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "checks-red"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "04",
+        "attempt": 4,
+        "result": "failed",
+        "failureClass": "shoot-failed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "04",
+        "attempt": 5,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 4,
+        "result": "failed",
+        "failureClass": "checks-red"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "04",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 5,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "04",
+        "attempt": 6,
+        "result": "failed",
+        "failureClass": "shoot-failed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "04",
+        "attempt": 4,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "04",
+        "attempt": 7,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "04",
+        "attempt": 6,
+        "result": "failed",
+        "failureClass": "checks-red"
+      }
+    ],
+    "failureCounts": {
+      "review": 2
+    },
+    "exhausted": [
+      "review",
+      "review"
+    ],
+    "failures": [
+      {
+        "step": {
+          "id": "code-review",
+          "attempt": 6
+        },
+        "class": "checks-red",
+        "error": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts:236: answer from viewer refused 'spawn coder ENOENT' (3/3)\npackages/cli/test/helpers/runs/feature-slots.ts:10: readEnv(CODER_ENV, env) drops PATH, fake coder not found"
+      }
+    ],
+    "resume": "apply-review",
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "close-warning-tracking",
+              "question": "How does the viewer warn about a launch dropped on close when it may still be on its first slot attempt (state checking)?",
+              "choice": "warnWhenClosing in run/launch.ts tracks each launch waiting inside queuedLaunch and warns for it synchronously when the viewer closes; the launches.inQueue() list is gone",
+              "why": "The review's fix (warn in the catch) is async, and bernard view calls process.exit right after close(), so the line would be lost. Tracking the wait covers checking and queued launches, and never names one that already holds its slot."
+            },
+            {
+              "id": "shot-fixture-field",
+              "question": "Should the queued fixture become an explicit Shot field instead of the -queued name suffix?",
+              "choice": "Kept the suffix; contested the finding",
+              "why": "The handoff's shots schema (name, route, ready, before; no extra fields) is what the UI review copies into --shots, so a fixture field could not travel and queued shots would be shot on the plain fixture."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "checks-red",
+          "error": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts:236: answer from viewer refused 'spawn coder ENOENT' (3/3)\npackages/cli/test/helpers/runs/feature-slots.ts:10: readEnv(CODER_ENV, env) drops PATH, fake coder not found",
+          "decisions": [
+            {
+              "id": "jsonl-flake-again",
+              "question": "pnpm test failed once on the known jsonl.test.ts flake (untouched file) then passed 3184/3184 on rerun. Are unit tests red?",
+              "choice": "Treated unit tests as green, as the earlier code-review attempt did",
+              "why": "Same load-dependent flake already logged (flaky-unit-test); it passed on the immediate rerun and is outside this change."
+            }
+          ]
+        },
+        "error": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts:236: answer from viewer refused 'spawn coder ENOENT' (3/3)\npackages/cli/test/helpers/runs/feature-slots.ts:10: readEnv(CODER_ENV, env) drops PATH, fake coder not found",
+        "failures": [
+          {
+            "step": {
+              "id": "code-review",
+              "attempt": 6
+            },
+            "class": "checks-red",
+            "error": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts:236: answer from viewer refused 'spawn coder ENOENT' (3/3)\npackages/cli/test/helpers/runs/feature-slots.ts:10: readEnv(CODER_ENV, env) drops PATH, fake coder not found"
+          }
+        ],
+        "laneEnd": "failed"
+      },
+      "ui-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      }
+    }
+  },
+  "waiting": {
+    "step": "code-review",
+    "on": "retry",
+    "error": "packages/cli/test/coder/stopping-an-undone-run.int.test.ts:236: answer from viewer refused 'spawn coder ENOENT' (3/3)\npackages/cli/test/helpers/runs/feature-slots.ts:10: readEnv(CODER_ENV, env) drops PATH, fake coder not found",
+    "graph": "viewer",
+    "retrySteps": [
+      "implement",
+      "validate",
+      "review",
+      "apply-review",
+      "screenshots",
+      "merge--prepare",
+      "merge--land",
+      "merge--ci-fix"
+    ]
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "status": "active",
+  "value": "delivering",
+  "context": {
+    "feature": "issue-10",
+    "naming": {},
+    "trackerKey": "#10",
+    "input": "# Cap the workspaces Bernard runs in parallel, and queue the rest\n\n## Why\n\nNothing limits how many workspaces Bernard runs at once. A feature starts all its ready tickets together, and each feature has its own process, which knows nothing of the others. The machine, or the quota of a Coder server, is the only limit, and it is reached by failing.\n\nWhat past runs on one local Coder measured, per step (293 attempts, medians):\n\n| Workspace | Phase | Peak memory | CPU |\n|---|---|---|---|\n| Feature | plan, tickets | 🟢 ~275 MB | 🟢 0.1 to 0.2 core |\n| Feature | final tests, CI fixes | 🔴 1.5 to 2.4 GB | 🔴 1.0 to 1.7 cores |\n| Ticket | implement, validate, code review | 🔴 2.2 to 2.4 GB | 🔴 0.9 to 1.5 cores |\n\n## What\n\nOne limit on the workspaces that run at once, across all the features one person runs on a project. The default is 6, and `factory.config.ts` overrides it. What finds no free slot queues, and starts when one frees up.\n\nA part of the limit is kept for tickets, so features can never fill it and wait on each other forever:\n\n```\nmaxWorkspaces: 6     ticket reserve = max(1, a third of the limit, rounded down) = 2\n\n  [ ] [ ] [ ] [ ]  │  [ ] [ ]\n  features or         tickets\n  tickets             only\n\n1 feature   → up to 5 tickets at once\n4 features  → 2 tickets at once, and a 5th feature queues\n```\n\n## Expected output\n\n1. `adapters.runner` takes `maxWorkspaces`, a whole number of at least 2, 6 by default, on the `coder` and `local` runners. `factory.local.ts` can override it for one machine.\n2. A feature's workspace and a ticket's each take one slot while they run. A stopped workspace takes none: a ticket that waits on a human frees its slot, and queues again once answered.\n3. A feature starts, or resumes, only if the features then hold at most the limit minus the reserve, and a slot is free. A ticket starts as soon as any slot is free.\n4. **A queued ticket** is held by its feature's run, which stays alive. It starts by itself, and the time spent in the queue counts neither as silence nor as a failure of its step.\n5. **A queued launch** is held by whoever launched it: `bernard run` and `bernard resume` wait in the terminal and show their place in the queue, and the viewer holds its own. Closing the terminal or the viewer drops the launch, and says so.\n6. `bernard status` and the viewer show a queued ticket as queued, apart from one that runs and one that waits on a human. The viewer shows a queued launch the same way.\n7. With a limit of 2, two features of several tickets each reach the end of their tickets.\n\n## Macro-strategy\n\n- **Take the slot in the runner**, just before a workspace is created or started, and free it when the workspace is stopped or deleted. The feature machine keeps starting every ready ticket: the wait is the runner's, and one place covers a first start, a retry and a resume.\n- **Count on Coder**: from `coder list` (`packages/cli/src/adapters/coder/list.ts`), the person's workspaces made from the project's template that are running or starting. Every run sees the same list wherever it is hosted, with no server to add (ADR-0047).\n- **Count on the local runner**: a file per slot in the scratch folder, tied to the process that holds it, like the feature locks (`packages/cli/src/lock.ts`). A dead process frees its slots.\n- **Two runs can read the last free slot at the same moment** and go one over the limit. Accept it on Coder, and write it in the docs. Launches from one checkout take turns through a lock, so that features never fill the reserve that way.\n- **The order between features is not guaranteed** on Coder: each run tries again on its own. Within one feature or one viewer, first in, first out.\n- **`factory.local.ts` does not reach a run hosted on Coder**: the launch hands the limit over to the run.\n- **States**: a `queued` state beside `running` and `waiting` in `packages/orchestrator/src/standing.ts`, the trace and the viewer. Traces of past runs stay readable (ADR-0075).\n- Write an ADR: why one limit with a reserve, and where the queue lives.\n- Docs: `docs/overlay/runner.md`, with how to choose a value from the table above, and the glossary's terms for the limit and the queue.\n- Tests: the fake `coder` of `packages/cli/test/helpers/fake-coder.ts`, and the local runner with several features.\n- Demo: a feature with three independent tickets and a limit that makes one queue, listed in `demo/README.md`.\n\n## Options discussed\n\n| Option | Total load bounded | A feature alone uses the whole machine | Settings |\n|---|---|---|---|\n| **One limit, with a reserve for tickets** | 🟢 | 🟢 | 🟢 one |\n| A limit for features, another for tickets | 🟢 | 🔴 empty feature slots are lost | 🟡 two |\n| A limit for features, another for the tickets of each | 🟡 the product of both | 🔴 | 🟡 two |\n\n## Later\n\nThe long-term aim is for Bernard to learn the mean load of each kind of workspace and set the limit itself, always leaving room for features to unblock. This design leads there: the limit becomes a load budget, and a workspace weighs what was measured (ADR-0076) instead of 1. Which measures to use is for that ticket.\n\n## Notes\n\n- 6 can be too much for a small machine: at 2.2 to 2.4 GB per busy ticket, a Docker with 8 GB holds about 3 at their peak.\n- The warm workspace of #116 takes a slot too: whichever ticket lands second adapts, as #116 describes.\n\n<!-- moved-from: 107 -->",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "adr",
+        "question": "Does it deserve an ADR?",
+        "choice": "Yes, ADR-0083 (Proposed)",
+        "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits).",
+        "status": "taken-alone",
+        "detail": "Does it deserve an ADR? Yes, ADR-0083 (Proposed)"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "wait-place",
+        "question": "Where does a queued ticket wait?",
+        "choice": "In the runner's prepare, before the step attempt clock starts",
+        "why": "Covers first start, retry and resume, and counts neither as silence nor a failure.",
+        "status": "taken-alone",
+        "detail": "Where does a queued ticket wait? In the runner's prepare, before the step attempt clock starts"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hosted-limit",
+        "question": "How does a Coder-hosted run get the limit?",
+        "choice": "The launch forwards it in an environment variable",
+        "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace.",
+        "status": "taken-alone",
+        "detail": "How does a Coder-hosted run get the limit? The launch forwards it in an environment variable"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Demo form",
+        "choice": "New pnpm demo:queue script with the local runner and stub steps",
+        "why": "Needs no Coder or token, and fails when the limit is exceeded.",
+        "status": "taken-alone",
+        "detail": "Demo form New pnpm demo:queue script with the local runner and stub steps"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How to split the feature?",
+        "choice": "Six tickets: core slots, queued launch, queued state, viewer, demo, docs",
+        "why": "Specific graphs needed (viewer, docs-demo); demo needs package.json so it goes through ticket; core layers split into runner, launch and state.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Six tickets: core slots, queued launch, queued state, viewer, demo, docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-key",
+        "question": "Which tracker key do the tickets carry?",
+        "choice": "None; trackerKey left out",
+        "why": "The plan names no tracker issue per ticket; #10 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key do the tickets carry? None; trackerKey left out"
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "adr-proposed"
+      },
+      {
+        "step": "adr--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--accept",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "unknown-tracker-key"
+      },
+      {
+        "step": "tickets",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 3,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "The limit, the slots and the wait in the runner",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "02",
+        "title": "Queued launch: bernard run, bernard resume and the hosted limit",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "The queued state in the orchestrator, the trace and bernard status",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "04",
+        "title": "The viewer shows queued tickets and queued launches",
+        "dependsOn": [
+          "02",
+          "03"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "05",
+        "title": "Demo: pnpm demo:queue",
+        "dependsOn": [
+          "01",
+          "03"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "06",
+        "title": "Docs: the workspace limit and the queue",
+        "dependsOn": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05"
+        ],
+        "graph": "docs-demo"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "05",
+      "04"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03",
+      "05"
+    ],
+    "merged": [
+      "01",
+      "02",
+      "03",
+      "05"
+    ],
+    "landed": [
+      "01",
+      "03",
+      "02",
+      "05"
+    ],
+    "failureCounts": {
+      "adr--proposed": 1
+    },
+    "exhausted": [],
+    "slug": "workspace-limit-queue",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "slug": "workspace-limit-queue",
+          "decisions": [
+            {
+              "id": "adr",
+              "question": "Does it deserve an ADR?",
+              "choice": "Yes, ADR-0083 (Proposed)",
+              "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits)."
+            },
+            {
+              "id": "wait-place",
+              "question": "Where does a queued ticket wait?",
+              "choice": "In the runner's prepare, before the step attempt clock starts",
+              "why": "Covers first start, retry and resume, and counts neither as silence nor a failure."
+            },
+            {
+              "id": "hosted-limit",
+              "question": "How does a Coder-hosted run get the limit?",
+              "choice": "The launch forwards it in an environment variable",
+              "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace."
+            },
+            {
+              "id": "demo",
+              "question": "Demo form",
+              "choice": "New pnpm demo:queue script with the local runner and stub steps",
+              "why": "Needs no Coder or token, and fails when the limit is exceeded."
+            }
+          ]
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "adr-proposed",
+          "error": "a human accepts the Proposed ADRs: docs/adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md",
+          "decisions": []
+        },
+        "error": "a human accepts the Proposed ADRs: docs/adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md"
+      },
+      "adr--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "adr--accept": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "tickets": [
+            {
+              "id": "01",
+              "title": "The limit, the slots and the wait in the runner",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "02",
+              "title": "Queued launch: bernard run, bernard resume and the hosted limit",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "The queued state in the orchestrator, the trace and bernard status",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "04",
+              "title": "The viewer shows queued tickets and queued launches",
+              "dependsOn": [
+                "02",
+                "03"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "05",
+              "title": "Demo: pnpm demo:queue",
+              "dependsOn": [
+                "01",
+                "03"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "06",
+              "title": "Docs: the workspace limit and the queue",
+              "dependsOn": [
+                "01",
+                "02",
+                "03",
+                "04",
+                "05"
+              ],
+              "graph": "docs-demo"
+            }
+          ],
+          "decisions": []
+        }
+      }
+    }
+  }
+}
