@@ -1,0 +1,70 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/03/code-review-2/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "feature-page",
+      "route": "/features/expense-reports",
+      "ready": [
+        "Environments",
+        "Pipeline"
+      ]
+    },
+    {
+      "name": "feature-machines",
+      "route": "/features/expense-reports/machines",
+      "ready": [
+        "XState machine",
+        "Raw snapshot"
+      ]
+    },
+    {
+      "name": "home",
+      "route": "/",
+      "ready": [
+        "New run",
+        "Running"
+      ]
+    },
+    {
+      "name": "attempts",
+      "route": "/features/expense-reports/attempts",
+      "ready": [
+        "Attempts",
+        "Sessions"
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-140/.pipeline/03/ui-review-2/handoff.json",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    }
+  ]
+}
