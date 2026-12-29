@@ -1,0 +1,56 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "status.test.ts: an actor whose runner reports queue place 2 is queued with place 2; once it starts it is running",
+      "tests": [
+        "packages/orchestrator/src/status/status.test.ts",
+        "packages/cli/src/run/inspector.test.ts"
+      ],
+      "holds": false
+    },
+    {
+      "criterion": "standing.test.ts: queued does not change the standing computed",
+      "tests": [
+        "packages/orchestrator/src/status/standing.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A trace written before this ticket, with no queued, still parses and reads (ADR-0075)",
+      "tests": [
+        "packages/contracts/src/record/trace.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "bernard status prints a queued ticket apart from running and waiting ones",
+      "tests": [
+        "packages/cli/test/ticket/queued-status.int.test.ts",
+        "packages/cli/src/status.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept: running and waiting render as before; the tracker mapping is unchanged",
+      "tests": [
+        "packages/cli/src/answers/waits.test.ts",
+        "packages/orchestrator/src/status/status.test.ts"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": [
+    {
+      "class": "acceptance-gap",
+      "criterion": "status.test.ts: an actor whose runner reports queue place 2 is queued with place 2; once it starts it is running",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.ts",
+      "line": 63,
+      "finding": "takeWorkspaceSlot emits the `slot` event (which clears the inspector's queue place) only when acquire resolves after a wait. If acquire rejects while queued (for example after the slot count fails repeatedly), the `queue` place stays in the inspector's `queue` map. When the step is later retried and takes a free slot at once, no `queue` or `slot` event is emitted, so the stale place makes `queuedView` show the running ticket as `queued` in the trace, in `bernard status` and in the viewer, until the run ends. No test covers a queued claim that fails, nor a retry after it.",
+      "fix": "Clear the actor's queue place whenever its claim settles, including when it rejects, and whenever its step starts again. For example, emit a clearing event (`slot`, or a new one) from a `finally`-style handler in takeWorkspaceSlot when `queued` is true, or have the inspector drop an actor's place on its `step.end`. Add a test where the claim rejects while queued, then a retry that takes a free slot and is traced `running`."
+    }
+  ]
+}
