@@ -1,0 +1,178 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 27,
+      "reviewed": 27
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 27,
+      "reviewed": 27
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 27,
+      "reviewed": 27
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/commands/status.ts",
+      "line": 55,
+      "rule": null,
+      "finding": "`slotQueues` loads `.factory` a second time for each `bernard status`, after `runSessionDrivers` already loaded it from the same root.",
+      "fix": "Load the config once in `runStatus` and pass it to both helpers.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/run/inspector.test.ts",
+      "line": 152,
+      "rule": null,
+      "finding": "The only scenario of `queued(undefined, …)` uses an inspector that has not seen the feature actor, and that traces nothing whatever id the call resolves to. If the mapping from `undefined` to `FEATURE_ACTOR_ID` were wrong, the feature's own workspace would never trace as queued, and every test would stay green.",
+      "fix": "Add a scenario with an actor whose id is `FEATURE_ACTOR_ID` that has started. Call `inspector.queued(undefined, 1)` and assert a `{ state: 'queued', step: …, place: 1 }` view is traced for `feature`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/run/inspector.ts",
+      "line": 21,
+      "rule": null,
+      "finding": "The method is named `queued`, but `inspector.queued(ticket, undefined)` takes the actor out of the queue (session.ts:243 calls it that way for a `slot` event). A reader of `inspector.queued(event.ticket, undefined)` sees an actor queued when it has just left the queue.",
+      "fix": "Name the method for what it reports in both cases, e.g. `queuePlace(ticket, place | undefined)`, or split it into `queued(ticket, place)` and `unqueued(ticket)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/run/inspector.ts",
+      "line": 20,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The change adds JSDoc comments that are neither a warning, an unusual pattern, a TODO nor the config's public JSDoc: here, packages/cli/src/runners/runner.ts:156, packages/cli/src/run/trace.ts:39, packages/cli/src/status.ts:192,206, packages/orchestrator/src/status/status.ts:21,187,192, and packages/contracts/src/record/trace.ts:111,113.",
+      "fix": "Delete these comments, or move what they explain into the names they document.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/run/trace.test.ts",
+      "line": 18,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`crashEvent` words the warning 'feature' for a request with no ticket and 'ticket <id>' otherwise. Both scenarios use a ticket request, so no scenario reaches the feature wording, a display variant.",
+      "fix": "Add a case with `aStepRequest({ step: …, attempt: 2, ticket: undefined })` whose step is in `ended`, expecting the message to start with 'feature: '.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/runners/runner.ts",
+      "line": 157,
+      "rule": null,
+      "finding": "The `environment` event's `ticket`, `place` and `of` are optional on every action, so the type accepts `action: 'queue'` with no place. progress.ts:29 would then print `place undefined of undefined`, and session.ts:243 would treat the event as leaving the queue. The type is wider than the events the runner emits.",
+      "fix": "Make `queue` its own member of `RunnerEvent` with `place` and `of` required (and `slot` with its optional `error`), leaving the other actions as they are. The persisted schema can stay optional, since past traces must still read.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.test.ts",
+      "line": 370,
+      "rule": null,
+      "finding": "In `takeWorkspaceSlot` (workspace-slots.ts:74-79), the abort check comes before the queued-error report, so a claim that was queued when its run stops reports nothing. No scenario reaches that case: 'never settle a claim whose run was stopped' aborts before the claim ever queues. If the two checks were swapped, a stopped run would emit `slot` with error 'stopped', print 'left the queue for a workspace slot: stopped' and trace the ticket running again, and no unit test would fail.",
+      "fix": "Add a scenario where the claim queues first (`vi.waitFor` on one `queue` event), then the signal aborts. Assert the events stay `[{ action: 'queue', ... }]` and the promise stays pending.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.ts",
+      "line": 54,
+      "rule": null,
+      "finding": "`ticket` holds a spread fragment, `{}` or `{ ticket }`, not a ticket. It is spread into three events below, so its scope is more than three lines.",
+      "fix": "Rename it to what it is, e.g. `ofTicket` (waits.ts calls the same pattern `at`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/status.test.ts",
+      "line": 125,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The test is titled 'shows the ticket its run reports in the queue as queued at its place, apart from the running one', which is the detail lines. It also asserts the summary count of `featureLines` ('1 queued'), a second behaviour its title does not name. The test at line 142 already covers that count.",
+      "fix": "Drop the `featureLines` assertion from this test, since 'counts the waiting and the queued actors apart' covers it, or move it into its own test with a title that names it.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/status.test.ts",
+      "line": 196,
+      "rule": null,
+      "finding": "`slotQueueOf` reads 'the trace of the feature's latest run', but no scenario has two runs of the same feature. Take an earlier run that stopped with ticket-02 last traced as `queued` and a latest run where ticket-02 runs. If the code picked the earliest run, a driven feature would show ticket-02 as queued, and every test here would stay green.",
+      "fix": "Add a scenario with two runs of `id.FEATURE` at different `startedAt`: the older ends with ticket-02 queued, the newer with it running. Assert `new Map()`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/cli/src/status.ts",
+      "line": 208,
+      "rule": null,
+      "finding": "slotQueueOf reads the newest run of the feature in the local runs folder and does not check that this run belongs to the process driving the feature or that it is still being written. On Coder, the run session and its trace live in the feature's workspace (status.ts:176-177), and only `bernard view`'s mirror (viewer/view.ts:64-74, `into: runsDir`) copies that trace into the local folder, refreshing it only while `view` is running. Scenario: `bernard view` mirrors the trace while ticket T is queued at place 2, then is closed; T takes a slot and runs; `withRunSessions` finds the Coder driver, `withSlotQueues` reads the stale mirrored trace, and `bernard status` prints T as `queued for a workspace slot, place 2` (and counts it as `1 queued`) while its step is actually running.",
+      "fix": "Read the slot queue from the trace only when it is live for the driver this checkout sees: apply it only to a feature whose driver holds the lock on this checkout (the `driver` from `repo.driver`, before `withRunSessions` adds the run session's), and pick the run whose identity matches that driver (`activity.pid === driver.pid`) instead of the newest run of the feature. When there is no such run, return an empty queue.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/src/status.ts",
+      "line": 207,
+      "rule": "CONTRIBUTING.md § Layout",
+      "finding": "`slotQueueOf` picks the feature's latest run from the run list and re-folds its trace into each actor's last `state` view, which `actorsOf` in packages/telemetry/src/runs/actors.ts already does for `RunSummary.actors`. A derivation of the run list now lives in the CLI's status file, beside a second hand-written parse of the trace that will drift from the telemetry one (Ousterhout: the same knowledge in two modules is information leakage).",
+      "fix": "Derive the queue in packages/telemetry/src/runs/ from the actors the run summary already carries (each `ActorSummary.view` whose state is `queued`), and have `bernard status` call that function instead of parsing trace lines itself.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/ticket/queued-status.int.test.ts",
+      "line": 50,
+      "rule": null,
+      "finding": "The setup pins the queue exactly: maxWorkspaces 2, with the feature's worktree holding one slot, so of the three hanging tickets one runs and two are queued, at places 1 and 2. The test only checks `running.length > 0` and that some ticket is queued at place 1. If `bernard status` printed the second queued ticket at place 1 as well, or with no place, the test would still pass, even though its title promises each ticket 'queued at its place'.",
+      "fix": "Assert the exact split, `expect(running).toHaveLength(1)` and `expect(queued).toHaveLength(2)`, then match both `place 1` and `place 2` lines, one for each queued ticket.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/orchestrator/src/status/status.ts",
+      "line": 22,
+      "rule": "docs/glossary/factory-structure.md § Slot",
+      "finding": "The glossary defines a Slot as a named text the prompts share. The change adds bare `Slot` identifiers for a workspace slot: `SlotQueue` here, `slotQueueOf` and `withSlotQueues` (packages/cli/src/status.ts:193,207), `slotQueues` (packages/cli/src/commands/status.ts:53), and the trace action `'slot'` (packages/contracts/src/record/trace.ts:107, packages/cli/src/runners/runner.ts:157). The earlier code qualified every such identifier as `WorkspaceSlot*`.",
+      "fix": "Qualify these names the way workspace-slots.ts does, e.g. `WorkspaceQueue`, `workspaceQueueOf`, `withWorkspaceQueues`, `workspaceQueues`. Give the environment action a verb that says the environment left the queue, e.g. `'unqueue'`, in place of `'slot'`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/telemetry/src/runs/lanes.ts",
+      "line": 14,
+      "rule": null,
+      "finding": "Only the CLI checks whether a process drives a queued actor (`withSlotQueues` skips features with no driver). `standing` keeps a queued view as it is. Scenario: a run traces `ticket-02` as `{ state: 'queued', place: 1 }`, then the run is killed. `bernard status` shows ticket 02 left by a stopped run, but the viewer's `ticketLane(view, { driven: false })` gets the queued view through `standing` unchanged, and `laneOf` paints it in the `running` tone, on a run that is not live.",
+      "fix": "Decide in one place what a queued actor no process drives becomes. For example, keep `attempt` and `crashes` on the queued view so that `standing` turns a queued view no process drives into `left`, as it does for `running`. Then drop the driver check from `withSlotQueues`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 2,
+    "minor": 8,
+    "nit": 4
+  }
+}
