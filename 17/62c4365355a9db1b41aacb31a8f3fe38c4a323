@@ -1,0 +1,45 @@
+CONTRIBUTING.md
+  s_38ec893247af5e::t_2314cb9ccdb349 121-122,131
+docs/adr/0004-how-the-core-uses-external-tools.md
+  s_38ec893247af5e::t_42c223b3f7a3d8 3,7,12,16,28,32-34
+docs/adr/0038-where-adapters-live.md
+  s_38ec893247af5e::t_dbddc6134fe179 7,36,38,42-43
+docs/adr/0040-how-json-from-outside-is-validated.md
+  s_38ec893247af5e::t_98dce1bf2f680e 40
+docs/adr/0069-what-the-tracker-port-speaks-in.md
+  s_38ec893247af5e::t_933e7c096aa5bd 7,34,36,40-43
+docs/glossary/factory-structure.md
+  s_38ec893247af5e::t_8e25e60452faff 12
+docs/idr/ports-and-adapters.md
+  s_38ec893247af5e::t_c3c4aedc900319 1-85
+docs/overlay/runner.md
+  s_38ec893247af5e::t_7731536b95f1ad 176
+fixtures/README.md
+  s_38ec893247af5e::t_a70d7daf07892e 7
+packages/cli/src/forges/forge.ts
+  s_38ec893247af5e::t_748149bfdd5ecf 56
+packages/cli/src/runners/runner.ts
+  s_38ec893247af5e::t_58a9c106ee7947 16
+packages/contracts/src/config/config-input.ts
+  s_38ec893247af5e::t_adb7a542cf7376 42
+packages/telemetry/src/jsonl.ts
+  s_38ec893247af5e::t_d7f09a56f84ee0 20
+packages/telemetry/src/telemetry.ts
+  s_38ec893247af5e::t_524b0727cd1f15 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1762c4365355a9db1b41aacb31a8f3fe38c4a323",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
