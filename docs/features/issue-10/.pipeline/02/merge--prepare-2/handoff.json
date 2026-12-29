@@ -1,0 +1,3 @@
+{
+  "summary": "The tree was already committed. The earlier attempt hit a conflict, so I fetched and merged feat/issue-10-workspace-limit-queue. Two files conflicted: commands/feature/status.ts and test/ticket/workspace-slots.int.test.ts. In both I kept the imports from each side and sorted the import order for lint. Lint, typecheck, check and the touched integration tests (workspace-slots, queued-status) pass. The second full pnpm test run passed too. The first run had 4 failures in a docs render test, which passed on rerun. The merge is committed as 76f6ab36 and the tree is clean. There was no description to write."
+}
