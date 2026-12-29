@@ -1,8 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { heard } from '@bernard/testing/waits'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { attribute, ended, endpoint, leftOpen, names } from '#cli-test/helpers/fakes/otel-backend.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { anyOf, outputOf } from '#cli-test/helpers/runs/changes.ts'
 
 const config = (graph: string) => ({
   config: `export default {
@@ -43,7 +45,7 @@ function traceOf({ cwd }: CliProject): Record<string, unknown>[] {
   )
 }
 
-describe.concurrent('bernard run with an OTLP endpoint', () => {
+describe('bernard run with an OTLP endpoint', () => {
   it('exports the whole trace of a run that reaches done, leaving no span open', async ({ onTestFinished }) => {
     const backend = await endpoint(onTestFinished)
     const project = invoices({ onTestFinished })
@@ -120,10 +122,18 @@ describe.concurrent('bernard run with an OTLP endpoint', () => {
     const run = project.start(['run', 'invoices', '--foreground'], { OTEL_EXPORTER_OTLP_ENDPOINT: backend.url })
 
     const building = () => backend.spans.filter((span) => attribute(span, 'bernard.step')?.stringValue === 'build')
-    await run.reached(() => building().some((span) => span.name === 'attempt 1'), {
-      what: 'the open span of the attempt of build',
-      signals: project.signals,
-    })
+    await heard(
+      () => {
+        if (run.child.exitCode !== null) {
+          throw new Error(`the run ended before its build:\n${run.output()}`)
+        }
+        return building().some((span) => span.name === 'attempt 1')
+      },
+      {
+        what: () => `the open span of the attempt of build:\n${run.output()}`,
+        subscribe: anyOf(backend.subscribe, outputOf(run.child)),
+      },
+    )
     run.child.kill('SIGTERM')
 
     expect(await run.closed).toEqual({ code: 143, signal: null })

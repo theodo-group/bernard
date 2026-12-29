@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import type { Subscribe } from '@bernard/testing/waits'
 
 interface Span {
   name: string
@@ -17,6 +18,8 @@ interface Endpoint {
   url: string
   requests: { method: string | undefined; url: string | undefined }[]
   spans: Span[]
+  /** Tells each request it took. */
+  subscribe: Subscribe
   close: () => void
 }
 
@@ -27,6 +30,7 @@ interface Endpoint {
 export async function endpoint(onFinished: (teardown: () => void) => void): Promise<Endpoint> {
   const requests: Endpoint['requests'] = []
   const spans: Span[] = []
+  const listeners = new Set<() => void>()
   const server = createServer((request, response) => {
     const chunks: Buffer[] = []
     request.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -36,6 +40,9 @@ export async function endpoint(onFinished: (teardown: () => void) => void): Prom
       spans.push(...body.resourceSpans.flatMap((r) => r.scopeSpans.flatMap((scope) => scope.spans)))
       response.setHeader('content-type', 'application/json')
       response.end('{}')
+      for (const changed of listeners) {
+        changed()
+      }
     })
   })
   onFinished(() => {
@@ -51,6 +58,10 @@ export async function endpoint(onFinished: (teardown: () => void) => void): Prom
     url: `http://127.0.0.1:${address.port}`,
     requests,
     spans,
+    subscribe: (changed) => {
+      listeners.add(changed)
+      return () => listeners.delete(changed)
+    },
     close: () => {
       server.closeAllConnections()
       server.close()
