@@ -44,14 +44,14 @@ describe('starting a ticket afresh', () => {
       const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
       await ticketAt(run.actor, { ticket, path })
       await settle()
-      const before = { attempts: attempts(ticket, 'implement').length }
+      const before = attempts(ticket, 'implement').length
 
       await run.send(fresh)
       await settle()
 
       const after = attempts(ticket, 'implement')
       expect(after).toEqual(Array.from({ length: after.length }, (_, index) => index + 1))
-      expect(after.length).toBe(before.attempts + 1)
+      expect(after.length).toBe(before + 1)
       expect(contextOf(run)).toMatchObject({ failureCounts: {}, exhausted: [] })
       expect(records.lines(ticket)).toContainEqual({ kind: 'event', event: { type: 'fresh' } })
     },

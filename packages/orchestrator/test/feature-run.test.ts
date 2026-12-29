@@ -258,10 +258,9 @@ describe('feature pipeline', () => {
       steps: { ...aLinearUpstream(...before).steps, tickets: declared },
     })
     const pipeline = aPipeline({ upstream: upstreamOf('spec') })
-    const scripted = { tickets: TWO_TICKETS.tickets }
 
     it('runs its prompt and model under the id and the handoff tickets, then delivers the tickets it returns', async () => {
-      const { runner, calls, steps } = fakeRunner(scripted)
+      const { runner, calls, steps } = fakeRunner(TWO_TICKETS)
       const actor = start(pipeline, runner)
 
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
@@ -276,7 +275,7 @@ describe('feature pipeline', () => {
     })
 
     it('starts at tickets when it is the only upstream step', async () => {
-      const { runner, steps } = fakeRunner(scripted)
+      const { runner, steps } = fakeRunner(TWO_TICKETS)
       const actor = start(aPipeline({ upstream: upstreamOf() }), runner)
 
       await at(actor, 'delivering')
@@ -348,7 +347,7 @@ describe('feature pipeline', () => {
     })
     const { runner, calls } = fakeRunner({
       research: [{ decisions: [ROUND_HALF_UP] }],
-      tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }],
+      ...oneTicket,
     })
     const actor = start(pipeline, runner)
     await at(actor, 'delivering')
@@ -977,7 +976,7 @@ describe('model tiers', () => {
         },
       },
     })
-    const { runner, calls } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }] })
+    const { runner, calls } = fakeRunner(oneTicket)
     const actor = start(pipeline, runner)
     await done(actor)
 

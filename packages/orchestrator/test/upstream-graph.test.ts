@@ -13,7 +13,7 @@ const upstreamOf = (steps: Record<string, unknown>, first = 'spec') =>
 
 describe('an upstream graph in the feature machine', () => {
   it('leaves the steps flat, each its own state of the feature, and tickets then tracking', async () => {
-    const { runner, calls } = fakeRunner(oneTicket)
+    const { runner, steps } = fakeRunner(oneTicket)
     const actor = start(aPipeline({ upstream: REVIEWED_UPSTREAM }), runner)
     const visited: (string | undefined)[] = []
     actor.subscribe(({ value }) => visited.push(activePaths(value)[0]?.split('.')[0]))
@@ -27,11 +27,7 @@ describe('an upstream graph in the feature machine', () => {
     await at(actor, 'delivering')
 
     expect([...new Set(visited)].slice(-3)).toEqual(['tickets', 'tracking', 'delivering'])
-    expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
-      'research',
-      'spec',
-      'tickets',
-    ])
+    expect(steps()).toEqual(['research', 'spec', 'tickets'])
   })
 
   describe('a gate', () => {
@@ -93,7 +89,7 @@ describe('an upstream graph in the feature machine', () => {
     })
 
     it('waits for the human, then takes its onPass with no approval between', async () => {
-      const { runner, calls } = fakeRunner(oneTicket)
+      const { runner, calls, steps } = fakeRunner(oneTicket)
       const actor = start(planned, runner)
       await at(actor, 'spec.with-human')
       expect(calls).toEqual([])
@@ -101,7 +97,7 @@ describe('an upstream graph in the feature machine', () => {
 
       actor.send({ type: 'step.completed', outcome: anOutcome() })
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual(['tickets'])
+      expect(steps()).toEqual(['tickets'])
       expect(actor.getSnapshot().context.history.filter((attempt) => attempt.step === 'spec')).toHaveLength(1)
     })
 
@@ -146,16 +142,11 @@ describe('an upstream graph in the feature machine', () => {
         spec: { prompt: 'spec', onPass: 'tickets', onFail: 'repair' },
         repair: { prompt: 'repair', onPass: 'spec' },
       })
-      const { runner, calls } = fakeRunner({ spec: [{ result: 'failed', error: 'broke' }], ...oneTicket })
+      const { runner, steps } = fakeRunner({ spec: [{ result: 'failed', error: 'broke' }], ...oneTicket })
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
-        'spec',
-        'repair',
-        'spec',
-        'tickets',
-      ])
+      expect(steps()).toEqual(['spec', 'repair', 'spec', 'tickets'])
     })
 
     it('routes a failure class apart from the default route', async () => {
@@ -163,7 +154,7 @@ describe('an upstream graph in the feature machine', () => {
         spec: { prompt: 'spec', onPass: 'tickets', onFail: { flaky: 'repair' } },
         repair: { prompt: 'repair', onPass: 'spec' },
       })
-      const { runner, calls } = fakeRunner({
+      const { runner, steps } = fakeRunner({
         spec: [
           { result: 'failed', failureClass: 'flaky' },
           { result: 'failed', failureClass: 'other' },
@@ -173,13 +164,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
-        'spec',
-        'repair',
-        'spec',
-        'spec',
-        'tickets',
-      ])
+      expect(steps()).toEqual(['spec', 'repair', 'spec', 'spec', 'tickets'])
     })
 
     it('runs the step again against the budget of the graph, then follows onExhausted', async () => {
@@ -188,17 +173,11 @@ describe('an upstream graph in the feature machine', () => {
         salvage: { prompt: 'salvage', onPass: 'tickets' },
       })
       const failed = { result: 'failed', error: 'broke' } as const
-      const { runner, calls } = fakeRunner({ spec: [failed, failed, failed], ...oneTicket })
+      const { runner, steps } = fakeRunner({ spec: [failed, failed, failed], ...oneTicket })
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
-        'spec',
-        'spec',
-        'spec',
-        'salvage',
-        'tickets',
-      ])
+      expect(steps()).toEqual(['spec', 'spec', 'spec', 'salvage', 'tickets'])
       expect(actor.getSnapshot().context.exhausted).toEqual(['spec'])
     })
 
@@ -236,15 +215,11 @@ describe('an upstream graph in the feature machine', () => {
           },
         },
       })
-      const { runner, calls } = fakeRunner({ tickets: [invalid, ...oneTicket.tickets] })
+      const { runner, calls, steps } = fakeRunner({ tickets: [invalid, ...oneTicket.tickets] })
       const actor = start(upstream, runner)
 
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.ticket === undefined).map((call) => call.step)).toEqual([
-        'tickets',
-        'rework',
-        'tickets',
-      ])
+      expect(steps()).toEqual(['tickets', 'rework', 'tickets'])
       const reworked = calls.find((call) => call.step === 'rework')
       expect(reworked?.failures?.[0]).toMatchObject({ class: 'invalid-tickets', error: 'ticket 01 depends on itself' })
       expect(actor.getSnapshot().context.tickets.map((ticket) => ticket.id)).toEqual([id.FIRST_TICKET])

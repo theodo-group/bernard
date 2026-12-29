@@ -43,6 +43,10 @@ describe('ticket delivery', () => {
   const implementing = (calls: AgentRequest[]) => calls.filter((call) => ['implement', 'fix'].includes(call.step))
   const describes = (calls: AgentRequest[]) => calls.filter((call) => call.handoff === 'describe')
   const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+  const approve = (actor: FeatureActor) =>
+    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
+  const retry = (actor: FeatureActor) =>
+    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
 
   it('ends the ticket of the core’s default graph on ready-for-review, then runs the downstream', async () => {
     const { actor, steps, calls } = deliver({}, { graph: {} })
@@ -89,7 +93,7 @@ describe('ticket delivery', () => {
   it('runs a graph up to a gate, and ends the ticket when the team approves it', async () => {
     const { actor, steps } = deliver({})
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
+    approve(actor)
     await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'pull-request', 'report'])
     expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: [] })
@@ -162,7 +166,7 @@ describe('ticket delivery', () => {
         { graph: graph() },
       )
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-      actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
+      approve(actor)
       await done(actor)
       expect(callsTo(calls, 'pull-request').map(({ failures }) => failures)).toEqual([
         [exhaustedReview],
@@ -178,7 +182,7 @@ describe('ticket delivery', () => {
         { graph: graph({ maxFailures: 1 }) },
       )
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-      actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
+      retry(actor)
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(callsTo(calls, 'pull-request')[2]).toMatchObject({
         attempt: 3,
@@ -303,7 +307,7 @@ describe('ticket delivery', () => {
       [2, 'failed'],
     ])
 
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
+    retry(actor)
     const humanReview = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(steps(id.FIRST_TICKET).slice(4)).toEqual([
       'implement',
@@ -339,7 +343,7 @@ describe('ticket delivery', () => {
     const { actor, steps } = deliver({ 'pull-request': [{ result: 'blocked', failureClass: 'runner-down' }] })
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'pull-request.blocked' })
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'pull-request'])
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
+    retry(actor)
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'pull-request', 'pull-request'])
   })
@@ -350,7 +354,7 @@ describe('ticket delivery', () => {
       { graph: { steps: GATED_STEPS, maxFailures: 1 } },
     )
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
+    retry(actor)
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(steps(id.FIRST_TICKET).slice(0, 4)).toEqual(['implement', 'implement', 'implement', 'validate'])
     expect(callsTo(calls, 'implement')[2]?.failures).toEqual([
@@ -456,7 +460,7 @@ describe('ticket delivery', () => {
     )
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'validate', 'validate'])
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
+    retry(actor)
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(steps(id.FIRST_TICKET).slice(4)).toEqual(['validate', 'code-review', 'pull-request'])
   })
@@ -485,7 +489,7 @@ describe('ticket delivery', () => {
     expect(blocked.context.failureCounts).toEqual({})
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate'])
 
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
+    retry(actor)
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'validate', 'code-review', 'pull-request'])
   })
@@ -499,7 +503,7 @@ describe('ticket delivery', () => {
       event: { type: 'gate.changesRequested', feedback: 'Rename it.' },
     })
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
+    approve(actor)
     await done(actor)
 
     expect(callsTo(calls, 'apply-pr-feedback').map(({ feedback }) => feedback)).toEqual(['Rename it.', 'Rename it.'])
@@ -541,7 +545,7 @@ describe('ticket delivery', () => {
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     requestChanges(actor, 'Rename it.')
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
+    approve(actor)
     const blocked = await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'deploy.blocked' })
     expect(callsTo(calls, 'deploy').map(({ feedback }) => feedback)).toEqual([undefined])
     expect(blocked.context.steps[StepId.parse('apply-pr-feedback')]?.feedback).toBeUndefined()
