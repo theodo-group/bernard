@@ -1,0 +1,17 @@
+{
+  "shots": [
+    "decisions-panel",
+    "decisions-card",
+    "attempt-drawer-decisions",
+    "new-run-tracker-field",
+    "attempts-page"
+  ],
+  "screenshots": [
+    "tmp/ui-review/decisions-panel.png",
+    "tmp/ui-review/decisions-card.png",
+    "tmp/ui-review/attempt-drawer-decisions.png",
+    "tmp/ui-review/new-run-tracker-field.png",
+    "tmp/ui-review/attempts-page.png"
+  ],
+  "findings": []
+}
