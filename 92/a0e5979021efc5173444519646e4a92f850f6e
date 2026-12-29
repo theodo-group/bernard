@@ -1,0 +1,59 @@
+CONTRIBUTING.md
+  s_38ec893247af5e::t_0414d141865cf8 7,171
+biome.json
+  s_38ec893247af5e::t_65fb3a7cd9c53c 187,281,316,351,511,593,624,655
+core/README.md
+  s_38ec893247af5e::t_65ce06b01e87c8 3
+demo/scripts/maintain/starters.sh
+  s_38ec893247af5e::t_bf3e918e4c267a 3
+demo/scripts/maintain/sync-hook.sh
+  s_38ec893247af5e::t_aa3c45882d7395 2
+demo/scripts/pipelines/prompts.sh
+  s_38ec893247af5e::t_6da0230dd1ec68 2
+demo/scripts/replay.sh
+  s_38ec893247af5e::t_4f5d7f1189f1a1 11
+docs/adr/0002-which-harness-a-project-runs-on.md
+  s_38ec893247af5e::t_77aac2136a1b33 3,33,37
+docs/adr/0010-how-a-project-adapts-the-core.md
+  s_38ec893247af5e::t_2626052a380af8 42
+docs/adr/0016-which-core-the-factory-repo-runs.md
+  s_38ec893247af5e::t_02b50ba402c213 35,37,41-42
+docs/adr/0026-support-for-github-copilot.md
+  s_38ec893247af5e::t_5dff6c37f219b3 3,33,35,37,41-43
+docs/adr/0053-how-generated-files-follow-an-edit-of-the-overlay.md
+  s_38ec893247af5e::t_cfdb70a5c18f97 41-44,48-50
+docs/getting-started.md
+  s_38ec893247af5e::t_5677e923b317e0 135,141-142
+docs/idr/overlay-and-harness-rendering.md
+  s_38ec893247af5e::t_27583e9d8340fc 1-121
+docs/overlay.md
+  s_38ec893247af5e::t_b613c612fa5d6e 3
+docs/overlay/pipeline.md
+  s_38ec893247af5e::t_498e347a018660 73
+docs/overlay/prompts.md
+  s_38ec893247af5e::t_16c7d7bb52d0a8 15,62
+docs/overlay/steps.md
+  s_38ec893247af5e::t_8cf3b2cdf3d9b2 28
+fixtures/README.md
+  s_38ec893247af5e::t_b78e19ca8386ec 9
+packages/cli/src/sync/sync.ts
+  s_38ec893247af5e::t_f7443ae63d9a28 41
+packages/contracts/src/config.ts
+  s_38ec893247af5e::t_2af9bd78f0f738 217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92a0e5979021efc5173444519646e4a92f850f6e",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
