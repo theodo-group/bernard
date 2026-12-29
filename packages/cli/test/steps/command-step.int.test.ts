@@ -245,7 +245,6 @@ describe('a command step on the local runner', () => {
     const pipeline = PipelineSchema.parse({
       scopes: { lint: { write: ['docs/**'] } },
       upstream: aLinearUpstream('plan'),
-      downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
       delivery: {
         graphs: {
           ticket: {

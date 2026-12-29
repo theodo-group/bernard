@@ -34,7 +34,9 @@ describe('the page that describes pipelines', () => {
 
   it('describes the downstream: its heading, the base it targets, its start step and its steps', () => {
     const downstream = { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } }
-    const page = describePipelines({ main: aPipeline({ baseBranch: 'develop', downstream }) })
+    const page = describePipelines({
+      main: aPipeline({ baseBranch: 'develop', downstream, delivery: MERGED_DELIVERY }),
+    })
     expect(page).toContain('### Downstream')
     expect(page).toContain("on the feature's branch, and targets `develop`. It starts at `report`")
     expect(page).toContain('| `report`, runs free text | 2 failures | `DONE` | `report` | `BLOCK` |')

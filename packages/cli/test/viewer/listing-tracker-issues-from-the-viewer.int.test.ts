@@ -23,7 +23,7 @@ const config = (tracker: string | undefined) => `export default {
 const PIPELINES = `export default { pipelines: {
   main: {
     upstream: { start: 'tickets', steps: { tickets: { prompt: 'Do the step.', onPass: 'DELIVER' } } },
-    downstream: { start: 'report', steps: { report: { prompt: 'Do the step.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'Do the step.', onPass: 'report' }, report: { prompt: 'Do the step.', onPass: 'DONE' } } } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'Do the step.', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'Do the step.', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } },
   },
 } }
 `

@@ -13,11 +13,11 @@ ${slots.tickets.documents}
 
 ${slots.ticket.sizing}
 
-The request's \`graphs\` lists the ticket graphs: each one's name, description, steps in order with the paths each may write, and its ending (\`merge\`, \`ready-for-review\` or \`report\`). Route each ticket to the graph whose description fits it, and name it in \`graph\`; with one graph, omit \`graph\`. A ticket's scope stays within the paths the steps of its graph may write: a file no step of its graph may write makes the step return \`blocked\`, naming the file.
+The request's \`graphs\` lists the ticket graphs: each one's name, description, steps in order with the paths each may write, and its ending (\`merge\` or \`report\`). Route each ticket to the graph whose description fits it, and name it in \`graph\`; with one graph, omit \`graph\`. A ticket's scope stays within the paths the steps of its graph may write: a file no step of its graph may write makes the step return \`blocked\`, naming the file.
 
 A ticket that renames, removes or changes what other files name lists in its scope every file \`git grep\` finds naming it: the README, the docs, the demo scripts and the demo app's overlay included.
 
-Tickets that do not depend on each other run at the same time, each on a branch that lacks the others' code. A ticket depends on every ticket whose code its scope or its acceptance criteria need: the ticket of the docs and the demo depends on each ticket it documents or shows. Write them in the ticket, on a \`Depends on:\` line, and return the same ids in \`dependsOn\`. A ticket stacks on one ticket at most: of the tickets it depends on, one at most goes through a graph that ends on \`ready-for-review\`, and none when its own graph ends on \`merge\`.
+Tickets that do not depend on each other run at the same time, each on a branch that lacks the others' code. A ticket depends on every ticket whose code its scope or its acceptance criteria need: the ticket of the docs and the demo depends on each ticket it documents or shows. Write them in the ticket, on a \`Depends on:\` line, and return the same ids in \`dependsOn\`. A ticket whose code others need ends on \`merge\`: its dependents start once it has landed. A dependent of a ticket that ends on \`report\` reads its report, not its code.
 
 When the plan names a ticket's tracker issue, such as \`EXP-2\`, return its key as \`trackerKey\`.
 

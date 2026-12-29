@@ -44,10 +44,18 @@ export const reviewed = PipelineSchema.parse({
   },
 })
 
+/** A downstream that ends on `report` through a segment: step ids are one namespace with the ticket graph's `report`. */
+const WRAP_UP = { start: 'wrap-up', steps: { 'wrap-up': { segment: 'wrap-up', exits: { done: 'DONE' } } } }
+
+const WRAP_UP_SEGMENT = {
+  'wrap-up': { start: 'report', exits: ['done'], steps: { report: { prompt: 'report', onPass: 'done' } } },
+}
+
 export const plain = PipelineSchema.parse({
   upstream: aLinearUpstream('plan'),
-  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+  downstream: WRAP_UP,
   delivery: {
+    segments: WRAP_UP_SEGMENT,
     graphs: {
       ticket: {
         steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
@@ -96,8 +104,9 @@ export const ticketGraph = ({
 } = {}) =>
   PipelineSchema.parse({
     upstream: aLinearUpstream('plan'),
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    downstream: WRAP_UP,
     delivery: {
+      segments: WRAP_UP_SEGMENT,
       graphs: {
         ticket: {
           start: step,

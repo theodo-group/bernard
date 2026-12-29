@@ -314,6 +314,7 @@ describe('feature pipeline', () => {
       aPipeline({
         upstream: aLinearUpstream(),
         downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
+        delivery: MERGED_DELIVERY,
       }),
       runner,
     )

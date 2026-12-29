@@ -72,15 +72,15 @@ export default definePipelines({
               validate: agent(validate(), { model: 'fast' }),
               'code-review': agent(codeReview(), { model: 'deep', subagents: coreReviewers }),
               'apply-review': agent(applyReview(), { onPass: 'checks' }),
-              // No reviewer in the demo: the gate approves and logs it, before the ticket's pull request is made ready.
+              // No reviewer in the demo: the gate approves and logs it, then the ticket lands.
               'human-review': {
                 gate: true,
-                onPass: 'ready-for-review',
+                onPass: 'merge',
                 onChanges: 'implement',
                 policy: 'decide-and-log',
               },
-              // The `api` ticket ends on `ready-for-review` (IDR steps-and-endings): the team merges its pull request, so its dependents stack on its branch.
-              'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+              // The `api` ticket ends on `merge` after its gate (IDR steps-and-endings): its dependents start from where it landed.
+              merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
           // A `storage` ticket ends on `merge` (IDR steps-and-endings): it lands, with no pull request of its own, on the
@@ -138,14 +138,14 @@ export default definePipelines({
               // A command step: no session, no model. A red lint goes back to `implement`, twice at most.
               lint: { command: 'pnpm lint', onPass: 'review', onFail: 'implement', maxFailures: 2, timeout: '2m' },
               review: { segment: 'review', exits: { reviewed: 'human-review' } },
-              // The gate approves and logs it, before the ticket's pull request to develop is made ready.
+              // The gate approves and logs it, then the ticket lands on develop.
               'human-review': {
                 gate: true,
-                onPass: 'ready-for-review',
+                onPass: 'merge',
                 onChanges: 'implement',
                 policy: 'decide-and-log',
               },
-              'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+              merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
           // A `storage` ticket ends on `merge`: it lands on develop.

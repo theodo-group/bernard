@@ -29,7 +29,7 @@ export default { pipelines: {
   main: {
     upstream: repo.pipelines.feature.upstream,
     downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
-    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } },
   },
 }, segments: repo.segments }
 `,

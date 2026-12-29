@@ -38,7 +38,8 @@ const maintenanceGraph = (step: string) => ({
       onExhausted: 'ready-for-review',
     }),
     'apply-review': coreStep({ onPass: 'code-review', onExhausted: 'BLOCK' }),
-    'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+    'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'ticket-report' } },
+    'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } },
   },
 })
 
@@ -51,11 +52,9 @@ const hygieneGraph = (step: string) => {
       [step]: coreStep({
         handoff: 'implement',
         onPass: 'code-review',
-        onFail: { 'nothing-to-fix': 'report' },
+        onFail: { 'nothing-to-fix': 'ticket-report' },
         onExhausted: 'BLOCK',
       }),
-      'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'report' } },
-      report: coreStep({ onPass: 'DONE', onExhausted: 'BLOCK' }),
     },
   }
 }
@@ -366,6 +365,11 @@ describe('the config', () => {
       handoffs: {},
       segments: {
         ...recorded(DEFAULT_SEGMENTS),
+        'ticket-report': {
+          start: 'report',
+          exits: ['reported'],
+          steps: { report: coreStep({ onPass: 'reported', onExhausted: 'BLOCK' }) },
+        },
         optimise: {
           start: 'digest',
           exits: ['done'],
@@ -402,12 +406,12 @@ describe('the config', () => {
                   validate: coreStep({ onPass: 'code-review', onFail: 'implement', onExhausted: 'BLOCK' }),
                   'code-review': coreStep({
                     subagents: CORE_REVIEWERS,
-                    onPass: 'ready-for-review',
+                    onPass: 'merge',
                     onFail: 'apply-review',
-                    onExhausted: 'ready-for-review',
+                    onExhausted: 'merge',
                   }),
                   'apply-review': coreStep({ onPass: 'code-review', onExhausted: 'BLOCK' }),
-                  'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+                  merge: { segment: 'merge', exits: { merged: 'DONE' } },
                 },
               },
             },
@@ -697,6 +701,47 @@ describe('the config', () => {
       ])
       expect(messages({ defaultPipeline: 'feature' })).toEqual([
         'defaultPipeline: "feature" is not a declared pipeline: the declared pipelines are "default"',
+      ])
+    })
+
+    it('refuses a per-ticket pipeline that declares no ticket graph', () => {
+      expect(messages({ pipelines: { bugfix: { delivery: { pullRequests: 'per-ticket' } } } })).toEqual([
+        'pipelines.bugfix.delivery.graphs: a "per-ticket" pipeline declares its ticket graphs: the default graph ends on "merge", which would land on the base branch with no human review',
+      ])
+    })
+
+    it('loads a per-ticket pipeline that declares its ticket graphs', () => {
+      const reporting = {
+        start: 'analyse',
+        steps: { analyse: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
+      }
+      const parsed = parseWith({
+        pipelines: { bugfix: { delivery: { pullRequests: 'per-ticket', graphs: { spike: reporting } } } },
+      })
+      expect(parsed.error?.issues).toBeUndefined()
+      expect(Object.keys(parsed.data?.pipelines.bugfix?.delivery.graphs ?? {})).toEqual(['spike'])
+    })
+
+    it('gives a per-feature pipeline that declares no ticket graph the core graph, which ends on merge', () => {
+      const parsed = parseWith({ pipelines: { feature: { delivery: { pullRequests: 'per-feature' } } } })
+      expect(parsed.data?.pipelines.feature?.delivery.graphs.ticket?.steps.merge).toEqual({
+        segment: 'merge',
+        exits: { merged: 'DONE' },
+      })
+    })
+
+    it('refuses a ticket graph that ends on ready-for-review', () => {
+      const graphs = {
+        ticket: {
+          start: 'implement',
+          steps: {
+            implement: agentStep({ onPass: 'publish' }),
+            publish: { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+          },
+        },
+      }
+      expect(messages({ pipelines: { feature: { delivery: { graphs } } } })).toEqual([
+        'pipelines.feature.delivery.graphs.ticket.steps.publish.exits: "ready-for-review" cannot end a ticket graph: follow it with a gate and "merge", or with "report"',
       ])
     })
 

@@ -12,7 +12,7 @@ import { type ScratchProject, scratchProject } from './scratch-project.ts'
 const TICKET_PIPELINE = `{
   upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
   downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
-  delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+  delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } },
 }`
 
 export function generatedFeatureOverlay(defaultPipeline?: string): Overlay {

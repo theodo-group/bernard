@@ -28,7 +28,7 @@ interface PipelineInput {
    * Besides the steps of a delivery graph, a step may be `interactive`. The graph ends at `DELIVER`, which hands the
    * feature to tracking, then to the delivery of its tickets, or at `DONE`, which ends the feature: no ticket, no
    * tracking, no `downstream`. Only the `tickets` step goes to `DELIVER`. `DONE` follows one of the three core endings,
-   * as in a ticket graph: a call to the segment `merge` or `ready-for-review`, or an agent step named `report`,
+   * as in the downstream: a call to the segment `merge` or `ready-for-review`, or an agent step named `report`,
    * by its `onPass`, its `onExhausted` or a call's exit. `BLOCK` parks the feature as `onExhausted` does in a delivery
    * graph.
    *
@@ -44,10 +44,11 @@ interface PipelineInput {
   upstream?: UpstreamInput | undefined
   /**
    * The graph of steps after the delivery: written like a delivery graph, with a `start` and routed steps. It runs once
-   * on the feature's branch, when every ticket is `DONE`, and always targets the pipeline's `baseBranch`. Like a ticket
-   * graph, it ends on one of the three core endings, a call to the segment `merge` or `ready-for-review` or an agent
+   * on the feature's branch, when every ticket is `DONE`, and always targets the pipeline's `baseBranch`. Unlike a ticket
+   * graph, it ends on any of the three core endings, a call to the segment `merge` or `ready-for-review` or an agent
    * step named `report`, and `DONE` follows it directly. Default: `ready-for-review`, which opens the feature's
-   * pull request and makes it ready for the team. Step ids are one namespace across upstream and downstream.
+   * pull request and makes it ready for the team. Step ids are one namespace across upstream, downstream and the
+   * delivery graphs.
    */
   downstream?: DownstreamInput | undefined
   /**
@@ -77,7 +78,7 @@ interface PipelineInput {
   maxSilence?: string | undefined
   /** How long a command step may run when it sets no `timeout`, as `'90s'`, `'2m'` or `'1h'`. Default: `'10m'`. */
   commandTimeout?: string | undefined
-  /** The graphs of steps a ticket goes through, up to the ending that `DONE` follows (IDR pipeline-graph, IDR steps-and-endings). Default: the core's graph, which ends on `ready-for-review`. */
+  /** The graphs of steps a ticket goes through, up to the ending that `DONE` follows (IDR pipeline-graph, IDR steps-and-endings). Default: the core's graph, which ends on `merge`. */
   delivery?: DeliveryInput | undefined
 }
 
@@ -127,15 +128,18 @@ interface DeliveryInput {
    * Where a ticket's pull request goes (ADR-0051). `per-feature` targets the feature's branch, which has its own pull
    * request to the base branch. `per-ticket` cuts an unstacked ticket from the base branch and targets it, so the pull
    * request holds the ticket's code only; the records are on `bernard/records`, so no code branch holds them. A ticket
-   * whose graph ends on `merge` lands on the base branch. Default: `per-feature`.
+   * whose graph ends on `merge` lands on the base branch, so a `per-ticket` pipeline declares its `graphs`: the core's
+   * graph would land each ticket with no human review. Default: `per-feature`.
    */
   pullRequests?: 'per-feature' | 'per-ticket' | undefined
   /**
    * The graphs, by name in kebab-case. Setting it replaces the core's graph, named `ticket`. With several graphs,
-   * every ticket names the one it goes through in its `graph` (IDR pipeline-graph). `DONE` follows a call to the segment `merge`
-   * or `ready-for-review`, or an agent step named `report`, all of one ending: a gate before `DONE`, or any
-   * other step, is refused. A graph that ends on `merge` lands its tickets; to merge after a human, write
-   * `ready-for-review`, a gate, then `merge` (IDR steps-and-endings).
+   * every ticket names the one it goes through in its `graph` (IDR pipeline-graph). `DONE` follows a call to the segment `merge`,
+   * or an agent step named `report`, all of one ending: `ready-for-review`, a gate before `DONE`, or any other step, is
+   * refused. A graph that ends on `merge` lands its tickets; to merge after a human, write `ready-for-review`, a gate,
+   * then `merge`, and to leave the pull request to the team, `ready-for-review` then `report`. Step ids are one
+   * namespace with the downstream's: call `ready-for-review` under another name, such as `publish`, when the downstream
+   * calls it too (IDR steps-and-endings).
    */
   graphs?: Record<string, GraphInput> | undefined
 }

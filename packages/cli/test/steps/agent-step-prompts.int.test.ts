@@ -21,13 +21,15 @@ const build = definePrompt(z.strictObject({ target: z.string() }), ({ target }, 
 export default { pipelines: {
   main: {
     upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the invoices.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
-    downstream: { start: 'report', steps: { report: { prompt: 'Report the feature.', onPass: 'DONE' } } },
+    downstream: { start: 'wrap-up', steps: { 'wrap-up': { segment: 'wrap-up', exits: { done: 'DONE' } } } },
     delivery: { graphs: { ticket: { start: 'build', steps: {
       build: { prompt: build({ target: '${target}' }), onPass: 'review' },
       review: { prompt: codeReview(), subagents: coreReviewers, onPass: 'report' },
       report: { prompt: 'Report the ticket.', onPass: 'DONE' },
     } } } },
   },
+}, segments: {
+  'wrap-up': { start: 'report', exits: ['done'], steps: { report: { prompt: 'Report the feature.', onPass: 'done' } } },
 } }
 `
 
