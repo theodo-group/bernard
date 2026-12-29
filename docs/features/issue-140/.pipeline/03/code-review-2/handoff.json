@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 40,
+      "reviewed": 40
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/work.ts",
+      "line": 93,
+      "rule": null,
+      "finding": "`WorkWhen` used to carry only the clock (`now`) and its format; it now also carries `t`, the translation function, so 'when' names only part of what it holds. A reader of `workLabel(work, when)` would not guess that the language travels in `when` too.",
+      "fix": "Rename the interface and the `when` parameter after what they are now, such as `WorkWording` / `wording`, holding `now`, `format` and `t`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 175,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "AC1 asks for the stop/resume/wait dialogs in French with `fr`, unchanged. feature-page.int.test.ts used to pin that wording (Arrêter, Reprendre, Relancer, Relancer depuis…, Run introuvable) and now runs only in `en`. This suite opens only the answers dialog in French. As a result, changing `actions.stop`, `actions.resume`, `actions.approve`, `actions.requestChanges`, `actions.retry`, `actions.changes.*` or `feature.notFound.*` in fr.json to English, or to any other text, leaves every test green. The request-changes dialog is never opened in either language.",
+      "fix": "Add `fr-CA`/`en` rows that pin the exact action texts the fixture shows: the Stop button on payroll-export with `running: true`; Resume on the interrupted head; the gate's Approve / Request changes / Mark as merged, and the request-changes dialog's heading, Feedback label and send button once Request changes is pressed; Retry / Retry from… on a retrying ticket; the Run not found alert at `?run=nope`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 231,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The step kinds are checked as 'at least one element labelled IA/AI' (`toBeGreaterThan(0)`), while the fixture pins the exact labels per step (feature-page.int.test.ts:289-295: research AI, spec-review human, validate command…). No French test asserts the kind labels `humain` and `commande` or their tooltip descriptions. A broken French `feature.graph.kinds.human` or `.command` label or description therefore passes, even though AC2 covers the accessible names and tooltips.",
+      "fix": "In both rows, assert the exact per-step labels with the `icons(lane, step)` pattern, e.g. `['IA']` for research, `['humain']` for spec-review and `['commande']` for validate in French, and their English equivalents.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 172,
+      "rule": null,
+      "finding": "The change adds a `headerStat(page, label)` helper that returns the stat's `dd`, but `feature-page.int.test.ts:183` already has a `headerStat(page, label)` that returns the whole `dl > div` row. Two helpers share one name and return different elements, so a test copied from one file to the other targets the wrong node.",
+      "fix": "Give the two helpers the same contract, for example by moving one `headerStat` that returns the row into `test/helpers.ts` and calling `.locator('dd')` where the value is needed. Otherwise, rename this one `headerStatValue`.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 0,
+    "nit": 2
+  }
+}
