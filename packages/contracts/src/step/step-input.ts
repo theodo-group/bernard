@@ -152,7 +152,7 @@ export interface GateStepInput {
 }
 
 /**
- * An upstream step where a human works in their own harness (ADR-0007), as `interactive` writes it: the feature waits
+ * An upstream step where a human works in their own harness (IDR failures-and-human-events), as `interactive` writes it: the feature waits
  * for them, until `bernard run --upstream-done`, then goes on by `onPass`. `bernard sync` renders its prompt as the
  * skill the human runs, under the step's name, which the model never calls on its own. It has no approval of its own: a
  * gate after it is where the team reviews its output. It takes no `model`, `effort` or `handoff`.

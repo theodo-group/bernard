@@ -11,7 +11,7 @@
 # With --harness copilot, runs every step as a GitHub Copilot session instead of Claude Code (ADR-0026).
 # With --gates, the human-review gates block instead of deciding and logging: the run stalls at the first ticket's
 # gate, and prints the command that answers it. With --resume, the human event flags (--approve,
-# --request-changes, --retry, --answer, --ticket) go to bernard resume (ADR-0007). On Coder, a run that ends undone
+# --request-changes, --retry, --answer, --ticket) go to bernard resume (IDR failures-and-human-events). On Coder, a run that ends undone
 # stops the feature's workspace, <feature>-plan, 30 min later, and deletes none (ADR-0082): the replay prints its state
 # once the run has stalled, and fails when it is deleted; a resume prints its state before, and fails when it was stopped
 # and its build number did not move. To see the stop without the wait: coder stop <feature>-plan --yes.

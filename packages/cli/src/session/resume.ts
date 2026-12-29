@@ -27,7 +27,7 @@ import { open, type Session } from './session.ts'
 
 /**
  * Resumes a feature from its records, on the pipeline it started with (IDR records-and-resume). A human event is checked against
- * the records before the run starts, and sent once they are replayed (ADR-0007).
+ * the records before the run starts, and sent once they are replayed (IDR failures-and-human-events).
  */
 export async function resume(given: RunOptions & { event?: CommandLineEvent | undefined }): Promise<RunReport> {
   const project = await openProject(given)
