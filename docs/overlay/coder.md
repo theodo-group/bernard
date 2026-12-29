@@ -28,6 +28,7 @@ adapters: {
 | `dockerfile` | the reference template's | The Dockerfile of the workspaces' image, from the project's root: [below](#add-a-system-package-to-the-workspaces). |
 | `local` | `false` | Runs the workspaces on a Coder in Docker, on this machine: [below](#run-a-local-coder). |
 | `supervisor` | `'none'` | What keeps each step running: [Runner](runner.md#keep-a-step-alive-when-the-run-stops). |
+| `maxWorkspaces` | `6` | The most workspaces of the template you run at once, at least 2: [ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md). |
 
 ## What Bernard checks before a run
 

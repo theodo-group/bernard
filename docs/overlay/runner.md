@@ -31,6 +31,7 @@ The feature and each ticket get a git worktree of their own, on their own branch
 | `worktree.copy` | none | Globs of the git-ignored files to copy into each new worktree, such as `.env`. |
 | `worktree.setup` | none | A shell command run in each worktree before its first step. It must be safe to run twice. |
 | `supervisor` | `'none'` | What keeps each step running: [below](#keep-a-step-alive-when-the-run-stops). |
+| `maxWorkspaces` | `6` | The most worktrees your runs on this project hold at once, at least 2: [ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md). |
 
 > [!WARNING]
 > Nothing isolates the sessions from your machine, and worktrees in parallel share its local services. Keep them apart with `worktree.setup`, such as one database per worktree, as the [demo](../../demo/README.md) does.
