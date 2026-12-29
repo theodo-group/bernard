@@ -1,0 +1,25 @@
+{
+  "shots": [
+    "decisions-panel",
+    "decisions-card",
+    "attempt-drawer-decisions",
+    "new-run-tracker-field",
+    "attempts-page"
+  ],
+  "screenshots": [
+    "tmp/ui-review/decisions-panel.png",
+    "tmp/ui-review/decisions-card.png",
+    "tmp/ui-review/attempt-drawer-decisions.png",
+    "tmp/ui-review/new-run-tracker-field.png",
+    "tmp/ui-review/attempts-page.png"
+  ],
+  "findings": [
+    {
+      "shot": "attempts-page",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot (a state the fixture lacks)",
+      "summary": "The attempts page shot has an empty Reason (Pourquoi) column, so this ticket's reason texts run.sentBy and run.stoppedInSession show on no shot. The fixture has no attempt that would show them.",
+      "evidence": "tmp/ui-review/attempts-page.png shows three passed attempts (spec #2, spec #1, research #1) and nothing under 'Pourquoi'. The diff routes reasonOf(attempt, t) (derive.ts:267-284) through routes/features.$feature.attempts.tsx:105 and drawers.tsx:216. It also adds t('run.stoppedInSession') to the AttemptDot failure tag (attempt.tsx:135-137). In fixtures/viewer-run/ all 15 step.end events passed, no step.start carries failures, and no attempt is left running across the resume of 20261104-091500. So 'sent by …' and the crash text of a stopped session never render. Fix: add to fixtures/viewer-run/ an attempt sent by a failure, or one a stopped run left open (for example a new run of a separate feature, which leaves the counts of vat-rates alone). Then declare an attempts-page shot whose ready is that reason text (EN 'sent by' wording) and, if possible, a feature-page shot of the dot's failure tag."
+    }
+  ]
+}
