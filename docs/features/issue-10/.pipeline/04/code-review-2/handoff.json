@@ -1,0 +1,158 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 39,
+      "reviewed": 39
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 39,
+      "reviewed": 39
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 39,
+      "reviewed": 39
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/viewer/actions.ts",
+      "line": 194,
+      "rule": null,
+      "finding": "Once queueLaunch gives a viewer launch its slot, nothing moves the launch out of 'queued'. It stays 'queued' with its last place until steps.spawning, which runs only after preflight's createRunHost, harness check and recordedStatus, plus args(). Scenario: on Coder with maxWorkspaces 2 and both slots held, a viewer launch queues at place 1 of 1. A slot frees and coderRunHost runs ensureWorkspace + waitForAgent, which takes minutes. During that time the launch card and page keep saying 'En file pour un slot de workspace, place 1 sur 1' / 'Le process démarre dès qu’un slot de workspace se libère' while the launch actually holds the slot and is creating the workspace. launches.inQueue() still lists it too, so closing the viewer warns 'feature X: launch dropped: not started' about a launch that already left the queue (and with view().close() alone, without process.exit, that launch then goes on to start its run).",
+      "fix": "Mark the launch as no longer queued once launchSlot resolves. For example, wrap the viewer's launchSlot as `async (launch) => { const slot = await queuedLaunch(launch, {...}); steps.unqueued(); return slot }`. Here a new LaunchSteps.unqueued moves state back to 'checking' (or to a dedicated 'preparing' state) and clears `place`, so inQueue() and the UI drop it. Add a scenario where the slot frees and createRunHost is still pending, and assert the launch is no longer 'queued'.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 43,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on `queuedAtTerminal` describes what the function does. It is not a warning, an unusual pattern, a TODO or a JSDoc of `@theodo/bernard/config`.",
+      "fix": "Drop the JSDoc. The name `queuedAtTerminal` and the SIGINT/SIGHUP handlers already say it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/session/launches.test.ts",
+      "line": 252,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises the queue does not name a feature that is 'checking or one started', but no launch in the test reaches `started`: l3 moves from queued to `spawning`. The title promises a case the test does not exercise.",
+      "fix": "Rename it to `names the features of the launches in the queue, not of one checking or one that left the queue to spawn`, or add a launch that boots and settles as started on a listed run.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/helpers/runs/feature-slots.ts",
+      "line": 6,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc says the helper builds the feature slot 'as `bernard` wires it'. It reimplements `createFeatureSlot` from `packages/cli/src/bin.ts` and already drifts from it: the Coder branch passes the raw `env`, where bin.ts passes `readEnv(CODER_ENV, env)`.",
+      "fix": "Drop the comment. Or make the claim true by passing the Coder env through `readEnv(CODER_ENV, env)`, as bin.ts does.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/helpers/runs/feature-slots.ts",
+      "line": 6,
+      "rule": null,
+      "finding": "The helper claims to be the feature slot 'as `bernard` wires it' but re-implements bin.ts:139-148 differently: it hands the Coder slot the raw `env` instead of `readEnv(CODER_ENV, env)`, and it resolves the runner with its own fallback instead of `runnerConfig`. A later change to the real wiring will not reach the eight tests that share this copy.",
+      "fix": "Export `createFeatureSlot` from the wiring in bin.ts (or a module it imports) and re-export it from the helper, or drop the claim from the JSDoc.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 225,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The new error path in actions.ts:82-84 (a LaunchDroppedError turned into `{ refused: 'launch dropped: not started', why: 'refused' }`) is reached only by this test, which throws the in-flight answer away with `await answer`. If that branch were deleted, `start` would rethrow and the POST would fail or return a 500, and the test would still pass. No scenario proves what the viewer answers to a launch dropped from the queue.",
+      "fix": "Resolve the answer and assert it, e.g. `expect(await (await answer as Response).json()).toEqual({ refused: 'launch dropped: not started', why: 'refused' })`. If the closed server cannot return a body, assert the result of `actions.run` in an `actionsOn` test whose `closing` controller you abort while the launch is queued.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/viewer/screenshots/fixture-server.ts",
+      "line": 42,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`fixture-server.ts` now also exports the queued fixture state (`QUEUED_AT`, `queuedTicket`, `queuedState`, `QUEUED_EVENTS`, `QUEUED_LAUNCH`), a second concept beside serving the fixture. The same change moved the live run's events out to `live-run.ts`, but left these trace events in the server file.",
+      "fix": "Move the queued fixture data into its own file, e.g. `screenshots/queued.ts`, or into `live-run.ts` beside the other events the live run writes. Have `shoot.ts` import it from there.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/screenshots/fixture-server.ts",
+      "line": 166,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on the `events` field of `FixtureOptions` is neither a warning nor a config JSDoc.",
+      "fix": "Drop the comment, or name the field so it says the same thing, e.g. `liveRunEvents`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 19,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Which fixture state a shot is served depends on whether its name ends in `-queued`. A declared shot that happens to be named `*-queued` silently gets the queued fixture, and the next special state would add another suffix and another serving pass. This is implicit where the project asks for explicit.",
+      "fix": "Give `Shot` an explicit field, e.g. `state?: 'queued'`, read by `readShots`/`toShots`, and group the shots by that field instead of by a name suffix.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/graph/pipeline.tsx",
+      "line": 210,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The condition that hides the work label of a queued ticket (`props.lane.tone === 'queued' ? undefined : props.work[0]`) has no scenario of its own. The feature-page test at feature-page.int.test.ts:506 queues ticket 11, which has no attempt, so `props.work` is empty either way. Dropping the condition leaves every test green, even though a ticket queued again after an attempt would then show its old work label instead of `attend un slot`.",
+      "fix": "In the feature-page test, give the queued ticket an earlier `step.start` (an attempt it ran before being queued again) and assert that its lane reads `implement : attend un slot, place 2` and not a duration.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/components/home/home.tsx",
+      "line": 254,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The home page's label for a queued ticket with its place (`attend un slot, place N`, used in the progress dot's aria-label) is never reached by a scenario. The home-page tests queue only a launch, and the `home` screenshot in screenshots.int.test.ts:386 waits for `expense-reports` and asserts only that the PNG exists.",
+      "fix": "Add a home-page test whose trace holds a ticket queued at place 2, and assert the dot's aria-label equals `implement : attend un slot, place 2`, the way the segment-call test asserts the `aria-label`s.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/src/components/home/launch-steps.ts",
+      "line": 5,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "A new JSDoc on `stepsOf` repeats what the one-line filter below it does.",
+      "fix": "Drop the JSDoc.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/routes/launches.$launchId.tsx",
+      "line": 110,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The `queued` branch of `launchStatus` (`en file, il démarre dès qu’un slot de workspace se libère.`) is asserted by no test. home-page.int.test.ts:262 opens the queued launch page but asserts only the steps and the card body text.",
+      "fix": "In 'shows on its page the queue between the checks and the start of the process', also wait for `en file, il démarre dès qu’un slot de workspace se libère.`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 4,
+    "nit": 7
+  }
+}
