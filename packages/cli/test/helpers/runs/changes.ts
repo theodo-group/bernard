@@ -1,5 +1,6 @@
 import type { ChildProcess } from 'node:child_process'
-import { watch } from 'node:fs'
+import { existsSync, readFileSync, watch } from 'node:fs'
+import { dirname } from 'node:path'
 
 export interface Changes {
   next: () => Promise<void>
@@ -27,5 +28,22 @@ export function changesOf(process: ChildProcess, folders: string[]): Changes {
       process.stderr?.off('data', wake)
       process.off('close', wake)
     },
+  }
+}
+
+export async function written(file: string): Promise<string> {
+  const heard = Promise.withResolvers<string>()
+  const check = () => {
+    const text = existsSync(file) ? readFileSync(file, 'utf8') : ''
+    if (text !== '') {
+      heard.resolve(text)
+    }
+  }
+  const watcher = watch(dirname(file), check)
+  check()
+  try {
+    return await heard.promise
+  } finally {
+    watcher.close()
   }
 }

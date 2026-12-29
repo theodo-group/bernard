@@ -35,9 +35,9 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
   it('stalls within seconds once every ticket waits at its gate', async ({ onTestFinished }) => {
     const project = cliProject(GATED, onTestFinished)
     const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => project.claude.started('build', '01') === 1, {
+    await run.reached(() => project.claude.started('build', '01') === 1, {
       what: 'the session of build 01',
-      timeout: 60_000,
+      signals: project.signals,
     })
     const building = Date.now()
 
@@ -76,13 +76,13 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
     const project = cliProject(GATED, onTestFinished)
     project.claude.hang('build', '01')
     const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => project.claude.started('build', '01') === 1, {
+    await run.reached(() => project.claude.started('build', '01') === 1, {
       what: 'the session of build 01',
-      timeout: 60_000,
+      signals: project.signals,
     })
-    await run.until(
+    await run.reached(
       async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  build #1 in progress'),
-      { what: 'build #1 of ticket 01 in progress', timeout: 60_000 },
+      { what: 'build #1 of ticket 01 in progress', signals: project.signals },
     )
     await project.crash(run)
     project.claude.release('build', '01')
