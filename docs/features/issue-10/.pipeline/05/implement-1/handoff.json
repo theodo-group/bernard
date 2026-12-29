@@ -1,0 +1,41 @@
+{
+  "criteria": [
+    {
+      "criterion": "`pnpm demo:queue` prints one ticket `queued` in `bernard status`, then running, and exits 0 when all three tickets finish.",
+      "tests": [
+        "pnpm demo:queue (demo/scripts/runs/workspaces/queue.ts): ran green locally, printing 'ticket 01  build queued for a workspace slot, place 1', then 'ticket 01  build #1 in progress', 'bernard run invoices: exit 0'; the script throws when the run exits non-zero"
+      ]
+    },
+    {
+      "criterion": "It exits non-zero if more workspaces than the limit ever ran at once (checked by a test of the script's check against a recorded overrun).",
+      "tests": [
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts > refuses a recorded overrun, naming the workspaces that ran at once",
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts > refuses an overrun recorded out of order",
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts > accepts a run that reached the limit and never went over it",
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts > counts a workspace that ends in the millisecond another starts as freeing its slot first",
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts > refuses a recording with no workspace",
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts > refuses a line it cannot read",
+        "packages/cli/test/demo/checks/workspaces-at-once.int.test.ts > asks for the recording and a limit of at least 1"
+      ]
+    },
+    {
+      "criterion": "`demo/README.md` lists it.",
+      "tests": [
+        "pnpm check (demos: every demo: command is listed in demo/README.md)"
+      ]
+    },
+    {
+      "criterion": "Existing behaviour kept: the other `demo:*` scripts are unchanged.",
+      "tests": [
+        "pnpm check (demos: every demo: command's script exists); the diff of package.json only adds demo:queue"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/demo/checks/workspaces-at-once.int.test.ts && pnpm demo:queue",
+    "green": true
+  },
+  "shots": []
+}
