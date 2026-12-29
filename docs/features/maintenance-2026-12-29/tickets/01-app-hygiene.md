@@ -26,7 +26,6 @@
 - `packages/cli/src/adapters/local/runner.ts`
 - `packages/cli/src/adapters/local/session-env.ts`
 - `packages/cli/src/answers/command-line-event.ts`
-- `packages/cli/src/answers/resume-command.ts`
 - `packages/cli/src/answers/waits.ts`
 - `packages/cli/src/author.ts`
 - `packages/cli/src/commands/cli.ts`
@@ -40,7 +39,6 @@
 - `packages/cli/src/config.ts`
 - `packages/cli/src/credentials/credentials.ts`
 - `packages/cli/src/delivery/delivery.ts`
-- `packages/cli/src/feature-name.ts`
 - `packages/cli/src/forges/forge.ts`
 - `packages/cli/src/overlay/init.ts`
 - `packages/cli/src/overlay/pipeline.ts`
@@ -52,7 +50,6 @@
 - `packages/cli/src/run/run.ts`
 - `packages/cli/src/runners/attempt.ts`
 - `packages/cli/src/runners/git/git.ts`
-- `packages/cli/src/runners/git/steps.ts`
 - `packages/cli/src/runners/push-scripts.ts`
 - `packages/cli/src/runners/runner.ts`
 - `packages/cli/src/runners/supervised-attempt.ts`
@@ -69,7 +66,6 @@
 - `packages/cli/src/trackers/tracker.ts`
 - `packages/cli/src/viewer/actions.ts`
 - `packages/cli/src/viewer/excerpt.ts`
-- `packages/cli/src/viewer/generated-names.ts`
 - `packages/cli/src/viewer/view.ts`
 - `packages/contracts/src/config.ts`
 - `packages/contracts/src/config/branch-naming.ts`
@@ -78,7 +74,6 @@
 - `packages/contracts/src/core/prompts/prepare.ts`
 - `packages/contracts/src/core/prompts/prepare/analysis.ts`
 - `packages/contracts/src/env.ts`
-- `packages/contracts/src/pipeline/call-params.ts`
 - `packages/contracts/src/pipeline/core-pipelines.ts`
 - `packages/contracts/src/pipeline/default-segments.ts`
 - `packages/contracts/src/pipeline/graph-problems.ts`
@@ -104,7 +99,6 @@
 - `packages/orchestrator/src/ports.ts`
 - `packages/orchestrator/src/record/layout.ts`
 - `packages/orchestrator/src/record/record.ts`
-- `packages/orchestrator/src/session/write-scope.ts`
 - `packages/orchestrator/src/shown-text.ts`
 - `packages/orchestrator/src/status/answer.ts`
 - `packages/orchestrator/src/status/status.ts`
