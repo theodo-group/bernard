@@ -1,0 +1,1 @@
+{"at":"2026-12-29T18:35:36.804Z","kind":"crash","step":"improve-tests","attempt":1,"error":"the session wrote nothing for 15 min","usage":{"durationMs":1550649,"peakMemoryBytes":2752747520,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
