@@ -1,0 +1,71 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/02/code-review-2",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 11,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check, plus pnpm test:int on packages/cli/test/run, test/coder, test/bin, test/repo, test/feature and test/ticket/workspace-slots.int.test.ts",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
