@@ -1,0 +1,38 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-101-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 5,
+      "reviewed": 5
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 5,
+      "reviewed": 5
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/helpers/runs/waiting-on-a-started-run.int.test.ts",
+      "line": 8,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says the condition becomes true in the check during which the process ends, but the scenario does something else: check 1, the one during which `--version` exits, returns false, and the condition only becomes true in check 2, which starts after the process has ended (hence `checks` is 2). The scenario the title describes, true in the same check, already passed with the old `until`. The test does exercise the fix, the one last check after the end, but its title describes a case that never needed fixing.",
+      "fix": "Rename to say what is asserted, e.g. `checks the condition one last time once the process has ended, and returns when it is then true`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 0
+  }
+}
