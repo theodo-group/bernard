@@ -1,0 +1,204 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "issue-101",
+    "naming": {},
+    "trackerKey": "#101",
+    "input": "# Flaky test: \"refuses a second answer to a gate that no longer waits\"\n\n### Why\n\n`refuses a second answer to a gate that no longer waits` (`packages/cli/test/inbox.int.test.ts`) fails now and then in CI, on changes that have nothing to do with it. It failed on #97: [run 51086378031](https://github.com/theodo-group/bernard/actions/runs/51086378031).\n\n```\nAssertionError: ✓ answer sent to process 96389, which drives feature invoices\n: expected +0 to be 1\n```\n\n### Cause\n\nThe test does not wait for the state it then checks:\n\n1. The driving process commits the approval in its own clone of the records, then pushes it.\n2. The test waits with `recordFile`, which reads the furthest of that clone and the remote. It goes on before the push.\n3. The second `bernard resume --approve` reads the remote only (`createBranchRecordReads`). It still sees the gate waiting, and accepts the answer.\n\nConfirmed by delaying the push in `packages/cli/src/adapters/git/records.ts`: with 4 s, the test fails with the same message as in CI.\n\nBernard itself does no harm here: the driving process drops an answer to a gate that no longer waits, with a warning (`staleness` in `inbox-drain.ts`).\n\nWith the push delayed by 2 s, three more tests failed, one of them only in some runs:\n\n| Test | Why |\n|---|---|\n| `inbox`: _refuses an answer while the driving process has no ticket yet_ | It waits for the plan session to start, not for the record to be on the remote |\n| `fresh-ticket`: _resets one ticket to its base and restarts it at its graph start…_ | It waits for a status that was already true before the fresh start, so an old record on the remote lets it through |\n| `fresh-ticket`: _sends the parked ticket back while its sibling keeps…_ (some runs) | `until` (`helpers/bernard-cli.ts`) checks the status, the run pushes and ends during that check, and `until` gives up without checking again |\n\n`block` and `resuming-a-running-step` pass under the same delay. The other test files were not run with it.\n\n### What\n\nThese four tests pass however long the push takes. Bernard's behaviour does not change.\n\n### Macro-strategy\n\nSteps 2 to 5 were tried: the two files pass, 21 tests out of 21, with the push delayed by 2 s and without the delay.\n\n1. Delay the push by 2 s, locally and not committed: in `pushLater` (`packages/cli/src/adapters/git/records.ts`), before `pushBranch`.\n2. In the second-answer test, wait until `bernard status` shows `ticket 01  DONE`. It reads the remote, as `resume` does.\n3. In the test with no ticket yet, also wait until `bernard status` shows `plan #1 in progress`.\n4. In the test that resets one ticket, wait for the commit of `build #2` and for the status.\n5. In `until`, once the process has ended, check the condition one last time before failing.\n6. Say in the comment of `recordFile` that a test which then runs a `bernard` command must wait on the remote: the line may not be pushed yet.\n7. Remove the delay, and run the two files again.\n\n### Expected output\n\n- `inbox.int.test.ts` and `fresh-ticket.int.test.ts` pass with the push delayed by 2 s, and without the delay.\n- No retry and no fixed sleep is added to the tests.\n- The checks of `CONTRIBUTING.md` pass.\n\nLeft out of #97.",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-demo",
+        "question": "Does this test-only fix need a demo in demo/?",
+        "choice": "No demo; demo/README.md unchanged",
+        "why": "It adds no feature to the factory and changes no behaviour, only the reliability of four tests.",
+        "status": "taken-alone",
+        "detail": "Does this test-only fix need a demo in demo/? No demo; demo/README.md unchanged"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does the fix deserve an ADR?",
+        "choice": "No ADR",
+        "why": "It changes no rule of how the factory is built, only how four tests wait.",
+        "status": "taken-alone",
+        "detail": "Does the fix deserve an ADR? No ADR"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "one-ticket",
+        "question": "Split the feature into several tickets?",
+        "choice": "One ticket, graph `ticket`",
+        "why": "Test-only change in one package, no docs or demo, no element needing another graph.",
+        "status": "taken-alone",
+        "detail": "Split the feature into several tickets? One ticket, graph `ticket`"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "title-scope",
+        "question": "Scope of the feature pull request title, with no featureTrackerKey given?",
+        "choice": "`cli`, the module",
+        "why": "The request holds no feature tracker key, and the issue number goes in the Closes line.",
+        "status": "taken-alone",
+        "detail": "Scope of the feature pull request title, with no featureTrackerKey given? `cli`, the module"
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Make four integration tests independent of the records push",
+        "dependsOn": [],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01"
+    ],
+    "done": [
+      "01"
+    ],
+    "merged": [
+      "01"
+    ],
+    "landed": [
+      "01"
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "slug": "fix-flaky-inbox-tests",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "no-demo",
+              "question": "Does this test-only fix need a demo in demo/?",
+              "choice": "No demo; demo/README.md unchanged",
+              "why": "It adds no feature to the factory and changes no behaviour, only the reliability of four tests."
+            },
+            {
+              "id": "no-adr",
+              "question": "Does the fix deserve an ADR?",
+              "choice": "No ADR",
+              "why": "It changes no rule of how the factory is built, only how four tests wait."
+            }
+          ],
+          "slug": "fix-flaky-inbox-tests"
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "one-ticket",
+              "question": "Split the feature into several tickets?",
+              "choice": "One ticket, graph `ticket`",
+              "why": "Test-only change in one package, no docs or demo, no element needing another graph."
+            }
+          ],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Make four integration tests independent of the records push",
+              "dependsOn": [],
+              "graph": "ticket"
+            }
+          ]
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "title-scope",
+              "question": "Scope of the feature pull request title, with no featureTrackerKey given?",
+              "choice": "`cli`, the module",
+              "why": "The request holds no feature tracker key, and the issue number goes in the Closes line."
+            }
+          ]
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
