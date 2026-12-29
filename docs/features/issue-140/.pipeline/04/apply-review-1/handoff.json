@@ -1,0 +1,126 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/04/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "nit",
+      "verdict": "deferred"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm check && pnpm test packages/viewer && pnpm test:int attempt-page feature-page home-page project-page screenshots server",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "attempts",
+      "route": "/features/{feature}/attempts",
+      "ready": [
+        "Sessions",
+        "Each attempt of a step, in its session or its command. A row opens its log."
+      ]
+    },
+    {
+      "name": "attempt-log",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": [
+        "Read"
+      ]
+    },
+    {
+      "name": "attempt-handoff",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": [
+        "Handoff"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "tab",
+            "name": "Handoff"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "table",
+            "name": "criteria"
+          }
+        }
+      ]
+    },
+    {
+      "name": "attempt-review",
+      "route": "/features/{feature}?attempt={run}/ticket-01/code-review-1",
+      "ready": [
+        "No report returned: nothing was reviewed, which does not mean nothing was found."
+      ]
+    },
+    {
+      "name": "attempt-subagents",
+      "route": "/features/{feature}?attempt={run}/ticket-01/implement-1",
+      "ready": [
+        "Find the report model"
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-140/.pipeline/04/ui-review-1",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "verdict": "contested",
+      "proof": "The diff changes no className: the French wrapping comes from the longer French usage text inside the table's existing min-w-[64rem], which this ticket does not own. A row stays readable on two lines."
+    }
+  ]
+}
