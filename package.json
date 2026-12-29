@@ -73,6 +73,7 @@
     "demo:optimise": "demo/scripts/maintain/optimise.sh",
     "demo:preparing": "demo/scripts/runs/preparing.sh",
     "demo:prompts": "demo/scripts/pipelines/prompts.sh",
+    "demo:queue": "demo/scripts/runs/workspaces/queue.sh",
     "demo:per-ticket": "demo/scripts/pipelines/per-ticket.sh",
     "demo:run-archive": "demo/scripts/records/run-archive.sh",
     "demo:replay": "demo/scripts/replay.sh",
