@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check was pnpm test:int, with two failures unrelated to the review-bundle change: allow.int (build #1 crashed with 'exit unknown') and supervised-steps.int ('no outcome (exit unknown)'). Both passed when run alone, so the cause is load-related and I did not reproduce it. I suspect the poll in packages/cli/src/runners/supervised-attempt.ts. Under load the ps-based running check can read a live attempt as ended before its launch script writes the exit file. The poll script now waits up to 2s for the exit file once the attempt is not running. Committed as 0b75fac0. The three int files I touched or that cover this (supervised-steps, allow, stuck) pass, and so do lint, typecheck, unit tests and check. I did not run the whole int suite again."
+}
