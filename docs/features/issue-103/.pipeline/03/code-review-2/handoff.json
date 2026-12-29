@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 36,
+      "reviewed": 36
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 36,
+      "reviewed": 36
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 36,
+      "reviewed": 36
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "demo/scripts/checks/endings.mjs",
+      "line": 4,
+      "rule": null,
+      "finding": "The header says the script 'exits 1 when one is failures'. That phrase names no condition: it reads as a leftover of renaming `missing` to `failures`. A reader who wants to know when the replay's endings check goes red gets no answer from the comment. The real condition is that one of the three endings has no passed step in the trace.",
+      "fix": "Write `exits 1 when one is missing or a ticket's last passed step is \\`ready-for-review--publish\\``.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "demo/scripts/checks/endings.mjs",
+      "line": 43,
+      "rule": "docs/glossary/work-units.md § Ticket",
+      "finding": "`readyTickets` does not hold tickets. It holds `step.end` events, the last passed step of each ticket's actor, and `where(readyTickets)` then reads their `where`.",
+      "fix": "Rename it after its content, such as `readyEnds` or `lastPublished`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/dependency-reports.int.test.ts",
+      "line": 186,
+      "rule": null,
+      "finding": "The `isReport(event.step)` filter (dependency-reports.mjs:29) has no scenario where a ticket passes a step that is not a report: in the MIXED tests ticket 01 has no `step.end` at all. If the filter were dropped, a trace where 01's `merge--land` passed would make the script demand a report of 01 from ticket 05 and fail the real replay, yet every test here would stay green.",
+      "fix": "In 'accepts a dependent of a merge ticket and a report ticket that read only the report', add a passed `step.end` of ticket 01 on `merge--land` before `done('01')`, so the test proves that only report steps count.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/dependency-reports.int.test.ts",
+      "line": 158,
+      "rule": null,
+      "finding": "The script keeps the last passed report attempt (`reports.set` overwrites, dependency-reports.mjs:32), but every fixture has only one passed attempt: REPORTED pairs a failed attempt 1 with a passed attempt 2. If the code kept the first passed attempt instead, a trace with attempts 1 and 2 both passed and a request naming `report-1` would be accepted, and no test would notice.",
+      "fix": "Add a test with `reportEnd(1)` and `reportEnd(2)` both passed, and a request whose `handoffDir` ends in `report-1`, asserting status 1 and 'not those of 04 report #2'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/endings.int.test.ts",
+      "line": 94,
+      "rule": null,
+      "finding": "No scenario reaches the `!isTicket(e.where)` guard on the downstream ending (endings.mjs:27). If that guard were dropped, the trace [ticket 02 `ready-for-review--publish`, ticket 02 `merge--land`, REPORTED] with no downstream step would print '✓ the feature's downstream ends on ready-for-review: expense-reports-02' and exit 0, and every test would still pass: 'no-downstream' only feeds a trace with no `ready-for-review--publish` at all.",
+      "fix": "Add `it('refuses a run whose only ready-for-review is a ticket's', ...)` with `[passed('expense-reports-02', 'ready-for-review--publish'), passed('expense-reports-02', 'merge--land'), REPORTED]`, asserting status 1 and the exact downstream '✗ ... no such step passed in the trace' line.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 4,
+    "nit": 1
+  }
+}
