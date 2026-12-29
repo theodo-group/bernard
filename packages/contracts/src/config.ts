@@ -215,7 +215,7 @@ export type RenderedFolders = Record<HarnessName, string[]>
 /**
  * `.factory/factory.config.ts`, with the `pipelines`, `segments` and `handoffs` of `.factory/pipelines.ts`: what a
  * project sets on top of the core (ADR-0010). It parses `FactoryConfigInput` and `PipelinesInput`. Each pipeline is
- * checked on its own, against the segments global to the file (ADR-0045). A config that declares no `pipelines` gets
+ * checked on its own, against the segments global to the file (IDR pipeline-graph). A config that declares no `pipelines` gets
  * the core's, named `default` and the default one. The core's segments and pipelines (`optimise`
  * and `maintenance`) are merged into every config, scoped by the `renderedFolders` of the team's harness:
  * `teamHarness`, when a local config runs another one, else the config's `harness`.

@@ -65,7 +65,7 @@ export function describePipelines(
 
 A pipeline is the route a feature takes from its first step to its ending. The diagrams below show each step, where a failure goes and where a human decides, drawn from the machines the orchestrator runs.
 
-${drawing === '' ? '' : `${drawing}\n\n`}A project declares one or more pipelines in \`.factory/pipelines.ts\`, each with its own upstream steps and ticket graphs (ADR-0045). Amber states wait on a human.
+${drawing === '' ? '' : `${drawing}\n\n`}A project declares one or more pipelines in \`.factory/pipelines.ts\`, each with its own upstream steps and ticket graphs (IDR pipeline-graph). Amber states wait on a human.
 
 ${Object.entries(pipelines)
   .map(([name, pipeline]) => describePipeline({ name, pipeline }, branches))

@@ -77,7 +77,7 @@ interface PipelineInput {
   maxSilence?: string | undefined
   /** How long a command step may run when it sets no `timeout`, as `'90s'`, `'2m'` or `'1h'`. Default: `'10m'`. */
   commandTimeout?: string | undefined
-  /** The graphs of steps a ticket goes through, up to the ending that `DONE` follows (ADR-0015, ADR-0028, IDR steps-and-endings). Default: the core's graph, which ends on `ready-for-review`. */
+  /** The graphs of steps a ticket goes through, up to the ending that `DONE` follows (IDR pipeline-graph, IDR steps-and-endings). Default: the core's graph, which ends on `ready-for-review`. */
   delivery?: DeliveryInput | undefined
 }
 
@@ -132,7 +132,7 @@ interface DeliveryInput {
   pullRequests?: 'per-feature' | 'per-ticket' | undefined
   /**
    * The graphs, by name in kebab-case. Setting it replaces the core's graph, named `ticket`. With several graphs,
-   * every ticket names the one it goes through in its `graph` (ADR-0028). `DONE` follows a call to the segment `merge`
+   * every ticket names the one it goes through in its `graph` (IDR pipeline-graph). `DONE` follows a call to the segment `merge`
    * or `ready-for-review`, or an agent step named `report`, all of one ending: a gate before `DONE`, or any
    * other step, is refused. A graph that ends on `merge` lands its tickets; to merge after a human, write
    * `ready-for-review`, a gate, then `merge` (IDR steps-and-endings).
@@ -186,7 +186,7 @@ export interface SegmentInput {
 export interface PipelinesInput {
   /**
    * The named pipelines, by name in kebab-case, each with the steps a feature goes through, their gates and their
-   * routes (ADR-0045). At least one. `bernard run --pipeline <name>` picks one; `bernard pipeline` draws them.
+   * routes (IDR pipeline-graph). At least one. `bernard run --pipeline <name>` picks one; `bernard pipeline` draws them.
    */
   pipelines: Record<string, PipelineInput>
   /**

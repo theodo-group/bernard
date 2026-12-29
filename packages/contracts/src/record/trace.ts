@@ -21,7 +21,7 @@ const STAMPED = { at: z.string() }
 const RunPipelineEventSchema = z.object({
   ...STAMPED,
   type: z.literal('run.pipeline'),
-  /** The name of the pipeline, as the config declares it (ADR-0045). */
+  /** The name of the pipeline, as the config declares it (IDR pipeline-graph). */
   pipelineName: z.string(),
   pipeline: PipelineSchema,
   /** The harness the project runs, as the config names it. Absent from a trace written before it was recorded. */

@@ -79,7 +79,7 @@ review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
 <details>
 <summary>The rules of a segment</summary>
 
-- It has a `start` (a step, not a gate), `exits` (at least one name, each different from its steps) and `steps`, agent steps, commands and gates as in a graph ([ADR-0043](../adr/0043-how-ticket-graphs-share-segments.md)).
+- It has a `start` (a step, not a gate), `exits` (at least one name, each different from its steps) and `steps`, agent steps, commands and gates as in a graph ([IDR](../idr/pipeline-graph.md#segment-calls)).
 - An edge targets a step of the segment or one of its exits, never `DONE`; `BLOCK` stays an `onExhausted` target. A call in `upstream` exits to steps of the upstream graph.
 - A step without `maxFailures` uses the calling graph's. No segment calls a segment.
 - Each pipeline's calls are checked on their own against the pool; a segment no pipeline calls is allowed.

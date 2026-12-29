@@ -15,7 +15,7 @@ import type { StepOutcome } from '#orchestrator/step/step.ts'
 
 /**
  * One line of a record's log (ADR-0017, ADR-0020). The records are the run's event log: every line but a
- * decision moves a machine, and the feature's first line holds the pipeline the run started with and its name (ADR-0045), and the slug
+ * decision moves a machine, and the feature's first line holds the pipeline the run started with and its name (IDR pipeline-graph), and the slug
  * of its feature branch when the branch was named before the run (ADR-0029), and, for a feature started from a
  * tracker issue, the issue's key and the feature input, and the factory version and overlay commit it ran with.
  */
