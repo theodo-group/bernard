@@ -1,0 +1,171 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 22,
+      "reviewed": 22
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/coder/workspace/feature-slot.ts",
+      "line": 16,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the branch where the feature's workspace is listed but holds no slot (stopped, or failed). Each case in `the slot of a feature launched on Coder` (workspace-slots.int.test.ts:182-202) either has no `invoices-plan` or has a running one. If someone dropped the `holdsWorkspaceSlot(existing)` check, a stopped `invoices-plan` at the limit would count as free, and no test would fail.",
+      "fix": "Add a case in workspace-slots.int.test.ts: `is not free for a feature whose workspace is stopped, at the limit`. Use `launchedUnder(2, ['orders-plan', 'invoices-plan'])` with a `stopped.invoices-plan` file, and expect `free()` to be false.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "performance",
+      "file": "packages/cli/src/adapters/coder/workspace/feature-slot.ts",
+      "line": 19,
+      "rule": null,
+      "finding": "`free()` calls `listed(env)` in `holding()` and again in `slots.held()`. Each launch poll, every 5 s per queued launcher, therefore spawns `coder list` twice (2 CLI processes and 2 API round trips) where one listing answers both questions.",
+      "fix": "List once per poll and derive both values from the one listing: whether this feature's workspace holds a slot, and the counts.",
+      "automatable": "none",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/adapters/local/feature-slot.ts",
+      "line": 17,
+      "rule": null,
+      "finding": "To hand over a claim, the local feature slot rebuilds the claim file's path itself, as `handLock(claimFile(slotsDir(checkout), claim), pid)`. That forces local/workspace-slots.ts to export `slotsDir` and `claimFile`, so the slot files' layout is now known in two files. Handing a claim over is something the local workspace slots module could do behind its own interface.",
+      "fix": "Have local/workspace-slots.ts export a `handOverClaim(checkout, claim, pid)`, or add `handOver` to the object it returns, and keep `slotsDir` and `claimFile` private.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/src/adapters/runners.ts",
+      "line": 32,
+      "rule": "docs/adr/0038-where-adapters-live.md § Decision",
+      "finding": "ADR-0038 decides that only the entry point, bin.ts, wires adapters, that an adapter lives in `adapters/<tool>/`, and that adding one is a new folder plus one case in bin.ts. This new file sits at the root of `src/adapters/`, belongs to no tool, and wires the runner adapters of coder, local and tmux (createRunner, checkRunner, createRunHost, featureSlot, findStranded, mirrorRuns) outside bin.ts. Because its imports are `./coder/…` and `./local/…`, the `../*/**` group in biome.json that stops one adapter importing another does not see it. The CONTRIBUTING.md edit (line 129) makes the new layout official without an ADR that supersedes ADR-0038.",
+      "fix": "Move the runner wiring back into bin.ts (split another concept out of bin.ts if file-size refuses it), or return `blocked` and ask the plan step for an ADR that supersedes ADR-0038 on where wiring lives, then revert the CONTRIBUTING.md line until that ADR exists.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/commands/cli.ts",
+      "line": 21,
+      "rule": null,
+      "finding": "The sibling factories in Wiring are verbs: `createRunner: CreateRunner`, `createRunHost: CreateRunHost`, `findStranded: FindStranded`. `featureSlot: FeatureSlotOf` names a factory as if it were the slot it builds, so `wiring.featureSlot` reads as a slot rather than a function.",
+      "fix": "Rename to `createFeatureSlot: CreateFeatureSlot` in cli.ts, adapters/runners.ts, bin.ts, run/launch.ts and the test wirings.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 22,
+      "rule": null,
+      "finding": "Installing the SIGINT/SIGHUP listeners turns off Node's default exit, and the abort is only checked at `throwIfAborted` and in `pause`. It is never checked after `takeIfFree` resolves. On Coder, `free()` awaits two `coder list` spawns. Press Ctrl+C during them while a slot is free, and `take` succeeds, `queueLaunch` returns the slot, `queuedLaunch` returns normally because the catch never runs, and the run session starts and takes a workspace even though the user dropped the launch.",
+      "fix": "In `queueLaunch`, after `takeIfFree` returns true, run `if (signal?.aborted) { slot.release(); unlock(); leave(); signal.throwIfAborted() }`, or check `dropped.signal.aborted` in `queuedLaunch` after `queueLaunch` resolves, releasing the slot and throwing LaunchDroppedError.",
+      "automatable": "none",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.test.ts",
+      "line": 92,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says the second launch waits because the first one holds the launch lock. In fact the second launch sits at place 2 of 2 behind the first one's queue entry, so it never tries the launch lock. `most()` is 1 only because the fake's `free()` refuses once `held` reaches capacity. If `done()` released the launch lock before `handOver`, this test would still pass: it proves the queue order, not the lock the title names.",
+      "fix": "Retitle it after what it asserts, for example `waits behind a launch still in the queue, and moves to first once that launch hands its slot over`. Or assert directly that the launch lock exists until `first.handOver(4242)` and is gone afterwards.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.test.ts",
+      "line": 192,
+      "rule": null,
+      "finding": "Both dropped-launch cases (lines 192 and 202) assert a bare `rejects.toThrow()`, so any rejection passes. If the queue rejected with an unrelated error after the abort, such as an ENOENT from reading `launches/`, the tests would stay green.",
+      "fix": "Assert the abort itself: `await expect(waiting).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }))`. Do the same on line 202.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.ts",
+      "line": 80,
+      "rule": null,
+      "finding": "The launch lock is `<scratch>/locks/launch.lock`, the very path `lockOf` gives the feature lock of a feature named `launch` (FeatureName accepts it). So `bernard run launch` takes `launch.lock` as the launcher, and then `startRun` finds `locks/launch.lock` held by a live process and refuses with `feature launch is driven by process <launcher pid>`: that feature can never start in a run session. While a feature `launch` runs, `tryLock` gets LockHeldError on every poll and every other launch from the checkout waits at place 1 until it ends. Even with no such feature, `heldFeatures` lists every `*.lock` in `locks/`, so `bernard status` and the viewer show a phantom driven feature `launch` (inbox: true) during every launch. That covers the whole of preflight, Coder workspace creation included, plus up to 60 s of boot.",
+      "fix": "Keep the launch lock out of the feature-lock folder, for example `join(root, scratch, 'launches.lock')` or `join(root, scratch, 'launch', 'launch.lock')`, so it never shares the `locks/` namespace that `lockOf` and `heldFeatures` read.",
+      "automatable": "none",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.ts",
+      "line": 50,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The error path of `tryLock` never runs in any scenario: it rethrows an error that is not a `LockHeldError`, such as the `HolderUnknownError` that `takeLock` throws when `ps` cannot read the launch lock holder's start time. launch-queue.test.ts only ever refuses the lock with a live holder. If someone changed this to `catch { return undefined }`, the suite would stay green, and a launch on a machine without a working `ps` would then wait in the queue forever instead of failing.",
+      "fix": "Add a case to launch-queue.test.ts. Write a launch lock held by `process.ppid` and make the start-time read fail, for example by letting `queueLaunch` accept a `Host` the way `takeLock` does and passing `failingPs` as lock.test.ts does. Assert that the launch rejects with `HolderUnknownError` and leaves no file in `launches/`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.ts",
+      "line": 90,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`handOver` calls `slot.handOver(pid)` and then `done()`, which calls `slot.release()`. It reads as freeing the slot the run session now holds. It is safe only because the local release in processes/lock.ts `holding` silently skips a lock whose pid is no longer this process, and the coder release only drops an in-memory entry. `FeatureSlot` never states the contract that `release` after `handOver` must leave the handed claim held, and the unit test at launch-queue.test.ts:147 asserts that release runs after a hand-over.",
+      "fix": "Make the contract explicit: on hand-over, call `slot.handOver(pid)` and then only `unlock(); leave()`, so `release` is called only on a slot that is really being freed. Alternatively, document the invariant on `FeatureSlot.release`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.ts",
+      "line": 12,
+      "rule": null,
+      "finding": "`FeatureSlot.free` is a boolean query, but its name is also the imperative verb for what `release` does. Its own test file uses `free()` in both senses: `machine().free()` (launch-queue.test.ts:52) frees a slot, while `slot.free()` asks whether one is free. A reader of `await slot.free()` at launch-queue.ts:112 can take it for freeing the slot before `take`.",
+      "fix": "Rename the member to `isFree` in FeatureSlot, in both adapters (coder/workspace/feature-slot.ts:19, local/feature-slot.ts:15) and in the tests.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.ts",
+      "line": 98,
+      "rule": null,
+      "finding": "The check that tells a queue place only when it changes duplicates `tell` in workspace-slots.ts:101. Separately, `free` repeats `canStart({ limit, ...(await slots.held()), kind: 'feature' })` in both feature-slot adapters.",
+      "fix": "Extract a `samePlace(a, b)` helper beside QueuePlace in workspace-slots.ts and use it in both places.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/session/preflight.ts",
+      "line": 23,
+      "rule": "docs/glossary/factory-structure.md § Slot",
+      "finding": "The glossary defines Slot as a named text the prompts share, and the CLI already uses that sense (`bernard slots`, commands/slots.ts). The new identifiers `slot` (Preflight.slot, line 23), `launchSlot` (line 40), `LaunchSlot`, `FeatureSlot` and `featureSlot` use the bare word for a workspace slot. Existing code says `WorkspaceSlot*` for that concept.",
+      "fix": "Qualify the term as the existing code does: `workspaceSlot` for Preflight.slot and `launchWorkspaceSlot` for the option, and `FeatureWorkspaceSlot` / `LaunchWorkspaceSlot` for the types (or add a glossary entry for the workspace slot through the docs).",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 3,
+    "minor": 5,
+    "nit": 5
+  }
+}
