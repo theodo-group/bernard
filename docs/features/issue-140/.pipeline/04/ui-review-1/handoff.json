@@ -1,0 +1,48 @@
+{
+  "shots": [
+    "attempts",
+    "attempt-handoff",
+    "attempt-log",
+    "attempts-fr",
+    "attempt-log-fr",
+    "attempt-handoff-fr"
+  ],
+  "screenshots": [
+    "tmp/ui-review/attempts.png",
+    "tmp/ui-review/extra/attempt-handoff.png",
+    "tmp/ui-review/extra/attempt-log.png",
+    "tmp/ui-review/extra/attempts-fr.png",
+    "tmp/ui-review/extra/attempt-log-fr.png",
+    "tmp/ui-review/extra/attempt-handoff-fr.png"
+  ],
+  "findings": [
+    {
+      "shot": "attempt-handoff",
+      "severity": "major",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "The declared shot never loads: its `ready` text 'Views of the session' is the tab list's aria-label, and the shoot looks for visible text.",
+      "evidence": "`node packages/viewer/screenshots/shoot.ts --shots tmp/ui-review/shots.json` exits 1 with `locator.waitFor: Timeout 15000ms exceeded … waiting for getByText('Views of the session')`. With `ready: [\"Handoff\"]` the same shot passes (tmp/ui-review/extra/attempt-handoff.png). Fix the implement handoff's shot to use a visible text, such as 'Handoff' or 'Raw JSON'."
+    },
+    {
+      "shot": "/features/{feature}?attempt={run}/ticket-02/implement-1 (Log tab)",
+      "severity": "major",
+      "criterion": "A changed page with no shot",
+      "summary": "The drawer's Log tab is not in the ticket's shots, although the ticket translates its search, its filter labels and counts (log-panel.tsx, log.tsx, run/log-filter.ts).",
+      "evidence": "implement-3 declares only `attempts` and `attempt-handoff`, and the latter opens the Handoff tab. Shot here for judging (extra/attempt-log.png, extra/attempt-log-fr.png): it reads well in both languages ('Search the log'/'Chercher dans le log', 'text 2'/'texte 2'), but the ticket has to declare it."
+    },
+    {
+      "shot": "/features/{feature}?attempt={run}/ticket-0N/code-review-1",
+      "severity": "major",
+      "criterion": "A state the fixture lacks",
+      "summary": "The fixture has no code-review handoff with reviewers and findings, and no raw output for any attempt, so the review table, its findings tooltips, its plural counts and the subagents table this ticket translates never show.",
+      "evidence": "The step.end events of ticket-01 and ticket-02 code-review-1 in fixtures/viewer-run/20261104-091500/events.jsonl carry no `reviewers`/`findings` handoff, and the fixture has no `attempts/<where>/<name>.jsonl`, which server/subagents.ts reads. review.tsx, review-rows.ts and subagents-table.tsx are changed. Add a code-review handoff with findings and a raw `.jsonl` with Agent calls to fixtures/viewer-run/, then shoot both."
+    },
+    {
+      "shot": "attempts-fr",
+      "severity": "nit",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "In French the sessions table wraps run ids at their hyphen and step names before `#1`, so each row is two lines tall, while in English they stay on one line.",
+      "evidence": "extra/attempts-fr.png: '20261104-/091500' and 'pull-request/#1' wrap, and 'peak 972 MB' wraps in the Usage column. The cause is the longer French usage text ('1,42 $') inside the table's min-w-[64rem], not new classes: the diff changes no className."
+    }
+  ]
+}
