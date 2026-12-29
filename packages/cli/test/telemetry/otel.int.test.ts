@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it, type TestContext, vi } from 'vitest'
+import { describe, expect, it, type TestContext } from 'vitest'
 import { attribute, ended, endpoint, leftOpen, names } from '#cli-test/helpers/fakes/otel-backend.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 
@@ -44,9 +44,7 @@ function traceOf({ cwd }: CliProject): Record<string, unknown>[] {
 }
 
 describe.concurrent('bernard run with an OTLP endpoint', () => {
-  it('exports the whole trace of a run that reaches done, leaving no span open', {
-    timeout: 180_000,
-  }, async ({ onTestFinished }) => {
+  it('exports the whole trace of a run that reaches done, leaving no span open', async ({ onTestFinished }) => {
     const backend = await endpoint(onTestFinished)
     const project = invoices({ onTestFinished })
 
@@ -96,9 +94,9 @@ describe.concurrent('bernard run with an OTLP endpoint', () => {
     expect(attribute(root, 'bernard.harness')?.stringValue).toBe('claude-code')
   })
 
-  it('exports the trace of a run a fatal runner error stops, from the traces endpoint alone', {
-    timeout: 180_000,
-  }, async ({ onTestFinished }) => {
+  it('exports the trace of a run a fatal runner error stops, from the traces endpoint alone', async ({
+    onTestFinished,
+  }) => {
     const backend = await endpoint(onTestFinished)
     const project = invoices({ onTestFinished })
     leak(project, 'plan')
@@ -115,18 +113,16 @@ describe.concurrent('bernard run with an OTLP endpoint', () => {
     expect(attribute(root, 'bernard.status')?.stringValue).toBe('stalled')
   })
 
-  it('ends the open spans as interrupted on SIGTERM, and exits 143', {
-    timeout: 180_000,
-  }, async ({ onTestFinished }) => {
+  it('ends the open spans as interrupted on SIGTERM, and exits 143', async ({ onTestFinished }) => {
     const backend = await endpoint(onTestFinished)
     const project = invoices({ onTestFinished })
     project.claude.hang('build', '01')
     const run = project.start(['run', 'invoices', '--foreground'], { OTEL_EXPORTER_OTLP_ENDPOINT: backend.url })
 
     const building = () => backend.spans.filter((span) => attribute(span, 'bernard.step')?.stringValue === 'build')
-    await vi.waitFor(() => expect(building().map((span) => span.name)).toContain('attempt 1'), {
-      timeout: 120_000,
-      interval: 100,
+    await run.reached(() => building().some((span) => span.name === 'attempt 1'), {
+      what: 'the open span of the attempt of build',
+      signals: project.signals,
     })
     run.child.kill('SIGTERM')
 
@@ -138,9 +134,9 @@ describe.concurrent('bernard run with an OTLP endpoint', () => {
     expect(attribute(root, 'bernard.status')?.stringValue).toBe('interrupted')
   })
 
-  it('exits as it would with no endpoint when the backend refuses the connection, within the flush ceiling', {
-    timeout: 180_000,
-  }, async ({ onTestFinished }) => {
+  it('exits as it would with no endpoint when the backend refuses the connection, within the flush ceiling', async ({
+    onTestFinished,
+  }) => {
     const backend = await endpoint(onTestFinished)
     backend.close()
     const plain = invoices({ onTestFinished })
@@ -164,20 +160,18 @@ describe.concurrent('bernard run with an OTLP endpoint', () => {
     expect(refused.took).toBeLessThan(quiet.took + 30_000)
   })
 
-  it('exits 143 on SIGTERM with no endpoint too, once it stopped its attached steps', {
-    timeout: 180_000,
-  }, async (context) => {
+  it('exits 143 on SIGTERM with no endpoint too, once it stopped its attached steps', async (context) => {
     const project = invoices(context)
     project.claude.hang('build', '01')
     const run = project.start(['run', 'invoices', '--foreground'])
 
-    await vi.waitFor(() => expect(run.output()).toContain('build'), { timeout: 120_000, interval: 100 })
+    await run.reached(() => run.output().includes('build'), { what: 'the build step', signals: [] })
     run.child.kill('SIGTERM')
 
     expect(await run.closed).toEqual({ code: 143, signal: null })
   })
 
-  it('names the harness on the pipeline line of a run and of a resumed run', { timeout: 180_000 }, async (context) => {
+  it('names the harness on the pipeline line of a run and of a resumed run', async (context) => {
     const project = invoices(context)
     const first = await project.bernard(['run', 'invoices', '--foreground'])
     const second = await project.bernard(['resume', 'invoices', '--foreground'])
