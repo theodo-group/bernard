@@ -1,0 +1,99 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 40,
+      "reviewed": 40
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/i18n/i18n.test.ts",
+      "line": 50,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says it names a step's link, and the handoff cites it for AC2 (accessible names). The test only calls the catalogue with hand-written fields. `attemptLabel` in step-node.tsx, which picks `feature.graph.attempt` or `feature.graph.attempts` on `count > 1` and translates the status through `STATUS[...].labelKey`, is never called. No browser test reaches its single-attempt branch either: the only assertion on a step's link label is the two-attempt one at feature-page.int.test.ts:394.",
+      "fix": "Retitle it as a catalogue test, e.g. `words a step’s last attempt, and the count of its attempts when there are several, in either language`. Also cover the single-attempt label of a step's link in a browser test, e.g. `getByLabel('research: attempt #1, passed')` and its French equivalent.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/i18n/i18n.test.ts",
+      "line": 84,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says each count has `one` and `other` in English and also `many` in French. For `common.slow.baseline`, only the French forms are checked: the English `baseline_one`/`baseline_other` pair is left out.",
+      "fix": "Add `expect(forms(enCatalogue.common.slow, 'baseline')).toEqual(['baseline_one', 'baseline_other'])`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/viewer/src/routes/__root.tsx",
+      "line": 41,
+      "rule": null,
+      "finding": "On a live run whose title has no translated part (a ticket in flight, `● 01 implement · expense-reports — Factory viewer`, the same in both languages since `root.title` is `Factory viewer` in en.json and fr.json), switching English to French gives react-i18next a new `t`, so Root's layout effect re-runs and sets `document.title = 'Factory viewer'`, while `useDocumentTitle` (notify.ts:34-39) keeps the same deps `[title, viewer]` and does not re-run. The tab then reads `Factory viewer` instead of the run's state until the run moves to another step, which breaks the rule this change writes in docs/idr/viewer-texts.md:41 that a page's own title wins.",
+      "fix": "Make the page's title win regardless of which effect re-runs: e.g. have Root set `root.title` only when no page title is mounted (a title context or a ref the page claims), or include the language (`i18n.language`) in the deps of `useDocumentTitle`'s effect so it re-applies after every language change.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/src/run/notify.ts",
+      "line": 25,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Only the ended branch of `runTitle` is reached (language.int.test.ts:224, a stalled run). No scenario in either language reaches the live branch (`feature.tabTitle.live`, the tickets in flight joined, the feature step, or the `feature.tabTitle.starting` fallback). AC2 requires these page titles to be translated.",
+      "fix": "Add a scenario on a live run (`openWith({ ..., running: true })` on payroll-export, as feature-page.int.test.ts does) that polls `page.title()` for the exact `● <where> · payroll-export — Factory viewer` in `en` and its French equivalent with `fr-CA`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/src/run/work.ts",
+      "line": 55,
+      "rule": "docs/idr/viewer-texts.md § Modules that render no component",
+      "finding": "`abandonOpenWork` runs inside `deriveRun`, which `run/context.tsx` calls in a `useMemo` at render time keyed on the trace only, yet it reads the global `i18n.t` and writes the translated sentence into the derived `Work.error`. The IDR reserves `i18n.t` for modules that run on an event; a render-time module takes `t` as an argument. Here the wording goes into the domain model, where it stays in whatever language was active when the trace was folded, and is not re-derived when the language changes. The other functions of the same file (`workTimes`, `workLabel`, `workResult`) take `t`, so the file now follows two rules, and the next derivation step that needs a text will copy this one.",
+      "fix": "Keep the derived model free of wording: mark the piece as ended by the stopped run (for example `piece.abandoned = true`, or leave `error` as a fixed untranslated marker) and word it at render time in `workResult` with `t('common.work.runStopped')`. Then drop the `i18n` import from `work.ts`.",
+      "automatable": "Biome plugin (GritQL) forbidding `import { i18n } from '#viewer/src/i18n/i18n.ts'` in packages/viewer/src/run/{derive,work,lanes,usage}.ts",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 222,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The implement handoff cites this it.each for AC1's 'its graph … with the current French wording, unchanged, with fr'. For the whole graph, though, it only checks that at least one element is labelled 'IA'/'AI' (count > 0). The graph texts the fixture run renders in its ticket lanes (the session count, 'dépend de', the lane chip label, 'détours', 'DONE') are never asserted in French, so a French graph that stayed in English, apart from one icon label, would still pass. The test therefore reports graph coverage that does not exist.",
+      "fix": "In both locale rows, assert the exact texts the fixture pins for the graph: the exact kind labels per step (as feature-page.int.test.ts does with `icons(featureLane, ...)`), and a ticket lane's head text (session count with its plural, the lane chip such as `implement : en échec, attend un RETRY` / `implement: failing, waits for a RETRY`, or `dépend de 01` / `depends on 01`).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 285,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises that the open drawer's filters survive the switch, but the test never sets a filter in the attempt drawer (log filter) and never asserts one afterwards. It only proves the route and the drawer's content.",
+      "fix": "Either type a log filter in the drawer before the switch and assert its value after it, or retitle it `keeps the route and the open drawer on a switch of the language`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 3,
+    "minor": 2,
+    "nit": 1
+  }
+}
