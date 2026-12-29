@@ -1,22 +1,24 @@
 import { DecisionId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { HOSTILE } from '#cli-test/helpers/hostile-text.ts'
 import { pickAnswer } from './feature-picks.ts'
 
-const asked = vi.hoisted(() => {
-  const prompts: { message: string; placeholder?: string | undefined }[] = []
-  return prompts
-})
+const asked: { message: string; placeholder?: string | undefined }[] = []
 
-vi.mock('#cli/terminal/pick.ts', () => ({
-  pick: async (_message: string, choices: { value: number; label: string }[]) =>
-    choices.find(({ label }) => label.includes('answer the decisions'))?.value,
+const prompts = {
+  pick: async <Value>(_message: string, choices: { value: Value; label?: string }[]) => {
+    const picked = choices.find(({ label }) => label?.includes('answer the decisions'))
+    if (picked === undefined) {
+      throw new Error('no choice to answer the decisions')
+    }
+    return picked.value
+  },
   enter: async (message: string, options: { placeholder?: string } = {}) => {
     asked.push({ message, placeholder: options.placeholder })
     return 'GBP'
   },
-}))
+}
 
 describe('the answers the resume picker asks for', () => {
   it.for(HOSTILE)(
@@ -31,22 +33,25 @@ describe('the answers the resume picker asks for', () => {
         options: [`USD${char}1`],
       }
 
-      const answered = await pickAnswer({
-        view: {
-          feature: id.FEATURE,
-          upstream: { state: 'done' },
-          tickets: [
-            {
-              ticket: id.SECOND_TICKET,
-              state: 'waiting',
-              step: id.defaultStep('implement'),
-              on: 'answers',
-              decisions: [decision],
-            },
-          ],
+      const answered = await pickAnswer(
+        {
+          view: {
+            feature: id.FEATURE,
+            upstream: { state: 'done' },
+            tickets: [
+              {
+                ticket: id.SECOND_TICKET,
+                state: 'waiting',
+                step: id.defaultStep('implement'),
+                on: 'answers',
+                decisions: [decision],
+              },
+            ],
+          },
+          lastActivity: new Date(0),
         },
-        lastActivity: new Date(0),
-      })
+        prompts,
+      )
 
       expect(asked).toEqual([
         { message: `id${shown}1: Which${shown}currency?`, placeholder: `EUR${shown}1, USD${shown}1` },
