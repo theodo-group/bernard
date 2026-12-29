@@ -1,6 +1,7 @@
 import type { TicketId } from '@bernard/contracts/ids'
 import { endingOf } from '@bernard/contracts/pipeline/ending'
 import { downstreamGraph, type Pipeline, ticketGraph } from '@bernard/contracts/pipeline/pipeline'
+import { messageOf } from '#orchestrator/error-message.ts'
 import type { StepOutcome, StepRequest } from '#orchestrator/step/step.ts'
 
 export interface TicketRef {
@@ -95,7 +96,7 @@ export function withTickets(
         ...outcome,
         result: 'failed',
         failureClass: INVALID_TICKETS,
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
       }
     }
   }
