@@ -1,0 +1,26 @@
+{
+  "criteria": [
+    {
+      "criterion": "Every file of the scope is read whole, and what is worth a change in it is fixed.",
+      "tests": [
+        "pnpm test",
+        "pnpm test:int packages/cli/test/feature/status.int.test.ts",
+        "pnpm test:int packages/cli/test/optimise/digest.int.test.ts",
+        "pnpm test:int packages/viewer/test/server/resumes.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "No other existing file changes.",
+      "tests": [
+        "pnpm check"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": []
+}
