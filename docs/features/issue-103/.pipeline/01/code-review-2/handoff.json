@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 77,
+      "reviewed": 77
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 77,
+      "reviewed": 77
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 77,
+      "reviewed": 77
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/pipeline/ending.ts",
+      "line": 63,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`endingProblems` takes a generic `allowed` list, but `refusedEnding` hard-codes \"cannot end a ticket graph\" and a remedy that only fits `ready-for-review`. So which kind of graph allows which ending is split between graph-problems.ts, which passes `TICKET_ENDINGS`, and ending.ts, whose message assumes that list (information leakage, Ousterhout).",
+      "fix": "Let ending.ts own the rule: `endingProblems(graph, { ticket: boolean })`, or a `kind`, with `TICKET_ENDINGS` kept private to ending.ts, so the allowance and its message stay in one module.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/contracts/src/pipeline/ending.ts",
+      "line": 58,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`follows(allowed)` returns a message string, but its verb name reads like a predicate. `refusedEnding` (line 63) also returns a message, not an ending. Their sibling module names the same kind of helper `refusedEdgeMessage` (graph-problems.ts:45).",
+      "fix": "Rename them `doneFollowsMessage` and `refusedEndingMessage`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/contracts/src/pipeline/pipeline.ts",
+      "line": 131,
+      "rule": null,
+      "finding": "The guard only fires when `delivery.graphs` is absent, but a declared graph with no `steps` is still filled with `DEFAULT_GRAPH.steps` by the `prefault` at line 72. A per-ticket pipeline that only tunes a graph, `delivery: { pullRequests: 'per-ticket', graphs: { ticket: { maxFailures: 3 } } }` (or only gives it a `description`), loads without error and runs `code-review -> merge -> DONE`, landing every ticket on the base branch with no human review: the exact outcome PER_TICKET_WITHOUT_GRAPHS says it prevents.",
+      "fix": "Refuse a per-ticket pipeline whose delivery would use the default steps: in `declaredGraphsCheck`, also add the issue when `pullRequests === 'per-ticket'` and any declared graph omits `steps` (path `['graphs', name, 'steps']`), or drop the steps prefault for per-ticket graphs. Add a test with `graphs: { ticket: { maxFailures: 3 } }`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/pipeline/pipeline.ts",
+      "line": 128,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The per-ticket check reads the raw `unknown` input and narrows it by hand, behind `z.custom<z.input<...>>()` and a Warning comment, and every delivery schema has to repeat the `custom().superRefine(declaredGraphsCheck).pipe(...)` triple (lines 141-144 and 216-219). The order constraint that the comment explains (the check runs before the default fills `graphs`) leaks into each schema that wires it.",
+      "fix": "Make `graphs` optional in the fields schema, refine on the parsed object (`graphs === undefined && pullRequests === 'per-ticket'` adds the issue), then `.transform((d) => ({ ...d, graphs: d.graphs ?? DEFAULT_GRAPHS() }))`. That drops the hand narrowing, the `z.custom`, the Warning comment and the repeated triple.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/contracts/src/pipeline/upstream-problems.ts",
+      "line": 193,
+      "rule": "docs/glossary/work-units.md § Ticket graph",
+      "finding": "In `clashesWithDelivery`, `graph` holds the label `'upstream' | 'downstream'`, not a graph. `delivered` (line 197), which held a set of step names before this change, now holds a ticket graph. A reader meets three graph-like names whose contents differ from what they say.",
+      "fix": "Rename `graph` to `featureGraph` (or `side`) and `delivered` to `ticketGraph`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/contracts/test/core/pipelines-in-a-config.test.ts",
+      "line": 179,
+      "rule": null,
+      "finding": "The test is titled 'would refuse its former ticket graphs', but it does not rebuild the former shape. It derives a shape from the new pipeline with a JSON.stringify/replaceAll round-trip and then adds a `report` step to all four graphs. In the shape this change removes, `vulnerabilities` and `review-comments` went `ready-for-review -> DONE` and had no `report` step, so their real former graphs would fail the ending check, not the namespace check. The expected four namespace refusals (lines 214-217) describe two graphs that never existed, and a reader cannot see the actual old shape through the string rewrite.",
+      "fix": "Write the former hygiene graph out literally, e.g. `{ start: 'improve-app', steps: { 'improve-app': agent({ onPass: 'code-review', onFail: { 'nothing-to-fix': 'report' } }), 'code-review': ..., 'apply-review': ..., 'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'report' } }, report: agentStep({ onPass: 'DONE' }) } }`. Assert that it is refused with the namespace message for the hygiene graphs only. Keep 'loads the maintenance pipeline' as a test of its own.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 1,
+    "nit": 4
+  }
+}
