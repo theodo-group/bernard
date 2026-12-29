@@ -1,4 +1,5 @@
 import { aStepRequest } from '@bernard/testing/step'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { leftOnFatal } from './left-on-fatal.ts'
 import type { Runner } from './runner.ts'
@@ -35,15 +36,13 @@ const failing = (error: Error): Runner => {
   }
 }
 
-const SETTLED_WITHIN = 50
-
 const settles = (work: Promise<unknown>) =>
   Promise.race([
     work.then(
       () => true,
       () => true,
     ),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), SETTLED_WITHIN)),
+    idle().then(() => false),
   ])
 
 describe('a runner that leaves its steps on a fatal error', () => {
