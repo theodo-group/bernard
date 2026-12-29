@@ -1,0 +1,21 @@
+{
+  "shots": [
+    "run-queued",
+    "home-queued",
+    "launch-queued"
+  ],
+  "screenshots": [
+    "tmp/ui-review/run-queued.png",
+    "tmp/ui-review/home-queued.png",
+    "tmp/ui-review/launch-queued.png"
+  ],
+  "findings": [
+    {
+      "shot": "/launches/$launchId",
+      "severity": "nit",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "No shot shows the 'preparing' launch state, the step between taking the workspace slot and starting the process.",
+      "evidence": "launch.tsx adds the step 'Préparation de l’hôte du run' and shows preparing with the chip 'vérifications' (accent). launches.$launchId.tsx gives it the not-spawned message. The only launch shot, launch-queued, shows the queued state, so preparing is covered only by launch-steps.test.ts (decision preparing-state-unshot)."
+    }
+  ]
+}
