@@ -1,0 +1,8 @@
+{
+  "summary": "Committed the working copy as three commits (lint rule and baseline check, refactor of helpers and test fixtures, docs). The tree is clean and the pre-commit checks passed on each commit. No conflict, so no merge.",
+  "description": {
+    "kind": "ticket",
+    "title": "chore(maintenance): address review comments on arrow return types, shared helpers and tests",
+    "body": "Bans arrow return types in new code with a Biome rule and an `arrow-baseline` check that stops the exclusion list from growing. It also extracts shared helpers (shell quoting, tmux and CLI project test helpers), replaces per-test setup in the generated-feature tests with fixtures, and removes stale glossary and IDR text. Ticket: `docs/features/maintenance-2026-12-29/tickets/03-review-comments.md`.\n\n**Tested:** unit test for generated feature names, the reworked generated-feature and branch integration tests, the lint-rules integration test, and the repo checks (`arrow-baseline`, `folder-size`, `biome`, `knip` and the others) run on each commit."
+  }
+}
