@@ -1,0 +1,158 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 41,
+      "reviewed": 41
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 41,
+      "reviewed": 41
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 41,
+      "reviewed": 41
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/coder/runner.ts",
+      "line": 74,
+      "rule": null,
+      "finding": "`slotUnlessRunning` also skips a workspace that is `pending` or `starting` (`holdsWorkspaceSlot`), so the name states a narrower condition than the code checks.",
+      "fix": "Rename it `takeSlotUnlessHeld`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "performance",
+      "file": "packages/cli/src/adapters/coder/runner.ts",
+      "line": 150,
+      "rule": null,
+      "finding": "Each time a workspace that is not ready gets prepared, three `coder list` round trips to the Coder server now run one after the other: `workspaces(env)` here, the slot count's `listed(env)` in `coderWorkspaceSlots` (when a slot is needed), and the `workspaces(env)` that `ensureWorkspace` already ran (workspace.ts:41). Before this change there was one, plus one on a rejoin. For a feature with N tickets, that adds about 2N sequential server calls to the run's workspace starts, before any of them queues.",
+      "fix": "Read the workspace list once in `prepare` and pass it on: hand `existing` to `ensureWorkspace`, or let the slot count reuse the listing taken in `prepare` for its first poll.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/src/adapters/coder/workspace-name.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The change opens `adapters/coder/workspace/` for the workspace's branch, supervisor and slots, but leaves the workspace's name (`workspace-name.ts`, new) and its creation and listing (`workspace.ts`) beside it in `adapters/coder/`. Only enough files moved to get `adapters/coder/` under the folder-size limit, so the folder named `workspace` does not hold its category, and the next workspace concept has two equally plausible homes.",
+      "fix": "Sort the whole category: move `workspace-name.ts` (and its test) and `workspace.ts` into `adapters/coder/workspace/` (e.g. `workspace/name.ts`, `workspace/workspace.ts`), and update the imports in `runner.ts`, `run/host.ts`, `run/mirror.ts` and the `workspace/` files.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/local/runner.ts",
+      "line": 163,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "No scenario reaches the slot release in `discard`, here or in the Coder runner (coder/runner.ts:202). If it were dropped, a discarded ticket's claim file would still name the live process. At the limit, the next ticket would then queue until the run ends, and every test would stay green.",
+      "fix": "Add a scenario to test/ticket/workspace-slots.int.test.ts: at limit 2, run the feature step and ticket 01, start ticket 02 so it queues, call `runner.discard(id.FEATURE, id.FIRST_TICKET)`, then assert that `ticket.invoices-01.lock` is gone and that ticket 02 starts.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/local/runner.ts",
+      "line": 142,
+      "rule": null,
+      "finding": "The slot kind of an owner is derived inline here (`checkout.ticket === undefined ? 'feature' : 'ticket'`), again in `takeWorkspaceSlot` (workspace-slots.ts line 55), and a third way by name in the Coder adapter's `kindOf`. The port could hide this.",
+      "fix": "Export `keepWorkspaceSlot(slots, { owner, name })` beside `takeWorkspaceSlot`, both building the claim from the owner with one shared `slotKindOf(owner)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/src/adapters/local/runner.ts",
+      "line": 51,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The schema already defaults `maxWorkspaces` to `DEFAULT_MAX_WORKSPACES`, and `bin.ts` hands the runners the parsed config, yet `LocalSettings` and `CoderSettings` type it optional and both runners apply the default again (`settings.maxWorkspaces ?? DEFAULT_MAX_WORKSPACES`, here and coder/runner.ts line 63). `supervisor`, also defaulted by the schema, is required in the settings.",
+      "fix": "Type `maxWorkspaces: number` in `LocalSettings` and `CoderSettings` as `supervisor` is, pass it in the test helpers, drop the `?? DEFAULT_MAX_WORKSPACES` fallbacks, and stop exporting `DEFAULT_MAX_WORKSPACES` if nothing else needs it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.test.ts",
+      "line": 352,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises that a feature owner claims a feature slot, but with `limit: 1` and a count of `{ features: 1, total: 1 }` every claim is refused by `total >= limit`, so a ticket claim would queue just the same. If `takeWorkspaceSlot` mapped a feature owner to `'ticket'` (workspace-slots.ts:55), this test would still pass. It also uses a limit of 1, which the config never allows.",
+      "fix": "Use `limit: 2` and a count of `{ features: 1, total: 1 }`: a feature claim queues behind the ticket reserve while a ticket claim would start. Then assert the queue warning for the feature owner, and optionally that a ticket owner on the same count starts without one.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.test.ts",
+      "line": 333,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says `never settle a claim whose run was stopped while it waited`, but the signal is aborted before `takeWorkspaceSlot` is called. The claim never waits: it takes the already-aborted early return (workspace-slots.ts:183-185), not the abort listener of a queued claim (lines 201-206). The failing `count` it sets up is never reached.",
+      "fix": "Either rename it to `never settle a claim whose run was stopped before it claimed`, or queue it first: give it a full count, wait for its queue warning, then abort, and assert that it stays pending.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.ts",
+      "line": 28,
+      "rule": null,
+      "finding": "In this file `held` is the map of the slots this process holds (line 92), while the port's `held()` (line 226, `held: count`) returns the source's count of every holder: other processes' claim files, or every workspace of the template that `coder list` shows. With one claim held here and two held by another run, `held()` answers `total: 3`, which a reader trusting the name takes for this queue's three slots. Only tests call it.",
+      "fix": "Rename the port member to `count` (it is `count` already), or drop it from `WorkspaceSlots` and have the tests call the adapter's count.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/runners/working-copy/workspace-slots.ts",
+      "line": 16,
+      "rule": null,
+      "finding": "`QueuePlace { place, of }` makes `place.place` (line 101) and `waiter.told?.place`, and `place` already names the runner's working-copy port in this package (`Place`, `placeFor` in `runners/git/git.ts`).",
+      "fix": "Name the fields `{ position, of }` (and the type `QueuePosition`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/coder/workspace-slots.int.test.ts",
+      "line": 97,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`expect(started()).toBe('')` cannot fail in this scenario. The fake `coder` writes `started` only on `coder start`, and nothing here starts a stopped workspace: invoices-02 is created, and invoices-01 is only stopped. The assertion proves nothing about the queue.",
+      "fix": "Drop the assertion. The `startsWhileQueued` check already proves that the step did not start while the ticket was queued.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/coder/workspace-slots.int.test.ts",
+      "line": 3,
+      "rule": null,
+      "finding": "The value `TicketId` is imported under the plural alias `TicketIds`, which reads as a collection, beside a separate `type TicketId` import. One import serves both the type and the schema.",
+      "fix": "`import { BranchName, HandoffName, TicketId } from '@bernard/contracts/ids'` and `TicketId.parse('02')`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/ticket/workspace-slots.int.test.ts",
+      "line": 164,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The test writes a claim with `writeClaim` and overwrites it on the very next line with `writeFileSync`. The first write serves only to create the `slots` folder, which makes the fixture harder to read than the stale claim it builds.",
+      "fix": "Give `writeClaim` an optional `since` (`writeClaim(root, { file: 'ticket.invoices-01.lock', pid: process.pid, since: '2000-01-01T00:00:00.000Z' })`) and drop the second write.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 4,
+    "nit": 8
+  }
+}
