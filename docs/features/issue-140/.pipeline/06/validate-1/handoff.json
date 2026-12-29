@@ -1,0 +1,53 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int project-page-language + project-page",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. Project page, tabs, charts, tables, export menu and filters show English with en and French with fr",
+      "tests": [
+        "packages/viewer/test/pages/project-page-language.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. Chart labels, tooltips and accessible names are translated; numbers and dates follow the language",
+      "tests": [
+        "packages/viewer/test/pages/project-page-language.int.test.ts",
+        "packages/viewer/test/project-counts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. Plurals follow the language (unit tests)",
+      "tests": [
+        "packages/viewer/test/project-counts.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. Adapter and project names and step kinds' identifiers are not translated",
+      "tests": [
+        "packages/viewer/test/pages/project-page-language.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. project-page.int.test.ts and step-kinds.test.ts pass in en unchanged; export yields the same file",
+      "tests": [
+        "packages/viewer/test/pages/project-page.int.test.ts",
+        "packages/viewer/src/components/project/step-kinds.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Catalogues hold the same keys and variables; pnpm check passes",
+      "tests": [
+        "pnpm check"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
