@@ -1,0 +1,3 @@
+{
+  "summary": "Ticket 01 (app-hygiene) made two behaviour-preserving refactors, committed as two commits on ticket/maintenance-2026-12-29-01. The loop-problems check in contracts now computes the step count once. The orchestrator's ticket refs reuse messageOf. The graph checks (lint, typecheck, test, check) were green. Code review ran three reviewers on 2 files and found nothing. The missing error handler on createReadStream in packages/viewer/server/serve.ts was left unchanged: fixing it changes behaviour, and the race is not reliably testable. The describe step wrote the PR title and body, and the publish step handed off nothing. No code was merged, as the graph lands no code."
+}
