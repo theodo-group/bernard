@@ -8,7 +8,7 @@
 # checkout, and return at once: the script shows `bernard status` marking the feature running, then follows the run
 # with `bernard attach` until it ends, the run's code being the replay's.
 # With --handoffs, prints each step's handoff under its result line (IDR handoffs-and-review).
-# With --harness copilot, runs every step as a GitHub Copilot session instead of Claude Code (ADR-0026).
+# With --harness copilot, runs every step as a GitHub Copilot session instead of Claude Code (IDR overlay-and-harness-rendering).
 # With --gates, the human-review gates block instead of deciding and logging: the run stalls at the first ticket's
 # gate, and prints the command that answers it. With --resume, the human event flags (--approve,
 # --request-changes, --retry, --answer, --ticket) go to bernard resume (IDR failures-and-human-events). On Coder, a run that ends undone

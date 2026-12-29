@@ -25,7 +25,7 @@ steps: {
 
 ## Run an agent step
 
-An agent step runs a harness session on a prompt: `agent(prompt, options)`, imported from `@theodo/bernard/config` ([ADR-0078](../adr/0078-where-an-agent-steps-prompt-comes-from.md)).
+An agent step runs a harness session on a prompt: `agent(prompt, options)`, imported from `@theodo/bernard/config` ([IDR](../idr/overlay-and-harness-rendering.md#where-a-prompt-goes)).
 
 ```ts
 import { agent } from '@theodo/bernard/config'

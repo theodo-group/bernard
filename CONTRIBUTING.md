@@ -4,7 +4,7 @@ This guide is for changing the factory itself. To set it up in a project, start 
 
 ## Set up
 
-Node 24, pnpm, `jq`, `tmux`, `shellcheck` and a `timeout` that takes `-s` and `-k` (on macOS, `brew install coreutils`), then `pnpm install`, which also sets up the git hooks of [.githooks/](.githooks/). The integration tests run steps under both supervisors, attached and in a `tmux` session ([IDR](docs/idr/runner.md#supervisors-and-step-folders)), and runs in a run session: CI installs `tmux` for them. A project needs it in its Coder workspaces, and on its machine only with the local runner's `supervisor: 'tmux'` ([IDR](docs/idr/runner.md#the-run-session)). The tests and the Claude Code hooks of [.claude/settings.json](.claude/settings.json) need `jq`. One of them installs a worktree a session enters, `.factory/` included, so the sync hook (ADR-0053) renders an edit of `.factory/` there too: [the others](#style-rules) hold a session to the checks. To try your clone's CLI on a project, run `pnpm bernard <command> --cwd <project>`. To try it as a project gets it, `pnpm pack`, then `pnpm --dir .factory --ignore-workspace add -E <tarball>` from the project's root.
+Node 24, pnpm, `jq`, `tmux`, `shellcheck` and a `timeout` that takes `-s` and `-k` (on macOS, `brew install coreutils`), then `pnpm install`, which also sets up the git hooks of [.githooks/](.githooks/). The integration tests run steps under both supervisors, attached and in a `tmux` session ([IDR](docs/idr/runner.md#supervisors-and-step-folders)), and runs in a run session: CI installs `tmux` for them. A project needs it in its Coder workspaces, and on its machine only with the local runner's `supervisor: 'tmux'` ([IDR](docs/idr/runner.md#the-run-session)). The tests and the Claude Code hooks of [.claude/settings.json](.claude/settings.json) need `jq`. One of them installs a worktree a session enters, `.factory/` included, so the sync hook ([IDR](docs/idr/overlay-and-harness-rendering.md#the-sync-hook)) renders an edit of `.factory/` there too: [the others](#style-rules) hold a session to the checks. To try your clone's CLI on a project, run `pnpm bernard <command> --cwd <project>`. To try it as a project gets it, `pnpm pack`, then `pnpm --dir .factory --ignore-workspace add -E <tarball>` from the project's root.
 
 ### Set this repo's variables
 
@@ -168,7 +168,7 @@ That is all: don't create a tag, and don't publish by hand. Once merged, the [Re
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The decisions behind it: ports (ADR-0004), write scopes (ADR-0014, [IDR](docs/idr/write-scope.md)), records (ADR-0063, ADR-0020). An agent step's prompt is written from the loaded config when its session starts, and handed to the session by the harness's driver (ADR-0078). `bernard sync`, the other half, renders the skills the config declares into the harness's files.
+The decisions behind it: ports (ADR-0004), write scopes (ADR-0014, [IDR](docs/idr/write-scope.md)), records (ADR-0063, ADR-0020). An agent step's prompt is written from the loaded config when its session starts, and handed to the session by the harness's driver ([IDR](docs/idr/overlay-and-harness-rendering.md#where-a-prompt-goes)). `bernard sync`, the other half, renders the skills the config declares into the harness's files.
 
 ## How a change lands
 

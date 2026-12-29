@@ -133,11 +133,13 @@ bernard sync
 - Never edit a generated file: change the overlay and sync again.
 - `bernard sync` only touches the files its lock lists, so your own skills in `.claude/` stay.
 
-On Claude Code, the sync also writes `.claude/hooks/sync-factory.sh` and adds a `PostToolUse` hook to `.claude/settings.json`, keeping your own settings and hooks (ADR-0053):
+On Claude Code, the sync also writes `.claude/hooks/sync-factory.sh` and adds a `PostToolUse` hook to `.claude/settings.json`, keeping your own settings and hooks ([IDR](idr/overlay-and-harness-rendering.md#the-sync-hook)):
 
 - Each time a session edits a file of `.factory/`, the generated files are synced again.
 - The hook does nothing until the factory is installed in `.factory/`, and never stands in a session's way: an edit outside `.factory/` starts no sync, and a sync that fails hands its reason to the session, which fixes the overlay.
 - An edit made through a shell command, such as `sed -i`, starts no hook: run `bernard sync` after it.
+
+The lock records that settings file whole, `.pi/settings.json` on Pi: after you edit it, run `bernard sync`, or `sync --check` fails.
 
 When it fails, it says why, and writes nothing:
 

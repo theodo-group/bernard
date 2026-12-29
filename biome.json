@@ -184,7 +184,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "render is harness-neutral (ADR-0003): harnesses plug in through HarnessTarget, render never imports them."
+                    "message": "render is harness-neutral (IDR overlay-and-harness-rendering): harnesses plug in through HarnessTarget, render never imports them."
                   },
                   {
                     "group": ["../**"],
@@ -278,7 +278,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                    "message": "A harness stands alone (IDR overlay-and-harness-rendering): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -313,7 +313,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                    "message": "A harness stands alone (IDR overlay-and-harness-rendering): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -348,7 +348,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                    "message": "A harness stands alone (IDR overlay-and-harness-rendering): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -508,7 +508,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "render is harness-neutral (ADR-0003): harnesses plug in through HarnessTarget, render never imports them."
+                    "message": "render is harness-neutral (IDR overlay-and-harness-rendering): harnesses plug in through HarnessTarget, render never imports them."
                   },
                   {
                     "group": ["../**"],
@@ -590,7 +590,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                    "message": "A harness stands alone (IDR overlay-and-harness-rendering): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -621,7 +621,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                    "message": "A harness stands alone (IDR overlay-and-harness-rendering): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
@@ -652,7 +652,7 @@
                       "@bernard/cli",
                       "@bernard/cli/**"
                     ],
-                    "message": "A harness stands alone (ADR-0002): it imports neither another harness nor the CLI."
+                    "message": "A harness stands alone (IDR overlay-and-harness-rendering): it imports neither another harness nor the CLI."
                   },
                   {
                     "group": ["../**"],
