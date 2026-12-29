@@ -48,6 +48,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
   const requests: StepRequest[] = []
   const records: RecordLine[] = []
   const featureLines: RecordLine[] = []
+  const ticketLines = new Map<string, RecordLine[]>()
   const done = () => Promise.resolve()
   const runner: Runner = {
     prepare: done,
@@ -76,16 +77,22 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
       records.push(line)
       if (owner.ticket === undefined) {
         featureLines.push(line)
+      } else {
+        ticketLines.set(owner.ticket, [...(ticketLines.get(owner.ticket) ?? []), line])
       }
     },
     read: async (owner) => {
+      if (owner.ticket !== undefined) {
+        const lines = ticketLines.get(owner.ticket) ?? []
+        return lines.length === 0 ? undefined : lines.map((line) => `${JSON.stringify(line)}\n`).join('')
+      }
       const text = [held ?? '', ...featureLines.map((line) => `${JSON.stringify(line)}\n`)].join('')
-      return owner.ticket === undefined && text !== '' ? text : undefined
+      return text !== '' ? text : undefined
     },
     tickets: async () => [],
     features: async () => [],
     all: async () => [],
-    readAttempt: async (_owner, { step }) => (step === 'tickets' ? '{}' : ''),
+    readAttempt: async (_owner, { step }) => (step === 'tickets' || step.endsWith('report') ? '{}' : ''),
     copyOf: () => undefined,
     clear: done,
     close: done,
