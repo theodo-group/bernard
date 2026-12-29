@@ -1,11 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { join, resolve } from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
+import { dirname, join, resolve } from 'node:path'
 import { loadConfig } from '../../../packages/cli/src/config.ts'
 import { runSessionOf, startRunSession } from '../../../packages/cli/src/run/session.ts'
 import { fakeClaude } from '../../../packages/cli/test/helpers/fakes/claude.ts'
+import { listening } from '../../../packages/cli/test/helpers/fakes/demo-stubs.ts'
 import { alive } from '../../../packages/cli/test/helpers/machine/processes.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { bernardCli } from '../../../packages/cli/test/helpers/runs/bernard-cli.ts'
@@ -45,7 +45,7 @@ const cli = bernardCli(project.cwd, env)
 const bin = resolve(import.meta.dirname, '..', '..', '..', 'dist', 'bin.mjs')
 const view = spawn(process.execPath, [bin, 'view', '--port', port, '-C', project.cwd], {
   env,
-  stdio: ['ignore', 'ignore', 'inherit'],
+  stdio: ['ignore', 'pipe', 'inherit'],
 })
 const url = `http://127.0.0.1:${port}`
 let leaveRunHost = () => {}
@@ -62,24 +62,6 @@ process.on('SIGINT', () => {
 const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pids')
 const pids = () =>
   existsSync(pidFile) ? readFileSync(pidFile, 'utf8').trim().split('\n').filter(Boolean).map(Number) : []
-const probe = async (done: () => boolean | Promise<boolean>) => {
-  try {
-    return await done()
-  } catch {
-    return false
-  }
-}
-const until = async (what: string, done: () => boolean | Promise<boolean>) => {
-  for (let waited = 0; !(await probe(done)); waited += 200) {
-    if (view.exitCode !== null) {
-      throw new Error(`bernard view ended before ${what}`)
-    }
-    if (waited > 60_000) {
-      throw new Error(`timed out waiting for ${what}`)
-    }
-    await sleep(200)
-  }
-}
 const statuses = async (): Promise<string[]> => {
   const runs: { feature: string; status: string }[] = await (await fetch(`${url}/api/runs`)).json()
   return runs.filter((run) => run.feature === 'invoices').map((run) => run.status)
@@ -157,9 +139,12 @@ async function stopRunSession() {
 }
 
 try {
-  await until('the viewer', statuses)
+  await listening(view)
   const run = cli.start(['run', 'invoices', '--foreground'])
-  await until('the build command', () => pids().length > 0 && statuses().then((found) => found.includes('running')))
+  await run.reached(async () => pids().length > 0 && (await statuses()).includes('running'), {
+    what: 'the build command',
+    signals: [dirname(pidFile), join(project.cwd, 'tmp/factory/runs')],
+  })
   await show('GET /api/runs while the build command runs: running')
 
   const stopped = await fetch(`${url}/api/stop`, {
