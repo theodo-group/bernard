@@ -186,5 +186,241 @@
       "body": "Reprends-la là où elle s’est arrêtée, ou repars de zéro.",
       "resume": "Reprendre"
     }
+  },
+  "project": {
+    "title": "Projet",
+    "summary": "{{features}} · {{attempts}} · {{tickets}}",
+    "counts": {
+      "features_one": "{{count, number}} feature",
+      "features_many": "{{count, number}} features",
+      "features_other": "{{count, number}} features",
+      "attempts_one": "{{count, number}} tentative",
+      "attempts_many": "{{count, number}} tentatives",
+      "attempts_other": "{{count, number}} tentatives",
+      "tickets_one": "{{done, number}} / {{count, number}} ticket livré",
+      "tickets_many": "{{done, number}} / {{count, number}} tickets livrés",
+      "tickets_other": "{{done, number}} / {{count, number}} tickets livrés"
+    },
+    "reading": "Lecture des records…",
+    "refresh": "Actualiser",
+    "tabs": {
+      "label": "Vues du projet",
+      "overview": "Vue d’ensemble",
+      "steps": "Étapes",
+      "config": "Configuration"
+    },
+    "export": {
+      "button": "Exporter",
+      "label": "Exporter les interventions humaines",
+      "csv": "Interventions, CSV",
+      "html": "Interventions, page HTML"
+    },
+    "filters": {
+      "period": "Période",
+      "all": "Tout",
+      "lastDays": "{{days}} j",
+      "from": "Du",
+      "to": "Au",
+      "state": "État",
+      "step": "Étape",
+      "useCase": "Cas d’usage",
+      "any": "tous"
+    },
+    "states": {
+      "done": "terminée",
+      "inProgress": "en cours",
+      "blocked": "bloquée",
+      "unfinished": "inachevée"
+    },
+    "totals": {
+      "label": "Totaux",
+      "tickets": {
+        "label": "Tickets",
+        "detail": "{{percent}} des tickets livrés"
+      },
+      "interventions": {
+        "label": "Interventions humaines",
+        "detail_one": "{{percent}} des features ont demandé un humain, {{count, number}} intervention",
+        "detail_many": "{{percent}} des features ont demandé un humain, {{count, number}} interventions",
+        "detail_other": "{{percent}} des features ont demandé un humain, {{count, number}} interventions"
+      },
+      "firstPass": {
+        "label": "Taux de premier passage"
+      },
+      "cost": {
+        "label": "Coût (USD)",
+        "detail": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie",
+        "detailUnrecorded_one": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie · {{count, number}} run n’a enregistré aucun usage",
+        "detailUnrecorded_many": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie · {{count, number}} runs n’ont enregistré aucun usage",
+        "detailUnrecorded_other": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie · {{count, number}} runs n’ont enregistré aucun usage"
+      },
+      "meanTime": {
+        "label": "Durée moyenne d’un run",
+        "detail_one": "Sur {{count, number}} run, {{total}} au total",
+        "detail_many": "Sur {{count, number}} runs, {{total}} au total",
+        "detail_other": "Sur {{count, number}} runs, {{total}} au total",
+        "detailTimed_one": "Sur les {{timed, number}} chronométrés de {{count, number}} run, {{total}} au total",
+        "detailTimed_many": "Sur les {{timed, number}} chronométrés de {{count, number}} runs, {{total}} au total",
+        "detailTimed_other": "Sur les {{timed, number}} chronométrés de {{count, number}} runs, {{total}} au total"
+      }
+    },
+    "firstPass": {
+      "detail_one": "{{clean, number}} sur {{count, number}} ticket livré sans que personne n’intervienne",
+      "detail_many": "{{clean, number}} sur {{count, number}} tickets livrés sans que personne n’intervienne",
+      "detail_other": "{{clean, number}} sur {{count, number}} tickets livrés sans que personne n’intervienne"
+    },
+    "features": {
+      "label": "Features",
+      "columns": {
+        "feature": "Feature",
+        "state": "État",
+        "started": "Démarrée",
+        "lastActivity": "Dernière activité",
+        "tickets": "Tickets",
+        "attempts": "Tentatives",
+        "interventions": "Interventions humaines",
+        "timeSpent": "Temps passé",
+        "cost": "Coût"
+      },
+      "empty": "Aucune feature pour ces filtres.",
+      "interventions": "{{count, number}} · {{kinds}}",
+      "skipped_one": "{{count, number}} feature écartée : ses records n’ont pas pu être lus",
+      "skipped_many": "{{count, number}} features écartées : leurs records n’ont pas pu être lus",
+      "skipped_other": "{{count, number}} features écartées : leurs records n’ont pas pu être lus",
+      "skippedTable": "Features écartées",
+      "why": "Pourquoi"
+    },
+    "interventions": {
+      "label": "Interventions humaines",
+      "note": "Ces chiffres ne comptent que les interventions humaines que les records gardent : une relance, une autorisation, un blocage, des réponses et des changements demandés. L’approbation d’une gate et un merge sont des points de contrôle prévus et ne comptent pas ; une intervention enregistrée avant que son étape le soit montre une étape inconnue.",
+      "kinds": {
+        "retry": "relance",
+        "allowance": "autorisation",
+        "block": "blocage",
+        "answers": "réponses",
+        "changesRequested": "changements demandés"
+      },
+      "onTicket": "sur {{ticket}}",
+      "table": {
+        "label": "Interventions",
+        "date": "Date (UTC)",
+        "intervention": "Intervention",
+        "step": "Étape",
+        "ticket": "Ticket",
+        "feature": "Feature",
+        "trackerKey": "Clé du tracker",
+        "title": "Titre",
+        "version": "Version de la factory",
+        "empty": "Aucune intervention humaine pour ces filtres."
+      },
+      "trend": {
+        "title": "Interventions dans le temps",
+        "subtitle": "Les interventions humaines dans le temps, pour l’étape et le cas d’usage que les filtres gardent",
+        "granularity": "Granularité",
+        "week": "Semaine",
+        "month": "Mois",
+        "empty": "Aucune intervention humaine pour ces filtres."
+      }
+    },
+    "costByStep": {
+      "title": "Coût par étape",
+      "subtitle": "Où va la dépense, pour les étapes dont le harness la rapporte",
+      "unit": "Unité",
+      "usd": "USD",
+      "aiCredits": "Crédits IA",
+      "emptyUsd": "Aucune étape ne rapporte de coût en USD.",
+      "emptyAiCredits": "Aucune étape ne rapporte de coût en crédits IA."
+    },
+    "timeByStep": {
+      "title": "Temps par étape",
+      "subtitle": "Le temps passé dans chaque étape, toutes tentatives additionnées",
+      "empty": "Aucune étape n’a tourné."
+    },
+    "versions": {
+      "title": "Versions de la factory",
+      "subtitle": "Les chiffres d’une version de la factory à côté de la version d’avant",
+      "version": "Version",
+      "picker": "Version de la factory",
+      "empty": "Aucun run pour ces filtres.",
+      "table": "Avant et après la version",
+      "figure": "Chiffre",
+      "before": "Avant · {{version}}",
+      "after": "Après · {{version}}",
+      "rows": {
+        "interventions": "Interventions",
+        "features": "Features",
+        "tickets": "Tickets",
+        "firstPass": "Taux de premier passage",
+        "firstRun": "Premier run"
+      }
+    },
+    "steps": {
+      "table": "Profil des étapes",
+      "columns": {
+        "step": "Étape",
+        "runs": "Runs",
+        "medianTime": "Durée médiane",
+        "inputTokens": "Tokens en entrée",
+        "outputTokens": "Tokens en sortie",
+        "costUsd": "Coût (USD)",
+        "costAiCredits": "Coût (crédits IA)",
+        "outcome": "Issue",
+        "interventions": "Interventions",
+        "models": "Modèles"
+      }
+    },
+    "outcomes": {
+      "legend": "Légende des issues",
+      "firstPass": "réussi du premier coup",
+      "afterRetry": "réussi après une relance",
+      "notPassed": "pas réussi",
+      "summary": "{{firstPass}} réussi du premier coup, {{afterRetry}} réussi après une relance, {{notPassed}} pas réussi"
+    },
+    "flow": {
+      "title": "Flux du pipeline",
+      "subtitle": "Chaque étape avec ses runs, sa durée médiane et l’issue de ses premières tentatives",
+      "pipeline": "Pipeline",
+      "runs_one": "run",
+      "runs_many": "runs",
+      "runs_other": "runs",
+      "median": "médiane {{duration}}",
+      "noRuns": "aucun run",
+      "noSteps": "aucune étape",
+      "step": "étape",
+      "feature": "feature",
+      "oncePerFeature": "une fois par feature",
+      "oncePerTicket": "une fois par ticket"
+    },
+    "config": {
+      "label": "Configuration",
+      "adapters": "Adaptateurs",
+      "pipeline": "Pipeline",
+      "default": "{{name}} (par défaut)",
+      "upstream": {
+        "title": "Amont",
+        "subtitle": "Les étapes qu’une feature passe une fois, avant de se découper en tickets",
+        "list": "Étapes amont",
+        "graph": "amont"
+      },
+      "graph": "Graphe {{name}}",
+      "stepKinds": "Types d’étape",
+      "steps": {
+        "label": "Étapes",
+        "step": "Étape",
+        "graph": "Graphe",
+        "kind": "Type",
+        "harness": "Harness",
+        "model": "Modèle",
+        "effort": "Effort",
+        "maxAttempts": "Tentatives max",
+        "prompt": "Prompt, skill ou commande",
+        "scope": "Périmètre"
+      }
+    },
+    "stepKinds": {
+      "ai": "étape IA",
+      "command": "étape commande",
+      "human": "étape humaine"
+    }
   }
 }

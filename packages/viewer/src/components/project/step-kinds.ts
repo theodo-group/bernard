@@ -4,11 +4,11 @@ import type { StepRow } from '#viewer/shared/project.ts'
 
 // Warning: the icons follow the feature page's (components/step-node.tsx), and the marks stand for them in a Mermaid diagram,
 // which draws text only.
-export const STEP_KINDS: Record<StepKind, { Icon: typeof Sparkles; mark: string; label: string }> = {
-  ai: { Icon: Sparkles, mark: '✨', label: 'AI step' },
-  command: { Icon: Terminal, mark: '💻', label: 'command step' },
-  human: { Icon: Person, mark: '👤', label: 'human step' },
-}
+export const STEP_KINDS = {
+  ai: { Icon: Sparkles, mark: '✨', label: 'project.stepKinds.ai' },
+  command: { Icon: Terminal, mark: '💻', label: 'project.stepKinds.command' },
+  human: { Icon: Person, mark: '👤', label: 'project.stepKinds.human' },
+} as const satisfies Record<StepKind, { Icon: typeof Sparkles; mark: string; label: string }>
 
 export function markStepKinds(mermaid: string, steps: StepRow[]): string {
   const markOf = new Map(steps.map(({ step, stepKind }) => [step, stepKind && STEP_KINDS[stepKind].mark]))

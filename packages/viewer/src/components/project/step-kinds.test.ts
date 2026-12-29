@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { StepRow } from '#viewer/shared/project.ts'
-import { markStepKinds } from './step-kinds.ts'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
+import { markStepKinds, STEP_KINDS } from './step-kinds.ts'
 
 const row = (step: string, kinds: Pick<StepRow, 'kind' | 'stepKind'>): StepRow => ({
   pipeline: 'full',
@@ -42,5 +43,18 @@ describe('markStepKinds', () => {
     expect(markStepKinds('  state "checks" as t_checks {', [row('checks', { kind: 'parallel' })])).toBe(
       '  state "checks" as t_checks {',
     )
+  })
+
+  it('names each step kind in the language of the page, its mark the same in both', () => {
+    expect(Object.values(STEP_KINDS).map(({ mark, label }) => `${mark} ${i18n.getFixedT('en')(label)}`)).toEqual([
+      '✨ AI step',
+      '💻 command step',
+      '👤 human step',
+    ])
+    expect(Object.values(STEP_KINDS).map(({ mark, label }) => `${mark} ${i18n.getFixedT('fr')(label)}`)).toEqual([
+      '✨ étape IA',
+      '💻 étape commande',
+      '👤 étape humaine',
+    ])
   })
 })

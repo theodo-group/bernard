@@ -1,8 +1,27 @@
-import { FeatureName } from '@bernard/contracts/ids'
+import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import type { FactoryFigures, TrendPoint } from '#viewer/shared/project.ts'
-import { formatFor } from './format-for.ts'
-import { comparisonOf, firstPassOf, trendOf } from './interventions.ts'
+import type { FactoryFigures, Intervention, InterventionRow, TrendPoint } from '#viewer/shared/project.ts'
+import { i18n } from './i18n/i18n.ts'
+import {
+  comparisonOf,
+  firstPassOf,
+  interventionKinds,
+  interventionLabel,
+  interventionOf,
+  trendOf,
+} from './interventions.ts'
+
+const en = i18n.getFixedT('en')
+const fr = i18n.getFixedT('fr')
+
+const EVENTS: Intervention[] = [
+  'retry',
+  'allow',
+  'block',
+  'decisions.answered',
+  'questions.answered',
+  'gate.changesRequested',
+]
 
 const payroll = FeatureName.parse('payroll-export')
 const invoices = FeatureName.parse('invoice-export')
@@ -23,18 +42,79 @@ const factory = (
 
 describe('the human interventions on the project page', () => {
   it('shows the first-pass rate as a share of the tickets delivered and its counts', () => {
-    expect(firstPassOf({ ticketsClean: 9, ticketsDelivered: 11, rate: 9 / 11 }, formatFor('en'))).toEqual({
+    expect(firstPassOf({ ticketsClean: 9, ticketsDelivered: 11, rate: 9 / 11 }, 'en')).toEqual({
       value: '82%',
       detail: '9 of 11 tickets delivered with no one stepping in',
     })
   })
 
-  it('words the first-pass rate in the language of the format it is given', () => {
-    expect(firstPassOf({ ticketsClean: 9, ticketsDelivered: 11, rate: 9 / 11 }, formatFor('fr')).value).toBe('82 %')
+  it('words the first-pass rate and its counts in French', () => {
+    expect(firstPassOf({ ticketsClean: 9, ticketsDelivered: 11, rate: 9 / 11 }, 'fr')).toEqual({
+      value: '82 %',
+      detail: '9 sur 11 tickets livrés sans que personne n’intervienne',
+    })
+  })
+
+  it('counts a single ticket delivered in the singular, in English and in French', () => {
+    expect(firstPassOf({ ticketsClean: 1, ticketsDelivered: 1, rate: 1 }, 'en').detail).toBe(
+      '1 of 1 ticket delivered with no one stepping in',
+    )
+    expect(firstPassOf({ ticketsClean: 1, ticketsDelivered: 1, rate: 1 }, 'fr').detail).toBe(
+      '1 sur 1 ticket livré sans que personne n’intervienne',
+    )
+  })
+
+  it('groups the thousands of the first-pass counts as the language does', () => {
+    expect(firstPassOf({ ticketsClean: 1200, ticketsDelivered: 1500, rate: 0.8 }, 'en').detail).toBe(
+      '1,200 of 1,500 tickets delivered with no one stepping in',
+    )
+    expect(firstPassOf({ ticketsClean: 1200, ticketsDelivered: 1500, rate: 0.8 }, 'fr').detail).toBe(
+      '1\u202f200 sur 1\u202f500 tickets livrés sans que personne n’intervienne',
+    )
+  })
+
+  it('names each kind of human intervention in English and in French', () => {
+    expect(EVENTS.map((event) => interventionLabel(event, en))).toEqual([
+      'retry',
+      'allowance',
+      'block',
+      'answers',
+      'answers',
+      'changes requested',
+    ])
+    expect(EVENTS.map((event) => interventionLabel(event, fr))).toEqual([
+      'relance',
+      'autorisation',
+      'blocage',
+      'réponses',
+      'réponses',
+      'changements demandés',
+    ])
+  })
+
+  it('describes an intervention by its kind, its ticket and its UTC day, in the language of the page', () => {
+    const row: InterventionRow = { event: 'block', ticket: TicketId.parse('02'), at: '2026-11-03T23:30:00.000Z' }
+    expect(interventionOf(row, en)).toBe('block · on 02 · 2026-11-03')
+    expect(interventionOf(row, fr)).toBe('blocage · sur 02 · 2026-11-03')
+  })
+
+  it('leaves the ticket out of an intervention on the feature itself', () => {
+    expect(interventionOf({ event: 'retry', at: '2026-09-07T10:00:00.000Z' }, en)).toBe('retry · 2026-09-07')
+  })
+
+  it('lists the kinds of a feature’s interventions once each, in the order they came', () => {
+    const rows: InterventionRow[] = [
+      { event: 'gate.changesRequested', at: '2026-10-31T11:00:00.000Z' },
+      { event: 'decisions.answered', at: '2026-11-01T11:00:00.000Z' },
+      { event: 'questions.answered', at: '2026-11-02T11:00:00.000Z' },
+      { event: 'gate.changesRequested', at: '2026-11-03T11:00:00.000Z' },
+    ]
+    expect(interventionKinds(rows, en)).toBe('changes requested, answers')
+    expect(interventionKinds(rows, fr)).toBe('changements demandés, réponses')
   })
 
   it('shows no first-pass rate when no ticket is delivered', () => {
-    expect(firstPassOf({ ticketsClean: 0, ticketsDelivered: 0 }, formatFor('en'))).toEqual({
+    expect(firstPassOf({ ticketsClean: 0, ticketsDelivered: 0 }, 'en')).toEqual({
       value: '–',
       detail: '0 of 0 tickets delivered with no one stepping in',
     })

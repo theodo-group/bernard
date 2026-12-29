@@ -2,6 +2,7 @@ import { ArrowRight } from '@gravity-ui/icons'
 import { Card, Chip, Table } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MermaidDiagram } from '#viewer/src/components/graph/mermaid.tsx'
 import { AdapterLogo, PORT_ICON } from '#viewer/src/components/project/adapter-logo.tsx'
 import { ChartCard, Picker } from '#viewer/src/components/project/charts.tsx'
@@ -16,13 +17,14 @@ export const Route = createFileRoute('/project/config')({
 const ADAPTERS = ['tracker', 'forge', 'runner', 'records', 'telemetry'] as const
 
 function Configuration() {
+  const { t } = useTranslation()
   const { config } = useProject()
   const [picked, setPicked] = useState(config.defaultPipeline ?? config.pipelines[0]?.name ?? '')
   const pipeline = config.pipelines.find(({ name }) => name === picked) ?? config.pipelines[0]
   const steps = config.steps.filter((row) => row.pipeline === pipeline?.name)
   return (
-    <section aria-label="Configuration" className="flex flex-col gap-5">
-      <dl aria-label="Adapters" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section aria-label={t('project.config.label')} className="flex flex-col gap-5">
+      <dl aria-label={t('project.config.adapters')} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {ADAPTERS.map((name) => {
           const Port = PORT_ICON[name]
           const type = config.adapters[name]?.type
@@ -44,20 +46,20 @@ function Configuration() {
         <>
           <div className="flex flex-wrap items-center gap-3">
             <Picker
-              label="Pipeline"
+              label={t('project.config.pipeline')}
               onSelect={setPicked}
               options={config.pipelines.map(({ name }) => ({
                 id: name,
-                label: name === config.defaultPipeline ? `${name} (default)` : name,
+                label: name === config.defaultPipeline ? t('project.config.default', { name }) : name,
               }))}
               selected={pipeline.name}
             />
           </div>
-          <ChartCard subtitle="The steps a feature runs once, before it splits into tickets" title="Upstream">
+          <ChartCard subtitle={t('project.config.upstream.subtitle')} title={t('project.config.upstream.title')}>
             {pipeline.upstream.length === 0 ? (
               <p className="text-muted text-sm">{NONE}</p>
             ) : (
-              <ol aria-label="Upstream steps" className="flex flex-wrap items-center gap-1.5">
+              <ol aria-label={t('project.config.upstream.list')} className="flex flex-wrap items-center gap-1.5">
                 {pipeline.upstream.map((step, index) => (
                   <li className="flex items-center gap-1.5" key={step}>
                     {index > 0 && <ArrowRight aria-hidden className="size-3.5 text-border" />}
@@ -71,7 +73,11 @@ function Configuration() {
           </ChartCard>
           <div className="flex flex-col gap-4">
             {pipeline.graphs.map((graph) => (
-              <ChartCard key={graph.name} subtitle={graph.description} title={`Graph ${graph.name}`}>
+              <ChartCard
+                key={graph.name}
+                subtitle={graph.description}
+                title={t('project.config.graph', { name: graph.name })}
+              >
                 <MermaidDiagram
                   text={markStepKinds(
                     graph.mermaid,
@@ -79,12 +85,12 @@ function Configuration() {
                   )}
                 />
                 <ul
-                  aria-label="Step kinds"
+                  aria-label={t('project.config.stepKinds')}
                   className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-muted text-xs"
                 >
                   {Object.values(STEP_KINDS).map(({ mark, label }) => (
                     <li key={label}>
-                      <span aria-hidden>{mark}</span> {label}
+                      <span aria-hidden>{mark}</span> {t(label)}
                     </li>
                   ))}
                 </ul>
@@ -93,17 +99,17 @@ function Configuration() {
           </div>
           <Table variant="secondary">
             <Table.ScrollContainer>
-              <Table.Content aria-label="Steps">
+              <Table.Content aria-label={t('project.config.steps.label')}>
                 <Table.Header>
-                  <Table.Column isRowHeader>Step</Table.Column>
-                  <Table.Column>Graph</Table.Column>
-                  <Table.Column>Kind</Table.Column>
-                  <Table.Column>Harness</Table.Column>
-                  <Table.Column>Model</Table.Column>
-                  <Table.Column>Effort</Table.Column>
-                  <Table.Column>Max attempts</Table.Column>
-                  <Table.Column>Prompt, skill or command</Table.Column>
-                  <Table.Column>Scope</Table.Column>
+                  <Table.Column isRowHeader>{t('project.config.steps.step')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.graph')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.kind')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.harness')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.model')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.effort')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.maxAttempts')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.prompt')}</Table.Column>
+                  <Table.Column>{t('project.config.steps.scope')}</Table.Column>
                 </Table.Header>
                 <Table.Body>
                   {steps.map((row) => {
@@ -111,7 +117,7 @@ function Configuration() {
                     return (
                       <Table.Row id={id} key={id}>
                         <Table.Cell className="font-mono">{row.step}</Table.Cell>
-                        <Table.Cell>{row.graph ?? 'upstream'}</Table.Cell>
+                        <Table.Cell>{row.graph ?? t('project.config.upstream.graph')}</Table.Cell>
                         <Table.Cell>{row.kind}</Table.Cell>
                         <Table.Cell>{row.harness ?? NONE}</Table.Cell>
                         <Table.Cell>{row.model ?? NONE}</Table.Cell>
