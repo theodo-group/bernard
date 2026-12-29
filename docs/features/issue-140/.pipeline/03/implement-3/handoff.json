@@ -1,0 +1,83 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. The feature page, its machines tab, its graph, its filter bar and the stop/resume/wait dialogs show English with en and the current French wording, unchanged, with fr (browser test over both).",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › shows the run’s header, its tabs and its graph to a $locale browser in its language",
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › shows the machines tab to a $locale browser in its language",
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › shows the answers’ dialog to a $locale browser in its language",
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › offers to clear the filters to a $locale browser in its language",
+        "packages/viewer/test/pages/feature-page.int.test.ts › offers Resume, and no Stop, on the interrupted head of the newest chain with no process driving it",
+        "packages/viewer/test/pages/feature-page.int.test.ts › enables the gate’s buttons on a live run when its process takes answers through its inbox, saying the answer goes to it"
+      ]
+    },
+    {
+      "criterion": "2. Tooltips, accessible names and page titles of these pages are translated.",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › shows the run’s header, its tabs and its graph to a $locale browser in its language (tab title, kind icon labels)",
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › shows the machines tab to a $locale browser in its language (actor radiogroup name)",
+        "packages/viewer/test/pages/feature-page.int.test.ts › shows the kind of each step as an icon with its tooltip label and description",
+        "packages/viewer/src/i18n/i18n.test.ts › names a step’s link with its last attempt, and the count of its attempts when there are several"
+      ]
+    },
+    {
+      "criterion": "3. Plurals of the graph and tables follow the language (1 step, 2 steps; French many where asked) (unit tests).",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts › counts a ticket’s sessions on the feature page with the singular for one and the plural above",
+        "packages/viewer/src/i18n/i18n.test.ts › counts the detours a ticket did not take, singular in French for one",
+        "packages/viewer/src/i18n/i18n.test.ts › counts the successful attempts of a slow step’s baseline, singular for one",
+        "packages/viewer/src/i18n/i18n.test.ts › holds each plural form of a feature page count its language asks for: one and other, and many in French"
+      ]
+    },
+    {
+      "criterion": "4. Dates, durations and numbers follow the language.",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › shows the run’s header, its tabs and its graph to a $locale browser in its language (started date, usage figures, memory peak)",
+        "packages/viewer/src/format-for.test.ts › words a peak of memory as peak in English, pic in French",
+        "packages/viewer/src/run/usage.test.ts › words AI credits and dollars in French",
+        "packages/viewer/src/run/work.test.ts › takes the time in the queue and the time running into the total",
+        "packages/viewer/src/run/work.test.ts › names the work in flight in French"
+      ]
+    },
+    {
+      "criterion": "5. Kept: the feature page's existing browser tests pass; route, filters and open drawers survive a language switch.",
+      "tests": [
+        "packages/viewer/test/pages/feature-page.int.test.ts (all 69 tests, in English)",
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › keeps the route, the open drawer and its filters on a switch of the language",
+        "packages/viewer/test/pages/language.int.test.ts › the language of the feature page › keeps the decisions’ filters, picked and typed, on a switch of the language"
+      ]
+    },
+    {
+      "criterion": "6. en.json and fr.json hold the same keys and {{variables}}; pnpm check passes.",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts › holds each plural form of a feature page count its language asks for: one and other, and many in French",
+        "packages/viewer/src/i18n/i18n.test.ts › types a key the English catalogue lacks as an error",
+        "pnpm check"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "feature-page",
+      "route": "/features/expense-reports",
+      "ready": [
+        "Environments",
+        "Pipeline"
+      ]
+    },
+    {
+      "name": "feature-machines",
+      "route": "/features/expense-reports/machines",
+      "ready": [
+        "XState machine",
+        "Raw snapshot"
+      ]
+    }
+  ]
+}
