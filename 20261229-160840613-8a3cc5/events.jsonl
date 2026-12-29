@@ -1,0 +1,4 @@
+{"at":"2026-12-29T16:08:40.655Z","type":"work.queued","workId":"issue-10-04/1-prepare","where":"issue-10-04","kind":"prepare","ticket":"04"}
+{"at":"2026-12-29T16:08:40.663Z","type":"work.start","workId":"issue-10-04/1-prepare","where":"issue-10-04","kind":"prepare","ticket":"04"}
+{"at":"2026-12-29T16:08:41.396Z","type":"work.end","workId":"issue-10-04/1-prepare","where":"issue-10-04","kind":"prepare","ticket":"04"}
+{"at":"2026-12-29T16:08:47.253Z","type":"run.end","status":"failed","waiting":[],"done":[],"error":"records not replayed to the end: 04"}
