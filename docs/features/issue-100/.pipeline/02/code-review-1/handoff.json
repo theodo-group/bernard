@@ -1,0 +1,58 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-100-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 3,
+      "reviewed": 3
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 3,
+      "reviewed": 3
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "demo/scripts/maintain/review-bundle-names.sh",
+      "line": 36,
+      "rule": null,
+      "finding": "Under `set -e`, when `bernard review-bundle` exits non-zero (e.g. `changedFiles` calls the throwing `git()` and git prints `fatal: bad revision 'start..HEAD'`), the script dies on line 36: stderr was redirected to `$scratch/stderr.txt`, which the EXIT trap then deletes. The user sees only `==> bernard review-bundle --scope ...` and a non-zero exit, with no reason. The `✗ git failed:` branch on lines 48-52 only runs when the command succeeded, so it never reports the most likely git failure.",
+      "fix": "Capture the status without letting `set -e` exit: `if ! \"${bernard[@]}\" review-bundle --repo \"$repo\" --scope \"$scope\" >\"$bundle\" 2>\"$errors\"; then echo \"✗ review-bundle failed:\" >&2; cat \"$errors\" >&2; exit 1; fi`, or leave stderr unredirected and drop the `fatal:` grep.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "demo/scripts/maintain/review-bundle-names.sh",
+      "line": 2,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The header comment tags the ticket, `(#100)`, and calls the files 'the ticket's seven files'. No sibling demo script cites a ticket (they cite ADRs, or nothing), and the ticket stops mattering once the work merges.",
+      "fix": "Drop `(#100)` and write 'seven files' instead of 'the ticket's seven files'.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "demo/scripts/maintain/review-bundle-names.sh",
+      "line": 15,
+      "rule": null,
+      "finding": "`git_` adds a trailing underscore to tell it apart from the `git` binary, so the name says nothing about what it holds: git, bound to the scratch repo, with a demo identity. Nothing breaks, but the name could be more exact.",
+      "fix": "Rename it to `repo_git` (or `scratch_git`) at its four uses.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 2
+  }
+}
