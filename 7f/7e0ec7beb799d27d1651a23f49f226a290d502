@@ -1,0 +1,19 @@
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_b952569d1093c8::t_48a20a41996a8f 63,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f7e0ec7beb799d27d1651a23f49f226a290d502",
+  "prompts": {},
+  "sessions": {
+    "s_b952569d1093c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89024012-1a1f-44b5-9c2f-ee264bdedbcc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
