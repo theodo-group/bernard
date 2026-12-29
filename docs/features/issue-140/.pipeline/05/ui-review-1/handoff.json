@@ -1,0 +1,26 @@
+{
+  "shots": [
+    "decisions-panel",
+    "decisions-card"
+  ],
+  "screenshots": [
+    "tmp/ui-review/decisions-panel.png",
+    "tmp/ui-review/decisions-card.png"
+  ],
+  "findings": [
+    {
+      "shot": "/features/{feature}?attempt={run}/<where>/<name>",
+      "severity": "major",
+      "criterion": "A changed page with no shot",
+      "summary": "The attempt drawer's Decisions tab renders DecisionsList, which this diff changed, but no shot shows it.",
+      "evidence": "components/attempt/drawers.tsx:261 renders DecisionsList (decisions/list.tsx changed: search label, Statuses legend, count summary, no-match text). The drawer also shows supervisorLabel and reasonOf, which derive.ts now translates. The implement-3 shots cover only /features/vat-rates and ?decisions=true. Suggested shot: /features/vat-rates?attempt=20261102-160000/feature/spec-1, then a click on the tab named Décisions (that label is still hard-coded, in ticket 04's scope), waiting for 'Search a decision'."
+    },
+    {
+      "shot": "/",
+      "severity": "major",
+      "criterion": "A state the fixture lacks",
+      "summary": "The New run card's tracker-issues field (label, unavailable and partial notes) changed, but the fixture serves no tracker, so no shot can show it.",
+      "evidence": "tracker-issues-field.tsx now uses t('newRun.feature'), t('newRun.trackerIssues.unavailable') and t('newRun.trackerIssues.partial'). The shoot's REFUSING_ACTIONS in screenshots/fixture-server.ts has no trackerIssues, so GET /api/actions answers tracker: false and the home page shows the plain field. The ticket should add a tracker state (an open-issue list, plus a failing or partial list) to the fixture server, then declare a shot of / with the field open."
+    }
+  ]
+}
