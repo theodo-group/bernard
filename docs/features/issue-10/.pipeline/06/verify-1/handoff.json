@@ -1,0 +1,24 @@
+{
+  "results": [
+    {
+      "kind": "check",
+      "name": "pnpm lint",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm typecheck",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm test",
+      "state": "passed"
+    },
+    {
+      "kind": "check",
+      "name": "pnpm check",
+      "state": "passed"
+    }
+  ]
+}
