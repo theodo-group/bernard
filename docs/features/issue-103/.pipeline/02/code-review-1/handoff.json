@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 43,
+      "reviewed": 43
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 43,
+      "reviewed": 43
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 43,
+      "reviewed": 43
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.test.ts",
+      "line": 39,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "`recordingRunner()` (and the `unused` stub it fills thirteen Runner methods with) is copied verbatim from `tickets-handoff.test.ts` in the same folder. CONTRIBUTING § Tests puts helpers only the CLI needs in `packages/cli/test/helpers/` (`fakes/`), so a third record-copy decorator would copy it again.",
+      "fix": "Move `recordingRunner()` to `packages/cli/test/helpers/fakes/` (for example `recording-runner.ts`) and import it from both `dependency-reports.test.ts` and `tickets-handoff.test.ts`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.ts",
+      "line": 23,
+      "rule": null,
+      "finding": "A ticket graph whose report step is `report: { prompt: 'report', onPass: 'DONE', onExhausted: 'DONE' }` is accepted (packages/contracts/test/delivery-graph-refusals.test.ts:60 asserts no problem), and `reportStepOf` still names `report` as its ending. When ticket 01's report fails out of its budget, 01 reaches DONE with no passed `report` attempt. `Delivery.ready()` then starts dependent 02 with `reports: [{ ticket: '01', step: 'report' }]`, and every step of 02 returns `blocked` with \"ticket 01 has no passed report step in its record\". A `retry` blocks again the same way, because 01 is DONE and never reruns, so 02 is stuck until a human runs `fresh` on 01.",
+      "fix": "Pick one behaviour and make it explicit. Either refuse a failure or exhausted edge to DONE from a ticket graph's `report` step in `endingProblems`, so that a report ending always means a passed report. Or, when a DONE dependency has no passed report attempt, leave that dependency out of the step's `reports` instead of blocking the step (or pass an explicit marker that it has none), and cover that case with a test.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.ts",
+      "line": 47,
+      "rule": null,
+      "finding": "The change groups the two record-copy decorators under `record-copies/`, but `withDependencyReports` re-implements the mechanism `withTicketsHandoff` already holds: the `Reads` alias, the remember-on-success / fall-back-on-throw cache (lines 47-63 against tickets-handoff.ts 47-62), and the place-then-run wrapper of `run` and `rejoin`. Both copies behave correctly today. The cost is that a fix to the fallback rule, such as dropping a stale entry, has to be made twice, and a third copy decorator would copy it again (Ousterhout: one piece of knowledge, one module).",
+      "fix": "Extract a deep helper in `record-copies/`, e.g. `recordCopy(records, read)` that returns a cached `(key, read) => Promise<Copy | { error }>`, and a `placed(runner, wrap)` that decorates `run` and `rejoin`; both decorators keep only how they find their attempt.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/runners/record-copies/dependency-reports.ts",
+      "line": 10,
+      "rule": null,
+      "finding": "`PlacedReport`, `placedOf` and the `placed` list (line 70) hold reports that have been read but not placed yet: placement happens only at line 80. The name describes the destination, not what the value is when the code holds it.",
+      "fix": "Name the type `ReportCopy` (or `ReadReport`), the function `reportCopyOf`, and the list `copies`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/orchestrator/src/step/step.ts",
+      "line": 221,
+      "rule": null,
+      "finding": "`StepContext.reports` and `TicketInput.reports` (ticket.ts:33) are typed `DependencyReport[]`, which allows `handoffDir`, a field only the CLI's runner decorator sets on the request. The orchestrator never holds it, so the type is wider than what the context carries.",
+      "fix": "Type the context and input as `Omit<DependencyReport, 'handoffDir'>[]` (or a named `{ ticket; step }` type that `Delivery.reports` returns), and keep `handoffDir` on the request's `reports` only.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/orchestrator/test/dependents.test.ts",
+      "line": 208,
+      "rule": null,
+      "finding": "The assertion that every request of ticket 03 carries the same `reports` goes through `new Set(... .map(JSON.stringify))` compared with a Set of one JSON string. It is correct, but harder to read than the rule it checks. The same pattern repeats at lines 343 and 370.",
+      "fix": "Assert on the array directly, e.g. `expect(reportsOf(calls, id.THIRD_TICKET)).toEqual(reportsOf(calls, id.THIRD_TICKET).map(() => [{ ticket: '01', step: 'report' }, { ticket: '02', step: 'report' }]))`, or `expect(new Set(reportsOf(...).map((r) => r?.map(({ ticket }) => ticket).join()))).toEqual(new Set(['01,02']))` behind a named helper `everyRequestReads(calls, ticket)`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 0,
+    "minor": 0,
+    "nit": 5
+  }
+}
