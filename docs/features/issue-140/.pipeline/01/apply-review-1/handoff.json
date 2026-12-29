@@ -1,0 +1,192 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/01/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 7,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 11,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 12,
+      "severity": "minor",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check (and pnpm test:int packages/viewer)",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "home-en",
+      "route": "/",
+      "ready": [
+        "New run",
+        "expense-reports"
+      ]
+    },
+    {
+      "name": "home-language-switch",
+      "route": "/",
+      "ready": [
+        "New run"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "radio",
+            "name": "Français"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "heading",
+            "name": "Nouveau run"
+          }
+        }
+      ]
+    },
+    {
+      "name": "project-header",
+      "route": "/project",
+      "ready": [
+        "payroll-export"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "radio",
+            "name": "English"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "heading",
+            "name": "Totals"
+          }
+        }
+      ]
+    },
+    {
+      "name": "x-feature",
+      "route": "/features/{feature}",
+      "ready": [
+        "Reprises"
+      ]
+    },
+    {
+      "name": "x-attempts",
+      "route": "/features/{feature}/attempts",
+      "ready": [
+        "implement"
+      ]
+    },
+    {
+      "name": "x-drawer",
+      "route": "/features/{feature}?attempt={run}/ticket-02/implement-1",
+      "ready": [
+        "Reprises",
+        "ticket-02: human-review"
+      ]
+    },
+    {
+      "name": "x-steps",
+      "route": "/project/steps",
+      "ready": [
+        "Steps"
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-140/.pipeline/01/ui-review-1",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "verdict": "contested",
+      "proof": "packages/viewer/screenshots/fixture-server.ts:26 serves `launches: () => []` and fixtures/viewer-run holds no launch record, so /launches/$launchId has no data to shoot. Adding one means changing the fixture server and fixtures, outside this ticket's scope. The page's useFormat calls are the same ones shot on /features/{feature}."
+    },
+    {
+      "finding": 6,
+      "verdict": "contested",
+      "proof": "Implement decision 'shared-components-left' (and ui-review's own 'mixed-language' decision): status.tsx, slow-badge.tsx and tracker-issues-field.tsx name their French in the scope of tickets 03 and 05, so a French status chip on the English home page is expected until those land."
+    },
+    {
+      "finding": 7,
+      "verdict": "fixed"
+    }
+  ]
+}
