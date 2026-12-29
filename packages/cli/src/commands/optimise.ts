@@ -1,13 +1,14 @@
 import { join } from 'node:path'
+import { readEnv } from '@bernard/contracts/env'
 import { loadConfig } from '#cli/config.ts'
 import { digest } from '#cli/optimise/digest.ts'
 import { scope, tickets } from '#cli/optimise/optimise.ts'
 import type { Cli } from './cli.ts'
-import { requestOf, writeAnswer } from './step-io.ts'
+import { requestOf, STEP_ENV, writeAnswer } from './step-io.ts'
 
 export async function runOptimiseDigest({ cwd, wiring }: Cli) {
   const digested = await digest({ cwd, createRecordReads: wiring.createRecordReads, env: process.env })
-  if (process.env.BERNARD_HANDOFF_DIR === undefined) {
+  if (readEnv(STEP_ENV, process.env).handoffDir === undefined) {
     console.log(JSON.stringify(digested, null, 2))
     return
   }

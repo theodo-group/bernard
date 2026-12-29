@@ -741,6 +741,16 @@
       }
     },
     {
+      "includes": [
+        "packages/**",
+        "!packages/*/test/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!packages/viewer/vite.config.ts"
+      ],
+      "plugins": ["./scripts/biome/env-read.grit"]
+    },
+    {
       "includes": ["packages/testing/src/**", "packages/orchestrator/src/**", "!**/*.test.ts"],
       "plugins": ["./scripts/biome/clock.grit"]
     },

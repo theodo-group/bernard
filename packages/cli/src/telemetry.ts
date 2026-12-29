@@ -1,8 +1,9 @@
 import { join, resolve } from 'node:path'
 import type { FactoryConfig } from '@bernard/contracts/config'
+import { readEnv } from '@bernard/contracts/env'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { RunIdentity } from '@bernard/contracts/record/run-identity'
-import { otlpTracer, withSpans } from '@bernard/telemetry/otlp'
+import { OTEL_ENV, otlpTracer, withSpans } from '@bernard/telemetry/otlp'
 import { type SpanBuilder, spanBuilder } from '@bernard/telemetry/spans/spans'
 import type { RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
 import { FACTORY_VERSION } from './package.ts'
@@ -29,11 +30,12 @@ export type CreateTelemetry = (config: FactoryConfig, root: string) => Telemetry
  * `/v1/traces` under the general one. Unset, empty or blank means no export.
  */
 function otlpEndpoint(env: Record<string, string | undefined>): string | undefined {
-  const traces = env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim()
+  const { tracesEndpoint, endpoint } = readEnv(OTEL_ENV, env)
+  const traces = tracesEndpoint?.trim()
   if (traces !== undefined && traces !== '') {
     return traces
   }
-  const base = env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim()
+  const base = endpoint?.trim()
   if (base === undefined || base === '') {
     return undefined
   }
