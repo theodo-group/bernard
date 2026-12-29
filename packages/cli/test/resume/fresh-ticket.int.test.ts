@@ -86,6 +86,10 @@ describe.concurrent('bernard run -t <ticket> --fresh', { timeout: 120_000 }, () 
     expect(lines).toContain('"type":"fresh"')
     expect(lines.indexOf('"type":"fresh"')).toBeGreaterThan(lines.indexOf('"step":"build"'))
 
+    await fresh.until(async () => (await project.status()).includes('ticket 01  build #2 in progress'), {
+      what: 'the second build of 01 on the remote',
+      timeout: 40_000,
+    })
     claude.release('build', '01')
     await fresh.until(async () => (await project.status()).includes('ticket 01  waiting on a human at review'), {
       what: 'ticket 01 back at review',

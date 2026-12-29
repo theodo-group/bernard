@@ -50,21 +50,12 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     void closed.then(() => {
       ended = true
     })
-    const until = async (
-      done: () => boolean | Promise<boolean>,
-      { what, timeout }: { what: string; timeout: number },
-    ) => {
-      const deadline = Date.now() + timeout
-      while (!(await done())) {
-        if (ended) {
-          throw new Error(`bernard ${args.join(' ')} ended before ${what}:\n${output}`)
-        }
-        if (Date.now() > deadline) {
-          throw new Error(`bernard ${args.join(' ')} did not reach ${what} within ${timeout} ms:\n${output}`)
-        }
-        await new Promise((resolve) => setTimeout(resolve, 100))
-      }
-    }
+    const until: Started['until'] = (done, within) =>
+      waitUntil(done, {
+        ...within,
+        ended: () => ended,
+        failure: (why) => `bernard ${args.join(' ')} ${why}:\n${output}`,
+      })
     const started = { child, output: () => output, closed, until }
     all.add(started)
     return started
@@ -96,6 +87,31 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     stopAll: async () => {
       await Promise.all([...all].map(crash))
     },
+  }
+}
+
+async function waitUntil(
+  done: () => boolean | Promise<boolean>,
+  {
+    what,
+    timeout,
+    ended,
+    failure,
+  }: { what: string; timeout: number; ended: () => boolean; failure: (why: string) => string },
+): Promise<void> {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const endedBefore = ended()
+    if (await done()) {
+      return
+    }
+    if (endedBefore) {
+      throw new Error(failure(`ended before ${what}`))
+    }
+    if (Date.now() > deadline) {
+      throw new Error(failure(`did not reach ${what} within ${timeout} ms`))
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
 
