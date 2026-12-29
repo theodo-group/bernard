@@ -1,0 +1,41 @@
+packages/cli/src/adapters/coder/runner.ts
+  s_38ec893247af5e::t_c096c33aaf25af 191,198
+packages/cli/src/runners/git/git.ts
+  s_38ec893247af5e::t_c096c33aaf25af 64
+packages/cli/src/adapters/coder/host-release.ts
+  s_38ec893247af5e::t_c096c33aaf25af 93,111-116
+  s_38ec893247af5e::t_65185cd8c5da43 44,117
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  s_38ec893247af5e::t_6e13d4b4aea7db 122
+packages/cli/test/ticket/worktree-release.int.test.ts
+  s_38ec893247af5e::t_6e13d4b4aea7db 39-40
+packages/cli/test/coder/release-host.int.test.ts
+  s_38ec893247af5e::t_6e13d4b4aea7db 98,107,116,134,146-161,174,302
+docs/overlay/records.md
+  s_38ec893247af5e::t_c096c33aaf25af 41
+packages/cli/src/session/drive.test.ts
+  s_38ec893247af5e::t_6e13d4b4aea7db 97,102,123-124,134-141,186,190-196
+  s_38ec893247af5e::t_e0cc205c7c8ecf 197-198
+packages/cli/src/runners/runner.ts
+  s_38ec893247af5e::t_c096c33aaf25af 34-35,37
+packages/cli/src/session/drive.ts
+  s_38ec893247af5e::t_c096c33aaf25af 68-74,82
+docs/overlay/runner.md
+  s_38ec893247af5e::t_948e36f55f4892 144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "768cbf580623c61f06c48a2a105a606a721ac6f2",
+  "prompts": {},
+  "sessions": {
+    "s_38ec893247af5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f3de0bc-646e-4fe3-a5dc-1c149ebac9e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
