@@ -262,6 +262,35 @@ describe.concurrent('a run session kept by its own wrapper, on a loaded machine'
 
     expect(await startRunSession(run, start)).toEqual({ state: 'exited', code: 3, log: '' })
   })
+
+  it('waits for the exit code of a run that ended as long as its wrapper is there to write it', async (context) => {
+    const env = slowWrites(context, 'before they start')
+    const { root, session: run } = await session(context, { kind: 'process', env })
+    const release = hold(root)
+    const started = await startRunSession(run, start)
+    release()
+
+    expect(
+      await Promise.all([started.state === 'driving' && started.ended(), attach(run, { write: () => {} })]),
+    ).toEqual([0, 0])
+  })
+
+  it('answers 1 for a run whose wrapper was killed before it wrote an exit code', async (context) => {
+    const { root, session: run } = await session(context, { kind: 'process' })
+    const release = hold(root)
+    context.onTestFinished(release)
+    const started = await startRunSession(run, start)
+    if (started.state !== 'driving') {
+      throw new Error(`the run session did not drive the feature: ${started.state}`)
+    }
+    const wrapper = Number(execFileSync('ps', ['-o', 'ppid=', '-p', String(started.pid)], { encoding: 'utf8' }))
+    expect(wrapper).toBeGreaterThan(1)
+
+    process.kill(wrapper, 'SIGKILL')
+    release()
+
+    expect(await started.ended()).toBe(1)
+  })
 })
 
 describe.concurrent('a run session kept by tmux', { timeout: 60_000 }, () => {

@@ -1,5 +1,15 @@
 import { spawn } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { FeatureHeldError, heldBy, holderOf, lockedBy, stopHolder, takeFeature } from '#cli/processes/lock.ts'
@@ -25,6 +35,7 @@ interface Files {
   log: string
   pid: string
   exit: string
+  wrapper: string
   lock: string
 }
 
@@ -51,6 +62,7 @@ function filesOf(root: string, session: RunSession): Files {
     log: join(root, session.log),
     pid: join(root, session.pid),
     exit: join(root, session.exit),
+    wrapper: join(root, dirname(session.pid), 'run-session.wrapper.pid'),
     lock: join(root, session.lock),
   }
 }
@@ -74,10 +86,15 @@ function alive(pid: number): boolean {
   }
 }
 
+// Warning: a run that ended is still running until its wrapper, which may be slow to, has written its exit code.
 function running(files: Files): number | undefined {
-  const pid = numberIn(files.pid)
-  return pid !== undefined && numberIn(files.exit) === undefined && alive(pid) ? pid : undefined
+  if (numberIn(files.exit) !== undefined) {
+    return undefined
+  }
+  return [numberIn(files.pid), numberIn(files.wrapper)].find((pid) => pid !== undefined && alive(pid))
 }
+
+const finalCode = (files: Files) => numberIn(files.exit) ?? 1
 
 const logOf = (files: Files) => (existsSync(files.log) ? readFileSync(files.log, 'utf8') : '')
 
@@ -112,6 +129,7 @@ function spawnRun(
 ): { exited: () => boolean } {
   rmSync(files.pid, { force: true })
   rmSync(files.exit, { force: true })
+  rmSync(files.wrapper, { force: true })
   mkdirSync(dirname(files.log), { recursive: true })
   const [command = '', ...rest] = host.bernard
   const out = openSync(files.log, 'w')
@@ -134,6 +152,10 @@ function spawnRun(
     wrapper.on('exit', () => {
       exited = true
     })
+    if (wrapper.pid !== undefined) {
+      writeFileSync(`${files.wrapper}.tmp`, String(wrapper.pid))
+      renameSync(`${files.wrapper}.tmp`, files.wrapper)
+    }
     wrapper.unref()
   } finally {
     closeSync(out)
@@ -173,14 +195,6 @@ function endedOf(files: Files): () => Promise<number> {
   }
 }
 
-async function finalCode(files: Files): Promise<number> {
-  // Warning: the wrapper writes the exit code just after the run's process ends: it gets a moment to.
-  for (let round = 0; round < 10 && numberIn(files.exit) === undefined; round += 1) {
-    await sleep(50)
-  }
-  return numberIn(files.exit) ?? 1
-}
-
 async function attach({ host, session }: Kept, { write }: { write: (chunk: string) => void }): Promise<number> {
   const files = filesOf(host.root, session)
   if (!existsSync(files.log)) {
@@ -205,7 +219,7 @@ async function attach({ host, session }: Kept, { write }: { write: (chunk: strin
       const live = running(files) !== undefined
       drain()
       if (!live) {
-        const code = await finalCode(files)
+        const code = finalCode(files)
         drain()
         return code
       }
