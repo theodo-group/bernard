@@ -303,10 +303,8 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
   it('asks the server again for the step and the use case the filters keep', async () => {
     const { page, projectQueries } = await openAll('/project')
     await waitForRows(page, { table: 'Features', count: 13 })
-    const askedAgain = page.waitForRequest((request) => new URL(request.url()).searchParams.has('step'))
     await page.getByLabel('Step', { exact: true }).selectOption('implement')
-    await askedAgain
-    expect(projectQueries().at(-1)).toBe('step=implement')
+    await expect.poll(() => projectQueries().at(-1)).toBe('step=implement')
     await expect
       .poll(() => textOf(page, 'Interventions over time'))
       .toContain('1 2026-W38 1 2026-W41 1 2026-W43 1 2026-W45')
