@@ -110,7 +110,7 @@ What a step returns: `passed`; `failed` when the step needs another try; `blocke
 _Avoid_: status
 
 **Block**:
-A human's event, recorded with its reason, that parks a ticket, or the feature, in a stopped run, whatever its steps were doing. Blocking the feature parks its upstream step, or holds back its tickets and parks the ones that run, but not those blocked by hand. `retry` revives what a block parked, running the step again from scratch, or another run step of the ticket's graph with `--from`; an **Allowance** revives a ticket the same way. It is not the **blocked** step result, which a step returns, and it is not a failure. `bernard block` records it, and refuses a feature that another process drives.
+A human's event, recorded with its reason, that parks a ticket, or the feature, in a stopped run, whatever its steps were doing, unless it is out of failures and parked already. Blocking the feature parks its upstream step, or holds back its tickets and parks the ones that run, but not those blocked by hand. `retry` revives what a block parked, running the step again from scratch, or another run step of the ticket's graph with `--from`; an **Allowance** revives a ticket the same way. It is not the **blocked** step result, which a step returns, and it is not a failure. `bernard block` records it, and refuses a feature that another process drives.
 _Avoid_: pause, hold, cancel, stop
 
 **Failure class**:

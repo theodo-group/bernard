@@ -34,9 +34,9 @@ bernard resume my-feature -t 02 --retry
 <details>
 <summary>What a block parks, and what a retry revives</summary>
 
-- With `-t, --ticket <id>`, it parks one ticket, whatever its step was doing, a gate included.
+- With `-t, --ticket <id>`, it parks one ticket, whatever its step was doing, a gate included. A ticket already out of failures is parked, and takes no block.
 - Without it, it blocks the feature: its upstream step is parked, or, during delivery, no ticket starts and the tickets that run are parked. A ticket blocked by hand before stays as it is.
-- `--retry` runs the parked step from scratch, as its next attempt. Without `-t`, it revives the feature and the tickets it parked, not those blocked by hand.
+- `--retry` runs the parked step from scratch, as its next attempt; a gate or an interactive step waits for you again, and the lanes that ended are not run again. Without `-t`, it revives the feature and the tickets it parked, not those blocked by hand. With `-t`, only that ticket runs, and no other starts.
 - A block counts as no failure. `--reason` must not be blank: it is recorded with the block. `-C <project>` picks the project, as for the other commands.
 
 </details>
@@ -64,7 +64,7 @@ In the viewer, *Relancer* has a dropdown of the same steps.
 <details>
 <summary>What <code>--from</code> does, and when it is refused</summary>
 
-- The latest failure is routed to the step, and the failure budgets of the parked step and of that one are refilled ([ADR-0067](../adr/0067-how-a-parked-ticket-is-retried-from-another-step.md)).
+- The step receives the latest failure your graph's `onFail` routes to it, or none ([IDR](../idr/failures-and-human-events.md#retry-from-another-step)). The failure budgets of the parked step and of that one are refilled.
 - It works for a ticket parked in `BLOCK`, or left failed or blocked by a step, and needs `-t`.
 - It is refused for a step that is no run step of the graph, with the steps there are.
 
