@@ -6,13 +6,12 @@ import { fakeWorkingCopy, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { actorView, insideGraph, isAt } from '#orchestrator/status/status.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
-import { settle } from './helpers.ts'
 
 function parallelPipeline({
   lanes = ['validate', 'review'],
@@ -54,7 +53,7 @@ function startTicket(pipeline: ReturnType<typeof parallelPipeline>, workingCopy?
   const actor = createActor(machine, {
     input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
   }).start()
-  return { ...double, actor, done: () => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 }) }
+  return { ...double, actor, done: () => snapshotWhen(actor, (s) => s.status === 'done') }
 }
 
 function hangingScopeCheck(onlyStep?: string) {
@@ -86,7 +85,7 @@ describe('a parallel step in the ticket machine', () => {
     expect(ticket.started('review')).toBe(1)
 
     ticket.pass('validate')
-    await settle()
+    await idle()
     expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
     ticket.pass('review')
 
@@ -99,7 +98,7 @@ describe('a parallel step in the ticket machine', () => {
     await reachChecks(ticket)
 
     ticket.fail('validate', { error: 'red' })
-    await settle()
+    await idle()
     expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
     expect(ticket.started('implement')).toBe(1)
     ticket.pass('review')
@@ -159,7 +158,7 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket)
 
       ticket.crash('review')
-      await settle()
+      await idle()
       expect(ticket.started('implement')).toBe(1)
       ticket.pass('validate')
 
@@ -181,7 +180,7 @@ describe('a parallel step in the ticket machine', () => {
       const ticket = startTicket(gated())
       await reachChecks(ticket, ['validate'])
       ticket.pass('validate')
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'))
 
       ticket.actor.send({ type: 'gate.approved' })
 
@@ -205,7 +204,7 @@ describe('a parallel step in the ticket machine', () => {
       const ticket = startTicket(gated())
       await reachChecks(ticket, ['validate'])
       ticket.pass('validate')
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'))
 
       ticket.actor.send({ type: 'gate.changesRequested', feedback: 'rename the table' })
 
@@ -226,7 +225,7 @@ describe('a parallel step in the ticket machine', () => {
     ticket.pass('implement')
     await untilInMemory(() => ticket.started('pull-request') === 1)
     ticket.pass('validate')
-    await settle()
+    await idle()
     expect(ticket.actor.getSnapshot().status).toBe('active')
 
     ticket.pass('pull-request')
@@ -238,10 +237,10 @@ describe('a parallel step in the ticket machine', () => {
     const ticket = startTicket(parallelPipeline())
     await reachChecks(ticket)
     ticket.pass('validate')
-    await settle()
+    await idle()
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
-    await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
     expect(ticket.actor.getSnapshot().context.blocked?.step).toBe('review')
     ticket.actor.send({ type: 'retry' })
 
@@ -257,10 +256,10 @@ describe('a parallel step in the ticket machine', () => {
     const ticket = startTicket(parallelPipeline({ checks: { onFail: { validate: 'implement' } } }))
     await reachChecks(ticket)
     ticket.fail('validate', { error: 'red' })
-    await settle()
+    await idle()
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
-    await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
     ticket.actor.send({ type: 'retry' })
     await untilInMemory(() => ticket.started('review') === 2)
     expect(ticket.started('validate')).toBe(1)
@@ -279,7 +278,7 @@ describe('a parallel step in the ticket machine', () => {
 
       ticket.pass('review', { decisions: [decision] })
       ticket.pass('validate')
-      await settle()
+      await idle()
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
       expect(ticket.started('review')).toBe(1)
 
@@ -297,7 +296,7 @@ describe('a parallel step in the ticket machine', () => {
 
       ticket.pass('review', { decisions: [aDecision()] })
       ticket.pass('validate')
-      await settle()
+      await idle()
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
 
       ticket.actor.send({ type: 'decisions.confirmed' })
@@ -312,7 +311,7 @@ describe('a parallel step in the ticket machine', () => {
 
       ticket.pass('review', { result: 'blocked', error: 'no access' })
       ticket.pass('validate')
-      await settle()
+      await idle()
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
 
       ticket.actor.send({ type: 'retry' })
@@ -354,7 +353,7 @@ describe('a parallel step in the ticket machine', () => {
       ticket.fail('validate')
       ticket.pass('review')
 
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
       expect(ticket.actor.getSnapshot().context.exhausted).toEqual(['checks'])
       ticket.actor.send({ type: 'retry' })
       await untilInMemory(() => ticket.started('validate') === 3 && ticket.started('review') === 3)
@@ -367,7 +366,7 @@ describe('a parallel step in the ticket machine', () => {
       await untilInMemory(() => ticket.started('validate') === 2)
       ticket.fail('validate')
       ticket.pass('review')
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
       ticket.actor.send({ type: 'retry' })
       await untilInMemory(() => ticket.started('validate') === 3 && ticket.started('review') === 3)
       expect(ticket.actor.getSnapshot().context.failureCounts).toEqual({})
@@ -385,7 +384,7 @@ describe('a parallel step in the ticket machine', () => {
     await reachChecks(ticket)
 
     ticket.actor.send({ type: 'block', reason: 'freeze', byFeature: true })
-    await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
 
     expect(ticket.actor.getSnapshot().context.blocked).toEqual({ step: 'validate', reason: 'freeze', byFeature: true })
   })
@@ -401,7 +400,7 @@ describe('a parallel step in the ticket machine', () => {
     await untilInMemory(() => scope.checks() === 1)
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
-    await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
     expect(ticket.actor.getSnapshot().context.steps[StepId.parse('validate')]?.session?.afterFailedCheck).toBe(true)
     ticket.actor.send({ type: 'retry' })
 
@@ -420,7 +419,7 @@ describe('a parallel step in the ticket machine', () => {
     await untilInMemory(() => scope.checks() === 1)
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
-    const parked = await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    const parked = await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
     expect(parked.context.blocked?.step).toBe('validate')
     expect(parked.can({ type: 'retry', from: StepId.parse('implement') })).toBe(false)
     expect(actorView(parked, insideGraph(parked.value))).not.toHaveProperty('retrySteps')
@@ -576,7 +575,7 @@ describe('a parallel step in the ticket machine', () => {
       ticket.pass('validate')
       ticket.fail('review--code-review')
 
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
       expect(ticket.actor.getSnapshot().context.exhausted).toEqual(['review--code-review'])
       expect(ticket.actor.getSnapshot().context.resume).toBe('checks')
       ticket.actor.send({ type: 'retry' })
@@ -634,7 +633,7 @@ describe('a parallel step in the ticket machine', () => {
       await untilInMemory(() => ticket.started('review--code-review') === 2)
       ticket.fail('review--code-review')
 
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
       ticket.actor.send({ type: 'retry' })
       await untilInMemory(() => ticket.started('validate') === 2)
       expect(ticket.calls.filter((call) => call.step === 'validate').map((call) => call.attempt)).toEqual([1, 2])
@@ -651,7 +650,7 @@ describe('a parallel step in the ticket machine', () => {
       ticket.fail('review--code-review')
       await untilInMemory(() => ticket.started('review--code-review') === 2)
       ticket.fail('review--code-review')
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
       ticket.actor.send({ type: 'retry' })
       await untilInMemory(() => ticket.started('review--code-review') === 3)
 
@@ -681,7 +680,7 @@ describe('a parallel step in the ticket machine', () => {
       await untilInMemory(() => ticket.started('review--code-review') === 2)
       ticket.fail('review--code-review')
 
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
       expect(ticket.actor.getSnapshot().context.blocked).toBeUndefined()
       ticket.actor.send({ type: 'retry' })
 
@@ -791,7 +790,7 @@ describe('the working copy of a parallel step', () => {
     })
 
     ticket.pass('review')
-    await settle()
+    await idle()
     expect(ticket.restored).toEqual([])
     ticket.pass('validate')
 
@@ -811,7 +810,7 @@ describe('the working copy of a parallel step', () => {
     await reachChecks(ticket)
 
     ticket.pass('review', { result: 'blocked' })
-    await settle()
+    await idle()
     ticket.actor.send({ type: 'allow', paths: ['src/invoice.ts'], by: 'Ada' })
 
     await untilInMemory(() => ticket.started('review') === 2)
@@ -832,7 +831,7 @@ describe('the working copy of a parallel step', () => {
     const ticket = startTicket(parallelPipeline({ scopes: scoped }), workingCopy)
     await untilInMemory(() => ticket.started('implement') === 1)
     ticket.pass('implement')
-    await waitFor(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 })
+    await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.BLOCK'))
 
     expect(ticket.actor.getSnapshot().context.blocked).toEqual({ step: 'validate', reason: 'git stash failed' })
     expect(ticket.started('validate')).toBe(0)

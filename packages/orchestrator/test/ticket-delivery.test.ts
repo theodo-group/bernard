@@ -2,11 +2,10 @@ import { StepId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { waitFor } from 'xstate'
 import type { AgentRequest, StepOutcome } from '#orchestrator/step/step.ts'
-import { type FeatureActor, historyOf, oneTicket, resumed, start, startRecorded, ticketAt } from './helpers.ts'
+import { at, type FeatureActor, historyOf, oneTicket, resumed, start, startRecorded, ticketAt } from './helpers.ts'
 
 const IMPLEMENTING = 'Implement the ticket.'
 
@@ -43,7 +42,7 @@ describe('ticket delivery', () => {
   const callsTo = (calls: AgentRequest[], step: string) => calls.filter((call) => call.step === step)
   const implementing = (calls: AgentRequest[]) => calls.filter((call) => ['implement', 'fix'].includes(call.step))
   const describes = (calls: AgentRequest[]) => calls.filter((call) => call.handoff === 'describe')
-  const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+  const done = (actor: FeatureActor) => snapshotWhen(actor, (s) => s.status === 'done')
 
   it('ends the ticket of the core’s default graph on ready-for-review, then runs the downstream', async () => {
     const { actor, steps, calls } = deliver({}, { graph: {} })
@@ -66,8 +65,8 @@ describe('ticket delivery', () => {
         },
       },
     )
-    await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
+    await idle()
     expect(describes(calls)).toEqual([])
     expect(actor.getSnapshot().status).not.toBe('done')
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
@@ -82,7 +81,7 @@ describe('ticket delivery', () => {
       { graph: {} },
     )
     await untilInMemory(() => describes(calls).some((call) => call.ticket === undefined))
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await at(actor, 'BLOCK')
     expect(actor.getSnapshot().status).not.toBe('done')
     expect(actor.getSnapshot().context.done).toEqual(['01'])
   })
