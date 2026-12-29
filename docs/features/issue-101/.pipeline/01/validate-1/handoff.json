@@ -1,0 +1,40 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int on inbox, fresh-ticket and waiting-on-a-started-run",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "inbox tests wait on the remote through bernard status, not on the clone",
+      "tests": [
+        "packages/cli/test/answers/inbox.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "fresh-ticket test waits on the remote for build #2 before releasing, then for review",
+      "tests": [
+        "packages/cli/test/resume/fresh-ticket.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "until checks the condition once more after the process ends, then throws 'ended before'",
+      "tests": [
+        "packages/cli/test/helpers/runs/waiting-on-a-started-run.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "no retry or fixed sleep added to tests; no change under packages/cli/src",
+      "tests": [],
+      "holds": true
+    },
+    {
+      "criterion": "recordFile JSDoc extended",
+      "tests": [],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
