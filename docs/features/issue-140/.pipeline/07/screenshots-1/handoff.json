@@ -1,0 +1,10 @@
+{
+  "branch": "assets/issue-140",
+  "folder": "07",
+  "files": [
+    "07/launch-gone.png",
+    "07/launch-failed.png",
+    "07/launch-gone-fr.png",
+    "07/launch-failed-fr.png"
+  ]
+}
