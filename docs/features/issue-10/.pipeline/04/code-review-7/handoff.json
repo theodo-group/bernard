@@ -1,0 +1,108 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 45,
+      "reviewed": 27
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 45,
+      "reviewed": 45
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 44,
+      "rule": null,
+      "finding": "warnWhenClosing tracks waiting launches in a Set keyed by feature name, but preflight only checks the feature lock (stillFree) and does not take it, so two viewer launches of the same feature (for example from two browser tabs) can both wait in the queue at once. When the first gets its slot, `waiting.delete('invoices')` removes the only entry. If the viewer is then closed, the second launch is dropped and nothing warns about it, which is exactly the case this warning is for.",
+      "fix": "Key the waiting set by something unique to each launch, e.g. the launch id (`waiting(launch, feature, …)` storing `{ launch, feature }`), or keep a count per feature and warn once for each launch still waiting.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 43,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`warnWhenClosing` is the viewer's concern (warn, as `bernard view` closes, about the launches its actions still hold in the queue): its only caller is `viewer/actions.ts` and its own test titles speak of the viewer closing. It sits in `run/launch.ts`, which holds what both the terminal and the viewer share to launch a run session.",
+      "fix": "Move `warnWhenClosing` and its test beside `viewerActions`, e.g. `packages/cli/src/viewer/closing.ts`, leaving `run/launch.ts` to `queuedLaunch`, `queuedAtTerminal` and `startedIn`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/runs/feature-slots.ts",
+      "line": 6,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The helper re-implements `createFeatureSlot` of `bin.ts` (line 139), which wires the adapters, and diverges from it: on a Coder runner it hands `coderFeatureSlot` the whole environment where `bin.ts` hands it `readEnv(CODER_ENV, env)`, and it resolves the local limit itself. The viewer tests built on it exercise a wiring `bernard view` does not use.",
+      "fix": "Either export `bin.ts`'s factory from a module the tests can import (e.g. `runners/working-copy/feature-slot-wiring.ts`, imported by `bin.ts`), or keep the helper to the local runner only, which is all the tests that import it configure.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/screenshots/queued.ts",
+      "line": 7,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`queuedState` builds any actor's state event, and line 22 uses it for ticket-02 with `state: 'running'`; `queuedTicket` (line 5) builds every ticket of the fixture, the running one included. A reader of QUEUED_EVENTS who trusts the names reads ticket-02 as queued too.",
+      "fix": "Name them after what they build, e.g. `ticketOf` and `stateEvent`, and keep `queued` only on the exported fixture (`QUEUED_EVENTS`, `QUEUED_LAUNCH`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 20,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Which fixture a shot is served on is read from a suffix of its name (`-queued`), a convention only a Warning comment states: a declared shot named `x-queued` by chance is silently served the queued fixture, and the fixture is served (and closed) twice per `shoot` whatever the shots.",
+      "fix": "Make it a field of `Shot`, e.g. `fixture?: 'queued'`, read by `toShots` from the declared file, and group the shots by it.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/components/home/launch-steps.test.ts",
+      "line": 124,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One test covers two branches of isTimed: `mark !== 'todo'` (a step to come) and `step !== 'started'` (the last step). The title names both, so it does not mislead, but a red result does not say which branch broke.",
+      "fix": "Split it into 'shows none for a step to come' and 'shows none for the last step', each with one of the two assertions.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/src/components/home/launch.tsx",
+      "line": 85,
+      "rule": null,
+      "finding": "A launch that left the queue goes back to `checking` (launches.ts:87) while `at.queued` stays set. In BootSteps, the active `checking` row then computes `end = launch.at['queued']`, so its timer stays frozen at the duration it had before queuing and no longer counts up while the remaining checks run.",
+      "fix": "When the launch is `checking` and `at.queued` is set, end the checking row's duration at `now` (undefined `to`), or record a separate timestamp for the re-entered checks.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/home-page.int.test.ts",
+      "line": 287,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises only the order of the boot steps, the queue between the checks and the start of the process. The test also asserts three other behaviours: the queued step is the current one (line 305), the progress.log card's placeholder for a queued launch (line 306, launches.$launchId.tsx:79-80) and the status line of a queued launch (line 307, launches.$launchId.tsx:110-111). When one of those breaks, the title names the wrong thing.",
+      "fix": "Split it: keep 'shows on its page the queue between the checks and the start of the process' for the step list and its current step, and move lines 306-307 into their own test, such as 'says on its page that the process starts once a workspace slot frees'.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 3,
+    "nit": 4
+  }
+}
