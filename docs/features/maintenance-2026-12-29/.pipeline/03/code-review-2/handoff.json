@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-29-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 25,
+      "reviewed": 25
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 25,
+      "reviewed": 25
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 25,
+      "reviewed": 25
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/viewer/generated-names.test.ts",
+      "line": 55,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises that a failed generation 'reserves nothing', but the only assertion for that half is `has(OTHER)` false, and OTHER is never handed to the reservations by any generator in this test. The assertion always passes, so the test proves only the second half of its title: the next name is still generated.",
+      "fix": "Remove the `has(OTHER)` assertion and retitle the test 'still generates the next name after a generation that failed'. A failed generation yields no name, so there is nothing for the test to observe as reserved.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/feature/generated-feature-name.int.test.ts",
+      "line": 26,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The fixture is named `maintained`, but it is just a project with no defaultPipeline. Six tests rename it on the way in (`maintained: required` at 142, 218 and 266; `maintained: undecided` at 159, 227 and 240), so the name fits only some of the tests that use it.",
+      "fix": "Name the fixture after what it is, for example `undecided` or `noDefaultPipeline`, and keep the aliases only where a test's role needs a different word.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/records/branch.int.test.ts",
+      "line": 327,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The new `beforeEach` builds a second project and points its origin at root's for every test in 'the reads'. Four of them never use `elsewhere`: 'reads what a clone here pushed…', the `it.each` 'reads the records of this machine whose push never landed', 'lists no feature…' and 'fails with a RecordError…'. They each pay for an unused project, and the reader can no longer see in the test body which machines it involves.",
+      "fix": "Keep the shared setup to `root`, and build `elsewhere` inline (or with a small `secondMachine(root)` helper) only in the tests that use it.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "scripts/checks/run.sh",
+      "line": 11,
+      "rule": null,
+      "finding": "`arrow-baseline` falls through to `*) node \"scripts/checks/$1.ts\"`, so it gets no base argument and always compares with the tip of `origin/main`, where `knip-baseline` gets `$since`, the merge-base. Scenario: a branch forks from main; main then fixes `packages/cli/src/status.ts` and drops its `!` entry from the override. `pnpm check` on the branch, not yet rebased, reads `before` from origin/main without that entry and `after` from the branch with it, reports `✗ !packages/cli/src/status.ts` and fails a change that added nothing. The baseline is meant to shrink often, so this will happen often. `--base <ref>` is also silently ignored for this check.",
+      "fix": "In run.sh, add `arrow-baseline` to the `since` regex on line 94 and give it a case of its own: `arrow-baseline) node scripts/checks/arrow-baseline.ts \"$since\" ;;`, the same as `knip-baseline`.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 0,
+    "minor": 1,
+    "nit": 2
+  }
+}
