@@ -1,0 +1,123 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. detectLanguage: ['fr-CA']→fr, ['de-DE']→en, []→en, ['de','fr']→fr, a supported stored choice wins, an unsupported stored value is ignored (unit test)",
+      "tests": [
+        "packages/viewer/src/i18n/detect.test.ts"
+      ]
+    },
+    {
+      "criterion": "2. A fr-CA browser shows the home page in French with <html lang=\"fr\">; de-DE shows English with lang=\"en\"",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › shows the home page in French with lang=\"fr\" to a browser that reads Canadian French",
+        "packages/viewer/test/pages/language.int.test.ts › shows the home page in English with lang=\"en\" to a browser that reads a language it does not speak"
+      ]
+    },
+    {
+      "criterion": "3. The header switch is on every page, project page included; a click changes text and <html lang> with no reload, keeping route and scroll",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › has the language switch in the header of the project page, as on the home page",
+        "packages/viewer/test/pages/language.int.test.ts › changes the text, the numbers and lang on a click of the switch, with no reload, on the same route and scroll",
+        "packages/viewer/test/pages/language.int.test.ts › changes the language of the project page on a click of the switch"
+      ]
+    },
+    {
+      "criterion": "4. The choice survives a reload; an unsupported stored language is ignored",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › keeps the language picked after a reload, over the browser’s",
+        "packages/viewer/test/pages/language.int.test.ts › ignores a remembered language that is not supported, and reads the browser’s",
+        "packages/viewer/test/pages/language.int.test.ts › ignores a remembered language that is not supported, and falls back to English"
+      ]
+    },
+    {
+      "criterion": "5. A HeroUI text is in French when the language is French",
+      "tests": [
+        "packages/viewer/test/pages/language.int.test.ts › names the HeroUI controls in French when the page is French"
+      ]
+    },
+    {
+      "criterion": "6. useFormat() dates, numbers, durations, sizes and relative times are correct in en and fr; home plural keys are _one/_other (_many in French)",
+      "tests": [
+        "packages/viewer/src/format.test.ts",
+        "packages/viewer/src/i18n/i18n.test.ts › holds each plural form of a home count its language asks for: one and other, and many in French",
+        "packages/viewer/src/i18n/i18n.test.ts › counts runs on the home page with the singular for one and the plural above"
+      ]
+    },
+    {
+      "criterion": "7. grep -r fr-FR packages/viewer/src is empty; environment-line.ts writes no hand-made decimal comma",
+      "tests": [
+        "packages/viewer/src/run/environment-line.test.ts › tells how long the runner has waited on the agent, with the decimal sign of the language",
+        "grep -r \"fr-FR\" packages/viewer/src (empty)"
+      ]
+    },
+    {
+      "criterion": "8. Every French text of the home page is the current wording moved unchanged to fr.json; English is its translation",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts › shows the French of a home text with the French catalogue and its English with the English one",
+        "packages/viewer/test/pages/language.int.test.ts › shows the home page in French with lang=\"fr\" to a browser that reads Canadian French",
+        "packages/viewer/src/run/environment-line.test.ts"
+      ]
+    },
+    {
+      "criterion": "9. The other pages still render and their browser tests pass on the shared en locale; the theme switch and its remembered choice are untouched",
+      "tests": [
+        "packages/viewer/test/pages/feature-page.int.test.ts",
+        "packages/viewer/test/pages/project-page.int.test.ts",
+        "packages/viewer/test/pages/home-page.int.test.ts",
+        "packages/viewer/test/pages/new-run-card.int.test.ts",
+        "packages/viewer/test/screenshots.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "10. Texts keyed by literal, never by concatenation; pnpm check passes; typecheck rejects a key absent from en.json",
+      "tests": [
+        "packages/viewer/src/i18n/i18n.test.ts › types a key the English catalogue lacks as an error (@ts-expect-error, checked by pnpm typecheck)",
+        "pnpm check"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/viewer/test/pages packages/viewer/test/screenshots.int.test.ts",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "home-en",
+      "route": "/",
+      "ready": [
+        "New run",
+        "expense-reports"
+      ]
+    },
+    {
+      "name": "home-language-switch",
+      "route": "/",
+      "ready": [
+        "New run"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "radio",
+            "name": "Français"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "heading",
+            "name": "Nouveau run"
+          }
+        }
+      ]
+    },
+    {
+      "name": "project-header",
+      "route": "/project",
+      "ready": [
+        "payroll-export"
+      ]
+    }
+  ]
+}
