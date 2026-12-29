@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the docs change as one commit (docs(runner): document the workspace limit and the queue); tree clean, pre-commit checks passed. No conflict, no merge needed. Description for the ticket PR: title docs(runner): document the workspace limit and the queue. Body: documents the workspace limit, ticket reserve and queued state in the runner guide, glossary, IDR and observability/viewer pages. Ticket: docs/features/issue-10/tickets/06. Tested: repo commit checks (docs, site, knip, biome) pass. Not run: pnpm test/typecheck, since docs only."
+}
