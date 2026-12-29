@@ -17,7 +17,8 @@
     "activity": {
       "waiting": "waiting on {{tool}} · {{ago}}",
       "idle": "last activity {{ago}} ago"
-    }
+    },
+    "loading": "Loading"
   },
   "root": {
     "title": "Factory viewer",
@@ -164,6 +165,46 @@
     "card": {
       "ran": "started {{duration}} ago",
       "resumed": "resumed {{duration}} ago"
+    },
+    "page": {
+      "summary": {
+        "run": "Launch: {{status}}",
+        "resume": "Resume: {{status}}"
+      },
+      "status": {
+        "refusedFailed": "the process stopped as soon as it started.",
+        "refused": "refused before starting.",
+        "failed": "the process stopped without starting a run.",
+        "waiting": "the page moves to the run as soon as it starts."
+      },
+      "stats": {
+        "asked": "asked",
+        "duration": "duration",
+        "process": "process"
+      },
+      "boot": {
+        "title": "Startup",
+        "description": "What Bernard does before the run writes its start."
+      },
+      "log": {
+        "description": "The output of the process, as it writes it.",
+        "checking": "The process starts once the checks pass."
+      },
+      "relaunch": "Once the cause is fixed, launch again: Bernard stays ready.",
+      "back": "Back",
+      "dismiss": "Clear"
+    },
+    "gone": {
+      "title": "This launch is no longer followed",
+      "description": "Its run started over a minute ago, or it was cleared. Its runs are on the home page."
+    },
+    "toast": {
+      "started": "Run of {{feature}} started",
+      "open": "Open",
+      "failed": "{{feature}} failed to start",
+      "view": "View",
+      "answered": "Answer passed on to the process that drives {{feature}}",
+      "documentation": "Documentation"
     }
   },
   "newRun": {
@@ -308,6 +349,241 @@
       "yes": "yes",
       "no": "no",
       "none": "none"
+    }
+  },
+  "errors": {
+    "crash": {
+      "title": "This page could not be shown",
+      "description": "The error comes from the viewer: the runs go on.",
+      "reload": "Reload the page",
+      "detail": "Error details"
+    },
+    "home": "Home page"
+  },
+  "project": {
+    "title": "Project",
+    "summary": "{{features}} · {{attempts}} · {{tickets}}",
+    "counts": {
+      "features_one": "{{count, number}} feature",
+      "features_other": "{{count, number}} features",
+      "attempts_one": "{{count, number}} attempt",
+      "attempts_other": "{{count, number}} attempts",
+      "tickets_one": "{{done, number}} / {{count, number}} ticket delivered",
+      "tickets_other": "{{done, number}} / {{count, number}} tickets delivered"
+    },
+    "reading": "Reading the records…",
+    "refresh": "Refresh",
+    "tabs": {
+      "label": "Project views",
+      "overview": "Overview",
+      "steps": "Steps",
+      "config": "Configuration"
+    },
+    "export": {
+      "button": "Export",
+      "label": "Export the human interventions",
+      "csv": "Interventions, CSV",
+      "html": "Interventions, HTML page"
+    },
+    "filters": {
+      "period": "Period",
+      "all": "All",
+      "lastDays": "{{days}}d",
+      "from": "From",
+      "to": "To",
+      "state": "State",
+      "step": "Step",
+      "useCase": "Use case",
+      "any": "all"
+    },
+    "states": {
+      "done": "done",
+      "inProgress": "in progress",
+      "blocked": "blocked",
+      "unfinished": "unfinished"
+    },
+    "totals": {
+      "label": "Totals",
+      "tickets": {
+        "label": "Tickets",
+        "detail": "{{percent}} of the tickets delivered"
+      },
+      "interventions": {
+        "label": "Human interventions",
+        "detail_one": "{{percent}} of the features needed a human, {{count, number}} intervention",
+        "detail_other": "{{percent}} of the features needed a human, {{count, number}} interventions"
+      },
+      "firstPass": {
+        "label": "First-pass rate"
+      },
+      "cost": {
+        "label": "Cost (USD)",
+        "detail": "{{aiCredits}} · {{input}} in, {{output}} out",
+        "detailUnrecorded_one": "{{aiCredits}} · {{input}} in, {{output}} out · {{count, number}} run recorded no usage",
+        "detailUnrecorded_other": "{{aiCredits}} · {{input}} in, {{output}} out · {{count, number}} runs recorded no usage"
+      },
+      "meanTime": {
+        "label": "Mean time a run",
+        "detail_one": "Over {{count, number}} run, {{total}} in total",
+        "detail_other": "Over {{count, number}} runs, {{total}} in total",
+        "detailTimed_one": "Over the {{timed, number}} timed of {{count, number}} run, {{total}} in total",
+        "detailTimed_other": "Over the {{timed, number}} timed of {{count, number}} runs, {{total}} in total"
+      }
+    },
+    "firstPass": {
+      "detail_one": "{{clean, number}} of {{count, number}} ticket delivered with no one stepping in",
+      "detail_other": "{{clean, number}} of {{count, number}} tickets delivered with no one stepping in"
+    },
+    "features": {
+      "label": "Features",
+      "columns": {
+        "feature": "Feature",
+        "state": "State",
+        "started": "Started",
+        "lastActivity": "Last activity",
+        "tickets": "Tickets",
+        "attempts": "Attempts",
+        "interventions": "Human interventions",
+        "timeSpent": "Time spent",
+        "cost": "Cost"
+      },
+      "empty": "No feature for these filters.",
+      "interventions": "{{count, number}} · {{kinds}}",
+      "skipped_one": "{{count, number}} feature left out: their records could not be read",
+      "skipped_other": "{{count, number}} features left out: their records could not be read",
+      "skippedTable": "Features left out",
+      "why": "Why"
+    },
+    "interventions": {
+      "label": "Human interventions",
+      "note": "These figures count only the human interventions the records hold: a retry, an allowance, a block, answers and changes requested. A gate's approval and a merge are planned checkpoints and do not count; an intervention recorded before its step was written shows an unknown step.",
+      "kinds": {
+        "retry": "retry",
+        "allowance": "allowance",
+        "block": "block",
+        "answers": "answers",
+        "changesRequested": "changes requested"
+      },
+      "onTicket": "on {{ticket}}",
+      "table": {
+        "label": "Interventions",
+        "date": "Date (UTC)",
+        "intervention": "Intervention",
+        "step": "Step",
+        "ticket": "Ticket",
+        "feature": "Feature",
+        "trackerKey": "Tracker key",
+        "title": "Title",
+        "version": "Factory version",
+        "empty": "No human intervention for these filters."
+      },
+      "trend": {
+        "title": "Interventions over time",
+        "subtitle": "Human interventions over time, for the step and use case the filters keep",
+        "granularity": "Granularity",
+        "week": "Week",
+        "month": "Month",
+        "empty": "No human intervention for these filters."
+      }
+    },
+    "costByStep": {
+      "title": "Cost by step",
+      "subtitle": "Where the spend goes, for the steps whose harness reports it",
+      "unit": "Unit",
+      "usd": "USD",
+      "aiCredits": "AI credits",
+      "emptyUsd": "No step reports a cost in USD.",
+      "emptyAiCredits": "No step reports a cost in AI credits."
+    },
+    "timeByStep": {
+      "title": "Time by step",
+      "subtitle": "Time spent in each step, every attempt summed",
+      "empty": "No step has run."
+    },
+    "versions": {
+      "title": "Factory versions",
+      "subtitle": "The figures of a factory version beside the version before it",
+      "version": "Version",
+      "picker": "Factory version",
+      "empty": "No run for these filters.",
+      "table": "Before and after the version",
+      "figure": "Figure",
+      "before": "Before · {{version}}",
+      "after": "After · {{version}}",
+      "rows": {
+        "interventions": "Interventions",
+        "features": "Features",
+        "tickets": "Tickets",
+        "firstPass": "First-pass rate",
+        "firstRun": "First run"
+      }
+    },
+    "steps": {
+      "table": "Steps profile",
+      "columns": {
+        "step": "Step",
+        "runs": "Runs",
+        "medianTime": "Median time",
+        "inputTokens": "Input tokens",
+        "outputTokens": "Output tokens",
+        "costUsd": "Cost (USD)",
+        "costAiCredits": "Cost (AI credits)",
+        "outcome": "Outcome",
+        "interventions": "Interventions",
+        "models": "Models"
+      }
+    },
+    "outcomes": {
+      "legend": "Outcome legend",
+      "firstPass": "passed first time",
+      "afterRetry": "passed after a retry",
+      "notPassed": "not passed",
+      "summary": "{{firstPass}} passed first time, {{afterRetry}} passed after a retry, {{notPassed}} not passed"
+    },
+    "flow": {
+      "title": "Pipeline flow",
+      "subtitle": "Each step with its runs, median time, and how its first attempts ended",
+      "pipeline": "Pipeline",
+      "runs_one": "run",
+      "runs_other": "runs",
+      "median": "median {{duration}}",
+      "noRuns": "no runs",
+      "noSteps": "no steps",
+      "step": "step",
+      "feature": "feature",
+      "oncePerFeature": "once per feature",
+      "oncePerTicket": "once per ticket"
+    },
+    "config": {
+      "label": "Configuration",
+      "adapters": "Adapters",
+      "pipeline": "Pipeline",
+      "default": "{{name}} (default)",
+      "upstream": {
+        "title": "Upstream",
+        "subtitle": "The steps a feature runs once, before it splits into tickets",
+        "list": "Upstream steps",
+        "graph": "upstream"
+      },
+      "graph": "Graph {{name}}",
+      "stepKinds": "Step kinds",
+      "steps": {
+        "label": "Steps",
+        "step": "Step",
+        "graph": "Graph",
+        "kind": "Kind",
+        "harness": "Harness",
+        "model": "Model",
+        "effort": "Effort",
+        "maxAttempts": "Max attempts",
+        "prompt": "Prompt, skill or command",
+        "scope": "Scope"
+      }
+    },
+    "stepKinds": {
+      "ai": "AI step",
+      "command": "command step",
+      "human": "human step"
     }
   }
 }

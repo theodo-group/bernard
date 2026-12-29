@@ -4,6 +4,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { activeLaunch, type Launch } from '#viewer/shared/actions.ts'
 import { actionsQuery, dismissLaunch, launchesQuery, type Sent } from '#viewer/src/api.ts'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
 import { guideUrl } from './guide.ts'
 
 export type Refused = Extract<Sent, { refused: string }>
@@ -67,7 +68,7 @@ function toastRefused({ refused, guide }: Refused) {
   toast.danger(refused, {
     timeout: 0,
     actionProps: {
-      children: 'Documentation',
+      children: i18n.t('launch.toast.documentation'),
       onPress: () => {
         window.open(guideUrl(guide), '_blank', 'noopener')
       },
@@ -80,9 +81,9 @@ type Navigate = ReturnType<typeof useNavigate>
 function toastLaunch(one: Launch, navigate: Navigate) {
   const { id, run, feature } = one
   if (one.state === 'started' && run !== undefined) {
-    const key = toast.success(`Run de ${feature} démarré`, {
+    const key = toast.success(i18n.t('launch.toast.started', { feature }), {
       actionProps: {
-        children: 'Ouvrir',
+        children: i18n.t('launch.toast.open'),
         onPress: () => {
           toast.close(key)
           void navigate({ to: '/features/$feature', params: { feature } })
@@ -90,10 +91,10 @@ function toastLaunch(one: Launch, navigate: Navigate) {
       },
     })
   } else if (one.state === 'failed') {
-    const key = toast.danger(`Échec du démarrage de ${feature}`, {
+    const key = toast.danger(i18n.t('launch.toast.failed', { feature }), {
       timeout: 0,
       actionProps: {
-        children: 'Voir',
+        children: i18n.t('launch.toast.view'),
         onPress: () => {
           toast.close(key)
           void navigate({ to: '/launches/$launchId', params: { launchId: id } })
@@ -179,7 +180,7 @@ export function LaunchesProvider({ children }: { children: ReactNode }) {
     if ('answered' in sent) {
       own.current.delete(id)
       forget(id)
-      toast.success(`Réponse transmise au process qui pilote ${feature}`)
+      toast.success(i18n.t('launch.toast.answered', { feature }))
       await client.refetchQueries({
         predicate: ({ queryKey }) => queryKey[0] === 'runs' && queryKey[2] === 'snapshots',
       })

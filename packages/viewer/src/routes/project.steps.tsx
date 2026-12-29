@@ -1,5 +1,6 @@
 import { Chip, Table } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Meter } from '#viewer/src/components/project/charts.tsx'
 import { useProject } from '#viewer/src/components/project/context.tsx'
 import { OutcomeBar, OutcomeLegend } from '#viewer/src/components/project/outcome-bar.tsx'
@@ -11,6 +12,7 @@ export const Route = createFileRoute('/project/steps')({
 })
 
 function Steps() {
+  const { t } = useTranslation()
   const { aiCredits, durationOfMs, money, tokens } = useFormat()
   const project = useProject()
   const { steps } = project
@@ -21,18 +23,18 @@ function Steps() {
       <PipelineFlow project={project} />
       <Table variant="secondary">
         <Table.ScrollContainer>
-          <Table.Content aria-label="Steps profile">
+          <Table.Content aria-label={t('project.steps.table')}>
             <Table.Header>
-              <Table.Column isRowHeader>Step</Table.Column>
-              <Table.Column>Runs</Table.Column>
-              <Table.Column>Median time</Table.Column>
-              <Table.Column>Input tokens</Table.Column>
-              <Table.Column>Output tokens</Table.Column>
-              <Table.Column>Cost (USD)</Table.Column>
-              <Table.Column>Cost (AI credits)</Table.Column>
-              <Table.Column>Outcome</Table.Column>
-              <Table.Column>Interventions</Table.Column>
-              <Table.Column>Models</Table.Column>
+              <Table.Column isRowHeader>{t('project.steps.columns.step')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.runs')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.medianTime')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.inputTokens')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.outputTokens')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.costUsd')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.costAiCredits')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.outcome')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.interventions')}</Table.Column>
+              <Table.Column>{t('project.steps.columns.models')}</Table.Column>
             </Table.Header>
             <Table.Body>
               {steps.map((profile) => (
