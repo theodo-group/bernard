@@ -1,0 +1,1 @@
+{"at":"2026-12-29T15:55:42.547Z","kind":"crash","step":"implement","attempt":1,"error":"issue-140-07's agent is not ready within 5 min (connected, starting): coder restart issue-140-07 --yes, or coder delete issue-140-07 --yes"}
