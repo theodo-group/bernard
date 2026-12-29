@@ -168,7 +168,7 @@ describe.concurrent('the workspace slots on Coder', () => {
     expect(ran.outcome).toEqual({ result: 'passed', decisions: [] })
   }, 60_000)
 
-  it('start no queued ticket once the run is stopped, even when a slot frees', async () => {
+  it('start no queued ticket once the run is stopped, even when a slot frees', async ({ expect }) => {
     const { runner, root, queued } = await hosting(2)
     await runner.run(stepOf(id.FIRST_TICKET))
     let settled = false
