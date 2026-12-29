@@ -1,0 +1,49 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/04/code-review-9",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "minor",
+      "verdict": "contested",
+      "proof": "LIMITED_TO_2 has reserveOf(2)=1, so canStart allows only 1 feature slot (features+1 <= limit - reserve, workspace-slots.ts). With actions.ts's release removed, the orders launch queues forever: I ran the test with the release replaced by a no-op and it hung until the timeout. So `next` starting proves the release."
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "contested",
+      "proof": "Same as finding 1: the limit of 2 leaves 1 feature slot (workspace-slots.ts canStart, reserveOf), so without the release in the args catch the orders launch never starts; the mutated run hung."
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 4,
+      "severity": "major",
+      "verdict": "questioned",
+      "decision": "shot-fixture-field-again"
+    },
+    {
+      "finding": 5,
+      "severity": "minor",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
