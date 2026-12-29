@@ -1,0 +1,68 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-99-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 22,
+      "reviewed": 22
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/answers/resume-command.test.ts",
+      "line": 248,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The expected `--answer` line branches on the table row (`char === '\\n' ? '\\\\u000a' : shown`), because the HOSTILE table's `shown` column encodes how prose is folded, not how an id is spelled out in a command. A reader has to work out two spellings from one row to know what the test pins.",
+      "fix": "Give the table a fourth column for the spelling inside a command (`'\\\\u000a'`, `'\\\\u001b'`, `'\\\\u009b'`, `'\\\\u202e'`) and use it here instead of the conditional.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "security",
+      "file": "packages/cli/src/answers/resume-command.ts",
+      "line": 32,
+      "rule": null,
+      "finding": "The rewritten `--answer=` and `--allow=` words (lines 32 and 48) pass words a session chose (a decision id, a restored path) through `quoteForReading`, whose placeholder branch `<[\\w-]+>` leaves them unquoted. Scenario: a session logs the decision id `<Makefile>`. `bernard status` then suggests `bernard resume invoices -t 01 --answer=<Makefile>=\"<text>\"`. The human pastes it and types `\"EUR\"` in place of `\"<text>\"`. The shell reads stdin from `Makefile`, writes stdout to a new file named `EUR`, and runs `bernard resume` with a bare `--answer=`, which is refused. Two restored paths `<a>` and `b` do the same through `--allow=<a> --allow=b`. This breaks the ticket's promise that every suggested command is one the command line accepts, and it leaves a path where text a session controls turns into shell redirections.",
+      "fix": "Keep the placeholder exemption for Bernard's own words only. Quote the session's words with a variant that has no placeholder branch, e.g. `const quoteValue = (word: string) => /^[\\w./:=@,+-]+$/.test(word) ? word : quote(word)`, used for the id at line 32 and the glob at line 48. Add a case for the id `<x>` and the path `<x>` to `resume-command.test.ts`.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/commands/feature-picks.test.ts",
+      "line": 20,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The same HOSTILE table, character for character, is declared in four test files of the cli package (feature-picks.test.ts:20, resume-command.test.ts:39, waits.test.ts:43, progress.test.ts:18). If one copy changes, the others drift without anyone noticing.",
+      "fix": "Declare the table once in a cli test helper under `packages/cli/test/helpers/` and import it in the four tests.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/orchestrator/src/shown-text.ts",
+      "line": 10,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The warning comment ends with 'Each run of whitespace becomes one space.', which restates the `.replace(/\\s+/g, ' ')` on the next line rather than warning about anything.",
+      "fix": "Drop the last sentence and keep the warning: `// Warning: a session writes its errors, reasons and decisions: printed as written, a line break forges a line of the terminal a human decides from, and an escape sequence hides others.`",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 0,
+    "nit": 3
+  }
+}
