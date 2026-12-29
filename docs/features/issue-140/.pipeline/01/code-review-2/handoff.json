@@ -1,0 +1,108 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 59,
+      "reviewed": 59
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 59,
+      "reviewed": 59
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 59,
+      "reviewed": 29
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/components/home/home.tsx",
+      "line": 277,
+      "rule": "docs/glossary/pipeline.md § Step",
+      "finding": "The ticket's accessible name reuses the key `home.step.where` and passes the ticket's id as its `step` variable (`{ step: ticket.id, label: where }`). A ticket id is not a step, so a reader of the call or of the catalogue is told that a step name fills that slot.",
+      "fix": "Add a key whose variable names what it holds, e.g. `home.ticket.where`: \"{{ticket}}: {{label}}\" in both catalogues, and call `t('home.ticket.where', { ticket: ticket.id, label: where })`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/components/home/home.tsx",
+      "line": 65,
+      "rule": "docs/idr/viewer-texts.md § Where it lives",
+      "finding": "How the page's language is read, `languageOf(i18n.resolvedLanguage)`, is written out three times: here, in `useFormat` (format.ts:17) and in `useLanguage` (language.ts:8). The IDR places the language in `useLanguage()`, but that hook also runs the `<html lang>` effect, so a reader-only caller re-derives it instead. Later tickets that need a `Language` will copy this line (information leakage, Ousterhout ch. 5).",
+      "fix": "Split a reader hook out of language.ts, as theme.ts splits `useIsDark` from `useTheme`, e.g. `export const useCurrentLanguage = () => languageOf(useTranslation().i18n.resolvedLanguage)`. Use it in `useLanguage`, `useFormat` and `RunCard`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/src/format-for.test.ts",
+      "line": 107,
+      "rule": null,
+      "finding": "`formatFor` memoizes each language's `Intl.DateTimeFormat`, and these are built at import time (lines 17-18, and earlier by usage/work/interventions tests in the same non-isolated worker), before `vi.stubEnv('TZ', 'UTC')` runs. A formatter already built keeps its time zone: under `TZ=Europe/Paris pnpm test`, `formatFor('en').clock('2026-11-04T14:05:09.000Z')` returns '15:05:09' and lines 115-121 fail. The stub does nothing, so the tests pass only on a machine already set to UTC.",
+      "fix": "Do not rely on a TZ stub against a memoized format. Either build the date formatters with an explicit `timeZone` the test can pin, or set `TZ: 'UTC'` in the unit project's `env` in vitest.config.ts, which applies before any import, and drop the beforeEach/afterEach stub.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/format-for.test.ts",
+      "line": 64,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The expected French strings on lines 64 and 70 contain invisible characters: U+00A0 before `$` and U+202F as the group separator. They read as plain spaces, so a reader cannot see what the assertion pins. usage.test.ts:122 writes the same value explicitly as ` `.",
+      "fix": "Write the escapes explicitly: `'1,50 $'` and `'1 235k tok'`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/format.ts",
+      "line": 18,
+      "rule": "docs/idr/viewer-texts.md § Where it lives",
+      "finding": "`useFormat` wraps `formatFor(language)` in `useMemo`, but `formatFor` already returns the one cached `Format` of each language (format-for.ts:9-19, 'memoized per language' in the IDR). The second cache adds nothing.",
+      "fix": "Return `formatFor(language)` directly and drop the `useMemo` import.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/i18n/i18n.ts",
+      "line": 13,
+      "rule": "docs/idr/viewer-texts.md § Where it lives",
+      "finding": "`STORED` holds the localStorage key of the remembered choice (the IDR calls it 'the remembered choice's key'), not a stored value. At its import in language.ts, `localStorage.setItem(STORED, picked)` does not say that it is a key.",
+      "fix": "Rename it `LANGUAGE_KEY` (or `REMEMBERED_KEY`) in i18n.ts and language.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/run/environment-line.test.ts",
+      "line": 7,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The helper quietly defaults `language` to `'fr'`. Most cases call `environmentLine({...})` with no language at the call site, yet expect French.",
+      "fix": "Remove the default and pass `'fr'` or `'en'` explicitly in every case.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/feature-page.int.test.ts",
+      "line": 828,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The `.replace(/\\s/g, ' ')` normalisation is a no-op. The drawer's clock is `timeStyle: 'medium', hourCycle: 'h23'` in `en`, which gives '09:23:12' with no whitespace, so the extra step only makes the assertion harder to read.",
+      "fix": "Revert to `const times = await dialog.locator('time').allInnerTexts()`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 1,
+    "nit": 6
+  }
+}
