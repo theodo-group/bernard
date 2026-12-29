@@ -17,7 +17,8 @@
     "activity": {
       "waiting": "waiting on {{tool}} · {{ago}}",
       "idle": "last activity {{ago}} ago"
-    }
+    },
+    "loading": "Loading"
   },
   "root": {
     "title": "Factory viewer",
@@ -164,6 +165,46 @@
     "card": {
       "ran": "started {{duration}} ago",
       "resumed": "resumed {{duration}} ago"
+    },
+    "page": {
+      "summary": {
+        "run": "Launch: {{status}}",
+        "resume": "Resume: {{status}}"
+      },
+      "status": {
+        "refusedFailed": "the process stopped as soon as it started.",
+        "refused": "refused before starting.",
+        "failed": "the process stopped without starting a run.",
+        "waiting": "the page moves to the run as soon as it starts."
+      },
+      "stats": {
+        "asked": "asked",
+        "duration": "duration",
+        "process": "process"
+      },
+      "boot": {
+        "title": "Startup",
+        "description": "What Bernard does before the run writes its start."
+      },
+      "log": {
+        "description": "The output of the process, as it writes it.",
+        "checking": "The process starts once the checks pass."
+      },
+      "relaunch": "Once the cause is fixed, launch again: Bernard stays ready.",
+      "back": "Back",
+      "dismiss": "Clear"
+    },
+    "gone": {
+      "title": "This launch is no longer followed",
+      "description": "Its run started over a minute ago, or it was cleared. Its runs are on the home page."
+    },
+    "toast": {
+      "started": "Run of {{feature}} started",
+      "open": "Open",
+      "failed": "{{feature}} failed to start",
+      "view": "View",
+      "answered": "Answer passed on to the process that drives {{feature}}",
+      "documentation": "Documentation"
     }
   },
   "newRun": {
@@ -185,5 +226,14 @@
       "body": "Resume it where it stopped, or start from scratch.",
       "resume": "Resume"
     }
+  },
+  "errors": {
+    "crash": {
+      "title": "This page could not be shown",
+      "description": "The error comes from the viewer: the runs go on.",
+      "reload": "Reload the page",
+      "detail": "Error details"
+    },
+    "home": "Home page"
   }
 }

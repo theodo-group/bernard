@@ -492,6 +492,20 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await page.getByRole('button', { name: 'Arrêter' }).count()).toBe(0)
   }, 60_000)
 
+  it('opens the launch page of a refused resume, saying it was refused before starting, with a Back button', async () => {
+    const page = await openWith({
+      source: withSecondChain(),
+      path: `/features/expense-reports?run=${INTERRUPTED}`,
+      actions: { resume: () => Promise.resolve({ refused: 'the tracker is unreachable', why: 'refused' }) },
+    })
+    await page.getByRole('button', { name: /Reprendre/ }).click({ timeout: TIMEOUT_MS })
+    await page.getByText('Resume: refused before starting.').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByText('the tracker is unreachable').count()).toBe(1)
+    await page.getByRole('button', { name: 'Back' }).click()
+    await page.getByRole('button', { name: /Reprendre/ }).waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).pathname).toBe('/features/expense-reports')
+  }, 60_000)
+
   it('shows Arrêter on a live run its process drives', async () => {
     const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', running: true })
     await page.getByRole('button', { name: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
@@ -713,7 +727,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
     await page.getByRole('button', { name: 'Approuver', exact: true }).click()
-    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Answer passed on to the process that drives payroll-export').waitFor({ timeout: TIMEOUT_MS })
     expect(resumes).toEqual([{ ticket: undefined, event: { type: 'gate.approved' } }])
     expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
   }, 60_000)
@@ -729,6 +743,17 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
   }, 60_000)
 
+  it('offers the documentation in the refusal toast of an answer the inbox does not take, when the CLI names a guide', async () => {
+    const page = await liveWait({
+      inbox: true,
+      resume: () => Promise.resolve({ refused: 'ticket 01 waits on no human', why: 'refused', guide: 'inbox' }),
+    })
+    await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
+    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await page.getByText('ticket 01 waits on no human').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Documentation' }).count()).toBe(1)
+  }, 60_000)
+
   it('refetches the run’s snapshots once the inbox takes the answer', async () => {
     const page = await liveWait({ inbox: true, resume: ({ feature }) => Promise.resolve({ answered: feature }) })
     await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
@@ -738,7 +763,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     await expect.poll(() => held.length, { timeout: TIMEOUT_MS }).toBe(1)
     await page.getByRole('button', { name: 'Approuver', exact: true }).click()
-    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Answer passed on to the process that drives payroll-export').waitFor({ timeout: TIMEOUT_MS })
     await expect.poll(() => held.length, { timeout: TIMEOUT_MS }).toBe(2)
     expect(held[1]).toBe(held[0])
   }, 60_000)
