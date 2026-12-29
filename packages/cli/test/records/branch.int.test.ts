@@ -396,16 +396,20 @@ describe('the records on a branch', () => {
       const records = adapterOn(root)
       await records.append({ feature: other }, { line: result(1) })
       await records.settled()
+      let pushed = false
       const reads = readsOver(
         { features: 'docs/features', branch: BRANCH },
         {
           remote: async () => {
             const fetched = await fetchRecords(root, BRANCH)
-            await records.append(first, {
-              line: result(1),
-              files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"a":1}' }),
-            })
-            await records.settled()
+            if (!pushed) {
+              pushed = true
+              await records.append(first, {
+                line: result(1),
+                files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"a":1}' }),
+              })
+              await records.settled()
+            }
             return fetched
           },
           local: () => cloneSources(clonesDir(root, 'tmp/factory'), { branch: BRANCH }),
