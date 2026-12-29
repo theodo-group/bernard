@@ -1,0 +1,47 @@
+{
+  "findingsFrom": "docs/features/issue-103/.pipeline/01/code-review-1",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "contested",
+      "proof": "docs/features/issue-103/tickets/01-config-load-endings.md § Scope: the ticket asks for this prompt and dependsOn wording, dropping the stacking rule and saying a dependent of a report ticket reads its report. The same ticket § Leaves out gives the removal of stackOn/stackedTooMuch/unmerged and the reports of the request to ticket 02. Ticket 02 depends on 01 and delivers the scheduler change in the same feature, and nothing ships between the two."
+    },
+    {
+      "finding": 2,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
