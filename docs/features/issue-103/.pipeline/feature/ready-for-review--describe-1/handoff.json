@@ -1,0 +1,9 @@
+{
+  "summary": "Working tree was clean with the change already committed in atomic commits. No conflict, so no merge and no check. Wrote the feature description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(#103): end a ticket on its code or a report, with no stacking",
+    "featureSection": "A ticket graph now ends on `merge` or `report`, never on `ready-for-review`, as ADR-0080 decides. The config load refuses the old ending. Dependents always start from their merge target, so stacking is gone, and each step of a dependent reads the report of every dependency that ended on `report`. Ticket graphs shipped by the core, including `maintenance` (which now uses a `ticket-report` segment), the default graph and the demo's `api` graphs, follow. Tickets delivered:\n\n- `01-config-load-endings` Config load refuses ticket graphs ending on `ready-for-review`, and per-ticket pipelines with no ticket graph.\n- `02-no-stacking-and-reports` Orchestrator and CLI: stacking removed, dependency reports handed to dependents.\n- `03-docs-demo-idrs` Demo ticket reading a report, guides, glossary, `docs/github.md` and the `steps-and-endings` IDR.\n\n**Tested:** unit tests for the config load refusals and the `maintenance` segment; orchestrator tests for starting dependents from the merge target and for the `reports` list; CLI test for copying a dependency's report into the working copy; a demo check, `dependency-reports.mjs`, for a dependent reading a report.\n\n**Not run:** the demo scripts that need a Coder workspace or token.\n\nThe `branches-and-pull-requests` IDR rules wait: that IDR is not merged yet. Merges are still recorded with `bernard resume --merged` until #12.",
+    "featureCloses": "Closes #103"
+  }
+}
