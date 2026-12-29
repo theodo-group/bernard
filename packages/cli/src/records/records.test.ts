@@ -72,6 +72,25 @@ describe('a run on a feature that may have records', () => {
     expect(calls).toEqual(['clear', 'discard 01', 'restart'])
   })
 
+  const restarted = 'feature invoices: restarted from the base branch, with its tickets 01, 02'
+  const unread =
+    'feature invoices: part of its record does not parse: a ticket listed only there keeps its working copy'
+
+  it.each([
+    { where: 'its start line', feature: `{"kind":\n${TICKETS}\n`, lines: [restarted] },
+    { where: 'a later line', feature: `${START}\n${TICKETS}\n{"kind":"res\n`, lines: [unread, restarted] },
+  ])(
+    'clears a record that does not parse at $where, when it is fresh, with the tickets it still lists',
+    async ({ feature, lines }) => {
+      const { clearing, calls, said } = over({ feature, tickets: ['02'] })
+
+      await clearing(true)
+
+      expect(calls).toEqual(['clear', 'discard 01', 'discard 02', 'restart'])
+      expect(said).toEqual(lines)
+    },
+  )
+
   it('is refused on a feature that has the record of a ticket only, which a fresh run clears', async () => {
     const { clearing, calls } = over({ tickets: ['01'] })
 

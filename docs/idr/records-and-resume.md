@@ -35,7 +35,9 @@ What a record's lines are, who writes and reads them, how secrets stay out, how 
 - What moves a machine reads strictly, with `readRecords`: a resume and `bernard block`. `bernard status <feature>` replays too, and falls back on the loose readers (ADR-0075).
 - What only reads takes the loose readers, `parsePast`, `readHistory` and `parseTraceLine`. A part of the pipeline today's schema refuses is left out, never its line, its feature or its run (ADR-0075).
 - `bernard status` with no feature, and the project page, read strictly first, then loosely when the lines do not parse. Records that parse and do not replay are unreadable.
-- A line whose kind is unknown, or that is no JSON, fails both readers of a record. In a trace, that line alone is skipped.
+- A line whose kind is unknown, or that is no JSON, fails both readers of a record. Only the clear of `--fresh` skips it, and says so. In a trace, that line alone is skipped.
+- The `branch` store reads the remote and the clones of this machine, and keeps the furthest log. With no `origin`, the clones alone answer.
+- A clone does not answer for a file it once shared with the remote that the remote has since dropped: another machine cleared it.
 - No line carries a schema version, and nothing rewrites one (ADR-0075).
 - `outcomeOf` a `readHistory` tells which steps of a ticket ran out of failures and whether the feature ended, with no replay. `history-matches-replay.test.ts` compares it with a replay on random runs (ADR-0075).
 
@@ -81,7 +83,9 @@ What a record's lines are, who writes and reads them, how secrets stay out, how 
 - An answer is a file of `<paths.scratch>/inbox/<feature>/`, `{ feature, ticket?, step, event }`, written aside then renamed. Only `gate.approved`, `gate.changesRequested` and `pr.merged` go there.
 - The sender checks the answer against the records, as a resume would. The process that drives checks it again, against its machines, and is the one that records it.
 - It takes one answer a second, once its replay and its writes have settled. One whose gate no longer waits is deleted, with its reason.
-- A run that ends closes its inbox and drops what is left, saying each. A sender that finds it closed goes on as a plain resume, which the lock refuses if it is still held.
+- A run that ends, or that a signal stops, closes its inbox and drops what is left, saying each. `bernard block` does so too, as it takes no answer.
+- A run killed with `SIGKILL` or that crashed leaves its answers to the next one.
+- A sender that finds it closed goes on as a plain resume, which the lock refuses if it is still held.
 - It serves the checkout whose process holds the lock: a feature driven on a remote run host refuses the answer.
 
 ## Where it lives

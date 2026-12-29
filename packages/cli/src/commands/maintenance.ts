@@ -14,6 +14,7 @@ export async function runMaintenanceScope({ cwd, wiring }: Cli) {
   const config = await loadConfig(join(cwd, '.factory'))
   const records = wiring.createRecordReads(config.adapters.records, {
     root: resolve(cwd),
+    scratch: config.paths.scratch,
     features: config.paths.features,
     env: process.env,
   })

@@ -61,7 +61,7 @@ export interface Place {
   /** Frees what the working copy of a ticket that waits on a human holds, and keeps it: `prepare` makes it ready again. */
   park: (feature: FeatureName, ticket: TicketId) => Promise<void>
   /** Frees the working copy of a delivered feature. Its branch stays. */
-  releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
+  releaseFeature: (feature: FeatureName, release: { archived: boolean; pushed: boolean }) => Promise<void>
   /** Frees what the working copies of a feature over undone hold, and keeps them: `prepare` makes them ready again. */
   parkFeature: (feature: FeatureName, park: { archived: boolean }) => Promise<void>
   /** Drops a ticket's working copy and its local branch, for a run that starts the feature again. */

@@ -91,7 +91,7 @@ A resumed run reads the folder of a step the record leaves [without a result](re
 |---|---|---|
 | A ticket waits on a human | kept | stopped |
 | A ticket is `DONE`, and landed if it ends on `merge` | worktree removed | workspace deleted (ADR-0024) |
-| The feature is delivered | worktree removed | the feature's [deleted](../overlay/runner.md#where-a-run-goes-on), at once or after the run, unless it still holds an unarchived trace |
+| The feature is delivered | worktree removed | the feature's [deleted](../overlay/runner.md#where-a-run-goes-on), at once or after the run, unless it still holds an unarchived trace or an unpushed record |
 | The run ends undone | kept | [stopped](steps-and-endings.md#what-a-run-that-ends-undone-leaves-running) |
 | `--fresh`, for each ticket started again | worktree and local branch removed | workspace deleted |
 

@@ -62,7 +62,12 @@ export async function freeGeneratedFeature(
     alsoTaken?: (feature: FeatureName) => boolean
   },
 ): Promise<FeatureName> {
-  const records = createRecordReads(config.adapters.records, { root, features: config.paths.features, env })
+  const records = createRecordReads(config.adapters.records, {
+    root,
+    scratch: config.paths.scratch,
+    features: config.paths.features,
+    env,
+  })
   try {
     return await generatedFeature(pipeline, {
       now,
