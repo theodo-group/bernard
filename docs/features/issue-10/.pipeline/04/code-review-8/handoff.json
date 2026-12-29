@@ -1,0 +1,138 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-04.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 45,
+      "reviewed": 45
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 45,
+      "reviewed": 45
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/src/commands/feature/view.ts",
+      "line": 39,
+      "rule": null,
+      "finding": "`closed(code)` builds the handler that closes the viewer and exits, but its name reads as a past state rather than an action.",
+      "fix": "Rename it to `closeWith` (`process.once('SIGINT', closeWith(130))`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/run/launch.test.ts",
+      "line": 4,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The describe title `warnWhenClosing` only names the function under test, not the behaviour its tests share.",
+      "fix": "Rename the describe to `closing the viewer while launches wait for their workspace slot`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/cli/src/session/launches.ts",
+      "line": 87,
+      "rule": null,
+      "finding": "A launch that leaves the queue goes back to `checking`, with its original `at.checking`. Every client then has to work out \"checks after the queue\" from `state === 'checking' && at.queued !== undefined`: `markOf` and `isTimed` in launch-steps.ts each special-case it, and `BootSteps` (launch.tsx:84-86) misses it. Scenario: a launch queues 5 s after its checks began, a slot frees, and the run host then takes 3 min to prepare. During those 3 min the active `Vérifications` row shows a frozen `5 s`, because its end is `at[shown[1]]`, which is `at.queued`. It also sits above the `done` queue row, so the steps run backwards. This information leak is the kind Ousterhout describes: the server's encoding of the state reaches every reader.",
+      "fix": "Give the checks after the queue a state of their own in `LaunchState` (for example `preparing`, ordered after `queued` in `ORDER`), entered by `unqueued()`. `markOf`, `isTimed` and `BootSteps` then follow `ORDER` with no special case, and the `step === 'queued' && launch.state === 'checking'` branches go away.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/helpers/runs/feature-slots.ts",
+      "line": 6,
+      "rule": null,
+      "finding": "The helper re-implements `createFeatureSlot` from packages/cli/src/bin.ts:139 with its own defaulting (`?? DEFAULT_MAX_WORKSPACES` in place of `runnerConfig`). The tests therefore exercise a copy of the wiring, which can drift from what `bernard view` wires.",
+      "fix": "Derive the limit through the same `runnerConfig` the entry point uses, or extract the shared selection so that bin.ts and the helper call one function.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 145,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title names one behaviour, the dropped answer, but the test also asserts that the viewer warns `feature invoices: launch dropped: not started`, starts no run session and forgets the launch (lines 162-164). If the warning breaks, the failing title says nothing about it, because the title promises less than the test asserts.",
+      "fix": "Name every behaviour the test asserts, e.g. `answers that the launch was dropped, warns of it and starts nothing when the viewer closes while it is queued`, or split the warning into a test of its own.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 286,
+      "rule": null,
+      "finding": "The 6-second wait proves `starts nothing once the slot frees` only because the queue polls every 5 s (`SLOT_POLL_MS = 5000` in workspace-slots.ts). If the poll interval becomes 10 s and closing the viewer stops dropping the queued launch, the queue still has not polled by the time `sessions()` and the claim are checked, so the test stays green.",
+      "fix": "Tie the wait to the queue: wait one poll interval plus a margin, taken from an exported constant, or wait until a launch that is not dropped would start (e.g. a second queued launch in another viewer starts) before asserting that `invoices` never started.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts",
+      "line": 216,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "`freePort` is now copied a third time in the CLI's tests (interventions-export.int.test.ts:18, mongodb.int.test.ts:55, and here). It is a helper several CLI tests need.",
+      "fix": "Move one `freePort` into `packages/cli/test/helpers/machine/` and import it from the three tests.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/screenshots/shoot.ts",
+      "line": 20,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "Whether a shot is served the queued fixture state depends on a suffix of its name (`-queued`), an implicit contract that needs a Warning comment to explain it. An explicit field on `Shot` would state it.",
+      "fix": "Add an optional `state?: 'queued'` (or `queued?: true`) to `Shot` and to the declared shots' schema, and filter on that instead of `name.endsWith(QUEUED_SUFFIX)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/shared/actions.ts",
+      "line": 72,
+      "rule": null,
+      "finding": "The queue position is `Launch.place: { place, of }`, so a reader writes `launch.place.place` (launch.tsx:13). The CLI's same concept is `QueuePlace` (launch.ts:7) but `launches.ts:32` spells it `NonNullable<Launch['place']>`. A ticket's `place` (features.ts:28) is a bare number under the same name.",
+      "fix": "Name the field after the whole position, for example `queue?: { place: number; of: number }`, and type `LaunchSteps.queued` with that one type everywhere.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/viewer/src/components/home/launch.tsx",
+      "line": 86,
+      "rule": null,
+      "finding": "On a Coder project, a viewer launch waits 10 s in the queue, takes its slot, and then preflight runs createRunHost, which creates the workspace and takes several minutes. During those minutes the active 'Vérifications' row keeps showing the 2 s from checking to queued, because its end is `launch.at.queued`. Once the launch spawns, 'En file pour un slot de workspace' shows queued→spawning, so it reports several minutes of queue for a 10 s wait. `unqueued` (launches.ts:84-88) records no time for leaving the queue, so the page charges the checks that run after the slot to the queue.",
+      "fix": "Record when the launch leaves the queue (for example `at.unqueued`, set in `steps.unqueued`). End the queued row at that time, and time the checks that resume after the slot from it to `spawning`, so that each row shows only its own span.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/run/lanes.test.ts",
+      "line": 58,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises the queued chip differs `from a running or waiting one`, but the test only builds the queued and waiting lanes. It asserts nothing about a running lane, so the title claims a comparison the test does not make.",
+      "fix": "Drop `running or` from the title (`shows no live dot for a step queued for a workspace slot, in the default colour, unlike a waiting one`), or add the running lane's `{ color: 'accent', liveDot: true }` assertion to the test.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 3,
+    "nit": 6
+  }
+}
