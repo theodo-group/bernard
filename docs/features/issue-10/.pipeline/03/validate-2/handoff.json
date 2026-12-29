@@ -1,0 +1,47 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int queued-status + workspace-slots (ticket)",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "status.test.ts: actor reported at queue place 2 is queued with place 2; once it starts it is running",
+      "tests": [
+        "packages/orchestrator/src/status/status.test.ts: the view of an actor its runner reports in the queue"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "standing.test.ts: queued does not change the standing computed",
+      "tests": [
+        "packages/orchestrator/src/status/standing.test.ts: queued at its place / queued with no place"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "A trace written before this ticket, with no queued, still parses and reads (ADR-0075)",
+      "tests": [
+        "packages/contracts/src/record/trace.test.ts: reads the lines of a run written before workspaces queued"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "bernard status prints a queued ticket apart from running and waiting ones",
+      "tests": [
+        "packages/cli/src/answers/waits.test.ts",
+        "packages/cli/src/status.test.ts",
+        "packages/cli/test/ticket/queued-status.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "Existing behaviour kept: running and waiting render as before; tracker mapping unchanged",
+      "tests": [
+        "packages/cli/src/answers/waits.test.ts",
+        "packages/orchestrator/src/status/status.test.ts: moves no tracker issue for a queued ticket"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
