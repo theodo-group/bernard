@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 40,
+      "reviewed": 40
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/i18n/i18n.test.ts",
+      "line": 50,
+      "rule": null,
+      "finding": "The title says it words a step's last attempt 'in either language', but the single-attempt key `feature.graph.attempt` is asserted in English only: the French assertions cover only `feature.graph.attempts`. If fr.json's `feature.graph.attempt` dropped `{{status}}`, the test would stay green while its title claims the French is covered.",
+      "fix": "Add `expect(fr('feature.graph.attempt', { ...fields, status: 'passé' })).toBe('implement : tentative #2, passé')`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 418,
+      "rule": null,
+      "finding": "Acceptance criterion 1 names the stop/resume/wait dialogs in both languages, but the actions' language tests cover Stop, the gate, request-changes, Retry and the answers' dialog, never Resume nor the allowance dialog (`actions.allow.button`, `.heading`, `.body`). Once feature-page.int.test.ts moved to English, French 'Reprendre' is asserted nowhere. If fr.json's `actions.allow.heading` dropped `{{step}}`, or `actions.resume` read 'Resume', every test would stay green.",
+      "fix": "Add an `it.each` over fr-CA/en that opens a resumable stalled or interrupted run and asserts the Resume button ('Reprendre' / 'Resume'), and one that opens a ticket waiting on an allowance and asserts the dialog's heading ('Autoriser … à écrire hors de son scope' / 'Allow … to write outside its scope'), body and 'Autoriser et relancer' / 'Allow and retry' button.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 310,
+      "rule": null,
+      "finding": "The machines-tab test asserts only the plain `t()` headings and the actor label. It never asserts the two texts rendered through `Trans` with a `<code>` component (`feature.machines.snapshot.description`, `feature.machines.unavailable`) or the interpolated `feature.machines.active`. If the `<code>` tag in fr.json were mistyped, the snapshot card would show broken markup and the test would still pass.",
+      "fix": "Assert the snapshot description in each row ('Le dernier état de l’acteur, tel que bernard run l’écrit.' / 'The actor’s last state, as bernard run writes it.'), and check that `bernard run` sits inside a `code` element.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 501,
+      "rule": null,
+      "finding": "RunNotFound has two branches. The language test reaches only the one for a feature without runs (`feature.notFound.back`). The newest-run link (`feature.notFound.newest`) is worded in no language: feature-page.int.test.ts clicks it by a regex on the run id. With fr.json's `newest` reading 'Voir le dernier run de {{run}}', the feature name would vanish from the link and no test would fail.",
+      "fix": "Add rows that open `/features/expense-reports?run=nope` and assert the link name, 'Voir le dernier run de expense-reports : 20261105-100000' and 'See the latest run of expense-reports: 20261105-100000' (use the fixture's newest run id).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 190,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "`icons` is copied word for word from `feature-page.int.test.ts:278`, and `headerStatValue` (line 187) is a second version of `headerStat` (`feature-page.int.test.ts:183`) that finds the same `dl > div` by its label. Two page tests now each hold their own copy of how a step's kind icon and a header stat are located.",
+      "fix": "Move `icons` and one header-stat locator into `packages/viewer/test/helpers.ts` and import them from both page tests.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 237,
+      "rule": null,
+      "finding": "The title names the header, the tabs and the graph. The test also asserts the run select's 'latest run' label and the document title (line 255), two more behaviours, so a red does not say which one broke.",
+      "fix": "Move the run select and document-title assertions into a test of their own, such as 'words the run select and the tab title of an ended run to a $locale browser in its language'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/work.ts",
+      "line": 93,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`WorkWhen` names a time, but two of its three fields, `format` and `t`, are the wording tools of the page's language, not a when. A reader of `workLabel(work, when)` expects a clock, not the translation function.",
+      "fix": "Rename the interface after what it carries, such as `WorkWording` (`{ now, format, t }`), and the `when` parameter of `workLabel` to match.",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 3,
+    "nit": 3
+  }
+}
