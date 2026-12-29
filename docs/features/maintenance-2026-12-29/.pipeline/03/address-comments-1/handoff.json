@@ -1,0 +1,117 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. write-scope.ts: the save error is handled in the catch block beside restoreError, with no mutable variable",
+      "tests": [
+        "packages/orchestrator/src/session/write-scope.test.ts"
+      ]
+    },
+    {
+      "criterion": "2. handoffs-and-review.md: the Decisions section with its ADR links is removed",
+      "tests": []
+    },
+    {
+      "criterion": "3. telemetry-and-viewer.md: the route table is dropped and the file that holds the routes, packages/viewer/server/api.ts, is named",
+      "tests": []
+    },
+    {
+      "criterion": "4. branch.int.test.ts: the repeated setup of the remote-read tests is in one beforeEach",
+      "tests": [
+        "packages/cli/test/records/branch.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "5. resume-command.ts: quoteForReading and quoteValue are extracted to runners/shell.ts",
+      "tests": [
+        "packages/cli/src/answers/resume-command.test.ts"
+      ]
+    },
+    {
+      "criterion": "6. call-params.ts: no equivalent of the helper exists, so nothing changed",
+      "tests": [
+        "packages/contracts/src/pipeline/pipeline.test.ts"
+      ]
+    },
+    {
+      "criterion": "7. demo/README.md: the viewer-generated.sh row is one short phrase",
+      "tests": []
+    },
+    {
+      "criterion": "8. glossary/pipeline.md: the Pipeline entry is removed and no reference breaks",
+      "tests": []
+    },
+    {
+      "criterion": "9. generated-names.ts: rewritten as small functions with no let and no nested functions, each pure one tested alone",
+      "tests": [
+        "packages/cli/src/viewer/generated-names.test.ts",
+        "packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "10. generated-names.ts: a result type (settle) makes explicit that a refused and a thrown launch both release the name",
+      "tests": [
+        "packages/cli/src/viewer/generated-names.test.ts",
+        "packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "11. generated-names.ts: the reservation logic is in one place, the NameReservations class",
+      "tests": [
+        "packages/cli/src/viewer/generated-names.test.ts",
+        "packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "12. feature-name.ts: each of the three conditions of generatedNameTaken has a constant, and the function is an arrow function",
+      "tests": [
+        "packages/cli/src/feature-name.test.ts",
+        "packages/cli/test/feature/generated-feature-name.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "13. generated-feature-name.int.test.ts: the setup paragraph moved to generatedFeatureOverlay in cli-project.ts, which both feature tests use",
+      "tests": [
+        "packages/cli/test/feature/generated-feature-name.int.test.ts",
+        "packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "14. generated-feature int tests: the repeated setup moved to it.extend fixtures",
+      "tests": [
+        "packages/cli/test/feature/generated-feature-name.int.test.ts",
+        "packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "15. terminal.ts: quoted moved to test/helpers/machine/quoted.ts and imported",
+      "tests": [
+        "packages/cli/test/feature/generated-feature-name.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "16. terminal.ts: the condition of exited is named, as exitCode",
+      "tests": [
+        "packages/cli/test/feature/generated-feature-name.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "17. terminal.ts: every tmux call goes through the Tmux class of machine/tmux.ts, with no direct execFileSync",
+      "tests": [
+        "packages/cli/test/feature/generated-feature-name.int.test.ts"
+      ]
+    },
+    {
+      "criterion": "18. steps.ts has no return type on an arrow function, and the arrow-return-type rule is registered with an override and covered in the lint-rules test",
+      "tests": [
+        "packages/cli/test/repo/checks/lint-rules.int.test.ts"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check, plus pnpm test:int on lint-rules, branch, feature and orchestrator",
+    "green": true
+  },
+  "shots": []
+}
