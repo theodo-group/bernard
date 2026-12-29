@@ -1,0 +1,81 @@
+CONTRIBUTING.md
+  s_eb56c5a26101ac::t_3fe002e31deaf3 47-49
+packages/cli/test/helpers/fakes/demo-stubs.ts
+  s_eb56c5a26101ac::t_dfb4a881653ad3 6-7,12-14,29-30,41,49,56-60,62-86
+packages/cli/test/helpers/machine/processes.ts
+  s_eb56c5a26101ac::t_38181bb710603f 1-2,11-20
+packages/cli/test/helpers/projects/bin-fixtures.ts
+  s_eb56c5a26101ac::t_0b34f772c16789 2,8-10,112-117,121-166,223-226,315-318,346-351,356,358,360-365,367,369
+packages/cli/test/helpers/projects/local-project.ts
+  s_eb56c5a26101ac::t_cffb9368e2511b 13,85,102-107,118-125,129
+packages/cli/test/helpers/projects/status-project.ts
+  s_eb56c5a26101ac::t_7c95b3adde9310 11,79
+packages/cli/test/helpers/records/merged-records.ts
+  s_eb56c5a26101ac::t_8902d85677b407 14,282,289,298,303,308,310
+packages/cli/test/helpers/runs/bernard-cli.ts
+  s_eb56c5a26101ac::t_c8509e2d193db6 4-5,58-60,62-63,66-72
+packages/cli/test/helpers/runs/changes.ts
+  s_eb56c5a26101ac::t_0975aa54a4b6fa 4,6-22,25-30,32,34-40,43-52,55-64,66-81
+packages/cli/test/helpers/runs/stopped-run.ts
+  s_eb56c5a26101ac::t_7c9fbc282a809c 33,35,37,39
+packages/cli/test/helpers/runs/terminal.ts
+  s_eb56c5a26101ac::t_74d8d443de75d8 5,8,14,16,41-47,50-58,63-66
+packages/cli/test/helpers/runs/waiting-on-files.int.test.ts
+  s_eb56c5a26101ac::t_3244bb9c5d2086 1-55
+packages/orchestrator/test/block-and-resume.test.ts
+  s_eb56c5a26101ac::t_fe4f428e939eb8 8,15,121,140,486,799
+packages/orchestrator/test/feature-run.test.ts
+  s_eb56c5a26101ac::t_d5535e76e4c7e5 9,825,907,985,1004
+packages/orchestrator/test/fresh-start.test.ts
+  s_eb56c5a26101ac::t_40838665c5eb75 6,11,65,96,113,183,211,328
+packages/orchestrator/test/helpers.ts
+  s_eb56c5a26101ac::t_65a3ed694cbbb2 6,39-45,48,51-54,59-65
+packages/orchestrator/test/intervention-steps.test.ts
+  s_eb56c5a26101ac::t_8b257552aec141 5,7,130
+packages/orchestrator/test/parallel-records.test.ts
+  s_eb56c5a26101ac::t_1a73d63b275d2f 6,10,113,129,149,211,213,215,218,220,223,250
+packages/orchestrator/test/parallel.test.ts
+  s_eb56c5a26101ac::t_ff2a52b57bddb4 9,15,76,78,107,123,138,141,150,166,212,225,227,248,265,269,287,319,338,344,352,360,367,372,378,397,399,401,408,416,418,420,429,495,540,552,565,575,583,593,600,615,619,634,639,652,656,660,675,677,679,681,688,751,753,764,781,798,817,833
+packages/orchestrator/test/replay-from-record.test.ts
+  s_eb56c5a26101ac::t_a5cb01730c9f20 8,18,194,253,258,270,275,448,595,618,644,922,1192,1212,1257,1308
+packages/orchestrator/test/retry-from.test.ts
+  s_eb56c5a26101ac::t_42b0754d174b99 7,12,34,41,82,96,105,111,122,154,166,171,180,205,221,230,236,248,281,299,309,320,343,356,361,379,388,399,402,407,416,431,439,457,468
+packages/orchestrator/test/stacking.test.ts
+  s_eb56c5a26101ac::t_bb1fd67fb343b6 6,11
+packages/orchestrator/test/ticket-delivery.test.ts
+  s_eb56c5a26101ac::t_61d00fa44a5e5d 5,9,84,210
+packages/orchestrator/test/tracking.test.ts
+  s_eb56c5a26101ac::t_6c75a2c1653b63 6,13,211,352
+packages/orchestrator/test/upstream-graph.test.ts
+  s_eb56c5a26101ac::t_11621ac15b505d 6,10,281,283,291,297,299,306
+packages/orchestrator/test/write-scopes.test.ts
+  s_eb56c5a26101ac::t_c01661ee5c981e 7,10,320,336,358,388,410,425,454
+packages/testing/package.json
+  s_eb56c5a26101ac::t_bb8d3405ce07ca 15-16
+packages/testing/src/setup/explained-timeouts.ts
+  s_eb56c5a26101ac::t_c7125312fc62da 1-16
+packages/testing/src/waits.test.ts
+  s_eb56c5a26101ac::t_480cb62ac5712c 1-64
+packages/testing/src/waits.ts
+  s_eb56c5a26101ac::t_613e02bd597702 1-86
+pnpm-lock.yaml
+  s_eb56c5a26101ac::t_1cfd839d28432a 307-309
+vitest.config.ts
+  s_eb56c5a26101ac::t_eeafaf499630f5 8-17,30-31,40,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "206b94afbd1d339fd903faf3a7f17e562805feef",
+  "prompts": {},
+  "sessions": {
+    "s_eb56c5a26101ac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ded271c8-aafa-4749-aef7-69dd10b5f6a2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
