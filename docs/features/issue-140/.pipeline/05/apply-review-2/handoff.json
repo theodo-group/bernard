@@ -1,0 +1,70 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/05/code-review-2/handoff.json",
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": [
+    {
+      "name": "decisions-panel",
+      "route": "/features/vat-rates?decisions=true",
+      "ready": [
+        "2 decisions"
+      ]
+    },
+    {
+      "name": "decisions-card",
+      "route": "/features/vat-rates",
+      "ready": [
+        "Decisions"
+      ]
+    },
+    {
+      "name": "attempt-drawer-decisions",
+      "route": "/features/vat-rates?attempt=20261102-160000/feature/spec-1",
+      "ready": [
+        "attached"
+      ],
+      "before": [
+        {
+          "click": {
+            "role": "tab",
+            "name": "Décisions"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "searchbox",
+            "name": "Search a decision"
+          }
+        }
+      ]
+    },
+    {
+      "name": "new-run-tracker-field",
+      "route": "/",
+      "ready": [
+        "Partial list: type the key of a missing ticket"
+      ]
+    },
+    {
+      "name": "attempts-page",
+      "route": "/features/vat-rates/attempts",
+      "ready": [
+        "Pourquoi"
+      ]
+    }
+  ],
+  "uiFindingsFrom": "docs/features/issue-140/.pipeline/05/ui-review-2/handoff.json",
+  "uiVerdicts": [
+    {
+      "finding": 0,
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "verdict": "fixed"
+    }
+  ]
+}
