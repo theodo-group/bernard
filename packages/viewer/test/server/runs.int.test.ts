@@ -1,7 +1,8 @@
 import { appendFileSync, rmSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId, FeatureName } from '@bernard/contracts/ids'
-import { describe, expect, it } from 'vitest'
+import { createApi } from '@bernard/viewer/server/api'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import {
   api,
@@ -10,7 +11,9 @@ import {
   events,
   IDENTITY,
   listedRuns,
+  listen,
   recorded,
+  replaceTelemetry,
   setUpViewer,
   telemetry,
   trace,
@@ -261,6 +264,39 @@ describe('the viewer API', () => {
 
     expect(traceLines).toEqual(['{"type":"run.pipeline"}', '{"type":"run.end"}'])
     expect(logLines).toEqual([expect.stringMatching(/Z Reading the plan$/), expect.stringMatching(/Z Done$/)])
+  })
+
+  it('stops following a run’s trace whose request closed before the run was looked up', async () => {
+    const run = telemetry.start(IDENTITY)
+    trace(run, { type: 'run.pipeline' })
+    const listed = Promise.withResolvers<void>()
+    const looking = Promise.withResolvers<void>()
+    const followed: AbortSignal[] = []
+    const real = telemetry
+    replaceTelemetry({
+      ...real,
+      runs: async () => {
+        looking.resolve()
+        await listed.promise
+        return real.runs()
+      },
+      follow: (name, options) => {
+        followed.push(options.signal)
+        return real.follow(name, options)
+      },
+    })
+    const middleware = createApi(telemetry)
+    const url = await listen((request, response) => middleware(request, response, () => response.end()))
+    const left = new AbortController()
+
+    const request = fetch(`${url}/api/runs/${run.run}/trace`, { signal: left.signal }).catch(() => undefined)
+    await looking.promise
+    left.abort()
+    await request
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    listed.resolve()
+
+    await vi.waitFor(() => expect(followed.map((signal) => signal.aborted)).toEqual([true]))
   })
 
   it('answers a run’s trace as its lines once the run ended, and 404 for a run that does not exist', async () => {

@@ -77,7 +77,7 @@ export function MascotSheet() {
               <ProgressDots of={of} steps={stepsOf(tones, current)}>
                 {tones.map((tone, index) => (
                   <span className="grid size-6 place-items-center" key={index}>
-                    <StepMark tone={tone} />
+                    <StepMark mark={tone} />
                   </span>
                 ))}
               </ProgressDots>

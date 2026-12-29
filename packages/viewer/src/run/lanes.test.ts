@@ -15,6 +15,7 @@ const labelOf = (view: ActorView, language: 'en' | 'fr' = 'en') => {
 }
 
 const RUNNING: ActorView = { state: 'running', ...attempt }
+const QUEUED: ActorView = { state: 'queued', ...attempt, place: 2 }
 const LEFT: ActorView = { state: 'left', ...attempt }
 const FAILING: ActorView = { state: 'waiting', step, on: 'retry', error: 'tests red' }
 const BLOCKED: ActorView = { state: 'waiting', step, on: 'retry', reason: 'wait for the key' }
@@ -37,6 +38,7 @@ describe('the label of a ticket lane', () => {
       fr: 'en échec, attend un RETRY',
     },
     { lane: 'a retry a reason holds', view: BLOCKED, en: 'blocked', fr: 'bloqué' },
+    { lane: 'a queued step', view: QUEUED, en: 'waits for a slot, place 2', fr: 'attend un slot, place 2' },
     { lane: 'answers', view: ANSWERS, en: 'open question', fr: 'question ouverte' },
     { lane: 'a gate', view: GATE, en: 'waits for a human', fr: 'attend un humain' },
   ])('reads $en for $lane, $fr in French', ({ view, en, fr }) => {
@@ -55,6 +57,13 @@ describe('the chip of a ticket lane', () => {
   it('shows a live dot for a step a live run is running', () => {
     const lane = laneOf({ state: 'running', ...attempt })
     expect(lane && laneChip(lane, { live: true })).toEqual({ color: 'accent', liveDot: true })
+  })
+
+  it('shows no live dot for a step queued for a workspace slot, in the default colour, unlike a waiting one', () => {
+    const queued = laneOf({ state: 'queued', ...attempt, place: 1 })
+    const waiting = laneOf({ state: 'waiting', step, on: 'human', accepts: ['gate.approved'] })
+    expect(queued && laneChip(queued, { live: true })).toEqual({ color: 'default', liveDot: false })
+    expect(waiting && laneChip(waiting, { live: true })).toEqual({ color: 'warning', liveDot: false })
   })
 
   it('shows no live dot for a running step once no process drives the run', () => {

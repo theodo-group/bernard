@@ -517,6 +517,70 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     inbox: true,
   }
 
+  it('shows a ticket queued for a workspace slot with its place, apart from a running and a waiting one', async () => {
+    const at = '2026-11-04T10:30:00.000Z'
+    const ticket = (id: string, title: string) => ({ id, title, dependsOn: [], graph: 'ticket' })
+    const state = (actor: string, view: { state: string; step: string } & Record<string, unknown>) => ({
+      at,
+      type: 'state',
+      actor,
+      paths: view.step,
+      view,
+    })
+    const page = await openWith({
+      source: FIXTURE,
+      path: '/features/payroll-export',
+      running: true,
+      events: [
+        {
+          at,
+          type: 'tickets',
+          tickets: [ticket('11', 'Queued ticket'), ticket('12', 'Running ticket'), ticket('13', 'Waiting ticket')],
+        },
+        {
+          at,
+          type: 'step.start',
+          where: 'ticket-11',
+          attemptId: 'ticket-11/implement-1',
+          supervisor: 'none',
+          step: 'implement',
+          ticket: '11',
+          attempt: 1,
+          request: {
+            feature: 'payroll-export',
+            branch: 'ticket/payroll-export-11',
+            baseBranch: 'feat/payroll-export',
+            ticket: '11',
+            step: 'implement',
+            attempt: 1,
+            prompt: { params: {} },
+            subagents: [],
+            handoff: 'implement',
+          },
+        },
+        state('ticket-11', { state: 'queued', step: 'implement', attempt: 1, crashes: 0, place: 2 }),
+        state('ticket-12', { state: 'running', step: 'implement', attempt: 1, crashes: 0 }),
+        state('ticket-13', {
+          state: 'waiting',
+          step: 'human-review',
+          on: 'human',
+          accepts: ['gate.approved'],
+        }),
+      ],
+    })
+    const lane = (title: string) => page.locator('section.lane', { hasText: title })
+
+    await lane('Queued ticket').getByText('implement: waits for a slot, place 2').waitFor()
+    await lane('Running ticket').getByText('implement: running').waitFor()
+    await lane('Waiting ticket').getByText('human-review: waits for a human').waitFor()
+    expect(await lane('Queued ticket').getByText('running').count()).toBe(0)
+    expect(
+      await lane('Queued ticket')
+        .getByText(/^implement: \d/)
+        .count(),
+    ).toBe(0)
+  })
+
   it('shows no Stop on a live run no process drives', async () => {
     const page = await openWith({
       source: FIXTURE,

@@ -9,17 +9,21 @@ const labelKeys = {
   left: 'feature.lane.left',
   failed: 'feature.lane.failed',
   blocked: 'feature.lane.blocked',
-} as const satisfies Record<Exclude<LaneTone, 'waiting'>, string>
+} as const satisfies Record<Exclude<LaneTone, 'waiting' | 'queued'>, string>
 
 export const laneLabel = (lane: TicketStanding, t: TFunction): string => {
   if (lane.tone === 'waiting') {
     return lane.waitingOn === 'answers' ? t('feature.lane.answers') : t('feature.lane.human')
+  }
+  if (lane.tone === 'queued') {
+    return t('feature.lane.queued', { place: lane.place })
   }
   return t(labelKeys[lane.tone])
 }
 
 const chipColors = {
   running: 'accent',
+  queued: 'default',
   left: 'default',
   failed: 'danger',
   blocked: 'warning',

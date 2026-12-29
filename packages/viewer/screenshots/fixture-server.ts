@@ -1,12 +1,10 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { FeatureName } from '@bernard/contracts/ids'
 import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
-import { stampLine } from '@bernard/telemetry/log-stamp'
-import type { RunActivity, RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
+import type { RunActivity, Telemetry } from '@bernard/telemetry/telemetry'
 import { serveViewer } from '#viewer/server/serve.ts'
 import type { Actions, Launch } from '#viewer/shared/actions.ts'
 import {
@@ -17,6 +15,7 @@ import {
   type Project,
   type ProjectFilters,
 } from '#viewer/shared/project.ts'
+import { PREPARING, startLiveRun } from './live-run.ts'
 
 export const REFUSING_ACTIONS: Actions = {
   pipelines: { names: ['feature', 'maintenance'], defaultPipeline: 'feature', generated: ['maintenance'] },
@@ -63,91 +62,6 @@ async function fixtureRun(telemetry: Telemetry, fixture: string): Promise<{ run:
 
 const LAST_ACTIVITY = new Date('2026-11-04T09:55:00Z')
 const EARLIER_RUN = { run: '20261103-141000', lastActivity: new Date('2026-11-03T14:14:00Z') }
-const PREPARING = { feature: 'payroll-export', pid: 2, startedAt: '2026-11-04T10:00:00.000Z' }
-
-async function startLiveRun(
-  telemetry: Telemetry,
-  { pipelineFrom, waits = {} }: { pipelineFrom?: string; waits?: Record<string, Waiting> },
-): Promise<string> {
-  const writer = telemetry.start({ ...PREPARING, feature: FeatureName.parse(PREPARING.feature), command: 'run' })
-  const event = { at: PREPARING.startedAt, type: 'environment', where: '262-plan', action: 'wait', waited: 1.5 }
-  writer.append({ kind: 'trace' }, JSON.stringify(event))
-  if (pipelineFrom !== undefined) {
-    const lines = (await telemetry.read(pipelineFrom, { kind: 'trace' })) ?? []
-    const pipeline = lines.find((line) => line.includes('"run.pipeline"'))
-    if (pipeline === undefined) {
-      throw new Error(`run ${pipelineFrom} has no pipeline line in the fixture`)
-    }
-    writer.append({ kind: 'trace' }, pipeline)
-    writePassedImplements(writer)
-    writeLiveAttempt(writer)
-  }
-  for (const [actor, waiting] of Object.entries(waits)) {
-    writer.snapshot(actor, { status: 'active', value: waiting.step, context: {}, waiting })
-  }
-  return writer.run
-}
-
-const PAST_IMPLEMENTS = 5
-const PAST_DURATION_MS = 5 * 60_000
-const LIVE_SINCE_MS = 25 * 60_000
-
-const stepEvent = (type: 'step.start' | 'step.end', { ticket, at }: { ticket: string; at: string }) => ({
-  at,
-  type,
-  where: `ticket-${ticket}`,
-  ...(type === 'step.start' ? { attemptId: `ticket-${ticket}/implement-1`, supervisor: 'none' } : {}),
-  step: 'implement',
-  ticket,
-  attempt: 1,
-  request: {
-    feature: PREPARING.feature,
-    branch: `ticket/${PREPARING.feature}-${ticket}`,
-    baseBranch: `feat/${PREPARING.feature}`,
-    ticket,
-    step: 'implement',
-    attempt: 1,
-    prompt: { params: {} },
-    subagents: [],
-    handoff: 'implement',
-  },
-})
-
-function writePassedImplements(writer: RunWriter) {
-  const start = Date.parse(PREPARING.startedAt)
-  for (let n = 1; n <= PAST_IMPLEMENTS; n += 1) {
-    const ticket = String(n).padStart(2, '0')
-    const at = start + n * 60_000
-    writer.append(
-      { kind: 'trace' },
-      JSON.stringify(stepEvent('step.start', { ticket, at: new Date(at).toISOString() })),
-    )
-    writer.append(
-      { kind: 'trace' },
-      JSON.stringify({
-        ...stepEvent('step.end', { ticket, at: new Date(at + PAST_DURATION_MS).toISOString() }),
-        outcome: { result: 'passed', decisions: [] },
-        usage: { durationMs: PAST_DURATION_MS },
-      }),
-    )
-  }
-}
-
-function writeLiveAttempt(writer: RunWriter) {
-  const ticket = String(PAST_IMPLEMENTS + 1).padStart(2, '0')
-  const startedAt = new Date(Date.now() - LIVE_SINCE_MS)
-  writer.append({ kind: 'trace' }, JSON.stringify(stepEvent('step.start', { ticket, at: startedAt.toISOString() })))
-  const lines = [
-    'I read the plan before touching the payroll model.',
-    '→ Read#r0 src/payroll/export.ts',
-    '←#r0 (80 lines)',
-    '→ Bash#b1 pnpm test',
-  ]
-  const folder = join(writer.location, 'attempts', `ticket-${ticket}`)
-  mkdirSync(folder, { recursive: true })
-  const stamped = lines.map((line, minute) => stampLine(line, new Date(startedAt.getTime() + (minute + 1) * 60_000)))
-  writeFileSync(join(folder, 'implement-1.log'), `${stamped.join('\n')}\n`)
-}
 
 const sumOf = (rows: FeatureRow[], pick: (row: FeatureRow) => number | undefined): number | undefined => {
   const present = rows.flatMap((row) => pick(row) ?? [])
@@ -217,6 +131,7 @@ export interface FixtureOptions {
   actions?: Partial<Actions> | 'none'
   running?: boolean
   waits?: Record<string, Waiting>
+  events?: object[]
   user?: string
   launches?: Launch[]
 }
@@ -227,6 +142,7 @@ export async function serveFixture({
   actions = {},
   running = false,
   waits,
+  events,
   user,
   launches = [],
 }: FixtureOptions) {
@@ -256,7 +172,11 @@ export async function serveFixture({
         })),
     }
     const { run, feature } = await fixtureRun(telemetry, fixture)
-    live = await startLiveRun(inner, { ...(running && { pipelineFrom: run }), ...(waits !== undefined && { waits }) })
+    live = await startLiveRun(inner, {
+      ...(running && { pipelineFrom: run }),
+      ...(waits !== undefined && { waits }),
+      ...(events !== undefined && { events }),
+    })
     const served = await serveViewer({
       telemetry,
       readProject: readFixtureProject(fixture),

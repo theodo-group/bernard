@@ -225,13 +225,14 @@ function TicketStatus(props: {
   }
   const { step } = props.lane
   const { color, liveDot } = laneChip(props.lane, { live: props.live })
+  const work = props.lane.tone === 'queued' ? undefined : props.work[0]
   return (
     <Chip color={color} size="sm" variant="soft">
       {liveDot && <LiveDot />}
       <Chip.Label>
         {t('feature.graph.where', {
           step,
-          label: props.work[0] ? workLabel(props.work[0], { now, format, t }) : laneLabel(props.lane, t),
+          label: work ? workLabel(work, { now, format, t }) : laneLabel(props.lane, t),
         })}
       </Chip.Label>
     </Chip>
