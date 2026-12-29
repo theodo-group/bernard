@@ -30,6 +30,8 @@ adapters: {
 | `supervisor` | `'none'` | What keeps each step running: [Runner](runner.md#keep-a-step-alive-when-the-run-stops). |
 | `maxWorkspaces` | `6` | The most workspaces of the template you run at once, at least 2: [ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md). |
 
+For a run hosted in a Coder workspace, `bernard status` reads no queue: its trace is not readable locally, so a ticket queued for a workspace slot shows as in progress there ([ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md)).
+
 ## What Bernard checks before a run
 
 `bernard run` and `bernard resume` check the Coder setup before anything else:
