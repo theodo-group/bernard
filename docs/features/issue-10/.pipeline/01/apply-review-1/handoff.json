@@ -1,0 +1,76 @@
+{
+  "findingsFrom": "docs/features/issue-10/.pipeline/01/code-review-1/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 2,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 4,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 5,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 8,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 10,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 11,
+      "severity": "minor",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 12,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check, plus pnpm test:int on the two workspace-slots int tests",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
