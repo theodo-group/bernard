@@ -1,0 +1,13 @@
+{
+  "shots": [
+    "run-queued",
+    "home-queued",
+    "launch-queued"
+  ],
+  "screenshots": [
+    "tmp/ui-review/run-queued.png",
+    "tmp/ui-review/home-queued.png",
+    "tmp/ui-review/launch-queued.png"
+  ],
+  "findings": []
+}
