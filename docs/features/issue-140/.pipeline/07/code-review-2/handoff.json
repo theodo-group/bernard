@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-07.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 8,
+      "reviewed": 8
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/viewer/src/i18n/locales/en.json",
+      "line": 185,
+      "rule": "docs/glossary/pipeline.md § Launch",
+      "finding": "The new catalogue key `launch.page.boot` (title and description of the card that lists the checks and the start of the process) names the launch phase with `boot`, a word the glossary lists under _Avoid_ for Launch. The key is a code identifier read through `t('launch.page.boot.title')` in `routes/launches.$launchId.tsx:71-72`; the displayed text 'Startup' is user-facing and not in question.",
+      "fix": "Rename the key to a term built on the canonical word, such as `launch.page.steps.title` / `launch.page.steps.description` (or `launch.page.launch.*`), in en.json, fr.json and the two `t(...)` calls at launches.$launchId.tsx:71-72.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/routes/launches.$launchId.tsx",
+      "line": 115,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The new feature-page scenario (feature-page.int.test.ts:495) reaches the `refused` branch of `launchStatus`, but no scenario reaches `launch.page.status.refusedFailed`, a refused launch whose listed process ended `failed`. If that key were swapped with `launch.page.status.refused` or `launch.page.status.failed`, no test would notice.",
+      "fix": "Add a launch-page scenario where the action refuses with `open: true` and the listed launch with the same id is `failed`. Assert `Launch: the process stopped as soon as it started.` (and the French wording on a `fr` page).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/feature-page.int.test.ts",
+      "line": 754,
+      "rule": null,
+      "finding": "The test should pin the toast's `launch.toast.documentation` action, but `getByRole('button', { name: 'Documentation' })` matches any case-insensitive substring and is not scoped to the toast. If `toastRefused` used `launch.refusal.guide` ('See the documentation') as its action label, the toast would still show one button matching 'documentation', so the count stays 1 and the test stays green.",
+      "fix": "Scope the locator to the toast and match the label exactly, e.g. `page.getByRole('alert').filter({ hasText: 'ticket 01 waits on no human' }).getByRole('button', { name: 'Documentation', exact: true })` (or whatever region HeroUI gives the toast), and expect a count of 1.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 324,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "This scenario sits under the describe 'the toasts of a launch, in the language of the page', but it asserts the new-run card's `RefusalAlert` (`role=alert` titled 'Action refusée'), not a toast. A reader trusting the describe would think the French refusal toast is covered, and no scenario covers it.",
+      "fix": "Move the test into the launch-page describe or into its own describe, e.g. 'the refusal of a launch, in the language of the page', and title it 'shows a refused launch under a French heading, its reason in the English the CLI wrote'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 310,
+      "rule": null,
+      "finding": "The started-run fixture is built by spreading `FAILED`, so the launch the toast reads is `state: 'started'` but still carries `at.failed` and `log: [LOG_LINE]` ('the tracker answered 503, stopping'). It is exact for `toastLaunch`, which reads only `state`, `run` and `feature`, but it reads as a started launch that also failed.",
+      "fix": "Declare a `STARTED: Launch` constant next to `FAILED`, `BOOTING` and `CHECKING`, with `at: { checking, spawning, started }`, `run` and an empty log, and pass it to `listingTheLaunch`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 262,
+      "rule": null,
+      "finding": "Three tests (lines 259, 269, 359) each check two languages in one body and tear down the first browser and server by hand halfway through (`await browser?.close(); close?.()`). That duplicates the `afterEach`, and a failure only shows which language broke through the line number.",
+      "fix": "Split each into an English test and a French test, as the failed-launch and gone pages already are, or use `it.each([['en', …], ['fr', …]])`, so `afterEach` alone tears down.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 4,
+    "nit": 2
+  }
+}
