@@ -1,0 +1,381 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-99",
+    "ticket": "01",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "print-agent-text-safely",
+    "featureTrackerKey": "#99",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-adr",
+        "question": "Does this deserve an ADR?",
+        "choice": "No ADR",
+        "why": "It follows #97 and the ticket's macro-strategy and changes no contract.",
+        "status": "taken-alone",
+        "detail": "Does this deserve an ADR? No ADR"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "shownprose-home",
+        "question": "Where does shownProse live?",
+        "choice": "In packages/orchestrator/src/session/write-scope.ts beside shownPath",
+        "why": "The CLI already imports shownPath from there.",
+        "status": "taken-alone",
+        "detail": "Where does shownProse live? In packages/orchestrator/src/session/write-scope.ts beside shownPath"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "answer-id-fold",
+        "question": "How is the suggested --answer printed when the agent's id holds a line break?",
+        "choice": "Quote the id, then fold it with shownProse",
+        "why": "A forged line is worse than a suggestion that is not copy-pasteable for such an id.",
+        "status": "taken-alone",
+        "detail": "How is the suggested --answer printed when the agent's id holds a line break? Quote the id, then fold it with shownProse"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Which demo shows it?",
+        "choice": "Extend pnpm demo:allow (allow.int test) with a hostile-text scenario",
+        "why": "It already shows the status and resume --allow path.",
+        "status": "taken-alone",
+        "detail": "Which demo shows it? Extend pnpm demo:allow (allow.int test) with a hostile-text scenario"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "one-ticket",
+        "question": "Split the feature?",
+        "choice": "One ticket on the `ticket` graph, with docs and demo included",
+        "why": "A small cross-package fix: no element needs another graph, and a separate docs ticket would only touch one example and one README row.",
+        "status": "taken-alone",
+        "detail": "Split the feature? One ticket on the `ticket` graph, with docs and demo included"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "no-tracker-key",
+        "question": "Which trackerKey does ticket 01 carry?",
+        "choice": "None",
+        "why": "#99 is the feature's own issue, and the plan names no separate tracker issue for the ticket.",
+        "status": "taken-alone",
+        "detail": "Which trackerKey does ticket 01 carry? None"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stuck-reasons-folded",
+        "question": "The feature's own `context.error` joins one stuck reason per ticket with a line break. Should it be split into one line per reason, or folded like agent text?",
+        "choice": "Folded into one line with shownProse, as AC 7 says",
+        "why": "AC 7 asks for one line. Splitting would forge lines again if agent text ever reached that error. The viewer still shows the error whole.",
+        "options": [
+          "Split on line breaks and pass each line through shownProse"
+        ],
+        "status": "taken-alone",
+        "detail": "The feature's own `context.error` joins one stuck reason per ticket with a line break. Should it be split into one line per reason, or folded like agent text? Folded into one line with shownProse, as AC 7 says",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "stalled-waiting-input",
+        "question": "How can stalledWaiting be unit-tested without building a whole xstate feature snapshot?",
+        "choice": "Export stalledWaiting with narrow inputs: the FeatureView, the snapshot's value and the error. advance() computes them.",
+        "why": "featureView needs a full FeatureSnapshot, and tests must not use casts (a lint rule). There is no CLI integration test of a stuck merge-ending ticket to copy.",
+        "options": [
+          "A bernard run integration test with two tickets stuck behind an unmerged dependency"
+        ],
+        "status": "taken-alone",
+        "detail": "How can stalledWaiting be unit-tested without building a whole xstate feature snapshot? Export stalledWaiting with narrow inputs: the FeatureView, the snapshot's value and the error. advance() computes them.",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "parse-back-oracle",
+        "question": "How do the parse-back tests reproduce what the shell reads from a quoted suggestion?",
+        "choice": "They feed parseCommandLine the shell-read words written out by hand (`--allow=my docs/[*].md`, `--answer=-x=<text>`). The suggestion's exact text is asserted separately.",
+        "why": "A lint rule forbids unit tests from spawning a process, and `sh` is a process. allow.int.test.ts runs the real `bernard resume --allow=-x.md` end to end.",
+        "status": "taken-alone",
+        "detail": "How do the parse-back tests reproduce what the shell reads from a quoted suggestion? They feed parseCommandLine the shell-read words written out by hand (`--allow=my docs/[*].md`, `--answer=-x=<text>`). The suggestion's exact text is asserted separately.",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "answer-id-fix-arbitration",
+        "question": "The security-bugs finding (resume-command.ts:31) and the tests finding (resume-command.test.ts:253) call for different fixes to the suggested --answer: which one does apply-review follow?",
+        "choice": "Build the word as --answer=<quoted id>=\"<text>\" and pass it through spelledOut alone, without whitespace folding; add read-back tests (eventOf + refusal) proving ids with spaces/tabs round-trip, and pin that an id holding a line break or control character stays on one line but is not pasteable",
+        "why": "It fixes the regression for whitespace ids while keeping the plan's answer-id-fold priority (no forged line) for line-break ids, and it satisfies both findings.",
+        "options": [
+          "Tests reviewer's alternative: keep the current suggestion and only have the test state that such ids cannot be answered by pasting, pinning the fallback"
+        ],
+        "status": "taken-alone",
+        "detail": "The security-bugs finding (resume-command.ts:31) and the tests finding (resume-command.test.ts:253) call for different fixes to the suggested --answer: which one does apply-review follow? Build the word as --answer=<quoted id>=\"<text>\" and pass it through spelledOut alone, without whitespace folding; add read-back tests (eventOf + refusal) proving ids with spaces/tabs round-trip, and pin that an id holding a line break or control character stays on one line but is not pasteable",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "flaky-glossary-test",
+        "question": "pnpm test failed once out of three runs in packages/docs/test/glossary.test.ts: does that count as red checks?",
+        "choice": "Treated as an unrelated flake and proceeded with the review",
+        "why": "The change touches no file under packages/docs; the same suite passed fully on the other runs, and lint, typecheck, check and the touched integration tests were green.",
+        "options": [
+          "Stop the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "pnpm test failed once out of three runs in packages/docs/test/glossary.test.ts: does that count as red checks? Treated as an unrelated flake and proceeded with the review",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "tab-id-not-roundtripped",
+        "question": "The review asked for a scenario with an id holding a tab. Does the suggested --answer keep a tab in the id?",
+        "choice": "Tested two spaces only. A tab, like any control character, is spelled out as \\u0009 inside the quoted id, so it is not pasteable.",
+        "why": "The plan's answer-id-fold priority is that no control character reaches the terminal raw. Spaces round-trip; tabs, line breaks and escapes stay on one line but do not paste back.",
+        "status": "taken-alone",
+        "detail": "The review asked for a scenario with an id holding a tab. Does the suggested --answer keep a tab in the id? Tested two spaces only. A tab, like any control character, is spelled out as \\u0009 inside the quoted id, so it is not pasteable.",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "hostile-table-dedup-owner",
+        "question": "Both review-quality (progress.test.ts:18) and review-tests (feature-picks.test.ts:20) report the HOSTILE table copied into four CLI tests. Which finding is kept?",
+        "choice": "Kept the review-tests finding and merged the review-quality one into it as a duplicate",
+        "why": "Its harm is drift that silently weakens test coverage, which is the dimension review-tests owns. Both findings ask for the same fix: one helper under packages/cli/test/helpers/.",
+        "options": [
+          "Keep the review-quality finding as a code-style duplication"
+        ],
+        "status": "taken-alone",
+        "detail": "Both review-quality (progress.test.ts:18) and review-tests (feature-picks.test.ts:20) report the HOSTILE table copied into four CLI tests. Which finding is kept? Kept the review-tests finding and merged the review-quality one into it as a duplicate",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "preexisting-placeholder-gap-kept",
+        "question": "The major finding on resume-command.ts:32 comes from quoteForReading's placeholder branch, which predates this change. Is it kept, given the reviewer let the caller rule it out of scope?",
+        "choice": "Kept as major, as the reviewer wrote it",
+        "why": "The merge never regrades or drops a finding outside the citation screen, and the change rewrites exactly these lines to make session-chosen words paste back safely.",
+        "options": [
+          "Drop it as a defect that predates the change"
+        ],
+        "status": "taken-alone",
+        "detail": "The major finding on resume-command.ts:32 comes from quoteForReading's placeholder branch, which predates this change. Is it kept, given the reviewer let the caller rule it out of scope? Kept as major, as the reviewer wrote it",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "flaky-telemetry-test",
+        "question": "pnpm test failed once in packages/telemetry/src/jsonl.test.ts: does that count as red checks?",
+        "choice": "Treated as an unrelated flake and proceeded with the review",
+        "why": "The change touches no file under packages/telemetry; the suite then passed fully on three runs, and lint, typecheck, check and the touched integration tests were green.",
+        "options": [
+          "Stop the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "pnpm test failed once in packages/telemetry/src/jsonl.test.ts: does that count as red checks? Treated as an unrelated flake and proceeded with the review",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "stuck-reasons-vs-implement-decision",
+        "question": "The security-bugs finding at pulse.ts:266 asks to split the feature's context.error on line breaks, which contradicts the implement decision stuck-reasons-folded (AC 7 asks for one line). Which does apply-review follow?",
+        "choice": "Keep the finding as written, but let the earlier implement decision stand: apply-review may answer it with no change, or take the reviewer's alternative of storing the stuck reasons as a list, so long as the output stays on one line",
+        "why": "Whether the output conforms to AC 7 is for validation to judge, not code review. The earlier decision was taken on purpose, and it still prevents forged lines.",
+        "options": [
+          "Follow the reviewer's fix: error.split('\\n').map(shownProse)"
+        ],
+        "status": "taken-alone",
+        "detail": "The security-bugs finding at pulse.ts:266 asks to split the feature's context.error on line breaks, which contradicts the implement decision stuck-reasons-folded (AC 7 asks for one line). Which does apply-review follow? Keep the finding as written, but let the earlier implement decision stand: apply-review may answer it with no change, or take the reviewer's alternative of storing the stuck reasons as a list, so long as the output stays on one line",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "code-review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "stuck-reasons-folded",
+              "question": "The feature's own `context.error` joins one stuck reason per ticket with a line break. Should it be split into one line per reason, or folded like agent text?",
+              "choice": "Folded into one line with shownProse, as AC 7 says",
+              "why": "AC 7 asks for one line. Splitting would forge lines again if agent text ever reached that error. The viewer still shows the error whole.",
+              "options": [
+                "Split on line breaks and pass each line through shownProse"
+              ]
+            },
+            {
+              "id": "stalled-waiting-input",
+              "question": "How can stalledWaiting be unit-tested without building a whole xstate feature snapshot?",
+              "choice": "Export stalledWaiting with narrow inputs: the FeatureView, the snapshot's value and the error. advance() computes them.",
+              "why": "featureView needs a full FeatureSnapshot, and tests must not use casts (a lint rule). There is no CLI integration test of a stuck merge-ending ticket to copy.",
+              "options": [
+                "A bernard run integration test with two tickets stuck behind an unmerged dependency"
+              ]
+            },
+            {
+              "id": "parse-back-oracle",
+              "question": "How do the parse-back tests reproduce what the shell reads from a quoted suggestion?",
+              "choice": "They feed parseCommandLine the shell-read words written out by hand (`--allow=my docs/[*].md`, `--answer=-x=<text>`). The suggestion's exact text is asserted separately.",
+              "why": "A lint rule forbids unit tests from spawning a process, and `sh` is a process. allow.int.test.ts runs the real `bernard resume --allow=-x.md` end to end."
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/cli/test/helpers/hostile-text.ts:1: HOSTILE fixture sits at the helpers root; move it to @bernard/testing (major)",
+          "decisions": [
+            {
+              "id": "flaky-telemetry-test",
+              "question": "pnpm test failed once in packages/telemetry/src/jsonl.test.ts: does that count as red checks?",
+              "choice": "Treated as an unrelated flake and proceeded with the review",
+              "why": "The change touches no file under packages/telemetry; the suite then passed fully on three runs, and lint, typecheck, check and the touched integration tests were green.",
+              "options": [
+                "Stop the review with checks-red"
+              ]
+            },
+            {
+              "id": "stuck-reasons-vs-implement-decision",
+              "question": "The security-bugs finding at pulse.ts:266 asks to split the feature's context.error on line breaks, which contradicts the implement decision stuck-reasons-folded (AC 7 asks for one line). Which does apply-review follow?",
+              "choice": "Keep the finding as written, but let the earlier implement decision stand: apply-review may answer it with no change, or take the reviewer's alternative of storing the stuck reasons as a list, so long as the output stays on one line",
+              "why": "Whether the output conforms to AC 7 is for validation to judge, not code review. The earlier decision was taken on purpose, and it still prevents forged lines.",
+              "options": [
+                "Follow the reviewer's fix: error.split('\\n').map(shownProse)"
+              ]
+            }
+          ]
+        },
+        "error": "packages/cli/test/helpers/hostile-text.ts:1: HOSTILE fixture sits at the helpers root; move it to @bernard/testing (major)"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
