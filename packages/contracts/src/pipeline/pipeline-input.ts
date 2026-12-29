@@ -58,7 +58,7 @@ interface PipelineInput {
    */
   decisions?: 'block' | 'decide-and-log' | undefined
   /**
-   * The paths a step may write, keyed by the step's id, e.g. `{ implement: { write: ['src/**'] } }` (ADR-0014). A step
+   * The paths a step may write, keyed by the step's id, e.g. `{ implement: { write: ['src/**'] } }` (IDR write-scope). A step
    * of a segment call has the id `<call>--<step>`, e.g. `review--code-review`. An unknown id is refused. A step without
    * a scope may write anywhere. A change outside its scope is restored, and fails the step.
    */
@@ -195,10 +195,11 @@ export interface PipelinesInput {
    */
   segments?: Record<string, SegmentInput> | undefined
   /**
-   * Named handoffs (ADR-0025): a step answers with the one of its name, or the one it names in its `handoff`, whatever
-   * prompt it runs. An entry with the name of a core handoff (`implement`, `validate`, `code-review`, `apply-review`, `optimise`,
-   * `describe`) adds fields to it; any other is a handoff of its own. Each field is a schema built with the `z` of
-   * `@theodo/bernard/config`. An entry no step answers with is refused.
+   * Named handoffs (IDR handoffs-and-review): a step answers with the one of its name, or the one it names in its
+   * `handoff`, whatever prompt it runs. An entry with the name of a core handoff (`implement`, `validate`,
+   * `code-review`, `apply-review`, `optimise`, `describe`, `prepare`, `ci-fix`, `report`) adds fields to it; any other
+   * is a handoff of its own. Each field is a schema built with the `z` of `@theodo/bernard/config`. An entry no step
+   * answers with is refused.
    */
   handoffs?: Record<string, Record<string, z.ZodType>> | undefined
 }

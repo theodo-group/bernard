@@ -511,6 +511,23 @@ describe('blocking a feature', () => {
       expect(eventLines(records, id.FIRST_TICKET)).toHaveLength(3)
     })
 
+    it('starts no downstream while the feature is blocked, though its last ticket is retried and delivered', async () => {
+      const records = fakeRecords()
+      const { runner } = fakeRunner({ ...oneTicket, '01:implement': ['hang'] })
+      const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
+      await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
+      await run.send(block('freeze'))
+      await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
+      await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+      await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
+      await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+
+      expect(isAt(run.actor.getSnapshot(), 'delivering')).toBe(true)
+
+      await run.send({ type: 'retry' })
+      await waitFor(run.actor, (s) => !isAt(s, 'delivering'), { timeout: 2000 })
+    })
+
     it('starts the tickets that were about to start once the feature is revived', async () => {
       const { run, attempts } = await parked()
       await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })

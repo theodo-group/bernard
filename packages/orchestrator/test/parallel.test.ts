@@ -407,6 +407,20 @@ describe('a parallel step in the ticket machine', () => {
     })
   })
 
+  it.each([
+    { name: 'blocked', outcome: { result: 'blocked' as const, error: 'no access' }, on: 'retry' },
+    { name: 'asking a question', outcome: { decisions: [aDecision()] }, on: 'answers' },
+  ])('waits on a human for a later lane that is $name, while the first one runs', async ({ outcome, on }) => {
+    const ticket = startTicket(aPipeline({ decisions: 'block', delivery: parallelPipeline().delivery }))
+    await reachChecks(ticket)
+
+    ticket.pass('review', outcome)
+    await settle()
+
+    const snapshot = ticket.actor.getSnapshot()
+    expect(actorView(snapshot, insideGraph(snapshot.value))).toMatchObject({ state: 'waiting', step: 'review', on })
+  })
+
   it('parks a ticket mid-parallel step with the reason and the flag of a feature block', async () => {
     const ticket = startTicket(parallelPipeline())
     await reachChecks(ticket)

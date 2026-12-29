@@ -1,6 +1,6 @@
 // Counts the failed review attempts of the given features in the records under <records>/docs/features: the failed
 // attempts whose handoff.json holds at least one blocking or major finding of a reviewer, the attempts the review
-// causes of the digest share among them (ADR-0055).
+// causes of the digest share among them (IDR optimise).
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

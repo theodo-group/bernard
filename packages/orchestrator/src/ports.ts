@@ -79,13 +79,13 @@ export class StepCrash extends Error {
 export interface StepRunner {
   run: (request: StepRequest, options?: StepRunOptions) => Promise<StepRun>
   rejoin?: (request: StepRequest, options?: StepRunOptions) => Promise<StepRun>
-  /** Needed to check write scopes (ADR-0014). */
+  /** Needed to check write scopes (IDR write-scope). */
   workingCopy?: WorkingCopy
 }
 
 /**
  * Wraps each step's session, then its write scope check: the feature's records replay their results, or record
- * the result of the live run, or of the step a stopped run started, which `rejoin` follows again (IDR records-and-resume, ADR-0021).
+ * the result of the live run, or of the step a stopped run started, which `rejoin` follows again (IDR records-and-resume, IDR runner).
  */
 export interface StepRecorder {
   run: (

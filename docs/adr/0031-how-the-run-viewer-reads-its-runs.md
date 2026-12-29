@@ -1,6 +1,6 @@
 # How the run viewer reads its runs
 
-Accepted, amended by ADR-0032, ADR-0035, ADR-0050, ADR-0061, ADR-0062, ADR-0072 and ADR-0073 · 2026-10-28
+Accepted · 2026-10-28
 
 ## Context
 
@@ -35,21 +35,15 @@ The run viewer lived in `demo/viewer`, a project of its own, and read the demo's
 
 ## Decision
 
-The viewer in the core, reading through a telemetry port in `packages/telemetry`. The viewer moves into the core as `packages/viewer`, and the telemetry port of ADR-0004 gets its first shape, in `packages/telemetry`:
+The viewer in the core, reading through a telemetry port in `packages/telemetry`. The viewer moves into the core, and the telemetry port of ADR-0004 gets its first shape:
 
-- `bernard run` and `bernard resume` write a run through the port: its trace, its machines, each actor's latest snapshot, and each session's readable log and raw output. `--out` is gone: the project's `adapters.telemetry` says where runs go.
-- `bernard view` serves the viewer's built page and its API, and the API reads the runs back through the same port: the runs, a stream's lines so far, a stream followed live, the machines and the snapshots. Nothing in the viewer names a file.
-- The default adapter, `jsonl`, keeps each run in its own folder of `dir`, by default `runs/` in the scratch folder that `bernard init` git-ignores, named after the time it started.
-- A session is named `<where>/<name>` in the trace and the port, not by the path of its log on the machine that ran it.
-- The viewer shows only what the telemetry holds. The live Coder workspaces give way to the environments the trace records, and the app's git history and ticket documents leave the viewer: they belong to the forge and the records, not to a run.
-- `pnpm build` builds the page into `dist/viewer/` next to the CLI. The package ships it (ADR-0035). Its React packages are build inputs, `devDependencies` of `packages/viewer`, never installed by a project.
-
-The records committed on each ticket's branch are not read for now: a telemetry adapter may read them later.
+- A run writes through the port what the viewer shows: its trace, its machines, each actor's latest snapshot and each session's log. The project's config says which adapter keeps it.
+- The viewer's server reads the runs back through the same port. By default, they are kept in files that git ignores.
+- An attempt is named by an id in the trace and the port, not by the path of its log on the machine that ran it.
+- The live Coder workspaces give way to the environments the trace records, and the app's git history and ticket documents leave the viewer: they belong to the forge and the records, not to a run.
+- The viewer ships built with the package: a project installs none of its front-end dependencies (ADR-0035).
 
 ## Consequences
 
-- An adapter that sends the runs elsewhere, such as an observability backend or a store the remote orchestrator writes to, implements the same port, and `bernard view` follows it without a change.
-- The trace's `step.start` carries `session`, not `log`. A run written before has no `session`: the viewer lists it, but cannot open its sessions' logs.
-- `machines.json`, the snapshots and the session logs are the `jsonl` adapter's layout, not a contract: ADR-0028's `machines.json` is now the machines the port stores.
-- The demo points its app's telemetry at `demo/runs/`, and `pnpm demo:viewer` runs `bernard view` from the package the replay installed, on the viewer that package ships (ADR-0035).
-- A run's trace outlives its host: a branch adapter archives it at each end, and `RunWriter` gets `archive()` (ADR-0073).
+- An adapter that sends the runs elsewhere, such as an observability backend or a store the remote orchestrator writes to, implements the same port, and the viewer follows it without a change.
+- How an adapter lays out what it keeps is its own, not a contract.

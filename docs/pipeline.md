@@ -87,6 +87,7 @@ Every box above is a step that runs in a fresh harness session, or a command in 
 A human sends an event with `bernard resume <slug>`, adding `-t <id>` for a ticket's; a run that stalls prints the command that fits. While a process of the checkout drives the feature:
 
 - a gate's answer, `gate.approved`, `gate.changesRequested` or `pr.merged`, goes to the feature's inbox, which that process takes within a tick;
+- `block` and `fresh`, which have commands of their own below, are refused;
 - any other event waits for the run to stall.
 
 | Event | Sent when | From the command line |
@@ -98,5 +99,6 @@ A human sends an event with `bernard resume <slug>`, adding `-t <id>` for a tick
 | `decisions.answered` | a human answers a step's decisions, changing at least one | `--answer <decisionId>=<text>`, once per decision |
 | `decisions.confirmed` | a human keeps every choice of a step's decisions | `--keep` |
 | `retry` | a human relaunches a parked step, or a ticket out of failures | `--retry` `[--from <step>]` |
-| `fresh` | a human starts a ticket afresh | |
+| `fresh` | a human starts a ticket afresh | `bernard run <feature> -t <id> --fresh` |
+| `block` | a human parks a ticket or the feature, with the reason | `bernard block <feature> --reason <why> [-t <id>]` |
 | `allow` | a human lets a ticket's steps write paths outside their write scope, and relaunches the parked step | `--allow <path>...` |

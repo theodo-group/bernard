@@ -1,6 +1,6 @@
 # The overlay
 
-The overlay is everything your project adds to or changes in the core. It lives in `.factory/`, in your repo: a step's session gets its prompt when it starts, and `bernard sync` renders the skills your config declares into your harness's files ([ADR-0078](adr/0078-where-an-agent-steps-prompt-comes-from.md), [ADR-0079](adr/0079-how-a-project-adapts-the-cores-prompts.md)).
+The overlay is everything your project adds to or changes in the core. It lives in `.factory/`, in your repo: a step's session gets its prompt when it starts, and `bernard sync` renders the skills your config declares into your harness's files ([IDR](idr/overlay-and-harness-rendering.md#where-a-prompt-goes)).
 
 ![How the core and the overlay reach the harness: the prompts and slots go to each step's session at launch, and bernard sync writes the declared skills and the lock file.](assets/factory-structure-light.svg#gh-light-mode-only)
 ![How the core and the overlay reach the harness: the prompts and slots go to each step's session at launch, and bernard sync writes the declared skills and the lock file.](assets/factory-structure-dark.svg#gh-dark-mode-only)

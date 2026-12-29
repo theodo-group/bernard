@@ -4,12 +4,12 @@ Accepted · 2026-12-01
 
 ## Context
 
-ADR-0031 made the viewer show only what the telemetry holds, and left the records unread for now. The project page answers questions no run holds: every feature of the project, its state, its cost and time, and how each step fares over all of them. Those live in the records (ADR-0063), which `bernard status` and `bernard digest` already read through `adapters.records`. ADR-0050 faced the same limit for the actions and injected them.
+ADR-0031 made the viewer show only what the telemetry holds, and left the records unread for now. The project page answers questions no run holds: every feature of the project, its state, its cost and time, and how each step fares over all of them. Those live in the records (ADR-0063), which `bernard status` and `bernard optimise digest` already read through `adapters.records`. ADR-0050 faced the same limit for the actions and injected them.
 
 ## Criteria
 
 1. **No import of the CLI**: the viewer's server must not import the CLI that bundles it (ADR-0031).
-2. **One source of truth**: the page's states and rates are those of `bernard status` and `bernard digest`.
+2. **One source of truth**: the page's states and rates are those of `bernard status` and `bernard optimise digest`.
 3. **Telemetry stays the run pages' source**: the run and feature pages keep reading the telemetry.
 4. **Simple**.
 
@@ -31,13 +31,9 @@ ADR-0031 made the viewer show only what the telemetry holds, and left the record
 
 ## Decision
 
-A typed `readProject` function handed to the server. This amends ADR-0031: the viewer's API reads the records, through a function the CLI injects, for the project page alone.
-
-- `bernard view` builds `readProject` in `packages/cli/src/project-page.ts` and passes it to `serveViewer`. `pnpm dev:viewer` passes none: `GET /api/project` answers `404`.
-- The payload holds the config summary (adapters by type alone), one row per feature, totals, step profiles and the features it skipped with their reason. The query's `state`, `from` and `to` filter the features, and the totals and profiles follow them.
-- The records are read once per reading: the page opens one, and each *Refresh* opens a new one. A filter narrows what that reading holds, and a read that fails is done again.
+A typed `readProject` function handed to the server. This amends ADR-0031: the viewer's API reads the records, through a function the CLI injects, which serves the project page and its export alone.
 
 ## Consequences
 
 - The viewer still imports no CLI code, and the run and feature pages still read the telemetry.
-- A new reading of the project page fetches the records branch, which a run page does not.
+- A new reading of the project page fetches the records, which a run page does not.

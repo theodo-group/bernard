@@ -1,6 +1,6 @@
 # Follow a run
 
-Set one environment variable and the spans of a `bernard run` appear in Jaeger, Grafana Tempo, Datadog or Honeycomb, one span tree per run (ADR-0048). They are pushed live over OTLP/HTTP, beside the trace that `bernard view` reads back (ADR-0031).
+Set one environment variable and the spans of a `bernard run` appear in Jaeger, Grafana Tempo, Datadog or Honeycomb, one span tree per run ([IDR](idr/telemetry-and-viewer.md#the-otlp-export)). They are pushed live over OTLP/HTTP, beside the trace that `bernard view` reads back.
 
 ```sh
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
@@ -12,7 +12,7 @@ bernard run expense-reports
 - The viewer shows the same events locally: its home page lists the runs, and a feature's page draws the pipeline of its latest run, a select picks another run of it, and a session's log opens in a drawer. Its *Project* page sums up the project in three tabs, the human interventions among its figures, and exports them (see [The project page](#the-project-page)).
 - Each run names who started it, `startedBy` in its `run.json`: the git `user.name` of the person who typed `bernard run`, `bernard resume` or clicked in the viewer, then `USER`, then `unknown`. The command hands it to the run session in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a Coder workspace names the person, not the workspace's git identity, and a resume names who resumed. The viewer's home page shows, on each feature, everyone who ran it, first first, and filters on it: `Mes runs` keeps the features the person running `bernard view` ran, and `Lancé par` those a name ran. A run written before the name was recorded shows as `inconnu`, under `Tous` only ([the viewer](../packages/viewer/README.md#pages)).
 - On Coder, `bernard view` copies the runs of the feature workspaces every two seconds, and lists them beside the local ones; a run whose workspace is gone is read from the `bernard/runs` branch ([below](#read-a-run-after-its-workspace-is-gone)). It serves before the first copy ends. With a local Coder, it starts the Coder first, as `bernard run` does, and warns when it cannot. A workspace whose agent is disconnected is skipped, with one warning that says how to restart it, and its runs stay as last copied.
-- A session's log is copied from its step folder in the working copy, where the session writes its stream: the runner polls it every two seconds at most, whatever the supervisor (ADR-0057). A resumed run that rejoins a step copies its whole stream once more, under the attempt's new id.
+- A session's log is copied from its step folder in the working copy, where the session writes its stream: the runner polls it every two seconds at most, whatever the supervisor ([IDR](idr/runner.md#supervisors-and-step-folders)). A resumed run that rejoins a step copies its whole stream once more, under the attempt's new id.
 
 ![The viewer's home page, listing the recorded runs.](assets/screenshots/home.png)
 
@@ -32,7 +32,7 @@ The drawer's *Handoff* tab shows what the step handed off, one card per field, h
 
 ## Read a run after its workspace is gone
 
-On Coder, a run's folder lives in its feature's workspace, which is deleted once the feature is delivered. The `branch` telemetry adapter archives the trace first ([overlay](overlay/telemetry.md), [ADR-0073](adr/0073-where-a-runs-trace-outlives-its-host.md)):
+On Coder, a run's folder lives in its feature's workspace, which is deleted once the feature is delivered. The `branch` telemetry adapter archives the trace first ([overlay](overlay/telemetry.md), [IDR](idr/telemetry-and-viewer.md#the-archive)):
 
 - A run's folder is named after the UTC millisecond it starts and a random suffix, `20261028-145625185-3f9a1c`, so the names sort by start, and two runs started at once in two workspaces keep a folder each on the branch and in the viewer. A run written before the suffix keeps its name.
 - Live writes still go to the run's folder, which `bernard view` copies while the run goes on.
@@ -155,7 +155,7 @@ run expense-reports
 <details>
 <summary>The attributes of each span</summary>
 
-- **`run <feature>`**: `bernard.feature`, `bernard.pipeline`, `bernard.harness`, `bernard.command` (`run`, `resume` or `block`), `bernard.run` (the run's id in the telemetry), `bernard.status` (`done`, `stalled`, `interrupted` or `failed`).
+- **`run <feature>`**: `bernard.feature`, `bernard.pipeline`, `bernard.harness`, `bernard.command` (`run` or `resume`: `bernard block` exports no spans), `bernard.run` (the run's id in the telemetry), `bernard.status` (`done`, `stalled`, `interrupted` or `failed`).
 - **`feature <feature>`**: `bernard.feature`. Its children are the steps of the feature's upstream graph and its tickets.
 - **`ticket <id>`**: `bernard.ticket`, `bernard.tracker_key` when the ticket has an issue, `bernard.graph`.
 - **`step <id>`**: `bernard.step`, `bernard.attempts`, `bernard.outcome`, `bernard.failure_class`, `bernard.gate.decision` (`autonomous` or `human`) and `bernard.gate.decision.kind`.
@@ -166,7 +166,7 @@ run expense-reports
   - A command step's attempt has, once it ended, `bernard.command.exit_code`, and no `bernard.harness`.
 - **`work <kind>`**:
   - `bernard.work.kind` (`prepare`, `checkpoint`, `scope-check`, `restore`, `record`, `push`, `land`, `release` or `other`), `bernard.work.id`, `bernard.environment` (the working copy), `bernard.ticket`, `bernard.work.queued_ms`, `bernard.error` when it failed, `bernard.work.timed_out` when its git script ran past its time limit.
-  - It is a child of the attempt it surrounds, else of the run (ADR-0062). It shows once it has ended; its error's message is not an attribute (ADR-0042).
+  - It is a child of the attempt it surrounds, else of the run ([IDR](idr/telemetry-and-viewer.md#the-orchestrators-work)). It shows once it has ended; its error's message is not an attribute (ADR-0042).
 
 </details>
 
@@ -238,7 +238,7 @@ The `result` and `crash` lines of a record carry, from the same measurement as t
 
 The trace's `step.start` carries the model the driver resolved and the tier.
 
-`bernard optimise digest` profiles the lines per step, so `optimise` can challenge a step's model and effort ([ADR-0055](adr/0055-how-the-factory-suggests-its-own-improvements.md)):
+`bernard optimise digest` profiles the lines per step, so `optimise` can challenge a step's model and effort ([IDR](idr/optimise.md#step-profiles)):
 
 - `profiled`, the features the profiles cover: those whose records hold a model, which Bernard records since v0.1.4. The causes cover every feature of `features`;
 - each step's `models`, `tiers` and `efforts`;
@@ -252,7 +252,7 @@ The digest also reads the `handoff.json` of each failed attempt, to split a fail
 
 ## An attempt's machine usage
 
-On the Coder and the local runner, each attempt, a session or a command, records what it cost the machine it ran on, beside its duration (ADR-0076):
+On the Coder and the local runner, each attempt, a session or a command, records what it cost the machine it ran on, beside its duration ([IDR](idr/telemetry-and-viewer.md#machine-usage)):
 
 - `cpuMs`: the CPU time, user and system, of the processes the attempt waited for, read with the shell's `times` once its command ended.
 - `peakMemoryBytes`: the highest memory the attempt's processes held together, read every two seconds by a meter beside the command, and once more when it ends.

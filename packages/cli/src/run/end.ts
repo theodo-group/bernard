@@ -60,7 +60,7 @@ export function archiver(
   }
 }
 
-/** How long the run waits for its last spans to reach the backend before it goes on (ADR-0048). */
+/** How long the run waits for its last spans to reach the backend before it goes on (IDR telemetry-and-viewer). */
 const FLUSH_CEILING_MS = 5_000
 
 export async function closeTelemetry(telemetry: RunWriter, say: (line: string) => void): Promise<void> {

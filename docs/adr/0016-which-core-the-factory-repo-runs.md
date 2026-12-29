@@ -32,12 +32,11 @@ This repo is also a project of the factory.
 
 ## Decision
 
-Render the `core/` of the same commit into a committed `.claude/`. The repo's `.factory/` overlay targets Claude Code, and `bernard sync` renders the core into its `.claude/`, committed like any project's. It renders the `core/` of the same commit, not a published version, so the factory is built with the factory it ships.
+Render the core of the same commit into a committed `.claude/`. The repo's own overlay targets Claude Code, and `bernard sync` renders into its `.claude/`, committed like any project's. It renders with the core of the same commit, not a published version, so the factory is built with the factory it ships.
 
-CI runs `pnpm check:sync`, which fails when this repo's `.claude/` or a fixture no longer matches what `bernard sync` renders from `core/`. A change to `core/` therefore lands with the change to our own skills and agents, and that diff is part of the review.
+CI fails when the committed generated files, the repo's or a fixture's, no longer match what sync renders. A change to the core therefore lands with the change to our own skills and agents, and that diff is part of the review.
 
 ## Consequences
 
-- The overlay holds only what the core needs from this project: the harness, the project name, and three slots: the checks to run, the detector table, and the sources a finding may cite. Each reviewer keeps its default criteria until real reviews show which ones miss this repo.
-- The overlay sets no pipeline. This repo is not a migration, and no step runs headless until a harness driver exists. Running the ticket flow on this repo comes with that driver.
-- A change to the default pipeline that `sync` cannot render here fails CI like a broken fixture.
+- The overlay is an ordinary project's: this repo's settings, slots, skills and pipelines.
+- A change to the core that sync cannot render here fails CI like a broken fixture.

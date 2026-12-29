@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsdown'
 
-// The package (ADR-0011): the CLI, the module a project's config imports `defineConfig` from, and the one it imports
+// The package (IDR packaging-and-process): the CLI, the module a project's config imports `defineConfig` from, and the one it imports
 // the core's prompts from. The workspace packages are bundled in. The dependencies of package.json are imported, not bundled, and the build fails on any
 // other package it would bundle.
 export default defineConfig({

@@ -25,7 +25,7 @@ steps: {
 
 ## Run an agent step
 
-An agent step runs a harness session on a prompt: `agent(prompt, options)`, imported from `@theodo/bernard/config` ([ADR-0078](../adr/0078-where-an-agent-steps-prompt-comes-from.md)).
+An agent step runs a harness session on a prompt: `agent(prompt, options)`, imported from `@theodo/bernard/config` ([IDR](../idr/overlay-and-harness-rendering.md#where-a-prompt-goes)).
 
 ```ts
 import { agent } from '@theodo/bernard/config'
@@ -50,7 +50,7 @@ The prompt is a core one of `@theodo/bernard/prompts`, one you [write](prompts.m
 <details>
 <summary>Route a failure by its class</summary>
 
-The classes of the `onFail` map are the ones the session is told to return, in its request's `failureClasses` ([ADR-0044](../adr/0044-which-failure-classes-a-step-is-told.md)). Any other class takes the default route. See the [recipe](../recipes/graphs.md#route-a-failure-by-its-class).
+The classes of the `onFail` map, but `default` and `out-of-scope-write`, are the ones the session is told to return, in its request's `failureClasses` ([IDR](../idr/failures-and-human-events.md#what-a-step-ends-on)). Any other class takes the default route. See the [recipe](../recipes/graphs.md#route-a-failure-by-its-class).
 
 </details>
 
@@ -254,7 +254,8 @@ The viewer shows as a link any value of a handoff that is wholly an `http://` or
 
 - The one it names in its `handoff` option, else the one with the step's name, whatever prompt it runs. The session is constrained by its schema.
 - The core declares `implement`, `validate`, `code-review`, `apply-review`, `optimise` and `describe`: the steps of those names answer with them, in a segment too, where a call's copy keeps its name.
-- A step with neither hands off `{ summary }` only, and `bernard sync` warns about it.
+- It also declares `prepare`, `ci-fix` and `report`, as `{ summary }`.
+- A step with neither hands off `{ summary }` only, and `bernard sync` warns about it for a step of a delivery graph.
 
 </details>
 
@@ -264,5 +265,6 @@ The viewer shows as a link any value of a handoff that is wholly an `http://` or
 - A core handoff's field declared again: you can neither remove nor loosen one.
 - A step that names in `handoff` one that neither the core nor `handoffs` declares.
 - An entry of `handoffs` no step answers with.
+- A handoff name that is not kebab-case, or a schema that does not export to JSON Schema (draft 7).
 
 </details>

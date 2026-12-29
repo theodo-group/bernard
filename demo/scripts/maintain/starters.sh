@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shows the starter overlay of each forge (ADR-0027): runs `bernard init --forge <forge>` in a scratch project for
-# each one, syncs it on the harness given (GitHub Copilot by default, ADR-0026), and prints the forge its config sets,
+# each one, syncs it on the harness given (GitHub Copilot by default, IDR overlay-and-harness-rendering), and prints the forge its config sets,
 # the pipelines it writes beside the config, the files it renders and the `ready-for-review` command step it takes from the core, the
 # same on every forge. Needs neither Coder nor a token.
 set -euo pipefail

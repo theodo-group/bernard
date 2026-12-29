@@ -1,4 +1,4 @@
-// A run's trace, as OpenTelemetry spans (ADR-0048): one span tree per run, built live from the lines `bernard run`
+// A run's trace, as OpenTelemetry spans (IDR telemetry-and-viewer): one span tree per run, built live from the lines `bernard run`
 // appends. Times are the lines' own `at`, so a recorded trace keeps its real durations. Attributes come from names, ids
 // and outcomes only, never from a prompt, a handoff, an output or a crash's message (ADR-0042).
 

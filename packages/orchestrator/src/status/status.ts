@@ -14,7 +14,7 @@ import {
 import { retrySteps } from '#orchestrator/graph/retry-steps.ts'
 import { nextAttempt } from '#orchestrator/step/history.ts'
 import { stepStateOf } from '#orchestrator/step/state.ts'
-import type { StepContext } from '#orchestrator/step/step.ts'
+import type { StepContext, StepOutcome } from '#orchestrator/step/step.ts'
 import type { HumanEvent } from './answer.ts'
 import type { ActorView, GateEvent, WaitingView } from './standing.ts'
 
@@ -103,7 +103,7 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
     return { state: 'done' }
   }
   const [path = ''] = paths
-  // The step is the state's first segment. A ticket out of failures waits in `BLOCK`, the step that ran out the
+  // The step is the state's first segment, or the lane's of a parallel step. A ticket out of failures waits in `BLOCK`, the step that ran out the
   // one that sent it back; a human block names its step.
   const state = StateName.parse(path.split('.')[0])
   if (state === BLOCK && context.blocked !== undefined) {
@@ -118,16 +118,16 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
   if (state === BLOCK) {
     return failuresView(snapshot)
   }
-  const step = state
+  const lane = waitingLane(snapshot, paths)
+  const step = lane?.step ?? state
   const { crashes, last, error } = stepStateOf(context, step)
   const failed = error !== undefined && { error }
-  const restored = last?.restored !== undefined && { restored: last.restored }
-  const leaf = path.split('.').at(-1)
+  const leaf = (lane?.path ?? path).split('.').at(-1)
   if (leaf === 'awaitingAnswers') {
     return { state: 'waiting', step, on: 'answers', decisions: last?.decisions ?? [] }
   }
   if (leaf === 'failed' || leaf === 'blocked') {
-    return { state: 'waiting', step, on: 'retry', ...failed, ...restored, ...retryStepsOf(snapshot) }
+    return { state: 'waiting', step, on: 'retry', ...failed, ...restoredOf(last), ...retryStepsOf(snapshot) }
   }
   if (leaf !== 'running' && Object.values(snapshot.getMeta()).some((node) => node?.kind === 'gate')) {
     const accepts = GATE_EVENTS.filter((event) => snapshot.can(event)).map((event) => event.type)
@@ -136,6 +136,28 @@ export function actorView(snapshot: ActorSnapshot, paths = activePaths(snapshot.
   const attempt = nextAttempt(context, step)
   return { state: 'running', step, attempt, crashes }
 }
+
+/**
+ * The first lane of a parallel step that waits on a human. Only a lane's path has three segments or more:
+ * `<parallel>.<lane>.<lane>` for a gate, then the states of the step the lane is at.
+ */
+function waitingLane(snapshot: ActorSnapshot, paths: string[]): { step: StepId; path: string } | undefined {
+  const meta = Object.entries(snapshot.getMeta())
+  return paths.flatMap((path) => {
+    const segments = path.split('.')
+    if (segments.length < 3) {
+      return []
+    }
+    if (meta.some(([node, own]) => own?.kind === 'gate' && node.endsWith(`.${path}`))) {
+      return [{ step: StepId.parse(segments.at(-1)), path }]
+    }
+    const leaf = segments.at(-1)
+    return leaf === 'awaitingAnswers' || leaf === 'blocked' ? [{ step: StepId.parse(segments.at(-2)), path }] : []
+  })[0]
+}
+
+const restoredOf = (last: StepOutcome | undefined) =>
+  last?.restored === undefined || last.restored.length === 0 ? undefined : { restored: last.restored }
 
 function failuresView(snapshot: ActorSnapshot): ActorView {
   const { context } = snapshot
@@ -146,7 +168,7 @@ function failuresView(snapshot: ActorSnapshot): ActorView {
     step: step ?? BLOCK,
     on: 'retry',
     ...(error !== undefined && { error }),
-    ...(last?.restored !== undefined && { restored: last.restored }),
+    ...restoredOf(last),
     ...retryStepsOf(snapshot),
   }
 }

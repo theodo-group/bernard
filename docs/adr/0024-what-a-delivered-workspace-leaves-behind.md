@@ -1,6 +1,6 @@
 # What a delivered workspace leaves behind
 
-Accepted, amended by ADR-0073 · 2026-11-04
+Accepted · 2026-11-04
 
 ## Context
 
@@ -32,11 +32,12 @@ The Coder runner gives each ticket a workspace, and each feature one for its ups
 
 Delete each workspace once its owner is delivered: it is the only option that leaves nothing behind without rebuilding a workspace mid-run.
 
-- A `DONE` ticket's workspace is deleted with `coder delete`, after it landed when it merges itself (ADR-0041).
-- Once the run reports the feature delivered, the runner's `releaseFeature` deletes the feature's workspace. The local runner removes the feature's worktree, as it removes a ticket's, and keeps its branch. ADR-0073 amends this where the orchestrator runs in the feature's workspace: it deletes it last, after the run's archive and its own exit, or leaves it when nothing archives the run.
+- A ticket's working copy goes once the ticket is `DONE`, after it landed when it ends on `merge`.
+- The feature's goes once the feature is delivered and nothing in it is still needed, such as a trace not yet archived.
+- The local runner removes worktrees in the same way, and a release loses no uncommitted work.
 
 ## Consequences
 
-- A delivered feature leaves only its branches and its pull requests, and, since ADR-0073, its run's archive. A run hosted in its feature's workspace with no archive leaves that workspace, for the developer to delete.
+- A delivered feature leaves no running workspace behind, but for one that still holds what nothing else does.
 - A step that has to run again in a delivered ticket, which nothing does today, pays a full workspace build.
-- A stalled run keeps every workspace, for `bernard resume`: a ticket that waits on a human has its workspace stopped, not deleted, and its next step starts it again.
+- Ending undone deletes no workspace: a resumed run finds them.
