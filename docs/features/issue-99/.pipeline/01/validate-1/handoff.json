@@ -1,0 +1,102 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int allow.int status-display.int",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. shownProse folds whitespace and spells out U+001B, U+009B, U+202E",
+      "tests": [
+        "write-scope.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. waitLines prints one line per ticket state and per question, forging no line",
+      "tests": [
+        "waits.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. error and reason with the hostile characters stay on one line, spelled out",
+      "tests": [
+        "waits.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. decision id, question, choice and options stay on one line in resumeLines and in the pickAnswer prompt",
+      "tests": [
+        "resume-command.test.ts",
+        "feature-picks.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. endLine and startLine print error and failureClass spelled out",
+      "tests": [
+        "progress.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. A printed handoff is spelled out and keeps JSON.stringify's own line breaks",
+      "tests": [
+        "progress.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. stalledWaiting prints a feature error on one line",
+      "tests": [
+        "pulse.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. --allow=-x.md and --answer=-x=... are suggested in the = form and parse back",
+      "tests": [
+        "resume-command.test.ts",
+        "allow.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. A path with a space or glob characters reads back as a glob of that path alone",
+      "tests": [
+        "resume-command.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "10. An --answer for an id holding a line break is one line",
+      "tests": [
+        "resume-command.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "11. Input objects are not mutated",
+      "tests": [
+        "waits.test.ts",
+        "progress.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "12. Existing behaviour kept and the demo scenario passes",
+      "tests": [
+        "allow.int.test.ts",
+        "status-display.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "13. The checks of CONTRIBUTING.md pass",
+      "tests": [],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
