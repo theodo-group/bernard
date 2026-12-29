@@ -49,7 +49,7 @@ describe('the commands of a waiting ticket', () => {
     expect(detail.slice(3)).toEqual([
       '  ticket 01  implement waiting for a retry: wrote outside its write scope',
       '             bernard resume invoices --cwd app -t 01 --retry',
-      '             bernard resume invoices --cwd app -t 01 --allow .github/workflows/x.yml',
+      '             bernard resume invoices --cwd app -t 01 --allow=.github/workflows/x.yml',
     ])
   })
 })

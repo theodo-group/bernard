@@ -147,7 +147,7 @@ describe('checking a human event against the records', () => {
     '  ticket 02  waiting on the decisions of implement',
     '             currency: Which currency? Chosen: EUR (or USD)',
     `             ${RESUME} -t 02 --keep`,
-    `             ${RESUME} -t 02 --answer currency="<text>"`,
+    `             ${RESUME} -t 02 --answer=currency="<text>"`,
     '  ticket 03  validate waiting for a retry: tests red',
     `             ${RESUME} -t 03 --retry`,
   ].join('\n')
@@ -254,7 +254,7 @@ describe('checking a human event against the records', () => {
       '. Answer it with:',
       '  currency: Which currency? Chosen: EUR (or USD)',
       `  ${RESUME} -t 02 --keep`,
-      `  ${RESUME} -t 02 --answer currency="<text>"`,
+      `  ${RESUME} -t 02 --answer=currency="<text>"`,
     ].join('\n')
     expect(answer({ currency: 'EUR', vat: 'yes' })).toBe(`ticket 02 has no decision vat${fits}`)
     expect(answer({})).toBe(`ticket 02 leaves decisions unanswered: currency${fits}`)

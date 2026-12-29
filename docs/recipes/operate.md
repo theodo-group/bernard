@@ -114,7 +114,7 @@ bernard run my-feature -t 02 --fresh
 A step that writes outside its scope fails with the class `out-of-scope-write`, and its file is restored. To allow the path for that ticket:
 
 ```sh
-bernard resume my-feature -t 02 --allow .github/workflows/ci.yml
+bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 ```
 
 `bernard status` prints this command with the paths filled in. The viewer's *Autoriser et relancer* button sends the same. To allow it for every ticket, change [`scopes`](graphs.md#restrict-what-a-step-may-write) instead.
@@ -152,7 +152,7 @@ Every agent step logs the decisions the request and the documents did not settle
 
 ```sh
 bernard resume <feature> -t <id> --keep                    # keeps every choice: the step goes on by its own result
-bernard resume <feature> -t <id> --answer vat=included     # once per decision: the step runs again with the answers
+bernard resume <feature> -t <id> --answer=vat=included     # once per decision: the step runs again with the answers
 ```
 
 **Check it worked:** the run prints `decision kept by a human` for each one kept, or `decision changed by a human` and the step's next attempt. The viewer's dialog of a waiting step offers the same two.

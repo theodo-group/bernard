@@ -3,7 +3,7 @@ import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { anOutcome, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { liveSessions } from './live-sessions.ts'
-import { checkScope, inScope, literalGlob, OUT_OF_SCOPE_WRITE, runSession, shownPath } from './write-scope.ts'
+import { checkScope, inScope, literalGlob, OUT_OF_SCOPE_WRITE, runSession } from './write-scope.ts'
 
 describe('the literal glob of a path', () => {
   it.each([
@@ -29,16 +29,6 @@ describe('the literal glob of a path', () => {
       expect(literalGlob(path)).not.toMatch(/[\p{Cc}\p{Cf}]/u)
     },
   )
-})
-
-describe('a path as a human reads it', () => {
-  it('spells out the characters that would forge a line or move the cursor', () => {
-    expect(shownPath('a\nb\u001b[2K\u202e.md')).toBe('a\\u000ab\\u001b[2K\\u202e.md')
-  })
-
-  it('leaves the others as they are', () => {
-    expect(shownPath('docs/café "x".md')).toBe('docs/café "x".md')
-  })
 })
 
 describe('the checkpoint of a scoped session', () => {

@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 // `--append-system-prompt`, and is named by its step: the step id, or the part of it after the last `--` for a step a
 // segment call expanded. It logs its step and ticket, and answers from the files of FAKE_DIR. A session whose
 // `hang/<step>-<ticket>` file exists starts, then waits until `release` removes it, as a long session. A session
-// answers `blocked` while its `blocked/<step>` file exists, or `failed` with the class `failed/<step>` holds, and copies `writes/<step>/` then `writes/<step>-<ticket>/`
+// answers `blocked` while its `blocked/<step>` file exists, with the error that file holds as JSON, or `failed` with the class `failed/<step>` holds, and copies `writes/<step>/` then `writes/<step>-<ticket>/`
 // into its working copy first, then removes the paths `removes/<step>` lists, and commits when its `commits/<step>` file
 // exists. A session whose request carries a reviewer's feedback appends it to `feedback/<step>-<ticket>`.
 // A session whose `silent/<step>-<ticket>` file exists takes it, then writes nothing and never ends. Each session
@@ -60,7 +60,7 @@ if [ "$step" = tickets ]; then
   outcome='{"result":"passed","decisions":[],"tickets":'"$(cat "$FAKE_DIR/tickets.json")"'}'
 fi
 if [ -e "$FAKE_DIR/blocked/$step" ]; then
-  outcome='{"result":"blocked","error":"stuck","decisions":[]}'
+  outcome='{"result":"blocked","error":'"$(cat "$FAKE_DIR/blocked/$step")"',"decisions":[]}'
 fi
 if [ -e "$FAKE_DIR/failed/$step" ]; then
   outcome='{"result":"failed","failureClass":"'"$(cat "$FAKE_DIR/failed/$step")"'","error":"stuck","decisions":[]}'
@@ -87,7 +87,7 @@ export interface FakeClaude {
   hang: (step: string, ticket?: string) => void
   silence: (step: string, ticket?: string) => void
   release: (step: string, ticket?: string) => void
-  block: (step: string) => void
+  block: (step: string, error?: string) => void
   unblock: (step: string) => void
   fail: (step: string, failureClass: string) => void
   write: (step: string, file: { path: string; content: string; ticket?: string }) => void
@@ -139,7 +139,10 @@ export function fakeClaude(dir: string): FakeClaude {
     hang: (step, ticket = '-') => touch(control('hang', `${step}-${ticket}`)),
     silence: (step, ticket = '-') => touch(control('silent', `${step}-${ticket}`)),
     release: (step, ticket = '-') => rmSync(control('hang', `${step}-${ticket}`)),
-    block: (step) => touch(control('blocked', step)),
+    block: (step, error = 'stuck') => {
+      mkdirSync(control('blocked'), { recursive: true })
+      writeFileSync(control('blocked', step), JSON.stringify(error))
+    },
     unblock: (step) => rmSync(control('blocked', step)),
     fail: (step, failureClass) => {
       mkdirSync(control('failed'), { recursive: true })

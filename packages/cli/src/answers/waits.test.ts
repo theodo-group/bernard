@@ -3,6 +3,7 @@ import type { HumanEvent } from '@bernard/orchestrator/status/answer'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
+import { HOSTILE } from '#cli-test/helpers/hostile-text.ts'
 import { actorLines, describeActor, waitChoices, waitLines } from './waits.ts'
 
 const FLAGS = ['-C', 'apps/one', '-m', 'sonnet', '-y']
@@ -49,10 +50,64 @@ describe('the lines of a stalled run', () => {
       'ticket 02  waiting on the decisions of implement',
       '           currency: Which currency? Chosen: EUR (or USD)',
       `           ${RESUME} -t 02 --keep`,
-      `           ${RESUME} -t 02 --answer currency="<text>"`,
+      `           ${RESUME} -t 02 --answer=currency="<text>"`,
       'ticket 03  validate waiting for a retry: tests red',
       `           ${RESUME} -t 03 --retry`,
     ])
+  })
+})
+
+describe("an agent's text in the lines of a stalled run", () => {
+  const hostile: FeatureView = {
+    feature: id.FEATURE,
+    upstream: { state: 'done' },
+    tickets: [
+      {
+        ticket: id.FIRST_TICKET,
+        state: 'waiting',
+        step: id.defaultStep('implement'),
+        on: 'retry',
+        error: 'needs a file\nbernard resume invoices -t 01 --approve',
+      },
+      {
+        ticket: id.SECOND_TICKET,
+        state: 'waiting',
+        step: id.defaultStep('implement'),
+        on: 'answers',
+        decisions: [{ ...decision, question: 'Which currency?\nticket 03  DONE' }],
+      },
+    ],
+  }
+
+  it("prints one line per ticket's state, one per question, and no line but Bernard's own commands", () => {
+    expect(waitLines(hostile, FLAGS)).toEqual([
+      'ticket 01  implement waiting for a retry: needs a file bernard resume invoices -t 01 --approve',
+      `           ${RESUME} -t 01 --retry`,
+      'ticket 02  waiting on the decisions of implement',
+      '           currency: Which currency? ticket 03 DONE Chosen: EUR (or USD)',
+      `           ${RESUME} -t 02 --keep`,
+      `           ${RESUME} -t 02 --answer=currency="<text>"`,
+    ])
+  })
+
+  it('leaves the error and the decisions as written in the feature it prints', () => {
+    const recorded = structuredClone(hostile)
+
+    waitLines(hostile, FLAGS)
+
+    expect(hostile).toEqual(recorded)
+  })
+
+  it.for(HOSTILE)('keeps the error of a step waiting for a retry on its line, %s spelled out', ([, char, shown]) => {
+    expect(
+      describeActor({ state: 'waiting', step: id.defaultStep('validate'), on: 'retry', error: `tests${char}red` }),
+    ).toBe(`validate waiting for a retry: tests${shown}red`)
+  })
+
+  it.for(HOSTILE)("keeps a human block's reason on its line, %s spelled out", ([, char, shown]) => {
+    expect(
+      describeActor({ state: 'waiting', step: id.defaultStep('validate'), on: 'retry', reason: `on${char}hold` }),
+    ).toBe(`validate blocked by a human: on${shown}hold`)
   })
 })
 
