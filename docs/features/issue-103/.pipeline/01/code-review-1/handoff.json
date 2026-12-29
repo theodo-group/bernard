@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 77,
+      "reviewed": 77
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 77,
+      "reviewed": 77
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 77,
+      "reviewed": 77
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/resume/resuming-a-run-of-skills.int.test.ts",
+      "line": 42,
+      "rule": "CLAUDE.md § Project stage",
+      "finding": "SKILL_PIPELINE is presented as the pipeline Bernard 0.1.4 recorded. The change rewrote it so `implement` now routes to `ticket-report`, a step its ticket graph does not hold (it still holds `report`), from a segment 0.1.4 never had. The record no longer stands for anything a past run wrote, so these past-run readability tests now read a malformed record that no past run produced. The rewrite was not needed either: this record's downstream is `wrap-up`, so it never clashed.",
+      "fix": "Restore `implement: { onPass: 'report', onExhausted: 'BLOCK' }` so the fixture stays the 0.1.4 record it claims to be.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/contracts/src/core/prompts/tickets.ts",
+      "line": 20,
+      "rule": null,
+      "finding": "The prompt (and the `dependsOn` description at packages/contracts/src/handoffs/handoff.ts:36) now tells the tickets step that a ticket may depend on a `report` ticket, but packages/orchestrator/src/feature/delivery.ts:93 `#stackedTooMuch` still counts every dependency missing from `merged` as unmerged, and a `report` ticket never enters `merged`. Example: in the demo `feature` pipeline the tickets step writes ticket 02 on `spike` (ends on report) and ticket 03 on `api` (now ends on merge) with `dependsOn: ['02']`. Once 02 is DONE, 03 is `stuck` forever with \"ticket 03 ends on merge, so it cannot depend on 02, done but not merged\". A `report` ticket that depends on two `report` tickets is stuck the same way.",
+      "fix": "Do not let this ticket's prompt and schema wording land without the scheduler change: either deliver ticket 02 (drop `stackOn`, `#stackedTooMuch` and `#unmerged`, and treat a DONE `report` dependency as satisfied) together with this ticket, or keep the old dependency limit in the prompt until ticket 02 lands.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/pipeline/ending.ts",
+      "line": 63,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "`endingProblems(graph, { allowed })` takes any allowed set, but its messages assume the ticket graph's set. `refusedEnding` always says \"cannot end a ticket graph: follow it with a gate and \\\"merge\\\", or with \\\"report\\\"\", and `follows` always adds \"or an agent step named \\\"report\\\"\". Both are true today only because ticket graphs are the only callers that restrict the set. Which kind of graph is being checked stays implicit.",
+      "fix": "Have `endingProblems` take what it actually assumes: pass the kind of graph (`{ kind: 'ticket' | 'feature' }`) and derive the allowed endings and the message from it, or build both messages from `allowed` alone.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/contracts/src/pipeline/pipeline.test.ts",
+      "line": 308,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "A `for` loop over two delivery inputs (`{}` and `{ pullRequests: 'per-feature' }`) runs inside an `it.each` that already varies the schema. That gives four scenarios under two titles, and a failure does not say which input broke.",
+      "fix": "Put the two delivery inputs in the `it.each` table as their own rows (for example `$title with $delivery`) and drop the loop.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/contracts/src/pipeline/upstream-problems.ts",
+      "line": 203,
+      "rule": "docs/idr/steps-and-endings.md § Where it lives",
+      "finding": "The namespace hint decides whether a step is the `report` ending with `name.split(CALL_SEPARATOR).at(-1) === REPORT`. That copies the test `endingOfStep` already makes in ending.ts:26. The IDR says what makes a step an ending lives in `ending.ts`, so this rule now exists in two modules.",
+      "fix": "Export a small `isReportStep(name)` from `ending.ts`, use it in `endingOfStep` and `clashesWithDelivery`, and drop the local split.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/contracts/test/core/pipelines-in-a-config.test.ts",
+      "line": 194,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The test rebuilds the former maintenance graphs by serialising the steps to JSON, doing a string `replaceAll` and parsing the result back, inside a nested `Object.fromEntries` map. The reader has to run this in their head to know which graph is refused. The test is harder to read than the namespace check it covers, and its title names two behaviours (the pipeline loads, and the former graphs are refused).",
+      "fix": "Split the test in two: one that loads the maintenance pipeline, and one that builds a former hygiene graph as a literal (`ready-for-review` -> `report` agent step -> DONE, with `nothing-to-fix: 'report'`) and asserts the hint on it.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/orchestrator/test/ticket-delivery.test.ts",
+      "line": 47,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises the downstream runs 'once it landed', but the test sends `ticket.landed` without first checking that the downstream has not started. Its assertions would also pass if the downstream ran before the ticket landed. The ordering is only proven by the next test, which uses a hand-written merge graph, not the default one.",
+      "fix": "Before `actor.send({ type: 'ticket.landed', ... })`, add `expect(describes(calls)).toEqual([])` and `expect(actor.getSnapshot().status).not.toBe('done')`. Or drop 'once it landed' from the title.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 2,
+    "nit": 4
+  }
+}
