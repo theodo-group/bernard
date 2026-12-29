@@ -5,8 +5,9 @@ import { FeatureName } from '@bernard/contracts/ids'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { createBranchRecordReads } from '#cli/adapters/git/record-reads.ts'
+import { cloneSources, clonesDir, createBranchRecordReads, readsOver } from '#cli/adapters/git/record-reads.ts'
 import { createBranchRecords } from '#cli/adapters/git/records.ts'
+import { fetchRecords } from '#cli/adapters/git/remote.ts'
 import { RecordError } from '#cli/records/records.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { SECRET } from '#cli-test/helpers/fakes/secrets.ts'
@@ -388,6 +389,31 @@ describe('the records on a branch', () => {
       expect(await reads.features()).toEqual([])
       expect(await reads.all()).toEqual([])
       expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('')
+    })
+
+    it('reads what a clone here pushed after the remote was fetched, as no one cleared it', async () => {
+      const root = project()
+      const records = adapterOn(root)
+      await records.append({ feature: other }, { line: result(1) })
+      await records.settled()
+      const reads = readsOver(
+        { features: 'docs/features', branch: BRANCH },
+        {
+          remote: async () => {
+            const fetched = await fetchRecords(root, BRANCH)
+            await records.append(first, {
+              line: result(1),
+              files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"a":1}' }),
+            })
+            await records.settled()
+            return fetched
+          },
+          local: () => cloneSources(clonesDir(root, 'tmp/factory'), { branch: BRANCH }),
+        },
+      )
+
+      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('{"a":1}')
+      expect(attemptsOf(await reads.read(first))).toEqual([1])
     })
 
     it('reads no line of a clone ahead of a log another machine cleared', async () => {

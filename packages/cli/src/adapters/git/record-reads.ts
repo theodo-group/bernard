@@ -33,14 +33,16 @@ async function withoutCleared(
   clone: Source,
   { remote, tracking, folder }: { remote: Source; tracking: string; folder: string },
 ): Promise<Source> {
-  const base = await git(clone.cwd, ['merge-base', clone.ref, tracking])
-  if (base.code !== 0) {
+  const merged = await git(clone.cwd, ['merge-base', clone.ref, tracking])
+  if (merged.code !== 0) {
     return clone
   }
-  const [pushed, kept] = await Promise.all([
-    list({ cwd: clone.cwd, ref: base.stdout.trim() }, folder),
-    list(remote, folder),
-  ])
+  const base = merged.stdout.trim()
+  // Warning: a push can land after the remote was fetched: a remote that lacks the base is older, and clears nothing.
+  if ((await git(remote.cwd, ['merge-base', '--is-ancestor', base, remote.ref])).code !== 0) {
+    return clone
+  }
+  const [pushed, kept] = await Promise.all([list({ cwd: clone.cwd, ref: base }, folder), list(remote, folder)])
   const onRemote = new Set(kept)
   return { ...clone, cleared: new Set(pushed.filter((path) => !onRemote.has(path))) }
 }
