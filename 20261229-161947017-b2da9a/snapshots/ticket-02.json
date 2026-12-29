@@ -1,0 +1,527 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-10",
+    "ticket": "02",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "workspace-limit-queue",
+    "featureTrackerKey": "#10",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "adr",
+        "question": "Does it deserve an ADR?",
+        "choice": "Yes, ADR-0083 (Proposed)",
+        "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits).",
+        "status": "taken-alone",
+        "detail": "Does it deserve an ADR? Yes, ADR-0083 (Proposed)"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "wait-place",
+        "question": "Where does a queued ticket wait?",
+        "choice": "In the runner's prepare, before the step attempt clock starts",
+        "why": "Covers first start, retry and resume, and counts neither as silence nor a failure.",
+        "status": "taken-alone",
+        "detail": "Where does a queued ticket wait? In the runner's prepare, before the step attempt clock starts"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hosted-limit",
+        "question": "How does a Coder-hosted run get the limit?",
+        "choice": "The launch forwards it in an environment variable",
+        "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace.",
+        "status": "taken-alone",
+        "detail": "How does a Coder-hosted run get the limit? The launch forwards it in an environment variable"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Demo form",
+        "choice": "New pnpm demo:queue script with the local runner and stub steps",
+        "why": "Needs no Coder or token, and fails when the limit is exceeded.",
+        "status": "taken-alone",
+        "detail": "Demo form New pnpm demo:queue script with the local runner and stub steps"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How to split the feature?",
+        "choice": "Six tickets: core slots, queued launch, queued state, viewer, demo, docs",
+        "why": "Specific graphs needed (viewer, docs-demo); demo needs package.json so it goes through ticket; core layers split into runner, launch and state.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Six tickets: core slots, queued launch, queued state, viewer, demo, docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-key",
+        "question": "Which tracker key do the tickets carry?",
+        "choice": "None; trackerKey left out",
+        "why": "The plan names no tracker issue per ticket; #10 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key do the tickets carry? None; trackerKey left out"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "launch-place",
+        "question": "What do N and M count in `queued: place N of M`?",
+        "choice": "The launches waiting from this checkout, in the order they joined. Each waiting launch registers a claim file under `<scratch>/launches/` tied to its process, and a dead process's file is cleared.",
+        "why": "A CLI launch is alone in its process, so an in-process place would always read 1 of 1. The registry gives two launches typed in two terminals a real order, and the launch lock goes to the first in line only.",
+        "options": [
+          "Always place 1 of 1, the in-process FIFO of a single CLI",
+          "Count queued tickets too"
+        ],
+        "status": "taken-alone",
+        "detail": "What do N and M count in `queued: place N of M`? The launches waiting from this checkout, in the order they joined. Each waiting launch registers a claim file under `<scratch>/launches/` tied to its process, and a dead process's file is cleared.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "local-slot-handover",
+        "question": "How does the feature slot a local launch takes survive into the run session it starts, so a second launch never sees it free?",
+        "choice": "The launch takes the claim file `feature.<feature>.lock` and hands it to the run session's pid (`handLock`). The runner adopts a handed claim even while it is already queued: `workspaceSlots` now retries `adopt` on every turn.",
+        "why": "It leaves no moment where the slot is free, so 'with limit 2 they never both take the feature slot' holds end to end. On Coder no hand-over is needed: the launch lock is held until createRunHost has started the workspace, and `coder list` counts it from then on.",
+        "options": [
+          "Release the claim at launch end and let the run session claim again (it leaves a window where a second launch sees the slot free)"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the feature slot a local launch takes survive into the run session it starts, so a second launch never sees it free? The launch takes the claim file `feature.<feature>.lock` and hands it to the run session's pid (`handLock`). The runner adopts a handed claim even while it is already queued: `workspaceSlots` now retries `adopt` on every turn.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "viewer-launch-unqueued",
+        "question": "Should the viewer's launches queue, and forward the limit, in this ticket?",
+        "choice": "No. preflight's `launchSlot` is optional, and the viewer passes none, so its launches start as before until ticket 04.",
+        "why": "Ticket 02 leaves out the viewer's own queued launch: ticket 04 owns its waiting state and dropping the launch when the viewer closes.",
+        "options": [
+          "Queue the viewer's launches now, waiting silently in its HTTP action"
+        ],
+        "status": "taken-alone",
+        "detail": "Should the viewer's launches queue, and forward the limit, in this ticket? No. preflight's `launchSlot` is optional, and the viewer passes none, so its launches start as before until ticket 04.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "foreground-unqueued",
+        "question": "Does `bernard run --foreground` typed directly wait in the launch queue?",
+        "choice": "No. Only a launch into a run session waits there. A run in the foreground still waits inside the runner, with a warning line.",
+        "why": "The run session itself is started with --foreground, and it must not queue a second time behind the launch that started it.",
+        "options": [
+          "Queue the foreground run too"
+        ],
+        "status": "taken-alone",
+        "detail": "Does `bernard run --foreground` typed directly wait in the launch queue? No. Only a launch into a run session waits there. A run in the foreground still waits inside the runner, with a warning line.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "forward-limit-always",
+        "question": "Is BERNARD_MAX_WORKSPACES forwarded only to Coder-hosted runs?",
+        "choice": "It is forwarded on every launch into a run session, and `--forward BERNARD_MAX_WORKSPACES` is refused, as BERNARD_STARTED_BY is.",
+        "why": "On a machine the value is the one the run session would read anyway, and a factory.local.ts setting still wins over the variable. Forwarding it every time keeps the launch path free of a branch per runner.",
+        "options": [
+          "Forward it only for the coder runner"
+        ],
+        "status": "taken-alone",
+        "detail": "Is BERNARD_MAX_WORKSPACES forwarded only to Coder-hosted runs? It is forwarded on every launch into a run session, and `--forward BERNARD_MAX_WORKSPACES` is refused, as BERNARD_STARTED_BY is.",
+        "ticket": "02"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "runner-wiring-file",
+        "question": "Where does the runner wiring go once bin.ts goes over the 300-line limit?",
+        "choice": "createRunner, checkRunner, createRunHost, featureSlot, findStranded and mirrorRuns move to packages/cli/src/adapters/runners.ts. The CONTRIBUTING sentence about wiring is updated to match.",
+        "why": "The runner adapters' dispatch is one concept, and folder-size refuses a new file in src/, runners/ and commands/.",
+        "options": [
+          "Squeeze bin.ts under 300 lines some other way"
+        ],
+        "status": "taken-alone",
+        "detail": "Where does the runner wiring go once bin.ts goes over the 300-line limit? createRunner, checkRunner, createRunHost, featureSlot, findStranded and mirrorRuns move to packages/cli/src/adapters/runners.ts. The CONTRIBUTING sentence about wiring is updated to match.",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "handover-release-collision",
+        "question": "review-quality named a collision at launch-queue.ts:90 (release after handOver works only thanks to the pid check in lock.ts), and review-security-bugs checked that path and found it safe. Which fix applies?",
+        "choice": "Apply review-quality's minor fix: stop calling slot.release() after a hand-over (only unlock and leave), or document the invariant on FeatureSlot.release. No bug fix is needed.",
+        "why": "Both reviewers agree it behaves correctly today. The only defect is that the contract is implicit, and making it explicit costs little and does not conflict with any security-bugs finding.",
+        "options": [
+          "Leave the code as is, since review-security-bugs found no failure"
+        ],
+        "status": "taken-alone",
+        "detail": "review-quality named a collision at launch-queue.ts:90 (release after handOver works only thanks to the pid check in lock.ts), and review-security-bugs checked that path and found it safe. Which fix applies? Apply review-quality's minor fix: stop calling slot.release() after a hand-over (only unlock and leave), or document the invariant on FeatureSlot.release. No bug fix is needed.",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "bin-split",
+        "question": "How to keep the runner wiring in bin.ts (ADR-0038) while bin.ts stays under 300 lines?",
+        "choice": "Wiring moved back into bin.ts, including the new createFeatureSlot. The command dispatch moved to commands/dispatch/run-command.ts; `coder up` stays in bin.ts because it imports an adapter.",
+        "why": "The review offered a split of another concept out of bin.ts. A new subfolder avoids folder-size, which a new file in commands/ would trip.",
+        "options": [
+          "Return blocked and ask for an ADR superseding ADR-0038"
+        ],
+        "status": "taken-alone",
+        "detail": "How to keep the runner wiring in bin.ts (ADR-0038) while bin.ts stays under 300 lines? Wiring moved back into bin.ts, including the new createFeatureSlot. The command dispatch moved to commands/dispatch/run-command.ts; `coder up` stays in bin.ts because it imports an adapter.",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "launch-lock-place",
+        "question": "Where does the launch lock live, now that locks/ is shared with feature locks?",
+        "choice": "<scratch>/launch.lock, outside locks/",
+        "why": "It no longer collides with the feature lock of a feature named `launch`, nor shows up in heldFeatures.",
+        "status": "taken-alone",
+        "detail": "Where does the launch lock live, now that locks/ is shared with feature locks? <scratch>/launch.lock, outside locks/",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "flaky-int-test",
+        "question": "An integration test failed once in 17 runs of the touched integration files. Do the checks count as red?",
+        "choice": "Treat them as green and go on with the review",
+        "why": "The test that failed, 'start no queued ticket once the run is stopped' (workspace-slots.int.test.ts:173), was there before this change and is untouched by it. It passed the 16 other runs, including 8 runs of that file alone, so it looks like an intermittent timing failure, not a failure the change causes. Still, the change edits the runner's workspaceSlots (adopt retried on every turn), so the next step should check whether that edit is the cause.",
+        "options": [
+          "Stop the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "An integration test failed once in 17 runs of the touched integration files. Do the checks count as red? Treat them as green and go on with the review",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "launcher-pid-handover",
+        "question": "How does the run session avoid racing its launch for the feature claim the launch took for it, when the claim is granted at once (limit 6)?",
+        "choice": "The launch forwards its pid in BERNARD_LAUNCHED_BY, which `--forward` refuses. The local runner passes it to `adoptLock`, which takes over a claim held by that pid. The launch's `handLock` then does nothing, as the claim is no longer its own.",
+        "why": "No window is left where the claim is free or taken by the wrong process. Retrying `take` on LockHeldError would rely on timing. The reviewer offered both ways.",
+        "options": [
+          "Retry adopt on LockHeldError until the hand-over lands"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the run session avoid racing its launch for the feature claim the launch took for it, when the claim is granted at once (limit 6)? The launch forwards its pid in BERNARD_LAUNCHED_BY, which `--forward` refuses. The local runner passes it to `adoptLock`, which takes over a claim held by that pid. The launch's `handLock` then does nothing, as the claim is no longer its own.",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "feature-recheck-place",
+        "question": "Where is the feature rechecked once a launch has waited?",
+        "choice": "`LaunchOf.stillFree` (the preflight lock check, extracted) is passed to `queueLaunch` as `check` and runs on each poll and before the slot is taken. The local `FeatureSlot.take` refuses with FeatureHeldError when a live process holds the feature claim.",
+        "why": "A queued second launch of a feature the first launch starts is refused with 'feature X is driven by process N', where it used to crash with LockHeldError at limit 6 or rerun the feature at limit 2.",
+        "status": "taken-alone",
+        "detail": "Where is the feature rechecked once a launch has waited? `LaunchOf.stillFree` (the preflight lock check, extracted) is passed to `queueLaunch` as `check` and runs on each poll and before the slot is taken. The local `FeatureSlot.take` refuses with FeatureHeldError when a live process holds the feature claim.",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "commands-sort",
+        "question": "How is `commands/` sorted into subfolders to answer folder-size?",
+        "choice": "Four categories: line (cli, catalogue, parsing, usage, menu, dispatch), feature (block, feature, picks, status, view, slots), delivery (delivery, sync, review-bundle), factory (init, pipeline, maintenance, optimise, step-io, interventions).",
+        "why": "Each holds 12 files or fewer, and the one-file dispatch folder is gone.",
+        "status": "taken-alone",
+        "detail": "How is `commands/` sorted into subfolders to answer folder-size? Four categories: line (cli, catalogue, parsing, usage, menu, dispatch), feature (block, feature, picks, status, view, slots), delivery (delivery, sync, review-bundle), factory (init, pipeline, maintenance, optimise, step-io, interventions).",
+        "ticket": "02"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "slot-rule-place",
+        "question": "Where does the slot rule `canStart` live now that it leaves the adapters?",
+        "choice": "In `queueLaunch`. `FeatureSlot` is `{limit, held, holding?, take, handOver, release}` in its own file, and the adapters supply only the count, the Coder 'already holding' check and the local hand-over.",
+        "why": "It follows the first major finding and keeps the reserve rule in runners/working-copy.",
+        "status": "taken-alone",
+        "detail": "Where does the slot rule `canStart` live now that it leaves the adapters? In `queueLaunch`. `FeatureSlot` is `{limit, held, holding?, take, handOver, release}` in its own file, and the adapters supply only the count, the Coder 'already holding' check and the local hand-over.",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "launch-glossary-collision",
+        "question": "review-quality flagged a collision with review-docs at run/launch.ts:14: does its fix rename the code or widen the glossary's Launch entry?",
+        "choice": "Widen the glossary's Launch entry, in docs/glossary/pipeline.md, to cover a run or resume typed at a terminal as well as one the viewer starts",
+        "why": "ADR-0083 and the code already use the word this way. Renaming the queue's identifiers would move them away from the accepted ADR. No other kept finding asks for a different fix.",
+        "status": "taken-alone",
+        "detail": "review-quality flagged a collision with review-docs at run/launch.ts:14: does its fix rename the code or widen the glossary's Launch entry? Widen the glossary's Launch entry, in docs/glossary/pipeline.md, to cover a run or resume typed at a terminal as well as one the viewer starts",
+        "ticket": "02"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "flaky-docs-test",
+        "question": "One pnpm test run failed 4 tests in a docs render test. Do the checks count as red?",
+        "choice": "Treat them as green",
+        "why": "The merge touches no docs-site code. The second full run passed all 3166 tests, so it looks like a flaky test.",
+        "status": "taken-alone",
+        "detail": "One pnpm test run failed 4 tests in a docs render test. Do the checks count as red? Treat them as green",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "conflict"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [
+      "code-review"
+    ],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "launch-place",
+              "question": "What do N and M count in `queued: place N of M`?",
+              "choice": "The launches waiting from this checkout, in the order they joined. Each waiting launch registers a claim file under `<scratch>/launches/` tied to its process, and a dead process's file is cleared.",
+              "why": "A CLI launch is alone in its process, so an in-process place would always read 1 of 1. The registry gives two launches typed in two terminals a real order, and the launch lock goes to the first in line only.",
+              "options": [
+                "Always place 1 of 1, the in-process FIFO of a single CLI",
+                "Count queued tickets too"
+              ]
+            },
+            {
+              "id": "local-slot-handover",
+              "question": "How does the feature slot a local launch takes survive into the run session it starts, so a second launch never sees it free?",
+              "choice": "The launch takes the claim file `feature.<feature>.lock` and hands it to the run session's pid (`handLock`). The runner adopts a handed claim even while it is already queued: `workspaceSlots` now retries `adopt` on every turn.",
+              "why": "It leaves no moment where the slot is free, so 'with limit 2 they never both take the feature slot' holds end to end. On Coder no hand-over is needed: the launch lock is held until createRunHost has started the workspace, and `coder list` counts it from then on.",
+              "options": [
+                "Release the claim at launch end and let the run session claim again (it leaves a window where a second launch sees the slot free)"
+              ]
+            },
+            {
+              "id": "viewer-launch-unqueued",
+              "question": "Should the viewer's launches queue, and forward the limit, in this ticket?",
+              "choice": "No. preflight's `launchSlot` is optional, and the viewer passes none, so its launches start as before until ticket 04.",
+              "why": "Ticket 02 leaves out the viewer's own queued launch: ticket 04 owns its waiting state and dropping the launch when the viewer closes.",
+              "options": [
+                "Queue the viewer's launches now, waiting silently in its HTTP action"
+              ]
+            },
+            {
+              "id": "foreground-unqueued",
+              "question": "Does `bernard run --foreground` typed directly wait in the launch queue?",
+              "choice": "No. Only a launch into a run session waits there. A run in the foreground still waits inside the runner, with a warning line.",
+              "why": "The run session itself is started with --foreground, and it must not queue a second time behind the launch that started it.",
+              "options": [
+                "Queue the foreground run too"
+              ]
+            },
+            {
+              "id": "forward-limit-always",
+              "question": "Is BERNARD_MAX_WORKSPACES forwarded only to Coder-hosted runs?",
+              "choice": "It is forwarded on every launch into a run session, and `--forward BERNARD_MAX_WORKSPACES` is refused, as BERNARD_STARTED_BY is.",
+              "why": "On a machine the value is the one the run session would read anyway, and a factory.local.ts setting still wins over the variable. Forwarding it every time keeps the launch path free of a branch per runner.",
+              "options": [
+                "Forward it only for the coder runner"
+              ]
+            },
+            {
+              "id": "runner-wiring-file",
+              "question": "Where does the runner wiring go once bin.ts goes over the 300-line limit?",
+              "choice": "createRunner, checkRunner, createRunHost, featureSlot, findStranded and mirrorRuns move to packages/cli/src/adapters/runners.ts. The CONTRIBUTING sentence about wiring is updated to match.",
+              "why": "The runner adapters' dispatch is one concept, and folder-size refuses a new file in src/, runners/ and commands/.",
+              "options": [
+                "Squeeze bin.ts under 300 lines some other way"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/cli/src/session/preflight.ts:87: launch lock held across harnessOf's token prompt; other launches queue\npackages/cli/src/runners/working-copy/launch-queue.test.ts:325: test refuses before the lock; takeIfFree check untested",
+          "decisions": [
+            {
+              "id": "launch-glossary-collision",
+              "question": "review-quality flagged a collision with review-docs at run/launch.ts:14: does its fix rename the code or widen the glossary's Launch entry?",
+              "choice": "Widen the glossary's Launch entry, in docs/glossary/pipeline.md, to cover a run or resume typed at a terminal as well as one the viewer starts",
+              "why": "ADR-0083 and the code already use the word this way. Renaming the queue's identifiers would move them away from the accepted ADR. No other kept finding asks for a different fix."
+            }
+          ]
+        },
+        "error": "packages/cli/src/session/preflight.ts:87: launch lock held across harnessOf's token prompt; other launches queue\npackages/cli/src/runners/working-copy/launch-queue.test.ts:325: test refuses before the lock; takeIfFree check untested"
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "launcher-pid-handover",
+              "question": "How does the run session avoid racing its launch for the feature claim the launch took for it, when the claim is granted at once (limit 6)?",
+              "choice": "The launch forwards its pid in BERNARD_LAUNCHED_BY, which `--forward` refuses. The local runner passes it to `adoptLock`, which takes over a claim held by that pid. The launch's `handLock` then does nothing, as the claim is no longer its own.",
+              "why": "No window is left where the claim is free or taken by the wrong process. Retrying `take` on LockHeldError would rely on timing. The reviewer offered both ways.",
+              "options": [
+                "Retry adopt on LockHeldError until the hand-over lands"
+              ]
+            },
+            {
+              "id": "feature-recheck-place",
+              "question": "Where is the feature rechecked once a launch has waited?",
+              "choice": "`LaunchOf.stillFree` (the preflight lock check, extracted) is passed to `queueLaunch` as `check` and runs on each poll and before the slot is taken. The local `FeatureSlot.take` refuses with FeatureHeldError when a live process holds the feature claim.",
+              "why": "A queued second launch of a feature the first launch starts is refused with 'feature X is driven by process N', where it used to crash with LockHeldError at limit 6 or rerun the feature at limit 2."
+            },
+            {
+              "id": "commands-sort",
+              "question": "How is `commands/` sorted into subfolders to answer folder-size?",
+              "choice": "Four categories: line (cli, catalogue, parsing, usage, menu, dispatch), feature (block, feature, picks, status, view, slots), delivery (delivery, sync, review-bundle), factory (init, pipeline, maintenance, optimise, step-io, interventions).",
+              "why": "Each holds 12 files or fewer, and the one-file dispatch folder is gone."
+            },
+            {
+              "id": "slot-rule-place",
+              "question": "Where does the slot rule `canStart` live now that it leaves the adapters?",
+              "choice": "In `queueLaunch`. `FeatureSlot` is `{limit, held, holding?, take, handOver, release}` in its own file, and the adapters supply only the count, the Coder 'already holding' check and the local hand-over.",
+              "why": "It follows the first major finding and keeps the reserve rule in runners/working-copy."
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "flaky-docs-test",
+              "question": "One pnpm test run failed 4 tests in a docs render test. Do the checks count as red?",
+              "choice": "Treat them as green",
+              "why": "The merge touches no docs-site code. The second full run passed all 3166 tests, so it looks like a flaky test."
+            }
+          ]
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

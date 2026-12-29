@@ -1,0 +1,235 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-10",
+    "ticket": "06",
+    "graph": "docs-demo",
+    "naming": {},
+    "slug": "workspace-limit-queue",
+    "featureTrackerKey": "#10",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "adr",
+        "question": "Does it deserve an ADR?",
+        "choice": "Yes, ADR-0083 (Proposed)",
+        "why": "Hard to reverse, surprising, with real options (one limit with reserve vs two limits).",
+        "status": "taken-alone",
+        "detail": "Does it deserve an ADR? Yes, ADR-0083 (Proposed)"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "wait-place",
+        "question": "Where does a queued ticket wait?",
+        "choice": "In the runner's prepare, before the step attempt clock starts",
+        "why": "Covers first start, retry and resume, and counts neither as silence nor a failure.",
+        "status": "taken-alone",
+        "detail": "Where does a queued ticket wait? In the runner's prepare, before the step attempt clock starts"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "hosted-limit",
+        "question": "How does a Coder-hosted run get the limit?",
+        "choice": "The launch forwards it in an environment variable",
+        "why": "Same way BERNARD_STARTED_BY is forwarded; factory.local.ts does not reach the workspace.",
+        "status": "taken-alone",
+        "detail": "How does a Coder-hosted run get the limit? The launch forwards it in an environment variable"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "demo",
+        "question": "Demo form",
+        "choice": "New pnpm demo:queue script with the local runner and stub steps",
+        "why": "Needs no Coder or token, and fails when the limit is exceeded.",
+        "status": "taken-alone",
+        "detail": "Demo form New pnpm demo:queue script with the local runner and stub steps"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How to split the feature?",
+        "choice": "Six tickets: core slots, queued launch, queued state, viewer, demo, docs",
+        "why": "Specific graphs needed (viewer, docs-demo); demo needs package.json so it goes through ticket; core layers split into runner, launch and state.",
+        "status": "taken-alone",
+        "detail": "How to split the feature? Six tickets: core slots, queued launch, queued state, viewer, demo, docs"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tracker-key",
+        "question": "Which tracker key do the tickets carry?",
+        "choice": "None; trackerKey left out",
+        "why": "The plan names no tracker issue per ticket; #10 is the feature's own issue, which the previous attempt wrongly returned.",
+        "status": "taken-alone",
+        "detail": "Which tracker key do the tickets carry? None; trackerKey left out"
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "write",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "glossary-term-names",
+        "question": "The ticket asks for the glossary terms **Slot** and **Queue**, but **Slot** already means a prompt slot in docs/glossary/factory-structure.md, and the Inbox entry lists 'queue' under _Avoid_. What should the terms be called?",
+        "choice": "**Workspace slot** and **Workspace queue**, next to **Workspace limit**, **Ticket reserve** and **Queued**. The Workspace slot entry points to the prompts' **Slot**.",
+        "why": "CONTEXT.md lets a term be defined only once, and the code already says WorkspaceSlot, WorkspaceQueue and 'workspace slot' in its messages.",
+        "options": [
+          "Bare **Slot** and **Queue**, as the ticket wrote them",
+          "Rename the prompts' Slot"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket asks for the glossary terms **Slot** and **Queue**, but **Slot** already means a prompt slot in docs/glossary/factory-structure.md, and the Inbox entry lists 'queue' under _Avoid_. What should the terms be called? **Workspace slot** and **Workspace queue**, next to **Workspace limit**, **Ticket reserve** and **Queued**. The Workspace slot entry points to the prompts' **Slot**.",
+        "ticket": "06"
+      },
+      {
+        "step": "write",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "other-pages-touched",
+        "question": "The ticket says no other docs page changes, yet two existing sentences became false once the queued state exists. Should they be fixed?",
+        "choice": "Yes, with two one-phrase fixes. docs/observability.md: the `state` span event can now be `queued`. packages/viewer/README.md: a queued step that no run drives reads as left.",
+        "why": "The step's rule is that every mention of the change must be true, and both files are in the write scope. I read the ticket's line as 'no unrelated page changes'.",
+        "options": [
+          "Leave them false to keep the diff to the pages the ticket names"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket says no other docs page changes, yet two existing sentences became false once the queued state exists. Should they be fixed? Yes, with two one-phrase fixes. docs/observability.md: the `state` span event can now be `queued`. packages/viewer/README.md: a queued step that no run drives reads as left.",
+        "ticket": "06"
+      },
+      {
+        "step": "write",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "how-to-choose-rule",
+        "question": "How should the runner guide tell a person to pick maxWorkspaces?",
+        "choice": "Count about 2.4 GB and 1.5 cores per busy workspace, then add one: 8 GB gives `maxWorkspaces: 4`, and the default of 6 needs about 12 GB. A table shows the reserve for 2, 4 and 6.",
+        "why": "Spelling out the arithmetic lets a reader size other machines. It comes straight from the measured table in issue #10.",
+        "options": [
+          "Only quote the 8 GB example from the plan"
+        ],
+        "status": "taken-alone",
+        "detail": "How should the runner guide tell a person to pick maxWorkspaces? Count about 2.4 GB and 1.5 cores per busy workspace, then add one: 8 GB gives `maxWorkspaces: 4`, and the default of 6 needs about 12 GB. A table shows the reserve for 2, 4 and 6.",
+        "ticket": "06"
+      }
+    ],
+    "history": [
+      {
+        "step": "write",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "verify",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "proofread",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "06",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "write": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "glossary-term-names",
+              "question": "The ticket asks for the glossary terms **Slot** and **Queue**, but **Slot** already means a prompt slot in docs/glossary/factory-structure.md, and the Inbox entry lists 'queue' under _Avoid_. What should the terms be called?",
+              "choice": "**Workspace slot** and **Workspace queue**, next to **Workspace limit**, **Ticket reserve** and **Queued**. The Workspace slot entry points to the prompts' **Slot**.",
+              "why": "CONTEXT.md lets a term be defined only once, and the code already says WorkspaceSlot, WorkspaceQueue and 'workspace slot' in its messages.",
+              "options": [
+                "Bare **Slot** and **Queue**, as the ticket wrote them",
+                "Rename the prompts' Slot"
+              ]
+            },
+            {
+              "id": "other-pages-touched",
+              "question": "The ticket says no other docs page changes, yet two existing sentences became false once the queued state exists. Should they be fixed?",
+              "choice": "Yes, with two one-phrase fixes. docs/observability.md: the `state` span event can now be `queued`. packages/viewer/README.md: a queued step that no run drives reads as left.",
+              "why": "The step's rule is that every mention of the change must be true, and both files are in the write scope. I read the ticket's line as 'no unrelated page changes'.",
+              "options": [
+                "Leave them false to keep the diff to the pages the ticket names"
+              ]
+            },
+            {
+              "id": "how-to-choose-rule",
+              "question": "How should the runner guide tell a person to pick maxWorkspaces?",
+              "choice": "Count about 2.4 GB and 1.5 cores per busy workspace, then add one: 8 GB gives `maxWorkspaces: 4`, and the default of 6 needs about 12 GB. A table shows the reserve for 2, 4 and 6.",
+              "why": "Spelling out the arithmetic lets a reader size other machines. It comes straight from the measured table in issue #10.",
+              "options": [
+                "Only quote the 8 GB example from the plan"
+              ]
+            }
+          ]
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "verify": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      },
+      "proofread": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
