@@ -1,0 +1,108 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `git grep -E 'stackOn|stackedTooMuch|unmerged' packages` finds nothing (check in review).",
+      "tests": [
+        "git grep -nE 'stackOn|stackedTooMuch|unmerged|stuckReason|startable' packages fixtures → empty"
+      ]
+    },
+    {
+      "criterion": "2. A dependent starts once every dependency is `DONE` and each one that ends on `merge` has its `landed` line (`delivery.test.ts`).",
+      "tests": [
+        "packages/orchestrator/src/feature/delivery.test.ts › a dependent › starts once every dependency is done and each one that ends on merge has landed",
+        "packages/orchestrator/src/feature/delivery.test.ts › a dependent › waits for a dependency that ends on merge until it has landed",
+        "packages/orchestrator/src/feature/delivery.test.ts › a dependent › waits for a dependency that ends on report until it is done",
+        "packages/orchestrator/src/feature/delivery.test.ts › a dependent › that ends on merge starts once its two dependencies that end on report are done"
+      ]
+    },
+    {
+      "criterion": "3. A dependent of a ticket that ends on `report` starts from the merge target: the feature's branch, or the pipeline's base branch under `per-ticket`, never a ticket's branch (test).",
+      "tests": [
+        "packages/orchestrator/test/dependents.test.ts › the branch a ticket starts from › starts the dependent of a ticket the team approved without merging from the feature branch, never the ticket’s",
+        "packages/orchestrator/test/dependents.test.ts › the branch a ticket starts from › per-ticket: a dependent of a ticket that ends on report starts from the base branch, never the ticket’s",
+        "packages/orchestrator/test/dependents.test.ts › the branch a ticket starts from › starts the dependent of a ticket that ends on report from the feature branch, with its report",
+        "packages/orchestrator/test/fresh-start.test.ts › resets a dependent of an approved ticket to the base branch under per-ticket, never to a ticket’s branch",
+        "packages/orchestrator/src/feature/branch.test.ts › the branch a ticket starts from",
+        "packages/cli/test/steps/dependency-reports.int.test.ts › are the handoffs of the report steps of the tickets it depends on, placed in its working copy"
+      ]
+    },
+    {
+      "criterion": "4. A ticket with two unmerged dependencies is no longer stuck: it waits for both, then starts (test).",
+      "tests": [
+        "packages/orchestrator/test/dependents.test.ts › starts a ticket with two dependencies that end on report once both are done, with no error",
+        "packages/orchestrator/test/dependents.test.ts › starts a ticket whose dependencies the team merged and approved from the feature branch"
+      ]
+    },
+    {
+      "criterion": "5. A ticket whose dependencies end on `merge` and on `report` gets `reports` naming only the `report` one and its last step; with none, `reports` is absent from the request (tests).",
+      "tests": [
+        "packages/orchestrator/test/dependents.test.ts › gives a ticket that depends on one that merges and one that reports the report of the second only",
+        "packages/orchestrator/test/dependents.test.ts › starts its dependent from the feature branch once it has landed, with no reports",
+        "packages/orchestrator/src/feature/delivery.test.ts › the reports a ticket reads (4 cases)",
+        "packages/orchestrator/src/step/request.test.ts › the reports a ticket’s step is told (2 cases)",
+        "packages/contracts/src/pipeline/ending.test.ts › which tickets land › names the report step of a graph that ends on report, and none for a graph that ends on merge",
+        "packages/contracts/src/pipeline/ending.test.ts › which tickets land › names the report step of a segment the graph calls by its expanded name"
+      ]
+    },
+    {
+      "criterion": "6. `withDependencyReports` places the last passed attempt's handoff of the dependency and sets `handoffDir` (unit test); a dependency with no passed report blocks the step with an error naming the ticket (test); a retried report reads the last passed attempt (test).",
+      "tests": [
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › runs with the folder of each copied report, the handoff of its last passed report attempt",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › places each report unchanged in the ticket’s working copy, before the step runs",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › blocks the step, with no step started and no report placed, when a dependency has no passed report",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › blocks the step when a dependency has no record",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › blocks the step when the handoff of the passed report is not in the records",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › gives the report it read earlier when the records cannot be read again",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › fails the step when the records cannot be read and the report was not read before",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › passes a step without reports untouched, reading no record",
+        "packages/cli/test/steps/dependency-reports.int.test.ts › block the ticket, with no step started, when the records hold the report attempt but not its handoff"
+      ]
+    },
+    {
+      "criterion": "7. The same decorator serves `rejoin` (test).",
+      "tests": [
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › places the reports again when the step is rejoined",
+        "packages/cli/test/steps/dependency-reports.int.test.ts › are copied again into the ticket’s working copy by `bernard resume`"
+      ]
+    },
+    {
+      "criterion": "8. A gate that receives `pr.merged` still passes; a `merge` after it finds the branch landed (existing test kept).",
+      "tests": [
+        "packages/orchestrator/src/graph/gates.test.ts › passes on an approval or a merge, and sends the changes requested back with the feedback for that state",
+        "packages/orchestrator/test/replay-from-record.test.ts › passes a gate on a merge",
+        "packages/cli/test/delivery/delivery.int.test.ts › passes on a branch already merged, so that running it twice is safe",
+        "packages/cli/test/delivery/recorded-merge.int.test.ts › passes a ticket’s gate on a merge, so that a ticket that depends on two such tickets starts"
+      ]
+    },
+    {
+      "criterion": "9. Records written by past runs, with `merged` in a ticket output or the feature context, and their events, still parse and `bernard status` reads them (test on the `merged-records.ts` fixture; `pnpm demo:old-records` scenario unchanged).",
+      "tests": [
+        "packages/cli/test/records/past-records.int.test.ts › the records of a ticket the team merged at its gate › replay its merge event, and list the feature as done",
+        "packages/cli/test/records/past-records.int.test.ts › the records of a ticket the team merged at its gate › print the status of the feature, and exit 0",
+        "packages/cli/test/records/past-records.int.test.ts › the records branch of a project that ran v0.1.0 to v0.1.4 (unchanged, passes)"
+      ]
+    },
+    {
+      "criterion": "10. A step of a ticket without dependencies and a feature downstream behave as before: their requests are unchanged (existing tests pass).",
+      "tests": [
+        "packages/orchestrator/src/step/request.test.ts › the reports a ticket’s step is told › are left out of the request when the ticket reads none",
+        "packages/orchestrator/test/dependents.test.ts › names the feature's branch with the slug its first step returns",
+        "packages/orchestrator/test/feature-run.test.ts (all, unchanged requests)",
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts › passes a step without reports untouched, reading no record"
+      ]
+    },
+    {
+      "criterion": "11. `pnpm check` passes.",
+      "tests": [
+        "pnpm check: 13 of 13 checks green"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/steps/dependency-reports.int.test.ts packages/cli/test/steps/tickets-handoff.int.test.ts packages/cli/test/records/past-records.int.test.ts packages/cli/test/ticket/worktrees.int.test.ts packages/cli/test/optimise/digest.int.test.ts packages/cli/test/delivery/recorded-merge.int.test.ts packages/cli/test/answers/inbox.int.test.ts packages/cli/test/feature/status.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
