@@ -34,8 +34,8 @@ feature: {
             subagents: coreReviewers,
           }),
           'apply-review': agent(applyReview(), { onPass: 'code-review' }),
-          'security-audit': agent(securityAudit(), { onPass: 'ready-for-review', onFail: 'implement' }),
-          'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+          'security-audit': agent(securityAudit(), { onPass: 'merge', onFail: 'implement' }),
+          merge: { segment: 'merge', exits: { merged: 'DONE' } },
         },
       },
     },
@@ -262,24 +262,21 @@ The `plan` prompt then applies its `feedback`, as this repo's does for `adr--rev
 
 ## End a graph
 
-`DONE` follows one of three endings, and every ticket graph and every `downstream` has exactly one ([ADR-0056](../adr/0056-how-a-ticket-ends.md)):
+`DONE` follows one of three endings, and every ticket graph and every `downstream` has exactly one ([ADR-0056](../adr/0056-how-a-ticket-ends.md)). A ticket graph ends on what the ticket shares, `merge` or `report`; only a feature may end on `ready-for-review` ([ADR-0080](../adr/0080-what-a-ticket-shares-when-it-ends.md)):
 
 ```ts
-// The factory lands the ticket on its merge target
+// The factory lands the ticket on its merge target: its dependents get its code
 merge: { segment: 'merge', exits: { merged: 'DONE' } },
-
-// The team merges the ticket's pull request
-'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
-
-// A graph that lands no code, such as a spike: an agent step named `report` says what it found
+// A graph that lands no code, such as a spike: an agent step named `report` says what it found, which its dependents read
 report: agent(report(), { onPass: 'DONE' }),
+// The downstream only: the team merges the feature's pull request
+'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
 ```
 
 - `merge` and `ready-for-review` are core segments: [override one](segments.md#override-a-core-segment) by declaring a segment of the same name.
-- The config load refuses a graph where `DONE` follows anything else, a gate included.
-- A ticket that ends on `ready-for-review` is not known to be merged, so its dependents stack on its branch.
+- The config load refuses a graph where `DONE` follows anything else, a gate included, and a ticket graph that ends on `ready-for-review`.
 
-To merge after a human approved, write the gate between the two:
+To merge after a human approved, write the gate between the two. To leave the pull request to the team and go on without its code, pass from `ready-for-review` to `report` instead:
 
 ```ts
 'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'human-review' } },
@@ -287,14 +284,15 @@ To merge after a human approved, write the gate between the two:
 merge: { segment: 'merge', exits: { merged: 'DONE' } },
 ```
 
-To end the feature differently, write the pipeline's [`downstream`](../overlay/pipeline.md#the-downstream). It runs once every ticket is done, and ends on one of the same three. By default, it opens the feature's pull request; this one lands the feature:
+- Approving the gate lands the code. When the team merged the pull request on the forge instead, `merge` finds the branch landed and passes.
+- Where a push rule keeps Bernard off the merge target, the team merges on the forge: `merge` blocks on the refused push, and a `retry` passes once the merge is done.
 
-```ts
-downstream: {
-  start: 'sync',
-  steps: {
-    sync: { segment: 'sync', exits: { synced: 'merge' } },
-    merge: { segment: 'merge', exits: { merged: 'DONE' } },
-  },
-},
-```
+To end the feature differently, write the pipeline's [`downstream`](../overlay/pipeline.md#the-downstream), which shows one that lands the feature. It runs once every ticket is done, and ends on one of the same three.
+
+## Give a ticket the report of a spike
+
+Say a spike measures whether an index is needed, and a later ticket adds it only when the spike says so. End the spike's graph on `report`, and make the ticket depend on the spike:
+
+- The ticket starts from its merge target once the spike is `DONE`, with none of the spike's commits ([ADR-0080](../adr/0080-what-a-ticket-shares-when-it-ends.md)). A ticket whose code others need ends on `merge`.
+- Each of its steps gets the request's `reports`, one `{ ticket, step, handoffDir }` per dependency that ends on `report`: `handoffDir` holds the `handoff.json` of that report's last passed attempt. A report missing from the records blocks the step.
+- `pnpm demo:dependency-reports` shows it in the demo app, where ticket 05 reads the report of the spike 04.

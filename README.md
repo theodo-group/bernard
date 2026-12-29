@@ -40,7 +40,7 @@ Teams that deliver with coding agents each write their own factory: the prompts 
 
 1. **Upstream**: the steps your project declares to write the feature's documents, such as research, a spec, its review and a plan. The core ships none of them: your overlay brings their prompts.
 2. **Tickets**: the last upstream step, `tickets`, cuts the feature into tickets from the documents in its folder and from its tracker issue, when it has one. A pipeline that declares no upstream runs this step alone.
-3. **Delivery**: each ticket goes along a graph of steps: implementation, validation, code review, then an ending. `merge` lands the ticket, `ready-for-review` opens its pull request and makes it ready, `report` lands no code.
+3. **Delivery**: each ticket goes along a graph of steps: implementation, validation, code review, then an ending. `merge` lands the ticket, so the tickets that depend on it get its code; `report` lands no code, and they read what it found. Only the feature ends on `ready-for-review`, which opens its pull request and makes it ready.
 4. **Downstream**: once the tickets are done, the feature's own graph opens one pull request for your team to review, or lands the feature.
 
 An analysis that delivers no ticket, such as an audit, has no `tickets` step: its upstream ends the feature on an ending, with no delivery and no downstream ([how](docs/overlay/pipeline.md#end-the-feature-without-tickets)).

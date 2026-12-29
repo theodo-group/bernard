@@ -18,6 +18,7 @@ Each recipe changes your overlay in a few lines. Pick what you want to do, copy 
 - [use several graphs](recipes/graphs.md#deliver-tickets-through-different-graphs), [several pipelines](recipes/graphs.md#run-different-kinds-of-work-through-named-pipelines), or [share steps between them](recipes/segments.md#share-a-chain-of-steps-between-graphs)
 - [have a human accept an ADR before the tickets](recipes/graphs.md#have-a-human-accept-an-adr-before-the-tickets), or [send a gate's changes back to an agent step](recipes/graphs.md#send-a-gates-changes-back-to-an-agent-step)
 - [end a graph](recipes/graphs.md#end-a-graph), or [override a core segment](recipes/segments.md#override-a-core-segment)
+- [give a ticket the report of a spike](recipes/graphs.md#give-a-ticket-the-report-of-a-spike)
 
 **Act on a run**
 

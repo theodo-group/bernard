@@ -41,7 +41,8 @@ feature: {
         steps: {
           implement: agent(implement(), { onPass: 'review' }),
           review: { segment: 'review', exits: { reviewed: 'ready-for-review' } },
-          'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+          'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'report' } },
+          report: agent(report(), { onPass: 'DONE' }),
         },
       },
       frontend: {

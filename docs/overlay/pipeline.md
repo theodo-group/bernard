@@ -54,7 +54,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 |---|---|---|
 | `feature` | `required` | `generated` names a feature left out after the pipeline and the date: [recipe](../recipes/graphs.md#run-a-pipeline-with-no-feature-to-name). |
 | `upstream` | `tickets → DELIVER` | The graph before the delivery: [below](#the-upstream-graph). |
-| `delivery` | the core's graph | The graphs a ticket goes through, and where its pull request goes: [below](#the-delivery-graphs). |
+| `delivery` | the core's graph, which ends on `merge` | The graphs a ticket goes through, and where its pull request goes: [below](#the-delivery-graphs). A `per-ticket` pipeline declares its graphs. |
 | `downstream` | `sync → ready-for-review → DONE` | The graph that ends the feature: [below](#the-downstream). |
 | `baseBranch` | `main` | The branch the feature branches start from and merge into. |
 | `scopes` | none | The paths each step may write, as globs: `{ implement: { write: ['src/**'] } }`. |
@@ -171,6 +171,7 @@ Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
 
 - a graph with no `tickets` step and no step reaching `DONE`, or whose `tickets` step does not reach `DELIVER`;
 - a `DONE` that follows no [ending](#how-a-graph-ends), a gate included, or two different endings;
+- a ticket graph that ends on `ready-for-review`, and a [`per-ticket`](#the-pull-request-mode) pipeline that declares no `delivery.graphs`, or a graph with no `steps`: the default graph ends on `merge`, which would land on the base branch with no human review;
 - a step other than `tickets` that reaches `DELIVER`;
 - a `tickets` step that is a gate, an `interactive` step, a segment call or a parallel step, or sits in a segment or a lane;
 - a `tickets` step whose `handoff` is not `tickets`;
@@ -182,7 +183,7 @@ Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
 
 ## The delivery graphs
 
-The steps of a ticket. Without `delivery.graphs`, every ticket goes through the core's graph, `ticket`. Setting it replaces that graph, so write every step:
+The steps of a ticket. Without `delivery.graphs`, every ticket goes through the core's graph, `ticket`, which ends on `merge`: the team reviews the code once, in the feature's pull request. Setting it replaces that graph, so write every step:
 
 ```ts
 delivery: {
@@ -241,33 +242,32 @@ delivery: {
 | `per-ticket` | the pipeline's `baseBranch` | the plan and the tickets only |
 
 <details>
-<summary>Stacked tickets, <code>merge</code> and resumed runs</summary>
+<summary>Dependents, <code>merge</code> and resumed runs</summary>
 
-- A ticket that starts while its blocker is done but not known to be merged stacks on it, for good: it starts from the blocker's branch and targets it. Bernard knows of a merge it made itself, or one you told it at a gate. A ticket that ends on `merge` never stacks.
+- A ticket starts from its merge target once every ticket it depends on is `DONE` and each one that ends on `merge` has landed, never from a ticket's branch ([ADR-0080](../adr/0080-what-a-ticket-shares-when-it-ends.md)). With `per-ticket`, a graph that ends on `merge` lands its tickets on the base branch itself, so such a pipeline declares its graphs.
 - With `per-ticket`, a ticket's working copy gets the feature's plan and tickets as files git ignores, so its pull request does not hold them.
-- With `per-ticket`, a graph that ends on `merge` lands its tickets on the base branch itself.
 - The run records the setting with the pipeline, so a resumed run keeps it. `bernard pipeline` prints it under each pipeline.
 
 </details>
 
 ## How a graph ends
 
-`DONE` follows one of three endings, and a graph has exactly one ([ADR-0056](../adr/0056-how-a-ticket-ends.md)). Pick by who merges:
+`DONE` follows one of three endings, and a graph has exactly one ([ADR-0056](../adr/0056-how-a-ticket-ends.md)). A ticket ends on what it shares with the tickets that depend on it, `merge` or `report`; a feature ends on any of the three ([ADR-0080](../adr/0080-what-a-ticket-shares-when-it-ends.md)):
 
-| Ending | Who merges | What it does |
-|---|---|---|
-| `ready-for-review` | The team, on the forge | Opens the pull request, or updates it, waits until it is green and has no conflict, and takes it out of draft. The core's default. |
-| `merge` | The factory | Lands the branch on its target, with no pull request. |
-| `report` | Nobody | An agent step named `report`, such as `agent(report(), { onPass: 'DONE' })`, which lands no code. |
+| Ending | Ends | What it shares | What it does |
+|---|---|---|---|
+| `merge` | A ticket, a feature | Its code | Lands the branch on its target, with no pull request. The core's default for a ticket. |
+| `report` | A ticket, a feature | What it learned | An agent step named `report`, such as `agent(report(), { onPass: 'DONE' })`, which lands no code. Its dependents read its handoff. |
+| `ready-for-review` | A feature only | Nothing in the run | Opens the pull request, or updates it, waits until it is green and has no conflict, and takes it out of draft. The core's default for the downstream. |
 
-To merge after a human, write `ready-for-review`, a gate, then `merge` ([recipe](../recipes/graphs.md#end-a-graph)).
+A ticket follows `ready-for-review` with a gate and `merge`, so the team reviews it before it lands, or with `report`, so the pull request is left to the team and the run goes on without its code ([recipe](../recipes/graphs.md#end-a-graph)).
 
 <details>
 <summary>More on each ending</summary>
 
 - **`merge`** lands on the feature's branch, or on the base branch with `per-ticket`. The checks it waits for are those a push triggers in your CI.
-- **`ready-for-review`:** the ticket is not known to be merged, so its dependents stack on its branch. How its merge is learned is left for later.
-- **`report`:** what the steps before it pushed stays unmerged on the remote. Give it your own prompt to reach outside the repo, such as a message on Slack.
+- **`ready-for-review`** is a step like any other in a ticket graph, never its ending. An approved gate then `merge` lands the ticket, and with no human at the gate, one that approves itself, nobody reviewed it. When the team merged the pull request on the forge, `merge` finds the branch landed and passes.
+- **`report`:** what the steps before it pushed stays unmerged on the remote. A ticket that depends on it gets its report, never its code, in the folder its request names in `reports` ([recipe](../recipes/graphs.md#give-a-ticket-the-report-of-a-spike)). The core's `maintenance` ends its tickets on `report` through the core segment `ticket-report`, as its downstream has a step `report`. Give it your own prompt to reach outside the repo, such as a message on Slack.
 - The elements that lead to `DONE` are each a call to a core segment, or an agent step named `report`, and all name the same ending. The config load refuses anything else, a gate included.
 - The feature's pull request is opened by the [downstream](#the-downstream), not by its tickets, or by an upstream that [ends the feature](#end-the-feature-without-tickets) on `ready-for-review`.
 

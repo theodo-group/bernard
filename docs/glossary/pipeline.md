@@ -49,7 +49,7 @@ What a run is, written by the telemetry port when its process opens it, before t
 _Avoid_: run header, run metadata
 
 **Segment**:
-A named sub-graph of steps in the `segments` of `.factory/pipelines.ts`, a pool global to every pipeline, that ticket graphs share. It has a `start` and named exits, and leaves only by an exit. The core ships three: `merge` and `ready-for-review`, the segments of the two endings (see _Ending_), which a project replaces by declaring a segment of the same name, and `optimise` (see _Optimise segment_), whose name a config may not declare.
+A named sub-graph of steps in the `segments` of `.factory/pipelines.ts`, a pool global to every pipeline, that ticket graphs share. It has a `start` and named exits, and leaves only by an exit. The core ships `merge` and `ready-for-review`, the segments of two endings (see _Ending_), and `sync`, which a project replaces by declaring a segment of the same name, then `optimise` (see _Optimise segment_) and `ticket-report`, whose step `report` ends a ticket graph on `report`, whose names a config may not declare.
 _Avoid_: sub-pipeline, template, macro, include
 
 **Optimise segment**:

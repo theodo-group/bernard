@@ -103,7 +103,7 @@ A slot is a text the core's prompts share, where your project's content goes. `s
 
 ## 4. Sign in to your forge
 
-A ticket and a feature end on `ready-for-review` by default: the core's segment of that name runs `bernard ready-for-review`:
+A feature ends on `ready-for-review` by default, in its downstream, and its tickets on `merge`, which lands each one on the feature's branch: the core's `ready-for-review` segment runs `bernard ready-for-review`:
 
 - Its `describe` step runs the core's `prepare` prompt, which commits the change and writes the description of the pull request. The command syncs the branch with its base, opens the pull request on your forge and waits for its checks, and the `ci-fix` step fixes them when they are red.
 - Its commit conventions are Conventional Commits, and it starts the title with the ticket's key in your tracker, such as `feat(SHOP-142): …`, so that Jira links the pull request.
