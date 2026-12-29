@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/env-read: the names are looked up without regard to case, which `readEnv` does not do
 import { join, posix, win32 } from 'node:path'
 import { readEnv, variablesOf } from '@bernard/contracts/env'
 import { FORGE_ENV } from './env.ts'

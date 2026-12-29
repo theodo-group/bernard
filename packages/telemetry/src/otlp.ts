@@ -1,9 +1,16 @@
 // The OTLP push beside the JSONL adapter (ADR-0048): a decorator over a run's writer that turns each line of its trace
 // into spans, and the exporter they go through.
+import { type EnvSpec, readEnv } from '@bernard/contracts/env'
 import type { Tracer } from '@opentelemetry/api'
 import { exportOpenSpans } from './span-export.ts'
 import type { SpanBuilder } from './spans/spans.ts'
 import type { RunWriter } from './telemetry.ts'
+
+export const OTEL_ENV = {
+  tracesEndpoint: { name: 'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', secret: false },
+  endpoint: { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', secret: false },
+  serviceName: { name: 'OTEL_SERVICE_NAME', secret: false },
+} as const satisfies EnvSpec
 
 /**
  * The writer, whose trace lines also feed `builder`. A line is written to the wrapped writer first; a builder that
@@ -63,7 +70,7 @@ export async function otlpTracer(
   const exporter = new OTLPTraceExporter({ url })
   const provider = new TracerProvider({
     resource: resourceFromAttributes({
-      [ATTR_SERVICE_NAME]: env.OTEL_SERVICE_NAME || 'bernard',
+      [ATTR_SERVICE_NAME]: readEnv(OTEL_ENV, env).serviceName || 'bernard',
       [ATTR_SERVICE_VERSION]: version,
     }).merge(detectResources({ detectors: [envDetector] })),
     spanProcessors: [exportOpenSpans(exporter, new BatchSpanProcessor({ exporter }))],

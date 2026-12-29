@@ -1,11 +1,12 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { readEnv } from '@bernard/contracts/env'
 import { loadConfig } from '#cli/config.ts'
 import { type Concluded, type DeliveryOptions, optionsOf } from '#cli/delivery/delivery.ts'
 import { merge } from '#cli/delivery/merge.ts'
 import { pull } from '#cli/delivery/pull.ts'
 import { readyForReview } from '#cli/delivery/ready-for-review.ts'
 import type { Cli } from './cli.ts'
+import { STEP_ENV, writeAnswer } from './step-io.ts'
 import { usage } from './usage.ts'
 
 type Delivery = (options: DeliveryOptions) => Promise<Concluded>
@@ -27,7 +28,8 @@ async function runDelivery(cli: Cli, { command, deliver }: { command: string; de
     return printFailedLog(cli, link)
   }
   const requestFile =
-    process.env.BERNARD_REQUEST ?? usage(`bernard ${command} runs as a command step: $BERNARD_REQUEST is not set`)
+    readEnv(STEP_ENV, process.env).request ??
+    usage(`bernard ${command} runs as a command step: $BERNARD_REQUEST is not set`)
   const config = await loadConfig(join(cwd, '.factory'))
   const options = optionsOf(requestFile, {
     cwd,
@@ -39,10 +41,8 @@ async function runDelivery(cli: Cli, { command, deliver }: { command: string; de
     err: (line) => console.error(line),
   })
   const { code, answer } = await deliver(options)
-  const dir = process.env.BERNARD_HANDOFF_DIR
-  if (dir !== undefined && Object.keys(answer).length > 0) {
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'result.json'), JSON.stringify(answer))
+  if (Object.keys(answer).length > 0) {
+    writeAnswer(answer)
   }
   process.exit(code)
 }
