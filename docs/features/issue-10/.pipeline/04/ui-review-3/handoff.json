@@ -1,0 +1,35 @@
+{
+  "shots": [
+    "run-queued",
+    "home-queued",
+    "launch-queued"
+  ],
+  "screenshots": [
+    "tmp/ui-review/run-queued.png",
+    "tmp/ui-review/home-queued.png",
+    "tmp/ui-review/launch-queued.png"
+  ],
+  "findings": [
+    {
+      "shot": "run-queued",
+      "severity": "minor",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "Ticket 01 is queued, but its implement card looks like a running current step: accent border, Bernard peeking, an attempt dot and '1 session'. Only the chip says it is queued.",
+      "evidence": "In run-queued.png, ticket 01's chip reads 'implement : attend un slot, place 1', which is right. Its implement card has the orange current-step border, Bernard's Peek and a teal attempt dot, and the lane says '1 session'. The plan's wait-place decision says a queued ticket waits before its attempt starts, so no session has run. QUEUED_EVENTS gives the queued view attempt 1."
+    },
+    {
+      "shot": "run-queued",
+      "severity": "nit",
+      "criterion": "The page reads: the state the ticket claims is the one on the shot",
+      "summary": "The running ticket 02 ('implement : en cours') is below the 800 px viewport, so the shot does not show queued and running side by side.",
+      "evidence": "The shot's ready list waits for 'implement : en cours', but run-queued.png ends at ticket 01's lane and its 'report' row. Ticket 02's lane is out of frame. A before action that scrolls to ticket 02, or a taller viewport, would show both chips."
+    },
+    {
+      "shot": "home-queued",
+      "severity": "minor",
+      "criterion": "It fits the rest of the viewer",
+      "summary": "On the home page, a queued ticket's mark is the same muted filled square as a ticket left by a stopped run, so only the tooltip tells them apart. This was carried over from ui-review-1 and deferred.",
+      "evidence": "In home-queued.png, payroll-export's ticket marks are a filled grey square (ticket 01, queued) and a ring with a dot under Bernard (ticket 02, running). home.tsx TICKET gives both queued and left the 'default' tone. Its shape differs from running and waiting, so no state rests on colour alone."
+    }
+  ]
+}
