@@ -45,6 +45,7 @@ export const HUMAN_EVENTS: readonly { type: HumanEvent['type']; sentWhen: string
     sentWhen: 'a human relaunches a parked step, or a ticket out of failures',
   },
   { type: 'fresh', sentWhen: 'a human starts a ticket afresh' },
+  { type: 'block', sentWhen: 'a human parks a ticket or the feature, with the reason' },
   {
     type: 'allow',
     sentWhen: "a human lets a ticket's steps write paths outside their write scope, and relaunches the parked step",

@@ -35,7 +35,13 @@ export const EVENT_OPTIONS = {
   'decisions.confirmed': { option: 'keep' },
 } as const satisfies Partial<Record<HumanEvent['type'], EventOption>>
 
-/** The words the command line sends an event with, its value a placeholder. Undefined for a block, `bernard block`'s. */
+/** The events `bernard resume` does not send. */
+const OWN_COMMANDS: Partial<Record<HumanEvent['type'], string>> = {
+  block: 'bernard block <feature> --reason <why> [-t <id>]',
+  fresh: 'bernard run <feature> -t <id> --fresh',
+}
+
+/** The words the command line sends an event with, its value a placeholder. */
 function eventFlag(type: HumanEvent['type']): string | undefined {
   const options: Partial<Record<HumanEvent['type'], EventOption>> = EVENT_OPTIONS
   const entry = options[type]
@@ -48,7 +54,7 @@ const DOC_NOTES: Partial<Record<HumanEvent['type'], string>> = {
 }
 
 export function eventDocCell(type: HumanEvent['type']): string {
-  const said = eventFlag(type)
+  const said = OWN_COMMANDS[type] ?? eventFlag(type)
   return said === undefined ? '' : `\`${said}\`${DOC_NOTES[type] ?? ''}`
 }
 

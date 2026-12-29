@@ -170,6 +170,12 @@ describe('the waiting view of a failed step', () => {
 
     expect(view).not.toHaveProperty('restored')
   })
+
+  it('lists no restored path for a lane failed by the write of another lane only', () => {
+    const view = failedWith({ result: 'failed', failureClass: 'out-of-scope-write', restored: [], decisions: [] })
+
+    expect(view).not.toHaveProperty('restored')
+  })
 })
 
 describe('the feature at the tracking state', () => {

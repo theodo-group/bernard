@@ -12,7 +12,9 @@ const DIFF_MARKER = '@@@@ path'
 const DIFF =
   'git --literal-pathspecs diff --no-renames --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/'
 
-const WORKING_TREE = 'export GIT_INDEX_FILE="$(mktemp -u)"; git add -A; git write-tree; rm -f "$GIT_INDEX_FILE"'
+// WARNING: the index starts from HEAD, not empty: `add -A` would leave out a tracked file that matches an ignore rule.
+const WORKING_TREE =
+  'export GIT_INDEX_FILE="$(mktemp -u)"; git read-tree HEAD; git add -A; git write-tree; rm -f "$GIT_INDEX_FILE"'
 
 export function gitWorkingCopy(work: GitWork): WorkingCopy {
   const { context, turns } = work

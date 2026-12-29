@@ -9,6 +9,7 @@ import {
 } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step/step'
 import {
+  and,
   assertEvent,
   assign,
   type DoneActorEvent,
@@ -252,7 +253,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
             'xstate.done.actor.*': { actions: ['markDone', 'startReadyTickets'] },
             'ticket.landed': { actions: ['markLanded', 'startReadyTickets'] },
           },
-          always: { guard: 'allDelivered', target: downstream.start },
+          always: { guard: and(['notHeld', 'allDelivered']), target: downstream.start },
         },
       }),
       [BLOCK]: parkedNode([...topSteps(graph), ...(delivers ? [...topSteps(downstream), TRACKING] : [])], {
