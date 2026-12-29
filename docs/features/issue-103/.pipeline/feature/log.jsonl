@@ -15,3 +15,4 @@
 {"at":"2026-12-29T01:15:34.763Z","kind":"landed","ticket":"02"}
 {"at":"2026-12-29T01:52:55.209Z","kind":"landed","ticket":"03"}
 {"at":"2026-12-29T01:52:57.555Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":2775,"cpuMs":804,"peakMemoryBytes":3928064,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
+{"at":"2026-12-29T01:59:56.256Z","kind":"result","step":"int-tests","attempt":1,"outcome":{"result":"failed","failureClass":"ci-red","error":"pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log","decisions":[]},"usage":{"durationMs":418349,"cpuMs":647029,"peakMemoryBytes":1774916608,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}

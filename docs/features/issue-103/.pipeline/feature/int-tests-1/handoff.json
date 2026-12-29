@@ -1,0 +1,9 @@
+{
+  "failedChecks": [
+    {
+      "name": "pnpm test:int",
+      "state": "FAILURE",
+      "link": ""
+    }
+  ]
+}
