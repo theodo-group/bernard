@@ -1,0 +1,48 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 8,
+      "reviewed": 8
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 8,
+      "reviewed": 8
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/time.test.ts",
+      "line": 33,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says `in the session log line`, but the test calls `formatSecond` alone and never touches the session; the log line itself is proven by the integration test in `jira.int.test.ts`. The title names a context the test does not exercise.",
+      "fix": "Retitle it `keeps the seconds, padded to two digits, after the minute`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/bin/jira.int.test.ts",
+      "line": 51,
+      "rule": "CONTRIBUTING.md § Tests",
+      "finding": "The stamp of the session log line is a behaviour of every `bernard run`, not of the Jira tracker, yet its test lives in the file named after Jira, only because `runOnJira` is the helper that drives a run to its start line. A reader looking for how log lines are stamped will not look under `jira`.",
+      "fix": "Move the test to a test file named after the behaviour (for instance `packages/cli/test/bin/run-log.int.test.ts`), still driving the run through `jiraGitProject` and `runOnJira`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 2
+  }
+}
