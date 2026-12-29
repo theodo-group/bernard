@@ -41,7 +41,7 @@ A step that runs a shell command, or a script of the project's `.factory/scripts
 _Avoid_: script step, shell step, hook, deterministic step
 
 **Launch**:
-A run or a resume the viewer started, from the click until its process opens its run: the checks, then the start of its process. The viewer finds the run by the pid of that process and its feature. It fails when its process ends before it opens a run.
+A run or a resume the viewer started, from the click until its process opens its run: the checks, a wait in the queue for a workspace slot when the limit is reached (its place shown), the preparation of the run host, then the start of its process. Closing `bernard view` drops a launch whose process has not started, and says so. The viewer finds the run by the pid of that process and its feature. It fails when its process ends before it opens a run.
 _Avoid_: boot, startup
 
 **Run identity**:

@@ -11,8 +11,18 @@ describe('where a ticket stands, from its view', () => {
     expect(laneOf({ state: 'running', ...attempt })).toStrictEqual({ tone: 'running', step })
   })
 
-  it('is running in the accent tone for a step queued for a workspace slot', () => {
-    expect(laneOf({ state: 'queued', step, attempt: 1, crashes: 0, place: 2 })).toStrictEqual({ tone: 'running', step })
+  it('is queued, with its place, for a step queued for a workspace slot', () => {
+    expect(laneOf({ state: 'queued', step, attempt: 1, crashes: 0, place: 2 })).toStrictEqual({
+      tone: 'queued',
+      step,
+      place: 2,
+    })
+  })
+
+  it('is queued while a process drives it', () => {
+    const queued: ActorView = { state: 'queued', step, attempt: 1, crashes: 0, place: 1 }
+
+    expect(ticketLane(queued, { driven: true })).toStrictEqual({ tone: 'queued', step, place: 1 })
   })
 
   it('is left by the stopped run for a queued step no process drives', () => {

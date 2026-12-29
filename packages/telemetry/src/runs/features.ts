@@ -26,6 +26,7 @@ export interface FeatureSummary {
     title?: string | undefined
     state: TicketState
     step?: string | undefined
+    place?: number | undefined
     lastAttempt?: AttemptRef | undefined
   }[]
 }
@@ -116,7 +117,14 @@ function summarize(
         return { id, title, state: 'done', lastAttempt }
       }
       const lane = view && laneOf(view)
-      return { id, title, state: lane?.tone ?? 'idle', step: lane?.step || found.actor.attempt?.step, lastAttempt }
+      return {
+        id,
+        title,
+        state: lane?.tone ?? 'idle',
+        step: lane?.step || found.actor.attempt?.step,
+        place: lane?.tone === 'queued' ? lane.place : undefined,
+        lastAttempt,
+      }
     }),
   }
 }
