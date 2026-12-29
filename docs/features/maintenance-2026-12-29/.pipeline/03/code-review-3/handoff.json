@@ -1,0 +1,49 @@
+{
+  "bundle": "tmp/factory/review/ticket-maintenance-2026-12-29-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 25,
+      "reviewed": 25
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 25,
+      "reviewed": 25
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 25,
+      "reviewed": 25
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/src/viewer/generated-names.test.ts",
+      "line": 34,
+      "rule": null,
+      "finding": "The test waits for the first generation to start by counting microtasks (two `await Promise.resolve()`). Say `reserve` gains one more `await` before it calls `generate`, for example a `take` that awaits a lookup first. The names are still generated one at a time, yet `order` is still `[]` at line 37 and the test goes red on correct code.",
+      "fix": "Have the first generator resolve a `started` promise when it is called, and await that promise instead of counting ticks. For example: `let markStarted = () => {}; const started = new Promise<void>((r) => { markStarted = r })`, then call `markStarted()` inside the first generator and `await started` before the assertion at line 37.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts",
+      "line": 228,
+      "rule": "docs/idr/packaging-and-process.md § When code lands",
+      "finding": "This change rewrote lines 228 and 248, `isRefusal: (_error): _error is Error => false`, and both still put a return type on an arrow function. The new baseline then excludes this file whole from the arrow-return-type rule (biome.json:852). The same goes for `write-scope.ts`, which the change also rewrote: biome.json:927 excludes it while `outsideOf` (write-scope.ts:79-82) keeps `: Promise<string[]>`. So the baseline starts out covering two files this ticket edited, files it could have cleaned instead.",
+      "fix": "Write the two refusal predicates as a function declaration (e.g. a module-level `function neverRefusal(_error: unknown): _error is Error { return false }`) and `outsideOf` as an `async function`, then drop `!packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts` and `!packages/orchestrator/src/session/write-scope.ts` from the arrow-return-type override in biome.json.",
+      "automatable": "scripts/checks/arrow-baseline.ts could also fail when a file the change modifies is still listed among the `!` entries of the override",
+      "reviewer": "review-quality"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 2
+  }
+}
