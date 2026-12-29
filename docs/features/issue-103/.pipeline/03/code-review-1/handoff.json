@@ -1,0 +1,88 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-103-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 36,
+      "reviewed": 36
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 36,
+      "reviewed": 36
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 36,
+      "reviewed": 36
+    }
+  ],
+  "findings": [
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "demo/scripts/checks/dependency-reports.mjs",
+      "line": 50,
+      "rule": null,
+      "finding": "The check orders the dependent's first `step.start` against the `ticket.done` trace event. But `ticket.done` is only traced by the 1 s pulse tick (packages/cli/src/session/pulse.ts:198, driven by setInterval(advance, 1000) in drive.ts:90), while the machine starts the dependent of a report-ending ticket as soon as it is DONE: delivery.ts:30-33 waits on `landed` only for `merge` tickets. Scenario: with `replay.sh --local`, spike 04's `report` passes, 05's worktree and setup finish inside the same tick, and 05's `implement` step.start is written before `ticket.done 04`. The check then prints `✗ ticket 05: implement started before the DONE of 04`, and the replay exits 1 on a correct run.",
+      "fix": "For a dependency that ends on `report`, anchor 'started after DONE' on the index of that dependency's last passed report `step.end`, which the actor settles before it marks the ticket done, rather than on `ticket.done`. Keep `ticket.done` for dependencies that end on `merge`: the pulse traces it before it sends `landed`, so that order is guaranteed. Add a test where 05's step.start comes after 04's report step.end but before `ticket.done 04`, and the check passes.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "demo/scripts/checks/endings.mjs",
+      "line": 48,
+      "rule": null,
+      "finding": "The counter `missing` now also counts a ticket that ended on `ready-for-review`. Take a trace where all three endings passed and ticket 02's last passed step is `ready-for-review--publish`: `missing` is 1, yet no ending is missing. The name tells the reader the opposite of what the count holds.",
+      "fix": "Rename `missing` to `failures` (or `problems`) at its declaration, line 32, and at its three uses, lines 37, 48 and 50.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "demo/scripts/pipelines/dependency-reports.sh",
+      "line": 18,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The new comment above `ending()` restates what the awk and grep pipeline does. It is not a warning, an unusual pattern or a TODO.",
+      "fix": "Delete the comment, or rename the function to something like `done_rows` so the name says what it returns.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/dependency-reports.int.test.ts",
+      "line": 18,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "In every scenario, ticket 05 depends on 04 alone, so no test reaches the filter at dependency-reports.mjs:58 that expects reports only from the dependencies ending on report. If line 58 used `ticket.dependsOn` instead of the filter, a dependent of 01 (merge) and 04 (report) that rightly got only 04's report would be refused, and the whole suite would still pass. The same gap leaves the DONE check on a non-report dependency (line 49) untested.",
+      "fix": "Add a scenario where 05 depends on ['01', '04'] with READ: it passes. Add a second one where done('01') comes after READ: it fails with `implement started before the DONE of 01`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/dependency-reports.int.test.ts",
+      "line": 164,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One test loops over three refusals (no handoffDir, another step, another ticket). Its title names all three, but a failure reports only the loop label, and the loop makes the test read like a table rather than three scenarios.",
+      "fix": "Split it into three `it` blocks (`refuses a report with no handoffDir`, `refuses the report of another step`, `refuses the report of another ticket`), or use `it.each` with those titles.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/demo/checks/endings.int.test.ts",
+      "line": 53,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises a ticket whose ready-for-review comes 'before its gate and merge', but the trace holds no gate step, only `ready-for-review--publish` followed by `merge--land`. The title describes a scenario the test does not build.",
+      "fix": "Rename to `accepts a ticket whose ready-for-review comes before its merge`, or add the gate's passed step between the two events.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 1,
+    "minor": 3,
+    "nit": 2
+  }
+}
