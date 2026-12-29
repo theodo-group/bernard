@@ -141,10 +141,7 @@ const createFeatureSlot: CreateFeatureSlot = (given, { root, scratch, feature, e
   if (config.type === 'local') {
     return localFeatureSlot({ root, scratch }, { feature, limit: config.maxWorkspaces })
   }
-  return coderFeatureSlot(
-    { env: readEnv(CODER_ENV, env), template: config.template },
-    { feature, limit: config.maxWorkspaces },
-  )
+  return coderFeatureSlot({ env, template: config.template }, { feature, limit: config.maxWorkspaces })
 }
 
 const findStranded: FindStranded = async (config, found) =>
