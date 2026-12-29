@@ -6,7 +6,7 @@ import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from 
 import { id } from '@bernard/testing/ids'
 import { aDecision, anOutcome } from '@bernard/testing/step'
 import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import type { RecordLine, RecordOwner } from '#orchestrator/record/layout.ts'
@@ -676,6 +676,37 @@ describe('resuming a feature', () => {
   })
 })
 
+describe('waiting for a replay to end', () => {
+  const replaying = (lines: () => number) => ({
+    replaying: () => (lines() > 0 ? ['feature'] : []),
+    linesToReplay: lines,
+    divergence: () => undefined,
+  })
+  beforeEach(() => {
+    // Warning: a timer waits at least 1 ms, and these tests take more than a thousand of them.
+    vi.stubGlobal('setTimeout', setImmediate)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('waits for a record of more than a thousand lines, as long as its lines are replayed', async () => {
+    let left = 1500
+    const replayLines = async () => {
+      while (left > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        left -= 1
+      }
+    }
+    await Promise.all([replayed(replaying(() => left)), replayLines()])
+    expect(left).toBe(0)
+  })
+
+  it('gives up on a record whose lines are no longer replayed', async () => {
+    await expect(replayed(replaying(() => 1))).rejects.toThrow('records not replayed to the end: feature')
+  })
+})
+
 describe('observing a feature', () => {
   it('shows the step a record leaves open as running, without running or recording anything', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
@@ -800,27 +831,6 @@ describe('observing a feature', () => {
       accepts: ['gate.approved', 'gate.changesRequested', 'pr.merged'],
     })
     expect(view.tickets).toEqual([])
-  })
-
-  it('reads a record of more than a thousand human events', async () => {
-    const records = fakeRecords()
-    const run = await startRecorded(aPipeline({ upstream: REVIEWED_UPSTREAM }), {
-      runner: fakeRunner().runner,
-      records,
-    })
-    await at(run.actor, 'spec-review')
-    await run.settled()
-    run.actor.stop()
-
-    const recorded = records.records()
-    for (let attempt = 2; attempt <= 1100; attempt += 1) {
-      recorded.feature.push(
-        { kind: 'event', event: { type: 'gate.changesRequested', feedback: 'Split the second use case.' } },
-        { kind: 'result', step: id.defaultStep('spec'), attempt, outcome: anOutcome() },
-      )
-    }
-    const view = await observed(recorded)
-    expect(view.upstream).toMatchObject({ state: 'waiting', step: id.defaultStep('spec-review'), on: 'human' })
   })
 
   it('shows a ticket waiting on its review gate, and one that waits for a retry', async () => {

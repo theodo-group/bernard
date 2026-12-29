@@ -101,7 +101,7 @@ export function resumeFeature(options: LaunchOptions & { records: Records }): Fe
   return launch(options, { start: startOf(options.feature, options.records), records: options.records })
 }
 
-export async function replayed(run: FeatureRun): Promise<void> {
+export async function replayed(run: Pick<FeatureRun, 'replaying' | 'linesToReplay' | 'divergence'>): Promise<void> {
   let left = run.linesToReplay()
   for (let still = 0; still < 1000 && left > 0 && run.divergence() === undefined; ) {
     await new Promise((resolve) => setTimeout(resolve, 0))
