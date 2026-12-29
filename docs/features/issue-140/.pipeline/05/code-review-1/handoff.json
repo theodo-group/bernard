@@ -1,0 +1,118 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-05.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 26,
+      "reviewed": 26
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 26,
+      "reviewed": 26
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 26,
+      "reviewed": 26
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/src/i18n/i18n.test.ts",
+      "line": 24,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says `singular for one and the plural above`, but the test also asserts the zero case, where the two languages differ (`0 decisions` in English, `0 décision` in French). That difference is what the test proves beyond the existing runs test, and the title leaves it out.",
+      "fix": "Retitle it: `counts decisions by each language's plural rule: zero takes the plural in English and the singular in French`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "blocking",
+      "category": "bug",
+      "file": "packages/viewer/src/run/derive.ts",
+      "line": 150,
+      "rule": null,
+      "finding": "crashOpenAttempts writes the translated text into the derived view at derive time, and FeatureRun memoizes deriveRun on [earlier, earlierEvents, items, runId, feature] (src/run/context.tsx), with no dependency on the language. Open in French a feature whose earlier run left an attempt open, then switch to EN: the attempt's reason (reasonOf in the attempts route and the attempt drawer) and the failure in its AttemptDot tooltip still read 'le run s’est arrêté pendant la session'. Once the run has ended no new trace line arrives, so the French text stays until a reload. That breaks the language switch this change ships, which docs/idr/viewer-texts.md says re-renders the page in the picked language.",
+      "fix": "Keep the derived view language-free: record the fact (for example `stoppedInSession: true`, with `error` left undefined) in crashOpenAttempts and translate it where the text is shown (in reasonOf, or with `t` in the component). Otherwise add `i18n.language` (from useTranslation) to the deriveRun memo's dependencies. Make the derive.test.ts case assert on the fact instead of on a language read at derive time.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/viewer/src/run/derive.ts",
+      "line": 288,
+      "rule": "docs/idr/viewer-texts.md § Modules that render no component",
+      "finding": "`supervisorLabel` (line 288) and `reasonOf` (line 279) read the global `i18n.t` though they run at render time: `components/attempt/attempt.tsx`, `attempt-meta.tsx`, `drawers.tsx` and `routes/features.$feature.attempts.tsx` call them while rendering. The IDR reserves `i18n.t` for event-time modules (toasts, notifications) and gives `startedByLabel(startedBy, t)` as the render-time form. Other modules will copy this. It also ties the run's derivation to the i18n singleton, which is why derive.test.ts has to flip the global language around each assertion (lines 130-172).",
+      "fix": "Take `t: TFunction` as an argument: `supervisorLabel(attempt, t)` and `reasonOf(attempt, t)`, with the callers passing the `t` of `useTranslation()`. Drop the `i18n` import from derive.ts.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "standards",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 64,
+      "rule": "CLAUDE.md § Comments",
+      "finding": "The JSDoc on `notificationOf` is a new comment, and it is none of the allowed kinds: not a warning, an unusual pattern, a TODO or JSDoc of `@theodo/bernard/config`. The JSDoc on `doneToast` (line 13) was moved from the deleted done-toast.ts, so it is out of scope.",
+      "fix": "Delete the comment on line 64.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 5,
+      "rule": null,
+      "finding": "`export interface Notification` shadows the browser's global `Notification` (the Web Notifications API) in every module that imports it. Yet it only describes the content of a HeroUI toast. A reader of `notify.ts` who sees `Notification` can take it for the DOM type.",
+      "fix": "Rename it after what it holds, e.g. `ToastContent` or `Announcement`, and `notificationOf` to match (`announcementOf`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 40,
+      "rule": null,
+      "finding": "`stepEnd`, `stepEndOpening` and `runEnd` are named like the trace events they take, not like the notification they return. `stepEndOpening` says nothing of its job, which is adding the open-attempt action.",
+      "fix": "Name each one for its result: e.g. `stepEndNotification`, `withOpenAttempt(notification, events)`, `runEndNotification`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 1,
+      "rule": "CLAUDE.md § Project stage",
+      "finding": "The new `run/notifications/` folder holds a single file, while `run/notify.ts`, its only consumer and the other half of the same concept, stays outside it. The README's § Layout still credits toasts to `notify.ts` alone, without naming the module that now words them.",
+      "fix": "Either put `notification.ts` beside `notify.ts` in `src/run/` or move both into the folder. Then add the module to the `src/run/` line of packages/viewer/README.md § Layout.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/feature-page.int.test.ts",
+      "line": 968,
+      "rule": null,
+      "finding": "Line 968 is meant to check the gate row's status chip, but `approved without a human` is a substring of the gate's detail in the fixture (fixtures/viewer-run/20261102-160000/events.jsonl: \"approved without a human, per the gate policy\"), which line 969 already asserts. If DecisionStatusChip rendered nothing for `auto-approval`, or the wrong key (say `decisions.status.awaiting`), the test would still pass. Before this change the French chip `approuvée sans humain` could not be confused with the English detail.",
+      "fix": "Assert the chip apart from the detail, for example `expect(await row(page, 'Gate spec-review').getByText('approved without a human', { exact: true }).count()).toBe(1)`, or match the chip text with an anchor that excludes the detail (`/^approved without a human$/m`).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/feature-page.int.test.ts",
+      "line": 1121,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title still promises the question is marked `question ouverte`, the French label. Since this change the test asserts the English chip `open question` (line 1125), so the title describes a label the test no longer checks.",
+      "fix": "Retitle it: `marks the question of a run recorded with open questions as an open question, with no answer`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 1,
+    "major": 2,
+    "minor": 1,
+    "nit": 5
+  }
+}
