@@ -1,0 +1,168 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-01.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 24,
+      "reviewed": 24
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 24,
+      "reviewed": 24
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/coder/runner.ts",
+      "line": 62,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "The schema already defaults `maxWorkspaces` to `DEFAULT_MAX_WORKSPACES`. Both runners still declare it optional in their settings and apply the default again (`settings.maxWorkspaces ?? DEFAULT_MAX_WORKSPACES`, here and in `adapters/local/runner.ts:51`), so the default lives in three places.",
+      "fix": "Type `maxWorkspaces: number` in `CoderSettings` and `LocalSettings`, drop the `?? DEFAULT_MAX_WORKSPACES` fallbacks, and pass the limit explicitly from the test helpers.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/cli/src/adapters/coder/slots/slots.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § Layout",
+      "finding": "`adapters/coder/` already holds 13 source files, above `folder-size`'s 12. The Coder count of workspace slots went into a new subfolder, `slots/`, that holds this one file, instead of the folder being sorted. The file and folder name also differs from the local adapter's `local/workspace-slots.ts` for the same concept.",
+      "fix": "Sort `packages/cli/src/adapters/coder/` into subfolders by category (e.g. the workspace's lifecycle: `workspace.ts`, `list.ts`, `agent.ts`, the slot count; the setup: `setup.ts`, `local-server.ts`, `template-folder.ts`; and so on). Name the file `workspace-slots.ts`, as on the local side.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/coder/slots/slots.ts",
+      "line": 8,
+      "rule": null,
+      "finding": "`kindOf` works out the kind again from `workspaceName`'s encoding (`-plan` suffix), which lives in `adapters/coder/runner.ts`. Ousterhout calls this information leakage, and here the two disagree. `TicketId` is any kebab-case id, so a ticket `api-plan` of feature `invoices` gets the workspace `invoices-api-plan`, which another process's count classifies as a feature workspace. With `maxWorkspaces: 6` and 3 such tickets running beside one feature, `features` reads 4, and a second feature's workspace is refused while no other feature runs.",
+      "fix": "Keep the naming rule in one module. Export an `isFeatureWorkspace(name)` beside `workspaceName` in `runner.ts`, built on an encoding a ticket id cannot produce (e.g. a feature suffix that kebab-case ids cannot end in, or a separator kept for features). Have `kindOf` call it instead of matching `-plan` itself.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/adapters/local/runner.ts",
+      "line": 138,
+      "rule": null,
+      "finding": "On the local runner, a rejoined step returns from `prepare` before `slotForStep`, so the worktree it runs in holds no claim file, and the claim the stopped run held died with its pid. Scenario: `supervisor: 'tmux'`, `maxWorkspaces: 2`, two ticket steps detached when the run is killed; `bernard resume` rejoins both (0 live claims), then the next ready ticket's step counts 0 claims and starts, so 3 worktrees, or more with more ready tickets, run steps against a limit of 2. On Coder the same rejoin is counted, because `coder list` shows the workspace running.",
+      "fix": "On `purpose === 'rejoin'`, once the worktree exists, claim its slot without queueing it (a running step must not wait), for example with a `slots` method that takes a claim regardless of the count, so `count()` sees rejoined steps as it does on Coder.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/local/runner.ts",
+      "line": 193,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The local runner's `stopAttached` override, which aborts the slot queue, is reached by no scenario. Only the Coder runner has `start no queued ticket once the run is stopped` (test/coder/workspace-slots.int.test.ts:163). If the local override lost `stopped.abort()`, a ticket queued on this machine would start its worktree after the run stopped, and no test would notice.",
+      "fix": "Add to test/ticket/workspace-slots.int.test.ts the local version of the Coder stop scenario: queue invoices-02 at limit 2, call `runner.stopAttached()`, park invoices-01, then assert that no `ticket.invoices-02.lock` claim and no worktree appear and that the run stays unsettled.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/adapters/local/workspace-slots.ts",
+      "line": 24,
+      "rule": null,
+      "finding": "`takeLock` was made generic, but when a live process holds the claim it still throws `FeatureHeldError`. A slot claim refused this way (`invoices-01 holds a workspace slot for process …`) carries the type that `bin.ts`'s `isRefusal` and `viewer/actions.ts` (`why: 'driven'`) read as a feature driven by another process. A caller that trusts the name reports a slot conflict as a driven feature.",
+      "fix": "Give the generic lock a generic error, e.g. `LockHeldError` thrown by `takeLock`, with `FeatureHeldError` kept for the feature's own lock (or thrown from `refused` by the callers that lock a feature).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/adapters/local/workspace-slots.ts",
+      "line": 34,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "On release, an adopted claim checks `lockedBy(file) === process.pid` so it does not delete a claim another process took since. No scenario reaches the case where that check is false: L143 of the ticket integration test only covers the case where the claim is still this process's own.",
+      "fix": "Add a scenario: a second runner adopts invoices-01's claim, the claim file is then rewritten with another live pid, and parking the ticket leaves that file in place.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/adapters/local/workspace-slots.ts",
+      "line": 33,
+      "rule": "CONTRIBUTING.md § Layout",
+      "finding": "`adopt` writes its own release of a lock file: it checks `lockedBy(file) === process.pid`, then calls `rmSync`. That logic belongs to `processes/lock.ts`, whose `holding` already releases a lock the process owns. The adapter now depends on the lock file's ownership protocol.",
+      "fix": "Export an `adoptLock(file): (() => void) | undefined` from `processes/lock.ts` that returns `holding(file)` when this process holds it, and call it from `adopt`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/src/config.test.ts",
+      "line": 88,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says `overrides the team's workspace limit with the local one`, but `TEAM` sets no `maxWorkspaces`. The test only shows that a local value replaces the default of 6, never that it replaces a value the team set.",
+      "fix": "Have the team runner set `maxWorkspaces: 5`, e.g. `TEAM.replace(\"repo: 'git@example.com:app.git'\", \"repo: 'git@example.com:app.git', maxWorkspaces: 5\")`, and keep the assertion `toBe(3)`. Or rename the test to `takes the local workspace limit over the default`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "standards",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § Layout",
+      "finding": "`runners/` already holds 30 source files, so `folder-size` would refuse a new one there. The change gets past the check by putting the port in a subfolder of its own (`runners/workspace-slots/`) that holds one source file. The Layout rule says that when `folder-size` refuses a file, you sort the whole folder into subfolders by category. No other folder under `packages/cli/src` is a one-file shelter like this (the one-file adapter folders are each named after a tool), so later changes will copy the workaround.",
+      "fix": "Sort `packages/cli/src/runners/` into subfolders named after what their files have in common (for example the attempts, the supervisors, the run hosts, the working copy and its workspace slots), and put `workspace-slots.ts` in the category it belongs to instead of a folder of its own.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 58,
+      "rule": null,
+      "finding": "No scenario reaches the error path of `takeSlot`, which passes a failure on when the signal was not aborted. The unit test at workspace-slots.test.ts:193 drives `slots` directly, and coder workspace-slots.int.test.ts:148 fails in `ensureWorkspace`, not in the slot. If `takeSlot` swallowed every rejection as `unsettled`, then once `coder list` failed three times in a row a queued ticket's step would hang for ever instead of failing, and every test would still pass.",
+      "fix": "Add a scenario to workspace-slots.test.ts: `takeSlot` over a `slots` whose `count` always throws, with a signal that is not aborted, rejects with that error; beside it, the same call with an aborted signal stays pending.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 21,
+      "rule": "docs/glossary/factory-structure.md § Slot",
+      "finding": "The glossary's **Slot** is a named text the prompts share (`coreSlots`, `fillSlots`, `bernard slots`, `packages/contracts/src/core/slots/`). The port uses the bare word for a workspace's place under the limit: `Slots`, `SlotKind`, `SlotClaim`, `SlotCount`, `SlotSource`, `slots()`, `takeSlot`, the folder `adapters/coder/slots/`. A reader who trusts the glossary takes `Slots` for prompt slots. Only the file names qualify it as a workspace slot.",
+      "fix": "Qualify every identifier with the concept: `WorkspaceSlots`, `WorkspaceSlotKind`, `WorkspaceSlotClaim`, `WorkspaceSlotCount`, `WorkspaceSlotSource`, `workspaceSlots()`, `takeWorkspaceSlot`. Rename the folder `adapters/coder/slots/` to match. Ticket 06 should add the term as **Workspace slot**, not a second **Slot**.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "quality",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 55,
+      "rule": null,
+      "finding": "A ticket waiting for a workspace slot is normal behaviour under the limit, but it is emitted as `{ type: 'warning' }` with its name and place inside a sentence. `session/progress.ts` then prints `warning: invoices-02 is queued for a workspace slot: place 1 of 1` for every queued ticket, and the trace records it as a warning. The same kind of wait for an agent uses the structured `environment` event with `action: 'wait'`. Both integration tests have to recover the queue by matching the message prefix `${name} is queued`.",
+      "fix": "Report the wait as a structured runner event, e.g. `{ type: 'environment', where: name, action: 'queue', place, of }`, beside `action: 'wait'`. Render it in `session/progress.ts`, and have the tests match on the event's fields.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "packages/cli/src/runners/workspace-slots/workspace-slots.ts",
+      "line": 179,
+      "rule": null,
+      "finding": "Every `acquire` that gets past the `held` and `adopt` checks adds an `abort` listener to the runner's one `stopped.signal`, and nothing removes it once the claim is granted, because `{ once: true }` only removes it when the signal fires. A local run takes a slot again for every step after a `park`, so a feature with about 10 ticket steps adds 11 listeners. Node then prints `MaxListenersExceededWarning: Possible EventTarget memory leak detected. 11 abort listeners added to [AbortSignal]` into the run's log, and each resolved waiter stays reachable until the run ends.",
+      "fix": "Keep the listener in a variable and call `signal.removeEventListener('abort', onAbort)` in `grant` (and wherever the waiter is rejected), or wrap `resolve` and `reject` so both detach it.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 5,
+    "minor": 7,
+    "nit": 2
+  }
+}
