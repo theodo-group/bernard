@@ -20,7 +20,7 @@ bernard view   # http://localhost:4321; --port changes it
 <details>
 <summary>How the viewer reads the runs</summary>
 
-- It reads them back through the telemetry port, never from a run's files (ADR-0031).
+- It reads them back through the telemetry port, never from a run's files ([IDR](../idr/telemetry-and-viewer.md#the-port)).
 - With the `branch` adapter, it first restores the archived runs into the runs folder, which the port then reads (fetch only, every 30 s).
 - The factory's package ships the viewer, and the documentation site, which the viewer serves under `/docs/`.
 
@@ -60,7 +60,7 @@ adapters: {
 | `branch` | `bernard/runs` | The branch that holds the archived runs, created with the first archive. |
 | `dir` | `runs/` in `paths.scratch` | The folder of the live runs, as for `jsonl`. |
 
-[Follow a run](../observability.md#read-a-run-after-its-workspace-is-gone) says what is archived, and when ([ADR-0073](../adr/0073-where-a-runs-trace-outlives-its-host.md)).
+[Follow a run](../observability.md#read-a-run-after-its-workspace-is-gone) says what is archived, and when ([IDR](../idr/telemetry-and-viewer.md#the-archive)).
 
 <details>
 <summary>Which branch names are refused</summary>

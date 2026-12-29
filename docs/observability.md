@@ -1,6 +1,6 @@
 # Follow a run
 
-Set one environment variable and the spans of a `bernard run` appear in Jaeger, Grafana Tempo, Datadog or Honeycomb, one span tree per run (ADR-0048). They are pushed live over OTLP/HTTP, beside the trace that `bernard view` reads back (ADR-0031).
+Set one environment variable and the spans of a `bernard run` appear in Jaeger, Grafana Tempo, Datadog or Honeycomb, one span tree per run ([IDR](idr/telemetry-and-viewer.md#the-otlp-export)). They are pushed live over OTLP/HTTP, beside the trace that `bernard view` reads back.
 
 ```sh
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
@@ -32,7 +32,7 @@ The drawer's *Handoff* tab shows what the step handed off, one card per field, h
 
 ## Read a run after its workspace is gone
 
-On Coder, a run's folder lives in its feature's workspace, which is deleted once the feature is delivered. The `branch` telemetry adapter archives the trace first ([overlay](overlay/telemetry.md), [ADR-0073](adr/0073-where-a-runs-trace-outlives-its-host.md)):
+On Coder, a run's folder lives in its feature's workspace, which is deleted once the feature is delivered. The `branch` telemetry adapter archives the trace first ([overlay](overlay/telemetry.md), [IDR](idr/telemetry-and-viewer.md#the-archive)):
 
 - A run's folder is named after the UTC millisecond it starts and a random suffix, `20261028-145625185-3f9a1c`, so the names sort by start, and two runs started at once in two workspaces keep a folder each on the branch and in the viewer. A run written before the suffix keeps its name.
 - Live writes still go to the run's folder, which `bernard view` copies while the run goes on.
@@ -155,7 +155,7 @@ run expense-reports
 <details>
 <summary>The attributes of each span</summary>
 
-- **`run <feature>`**: `bernard.feature`, `bernard.pipeline`, `bernard.harness`, `bernard.command` (`run`, `resume` or `block`), `bernard.run` (the run's id in the telemetry), `bernard.status` (`done`, `stalled`, `interrupted` or `failed`).
+- **`run <feature>`**: `bernard.feature`, `bernard.pipeline`, `bernard.harness`, `bernard.command` (`run` or `resume`: `bernard block` exports no spans), `bernard.run` (the run's id in the telemetry), `bernard.status` (`done`, `stalled`, `interrupted` or `failed`).
 - **`feature <feature>`**: `bernard.feature`. Its children are the steps of the feature's upstream graph and its tickets.
 - **`ticket <id>`**: `bernard.ticket`, `bernard.tracker_key` when the ticket has an issue, `bernard.graph`.
 - **`step <id>`**: `bernard.step`, `bernard.attempts`, `bernard.outcome`, `bernard.failure_class`, `bernard.gate.decision` (`autonomous` or `human`) and `bernard.gate.decision.kind`.
@@ -166,7 +166,7 @@ run expense-reports
   - A command step's attempt has, once it ended, `bernard.command.exit_code`, and no `bernard.harness`.
 - **`work <kind>`**:
   - `bernard.work.kind` (`prepare`, `checkpoint`, `scope-check`, `restore`, `record`, `push`, `land`, `release` or `other`), `bernard.work.id`, `bernard.environment` (the working copy), `bernard.ticket`, `bernard.work.queued_ms`, `bernard.error` when it failed, `bernard.work.timed_out` when its git script ran past its time limit.
-  - It is a child of the attempt it surrounds, else of the run (ADR-0062). It shows once it has ended; its error's message is not an attribute (ADR-0042).
+  - It is a child of the attempt it surrounds, else of the run ([IDR](idr/telemetry-and-viewer.md#the-orchestrators-work)). It shows once it has ended; its error's message is not an attribute (ADR-0042).
 
 </details>
 
@@ -252,7 +252,7 @@ The digest also reads the `handoff.json` of each failed attempt, to split a fail
 
 ## An attempt's machine usage
 
-On the Coder and the local runner, each attempt, a session or a command, records what it cost the machine it ran on, beside its duration (ADR-0076):
+On the Coder and the local runner, each attempt, a session or a command, records what it cost the machine it ran on, beside its duration ([IDR](idr/telemetry-and-viewer.md#machine-usage)):
 
 - `cpuMs`: the CPU time, user and system, of the processes the attempt waited for, read with the shell's `times` once its command ended.
 - `peakMemoryBytes`: the highest memory the attempt's processes held together, read every two seconds by a meter beside the command, and once more when it ends.

@@ -79,5 +79,5 @@ Four kinds of branch hold data, not work, and stay:
 
 - `assets/<feature>`: the screenshots of the viewer's tickets, `<ticket>/<shot>.png`, which the feature's pull request description shows. Pushed by the `screenshots` step of the `viewer` graph (`.factory/scripts/screenshots`) after a passing UI review, each push replacing the folder of its ticket whole.
 - `bernard/records`: the factory's records, its `.pipeline/` folders, written through the records port. No pull request targets it and nothing merges it ([ADR-0063](adr/0063-where-a-runs-records-are-stored.md)).
-- `bernard/runs`: the archive of each run's trace, `<run>/run.json`, `events.jsonl`, `machines.json` and `snapshots/`, pushed by the branch telemetry adapter at the run's end, with the secrets redacted and no session log. No pull request targets it and nothing merges it ([ADR-0073](adr/0073-where-a-runs-trace-outlives-its-host.md)).
+- `bernard/runs`: the archive of each run's trace, `<run>/run.json`, `events.jsonl`, `machines.json` and `snapshots/`, pushed by the branch telemetry adapter at the run's end, with the secrets redacted and no session log. No pull request targets it and nothing merges it ([IDR](idr/telemetry-and-viewer.md#the-archive)).
 - `metrics`: the test durations of `main`'s CI runs, written by `.github/workflows/ci.yml`.

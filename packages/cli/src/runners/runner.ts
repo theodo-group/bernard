@@ -187,7 +187,7 @@ export interface RunnerContext {
   naming: BranchNaming
   driver: HarnessDriver
   launchOf: (request: AgentRequest) => Launch
-  /** The run's telemetry, where each session's raw output and readable log are written (ADR-0031). */
+  /** The run's telemetry, where each session's raw output and readable log are written (IDR telemetry-and-viewer). */
   telemetry: RunWriter
   /** The project's features folder, where each record lives (IDR records-and-resume). */
   features: string

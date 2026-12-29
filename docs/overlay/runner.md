@@ -137,7 +137,7 @@ The runner picks where the orchestrator runs, never a field of the overlay ([ADR
 <details>
 <summary>When the feature's workspace is stopped or deleted</summary>
 
-Once the feature is delivered ([ADR-0073](../adr/0073-where-a-runs-trace-outlives-its-host.md)):
+Once the feature is delivered ([IDR](../idr/telemetry-and-viewer.md#the-coder-workspace-of-a-delivered-run)):
 
 - On `coder` with the telemetry `branch`, the run archives its trace and exits, then a detached process runs `coder delete <feature>-plan --yes`. If the archive fails, the workspace stays.
 - On `coder` with the telemetry `jsonl` only, the workspace stays, and the run says how to delete it: `coder delete <feature>-plan --yes`.

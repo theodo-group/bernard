@@ -1,4 +1,4 @@
-// The OTLP push beside the JSONL adapter (ADR-0048): a decorator over a run's writer that turns each line of its trace
+// The OTLP push beside the JSONL adapter (IDR telemetry-and-viewer): a decorator over a run's writer that turns each line of its trace
 // into spans, and the exporter they go through.
 import { type EnvSpec, readEnv } from '@bernard/contracts/env'
 import type { Tracer } from '@opentelemetry/api'
