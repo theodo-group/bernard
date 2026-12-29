@@ -60,6 +60,7 @@ const RULES: Rule[] = [
     refused: [
       'export const a = process.env.HOME',
       'export const a = process.env.http_proxy',
+      'export const a = process?.env.http_proxy',
       "export const a = process.env['HOME']",
       'export const a = env.HOME',
       'export const a = env?.HOME?.trim()',
@@ -67,6 +68,8 @@ const RULES: Rule[] = [
       'export const a = options.env.HOME',
       'export const { HOME } = env',
       "export const { HOME: a = '', ...rest } = process.env",
+      "export const { 'HOME': a } = env",
+      'export const {\n  token,\n  HOME,\n} = env',
       'export const { [name]: a } = options.env',
     ],
     accepted: [
