@@ -1,0 +1,69 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. `pnpm demo:dependency-reports` passes with no token: it lists each graph's ending and shows the refusal of a ticket graph ending on `ready-for-review`.",
+      "tests": [
+        "pnpm demo:dependency-reports (demo/scripts/pipelines/dependency-reports.sh, exit 0: api/storage end on merge--land, spike on report, Downstream on ready-for-review--publish; a copy with api ending on ready-for-review refused with the ticket 1 message)"
+      ]
+    },
+    {
+      "criterion": "2. `pnpm demo:replay` passes its `endings.mjs` and `dependency-reports.mjs` checks for the `feature` pipeline: ticket 5 reads the report of 04 and starts from the feature's branch.",
+      "tests": [
+        "packages/cli/test/demo/checks/dependency-reports.int.test.ts › accepts a dependent that started after the spike's DONE, from the feature's branch, with its last passed report",
+        "packages/cli/test/demo/checks/dependency-reports.int.test.ts › refuses a dependent that started before the DONE of the ticket it depends on",
+        "packages/cli/test/demo/checks/dependency-reports.int.test.ts › refuses a dependent that started from a ticket's branch",
+        "packages/cli/test/demo/checks/dependency-reports.int.test.ts › refuses a dependent whose first step got the failed attempt's folder",
+        "packages/cli/test/demo/checks/endings.int.test.ts › accepts tickets that end on merge and on report, and a downstream that ends on ready-for-review",
+        "packages/cli/test/demo/checks/endings.int.test.ts › refuses a ticket whose last passed step is ready-for-review",
+        "demo/scripts/replay.sh runs dependency-reports.mjs after endings.mjs for the feature pipeline (the real replay needs Coder and a Claude token: not run here)"
+      ]
+    },
+    {
+      "criterion": "3. `pnpm demo:maintenance` still runs, with each ticket graph ending through `ticket-report--report`.",
+      "tests": [
+        "pnpm demo:maintenance (demo/scripts/maintain/maintenance.ts now fails unless tickets 01, 03 and 04 each record `ticket-report--report-1`; exit 0)"
+      ]
+    },
+    {
+      "criterion": "4. `git grep -i 'stack'` finds no rule of ticket stacking in docs/ (but docs/adr/), demo/, README.md, CONTEXT.md and packages/docs; the glossary has no Stacked ticket entry.",
+      "tests": [
+        "git grep -i stack: only README.md:35 (the tech stack), docs/observability.md:214 (a Grafana stack) and packages/docs custom.css (CSS badges); _Stacked ticket_ removed from docs/glossary/work-units.md"
+      ]
+    },
+    {
+      "criterion": "5. `steps-and-endings` carries the six rules and cites ADR-0080, names no stackOn, stuck rule or stacked ticket; every file in Where it lives exists.",
+      "tests": [
+        "docs/idr/steps-and-endings.md § How a ticket and a feature end and § What follows a ticket; every path under Where it lives checked to exist",
+        "pnpm check docs site"
+      ]
+    },
+    {
+      "criterion": "6. docs/idr/branches-and-pull-requests.md: if it does not exist, nothing is added and the handoff says its rules wait.",
+      "tests": [
+        "docs/idr/ holds only decisions.md, harness-credentials.md and steps-and-endings.md: the two rules (a ticket's branch starts from its merge target; its pull request targets it, none retargeted) wait for #52's IDR"
+      ]
+    },
+    {
+      "criterion": "7. Past runs stay readable: `pnpm demo:old-records` passes unchanged (ADR-0075).",
+      "tests": [
+        "pnpm demo:old-records (exit 0, script unchanged)"
+      ]
+    },
+    {
+      "criterion": "8. `pnpm check` passes, with the docs links.",
+      "tests": [
+        "pnpm check (13 of 13 passed: docs, site, demos, sync…)",
+        "pnpm lint",
+        "pnpm typecheck",
+        "pnpm test (3079 passed)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/demo/checks packages/cli/test/demo/report.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
