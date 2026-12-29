@@ -1,0 +1,148 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-10-02.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 21,
+      "reviewed": 21
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 21,
+      "reviewed": 21
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 21,
+      "reviewed": 21
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "performance",
+      "file": "packages/cli/src/adapters/coder/workspace/feature-slot.ts",
+      "line": 19,
+      "rule": null,
+      "finding": "Each poll of a queued Coder launch runs `coder list` twice, one after the other: once in `holding()`, then again in `slots.held()` when the feature's workspace is not running. That is two CLI subprocesses and two API round trips every 5 s for each queued launch, where one listing holds both answers.",
+      "fix": "List once per poll: call `listed(env)` a single time, then derive from that map both whether `name` holds a slot and the count (e.g. give `coderWorkspaceSlots` a count that takes a listing).",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/src/adapters/local/feature-slot.ts",
+      "line": 15,
+      "rule": "CONTRIBUTING.md § Layout",
+      "finding": "The new `FeatureSlot` port makes each runner adapter apply the slot rule itself: both `localFeatureSlot.free` (line 15) and `coderFeatureSlot.free` (adapters/coder/workspace/feature-slot.ts:19) call `canStart({ limit, ...(await slots.held()), kind: 'feature' })`. Until now `workspaceSlots` owned that rule and adapters only supplied `count`/`take`/`adopt`. The reserve policy now leaks into every adapter, and the next runner will copy it.",
+      "fix": "Keep the rule in `runners/working-copy/`: let `WorkspaceSlots` answer whether a claim of a kind can take a slot (e.g. `canTake(kind)`, applying `canStart` with its own `limit`), or have `queueLaunch` apply `canStart` on `held()`. The adapters then supply only what differs: the Coder 'already holding' check and the local hand-over.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "architecture",
+      "file": "packages/cli/src/commands/dispatch/run-command.ts",
+      "line": 1,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`commands/` already holds about 20 source files, well over folder-size's 12, so the new dispatch file was put in a new `commands/dispatch/` folder that holds only that file. The rule says that when folder-size refuses a new file, the whole folder is sorted into subfolders named after a category. A one-file subfolder only gets around the check, and the next command added will do the same.",
+      "fix": "Sort `commands/` into category subfolders (e.g. the feature commands, the delivery commands, the command-line parsing and usage files, the dispatch) until each holds 12 files or fewer, and put `run-command.ts` with the files it belongs with.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/cli/src/commands/dispatch/run-command.ts",
+      "line": 18,
+      "rule": null,
+      "finding": "`HANDLERS: Record<string, Handler>` and `command: string` give up the exhaustiveness the catalogue offers (`CommandName`). If a command is added to `COMMANDS` without an entry here, it still compiles, and `bernard <that command>` exits 0 after `HANDLERS[command]?.(…)` silently does nothing.",
+      "fix": "Type the table as `Record<Exclude<CommandName, 'coder up'>, Handler>` and `command` as `CommandName`, so that a command left unwired fails to compile, as the other switches in bin.ts already guarantee for their types.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 64,
+      "rule": null,
+      "finding": "The handover only works if the launching process rewrites the claim before the run session reaches its first feature step. On the process host, `booted` returns 'driving' up to 100 ms after the child takes the feature lock, and returns 'starting' after 60 s if the child has not taken it yet; `handOver` runs only after that. Take a local runner at the default limit of 6, where the parent's own `feature.invoices` claim counts as features=1 and `canStart` is true: if the child's plan step calls `acquire` before the handover, `adopt` fails because the pid is still the parent's, `grant` calls `take`, `takeLock` throws LockHeldError ('invoices holds a workspace slot for process <parent>'), and the plan step fails. `adoptHanded` covers only a claim that is still queued (limit 2), not one that is granted at once.",
+      "fix": "Do not let the child race the parent for the claim. In the local slot source, have the child treat a feature claim held by the live process that launched it as its own (pass the launcher's pid, e.g. through the forwarded env, and accept it in `adopt`), or make `take` retry `adopt` on LockHeldError for the same claim until the handover lands, instead of rejecting the step.",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/src/run/launch.ts",
+      "line": 62,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "These error paths give the slot back, and no scenario reaches any of them: `startedIn` releasing the slot when the run session exits at once (line 62) or when starting it throws (line 68), and `preflight` releasing it when creating the run host or resolving the harness fails (preflight.ts line 99). The only tests of a session that ends at once call `startRunSession` without a slot, so a dropped `release()` on either path goes unnoticed.",
+      "fix": "Add unit scenarios for `startedIn` with a fake `LaunchSlot` and a run session that reports `{ state: 'exited' }` or throws, asserting `release` once and `handOver` never. Add a `preflight` scenario whose `createRunHost` rejects, asserting the slot is released.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.ts",
+      "line": 13,
+      "rule": null,
+      "finding": "`FeatureSlot.free` is a question (`() => Promise<boolean>`), but `free` reads as the verb, and the change itself uses it that way: `machine().free()` in launch-queue.test.ts:55 gives a slot back. A maintainer who writes `slot.free()` on a drop path to give the slot back gets a count instead, the claim stays held, and every later launch from the checkout queues behind a slot nobody uses.",
+      "fix": "Rename the predicate to say it asks, e.g. `canTake: () => Promise<boolean>`, in line with `canStart`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "architecture",
+      "file": "packages/cli/src/runners/working-copy/launch-queue.ts",
+      "line": 12,
+      "rule": "CONTRIBUTING.md § The package",
+      "finding": "`launch-queue.ts` holds two concepts: the `FeatureSlot`/`CreateFeatureSlot` port that the adapters implement and bin.ts wires, and the launch queue that uses it. The sibling ports keep their own files (`CreateRunHost` in `runners/run-host.ts`, `CreateRunner` in `runners/runner.ts`).",
+      "fix": "Move `FeatureSlot` and `CreateFeatureSlot` to `runners/working-copy/feature-slot.ts` and import them from there in the adapters, `cli.ts` and `bin.ts`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "bug",
+      "file": "packages/cli/src/session/preflight.ts",
+      "line": 61,
+      "rule": null,
+      "finding": "The feature lock is checked at line 53, before the launch queues, and is not checked again after the slot is granted. Type `bernard run invoices` twice while the first launch is still queued, on a local runner: both pass the check. Once the first launch hands its claim to its run session, the second launch at limit 6 calls `take` on `feature.invoices`, and `takeLock` throws LockHeldError. `isRefusal` in bin.ts does not handle LockHeldError, so the user gets an uncaught stack trace instead of the 'feature invoices is driven by process X' refusal. At limit 2, the second launch instead waits in the queue for the whole first run, then starts a session for a feature that already ran.",
+      "fix": "Once the launch holds the launch lock and before it takes the slot, check `holderOf(featureLock)` again, and treat a feature claim held by another live process as that feature being driven. Refuse both with FeatureHeldError (e.g. pass `heldError: FeatureHeldError` and a `heldBy(feature)` message from the local feature slot's take).",
+      "reviewer": "review-security-bugs"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/coder/workspace-slots.int.test.ts",
+      "line": 206,
+      "rule": null,
+      "finding": "The title says `at the limit`, but the stopped `invoices-plan` is not counted, so the setup holds 1 of 2 slots: `orders-plan` holds the features' share and the limit is not reached. A reader who trusts the title concludes that a stopped workspace counts toward the limit, which is the opposite of what the case shows.",
+      "fix": "Rename it to `is not free for a feature whose workspace is stopped, while another feature holds the features' share of the limit`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/cli/test/run/queued-launch.int.test.ts",
+      "line": 91,
+      "rule": null,
+      "finding": "The test treats the launcher's `✓ feature … runs in its run session` line and the claim file's pid as proof that the feature started. Neither shows that the run session got past its own slot. Suppose `adopt` were removed from `localWorkspaceSlots`, or `adoptHanded` from the queue. The run session would then wait behind the claim handed to it: limit 2, features 1, so `canStart` refuses. It would never reach `plan`, and this test and the resume test at line 111 would both stay green.",
+      "fix": "After `launch.closed`, wait until the run really starts, for example `await until(() => project.claude.started('plan') === 1)` with the CLI test helpers. Do the same in the resume test, by checking that the approved ticket moves on.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/run/who-started-a-run.int.test.ts",
+      "line": 221,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "This one test checks two behaviours: the forwarded limit, and that no queue line is printed. The second proves little here, because the hand-wired `createFeatureSlot` uses limit 6 while the config says 3, so the slot is always free. The no-queue-line behaviour is already covered by `start at once with a free slot, printing no place` in queued-launch.int.test.ts.",
+      "fix": "Drop the `queued:` assertion and the `said` plumbing, and title the test `hands the run the limit of workspaces of the config of the machine bernard run is typed on`.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 6,
+    "minor": 2,
+    "nit": 4
+  }
+}
