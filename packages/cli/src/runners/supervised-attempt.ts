@@ -127,6 +127,8 @@ export function supervisedAttempt(
     [
       findStatus,
       'if [ "$s" = running ]; then printf \'\\n\\n\'; else',
+      // Warning: a probe that fails under load reads a live attempt as ended: its exit file gets a moment to appear.
+      `  for _ in $(seq 20); do [ -e ${file('exit')} ] && break; sleep 0.1; done`,
       `  printf '%s\\n' "$(cat ${file('exit')} 2>/dev/null || true)"`,
       `  printf '%s\\n' "$(tail -c 500 ${file('stderr')} 2>/dev/null | base64 | tr -d '\\n')"`,
       'fi',
