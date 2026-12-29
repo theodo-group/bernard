@@ -4,7 +4,7 @@ import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { PipelineDefinition } from '@bernard/contracts/pipeline/pipeline'
 import { type CommandLineEvent, eventArgs, parseEvent } from '#cli/answers/command-line-event.ts'
 import { answerDriven } from '#cli/answers/inbox.ts'
-import { STARTED_BY } from '#cli/author.ts'
+import { authorOf, STARTED_BY } from '#cli/author.ts'
 import type { Cli, FeatureCommand } from '#cli/commands/line/cli.ts'
 import { checkFeatureFlags, usage } from '#cli/commands/line/usage.ts'
 import { loadConfig, MAX_WORKSPACES } from '#cli/config.ts'
@@ -12,7 +12,7 @@ import { freeGeneratedFeature } from '#cli/feature-name.ts'
 import { LAUNCHED_BY } from '#cli/processes/lock.ts'
 import { chosenPipeline, openProject } from '#cli/project.ts'
 import { RecordError } from '#cli/records/records.ts'
-import { LaunchDroppedError, queuedLaunch, startedIn } from '#cli/run/launch.ts'
+import { LaunchDroppedError, queuedAtTerminal, startedIn } from '#cli/run/launch.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
 import { preflight } from '#cli/session/preflight.ts'
 import { resume } from '#cli/session/resume.ts'
@@ -269,7 +269,7 @@ async function runInSession(
     createRunHost: wiring.createRunHost,
     createRecordReads: wiring.createRecordReads,
     launchSlot: (launch) =>
-      queuedLaunch(launch, {
+      queuedAtTerminal(launch, {
         createFeatureSlot: wiring.createFeatureSlot,
         env: options.env,
         onQueued: ({ place, of }) => console.log(`queued: place ${place} of ${of}`),
@@ -282,7 +282,7 @@ async function runInSession(
     }
     throw error
   })
-  const started = await startedIn(checked, { options, args, forwarded })
+  const started = await startedIn(checked, { startedBy: () => authorOf(options.cwd, options.env), args, forwarded })
   if (started.state === 'exited') {
     process.stdout.write(started.log)
     if (started.code !== 0) {

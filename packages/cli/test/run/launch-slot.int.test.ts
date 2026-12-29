@@ -1,15 +1,10 @@
-import { execFileSync } from 'node:child_process'
 import { FeatureName } from '@bernard/contracts/ids'
-import { tempFolder } from '@bernard/testing/temp-folder'
 import { describe, expect, it, vi } from 'vitest'
 import { startedIn } from '#cli/run/launch.ts'
 import type { RunSession, RunSessionStart, RunStart } from '#cli/runners/run-host.ts'
 import type { Preflight } from '#cli/session/preflight.ts'
 
 function launched(started: () => Promise<RunSessionStart>, { maxWorkspaces }: { maxWorkspaces?: number } = {}) {
-  const cwd = tempFolder('launch-')
-  execFileSync('git', ['init', '-q'], { cwd })
-  execFileSync('git', ['config', 'user.name', 'Alice'], { cwd })
   const startRun = vi.fn((_session: RunSession, _start: RunStart) => started())
   const slot = { handOver: vi.fn(), release: vi.fn() }
   const checked: Preflight = {
@@ -37,7 +32,7 @@ function launched(started: () => Promise<RunSessionStart>, { maxWorkspaces }: { 
   }
   const start = () =>
     startedIn(checked, {
-      options: { cwd, env: {} },
+      startedBy: async () => 'Alice',
       args: ['run', 'invoices'],
       forwarded: {},
     })

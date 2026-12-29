@@ -34,7 +34,7 @@ export async function view(
     prompt: CredentialsSetup['prompt']
     mirrorRuns: FindRunMirror
     findRunArchive: FindRunArchive
-  } & Omit<ViewerActionsOptions, 'user'>,
+  } & Omit<ViewerActionsOptions, 'user' | 'closing'>,
 ): Promise<{ url: string; location: string; close: () => void }> {
   const root = resolve(options.cwd)
   const config = await loadConfig(join(root, '.factory'))
@@ -82,7 +82,14 @@ export async function view(
     followArchive(archive.restore, { warn: options.warn, say: options.log })
   }
   const user = await authorOf(root, options.env)
-  const actions = viewerActions(config, { ...options, cwd: root, env: { ...options.env, ...credentials }, user })
+  const closing = new AbortController()
+  const actions = viewerActions(config, {
+    ...options,
+    cwd: root,
+    env: { ...options.env, ...credentials },
+    user,
+    closing: closing.signal,
+  })
   const readProject = projectPage({ ...config, harness }, options)
   const served = serveViewer({
     telemetry,
@@ -100,7 +107,14 @@ export async function view(
     throw new ViewError(`the viewer cannot listen on port ${options.port}: ${String(error)}`)
   })
   const sources = [location, mirror?.from, archive?.from].filter((source) => source !== undefined)
-  return { url, close, location: sources.join(' and ') }
+  return {
+    url,
+    close: () => {
+      closing.abort()
+      close()
+    },
+    location: sources.join(' and '),
+  }
 }
 
 function staleViewer(build: ViewerBuild): string | undefined {

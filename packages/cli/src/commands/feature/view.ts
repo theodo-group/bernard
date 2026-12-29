@@ -28,6 +28,7 @@ export async function runView({ values, cwd, wiring }: Cli) {
     mirrorRuns: wiring.mirrorRuns,
     findRunArchive: wiring.findRunArchive,
     createRunHost: wiring.createRunHost,
+    createFeatureSlot: wiring.createFeatureSlot,
     bernard: [process.execPath, ...process.execArgv, process.argv[1] ?? ''],
     prompt: interactive() ? askPasting : undefined,
     isRefusal: wiring.isRefusal,
@@ -35,4 +36,10 @@ export async function runView({ values, cwd, wiring }: Cli) {
     warn: (line: string) => console.error(`✗ ${line}`),
   })
   console.log(`✓ Bernard's viewer on ${served.url}, following ${served.location}`)
+  const closeWith = (code: number) => () => {
+    served.close()
+    process.exit(code)
+  }
+  process.once('SIGINT', closeWith(130))
+  process.once('SIGHUP', closeWith(129))
 }

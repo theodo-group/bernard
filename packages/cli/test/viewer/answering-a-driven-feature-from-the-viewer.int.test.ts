@@ -8,6 +8,7 @@ import { viewerActions } from '#cli/viewer/actions.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
+import { createFeatureSlot } from '#cli-test/helpers/runs/feature-slots.ts'
 import { checkoutHost, killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
 const GATED = {
@@ -74,6 +75,8 @@ async function viewerOn(
     createRecordReads: branchRecordReads,
     createTracker: async () => undefined,
     findStranded: async () => [],
+    createFeatureSlot,
+    closing: new AbortController().signal,
     checkRunner: async () => {
       checks += 1
     },
