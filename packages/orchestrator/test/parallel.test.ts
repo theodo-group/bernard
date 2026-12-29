@@ -101,6 +101,7 @@ describe('a parallel step in the ticket machine', () => {
     await idle()
     expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
     expect(ticket.started('implement')).toBe(1)
+    expect(ticket.started('validate')).toBe(1)
     ticket.pass('review')
 
     await untilInMemory(() => ticket.started('validate') === 2 && ticket.started('review') === 2)

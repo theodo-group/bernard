@@ -74,8 +74,6 @@ export const historyOf = (snapshot: { context: StepContext }, step: string) =>
 export const answersOf = (answers: Record<string, string>) =>
   new Map(Object.entries(answers).map(([id, text]) => [DecisionId.parse(id), text]))
 
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
-
 export async function startRecorded(
   pipeline: Pipeline,
   { runner, records, track }: { runner: StepRunner; records: ReturnType<typeof fakeRecords>; track?: TrackLive },
