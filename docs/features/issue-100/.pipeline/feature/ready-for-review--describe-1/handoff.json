@@ -1,0 +1,9 @@
+{
+  "summary": "Tree clean, all changes already committed (script fix, demo, race fix in the supervised poll). Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "fix(#100): include files with unusual names in the review bundle",
+    "featureSection": "`bernard review-bundle` no longer leaves out files whose name holds a tab, a quote, a backslash, a line break or a leading space, and no longer mixes up the changes of a name that reads as a git pattern (`src/[a].ts` vs `src/a.ts`). Names are read with `-z`, passed to git as literal pathspecs, and spelled out in the manifest and headers so a name cannot forge a line of the bundle. An empty file added in a range is now in the bundle, as on the working tree. A name that is not valid UTF-8 stays `unreadable`, the limit of #97.\n\nTickets: `01-review-bundle-odd-names` fix the names in `build-bundle.mjs`, with its integration tests; `02-review-bundle-names-demo` add the review bundle names demo (`pnpm demo:review-bundle-names`). A probable race in the supervised runner poll, behind two flaky integration tests, is also fixed: it waits up to 2s for the exit file of an ended attempt.\n\n**Tested:** integration tests in `packages/cli/test/bin/review-bundle.int.test.ts` for a tab, a quote, a line break, a leading space, `[a].ts` beside `a.ts`, an unusual name under a `--list-only` prefix, and an empty added file, on the working tree and on a range (`A..B`). The standalone demo script reproduces the issue case.\n\n**Not run:** the race fix of the supervised poll was not reproduced; its cause is probable, not proven.\n\nCloses #100",
+    "featureCloses": "Closes #100"
+  }
+}
