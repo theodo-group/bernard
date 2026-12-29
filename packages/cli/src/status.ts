@@ -11,6 +11,7 @@ import { type Holder, heldFeatures } from './processes/lock.ts'
 import type { CreateRecordReads } from './records/port.ts'
 import { NoRecordError, PastRecordError, ReplayError } from './records/records.ts'
 import { lastActivityOf, observed, openRecords } from './records/remote-records.ts'
+import { formatMinute } from './time.ts'
 
 /** A feature as its records leave it, and when its records last moved. */
 export interface FeatureStatus {
@@ -253,5 +254,5 @@ export function featureDetail({ view, lastActivity, driver }: FeatureStatus, fla
 }
 
 function formatDate(date: Date): string {
-  return date.getTime() === 0 ? 'unknown' : date.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+  return date.getTime() === 0 ? 'unknown' : formatMinute(date)
 }

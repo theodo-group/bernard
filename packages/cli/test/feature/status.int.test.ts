@@ -325,6 +325,35 @@ describe.concurrent('the status of a feature', () => {
     )
   })
 
+  it.for(['fr_FR.UTF-8', 'en_US.UTF-8'])(
+    'prints the dates of a feature, in the listing and in its detail, as YYYY-MM-DD HH:mm in the local time zone, with LANG=%s',
+    async (locale) => {
+      const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+      // WARNING: without a live lock, `bernard status` asks the Coder runner whether it drives the running step of invoices, and CI has no `coder`.
+      holdLock(cwd, 'invoices')
+
+      const status = (...args: string[]) =>
+        spawnSync(process.execPath, [bin, 'status', ...args, '--cwd', cwd], {
+          encoding: 'utf8',
+          // biome-ignore lint/style/noProcessEnv: the CLI finds git on the machine's PATH
+          env: { ...process.env, LANG: locale, LC_ALL: locale, TZ: 'Asia/Tokyo' },
+        })
+
+      const listing = status()
+      const detail = status('invoices')
+
+      expect([listing.stderr, detail.stderr]).toEqual(['', ''])
+      expect(listing.stdout).toBe(
+        `invoices  ${'1/2 done, in progress'.padEnd(34)}  2026-10-20 19:00  running, process ${process.pid}\n`,
+      )
+      expect(detail.stdout.split('\n')[0]).toMatch(
+        new RegExp(
+          `^feature invoices · last activity 2026-10-20 19:00 · running, process ${process.pid} since \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}: \`bernard attach invoices -C .+\` follows it$`,
+        ),
+      )
+    },
+  )
+
   it('refuses a feature without a record, as one that has no record', async () => {
     const refused = featureStatus({
       cwd,

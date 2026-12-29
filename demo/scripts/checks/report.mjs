@@ -17,7 +17,7 @@ const events = readFileSync(join(out, 'events.jsonl'), 'utf8')
   .map((line) => JSON.parse(line))
 
 const at = (event) => new Date(event.at)
-const clock = (event) => at(event).toLocaleTimeString('fr-FR')
+const clock = (event) => at(event).toTimeString().slice(0, 8)
 const minutes = (from, to) => `${((at(to) - at(from)) / 60000).toFixed(1)} min`
 
 const identity = JSON.parse(readFileSync(join(out, 'run.json'), 'utf8'))

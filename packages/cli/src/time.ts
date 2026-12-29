@@ -5,3 +5,10 @@ export const spoken = (ms: number) =>
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
+
+const twoDigits = (value: number) => String(value).padStart(2, '0')
+
+export const formatMinute = (date: Date) =>
+  `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())} ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
+
+export const formatSecond = (date: Date) => `${formatMinute(date)}:${twoDigits(date.getSeconds())}`
