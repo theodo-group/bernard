@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the validated work in two commits: docs(viewer) for the glossary and the new IDR viewer-texts.md, and feat(viewer) for the i18n code, catalogues, tests and screenshot tooling. Pre-commit hooks passed and the tree is clean. No conflict, so no merge and no check run. No description was requested."
+}
