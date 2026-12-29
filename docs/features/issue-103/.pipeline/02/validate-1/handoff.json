@@ -1,0 +1,92 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. git grep stackOn|stackedTooMuch|unmerged finds nothing in packages",
+      "tests": [
+        "git grep (empty)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. A dependent starts once every dependency is DONE and each one ending on merge has landed",
+      "tests": [
+        "packages/orchestrator/src/feature/delivery.test.ts › a dependent"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. A dependent of a report-ending ticket starts from the merge target",
+      "tests": [
+        "packages/orchestrator/test/dependents.test.ts",
+        "packages/orchestrator/src/feature/branch.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. A ticket with two unmerged dependencies waits for both then starts",
+      "tests": [
+        "dependents.test.ts › starts a ticket with two dependencies that end on report once both are done"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. reports names only report-ending dependencies, absent when empty",
+      "tests": [
+        "delivery.test.ts › the reports a ticket reads",
+        "request.test.ts › the reports a ticket’s step is told",
+        "dependents.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. withDependencyReports places the last passed handoff, sets handoffDir, blocks naming the ticket",
+      "tests": [
+        "packages/cli/src/runners/record-copies/dependency-reports.test.ts",
+        "packages/cli/test/steps/dependency-reports.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. rejoin goes through the decorator",
+      "tests": [
+        "dependency-reports.test.ts › places the reports again when the step is rejoined",
+        "dependency-reports.int.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. A gate receiving pr.merged still passes",
+      "tests": [
+        "packages/orchestrator/src/graph/gates.test.ts",
+        "dependents.test.ts"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. Past records with merged still parse and bernard status reads them",
+      "tests": [
+        "packages/cli/test/records/past-records.int.test.ts › the records of a ticket the team merged at its gate"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "10. Requests of tickets without dependencies and feature steps unchanged",
+      "tests": [
+        "existing unit tests pass"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "11. pnpm check passes",
+      "tests": [
+        "pnpm check"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
