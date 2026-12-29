@@ -1,0 +1,23 @@
+{
+  "shots": [
+    "feature-page",
+    "feature-machines",
+    "home",
+    "attempts"
+  ],
+  "screenshots": [
+    "tmp/ui-review/feature-page.png",
+    "tmp/ui-review/feature-machines.png",
+    "tmp/ui-review/home.png",
+    "tmp/ui-review/extra/attempts.png"
+  ],
+  "findings": [
+    {
+      "shot": "attempts",
+      "severity": "blocking",
+      "criterion": "The shoot exits zero on the ticket's declared shots",
+      "summary": "The 'attempts' shot that apply-review-1 declared waits for the text 'Result', which the page never shows, so shoot.ts exits 1.",
+      "evidence": "`node packages/viewer/screenshots/shoot.ts --shots tmp/ui-review/shots.json` wrote feature-page, feature-machines and home, then failed with 'locator.waitFor: Timeout 15000ms exceeded … getByText('Result')'. features.$feature.attempts.tsx:69 and :86 still hard-code 'Résultat', because ticket 04 translates that table. Fix: declare ready ['Attempts', 'Sessions'], or another text this ticket renders in English, in the shots of the next implement or apply-review handoff. Shot again with 'Résultat' (tmp/ui-review/extra/attempts.png), the page reads: English 'passed' chips and 'peak 204 MB' sit inside the French table, as expected until 04 lands."
+    }
+  ]
+}
