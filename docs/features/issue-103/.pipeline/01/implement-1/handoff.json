@@ -1,0 +1,99 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. A ticket graph ending on ready-for-review is refused at the load with: \"ready-for-review\" cannot end a ticket graph: follow it with a gate and \"merge\", or with \"report\"",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › refuses a ticket graph that ends on ready-for-review, at the call",
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › refuses a ticket graph that ends on ready-for-review under a call of another name",
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › refuses ready-for-review on a branch of a ticket graph whose other branch ends on merge",
+        "packages/contracts/src/config.test.ts › the config › named pipelines › refuses a ticket graph that ends on ready-for-review"
+      ]
+    },
+    {
+      "criterion": "2. A ticket graph ending on merge, and one ending on report, load",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › accepts a ticket graph that ends on merge / report",
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › accepts ready-for-review, then report, in a ticket graph",
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › accepts merging after a human: ready-for-review, a gate, then merge"
+      ]
+    },
+    {
+      "criterion": "3. A downstream and an upstream graph that ends the feature still end on any of the three endings (test for each ending of each kind)",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › accepts a downstream and an upstream that end the feature on merge / ready-for-review / report"
+      ]
+    },
+    {
+      "criterion": "4. The default graph ends on merge and the default pipeline loads",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts › the ending of a graph › is merge in the core’s ticket graph, after its code review, and ready-for-review in its downstream",
+        "packages/contracts/src/pipeline/ending.test.ts › which tickets land › is true for the core’s ticket graph, which ends on merge",
+        "packages/contracts/src/config.test.ts › the config › fills a config with the defaults of the core pipeline",
+        "packages/orchestrator/test/ticket-delivery.test.ts › ticket delivery › ends the ticket of the core’s default graph on merge, then runs the downstream once it landed"
+      ]
+    },
+    {
+      "criterion": "5. A per-ticket pipeline with no delivery.graphs is refused with the message of the plan; a per-ticket pipeline that declares its graphs loads; a per-feature pipeline with none still gets the default graph (pipeline.test.ts and config.test.ts)",
+      "tests": [
+        "packages/contracts/src/pipeline/pipeline.test.ts › the ticket graphs of a per-ticket pipeline › are declared: a definition / a pipeline with none is refused",
+        "packages/contracts/src/pipeline/pipeline.test.ts › the ticket graphs of a per-ticket pipeline › load when a definition / a pipeline declares them",
+        "packages/contracts/src/pipeline/pipeline.test.ts › the ticket graphs of a per-ticket pipeline › default to the core graph, which ends on merge, in a definition / a pipeline per feature",
+        "packages/contracts/src/pipeline/pipeline.test.ts › the delivery graphs of a pipeline › ticket graphs › opens a ticket’s pull request to the feature branch by default, and takes per-ticket with its graphs",
+        "packages/contracts/src/config.test.ts › the config › named pipelines › refuses a per-ticket pipeline that declares no ticket graph",
+        "packages/contracts/src/config.test.ts › the config › named pipelines › loads a per-ticket pipeline that declares its ticket graphs",
+        "packages/contracts/src/config.test.ts › the config › named pipelines › gives a per-feature pipeline that declares no ticket graph the core graph, which ends on merge"
+      ]
+    },
+    {
+      "criterion": "6. Every graph of the core's maintenance ends on report through ticket-report--report, and the pipeline loads (test over every graph)",
+      "tests": [
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts › the segment and the pipeline of the core › resolves the maintenance pipeline of a config that declares nothing",
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts › the segment and the pipeline of the core › ends each maintenance ticket on report through ticket-report--report, after its pull request is ready",
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts › the segment and the pipeline of the core › loads the maintenance pipeline, and would refuse its former ticket graphs, which shared report with its downstream",
+        "packages/contracts/src/config.test.ts › the config › fills a config with the defaults of the core pipeline"
+      ]
+    },
+    {
+      "criterion": "7. A step id used by both the downstream and a delivery graph is refused; the former maintenance shape is refused, and the new one passes",
+      "tests": [
+        "packages/contracts/src/pipeline/ending.test.ts › the downstream of a pipeline › shares no step id with a ticket graph, and names the segment to call when both end on report",
+        "packages/contracts/src/pipeline/ending.test.ts › the downstream of a pipeline › shares no step id with a ticket graph through the segment both call",
+        "packages/contracts/src/pipeline/ending.test.ts › the downstream of a pipeline › may share a segment with a ticket graph that calls it under another name",
+        "packages/contracts/test/core/pipelines-in-a-config.test.ts › the segment and the pipeline of the core › loads the maintenance pipeline, and would refuse its former ticket graphs, which shared report with its downstream",
+        "packages/contracts/test/upstream-refusals.test.ts › the graph checks of an upstream graph › keeps one namespace of step ids across upstream and delivery"
+      ]
+    },
+    {
+      "criterion": "8. The tickets prompt and the dependsOn description name neither ready-for-review nor stacking, and say that a ticket whose code others need ends on merge",
+      "tests": [
+        "packages/contracts/test/core/prompts.test.ts › the core prompts › tell the tickets step that a ticket whose code others need ends on merge, and never speak of ready-for-review or stacking"
+      ]
+    },
+    {
+      "criterion": "9. The demo's feature and bugfix pipelines load, and their api graphs end on merge after their gate",
+      "tests": [
+        "packages/cli/test/repo/demo-pipelines.test.ts › the demo app's pipelines › load feature / bugfix, whose api graph ends on merge after its gate"
+      ]
+    },
+    {
+      "criterion": "10. A recorded pipeline with a ticket graph ended on ready-for-review still parses as a record (RecordedPipeline untouched, ADR-0075)",
+      "tests": [
+        "packages/contracts/test/trace.test.ts › the trace of a run’s pipeline › reads the recorded pipeline of a past run whose ticket graph ended on ready-for-review, which a load now refuses",
+        "packages/cli/test/feature/status.int.test.ts › the status of a feature › lists as done a feature a run recorded with open questions, and their answers"
+      ]
+    },
+    {
+      "criterion": "11. pnpm check passes",
+      "tests": [
+        "pnpm check (13 checks green: sync, docs, site, knip, config-docs, records, demos, ...)"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int:all (then the failing files rerun green)",
+    "green": true
+  },
+  "shots": []
+}
