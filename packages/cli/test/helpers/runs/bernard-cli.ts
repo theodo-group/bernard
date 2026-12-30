@@ -17,7 +17,6 @@ export interface Started {
   child: ChildProcessByStdio<null, Readable, Readable>
   output: () => string
   closed: Promise<{ code: number | null; signal: NodeJS.Signals | null }>
-  until: (done: () => boolean | Promise<boolean>, within: { what: string; timeout: number }) => Promise<void>
   reached: (done: () => boolean | Promise<boolean>, on: { what: string; signals: string[] }) => Promise<void>
 }
 
@@ -54,7 +53,6 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
       ended = true
     })
     const failure = (why: string) => `bernard ${args.join(' ')} ${why}:\n${output}`
-    const until: Started['until'] = (done, within) => waitUntil(done, { ...within, ended: () => ended, failure })
     const reached: Started['reached'] = (done, { what, signals }) =>
       heard(
         async () => {
@@ -79,7 +77,6 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
           () => ending,
         )
       },
-      until,
       reached,
     }
     all.set(started, ending)
@@ -113,31 +110,6 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     stopAll: async () => {
       await Promise.all([...all.keys()].map(crash))
     },
-  }
-}
-
-async function waitUntil(
-  done: () => boolean | Promise<boolean>,
-  {
-    what,
-    timeout,
-    ended,
-    failure,
-  }: { what: string; timeout: number; ended: () => boolean; failure: (why: string) => string },
-): Promise<void> {
-  const deadline = Date.now() + timeout
-  for (;;) {
-    const endedBefore = ended()
-    if (await done()) {
-      return
-    }
-    if (endedBefore) {
-      throw new Error(failure(`ended before ${what}`))
-    }
-    if (Date.now() > deadline) {
-      throw new Error(failure(`did not reach ${what} within ${timeout} ms`))
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
 
