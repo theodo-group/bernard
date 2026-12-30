@@ -382,17 +382,23 @@ describe('the detached waiter of a parked feature', () => {
     expect(stopped()).toEqual(['demo-plan'])
   })
 
-  it('leaves the stop to the waiter of a later run that ended undone while it waited', async () => {
-    const gone = await exitedProcess()
-    const later = spawn('sleep', ['3'], { stdio: 'ignore' })
-    const waiter = await parkedWaiter(gone.pid ?? 0)
-    const laterWaiter = await parkedWaiter(later.pid ?? 0)
+  it('leaves the stop to the waiter of a later run, which stops once that run has ended undone', async ({
+    onTestFinished,
+  }) => {
+    const [earlier, later] = [spawn('cat'), spawn('cat')]
+    onTestFinished(() => {
+      earlier.kill('SIGKILL')
+      later.kill('SIGKILL')
+    })
+    const waited = exited(await parkedWaiter(earlier.pid ?? 0))
+    const earlierWaiter = await written(LATEST())
+    const laterWaited = exited(await parkedWaiter(later.pid ?? 0))
+    await written(LATEST(), (latest) => latest !== '' && latest !== earlierWaiter)
 
-    const waited = exited(waiter)
-    await written(LATEST())
-    const laterWaited = exited(laterWaiter)
+    earlier.stdin.end()
     await waited
     expect(stopped()).toEqual([])
+    later.stdin.end()
     await laterWaited
 
     expect(stopped()).toEqual(['demo-plan'])
