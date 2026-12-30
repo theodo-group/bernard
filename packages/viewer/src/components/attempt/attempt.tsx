@@ -42,7 +42,6 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
   const running = attempt.status === 'running'
   const now = useNow(running)
   const format = useFormat()
-  const { t } = useTranslation()
   const machineUsage = machineUsageLabel(attempt.usage, format)
   const { tone, label } = STATUS[attempt.status]
   const failure =

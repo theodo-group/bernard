@@ -15,7 +15,6 @@ import { attemptDuration } from './attempt.tsx'
 export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; running: boolean; now: number }) {
   const { t } = useTranslation()
   const format = useFormat()
-  const { t } = useTranslation()
   const { activityLabel, clock } = format
   const { view } = useRun()
   const usage = usageLabel(attempt.usage, format)
