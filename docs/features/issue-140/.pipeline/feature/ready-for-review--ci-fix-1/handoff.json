@@ -1,0 +1,3 @@
+{
+  "summary": "The failed CI check `check` broke on its `arrow-baseline` sub-check. The branch moved the test `new-run-card.int.test.ts` to `packages/viewer/test/pages/` and rewrote it. Git no longer saw a rename, so the old path stayed in the arrow-return-type exclusion list of biome.json and counted as growth. The moved file passes the arrow rule on its own, so I deleted that entry and committed (fb493ec6). Locally `pnpm check --base origin/main`, `pnpm lint` and `pnpm typecheck` are green, and the commit hook passed too. `pnpm test` passed except `sync.test.ts`, which timed out once under load and passed when run alone. I did not rerun the CI-only steps `package.sh` and the durations check."
+}
