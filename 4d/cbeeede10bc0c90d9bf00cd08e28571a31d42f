@@ -1,0 +1,43 @@
+packages/cli/test/coder/release-host.int.test.ts
+  s_68501ece01b233::t_493b672fdfc7ec 16,86
+packages/cli/test/coder/run-mirror.int.test.ts
+  s_68501ece01b233::t_a41d3a41985035 23,67-68,193,330,340-341,348,363,377,389
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_1b8ce15071c886::t_db3ba2d449604b 17,77-81,158,161-162,164-170
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_1b8ce15071c886::t_8ec483fddeb5bc 19,73,133
+packages/cli/test/helpers/fakes/claude.ts
+  s_68501ece01b233::t_c8179cff3d1b41 3,53
+packages/cli/test/helpers/machine/processes.ts
+  s_68501ece01b233::t_35d2fdef4de59e 12-21
+packages/cli/test/helpers/runs/terminal.ts
+  s_68501ece01b233::t_1ac2bcce5c32b4 6,39
+packages/cli/test/steps/command-step.int.test.ts
+  s_68501ece01b233::t_cf8e46c2573cf9 16,148-150,152,165,169,173,177-181,184
+packages/cli/test/steps/supervised-steps.int.test.ts
+  s_1b8ce15071c886::t_b9ed70b92d6d95 1,8,15,31-38,68,118-119,122,138-140,143,152-155,337-338,351-352,408,411,414,416,430-431,453-455,483,490
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4dcbeeede10bc0c90d9bf00cd08e28571a31d42f",
+  "prompts": {},
+  "sessions": {
+    "s_1b8ce15071c886": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86508c4f-98f7-49bc-aa33-832d67044662",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
