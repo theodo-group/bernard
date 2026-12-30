@@ -1,0 +1,82 @@
+{
+  "checks": {
+    "command": "pnpm lint; pnpm typecheck; pnpm test; pnpm check; pnpm test:int packages/cli/test/repo/checks/viewer-texts.int.test.ts",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "1. A key in en.json absent from fr.json (or the reverse) fails, naming the key",
+      "tests": [
+        "viewer-texts.int.test.ts: fails on a key of en.json absent from fr.json, naming it",
+        "fails on a key of fr.json absent from en.json, naming it"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "2. A plural base lacking a category its Intl.PluralRules names fails",
+      "tests": [
+        "fails on a plural base lacking a form its language names: many for French"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "3. A {{variable}} present in one language and absent from the other fails",
+      "tests": [
+        "fails on a variable of en.json absent from fr.json",
+        "fails on a variable of fr.json absent from en.json"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "4. A key whose literal appears in no source file under src fails",
+      "tests": [
+        "fails on a key whose literal no source of src quotes",
+        "fails on a key only a test quotes",
+        "fails on a key only a source outside src quotes"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "5. JSX text, listed attributes, and spaced strings in run/components/format.ts outside t(...) each fail",
+      "tests": [
+        "fails on JSX text with a letter, naming the file and the line",
+        "fails on each literal of a condition in an attribute",
+        "fails on a template literal with a space between letters in src/run"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "6. Dev bar, tests, *.gen.ts, class names and import paths do not fail",
+      "tests": [
+        "passes the dev bar, outside src",
+        "passes %s (tests, gen)",
+        "passes class names, in className and in a string of src/components",
+        "passes import and export paths"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "7. The check passes on the repo, runs without a browser, knip stays green",
+      "tests": [
+        "passes the repo, and says what it proved",
+        "pnpm check (14 passed, including knip and viewer-texts)"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "8. CONTRIBUTING.md holds the two recipes; its commands work",
+      "tests": [
+        "pnpm check viewer-texts runs as written"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "9. The other checks of run.sh keep their order and pass",
+      "tests": [
+        "pnpm check: 14 passed; viewer-texts inserted after demos"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
