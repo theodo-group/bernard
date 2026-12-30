@@ -46,6 +46,15 @@ describe('the ADR check', () => {
     )
   })
 
+  it('rejects a status that lists the ADRs that amend the decision', () => {
+    const { status, stderr } = checkAdr(anAdr({ status: 'Accepted, amended by ADR-0001 · 2026-11-25' }))
+
+    expect(status).toBe(1)
+    expect(stderr).toBe(
+      '✗ docs/adr/0001-a-decision.md: line 3 is the status, "Accepted · YYYY-MM-DD" or "Superseded by ADR-NNNN · YYYY-MM-DD", not "Accepted, amended by ADR-0001 · 2026-11-25"\n',
+    )
+  })
+
   it('rejects a malformed status line', () => {
     const { status, stderr } = checkAdr(anAdr({ status: 'Accepted on 2026-11-25' }))
 

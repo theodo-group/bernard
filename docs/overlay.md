@@ -30,6 +30,7 @@ Only the config is required:
 ├── pipelines.ts           # the pipelines
 ├── factory.local.ts       # your own machine's settings, git-ignored
 ├── factory.lock.json      # written by bernard sync: commit it
+├── README.md              # written by bernard sync: the links to the guides, at your version
 ├── prompts/<name>.ts      # your prompts, which the config and the pipelines import
 └── scripts/<name>         # the scripts your command steps run
 ```

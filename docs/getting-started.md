@@ -126,7 +126,7 @@ bernard sync
 ```
 
 - `bernard sync` rendered the skills of your config and of its interactive steps, with the subagents they list, into `.claude/` (`.pi/` on Pi, `.github/skills/` and `.github/agents/` on GitHub Copilot).
-- It wrote `.factory/factory.lock.json`, the list of what it generated.
+- It wrote `.factory/README.md`, the links to these guides at your version, and `.factory/factory.lock.json`, the list of what it generated.
 - Open `.claude/skills/code-review/SKILL.md`: your checks command is in it, and its three reviewers are in `.claude/agents/`.
 - The steps' prompts are not rendered: a session gets its own when it starts.
 - Commit `.factory/` and the generated files together.
@@ -180,7 +180,8 @@ pnpm --dir .factory --ignore-workspace add -E @theodo/bernard@latest
 bernard sync
 ```
 
-- Review the diff of the generated files like any other change, then commit it with `.factory/package.json` and `.factory/pnpm-lock.yaml`. The core's prompts change without a diff in your repo: read the changelog of the version.
+- Review the diff of the generated files like any other change, then commit it with `.factory/package.json` and `.factory/pnpm-lock.yaml`. The core's prompts change without a diff in your repo.
+- Read the [changelog](../CHANGELOG.md) from the version you left, and follow its upgrade steps. `bernard sync` names both versions and the file's path, `.factory/node_modules/@theodo/bernard/CHANGELOG.md`, even when it refuses the old config. On Claude Code, the sync hook tells the session.
 - Renovate and Dependabot follow the pin like any npm dependency, in `.factory/`.
 - `bernard sync` warns when the core changed the default delivery graph you reshaped: review your version against it. A prompt you wrote in place of a core one gets no warning.
 - A teammate who pulls the upgrade reinstalls the factory with `pnpm --dir .factory --ignore-workspace install`.
