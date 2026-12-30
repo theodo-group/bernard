@@ -1,0 +1,61 @@
+{
+  "findingsFrom": "docs/features/issue-140/.pipeline/03/code-review-5/handoff.json",
+  "verdicts": [
+    {
+      "finding": 0,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 1,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 2,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 3,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 4,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 5,
+      "severity": "major",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 6,
+      "severity": "minor",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 7,
+      "severity": "nit",
+      "verdict": "deferred"
+    },
+    {
+      "finding": 8,
+      "severity": "nit",
+      "verdict": "fixed"
+    },
+    {
+      "finding": 9,
+      "severity": "nit",
+      "verdict": "fixed"
+    }
+  ],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/viewer/test/pages/language.int.test.ts",
+    "green": true
+  },
+  "uiFindingsFrom": null,
+  "uiVerdicts": []
+}
