@@ -1,0 +1,27 @@
+packages/cli/src/runners/handoffs/ticket-step-handoffs.test.ts
+  s_6e038d15f8f517::t_de09f7fb5842be 26-27,32,40-41,87,93,96,101,106
+docs/idr/handoffs-and-review.md
+  s_6e038d15f8f517::t_de09f7fb5842be 43
+packages/cli/src/runners/handoffs/ticket-step-handoffs.ts
+  s_6e038d15f8f517::t_de09f7fb5842be 13-18,27
+packages/contracts/src/step/answer.ts
+  s_6e038d15f8f517::t_de09f7fb5842be 102
+packages/contracts/src/step/answer.test.ts
+  s_6e038d15f8f517::t_de09f7fb5842be 326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c52c99c9a2ddff886b32ac5f082f498729e16941",
+  "prompts": {},
+  "sessions": {
+    "s_6e038d15f8f517": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "064d75dc-c91a-45d7-9348-a6f3fc246269",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
