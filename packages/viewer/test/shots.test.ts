@@ -133,7 +133,7 @@ describe('the declared shots', () => {
       {
         name: 'handoff',
         route: '/features/{feature}?attempt={run}/ticket-02/implement-1',
-        ready: ['Reprises', 'ticket-02: human-review'],
+        ready: ['Resumes', 'ticket-02: human-review'],
         before: [{ click: { role: 'tab', name: 'Handoff' } }, { waitFor: { role: 'table', name: 'criteria' } }],
       },
     ])
