@@ -1,20 +1,22 @@
 import { Chip, Table } from '@heroui/react'
+import { useTranslation } from 'react-i18next'
 import type { Subagent } from '#viewer/shared/api.ts'
 import { useFormat } from '#viewer/src/format.ts'
 
 export function SubagentsTable({ subagents }: { subagents: Subagent[] }) {
+  const { t } = useTranslation()
   const { tokens } = useFormat()
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
-        <Table.Content aria-label="Subagents de la session">
+        <Table.Content aria-label={t('attempt.subagents.table')}>
           <Table.Header>
-            <Table.Column isRowHeader>Subagent</Table.Column>
-            <Table.Column>Tâche</Table.Column>
-            <Table.Column>Statut</Table.Column>
-            <Table.Column>Tokens</Table.Column>
-            <Table.Column>Durée</Table.Column>
-            <Table.Column>A écrit</Table.Column>
+            <Table.Column isRowHeader>{t('attempt.subagents.columns.subagent')}</Table.Column>
+            <Table.Column>{t('attempt.subagents.columns.task')}</Table.Column>
+            <Table.Column>{t('attempt.subagents.columns.status')}</Table.Column>
+            <Table.Column>{t('attempt.subagents.columns.tokens')}</Table.Column>
+            <Table.Column>{t('attempt.subagents.columns.duration')}</Table.Column>
+            <Table.Column>{t('attempt.subagents.columns.wrote')}</Table.Column>
           </Table.Header>
           <Table.Body>
             {subagents.map((subagent, index) => (
@@ -35,7 +37,9 @@ export function SubagentsTable({ subagents }: { subagents: Subagent[] }) {
                 </Table.Cell>
                 <Table.Cell className="tabular-nums">{tokens(subagent.tokens)}</Table.Cell>
                 <Table.Cell className="tabular-nums">
-                  {subagent.durationMs === undefined ? '' : `${Math.round(subagent.durationMs / 1000)} s`}
+                  {subagent.durationMs === undefined
+                    ? ''
+                    : t('common.units.seconds', { seconds: Math.round(subagent.durationMs / 1000) })}
                 </Table.Cell>
                 <Table.Cell className="font-mono text-xs">
                   {subagent.writes.map((file) => file.split('/').at(-1)).join(', ')}

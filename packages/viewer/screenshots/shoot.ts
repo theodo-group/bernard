@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { oxipngSync } from 'oxipng'
 import { chromium } from 'playwright'
-import type { Launch } from '#viewer/shared/actions.ts'
+import type { Actions, Launch } from '#viewer/shared/actions.ts'
 import { serveFixture } from './fixture-server.ts'
 import { readShots, SHOT_LAUNCH_ID, type Shot, toShots } from './shots.ts'
 
@@ -25,6 +25,8 @@ export const SHOT_LAUNCH: Launch = {
   code: 1,
   log: ['checking the feature', 'the pipeline refused to start'],
 }
+
+const SHOT_TRACKER_ISSUES = async () => ({ issues: [{ key: '#101', title: 'Rate the VAT' }], partial: true })
 
 const EARLIER_RUN = '20261103-141000'
 // Warning: the page draws a trace as it reads it, so a shot waits for the run before it and for its last line, not for the first step.
@@ -94,9 +96,15 @@ export async function shoot(options: {
   out: string
   shots?: (served: { run: string; feature: string }) => Shot[]
   launches?: Launch[]
+  actions?: Partial<Actions>
 }) {
-  const { fixture, dist, out, shots = docShots, launches } = options
-  const { url, run, feature, close } = await serveFixture({ source: fixture, dist, ...(launches && { launches }) })
+  const { fixture, dist, out, shots = docShots, launches, actions } = options
+  const { url, run, feature, close } = await serveFixture({
+    source: fixture,
+    dist,
+    ...(launches && { launches }),
+    ...(actions && { actions }),
+  })
   // Warning: a partial repaint antialiases a rounded corner one level off a full one, and which one Chromium makes varies between two runs, so the shots take full ones only.
   const browser = await chromium.launch({ args: ['--disable-partial-raster'] }).catch((error: unknown) => {
     close()
@@ -161,7 +169,13 @@ if (import.meta.main) {
     const shots = shotsOf(declared === undefined ? undefined : resolve(declared))
     temp = dryRun ? mkdtempSync(join(tmpdir(), 'bernard-screenshots-')) : undefined
     const out = temp ?? resolve(asked ?? join(repo, 'docs', 'assets', 'screenshots'))
-    await shoot({ fixture, dist, out, shots, ...(declared !== undefined && { launches: [SHOT_LAUNCH] }) })
+    await shoot({
+      fixture,
+      dist,
+      out,
+      shots,
+      ...(declared !== undefined && { launches: [SHOT_LAUNCH], actions: { trackerIssues: SHOT_TRACKER_ISSUES } }),
+    })
   } catch (error) {
     process.stderr.write(`✗ ${error instanceof Error ? error.message : String(error)}\n`)
     process.exitCode = 1

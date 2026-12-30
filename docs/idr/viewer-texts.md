@@ -9,13 +9,14 @@ How the run viewer keeps its texts in English and French, picks the language of 
 
 - One catalogue per language, `src/i18n/locales/<language>.json`, in the repo: no translation platform (ADR-0083).
 - English is the source: a text is written in `en.json` first, and `fr.json` is its translation (ADR-0083).
-- The format is i18next JSON, one namespace, keys nested by area (`common.`, `root.`, `home.`, `launch.`, `newRun.`…), written in English in `camelCase`.
+- The format is i18next JSON, one namespace, keys nested by area (`common.`, `root.`, `home.`, `launch.`, `newRun.`, `decisions.`, `notify.`, `run.`…), written in English in `camelCase`.
 - A variable is `{{name}}`. A count is one key with the plural suffixes its language's `Intl.PluralRules` names: `_one`, `_other` in English, `_one`, `_many`, `_other` in French.
 - Markup in a text is a named tag, `<code>…</code>`, rendered with `Trans` and its `components`.
 - Both catalogues are bundled: no lazy loading.
 - The keys are typed by the English catalogue (`CustomTypeOptions` in `i18n.ts`): a key absent from `en.json` fails `pnpm typecheck`.
 - A key is written as a literal, never built by concatenation: a table of keys is `as const` with each key in it.
 - A text Bernard shows but did not write, a handoff, a log line, a ticket title, a step name, a refusal's reason, is not translated.
+- A filter keeps ids, never texts: its labels come from keys when it renders, so a filter picked holds across a language switch (the log's kinds `text`, `failed`, `subagents`).
 
 ## The languages
 

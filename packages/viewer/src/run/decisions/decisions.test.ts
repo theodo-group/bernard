@@ -2,8 +2,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { describe, expect, it } from 'vitest'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
 import { deriveRun } from '#viewer/src/run/derive.ts'
 import { answerOf, questionOf, runDecisions, whyOf } from './decisions.ts'
+
+const en = i18n.getFixedT('en')
+const fr = i18n.getFixedT('fr')
 
 const minute = (n: number) => `2026-12-01T10:${String(n).padStart(2, '0')}:00.000Z`
 
@@ -97,7 +101,7 @@ describe('the decisions of a run', () => {
         ticket: placed.ticket,
         step: placed.step,
         attempt: placed.attempt,
-        question: questionOf(placed),
+        question: questionOf(placed, en),
       })),
     ).toEqual([
       { ticket: undefined, step: 'plan', attempt: 1, question: 'Which PDF library?' },
@@ -108,7 +112,17 @@ describe('the decisions of a run', () => {
   })
 
   it('answers with the human’s answer when they changed the choice, else the choice, and a gate with its approval', () => {
-    expect(decisionsOf(run).map(answerOf)).toEqual(['pdfkit', 'Approuvée', 'USD', 'Half up'])
+    expect(decisionsOf(run).map((placed) => answerOf(placed, fr))).toEqual(['pdfkit', 'Approuvée', 'USD', 'Half up'])
+    expect(decisionsOf(run).map((placed) => answerOf(placed, en))).toEqual(['pdfkit', 'Approved', 'USD', 'Half up'])
+  })
+
+  it('names a gate’s auto-approval after its step in either language, and leaves the question Bernard wrote as it is', () => {
+    expect(decisionsOf(run).map((placed) => questionOf(placed, fr))).toEqual([
+      'Which PDF library?',
+      'Gate plan-review',
+      'Which currency?',
+      'Round the totals?',
+    ])
   })
 
   it('takes the status a recorded decision carries over the attempt’s awaiting one, here taken alone', () => {

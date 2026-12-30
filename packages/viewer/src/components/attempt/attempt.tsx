@@ -45,7 +45,8 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
   const machineUsage = machineUsageLabel(attempt.usage, format)
   const { tone, labelKey } = STATUS[attempt.status]
   const label = t(labelKey)
-  const failure = attempt.outcome?.failureClass ?? attempt.error?.split('\n')[0]?.slice(0, 80)
+  const failure =
+    attempt.outcome?.failureClass ?? (attempt.left ? t('run.left') : attempt.error?.split('\n')[0]?.slice(0, 80))
   const { data: subagents = [] } = useQuery(
     subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'agent' }),
   )
@@ -61,10 +62,10 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
         </TooltipLink>
         <Tooltip.Content className="max-w-md">
           <p className="font-medium">
-            {attempt.rejoined ? 'rejoint ' : ''}#{attempt.attempt} · {label} ·{' '}
+            {attempt.rejoined ? t('attempt.rejoined', { attempt: attempt.attempt }) : `#${attempt.attempt}`} · {label} ·{' '}
             {attemptDuration(attempt, { now, format })}
             {attempt.model && ` · ${attempt.model}`}
-            {attempt.supervisor && ` · ${supervisorLabel(attempt)}`}
+            {attempt.supervisor && ` · ${supervisorLabel(attempt, t)}`}
             {machineUsage && ` · ${machineUsage}`}
             {failure && (
               <span className="ms-1.5 rounded bg-danger/15 px-1 font-mono text-danger text-xs">{failure}</span>
@@ -76,7 +77,8 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
                 // A session can launch the same agent twice; the stream keeps their order.
                 <li key={index}>
                   {SYMBOL[subagentTone(subagent)]} {subagent.agent.replace(/^review-/, '')}
-                  {subagent.durationMs !== undefined && ` · ${Math.round(subagent.durationMs / 1000)} s`}
+                  {subagent.durationMs !== undefined &&
+                    ` · ${t('common.units.seconds', { seconds: Math.round(subagent.durationMs / 1000) })}`}
                 </li>
               ))}
             </ul>

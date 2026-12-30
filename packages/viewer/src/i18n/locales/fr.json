@@ -46,7 +46,8 @@
       "ok": "ok",
       "ko": "ko",
       "timedOut": "ko, expiré"
-    }
+    },
+    "loading": "Chargement"
   },
   "root": {
     "title": "Factory viewer",
@@ -194,6 +195,46 @@
     "card": {
       "ran": "lancé il y a {{duration}}",
       "resumed": "repris il y a {{duration}}"
+    },
+    "page": {
+      "summary": {
+        "run": "Lancement : {{status}}",
+        "resume": "Reprise : {{status}}"
+      },
+      "status": {
+        "refusedFailed": "le process s’est arrêté dès son démarrage.",
+        "refused": "refusé avant de démarrer.",
+        "failed": "le process s’est arrêté sans démarrer de run.",
+        "waiting": "la page passe au run dès qu’il démarre."
+      },
+      "stats": {
+        "asked": "demandé",
+        "duration": "durée",
+        "process": "process"
+      },
+      "boot": {
+        "title": "Démarrage",
+        "description": "Ce que fait Bernard avant que le run écrive son début."
+      },
+      "log": {
+        "description": "La sortie du process, à mesure qu’il l’écrit.",
+        "checking": "Le process démarre une fois les vérifications passées."
+      },
+      "relaunch": "La cause corrigée, relance : Bernard reste prêt.",
+      "back": "Retour",
+      "dismiss": "Effacer"
+    },
+    "gone": {
+      "title": "Ce lancement n’est plus suivi",
+      "description": "Son run a démarré il y a plus d’une minute, ou il a été effacé. Ses runs sont sur la page d’accueil."
+    },
+    "toast": {
+      "started": "Run de {{feature}} démarré",
+      "open": "Ouvrir",
+      "failed": "Échec du démarrage de {{feature}}",
+      "view": "Voir",
+      "answered": "Réponse transmise au process qui pilote {{feature}}",
+      "documentation": "Documentation"
     }
   },
   "newRun": {
@@ -214,6 +255,460 @@
       "heading": "{{feature}} a déjà un record",
       "body": "Reprends-la là où elle s’est arrêtée, ou repars de zéro.",
       "resume": "Reprendre"
+    },
+    "trackerIssues": {
+      "unavailable": "Liste des tickets indisponible",
+      "partial": "Liste partielle : saisissez la clé d’un ticket absent"
+    }
+  },
+  "decisions": {
+    "title": "Décisions",
+    "noneInRun": "Aucune décision dans ce run.",
+    "none": "Aucune décision.",
+    "count_one": "{{count}} décision",
+    "count_many": "{{count}} décisions",
+    "count_other": "{{count}} décisions",
+    "gate": "Gate {{step}}",
+    "approved": "Approuvée",
+    "status": {
+      "awaiting": "en attente",
+      "changed": "changée",
+      "confirmed": "confirmée",
+      "takenAlone": "prise seule",
+      "autoApproval": "approuvée sans humain",
+      "openQuestion": "question ouverte"
+    },
+    "counter": {
+      "label": "{{scope}} : {{decisions}}",
+      "allAwaiting": "{{decisions}} en attente",
+      "someAwaiting": "{{decisions}}, {{awaiting}} en attente",
+      "status": "{{status}} : {{count}}"
+    },
+    "list": {
+      "noMatch": "Aucune décision pour ces filtres.",
+      "ofTotal": "{{decisions}} sur {{total}}",
+      "search": "Chercher une décision",
+      "statuses": "Statuts"
+    },
+    "panel": {
+      "step": "Étape",
+      "allSteps": "Toutes les étapes ({{count}})",
+      "scope": "{{scope}} ({{count}})"
+    },
+    "card": {
+      "answer": "Réponse",
+      "agentChoice": "Choix de l’agent",
+      "whyThisChoice": "Pourquoi ce choix",
+      "why": "Pourquoi",
+      "otherOptions": "Autres options"
+    }
+  },
+  "notify": {
+    "title": "{{where}} — {{viewer}}",
+    "live": "● {{where}} · {{feature}}",
+    "ended": "{{symbol}} {{status}} · {{feature}}",
+    "starting": "démarrage",
+    "ticket": "ticket {{ticket}}",
+    "step": {
+      "crashed": "{{who}} : {{step}} #{{attempt}} a planté",
+      "failed": "{{who}} : {{step}} #{{attempt}} a échoué",
+      "blocked": "{{who}} : {{step}} #{{attempt}} est bloqué"
+    },
+    "open": "Voir",
+    "ticketDone": "Ticket {{ticket}} livré",
+    "run": {
+      "failed": "Le run a échoué",
+      "interrupted": "Le run a été interrompu",
+      "stalled": "Le run s’est arrêté"
+    },
+    "done": {
+      "finished": "Feature terminée",
+      "noTicket": "Aucun ticket à livrer.",
+      "delivered": "Feature livrée",
+      "pullRequests": "Chaque ticket a sa pull request."
+    }
+  },
+  "run": {
+    "left": "le run s’est arrêté pendant la session",
+    "sentBy": "envoyé par {{failures}}",
+    "attached": "attaché"
+  },
+  "attempt": {
+    "page": {
+      "title": "Sessions",
+      "description": "Chaque tentative d’une étape, dans sa session ou sa commande. Une ligne ouvre son log.",
+      "table": "Sessions du run",
+      "none": "Aucune tentative pour l’instant.",
+      "noMatch": "Aucune tentative pour ces filtres.",
+      "filters": {
+        "ticket": "Ticket",
+        "result": "Résultat",
+        "all": "tous",
+        "failed": "échecs",
+        "running": "en cours"
+      },
+      "columns": {
+        "start": "Début",
+        "run": "Run",
+        "ticket": "Ticket",
+        "step": "Étape",
+        "result": "Résultat",
+        "why": "Pourquoi",
+        "duration": "Durée",
+        "before": "Avant",
+        "after": "Après",
+        "usage": "Usage"
+      }
+    },
+    "rejoined": "rejoint #{{attempt}}",
+    "meta": {
+      "environment": "environnement",
+      "supervisor": "superviseur",
+      "resume": "reprise",
+      "start": "début",
+      "duration": "durée",
+      "activity": "dernière activité",
+      "orchestrator": "orchestrateur",
+      "model": "modèle",
+      "exit": "sortie",
+      "exitCode": "exit {{code}}",
+      "usage": "usage",
+      "measure": "mesure"
+    },
+    "drawer": {
+      "missing": "Session absente de la trace.",
+      "attempts": "Tentatives de l’étape",
+      "attempt": "#{{attempt}}, {{status}}",
+      "resumedAttempt": "#{{attempt}}, {{status}}, run {{run}}",
+      "why": "Pourquoi cette étape",
+      "result": "Résultat",
+      "views": "Vues de la session",
+      "log": "Log",
+      "handoff": "Handoff",
+      "decisions": "Décisions"
+    },
+    "log": {
+      "waiting": "En attente des premières lignes de la session…",
+      "empty": "Aucune ligne dans le log de cette session.",
+      "search": "Chercher dans le log",
+      "kindsLegend": "Types de lignes",
+      "kinds": {
+        "text": "texte",
+        "failed": "échecs",
+        "subagents": "sous-agents"
+      },
+      "noMatch": "Aucune ligne pour ces filtres.",
+      "shown_one": "{{count}} ligne sur {{total}}",
+      "shown_many": "{{count}} lignes sur {{total}}",
+      "shown_other": "{{count}} lignes sur {{total}}",
+      "noOutput": "(aucune sortie)",
+      "showLess": "Afficher moins",
+      "showAll": "Afficher tout ({{lines}}, {{characters}})",
+      "lines_one": "{{count}} ligne",
+      "lines_many": "{{count}} lignes",
+      "lines_other": "{{count}} lignes",
+      "characters_one": "{{count}} caractère",
+      "characters_many": "{{count}} caractères",
+      "characters_other": "{{count}} caractères"
+    },
+    "review": {
+      "noReviewer": "Aucun reviewer lancé : la revue s’est arrêtée avant, pour la raison ci-dessus.",
+      "table": "Findings de la revue par spécialité",
+      "speciality": "Spécialité",
+      "specialities": {
+        "quality": "Qualité",
+        "securityBugs": "Sécurité & bugs",
+        "tests": "Tests"
+      },
+      "findings_one": "{{count}} finding {{severity}} de {{speciality}}",
+      "findings_many": "{{count}} findings {{severity}} de {{speciality}}",
+      "findings_other": "{{count}} findings {{severity}} de {{speciality}}",
+      "files_one": "{{reviewed}}/{{count}} fichier",
+      "files_many": "{{reviewed}}/{{count}} fichiers",
+      "files_other": "{{reviewed}}/{{count}} fichiers",
+      "running": "en cours",
+      "lost": "Aucun rapport rendu : rien n’a été revu, ce qui ne veut pas dire rien trouvé.",
+      "skipped": "Non lancé.",
+      "total": "Total",
+      "more_one": "+{{count}} autre, dans l’onglet Handoff",
+      "more_many": "+{{count}} autres, dans l’onglet Handoff",
+      "more_other": "+{{count}} autres, dans l’onglet Handoff"
+    },
+    "subagents": {
+      "table": "Subagents de la session",
+      "columns": {
+        "subagent": "Subagent",
+        "task": "Tâche",
+        "status": "Statut",
+        "tokens": "Tokens",
+        "duration": "Durée",
+        "wrote": "A écrit"
+      }
+    },
+    "handoff": {
+      "raw": "JSON brut",
+      "rawRegion": "Handoff en JSON brut",
+      "region": "Handoff",
+      "items_one": "{{count}} élément",
+      "items_many": "{{count}} éléments",
+      "items_other": "{{count}} éléments",
+      "fields_one": "{{count}} champ",
+      "fields_many": "{{count}} champs",
+      "fields_other": "{{count}} champs",
+      "itemNoun_one": "élément",
+      "itemNoun_many": "éléments",
+      "itemNoun_other": "éléments",
+      "folded": "{{label}} : {{size}}",
+      "row": "{{column}}, ligne {{row}}",
+      "item": "{{label}}, élément {{index}}",
+      "yes": "oui",
+      "no": "non",
+      "none": "aucun"
+    }
+  },
+  "errors": {
+    "crash": {
+      "title": "Cette page n’a pas pu s’afficher",
+      "description": "L’erreur vient du viewer : les runs continuent.",
+      "reload": "Recharger la page",
+      "detail": "Détail de l’erreur"
+    },
+    "home": "Page d’accueil"
+  },
+  "project": {
+    "title": "Projet",
+    "summary": "{{features}} · {{attempts}} · {{tickets}}",
+    "counts": {
+      "features_one": "{{count, number}} feature",
+      "features_many": "{{count, number}} features",
+      "features_other": "{{count, number}} features",
+      "attempts_one": "{{count, number}} tentative",
+      "attempts_many": "{{count, number}} tentatives",
+      "attempts_other": "{{count, number}} tentatives",
+      "tickets_one": "{{done, number}} / {{count, number}} ticket livré",
+      "tickets_many": "{{done, number}} / {{count, number}} tickets livrés",
+      "tickets_other": "{{done, number}} / {{count, number}} tickets livrés"
+    },
+    "reading": "Lecture des records…",
+    "refresh": "Actualiser",
+    "tabs": {
+      "label": "Vues du projet",
+      "overview": "Vue d’ensemble",
+      "steps": "Étapes",
+      "config": "Configuration"
+    },
+    "export": {
+      "button": "Exporter",
+      "label": "Exporter les interventions humaines",
+      "csv": "Interventions, CSV",
+      "html": "Interventions, page HTML"
+    },
+    "filters": {
+      "period": "Période",
+      "all": "Tout",
+      "lastDays": "{{days}} j",
+      "from": "Du",
+      "to": "Au",
+      "state": "État",
+      "step": "Étape",
+      "useCase": "Cas d’usage",
+      "any": "tous"
+    },
+    "states": {
+      "done": "terminée",
+      "inProgress": "en cours",
+      "blocked": "bloquée",
+      "unfinished": "inachevée"
+    },
+    "totals": {
+      "label": "Totaux",
+      "tickets": {
+        "label": "Tickets",
+        "detail": "{{percent}} des tickets livrés"
+      },
+      "interventions": {
+        "label": "Interventions humaines",
+        "detail_one": "{{percent}} des features ont demandé un humain, {{count, number}} intervention",
+        "detail_many": "{{percent}} des features ont demandé un humain, {{count, number}} interventions",
+        "detail_other": "{{percent}} des features ont demandé un humain, {{count, number}} interventions"
+      },
+      "firstPass": {
+        "label": "Taux de premier passage"
+      },
+      "cost": {
+        "label": "Coût (USD)",
+        "detail": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie",
+        "detailUnrecorded_one": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie · {{count, number}} run n’a enregistré aucun usage",
+        "detailUnrecorded_many": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie · {{count, number}} runs n’ont enregistré aucun usage",
+        "detailUnrecorded_other": "{{aiCredits}} · {{input}} en entrée, {{output}} en sortie · {{count, number}} runs n’ont enregistré aucun usage"
+      },
+      "meanTime": {
+        "label": "Durée moyenne d’un run",
+        "detail_one": "Sur {{count, number}} run, {{total}} au total",
+        "detail_many": "Sur {{count, number}} runs, {{total}} au total",
+        "detail_other": "Sur {{count, number}} runs, {{total}} au total",
+        "detailTimed_one": "Sur les {{timed, number}} chronométrés de {{count, number}} run, {{total}} au total",
+        "detailTimed_many": "Sur les {{timed, number}} chronométrés de {{count, number}} runs, {{total}} au total",
+        "detailTimed_other": "Sur les {{timed, number}} chronométrés de {{count, number}} runs, {{total}} au total"
+      }
+    },
+    "firstPass": {
+      "detail_one": "{{clean, number}} sur {{count, number}} ticket livré sans que personne n’intervienne",
+      "detail_many": "{{clean, number}} sur {{count, number}} tickets livrés sans que personne n’intervienne",
+      "detail_other": "{{clean, number}} sur {{count, number}} tickets livrés sans que personne n’intervienne"
+    },
+    "features": {
+      "label": "Features",
+      "columns": {
+        "feature": "Feature",
+        "state": "État",
+        "started": "Démarrée",
+        "lastActivity": "Dernière activité",
+        "tickets": "Tickets",
+        "attempts": "Tentatives",
+        "interventions": "Interventions humaines",
+        "timeSpent": "Temps passé",
+        "cost": "Coût"
+      },
+      "empty": "Aucune feature pour ces filtres.",
+      "interventions": "{{count, number}} · {{kinds}}",
+      "skipped_one": "{{count, number}} feature écartée : ses records n’ont pas pu être lus",
+      "skipped_many": "{{count, number}} features écartées : leurs records n’ont pas pu être lus",
+      "skipped_other": "{{count, number}} features écartées : leurs records n’ont pas pu être lus",
+      "skippedTable": "Features écartées",
+      "why": "Pourquoi"
+    },
+    "interventions": {
+      "label": "Interventions humaines",
+      "note": "Ces chiffres ne comptent que les interventions humaines que les records gardent : une relance, une autorisation, un blocage, des réponses et des changements demandés. L’approbation d’une gate et un merge sont des points de contrôle prévus et ne comptent pas ; une intervention enregistrée avant que son étape le soit montre une étape inconnue.",
+      "kinds": {
+        "retry": "relance",
+        "allowance": "autorisation",
+        "block": "blocage",
+        "answers": "réponses",
+        "changesRequested": "changements demandés"
+      },
+      "onTicket": "sur {{ticket}}",
+      "table": {
+        "label": "Interventions",
+        "date": "Date (UTC)",
+        "intervention": "Intervention",
+        "step": "Étape",
+        "ticket": "Ticket",
+        "feature": "Feature",
+        "trackerKey": "Clé du tracker",
+        "title": "Titre",
+        "version": "Version de la factory",
+        "empty": "Aucune intervention humaine pour ces filtres."
+      },
+      "trend": {
+        "title": "Interventions dans le temps",
+        "subtitle": "Les interventions humaines dans le temps, pour l’étape et le cas d’usage que les filtres gardent",
+        "granularity": "Granularité",
+        "week": "Semaine",
+        "month": "Mois",
+        "empty": "Aucune intervention humaine pour ces filtres."
+      }
+    },
+    "costByStep": {
+      "title": "Coût par étape",
+      "subtitle": "Où va la dépense, pour les étapes dont le harness la rapporte",
+      "unit": "Unité",
+      "usd": "USD",
+      "aiCredits": "Crédits IA",
+      "emptyUsd": "Aucune étape ne rapporte de coût en USD.",
+      "emptyAiCredits": "Aucune étape ne rapporte de coût en crédits IA."
+    },
+    "timeByStep": {
+      "title": "Temps par étape",
+      "subtitle": "Le temps passé dans chaque étape, toutes tentatives additionnées",
+      "empty": "Aucune étape n’a tourné."
+    },
+    "versions": {
+      "title": "Versions de la factory",
+      "subtitle": "Les chiffres d’une version de la factory à côté de la version d’avant",
+      "version": "Version",
+      "picker": "Version de la factory",
+      "empty": "Aucun run pour ces filtres.",
+      "table": "Avant et après la version",
+      "figure": "Chiffre",
+      "before": "Avant · {{version}}",
+      "after": "Après · {{version}}",
+      "rows": {
+        "interventions": "Interventions",
+        "features": "Features",
+        "tickets": "Tickets",
+        "firstPass": "Taux de premier passage",
+        "firstRun": "Premier run"
+      }
+    },
+    "steps": {
+      "table": "Profil des étapes",
+      "columns": {
+        "step": "Étape",
+        "runs": "Runs",
+        "medianTime": "Durée médiane",
+        "inputTokens": "Tokens en entrée",
+        "outputTokens": "Tokens en sortie",
+        "costUsd": "Coût (USD)",
+        "costAiCredits": "Coût (crédits IA)",
+        "outcome": "Issue",
+        "interventions": "Interventions",
+        "models": "Modèles"
+      }
+    },
+    "outcomes": {
+      "legend": "Légende des issues",
+      "firstPass": "réussi du premier coup",
+      "afterRetry": "réussi après une relance",
+      "notPassed": "pas réussi",
+      "summary": "{{firstPass}} réussi du premier coup, {{afterRetry}} réussi après une relance, {{notPassed}} pas réussi"
+    },
+    "flow": {
+      "title": "Flux du pipeline",
+      "subtitle": "Chaque étape avec ses runs, sa durée médiane et l’issue de ses premières tentatives",
+      "pipeline": "Pipeline",
+      "runs_one": "run",
+      "runs_many": "runs",
+      "runs_other": "runs",
+      "median": "médiane {{duration}}",
+      "noRuns": "aucun run",
+      "noSteps": "aucune étape",
+      "step": "étape",
+      "feature": "feature",
+      "oncePerFeature": "une fois par feature",
+      "oncePerTicket": "une fois par ticket"
+    },
+    "config": {
+      "label": "Configuration",
+      "adapters": "Adaptateurs",
+      "pipeline": "Pipeline",
+      "default": "{{name}} (par défaut)",
+      "upstream": {
+        "title": "Amont",
+        "subtitle": "Les étapes qu’une feature passe une fois, avant de se découper en tickets",
+        "list": "Étapes amont",
+        "graph": "amont"
+      },
+      "graph": "Graphe {{name}}",
+      "stepKinds": "Types d’étape",
+      "steps": {
+        "label": "Étapes",
+        "step": "Étape",
+        "graph": "Graphe",
+        "kind": "Type",
+        "harness": "Harness",
+        "model": "Modèle",
+        "effort": "Effort",
+        "maxAttempts": "Tentatives max",
+        "prompt": "Prompt, skill ou commande",
+        "scope": "Périmètre"
+      }
+    },
+    "stepKinds": {
+      "ai": "étape IA",
+      "command": "étape commande",
+      "human": "étape humaine"
     }
   },
   "filters": {
@@ -325,11 +820,6 @@
       "blocked": "bloqué",
       "answers": "question ouverte",
       "human": "attend un humain"
-    },
-    "tabTitle": {
-      "ended": "{{symbol}} {{status}} · {{feature}}",
-      "live": "● {{where}} · {{feature}}",
-      "starting": "démarrage"
     }
   },
   "actions": {

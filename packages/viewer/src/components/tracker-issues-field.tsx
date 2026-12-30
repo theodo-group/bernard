@@ -1,5 +1,6 @@
 import { ComboBox, Description, Input, Label, ListBox } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { TRACKER_ISSUES_STALE_MS, trackerIssuesQuery } from '#viewer/src/api.ts'
 
 const searchable = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -17,6 +18,7 @@ export function TrackerIssuesField({
   isRequired: boolean
   onChange: (feature: string) => void
 }) {
+  const { t } = useTranslation()
   const { data, isError, isFetching, dataUpdatedAt, errorUpdatedAt, refetch } = useQuery(trackerIssuesQuery)
   const issues = data?.issues ?? []
   const byKey = new Map(issues.map((issue) => [issue.key, issue]))
@@ -33,9 +35,9 @@ export function TrackerIssuesField({
     }
   }
   const note = isError
-    ? 'Liste des tickets indisponible'
+    ? t('newRun.trackerIssues.unavailable')
     : data?.partial === true
-      ? 'Liste partielle : saisissez la clé d’un ticket absent'
+      ? t('newRun.trackerIssues.partial')
       : undefined
 
   return (
@@ -50,7 +52,7 @@ export function TrackerIssuesField({
       onOpenChange={(open) => open && refreshed()}
       onSelectionChange={(key) => key !== null && onChange(String(key))}
     >
-      <Label>Feature</Label>
+      <Label>{t('newRun.feature')}</Label>
       <ComboBox.InputGroup>
         <Input onFocus={refreshed} placeholder={placeholder} />
         <ComboBox.Trigger />

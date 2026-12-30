@@ -236,7 +236,7 @@ describe.skipIf(skipsBrowserTests)('the New run card', () => {
       trackerIssues: () => Promise.reject(new Error('JIRA_TOKEN=s3cr3t was refused by acme.atlassian.net')),
     })
 
-    await page.getByText('Liste des tickets indisponible').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Ticket list unavailable').waitFor({ timeout: TIMEOUT_MS })
     expect(await page.getByText(/s3cr3t|atlassian|tracker unavailable/).count()).toBe(0)
     await launch(page, 'invoices')
     await expect.poll(() => runs.map(({ feature }) => feature), { timeout: TIMEOUT_MS }).toEqual(['invoices'])
@@ -244,7 +244,7 @@ describe.skipIf(skipsBrowserTests)('the New run card', () => {
 
   it('keeps its fields on one line when a note shows under Feature', async () => {
     const page = await home({ trackerIssues: () => Promise.reject(new Error('tracker down')) })
-    await page.getByText('Liste des tickets indisponible').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Ticket list unavailable').waitFor({ timeout: TIMEOUT_MS })
 
     const topOf = async (located: Locator) => (await located.boundingBox({ timeout: TIMEOUT_MS }))?.y
     const label = (text: string) => page.locator('form [data-slot="label"]').filter({ hasText: text })
@@ -258,8 +258,8 @@ describe.skipIf(skipsBrowserTests)('the New run card', () => {
   it('asks for the key of an absent issue when the list is partial', async () => {
     const page = await home({ trackerIssues: listing({ ...LISTED, partial: true }).trackerIssues })
 
-    await page.getByText('Liste partielle : saisissez la clé d’un ticket absent').waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByText('Liste des tickets indisponible').count()).toBe(0)
+    await page.getByText('Partial list: type the key of a missing ticket').waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByText('Ticket list unavailable').count()).toBe(0)
   }, 60_000)
 
   it('shows no partial note when the list is whole', async () => {
@@ -267,7 +267,7 @@ describe.skipIf(skipsBrowserTests)('the New run card', () => {
     await issuesField(page).click({ timeout: TIMEOUT_MS })
     await page.getByRole('option').first().waitFor({ timeout: TIMEOUT_MS })
 
-    expect(await page.getByText(/Liste partielle|Liste des tickets indisponible/).count()).toBe(0)
+    expect(await page.getByText(/Partial list|Ticket list unavailable/).count()).toBe(0)
   }, 60_000)
 
   it('keeps the plain field and asks for no list when the project has no tracker', async () => {
@@ -294,11 +294,11 @@ describe.skipIf(skipsBrowserTests)('the New run card', () => {
       return LISTED
     }
     const page = await home({ trackerIssues }, { beforeOpening: (opening) => opening.clock.install() })
-    await page.getByText('Liste des tickets indisponible').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Ticket list unavailable').waitFor({ timeout: TIMEOUT_MS })
 
     await page.clock.fastForward(61_000)
     await issuesField(page).click({ timeout: TIMEOUT_MS })
-    await page.getByText('Liste des tickets indisponible').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    await page.getByText('Ticket list unavailable').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
     expect(reads).toBe(2)
   }, 60_000)
 

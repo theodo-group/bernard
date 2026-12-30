@@ -37,6 +37,7 @@ export function AttemptDrawer(props: {
   onClose: () => void
   onSelect: (attemptKey: string) => void
 }) {
+  const { t } = useTranslation()
   const { view } = useRun()
   const shown = useLastDefined(props.attemptKey)
   const [tab, setTab] = useState<AttemptTab>('log')
@@ -83,7 +84,7 @@ export function AttemptDrawer(props: {
       {shown && attempt ? (
         <AttemptBody attempt={attempt} key={attemptKey(attempt)} onTab={setTab} tab={tab} />
       ) : (
-        <p className="text-muted italic">Session absente de la trace.</p>
+        <p className="text-muted italic">{t('attempt.drawer.missing')}</p>
       )}
     </SideDrawer>
   )
@@ -143,14 +144,18 @@ function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: 
       selectedKey={attemptKey(props.selected)}
     >
       <Tabs.ListContainer className="max-w-full overflow-x-auto">
-        <Tabs.List aria-label="Tentatives de l’étape" className="w-max">
+        <Tabs.List aria-label={t('attempt.drawer.attempts')} className="w-max">
           {props.attempts.map((attempt, index) => {
             const { symbol, tone, labelKey } = STATUS[attempt.status]
             const label = t(labelKey)
             const resumed = index > 0 && props.attempts[index - 1]?.run !== attempt.run
             return (
               <Tabs.Tab
-                aria-label={`#${attempt.attempt}, ${label}${resumed ? `, run ${attempt.run}` : ''}`}
+                aria-label={
+                  resumed
+                    ? t('attempt.drawer.resumedAttempt', { attempt: attempt.attempt, status: label, run: attempt.run })
+                    : t('attempt.drawer.attempt', { attempt: attempt.attempt, status: label })
+                }
                 className="w-auto gap-1 px-2.5 font-mono"
                 id={attemptKey(attempt)}
                 key={attemptKey(attempt)}
@@ -169,12 +174,13 @@ function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: 
 }
 
 function ReasonAlert({ attempt, reason }: { attempt: Attempt; reason: string }) {
+  const { t } = useTranslation()
   return (
     <Alert status={attempt.status === 'failed' || attempt.status === 'crashed' ? 'danger' : 'default'}>
       <Alert.Indicator />
       <Alert.Content>
         <Alert.Title>
-          {attempt.failures?.length && !attempt.outcome?.error ? 'Pourquoi cette étape' : 'Résultat'}
+          {attempt.failures?.length && !attempt.outcome?.error ? t('attempt.drawer.why') : t('attempt.drawer.result')}
         </Alert.Title>
         <Alert.Description>
           {reason.includes('\n') ? (
@@ -202,6 +208,7 @@ const ATTEMPT_TABS = ['log', 'handoff', 'decisions'] as const
 type AttemptTab = (typeof ATTEMPT_TABS)[number]
 
 function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTab; onTab: (tab: AttemptTab) => void }) {
+  const { t } = useTranslation()
   const running = attempt.status === 'running'
   const now = useNow(running)
   const log = useTail(attemptLogUrl(attempt.run, attempt.id), { parse: keepLine })
@@ -214,7 +221,7 @@ function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTa
   const [filter, setFilter] = useState(NO_FILTER)
   const [decisionFilter, setDecisionFilter] = useState(NO_DECISION_FILTER)
   const review = reviewOf(attempt.handoff, subagents)
-  const reason = reasonOf(attempt)
+  const reason = reasonOf(attempt, t)
 
   const logPanel = <LogPanel filter={filter} items={log.items} onFilter={setFilter} running={running} />
 
@@ -235,19 +242,20 @@ function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTa
           variant="secondary"
         >
           <Tabs.ListContainer>
-            <Tabs.List aria-label="Vues de la session" className="w-max">
+            <Tabs.List aria-label={t('attempt.drawer.views')} className="w-max">
               <Tabs.Tab className="w-auto" id="log">
-                Log
+                {t('attempt.drawer.log')}
                 <Tabs.Indicator />
               </Tabs.Tab>
               {attempt.handoff !== undefined && (
                 <Tabs.Tab className="w-auto" id="handoff">
-                  Handoff
+                  {t('attempt.drawer.handoff')}
                   <Tabs.Indicator />
                 </Tabs.Tab>
               )}
               <Tabs.Tab className="w-auto gap-1.5" id="decisions">
-                Décisions <span className="text-muted text-xs tabular-nums">{decisions.length}</span>
+                {t('attempt.drawer.decisions')}{' '}
+                <span className="text-muted text-xs tabular-nums">{decisions.length}</span>
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>

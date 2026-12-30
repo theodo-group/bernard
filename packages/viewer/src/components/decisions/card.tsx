@@ -1,18 +1,20 @@
 import { Card } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { answerOf, type PlacedDecision, questionOf } from '#viewer/src/run/decisions/decisions.ts'
 
 const SHOWN = 3
 
 export function DecisionsCard({ decisions }: { decisions: PlacedDecision[] }) {
+  const { t } = useTranslation()
   if (decisions.length === 0) {
     return (
       <Card>
         <Card.Header>
-          <Card.Title>Décisions</Card.Title>
+          <Card.Title>{t('decisions.title')}</Card.Title>
         </Card.Header>
         <Card.Content>
-          <p className="text-muted text-sm italic">Aucune décision dans ce run.</p>
+          <p className="text-muted text-sm italic">{t('decisions.noneInRun')}</p>
         </Card.Content>
       </Card>
     )
@@ -28,7 +30,7 @@ export function DecisionsCard({ decisions }: { decisions: PlacedDecision[] }) {
             search={(previous) => ({ ...previous, decisions: true })}
             to="."
           >
-            Décisions
+            {t('decisions.title')}
           </Link>
         </Card.Title>
       </Card.Header>
@@ -37,8 +39,8 @@ export function DecisionsCard({ decisions }: { decisions: PlacedDecision[] }) {
           {decisions.slice(0, SHOWN).map((placed, index) => (
             // The decisions keep the order the run took them in.
             <li className="flex flex-col" key={index}>
-              <span className="line-clamp-2 text-muted text-xs">{questionOf(placed)}</span>
-              <span className="line-clamp-2 font-medium">{answerOf(placed)}</span>
+              <span className="line-clamp-2 text-muted text-xs">{questionOf(placed, t)}</span>
+              <span className="line-clamp-2 font-medium">{answerOf(placed, t)}</span>
             </li>
           ))}
           {decisions.length > SHOWN && <li className="text-muted">…</li>}
