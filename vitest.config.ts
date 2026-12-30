@@ -11,7 +11,7 @@ const env = {
 
 const explained = 'packages/testing/src/setup/explained-timeouts.ts'
 
-const HANG_MS = 900_000
+const HANG_MS = 720_000
 const limits = {
   testTimeout: HANG_MS,
   hookTimeout: HANG_MS,
