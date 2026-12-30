@@ -2,3 +2,4 @@
 {"at":"2026-12-30T08:41:11.621Z","kind":"result","step":"scope","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":10871,"cpuMs":2394,"peakMemoryBytes":126413824,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
 {"at":"2026-12-30T08:41:18.702Z","kind":"result","step":"tickets","attempt":1,"outcome":{"result":"passed","tickets":[{"id":"01","title":"Analyse the records and improve the overlay","dependsOn":[],"graph":"optimise"}],"decisions":[]},"usage":{"durationMs":3045,"cpuMs":1225,"peakMemoryBytes":16191488,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
 {"at":"2026-12-30T08:53:44.903Z","kind":"landed","ticket":"01"}
+{"at":"2026-12-30T08:53:49.157Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":3143,"cpuMs":1160,"peakMemoryBytes":3283968,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
