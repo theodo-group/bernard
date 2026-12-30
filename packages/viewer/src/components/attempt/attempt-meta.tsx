@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { runsQuery } from '#viewer/src/api.ts'
 import { SlowBadge } from '#viewer/src/components/slow-badge.tsx'
 import { StatusChip } from '#viewer/src/components/status.tsx'
@@ -13,6 +14,7 @@ import { attemptDuration } from './attempt.tsx'
 
 export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; running: boolean; now: number }) {
   const format = useFormat()
+  const { t } = useTranslation()
   const { activityLabel, clock } = format
   const { view } = useRun()
   const usage = usageLabel(attempt.usage, format)
@@ -30,7 +32,7 @@ export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; runni
       </Meta>
       {attempt.supervisor && (
         <Meta label="superviseur">
-          <span className="font-mono">{supervisorLabel(attempt)}</span>
+          <span className="font-mono">{supervisorLabel(attempt, t)}</span>
         </Meta>
       )}
       {attempt.rejoined && <Meta label="reprise">rejoint #{attempt.attempt}</Meta>}

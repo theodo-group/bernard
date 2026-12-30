@@ -1,6 +1,7 @@
 import { Alert, Drawer, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { attemptLogUrl, subagentsQuery } from '#viewer/src/api.ts'
 import { DecisionsList } from '#viewer/src/components/decisions/list.tsx'
 import { LaneBadge } from '#viewer/src/components/graph/pipeline.tsx'
@@ -199,6 +200,7 @@ const ATTEMPT_TABS = ['log', 'handoff', 'decisions'] as const
 type AttemptTab = (typeof ATTEMPT_TABS)[number]
 
 function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTab; onTab: (tab: AttemptTab) => void }) {
+  const { t } = useTranslation()
   const running = attempt.status === 'running'
   const now = useNow(running)
   const log = useTail(attemptLogUrl(attempt.run, attempt.id), { parse: keepLine })
@@ -211,7 +213,7 @@ function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTa
   const [filter, setFilter] = useState(NO_FILTER)
   const [decisionFilter, setDecisionFilter] = useState(NO_DECISION_FILTER)
   const review = reviewOf(attempt.handoff, subagents)
-  const reason = reasonOf(attempt)
+  const reason = reasonOf(attempt, t)
 
   const logPanel = <LogPanel filter={filter} items={log.items} onFilter={setFilter} running={running} />
 

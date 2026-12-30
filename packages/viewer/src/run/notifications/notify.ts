@@ -2,91 +2,58 @@ import type { AttemptId } from '@bernard/contracts/ids'
 import { ticketLane } from '@bernard/telemetry/runs/lanes'
 import { toast } from '@heroui/react'
 import { useRouter } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
-import type { Run } from './current-run.ts'
-import { doneToast } from './done-toast.ts'
-import type { RunEndEvent, StepEndEvent, TicketRef, TraceEvent } from './trace.ts'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
+import type { Run } from '#viewer/src/run/current-run.ts'
+import type { TicketRef, TraceEvent } from '#viewer/src/run/trace.ts'
+import { notificationOf } from './notification.ts'
 
 /** Where a live run stands, for the tab's title: the step each ticket in flight is at. */
-function runTitle({ view, status, live }: Run): string {
+function runTitle({ view, status, live }: Run, t: TFunction): string {
   const feature = view.feature ? featureLabel(view.feature, view.slug).name : ''
   if (!live) {
-    return `${STATUS[status].symbol} ${STATUS[status].label} · ${feature}`
+    return t('notify.ended', { symbol: STATUS[status].symbol, status: STATUS[status].label, feature })
   }
   const inFlight = view.tickets.flatMap((ticket) => {
     const lane = ticketLane(view.views[`ticket-${ticket.id}`], { driven: live })
     return lane ? [`${ticket.id} ${lane.step}`] : []
   })
   const featureStep = view.actors.feature?.[0]?.split('.')[0]
-  return `● ${inFlight.length > 0 ? inFlight.join(', ') : (featureStep ?? 'démarrage')} · ${feature}`
+  const where = inFlight.length > 0 ? inFlight.join(', ') : (featureStep ?? t('notify.starting'))
+  return t('notify.live', { where, feature })
 }
 
 /** The tab says where the run stands, so it can be followed from another tab. */
 export function useDocumentTitle(run: Run): void {
-  const title = `${runTitle(run)} — Factory viewer`
+  const { t } = useTranslation()
+  const title = t('notify.title', { where: runTitle(run, t), viewer: t('root.title') })
   useEffect(() => {
     document.title = title
     return () => {
-      document.title = 'Factory viewer'
+      document.title = i18n.t('root.title')
     }
   }, [title])
-}
-
-const who = (event: StepEndEvent) => (event.ticket ? `ticket ${event.ticket}` : 'feature')
-
-type ToastAction = { children: string; variant: 'tertiary'; onPress: () => void } | undefined
-
-function toastStep(event: StepEndEvent, action: ToastAction) {
-  const step = `${who(event)} : ${event.step} #${event.attempt}`
-  if (event.error !== undefined) {
-    toast.danger(`${step} a planté`, { description: event.error.slice(0, 200), actionProps: action })
-  } else if (event.outcome?.result === 'failed') {
-    toast.warning(`${step} a échoué`, { description: event.outcome.failureClass, actionProps: action })
-  } else if (event.outcome?.result === 'blocked') {
-    toast.danger(`${step} est bloqué`, { description: event.outcome.error?.slice(0, 200), actionProps: action })
-  }
-}
-
-function toastStepEnd(
-  event: StepEndEvent,
-  { events, openAttempt }: { events: TraceEvent[]; openAttempt: (id: AttemptId) => void },
-) {
-  const start = events.findLast(
-    (e) => e.type === 'step.start' && e.ticket === event.ticket && e.step === event.step && e.attempt === event.attempt,
-  )
-  const action: ToastAction =
-    start?.type === 'step.start'
-      ? { children: 'Voir', variant: 'tertiary' as const, onPress: () => openAttempt(start.attemptId) }
-      : undefined
-  toastStep(event, action)
-}
-
-function toastRunEnd(event: RunEndEvent, tickets: TicketRef[]) {
-  if (event.status === 'done') {
-    const { title, description } = doneToast(tickets)
-    toast.success(title, { description })
-  } else if (event.status === 'failed') {
-    toast.danger('Le run a échoué', { description: event.error, timeout: 0 })
-  } else if (event.status === 'interrupted') {
-    toast.warning('Le run a été interrompu')
-  } else {
-    toast.danger('Le run s’est arrêté', { description: event.waiting.join(' · '), timeout: 0 })
-  }
 }
 
 function toastEvent(
   event: TraceEvent,
   context: { events: TraceEvent[]; tickets: TicketRef[]; openAttempt: (id: AttemptId) => void },
 ) {
-  if (event.type === 'step.end') {
-    toastStepEnd(event, context)
-  } else if (event.type === 'ticket.done') {
-    toast.success(`Ticket ${event.ticket} livré`)
-  } else if (event.type === 'run.end') {
-    toastRunEnd(event, context.tickets)
+  const notification = notificationOf(event, context)
+  if (notification === undefined) {
+    return
   }
+  const { tone, title, description, timeout, open } = notification
+  const actionProps = open && {
+    children: open.label,
+    variant: 'tertiary' as const,
+    onPress: () => context.openAttempt(open.attempt),
+  }
+  toast[tone](title, { description, actionProps, ...(timeout !== undefined && { timeout }) })
 }
 
 /**

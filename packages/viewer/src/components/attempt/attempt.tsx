@@ -1,6 +1,7 @@
 import { Tooltip } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import type { ToOptions } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import type { Subagent } from '#viewer/shared/api.ts'
 import { subagentsQuery } from '#viewer/src/api.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
@@ -40,9 +41,11 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
   const running = attempt.status === 'running'
   const now = useNow(running)
   const format = useFormat()
+  const { t } = useTranslation()
   const machineUsage = machineUsageLabel(attempt.usage, format)
   const { tone, label } = STATUS[attempt.status]
-  const failure = attempt.outcome?.failureClass ?? attempt.error?.split('\n')[0]?.slice(0, 80)
+  const failure =
+    attempt.outcome?.failureClass ?? (attempt.left ? t('run.left') : attempt.error?.split('\n')[0]?.slice(0, 80))
   const { data: subagents = [] } = useQuery(
     subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'agent' }),
   )
@@ -61,7 +64,7 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
             {attempt.rejoined ? 'rejoint ' : ''}#{attempt.attempt} · {label} ·{' '}
             {attemptDuration(attempt, { now, format })}
             {attempt.model && ` · ${attempt.model}`}
-            {attempt.supervisor && ` · ${supervisorLabel(attempt)}`}
+            {attempt.supervisor && ` · ${supervisorLabel(attempt, t)}`}
             {machineUsage && ` · ${machineUsage}`}
             {failure && (
               <span className="ms-1.5 rounded bg-danger/15 px-1 font-mono text-danger text-xs">{failure}</span>

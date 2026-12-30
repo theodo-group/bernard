@@ -1,3 +1,5 @@
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -28,9 +30,10 @@ async function open(
     stored,
     blocked = false,
     actions,
-  }: { locale: string; stored?: string; blocked?: boolean; actions?: Partial<Actions> },
+    source = FIXTURE,
+  }: { locale: string; stored?: string; blocked?: boolean; actions?: Partial<Actions>; source?: string },
 ): Promise<{ page: Page; url: string }> {
-  const served = await serveFixture({ source: FIXTURE, dist: DIST, ...(actions && { actions }) })
+  const served = await serveFixture({ source, dist: DIST, ...(actions && { actions }) })
   close = served.close
   browser = await chromium.launch()
   const page = await newPage(browser, { locale, viewport: { width: 1280, height: 500 } })
@@ -158,5 +161,74 @@ describe.skipIf(skipsBrowserTests)('the language of the viewer', () => {
     await switchTo(page, 'English')
 
     await page.getByRole('button', { name: 'Show suggestions' }).waitFor({ timeout: TIMEOUT_MS })
+  }, 60_000)
+
+  it('shows the decisions card, counters, panel and sections in French, and the decisions Bernard wrote as written', async () => {
+    const { page } = await open('/features/vat-rates', { locale: 'fr-CA' })
+    const card = page.locator('.card', { has: page.getByRole('heading', { name: 'Décisions', exact: true }) })
+    await card.getByText('…', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('link', { name: 'feature · spec : 2 décisions', exact: true }).count()).toBe(1)
+
+    await card.getByRole('link', { name: 'Décisions', exact: true }).click()
+
+    const panel = page.getByRole('dialog', { name: 'Décisions', exact: true })
+    await panel.getByRole('heading', { level: 3 }).first().waitFor({ timeout: TIMEOUT_MS })
+    const sections = await panel.getByRole('heading', { level: 3 }).allInnerTexts()
+    expect(sections.map((text) => text.split(/\s*\n\s*/))).toEqual([
+      ['feature', 'research #1', '1 décision'],
+      ['feature', 'spec #1', '2 décisions'],
+      ['feature', 'spec-review', '1 décision'],
+    ])
+    const row = (question: string) => panel.getByRole('listitem').filter({ hasText: question })
+    const gate = await row('Gate spec-review').innerText()
+    expect(gate).toMatch(/Réponse\s+Approuvée/)
+    expect(gate).toContain('approuvée sans humain')
+    expect(gate).toContain('approved without a human, per the gate policy')
+    const changed = await row('Are reduced rates in scope?').innerText()
+    expect(changed).toContain('changée')
+    expect(changed).toMatch(/Choix de l’agent\s+Standard rates only/)
+    expect(changed).toMatch(/Pourquoi ce choix\s+The ticket names the standard rate alone\./)
+    expect(await row('How are VAT amounts rounded?').innerText()).toMatch(/Autres options\s+Half even, per invoice/)
+    expect(await row('The EU TEDB database').innerText()).toContain('prise seule')
+    expect(await row('Half up, per line').innerText()).toContain('confirmée')
+    const steps = panel.getByRole('combobox', { name: 'Étape' })
+    expect(await steps.locator('option').first().innerText()).toBe('Toutes les étapes (4)')
+    expect(await panel.getByRole('group', { name: 'Statuts' }).count()).toBe(1)
+
+    await panel.getByRole('button', { name: 'changée 1' }).click()
+    await panel.getByText('1 décision sur 4').waitFor({ timeout: TIMEOUT_MS })
+    await panel.getByRole('searchbox', { name: 'Chercher une décision' }).fill('zloty')
+    await panel.getByRole('status').getByText('Aucune décision pour ces filtres.').waitFor({ timeout: TIMEOUT_MS })
+  }, 60_000)
+
+  it('counts the decisions waiting on a human in French', async () => {
+    const { page } = await open('/features/fuel-cards', { locale: 'fr-CA' })
+    await page
+      .getByRole('link', { name: 'feature · research : 1 décision en attente', exact: true })
+      .click({ timeout: TIMEOUT_MS })
+    const panel = page.getByRole('dialog', { name: 'Décisions', exact: true })
+    expect(
+      await panel.getByRole('listitem').filter({ hasText: 'When are fuel card charges billed?' }).innerText(),
+    ).toContain('en attente')
+  }, 60_000)
+
+  it('counts the decisions of a step in French when some await an answer', async () => {
+    const copy = join(tmpdir(), `some-awaiting-${process.pid}`)
+    cpSync(FIXTURE, copy, { recursive: true })
+    const events = join(copy, '20261102-160000', 'events.jsonl')
+    writeFileSync(events, readFileSync(events, 'utf8').replace('"status":"changed"', '"status":"awaiting"'))
+    try {
+      const { page } = await open('/features/vat-rates', { locale: 'fr-CA', source: copy })
+      await page
+        .getByRole('link', { name: 'feature · spec : 2 décisions, 1 en attente', exact: true })
+        .waitFor({ timeout: TIMEOUT_MS })
+    } finally {
+      rmSync(copy, { recursive: true, force: true })
+    }
+  }, 60_000)
+
+  it('says in French that a run took no decision', async () => {
+    const { page } = await open('/features/payroll-export', { locale: 'fr-CA' })
+    await page.getByText('Aucune décision dans ce run.').waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
 })

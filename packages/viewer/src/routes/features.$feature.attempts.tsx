@@ -1,5 +1,6 @@
 import { Card, Table, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { attemptDuration, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'
 import { StatusChip } from '#viewer/src/components/status.tsx'
 import { WorkTotal } from '#viewer/src/components/work-total.tsx'
@@ -34,6 +35,7 @@ const RESULTS: Record<NonNullable<AttemptsSearch['result']>, (attempt: Attempt) 
 
 /** Every attempt of the run, newest first: one harness session or command each. */
 function AttemptsPage() {
+  const { t } = useTranslation()
   const format = useFormat()
   const { clock } = format
   const { view, live } = useRun()
@@ -100,7 +102,7 @@ function AttemptsPage() {
                 )}
               >
                 {attempts.map((attempt) => {
-                  const reason = reasonOf(attempt)
+                  const reason = reasonOf(attempt, t)
                   const around = workAround(view, attempt)
                   return (
                     <Table.Row

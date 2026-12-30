@@ -1,5 +1,6 @@
 import { Drawer } from '@heroui/react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SideDrawer } from '#viewer/src/components/side-drawer.tsx'
 import type { PlacedDecision } from '#viewer/src/run/decisions/decisions.ts'
 import { NO_DECISION_FILTER } from '#viewer/src/run/decisions/filter.ts'
@@ -15,20 +16,21 @@ function StepSelect({
   scope: string | undefined
   onScope: (scope: string | undefined) => void
 }) {
+  const { t } = useTranslation()
   const known = decisionScopes(decisions)
   const scopes =
     scope === undefined || known.some((one) => one.scope === scope) ? known : [...known, { scope, count: 0 }]
   return (
     <select
-      aria-label="Étape"
+      aria-label={t('decisions.panel.step')}
       className="h-8 max-w-64 rounded-lg border border-[var(--field-border)] bg-field px-2 text-sm focus-visible:outline-2 focus-visible:outline-foreground"
       onChange={({ currentTarget }) => onScope(currentTarget.value === '' ? undefined : currentTarget.value)}
       value={scope ?? ''}
     >
-      <option value="">Toutes les étapes ({decisions.length})</option>
+      <option value="">{t('decisions.panel.allSteps', { count: decisions.length })}</option>
       {scopes.map((one) => (
         <option key={one.scope} value={one.scope}>
-          {scopeLabel(one.scope)} ({one.count})
+          {t('decisions.panel.scope', { scope: scopeLabel(one.scope), count: one.count })}
         </option>
       ))}
     </select>
@@ -69,11 +71,12 @@ export function DecisionsPanel(props: {
   onScope: (scope: string | undefined) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const { decisions, asked, attempt } = props
   const { filter, narrow, returnTo, scope } = usePanelState({ asked, attempt })
   return (
     <SideDrawer
-      heading={<Drawer.Heading className="font-semibold text-lg tracking-tight">Décisions</Drawer.Heading>}
+      heading={<Drawer.Heading className="font-semibold text-lg tracking-tight">{t('decisions.title')}</Drawer.Heading>}
       onClose={props.onClose}
       open={asked !== undefined && attempt === undefined}
     >

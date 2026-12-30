@@ -21,6 +21,26 @@ describe('the catalogues of the viewer', () => {
     expect(fr('home.recent.runs', { count: 1_000_000 })).toBe('1000000 runs')
   })
 
+  it('counts decisions by each language’s plural rule: zero takes the plural in English and the singular in French', () => {
+    expect([0, 1, 2].map((count) => en('decisions.count', { count }))).toEqual([
+      '0 decisions',
+      '1 decision',
+      '2 decisions',
+    ])
+    expect([0, 1, 2, 1_000_000].map((count) => fr('decisions.count', { count }))).toEqual([
+      '0 décision',
+      '1 décision',
+      '2 décisions',
+      '1000000 décisions',
+    ])
+  })
+
+  it('holds each plural form of the decision count its language asks for', () => {
+    const forms = (texts: object) => Object.keys(texts).filter((key) => key.startsWith('count_'))
+    expect(forms(enCatalogue.decisions)).toEqual(['count_one', 'count_other'])
+    expect(forms(frCatalogue.decisions)).toEqual(['count_one', 'count_many', 'count_other'])
+  })
+
   it('shows the French of a home text with the French catalogue and its English with the English one', () => {
     expect(fr('home.filter.noMatch')).toBe('Aucun run pour ce filtre.')
     expect(en('home.filter.noMatch')).toBe('No run matches this filter.')
