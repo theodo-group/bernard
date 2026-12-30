@@ -1,0 +1,3 @@
+{
+  "summary": "Failed check `integration (viewer)` had two failing tests in packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts (SIGINT and SIGHUP cases). They start the real `bernard view`, which refuses to start without dist/docs/index.html, and CI doesn't build the docs site. The run log was readable through the GitHub API. Fix: the describe block now creates a stub dist/docs/index.html if missing and removes it afterwards. Verified locally with dist/docs moved away: the file's 11 tests pass. Also green: pnpm lint, typecheck, check, and the viewer integration suite. Committed on the branch, not pushed."
+}
