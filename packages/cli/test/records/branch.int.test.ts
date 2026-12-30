@@ -391,6 +391,25 @@ describe('the records on a branch', () => {
       expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('')
     })
 
+    it('reads nothing of a clone here that another machine cleared, for a command that only reads', async () => {
+      const root = project()
+      const elsewhere = project()
+      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+      const mine = adapterOn(root)
+      await mine.append(first, { line: result(1) })
+      await mine.append(featureOwner, { line: result(1) })
+      await mine.settled()
+      await adapterOn(elsewhere).clear(feature)
+
+      const reads = createBranchRecordReads(
+        { branch: BRANCH },
+        { root, scratch: 'tmp/factory', features: 'docs/features' },
+      )
+
+      expect(await reads.read(first)).toBeUndefined()
+      expect(await reads.features()).toEqual([])
+    })
+
     it('reads what a clone here pushed after the remote was fetched, as no one cleared it', async () => {
       const root = project()
       const records = adapterOn(root)
