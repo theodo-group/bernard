@@ -31,9 +31,7 @@ case "$1 $2" in
 esac
 `
 
-it('a launch on Coder that finds no free feature slot prints its place in the queue', { timeout: 90_000 }, async ({
-  onTestFinished,
-}) => {
+it('a launch on Coder that finds no free feature slot prints its place in the queue', async ({ onTestFinished }) => {
   const project = cliProject(ON_CODER, onTestFinished)
   const bin = join(project.root, 'coder-bin')
   mkdirSync(bin)
@@ -43,9 +41,9 @@ it('a launch on Coder that finds no free feature slot prints its place in the qu
     PATH: `${bin}:${project.env.PATH}`,
     GH_TOKEN: 'token',
   })
-  await launch.until(() => launch.output().includes('queued: place 1 of 1'), {
+  await launch.reached(() => launch.output().includes('queued: place 1 of 1'), {
     what: 'its place in the queue',
-    timeout: 60_000,
+    signals: [],
   })
   launch.child.kill('SIGINT')
   const { code } = await launch.closed

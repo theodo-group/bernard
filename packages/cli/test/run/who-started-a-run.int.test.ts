@@ -17,7 +17,7 @@ import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
-import { changesIn, seen } from '#cli-test/helpers/runs/changes.ts'
+import { changesIn, seen, written } from '#cli-test/helpers/runs/changes.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
 const BIN = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
@@ -214,13 +214,7 @@ describe('a run in its run session on Coder', () => {
     const { work, cli } = onCoder(context)
 
     await typed(cli, 'run')
-    const handed = await until(
-      () =>
-        existsSync(join(work, '..', 'max-workspaces'))
-          ? readFileSync(join(work, '..', 'max-workspaces'), 'utf8')
-          : undefined,
-      'the limit handed to the run in the workspace',
-    )
+    const handed = await written(join(work, '..', 'max-workspaces'))
 
     expect(handed).toBe('3\n')
   })

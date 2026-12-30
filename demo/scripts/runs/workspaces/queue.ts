@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { fakeClaude } from '../../../../packages/cli/test/helpers/fakes/claude.ts'
 import { scratchProject } from '../../../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { bernardCli } from '../../../../packages/cli/test/helpers/runs/bernard-cli.ts'
+import { seen } from '../../../../packages/cli/test/helpers/runs/changes.ts'
 
 const LIMIT = 3
 const TICKETS = ['01', '02', '03']
@@ -73,34 +74,29 @@ try {
   stamp('start')
   const run = cli.start(['run', 'invoices', '--foreground'])
   let shown = ''
-  await run.until(
+  await run.reached(
     async () => {
       shown = await status()
       return queuedIn(shown) !== undefined
     },
-    { what: 'a ticket queued for a workspace slot', timeout: 60_000 },
+    { what: 'a ticket queued for a workspace slot', signals: [project.root] },
   )
   const queued = queuedIn(shown) ?? ''
   console.log(
     `==> bernard status invoices, with ${LIMIT} workspaces at most: ticket ${queued} is queued\n${shown.trim()}`,
   )
 
-  await run.until(
+  await run.reached(
     async () => {
       shown = await status()
       return inProgress(shown, queued)
     },
-    { what: `ticket ${queued} in progress`, timeout: 60_000 },
+    { what: `ticket ${queued} in progress`, signals: [project.root] },
   )
   console.log(`==> bernard status invoices, once a ticket frees its slot: ticket ${queued} runs\n${shown.trim()}`)
 
   const { code } = await run.closed
-  for (let waited = 0; countEnds() < TICKETS.length; waited += 100) {
-    if (waited >= 10_000) {
-      throw new Error(`the end of every workspace was not recorded:\n${readFileSync(recording, 'utf8')}`)
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
+  await seen(project.root, () => countEnds() >= TICKETS.length)
   stamp('end')
   console.log(`==> bernard run invoices: exit ${code}`)
   if (code !== 0) {

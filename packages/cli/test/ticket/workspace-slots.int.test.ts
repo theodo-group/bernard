@@ -9,9 +9,11 @@ import { describe, expect, it } from 'vitest'
 import { LocalWorkspaceSlots } from '#cli/adapters/local/workspace-slots.ts'
 import { FeatureHeldError } from '#cli/processes/lock.ts'
 import { progressLine } from '#cli/session/progress.ts'
+import { LONGER_THAN_A_TEST_MS } from '#cli-test/helpers/machine/processes.ts'
 import { driver, featureStep, localRunner, project, step } from '#cli-test/helpers/projects/local-project.ts'
 
 const SECOND = TicketId.parse('02')
+const THIRD = TicketId.parse('03')
 const SCRATCH = 'tmp/factory'
 
 const clean: HarnessDriver = {
@@ -28,8 +30,6 @@ const writeClaim = (root: string, { file, pid }: { file: string; pid: number }) 
 
 const deadPid = () => spawnSync('true').pid
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
 async function limitedUnder(root: string, { limit, supervisor }: { limit: number; supervisor: SupervisorKind }) {
   const { ready, events } = localRunner(root, { session: clean, maxWorkspaces: limit, supervisor })
   const runner = await ready
@@ -44,7 +44,7 @@ async function limitedUnder(root: string, { limit, supervisor }: { limit: number
 
 const limited = (root: string, limit: number) => limitedUnder(root, { limit, supervisor: 'none' })
 
-describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, () => {
+describe.concurrent('the workspace slots on this machine', () => {
   it('count the claims of live processes, and not a dead one’s', async () => {
     const root = project()
     writeClaim(root, { file: 'feature.invoices.lock', pid: process.pid })
@@ -86,16 +86,22 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
     await runner.run(step())
     const claimedByTheFirst = existsSync(claim(root, 'ticket.invoices-01.lock'))
 
-    const second = runner.run(step({ ticket: SECOND, maxSilence: 1000 }))
+    const second = runner.run(step({ ticket: SECOND }))
     await expect.poll(() => queued('invoices-02')).toEqual(['invoices-02 is queued for a workspace slot: place 1 of 1'])
-    await sleep(1500)
+    const third = runner.run(step({ ticket: THIRD }))
+    await expect.poll(() => queued('invoices-03')).toEqual(['invoices-03 is queued for a workspace slot: place 2 of 2'])
     const startsWhileQueued = events.filter((event) => event.type === 'step.start' && event.request.ticket === SECOND)
     await runner.park(id.FEATURE, id.FIRST_TICKET)
     const ran = await second
+    const claims = [
+      existsSync(claim(root, 'ticket.invoices-01.lock')),
+      existsSync(claim(root, 'feature.invoices.lock')),
+    ]
+    await runner.release({ feature: id.FEATURE, ticket: SECOND })
+    await third
 
     expect(claimedByTheFirst).toBe(true)
-    expect(existsSync(claim(root, 'ticket.invoices-01.lock'))).toBe(false)
-    expect(existsSync(claim(root, 'feature.invoices.lock'))).toBe(true)
+    expect(claims).toEqual([false, true])
     expect(startsWhileQueued).toEqual([])
     expect(ran.outcome).toEqual({ result: 'passed', decisions: [] })
     expect(events.filter((event) => event.type === 'step.end' && event.error !== undefined)).toEqual([])
@@ -136,9 +142,12 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
     expect(second.queued('invoices-01')).toEqual([])
   })
 
-  it('start a queued ticket once the process that held a claim dies', async ({ expect }) => {
+  it('start a queued ticket once the process that held a claim dies', async ({ expect, onTestFinished }) => {
     const root = project()
-    const holder = spawn('sleep', ['30'], { stdio: 'ignore' })
+    const holder = spawn('sleep', [String(LONGER_THAN_A_TEST_MS / 1_000)], { stdio: 'ignore' })
+    onTestFinished(() => {
+      holder.kill('SIGKILL')
+    })
     const exited = new Promise((resolve) => holder.once('exit', resolve))
     writeClaim(root, { file: 'feature.orders.lock', pid: process.pid })
     writeClaim(root, { file: 'ticket.orders-01.lock', pid: holder.pid ?? 0 })
@@ -224,7 +233,8 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
 
     await runner.stopAttached()
     await runner.park(id.FEATURE, id.FIRST_TICKET)
-    await sleep(1500)
+    const other = await limited(root, 2)
+    await other.runner.run(featureStep({ attempt: 2 }))
 
     expect(existsSync(claim(root, 'ticket.invoices-02.lock'))).toBe(false)
     expect(existsSync(join(root, SCRATCH, 'worktrees', 'invoices-02'))).toBe(false)
@@ -244,10 +254,7 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
     await expect.poll(() => queued('invoices')).toEqual(['invoices is queued for a workspace slot: place 1 of 1'])
 
     await runner.stopAttached()
-    const parked = await Promise.race([
-      runner.parkFeature(id.FEATURE, { archived: false }).then(() => 'parked'),
-      sleep(3000).then(() => 'still waiting'),
-    ])
+    const parked = await runner.parkFeature(id.FEATURE, { archived: false }).then(() => 'parked')
 
     expect(parked).toBe('parked')
     expect(settled).toBe(false)

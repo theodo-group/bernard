@@ -37,12 +37,12 @@ describe('the status of a ticket queued for a workspace slot', () => {
     const runningIn = (shown: string) =>
       TICKETS.filter((ticket) => new RegExp(`ticket ${ticket} {2}build #\\d+ in progress`).test(shown))
     let queuedAt = ''
-    await run.until(
+    await run.reached(
       async () => {
         queuedAt = await status()
         return queuedIn(queuedAt).length === 2 && runningIn(queuedAt).length === 1
       },
-      { what: 'one ticket running and two queued for a workspace slot', timeout: 60_000 },
+      { what: 'one ticket running and two queued for a workspace slot', signals: project.signals },
     )
     const queued = queuedIn(queuedAt)
     const running = runningIn(queuedAt)
@@ -59,13 +59,13 @@ describe('the status of a ticket queued for a workspace slot', () => {
     const first = queued.find((ticket) =>
       queuedAt.includes(`ticket ${ticket}  build queued for a workspace slot, place 1`),
     )
-    await run.until(async () => new RegExp(`ticket ${first} {2}build #\\d+ in progress`).test(await status()), {
+    await run.reached(async () => new RegExp(`ticket ${first} {2}build #\\d+ in progress`).test(await status()), {
       what: `ticket ${first} in progress`,
-      timeout: 60_000,
+      signals: project.signals,
     })
     for (const ticket of queued) {
       project.claude.release('build', ticket)
     }
     expect((await run.closed).code, run.output()).toBe(1)
-  }, 180_000)
+  })
 })

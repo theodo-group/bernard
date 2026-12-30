@@ -24,9 +24,16 @@ describe('a launch', () => {
     const first = await launch(slotOf())
     first.handOver(4242)
 
-    const waiting = launch(slotOf())
-    await vi.waitFor(() => expect(told[1]).toEqual([{ place: 1, of: 1 }]))
-    await new Promise((resolve) => setTimeout(resolve, 30))
+    let counts = 0
+    const slot = slotOf()
+    const waiting = launch({
+      ...slot,
+      held: () => {
+        counts += 1
+        return slot.held()
+      },
+    })
+    await expect.poll(() => counts).toBeGreaterThan(3)
     free()
     await waiting
 
@@ -39,14 +46,14 @@ describe('a launch', () => {
     const first = await launch(slotOf())
 
     const second = launch(slotOf())
-    await vi.waitFor(() => expect(told[1]).toEqual([{ place: 2, of: 2 }]))
+    await expect.poll(() => told[1]).toEqual([{ place: 2, of: 2 }])
     first.handOver(4242)
-    await vi.waitFor(() =>
-      expect(told[1]).toEqual([
+    await expect
+      .poll(() => told[1])
+      .toEqual([
         { place: 2, of: 2 },
         { place: 1, of: 1 },
-      ]),
-    )
+      ])
     free()
     await second
 
@@ -59,7 +66,7 @@ describe('a launch', () => {
     const both = [launch(slotOf()), launch(slotOf())]
     const first = await Promise.race(both)
     first.release()
-    await vi.waitFor(() => expect(told.flat()).toContainEqual({ place: 1, of: 1 }))
+    await expect.poll(() => told.flat()).toContainEqual({ place: 1, of: 1 })
     free()
     await Promise.all(both)
 
@@ -72,7 +79,7 @@ describe('a launch', () => {
     writeFileSync(launchLock, JSON.stringify({ pid: process.ppid, since: new Date().toISOString() }))
 
     const waiting = launch(slotOf())
-    await vi.waitFor(() => expect(told[0]).toEqual([{ place: 1, of: 1 }]))
+    await expect.poll(() => told[0]).toEqual([{ place: 1, of: 1 }])
     rmSync(launchLock)
     await waiting
 
@@ -116,7 +123,7 @@ describe('a launch', () => {
     writeFileSync(join(dir, '0-1-1.lock'), JSON.stringify({ pid: DEAD_PID, since: new Date().toISOString() }))
 
     const waiting = launch(slotOf())
-    await vi.waitFor(() => expect(told[1]).toEqual([{ place: 1, of: 1 }]))
+    await expect.poll(() => told[1]).toEqual([{ place: 1, of: 1 }])
     const left = launches()
     free()
     await waiting
@@ -131,7 +138,7 @@ describe('a launch', () => {
     const dropped = new AbortController()
 
     const waiting = launch(slotOf(), { signal: dropped.signal })
-    await vi.waitFor(() => expect(told[1]).toEqual([{ place: 1, of: 1 }]))
+    await expect.poll(() => told[1]).toEqual([{ place: 1, of: 1 }])
     dropped.abort()
 
     await expect(waiting).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }))
@@ -221,7 +228,7 @@ describe('a launch', () => {
     const dropped = new AbortController()
 
     const waiting = launch(slotOf({ held: async () => ({ features: 4, total: 4 }) }), { signal: dropped.signal })
-    await vi.waitFor(() => expect(told[0]).toEqual([{ place: 1, of: 1 }]))
+    await expect.poll(() => told[0]).toEqual([{ place: 1, of: 1 }])
     dropped.abort()
 
     await expect(waiting).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }))
@@ -250,7 +257,7 @@ describe('a launch', () => {
         }
       },
     })
-    await vi.waitFor(() => expect(launches()).toHaveLength(1))
+    await expect.poll(() => launches()).toHaveLength(1)
     refusing = true
 
     await expect(waiting).rejects.toThrow('feature invoices is driven by process 4242')

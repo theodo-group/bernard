@@ -142,7 +142,7 @@ describe('the workspace slots', () => {
     )
     const onQueued = vi.fn()
     const waiting = queue.acquire(feature('f1'), { onQueued })
-    await vi.waitFor(() => expect(onQueued).toHaveBeenCalledWith({ place: 1, of: 1 }))
+    await expect.poll(() => onQueued.mock.calls).toContainEqual([{ place: 1, of: 1 }])
 
     handed = true
     await waiting
@@ -153,7 +153,7 @@ describe('the workspace slots', () => {
   it('queue a ticket while every slot is held, telling its place, and start it once one frees', async () => {
     const { acquire, held, started, told } = holding([feature('f1'), ...tickets(5)])
     const waiting = acquire(ticket('t6'))
-    await vi.waitFor(() => expect(told.t6).toEqual([{ place: 1, of: 1 }]))
+    await expect.poll(() => told.t6).toEqual([{ place: 1, of: 1 }])
     expect(started).toEqual([])
 
     held.delete('t1')
@@ -167,17 +167,17 @@ describe('the workspace slots', () => {
     await acquire(ticket('t1'))
     const first = acquire(ticket('t2'))
     const second = acquire(ticket('t3'))
-    await vi.waitFor(() => expect(told.t3).toEqual([{ place: 2, of: 2 }]))
+    await expect.poll(() => told.t3).toEqual([{ place: 2, of: 2 }])
     expect(told.t2).toEqual([{ place: 1, of: 2 }])
 
     queue.release('t1')
     await first
-    await vi.waitFor(() =>
-      expect(told.t3).toEqual([
+    await expect
+      .poll(() => told.t3)
+      .toEqual([
         { place: 2, of: 2 },
         { place: 1, of: 1 },
-      ]),
-    )
+      ])
     expect(started).toEqual(['t1', 't2'])
     expect(held.has('t1')).toBe(false)
 
@@ -190,7 +190,7 @@ describe('the workspace slots', () => {
     const { acquire, started, told } = holding([feature('f1')], { limit: 2 })
     const abort = new AbortController()
     const refused = acquire(feature('f2'), abort.signal)
-    await vi.waitFor(() => expect(told.f2).toEqual([{ place: 1, of: 1 }]))
+    await expect.poll(() => told.f2).toEqual([{ place: 1, of: 1 }])
 
     await acquire(ticket('t1'))
 
@@ -204,16 +204,16 @@ describe('the workspace slots', () => {
     const abort = new AbortController()
     const dropped = acquire(ticket('t2'), abort.signal)
     const behind = acquire(ticket('t3'))
-    await vi.waitFor(() => expect(told.t3).toEqual([{ place: 2, of: 2 }]))
+    await expect.poll(() => told.t3).toEqual([{ place: 2, of: 2 }])
 
     abort.abort(new Error('launch dropped'))
     await expect(dropped).rejects.toThrow('launch dropped')
-    await vi.waitFor(() =>
-      expect(told.t3).toEqual([
+    await expect
+      .poll(() => told.t3)
+      .toEqual([
         { place: 2, of: 2 },
         { place: 1, of: 1 },
-      ]),
-    )
+      ])
     held.delete('t1')
     await behind
 
@@ -244,7 +244,7 @@ describe('the workspace slots', () => {
     const onQueued = vi.fn()
     const first = queue.acquire(ticket('t1'), { onQueued })
     const second = queue.acquire(ticket('t2'), { onQueued })
-    await vi.waitFor(() => expect(onQueued).toHaveBeenCalledTimes(2))
+    await expect.poll(() => onQueued.mock.calls).toHaveLength(2)
 
     fails = true
 
@@ -377,7 +377,7 @@ describe('taking a workspace slot for a step', () => {
         emit: (e) => events.push(e),
       })
     const taking = claim()
-    await vi.waitFor(() => expect(events).toHaveLength(1))
+    await expect.poll(() => events).toHaveLength(1)
 
     slots = 'uncountable'
     await expect(taking).rejects.toThrow('coder list failed')
@@ -415,7 +415,7 @@ describe('taking a workspace slot for a step', () => {
       emit: (e) => events.push(e),
       signal: controller.signal,
     })
-    await vi.waitFor(() => expect(events).toHaveLength(1))
+    await expect.poll(() => events).toHaveLength(1)
 
     controller.abort(new Error('stopped'))
 
@@ -439,9 +439,9 @@ describe('taking a workspace slot for a step', () => {
       signal: stopped.signal,
     }).catch(() => undefined)
 
-    await vi.waitFor(() =>
-      expect(events).toEqual([{ type: 'environment', where: 'invoices-plan', action: 'queue', place: 1, of: 1 }]),
-    )
+    await expect
+      .poll(() => events)
+      .toEqual([{ type: 'environment', where: 'invoices-plan', action: 'queue', place: 1, of: 1 }])
   })
 
   it('report a ticket queued at its place, then the slot it takes once one frees', async () => {
@@ -455,7 +455,7 @@ describe('taking a workspace slot for a step', () => {
       owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
       emit: (e) => events.push(e),
     })
-    await vi.waitFor(() => expect(events).toHaveLength(1))
+    await expect.poll(() => events).toHaveLength(1)
 
     total = 1
     await taking

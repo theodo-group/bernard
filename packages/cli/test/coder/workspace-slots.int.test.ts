@@ -10,6 +10,7 @@ import { progressLine } from '#cli/session/progress.ts'
 import { fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
 
 const SECOND = TicketIds.parse('02')
+const THIRD = TicketIds.parse('03')
 
 function stepOf(ticket: TicketId, { attempt = 1 }: { attempt?: number } = {}): StepRequest {
   return {
@@ -19,7 +20,7 @@ function stepOf(ticket: TicketId, { attempt = 1 }: { attempt?: number } = {}): S
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 1000,
+    maxSilence: 3_600_000,
     attempt,
     branch: BranchName.parse(`ticket/${id.FEATURE}-${ticket}`),
     baseBranch: id.MAIN_BRANCH,
@@ -33,7 +34,7 @@ function featureStep(): StepRequest {
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('plan'),
-    maxSilence: 1000,
+    maxSilence: 3_600_000,
     attempt: 1,
     branch: BranchName.parse(`feat/${id.FEATURE}`),
     baseBranch: id.MAIN_BRANCH,
@@ -55,8 +56,6 @@ async function hosting(limit: number) {
     existsSync(join(coder.root, 'started')) ? readFileSync(join(coder.root, 'started'), 'utf8') : ''
   return { ...coder, events, runner: runnerOf(), runnerOf, queued, started }
 }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 describe.concurrent('the workspace slots on Coder', () => {
   it('count the running, starting and pending workspaces of the template, and not the stopped ones nor another template’s', async () => {
@@ -92,13 +91,14 @@ describe.concurrent('the workspace slots on Coder', () => {
     await runner.run(stepOf(id.FIRST_TICKET))
 
     const second = runner.run(stepOf(SECOND))
-    await expect
-      .poll(() => queued('invoices-02'), { timeout: 15_000 })
-      .toEqual(['invoices-02 is queued for a workspace slot: place 1 of 1'])
-    await sleep(1500)
+    await expect.poll(() => queued('invoices-02')).toEqual(['invoices-02 is queued for a workspace slot: place 1 of 1'])
+    const third = runner.run(stepOf(THIRD))
+    await expect.poll(() => queued('invoices-03')).toEqual(['invoices-03 is queued for a workspace slot: place 2 of 2'])
     const startsWhileQueued = events.filter((event) => event.type === 'step.start' && event.request.ticket === SECOND)
     await runner.park(id.FEATURE, id.FIRST_TICKET)
     const ran = await second
+    await runner.release({ feature: id.FEATURE, ticket: SECOND })
+    await third
 
     expect(startsWhileQueued).toEqual([])
     expect(ran.outcome).toEqual({ result: 'passed', decisions: [] })
@@ -107,7 +107,7 @@ describe.concurrent('the workspace slots on Coder', () => {
       expect.objectContaining({ type: 'step.start', request: expect.objectContaining({ ticket: SECOND, attempt: 1 }) }),
     )
     expect(started()).toBe('')
-  }, 60_000)
+  })
 
   it('queue a parked ticket again once it is answered, and start its workspace once a slot frees', async ({
     expect,
@@ -118,16 +118,14 @@ describe.concurrent('the workspace slots on Coder', () => {
     await runner.run(stepOf(SECOND))
 
     const answered = runner.run(stepOf(id.FIRST_TICKET, { attempt: 2 }))
-    await expect
-      .poll(() => queued('invoices-01'), { timeout: 15_000 })
-      .toEqual(['invoices-01 is queued for a workspace slot: place 1 of 1'])
+    await expect.poll(() => queued('invoices-01')).toEqual(['invoices-01 is queued for a workspace slot: place 1 of 1'])
     const startedWhileQueued = started()
     await runner.release({ feature: id.FEATURE, ticket: SECOND })
     await answered
 
     expect(startedWhileQueued).toBe('')
     expect(started()).toBe('invoices-01\n')
-  }, 60_000)
+  })
 
   it('take no slot for a ticket whose workspace already runs, even at the limit', async () => {
     const { runner, runnerOf, queued } = await hosting(2)
@@ -137,7 +135,7 @@ describe.concurrent('the workspace slots on Coder', () => {
 
     expect(ran.outcome.result).toBe('passed')
     expect(queued('invoices-01')).toEqual([])
-  }, 60_000)
+  })
 
   it('take no slot for the feature’s workspace that hosts the run, even at the limit', async () => {
     const { runner, runnerOf, queued } = await hosting(2)
@@ -147,7 +145,7 @@ describe.concurrent('the workspace slots on Coder', () => {
 
     expect(ran.outcome.result).toBe('passed')
     expect(queued('invoices-plan')).toEqual([])
-  }, 60_000)
+  })
 
   it('count a workspace once when this process took its slot and `coder list` shows it too', async () => {
     const { runner, queued } = await hosting(3)
@@ -157,7 +155,7 @@ describe.concurrent('the workspace slots on Coder', () => {
 
     expect(ran.outcome.result).toBe('passed')
     expect(queued('invoices-02')).toEqual([])
-  }, 60_000)
+  })
 
   it('give a slot back when its workspace fails to be created, and start the next ticket', async () => {
     const { runner, root, queued } = await hosting(2)
@@ -172,24 +170,24 @@ describe.concurrent('the workspace slots on Coder', () => {
     expect(failed).toBe('failed')
     expect(queued('invoices-02')).toEqual([])
     expect(ran.outcome).toEqual({ result: 'passed', decisions: [] })
-  }, 60_000)
+  })
 
   it('start no queued ticket once the run is stopped, even when a slot frees', async ({ expect }) => {
-    const { runner, root, queued } = await hosting(2)
+    const { runner, runnerOf, root, queued } = await hosting(2)
     await runner.run(stepOf(id.FIRST_TICKET))
     let settled = false
     void runner.run(stepOf(SECOND)).finally(() => {
       settled = true
     })
-    await expect.poll(() => queued('invoices-02'), { timeout: 15_000 }).toHaveLength(1)
+    await expect.poll(() => queued('invoices-02')).toHaveLength(1)
 
     await runner.stopAttached()
     await runner.park(id.FEATURE, id.FIRST_TICKET)
-    await sleep(1500)
+    await runnerOf().run(featureStep())
 
     expect(existsSync(join(root, 'ws', 'invoices-02'))).toBe(false)
     expect(settled).toBe(false)
-  }, 60_000)
+  })
 })
 
 describe.concurrent('the slot of a feature launched on Coder', () => {
