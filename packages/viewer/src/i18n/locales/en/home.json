@@ -35,6 +35,8 @@
       "where": "{{ticket}}: {{label}}",
       "done": "delivered",
       "running": "running",
+      "queued": "waits for a slot",
+      "queuedAt": "waits for a slot, place {{place}}",
       "left": "left by the stopped run",
       "failed": "failing",
       "blocked": "blocked",

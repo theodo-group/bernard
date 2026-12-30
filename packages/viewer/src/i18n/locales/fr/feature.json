@@ -54,7 +54,9 @@
         "restart": "redémarrage",
         "update": "mise à jour",
         "stop": "arrêt",
-        "wait": "attente"
+        "wait": "attente",
+        "queue": "file d’attente",
+        "unqueue": "slot"
       },
       "taken": {
         "create": "créé",
@@ -62,7 +64,9 @@
         "restart": "redémarré",
         "update": "mis à jour",
         "stop": "arrêté",
-        "wait": "en attente"
+        "wait": "en attente",
+        "queue": "en file",
+        "unqueue": "slot obtenu"
       },
       "failed": "{{action}} en échec",
       "at": "{{action}} à {{time}}",
@@ -116,6 +120,7 @@
     },
     "lane": {
       "running": "en cours",
+      "queued": "attend un slot, place {{place}}",
       "left": "laissé par le run arrêté",
       "failed": "en échec, attend un RETRY",
       "blocked": "bloqué",

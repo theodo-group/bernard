@@ -36,6 +36,8 @@
       "where": "{{ticket}} : {{label}}",
       "done": "livré",
       "running": "en cours",
+      "queued": "attend un slot",
+      "queuedAt": "attend un slot, place {{place}}",
       "left": "laissé par le run arrêté",
       "failed": "en échec",
       "blocked": "bloqué",

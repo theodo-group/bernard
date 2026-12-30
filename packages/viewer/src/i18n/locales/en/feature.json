@@ -54,7 +54,9 @@
         "restart": "restart",
         "update": "update",
         "stop": "stop",
-        "wait": "wait"
+        "wait": "wait",
+        "queue": "queue",
+        "unqueue": "slot"
       },
       "taken": {
         "create": "created",
@@ -62,7 +64,9 @@
         "restart": "restarted",
         "update": "updated",
         "stop": "stopped",
-        "wait": "waiting"
+        "wait": "waiting",
+        "queue": "queued",
+        "unqueue": "slot taken"
       },
       "failed": "{{action}} failed",
       "at": "{{action}} at {{time}}",
@@ -113,6 +117,7 @@
     },
     "lane": {
       "running": "running",
+      "queued": "waits for a slot, place {{place}}",
       "left": "left by the stopped run",
       "failed": "failing, waits for a RETRY",
       "blocked": "blocked",

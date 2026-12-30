@@ -393,19 +393,19 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
       {
         name: 'run-queued',
         route: '/features/payroll-export',
-        ready: ['implement : attend un slot, place 1'],
+        ready: ['implement: waits for a slot, place 1'],
       },
       {
         name: 'launch-queued',
         route: '/launches/queued',
-        ready: ['En file pour un slot de workspace, place 2 sur 3'],
+        ready: ['Queued for a workspace slot, place 2 of 3'],
       },
     ]
     await shootPages({ fixture: FIXTURE, dist: REAL_DIST, out, shots })
     for (const name of ['home', 'run-queued', 'launch-queued']) {
       expect(existsSync(join(out, `${name}.png`)), name).toBe(true)
     }
-  }, 120_000)
+  })
 
   it('fails when a page answers a status that is not OK, and writes no PNG', async () => {
     const out = join(dir, 'out')

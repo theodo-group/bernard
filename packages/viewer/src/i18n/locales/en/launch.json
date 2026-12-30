@@ -2,6 +2,9 @@
   "launch": {
     "steps": {
       "checking": "Checks: tracker, access, runner",
+      "queued": "Queued for a workspace slot",
+      "queuedAt": "Queued for a workspace slot, place {{place}} of {{of}}",
+      "hosting": "Preparing the run host",
       "spawning": "Starting the process",
       "spawningPid": "Starting the process (pid {{pid}})",
       "booting": "Preparing the run",
@@ -9,6 +12,8 @@
     },
     "state": {
       "checking": "checking",
+      "queued": "queued",
+      "queuedAt": "queued, place {{place}} of {{of}}",
       "spawning": "starting",
       "booting": "preparing",
       "started": "started",
@@ -52,6 +57,7 @@
       "status": {
         "refusedFailed": "the process stopped as soon as it started.",
         "refused": "refused before starting.",
+        "queued": "queued, it starts as soon as a workspace slot frees up.",
         "failed": "the process stopped without starting a run.",
         "waiting": "the page moves to the run as soon as it starts."
       },
@@ -65,7 +71,8 @@
       },
       "log": {
         "description": "The output of the process, as it writes it.",
-        "checking": "The process starts once the checks pass."
+        "checking": "The process starts once the checks pass.",
+        "queued": "The process starts as soon as a workspace slot frees up."
       },
       "relaunch": "Once the cause is fixed, launch again: Bernard stays ready.",
       "back": "Back",
