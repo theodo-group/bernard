@@ -29,7 +29,7 @@ Done when you have stated the scope and the slug.
 The reviewers leave to the checks what a tool proves, so the checks must be green first. Run:
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check`.
-Only run the integration tests you touched or must fix, `pnpm test:int <path>`: the whole suite runs after you.
+Only run the integration tests you touched or must fix, `pnpm test:int <path>`, plus those that drive the commands or modules your diff changes (`cliProject` tests for a change under `packages/cli`): the whole suite runs after you, and a red file there costs a `ci-fix` round.
 
 Red stops the review: report the failing command. Reviewing red code pays three reviewers to rediscover what a tool already reports.
 
