@@ -1,0 +1,27 @@
+docs/features/issue-10/plan.md
+  s_1e980c24af5078::t_7ddf12f4904611 7,19,23
+docs/features/issue-10/tickets/01-workspace-slots.md
+  s_1e980c24af5078::t_1df1f9bb17bf89 8
+docs/overlay/coder.md
+  s_1e980c24af5078::t_ee1d1c8522bdf2 31,33
+docs/overlay/runner.md
+  s_1e980c24af5078::t_1381f8ac9876f5 67
+packages/contracts/src/config/runner-input.ts
+  s_1e980c24af5078::t_5f6ec08037272e 34,61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf106e94d56d907cec346d468f46f0dd37959322",
+  "prompts": {},
+  "sessions": {
+    "s_1e980c24af5078": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ddd0fae-18f6-49f8-baef-bb3ea48409ed",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
