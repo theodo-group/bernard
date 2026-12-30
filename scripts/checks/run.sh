@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
 PATH="$PWD/node_modules/.bin:$PATH"
 
 LINT=(biome shell file-size)
-CHECK=(knip knip-baseline arrow-baseline test-places file-prefixes folder-size demos dependencies config-docs image-pins records sync docs site)
+CHECK=(knip knip-baseline arrow-baseline test-places file-prefixes folder-size demos dependencies config-docs changelog image-pins records sync docs site)
 SYNCED=(. fixtures/claude-code fixtures/pi fixtures/copilot fixtures/starters/github fixtures/starters/gitlab fixtures/starters/azure-devops)
 BUDGET=10
 QUIET=30

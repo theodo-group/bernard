@@ -2,6 +2,7 @@
   "factoryVersion": "0.3.0-beta.0",
   "harness": "copilot",
   "files": {
+    ".factory/README.md": "5cc1a8eb979379b76b5629ece4c68e19a2c1eee30a33d5a9a336d4bf9af1f336",
     ".github/agents/review-quality.agent.md": "23f65b88d4b801a1acabebce570a608bebd1e650627bf87cd1b4ecfa17d984dd",
     ".github/agents/review-security-bugs.agent.md": "581a3f2e6b54abfb494396a35f7f5a2b36399010d1cb916a38ad6edc31a5d38a",
     ".github/agents/review-tests.agent.md": "45bc64e2d50d3c9f63a97eb3c66552ac621d1b529f6ad263b541e2b7d3966b2a",

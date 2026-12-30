@@ -149,4 +149,4 @@ Prefer a [slot](#slots): the rest of the core's prompt stays up to date. When no
 - The core's pipelines, `optimise` and `maintenance`, cannot be declared again: their slots are how you change them.
 
 > [!WARNING]
-> A prompt you write whole is yours: no warning tells you when the core's changes. Read the core's changelog when you upgrade.
+> A prompt you write whole is yours: no warning tells you when the core's changes. Read the [changelog](../../CHANGELOG.md) when you upgrade.

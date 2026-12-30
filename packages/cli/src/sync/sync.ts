@@ -7,8 +7,10 @@ import { loadTeamConfig } from '#cli/config.ts'
 import { findConflicts, LOCK_FILE, type Lock, readLock, sha256, sortKeys } from '#cli/overlay/factory-lock.ts'
 import { collectFiles, json, read, removeWithEmptyParents } from '#cli/overlay/generated-files.ts'
 import { promptContext } from '#cli/overlay/prompts.ts'
+import { overlayReadme } from '#cli/overlay/readme.ts'
 import { undeclaredHandoffs } from '#cli/overlay/rendered-output.ts'
 import { TARGETS } from '#cli/overlay/targets.ts'
+import { upgradeNotice } from '#cli/overlay/upgrade.ts'
 import { FACTORY_VERSION } from '#cli/package.ts'
 import { syncLockPath, withSyncLock } from './lock.ts'
 import { syncWarnings } from './warnings.ts'
@@ -36,6 +38,7 @@ export interface SyncReport {
   /** In check mode: every file that differs from what sync would write, or that sync would refuse to touch. */
   problems: string[]
   warnings: string[]
+  upgrade: string | undefined
 }
 
 /** Renders the skills the config declares into the project's harness files (IDR overlay-and-harness-rendering). */
@@ -43,6 +46,10 @@ export async function sync(options: SyncOptions): Promise<SyncReport> {
   return options.check
     ? syncOnce(options)
     : withSyncLock(syncLockPath(resolve(options.cwd)), { run: () => syncOnce(options) })
+}
+
+export function pendingUpgrade(cwd: string): string | undefined {
+  return upgradeNotice(readLock(join(resolve(cwd), '.factory')))
 }
 
 async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport> {
@@ -61,7 +68,7 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
   const output = renderSkills(config, promptContext(config))
   const undeclared = undeclaredHandoffs(config)
 
-  const { files, merged } = collectFiles(target.emit(output, config), root)
+  const { files, merged } = collectFiles([...target.emit(output, config), overlayReadme()], root)
 
   const stale = Object.keys(previous?.files ?? {}).filter((path) => !files.has(path))
   const conflicts = findConflicts(
@@ -76,10 +83,11 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
   }
   const lockText = json(lock)
   const warnings = syncWarnings({ config, previous }, { lock, undeclared })
+  const upgrade = upgradeNotice(previous)
 
   if (check) {
     const problems = checkProblems({ root, previous }, { files, stale, conflicts, lockText })
-    return { written: [], deleted: [], problems, warnings }
+    return { written: [], deleted: [], problems, warnings, upgrade }
   }
 
   if (conflicts.size > 0) {
@@ -87,7 +95,7 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
       [
         'bernard sync would overwrite or delete files it does not own:',
         ...[...conflicts.values()].map((conflict) => `  ${conflict}`),
-        'Delete a file to let bernard sync write it, or give your own skill or agent another name to keep it.',
+        'Delete a file to let bernard sync write it, or give your own file, skill or agent another name to keep it.',
       ].join('\n'),
     )
   }
@@ -104,7 +112,7 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
   }
   writeFileSync(join(factoryDir, LOCK_FILE), lockText)
 
-  return { written: [...files.keys()], deleted: stale, problems: [], warnings }
+  return { written: [...files.keys()], deleted: stale, problems: [], warnings, upgrade }
 }
 
 function checkProblems(

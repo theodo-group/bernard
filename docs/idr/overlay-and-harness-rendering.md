@@ -60,6 +60,7 @@ How a project adapts the core, how a prompt reaches a session, and what `bernard
 - The entries of `skills` and each upstream interactive step, with the subagents they list.
 - Two skills of one name that render the same are one. Two that differ are refused, and so are two different subagents of one name.
 - Every skill and agent file carries the notice that it is generated.
+- `.factory/README.md`, on every harness: links to the guides and the changelog on GitHub, at the tag of the running version.
 - It reads the team's config, never a local one.
 
 | Harness | Skills | Subagents | Besides |
@@ -80,6 +81,8 @@ How a project adapts the core, how a prompt reaches a session, and what `bernard
 - A bernard older than the lock's refuses to sync, before it loads the config.
 - `--check` writes nothing, and fails on a file or a lock that differs from what sync would write.
 - Sync warns of a core default delivery graph that changed, when a project has its own, and of a [step with no handoff](handoffs-and-review.md#named-handoffs).
+- When an older bernard wrote the lock, a sync names both versions and the installed `CHANGELOG.md`, with `--check` and when it refuses too.
+- `bernard init` copies neither the starter's lock nor its README, which the project's first sync writes.
 - One writing sync runs at a time per project, under a lock in the OS temp folder, named after the project's real path (ADR-0053).
 - A second one waits 30 s, then fails naming the holder. A lock whose process is gone is taken over.
 
@@ -93,6 +96,7 @@ Only Claude Code gets one (ADR-0053).
 - The script starts no node for an edit whose payload does not contain `.factory`.
 - `bernard sync --hook` syncs only for an edited file in `.factory/`, paths compared as given and through symlinks.
 - `node_modules/` and the lock file do not count. A refused sync exits 2, which hands its reason to the session.
+- After an upgrade, it hands the session the notice of the changelog as `additionalContext`, or after the reason of a refusal.
 
 ## The factory's own repo
 
@@ -107,7 +111,7 @@ Only Claude Code gets one (ADR-0053).
 - `packages/render/src/`: the skills, the subagents and what a harness target is.
 - `packages/harness-claude-code/src/`, `packages/harness-copilot/src/`, `packages/harness-pi/src/`: each harness's files, and the drivers of Claude Code and Copilot.
 - `biome.json`: the imports `render` and the harnesses may not make.
-- `packages/cli/src/overlay/`: the prompt of a launch, the recorded prompts, the lock and the generated files.
+- `packages/cli/src/overlay/`: the prompt of a launch, the recorded prompts, the lock, the README, the notice of an upgrade and the generated files.
 - `packages/cli/src/sync/`: the sync, its lock, its warnings and the hook.
 - `packages/cli/src/commands/sync.ts`: `--check` and `--hook`.
 - `scripts/checks/run.sh`: the `sync` check.
