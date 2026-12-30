@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
-import { killLeft, LONGER_THAN_A_TEST_MS, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
+import { gone, killLeft, LONGER_THAN_A_TEST_MS, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import {
@@ -150,17 +150,19 @@ describe('a command step on the local runner', () => {
     onTestFinished(() => stopLeftAttemptsIn(join(root, 'tmp/factory/worktrees')))
     const controller = new AbortController()
     const running = runner.run(
-      command({ command: `echo $$ > shell.pid; ${OUTLIVES_THE_TEST}; true` }, { timeout: LONGER_THAN_A_TEST_MS }),
+      command({ command: `${OUTLIVES_THE_TEST} & echo $$ $! > shell.pid; wait` }, { timeout: LONGER_THAN_A_TEST_MS }),
       {
         signal: controller.signal,
       },
     )
-    const pid = Number(await written(join(worktree, 'shell.pid')))
+    const [pid = 0, sleeping = 0] = (await written(join(worktree, 'shell.pid'))).split(' ').map(Number)
+    onTestFinished(() => [pid, sleeping].forEach(killLeft))
     controller.abort()
 
     await expect(running).rejects.toThrow('the session was stopped')
 
     expect(() => process.kill(pid, 0)).toThrow()
+    await gone(sleeping)
   })
 
   it('crashes on the timeout, and kills the command’s children', async ({ onTestFinished }) => {
