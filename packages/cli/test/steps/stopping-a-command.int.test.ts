@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { waiting } from '@bernard/testing/waits'
-import { afterEach, describe, expect, it, type TestContext, vi } from 'vitest'
+import { afterEach, describe, it, type TestContext, vi } from 'vitest'
 import { exec, stoppable } from '#cli/processes/process.ts'
 import { alive, gone, killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 
