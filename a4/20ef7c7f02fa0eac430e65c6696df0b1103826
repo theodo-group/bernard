@@ -1,0 +1,25 @@
+packages/cli/src/run/inspector.ts
+  s_1e980c24af5078::t_35153084c2537b 28-30
+packages/cli/src/session/preflight.ts
+  s_1e980c24af5078::t_35153084c2537b 92,101
+packages/cli/src/session/progress.ts
+  s_1e980c24af5078::t_35153084c2537b 29-45
+packages/cli/src/run/inspector.test.ts
+  s_1e980c24af5078::t_69c211d4cd9793 52,93,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a420ef7c7f02fa0eac430e65c6696df0b1103826",
+  "prompts": {},
+  "sessions": {
+    "s_1e980c24af5078": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ddd0fae-18f6-49f8-baef-bb3ea48409ed",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
