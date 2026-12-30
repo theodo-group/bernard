@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with all work already committed; no conflict, no check needed. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(runner): cap parallel workspaces and queue the rest",
+    "featureSection": "Bernard now limits the workspaces it runs at once, across all the features one person runs on a project: `adapters.runner.maxWorkspaces` (a whole number of at least 2, 6 by default, on the `coder` and `local` runners). A feature's workspace and a ticket's each take a slot while they run, and a part of the limit is reserved for tickets so features never fill it and wait on each other. What finds no free slot queues and starts when one frees up; a queued ticket is held by its feature's run, a queued launch by `bernard run`, `bernard resume` or the viewer. `bernard status` and the viewer show the queued state. ADR-0083 records why one limit with a reserve. Tickets: `01-workspace-slots` take a slot in the runner; `02-queued-launch` queue launches beyond the limit; `03-queued-state` show a ticket queued in status; `04-viewer-queued` show queued tickets and launches in the viewer; `05-demo-queue` demo of the limit and its queue; `06-docs-workspace-limit` document the limit and the queue.\n\n**Tested:** unit and integration tests of the runner slots on the local runner and on the fake `coder`, of queued launches, of the queued state in status and the trace, and of the viewer's queued lanes and launches.\n\n**Not run:** no real Coder server was used, so the Coder count is tested on the fake only. Two runs reading the last free slot at once can go one over the limit on Coder; this is accepted and documented.",
+    "featureCloses": "Closes #10"
+  }
+}
