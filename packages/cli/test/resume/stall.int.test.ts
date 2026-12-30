@@ -26,9 +26,10 @@ const SELF_MERGING = config(
   `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'pull-request' }, 'pull-request': { prompt: 'pull-request', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
 )
 
-const QUICK_TO_STOP = config(
+const STOPS_SILENCE = config(
   `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
-  "\n      maxSilence: '2s',",
+  // Warning: it bounds every session of the pipeline, so it stays far above the start of a healthy one on a loaded machine.
+  "\n      maxSilence: '1m',",
 )
 
 describe.concurrent('a run that stalls', () => {
@@ -92,13 +93,13 @@ describe('a session that stays silent', () => {
   it('is stopped as a crash that names the silence, written once, and its step runs again', async ({
     onTestFinished,
   }) => {
-    const project = cliProject(QUICK_TO_STOP, onTestFinished)
+    const project = cliProject(STOPS_SILENCE, onTestFinished)
     project.claude.silence('build', '01')
 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('the session wrote nothing for 2 s')
+    expect(output).toContain('the session wrote nothing for 1 min')
     expect(output).toContain('ticket 01  waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     const [silent] = project.claude.pids('build', '01')
