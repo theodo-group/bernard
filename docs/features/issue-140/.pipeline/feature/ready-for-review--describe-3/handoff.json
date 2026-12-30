@@ -1,0 +1,9 @@
+{
+  "summary": "Fetched origin/main again and merged it; the only conflict was scripts/checks/run.sh (CHECK list), resolved by keeping both viewer-texts and changelog. Committed the merge. pnpm lint, typecheck, test (3219 pass) and check (16) are green. The tree is clean.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(viewer): internationalise the viewer in English and French",
+    "featureSection": "The viewer now speaks the reader's language, English or French. English is the source and the current French wording is kept as its translation. The viewer picks the first supported browser language on a first visit, lets the reader switch language from the header and remembers the choice. Dates, numbers, plurals, `<html lang>` and HeroUI's texts follow it. `bernard status` and the session log show one unambiguous local date, and CI fails on a missing or unused key and on a text written straight into a component. ADR-0083 records how the texts are translated: catalogues in the repo, checked in CI, no platform yet. Tickets: `01-viewer-i18n-foundation` Foundation: library, detection, switch, dates. `02-cli-dates` CLI dates. `03-viewer-i18n-feature-pages` Feature pages. `04-viewer-i18n-attempts` Attempt pages. `05-viewer-i18n-decisions` Decisions, notifications and run views. `06-viewer-i18n-project-page` Project page. `07-viewer-i18n-launches-and-errors` Launches and error pages. `08-viewer-texts-check` CI check for viewer texts and CONTRIBUTING. `09-viewer-languages-docs-and-demo` Docs and the languages demo.\n\n**Tested:** unit tests (3219 pass), the repo checks including the new `viewer-texts` check, lint and typecheck; earlier, the browser integration tests of the feature page and the new-run card.\n\n**Not run:** the integration suite, which runs after this step.",
+    "featureCloses": "Closes #140"
+  }
+}
