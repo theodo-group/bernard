@@ -875,6 +875,54 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(JSON.parse(await raw.innerText())).toEqual(end.handoff)
   }, 60_000)
 
+  it('opens the input handoff of an attempt on its Handoff tab, keeps the focus in the drawer, and comes back', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/validate-1`)
+    const dialog = page.getByRole('dialog')
+    const input = dialog.getByRole('navigation', { name: 'Handoff d’entrée' }).getByRole('link')
+    await input.waitFor({ timeout: TIMEOUT_MS })
+    expect(await input.innerText()).toContain('implement #1')
+    await input.focus()
+    await page.keyboard.press('Enter')
+    await dialog.getByRole('table', { name: 'criteria' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).searchParams.get('attempt')).toBe(`${LATER}/ticket-02/implement-1`)
+    expect(new URL(page.url()).searchParams.get('tab')).toBe('handoff')
+    expect(await dialog.evaluate((node) => node.contains(node.ownerDocument.activeElement))).toBe(true)
+
+    await page.goBack()
+    await input.waitFor({ timeout: TIMEOUT_MS })
+    expect(await dialog.getByRole('tab', { name: 'Log' }).getAttribute('aria-selected')).toBe('true')
+  }, 60_000)
+
+  it('lists the handoff of each failed attempt that sent the ticket to a step', async () => {
+    const source = withEditedEvents('sent-back', (lines) =>
+      lines.map((line) => {
+        const event = JSON.parse(line)
+        if (event.where !== 'ticket-02') {
+          return line
+        }
+        if (event.type === 'step.end' && ['validate', 'code-review'].includes(event.step)) {
+          return JSON.stringify({
+            ...event,
+            outcome: { ...event.outcome, result: 'failed' },
+            handoff: { findings: [] },
+          })
+        }
+        if (event.type === 'step.start' && event.step === 'pull-request') {
+          const failures = ['validate', 'code-review'].map((step) => ({ step: { id: step, attempt: 1 } }))
+          return JSON.stringify({ ...event, request: { ...event.request, failures } })
+        }
+        return line
+      }),
+    )
+    const page = await open(source, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/pull-request-1`)
+    const inputs = page.getByRole('dialog').getByRole('navigation', { name: 'Handoffs d’entrée' }).getByRole('link')
+    await inputs.first().waitFor({ timeout: TIMEOUT_MS })
+    expect(await inputs.evaluateAll((all) => all.map((link) => link.getAttribute('aria-label')))).toEqual([
+      'Ouvrir le handoff d’entrée : validate #1, échoué',
+      'Ouvrir le handoff d’entrée : code-review #1, échoué',
+    ])
+  }, 60_000)
+
   it('shows a URL as a link opening in a new tab in a card, a nested object, a table cell and a list item, and as text in the JSON', async () => {
     const long = `https://github.com/theodo-group/bernard/pull/91/files#diff-${'a'.repeat(64)}`
     const handoff = {

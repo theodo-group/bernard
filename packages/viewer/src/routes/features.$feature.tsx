@@ -6,25 +6,25 @@ import { featureLabel } from '#viewer/shared/labels.ts'
 import { runsQuery } from '#viewer/src/api.ts'
 import { ResumeAction } from '#viewer/src/components/actions/resume-action.tsx'
 import { StopAction } from '#viewer/src/components/actions/stop-action.tsx'
-import { AttemptDrawer } from '#viewer/src/components/attempt/drawers.tsx'
+import { RunDrawers } from '#viewer/src/components/attempt/run-drawers.tsx'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
 import type { Mood } from '#viewer/src/components/bernard/looks.tsx'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
-import { DecisionsPanel } from '#viewer/src/components/decisions/panel.tsx'
 import { PipelineStat, Stat } from '#viewer/src/components/stat.tsx'
 import { STATUS, type Status, StatusChip } from '#viewer/src/components/status.tsx'
 import { runStarterLabel } from '#viewer/src/feature-filter.ts'
 import { day, duration, memory, useNow } from '#viewer/src/format.ts'
+import { type AttemptTab, asAttemptTab, tabSearch } from '#viewer/src/run/attempt/tab.ts'
 import { RunProvider } from '#viewer/src/run/context.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
-import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
 import { runPeaks } from '#viewer/src/run/peak.ts'
 import { usageLabel, usageOf } from '#viewer/src/run/usage.ts'
 
-/** What the feature's page shows: a run picked, the attempt its drawer opens, and the decisions its panel lists: the run's, or those of a step, `ticket-01/implement`. */
+/** What the feature's page shows: a run picked, the attempt its drawer opens and on which tab, and the decisions its panel lists: the run's, or those of a step, `ticket-01/implement`. */
 interface FeatureSearch {
   run?: string
   attempt?: string
+  tab?: AttemptTab
   decisions?: true | string
 }
 
@@ -35,6 +35,7 @@ export const Route = createFileRoute('/features/$feature')({
   validateSearch: (search: Record<string, unknown>): FeatureSearch => ({
     run: asId(search.run),
     attempt: asId(search.attempt),
+    tab: tabSearch(asAttemptTab(search.tab)),
     ...((search.decisions === true || typeof search.decisions === 'string') && { decisions: search.decisions }),
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(runsQuery),
@@ -239,7 +240,7 @@ const TABS = [
 
 function RunTabs() {
   const { feature } = Route.useParams()
-  const { run, attempt } = Route.useSearch()
+  const { run, attempt, tab: attemptTab } = Route.useSearch()
   // `/features/<feature>/<tab>`: the pipeline is the feature's index page.
   const page = useLocation({ select: (location) => location.pathname.split('/')[3] || 'pipeline' })
   const tab = TABS.find((t) => t.id === page)?.id ?? 'pipeline'
@@ -248,7 +249,12 @@ function RunTabs() {
       <Tabs.ListContainer className="border-separator border-b px-5">
         <Tabs.List aria-label="Vues du run" className="w-max min-w-0">
           {TABS.map(({ id, label, to }) => (
-            <Tabs.Tab className="w-auto" href={{ to, params: { feature }, search: { run, attempt } }} id={id} key={id}>
+            <Tabs.Tab
+              className="w-auto"
+              href={{ to, params: { feature }, search: { run, attempt, tab: attemptTab } }}
+              id={id}
+              key={id}
+            >
               {label}
               <Tabs.Indicator />
             </Tabs.Tab>
@@ -259,35 +265,5 @@ function RunTabs() {
         <Outlet />
       </Tabs.Panel>
     </Tabs>
-  )
-}
-
-function RunDrawers() {
-  const { attempt, decisions } = Route.useSearch()
-  const { view } = useRun()
-  // Without `from`, `.` is the page the viewer is on: closing a drawer keeps the tab.
-  const navigate = useNavigate()
-  const close = (drawer: 'attempt' | 'decisions') => () =>
-    navigate({ to: '.', search: (previous) => ({ ...previous, [drawer]: undefined }), resetScroll: false })
-  const select = (next: string) =>
-    navigate({ to: '.', search: (previous) => ({ ...previous, attempt: next }), replace: true })
-  const scopeTo = (scope: string | undefined) =>
-    navigate({
-      to: '.',
-      search: (previous) => ({ ...previous, decisions: scope ?? true }),
-      replace: true,
-      resetScroll: false,
-    })
-  return (
-    <>
-      <AttemptDrawer onClose={close('attempt')} onSelect={select} attemptKey={attempt} />
-      <DecisionsPanel
-        asked={decisions}
-        attempt={attempt}
-        decisions={runDecisions(view)}
-        onClose={close('decisions')}
-        onScope={scopeTo}
-      />
-    </>
   )
 }
