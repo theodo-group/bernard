@@ -180,6 +180,7 @@ describe('bernard view on a runner that keeps its runs in the feature workspaces
     })
     const { root, config, runs } = await project()
     const mirror = vi.fn<MirrorRuns>(async () => {
+      // biome-ignore lint/plugin/sleep: the clock is a fake one, which the test moves
       await new Promise((resolve) => setTimeout(resolve, 10_000))
       return new Map()
     })

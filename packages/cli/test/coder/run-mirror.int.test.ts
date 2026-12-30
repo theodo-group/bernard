@@ -155,6 +155,7 @@ const workspace = (name: string, { state, fault }: { state: string; fault?: Faul
 }
 // Warning: find compares change times with a date to the second: a pass is started in a later second than the files
 // it must not send again.
+// biome-ignore lint/plugin/sleep: no event tells that the clock's second has passed, and a loaded machine only makes it later
 const nextSecond = () => new Promise((resolve) => setTimeout(resolve, 1050 - (Date.now() % 1000)))
 
 const copied = (feature: string) => existsSync(join(into, feature, 'trace.jsonl'))

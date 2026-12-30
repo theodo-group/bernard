@@ -694,7 +694,7 @@ describe('waiting for a replay to end', () => {
     let left = 1500
     const replayLines = async () => {
       while (left > 0) {
-        await new Promise((resolve) => setTimeout(resolve, 0))
+        await idle()
         left -= 1
       }
     }
