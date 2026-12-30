@@ -1,0 +1,25 @@
+demo/scripts/runs/left.ts
+  s_68501ece01b233::t_f0db9d16ac59b3 23
+demo/scripts/runs/stop.ts
+  s_68501ece01b233::t_ffe4ce2180b885 28
+packages/cli/test/resume/interrupting-a-run.int.test.ts
+  s_68501ece01b233::t_447857d4387881 20
+packages/cli/test/run/writes-how-it-ended.int.test.ts
+  s_68501ece01b233::t_0af0cec325ed5e 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff912480e922b9db55ff38818983ea6346301435",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
