@@ -1,0 +1,3 @@
+{
+  "summary": "Merged origin/feat/issue-140-viewer-i18n-english-french into ticket/issue-140-03 and resolved 7 conflicts: attempt.tsx, en.json, fr.json, derive.test.ts, notify.ts (moved upstream to run/notifications/notify.ts), feature-page.int.test.ts and language.int.test.ts. lint, typecheck, test and check are green. language.int.test.ts and feature-page.int.test.ts pass; one failure in feature-page was fixed (an upstream test still using 'Approuver') and passes. Tree is clean. No description was requested in the handoff, so none was written."
+}
