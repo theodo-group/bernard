@@ -6,6 +6,7 @@ import timers from 'node:timers/promises'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { waiting } from '@bernard/testing/waits'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from './jsonl.ts'
 
@@ -211,19 +212,22 @@ describe('the JSON lines telemetry of a run', () => {
       writeFileSync(trace, '{"n":1}\n')
     }
     const aborter = new AbortController()
-    const lost = setTimeout(() => aborter.abort(), 1_500)
-    const lines = telemetry.follow(writer.run, { stream: { kind: 'trace' }, signal: aborter.signal })
     const read: string[] = []
-    for await (const line of lines ?? []) {
-      read.push(line)
-      if (read.length === 1) {
-        writeFileSync(trace, '{"n":1}\n{"n":2}\n{"n":3}\n')
-      }
-      if (read.length === 3) {
-        aborter.abort()
-      }
-    }
-    clearTimeout(lost)
+    await waiting(
+      () => `the third line of the trace, having read ${read}`,
+      async (stopped) => {
+        const signal = AbortSignal.any([aborter.signal, stopped])
+        for await (const line of telemetry.follow(writer.run, { stream: { kind: 'trace' }, signal }) ?? []) {
+          read.push(line)
+          if (read.length === 1) {
+            writeFileSync(trace, '{"n":1}\n{"n":2}\n{"n":3}\n')
+          }
+          if (read.length === 3) {
+            aborter.abort()
+          }
+        }
+      },
+    )
 
     expect(read).toEqual(['{"n":1}', '{"n":2}', '{"n":3}'])
   })
