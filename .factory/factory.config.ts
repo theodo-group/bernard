@@ -35,7 +35,6 @@ export default defineConfig({
     tests: ['**/*.test.{ts,tsx}', 'packages/*/test/**', 'packages/testing/src/**'],
     exclude: ['fixtures/**', 'demo/app/.claude/**', 'demo/app/.factory/**'],
   },
-  // Warning: a shorter timer ends before the next launches on Coder, and a series never reaches the limit of workspaces.
   dryRun: { command: 'sleep 600' },
   slots,
   skills,
