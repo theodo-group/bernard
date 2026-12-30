@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import type { Inbox } from './inbox.ts'
 import { type Drain, drainInbox } from './inbox-drain.ts'
-import { gateStep } from './waits.ts'
+import { stepWaitingOn } from './waits.ts'
 
 const humanReview = StateName.parse('human-review')
 
@@ -36,7 +36,34 @@ async function atItsGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(gateStep(featureView(id.FEATURE, run.actor.getSnapshot()), id.FIRST_TICKET)).toBe(humanReview)
+    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), approval)).toBe(humanReview)
+  })
+  return run
+}
+
+const retry: InboxAnswer = {
+  feature: id.FEATURE,
+  ticket: id.FIRST_TICKET,
+  step: StateName.parse('implement'),
+  event: { type: 'retry' },
+}
+
+async function parkedAtImplement() {
+  const { runner } = fakeRunner({
+    tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }],
+    implement: [{ result: 'blocked', error: 'no database' }],
+  })
+  const run = await startFeature({
+    feature: id.FEATURE,
+    naming: DEFAULT_BRANCH_NAMING,
+    name: 'bugfix',
+    pipeline: aPipeline({ upstream: aLinearUpstream('plan') }),
+    runner,
+    append: fakeRecords().append,
+  })
+  run.actor.start()
+  await vi.waitFor(() => {
+    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), retry)).toBe('implement')
   })
   return run
 }
@@ -62,7 +89,7 @@ async function atItsUpstreamGate() {
   })
   run.actor.start()
   await vi.waitFor(() => {
-    expect(gateStep(featureView(id.FEATURE, run.actor.getSnapshot()), undefined)).toBe('spec')
+    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), { event: approval.event })).toBe('spec')
   })
   return run
 }
@@ -121,6 +148,38 @@ describe("draining a feature's inbox", () => {
 
     await sent[0]?.afterSend?.()
     expect(left()).toEqual([])
+  })
+
+  it('sends a retry to a parked ticket, and deletes it once sent', async () => {
+    const run = await parkedAtImplement()
+    const { drain, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(retry) } })
+
+    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(true)
+    expect(sent).toMatchObject([{ ticket: id.FIRST_TICKET, event: { type: 'retry' } }])
+
+    await sent[0]?.afterSend?.()
+    expect(left()).toEqual([])
+    expect(warned).toEqual([])
+  })
+
+  it('drops a retry of a ticket that is no longer parked, saying why', async () => {
+    const run = await atItsGate()
+    const { drain, sent, warned, left } = draining(run, { answers: { [ANSWER]: JSON.stringify(retry) } })
+
+    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(sent).toEqual([])
+    expect(left()).toEqual([])
+    expect(warned).toEqual(['answer 1765000000100-aaaa dropped: ticket 01 no longer waits for a retry of implement'])
+  })
+
+  it('drops a retry from a step the graph cannot enter, saying why', async () => {
+    const run = await parkedAtImplement()
+    const elsewhere = { ...retry, event: { type: 'retry', from: 'nowhere' } }
+    const { drain, sent, warned } = draining(run, { answers: { [ANSWER]: JSON.stringify(elsewhere) } })
+
+    expect(drainInbox(drain, run.actor.getSnapshot())).toBe(false)
+    expect(sent).toEqual([])
+    expect(warned).toEqual(['answer 1765000000100-aaaa dropped: ticket 01 cannot retry implement from nowhere'])
   })
 
   it('takes one answer per tick, the oldest', async () => {

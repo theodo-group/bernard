@@ -28,7 +28,7 @@ export function waitActions(
   ]
 }
 
-const GATE_ACTIONS: WaitAction[] = ['approve', 'request-changes', 'merged']
+const INBOX_ACTIONS: WaitAction[] = ['approve', 'request-changes', 'merged', 'retry']
 
 export function enabledActions(
   actions: WaitAction[],
@@ -40,7 +40,7 @@ export function enabledActions(
   if (!live) {
     return actions
   }
-  return inbox ? actions.filter((action) => GATE_ACTIONS.includes(action)) : []
+  return inbox ? actions.filter((action) => INBOX_ACTIONS.includes(action)) : []
 }
 
 export function retrySteps(waiting: Waiting | undefined, { ticket }: { ticket: string | undefined }): string[] {

@@ -99,7 +99,7 @@ A pipeline state where the orchestrator waits for a human decision, a document's
 _Avoid_: checkpoint, approval step
 
 **Inbox**:
-A feature's folder of gate answers, `<paths.scratch>/inbox/<feature>/`, one file per answer naming its ticket and gate step. While a process of the checkout drives the feature, `bernard resume` and the viewer write a gate's answer there instead of being refused, and that process takes it within a tick, sending and recording it as `bernard resume` would (IDR records-and-resume). It drives nothing: the feature's lock does.
+A feature's folder of gate answers and retries, `<paths.scratch>/inbox/<feature>/`, one file per answer naming its ticket and the step that waits. While a process of the checkout drives the feature, `bernard resume` and the viewer write a gate's answer or a retry there instead of being refused, and that process takes it within a tick, sending and recording it as `bernard resume` would (IDR records-and-resume). It drives nothing: the feature's lock does.
 _Avoid_: mailbox, queue
 
 **Gate policy**:
