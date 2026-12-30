@@ -3,7 +3,7 @@ import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { aPipeline } from '@bernard/testing/feature'
 import { describe, expect, it } from 'vitest'
 import { type Attempt, attemptKey, deriveRun, type RunView } from '#viewer/src/run/derive.ts'
-import { inputHandoffs } from './input-handoffs.ts'
+import { inputAttempts } from './input-attempts.ts'
 
 const FEATURE_LANE = { ticket: undefined }
 
@@ -33,7 +33,7 @@ function inputsOfLast(attempts: Attempt[], view: Partial<RunView> = {}) {
   if (last === undefined) {
     throw new Error('expected an attempt')
   }
-  return inputHandoffs({ ...deriveRun([]), ...view, attempts }, last).map(attemptKey)
+  return inputAttempts({ ...deriveRun([]), ...view, attempts }, last).map(attemptKey)
 }
 
 const failure = (step: string) => ({ step: { id: StepId.parse(step), attempt: 1 } })
@@ -94,6 +94,35 @@ describe('the input handoffs of an attempt', () => {
         anAttempt('validate', { attempt: 2, ...at(4) }),
       ]),
     ).toEqual(['r/ticket-01/implement-1'])
+  })
+
+  it('leave out an attempt that ended after it started', () => {
+    expect(
+      inputsOfLast([
+        anAttempt('implement', at(0, 1)),
+        anAttempt('validate', at(1, 5)),
+        anAttempt('code-review', at(2)),
+      ]),
+    ).toEqual(['r/ticket-01/implement-1'])
+  })
+
+  it('are none when the view lacks the failed attempt that sent the work to it', () => {
+    expect(
+      inputsOfLast([
+        anAttempt('implement', at(0, 1)),
+        anAttempt('implement', { attempt: 2, failures: [failure('validate')], ...at(2) }),
+      ]),
+    ).toEqual([])
+  })
+
+  it('are the previous attempt of its own step when a human sent it back', () => {
+    expect(
+      inputsOfLast([
+        anAttempt('plan', { ...FEATURE_LANE, ...at(0, 1) }),
+        anAttempt('spec', { ...FEATURE_LANE, status: 'blocked', ...at(1, 2) }),
+        anAttempt('spec', { ...FEATURE_LANE, attempt: 2, ...at(3) }),
+      ]),
+    ).toEqual(['r/feature/spec-1'])
   })
 
   it('are the handoff of the tickets step for the first step of a ticket', () => {
@@ -166,18 +195,32 @@ describe('the input handoffs of an attempt', () => {
       tickets: [{ id: TicketId.parse('01'), dependsOn: [] }],
     }
 
-    it('are the step before it in the lane, then only the last step of the lane after the join', () => {
-      const lane = [
-        anAttempt('implement', at(0, 1)),
-        anAttempt('check--lint', { laneOf: 'review', ...at(1, 2) }),
-        anAttempt('code-review', { laneOf: 'review', ...at(1, 2) }),
-        anAttempt('check--judge', { laneOf: 'review', ...at(3, 4) }),
-      ]
-      expect(inputsOfLast(lane, view)).toEqual(['r/ticket-01/check--lint-1'])
-      expect(inputsOfLast([...lane, anAttempt('describe', at(5))], view)).toEqual([
+    const lane = (override: { ticket?: undefined } = {}) => [
+      anAttempt('implement', { ...override, ...at(0, 1) }),
+      anAttempt('check--lint', { ...override, laneOf: 'review', ...at(1, 2) }),
+      anAttempt('code-review', { ...override, laneOf: 'review', ...at(1, 2) }),
+      anAttempt('check--judge', { ...override, laneOf: 'review', ...at(3, 4) }),
+    ]
+
+    it('are the step before it in the lane', () => {
+      expect(inputsOfLast(lane(), view)).toEqual(['r/ticket-01/check--lint-1'])
+    })
+
+    it('are only the last step of each lane after the join', () => {
+      expect(inputsOfLast([...lane(), anAttempt('describe', at(5))], view)).toEqual([
         'r/ticket-01/check--judge-1',
         'r/ticket-01/code-review-1',
       ])
+    })
+
+    it('are the step before it in a lane of the feature', () => {
+      const { delivery } = pipeline
+      const upstream = delivery.graphs['ticket']
+      if (upstream === undefined || view.start === undefined) {
+        throw new Error('expected a ticket graph and a start')
+      }
+      const start = { ...view.start, pipeline: { ...pipeline, upstream } }
+      expect(inputsOfLast(lane(FEATURE_LANE), { start })).toEqual(['r/feature/check--lint-1'])
     })
   })
 })

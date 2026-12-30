@@ -1,4 +1,4 @@
-import { ArrowLeft } from '@gravity-ui/icons'
+import { FileText } from '@gravity-ui/icons'
 import { buttonVariants } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
@@ -20,14 +20,16 @@ export function InputHandoffs({ attempts, onOpen }: { attempts: Attempt[]; onOpe
           <Link
             {...attemptHref(attempt, 'handoff')}
             aria-label={`Ouvrir le handoff d’entrée : ${name}, ${status}`}
-            className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'font-mono' })}
+            className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'min-w-0 max-w-full font-mono' })}
+            title={name}
             key={attemptKey(attempt)}
             onClick={onOpen}
             resetScroll={false}
           >
-            <ArrowLeft aria-hidden="true" />
+            <FileText aria-hidden="true" className="shrink-0" />
             <span aria-hidden="true">{symbol}</span>
-            {name}
+            <span className="truncate">{attempt.step}</span>
+            <span className="shrink-0">#{attempt.attempt}</span>
           </Link>
         )
       })}

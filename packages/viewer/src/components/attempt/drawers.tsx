@@ -8,7 +8,7 @@ import { SideDrawer } from '#viewer/src/components/side-drawer.tsx'
 import { LiveDot, STATUS } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useNow } from '#viewer/src/format.ts'
-import { inputHandoffs } from '#viewer/src/run/attempt/input-handoffs.ts'
+import { inputAttempts } from '#viewer/src/run/attempt/input-attempts.ts'
 import { type AttemptTab, asAttemptTab } from '#viewer/src/run/attempt/tab.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
@@ -44,7 +44,7 @@ export function AttemptDrawer(props: {
   const { view } = useRun()
   const shown = useLastDefined(props.attemptKey)
   const tab = useLastDefined(props.attemptKey === undefined ? undefined : props.tab) ?? 'log'
-  const body = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLElement>(null)
   const attempt = view.attempts.find((a) => attemptKey(a) === shown)
   const siblings = attempt ? view.attempts.filter((a) => a.ticket === attempt.ticket && a.step === attempt.step) : []
   const index = attempt ? siblings.indexOf(attempt) : -1
@@ -80,15 +80,18 @@ export function AttemptDrawer(props: {
     >
       {shown && attempt ? (
         // Warning: the body remounts with the attempt, so the button that opens another one leaves the focus here first, or it falls out of the drawer.
-        <div className="outline-none" ref={body} tabIndex={-1}>
+        <section aria-label={`${attempt.step} #${attempt.attempt}`} className="outline-none" ref={body} tabIndex={-1}>
           <AttemptBody
             attempt={attempt}
             key={attemptKey(attempt)}
-            onLeave={() => body.current?.focus({ preventScroll: true })}
+            onLeave={() => {
+              body.current?.focus({ preventScroll: true })
+              body.current?.scrollIntoView({ block: 'start' })
+            }}
             onTab={props.onTab}
             tab={tab}
           />
-        </div>
+        </section>
       ) : (
         <p className="text-muted italic">Session absente de la trace.</p>
       )}
@@ -223,7 +226,7 @@ function AttemptBody(props: {
   const [decisionFilter, setDecisionFilter] = useState(NO_DECISION_FILTER)
   const review = reviewOf(attempt.handoff, subagents)
   const reason = reasonOf(attempt)
-  const inputs = inputHandoffs(view, attempt)
+  const inputs = inputAttempts(view, attempt)
 
   const logPanel = <LogPanel filter={filter} items={log.items} onFilter={setFilter} running={running} />
 
@@ -231,9 +234,9 @@ function AttemptBody(props: {
     <div className="rise flex flex-col gap-5">
       <AttemptMeta attempt={attempt} now={now} running={running} />
 
-      {reason && <ReasonAlert attempt={attempt} reason={reason} />}
-
       {inputs.length > 0 && <InputHandoffs attempts={inputs} onOpen={onLeave} />}
+
+      {reason && <ReasonAlert attempt={attempt} reason={reason} />}
 
       {review && <ReviewTable review={review} />}
 

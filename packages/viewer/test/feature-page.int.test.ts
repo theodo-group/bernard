@@ -880,7 +880,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const dialog = page.getByRole('dialog')
     const input = dialog.getByRole('navigation', { name: 'Handoff d’entrée' }).getByRole('link')
     await input.waitFor({ timeout: TIMEOUT_MS })
-    expect(await input.innerText()).toContain('implement #1')
+    expect(await input.getAttribute('title')).toBe('implement #1')
     await input.focus()
     await page.keyboard.press('Enter')
     await dialog.getByRole('table', { name: 'criteria' }).waitFor({ timeout: TIMEOUT_MS })
@@ -891,6 +891,34 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await page.goBack()
     await input.waitFor({ timeout: TIMEOUT_MS })
     expect(await dialog.getByRole('tab', { name: 'Log' }).getAttribute('aria-selected')).toBe('true')
+  }, 60_000)
+
+  it('opens an input handoff at the top of the drawer, from a drawer scrolled down', async () => {
+    const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/validate-1`)
+    await page.setViewportSize({ width: 375, height: 300 })
+    const dialog = page.getByRole('dialog')
+    const input = dialog.getByRole('link', { name: /Ouvrir le handoff d’entrée/ })
+    await input.waitFor({ timeout: TIMEOUT_MS })
+    await input.scrollIntoViewIfNeeded()
+    const scrolled = () =>
+      dialog.evaluate((node) => Math.max(0, ...[...node.querySelectorAll('*')].map((element) => element.scrollTop)))
+    expect(await scrolled()).toBeGreaterThan(50)
+    await input.click()
+    await dialog.getByRole('table', { name: 'criteria' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await scrolled()).toBeLessThan(30)
+  }, 60_000)
+
+  it('forgets the tab of the drawer once closed', async () => {
+    const page = await open(
+      FIXTURE,
+      `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/implement-1&tab=handoff`,
+    )
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('table', { name: 'criteria' }).waitFor({ timeout: TIMEOUT_MS })
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+    expect(new URL(page.url()).searchParams.has('attempt')).toBe(false)
+    expect(new URL(page.url()).searchParams.has('tab')).toBe(false)
   }, 60_000)
 
   it('lists the handoff of each failed attempt that sent the ticket to a step', async () => {

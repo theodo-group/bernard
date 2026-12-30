@@ -28,7 +28,10 @@ The drawer's *Handoff* tab shows what the step handed off, one card per field, h
 - anything nested below its own fields is folded, opened on click or with the keyboard;
 - the *JSON brut* switch shows the exact JSON instead.
 
-*Handoff d'entrée*, above the tabs, names the attempts whose handoff this one starts from: the failed attempts that sent the work to it, else the step before it. Each is a button that opens that attempt on its *Handoff* tab.
+*Handoff d'entrée*, above the tabs, has a button per attempt whose handoff this one starts from, which opens it on its *Handoff* tab:
+
+- the failed attempts that sent the work to it;
+- else the latest attempt that handed something off before it, which is the step's own previous one when a human sent it back.
 
 ![A step's handoff in the drawer's Handoff tab: its criteria as a table, its checks as keys and values.](assets/screenshots/handoff.png)
 
