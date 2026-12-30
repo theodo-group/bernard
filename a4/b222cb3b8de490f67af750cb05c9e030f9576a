@@ -1,0 +1,19 @@
+packages/cli/test/repo/checks/viewer-texts.int.test.ts
+  s_1e980c24af5078::t_c61df7c0b00ed7 25-27,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4b222cb3b8de490f67af750cb05c9e030f9576a",
+  "prompts": {},
+  "sessions": {
+    "s_1e980c24af5078": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ddd0fae-18f6-49f8-baef-bb3ea48409ed",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
