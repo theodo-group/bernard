@@ -5,8 +5,9 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { freePort, serveFixture } from '#viewer/screenshots/fixture-server.ts'
+import { QUEUED_EVENTS } from '#viewer/screenshots/queued.ts'
 import { serveViewer } from '#viewer/server/serve.ts'
-import type { Actions } from '#viewer/shared/actions.ts'
+import type { Actions, Launch } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from '#viewer/test/browser/chromium.ts'
 import { newPage } from '#viewer/test/helpers.ts'
 
@@ -239,5 +240,70 @@ describe.skipIf(skipsBrowserTests)('the upstream of a feature, on the home page'
       'adr: waiting on a human',
       'tickets: not started',
     ])
+  })
+})
+
+describe.skipIf(skipsBrowserTests)('a ticket queued for a workspace slot, on the home page', () => {
+  it('has a mark telling the step it waits at and its place, shaped apart from the others', async () => {
+    const served = await serveFixture({
+      source: startedByAliceThenBob(),
+      dist: DIST,
+      running: true,
+      events: QUEUED_EVENTS,
+    })
+    close = served.close
+    const page = await openPage(served.url)
+    const queued = page.getByRole('link', { name: '01: implement: waits for a slot, place 1' })
+    await queued.first().waitFor()
+
+    expect(await queued.first().locator('circle[stroke-dasharray]').count()).toBe(1)
+    expect(
+      await page
+        .getByRole('link', { name: '02: implement: running' })
+        .first()
+        .locator('circle[stroke-dasharray]')
+        .count(),
+    ).toBe(0)
+  })
+})
+
+describe.skipIf(skipsBrowserTests)('a launch queued for a workspace slot', () => {
+  const queued: Launch = {
+    id: 'queued',
+    command: 'run',
+    feature: 'invoices',
+    state: 'queued',
+    at: { checking: '2026-11-04T10:00:00.000Z', queued: '2026-11-04T10:00:03.000Z' },
+    place: { place: 2, of: 3 },
+    log: [],
+  }
+
+  it('shows its card on the home page queued at its place', async () => {
+    const page = await open('/', { actions: { launches: () => [queued] } })
+    const card = page.locator('.lift', { has: page.getByRole('link', { name: 'invoices', exact: true }) })
+    await card.getByText('queued, place 2 of 3').waitFor()
+  })
+
+  it('shows on its page the queue between the checks and the start of the process', async () => {
+    const served = await serveFixture({
+      source: startedByAliceThenBob(),
+      dist: DIST,
+      actions: { launches: () => [queued] },
+    })
+    close = served.close
+    const page = await openPage(`${served.url}/launches/queued`)
+    const steps = page.getByRole('listitem')
+    await steps.filter({ hasText: 'Queued for a workspace slot, place 2 of 3' }).waitFor()
+
+    expect(await steps.allInnerTexts()).toEqual([
+      expect.stringContaining('Checks: tracker, access, runner'),
+      expect.stringContaining('Queued for a workspace slot, place 2 of 3'),
+      expect.stringContaining('Starting the process'),
+      expect.stringContaining('Preparing the run'),
+      expect.stringContaining('Opening the run'),
+    ])
+    expect(await page.locator('[aria-current="step"]').innerText()).toContain('Queued for a workspace slot')
+    await page.getByText('The process starts as soon as a workspace slot frees up.').waitFor()
+    await page.getByText('queued, it starts as soon as a workspace slot frees up.').waitFor()
   })
 })

@@ -12,6 +12,7 @@ import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { written } from '#cli-test/helpers/runs/changes.ts'
 import { checkoutHost, killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 import { gated, stoppedWhileBuilding } from '#cli-test/helpers/runs/stopped-run.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 describe('a run set to tmux on a machine without it, and no terminal', () => {
   it('runs its steps attached, with one warning in its progress', async ({ onTestFinished }) => {
@@ -58,6 +59,8 @@ describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', () 
       createTelemetry: createJsonlTelemetry,
       createTracker: async () => undefined,
       findStranded: (_, found) => strandedAttempts(found, SUPERVISORS),
+      createWorkspaceSlots,
+      closing: new AbortController().signal,
       checkRunner: async () => {},
       createRunHost: async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
       log: () => {},

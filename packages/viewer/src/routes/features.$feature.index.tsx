@@ -179,6 +179,8 @@ const ACTION_TONE: Record<EnvironmentEvent['action'], Tone> = {
   update: 'warning',
   stop: 'default',
   wait: 'warning',
+  queue: 'warning',
+  unqueue: 'success',
 }
 
 /** Each environment the runner worked in, such as a Coder workspace, and the last thing it did to it. */
@@ -189,6 +191,8 @@ const ACTION = {
   update: 'feature.environments.actions.update',
   stop: 'feature.environments.actions.stop',
   wait: 'feature.environments.actions.wait',
+  queue: 'feature.environments.actions.queue',
+  unqueue: 'feature.environments.actions.unqueue',
 } as const
 
 const TAKEN = {
@@ -198,6 +202,8 @@ const TAKEN = {
   update: 'feature.environments.taken.update',
   stop: 'feature.environments.taken.stop',
   wait: 'feature.environments.taken.wait',
+  queue: 'feature.environments.taken.queue',
+  unqueue: 'feature.environments.taken.unqueue',
 } as const
 
 function EnvironmentsCard() {

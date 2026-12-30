@@ -5,12 +5,12 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createGithubForge } from '#cli/adapters/github/forge.ts'
 import { UsageError } from '#cli/answers/command-line-event.ts'
-import type { Cli } from '#cli/commands/cli.ts'
-import { parseCommandLine } from '#cli/commands/command-line.ts'
-import { runMerge, runPull, runReadyForReview } from '#cli/commands/delivery.ts'
-import { runFeature } from '#cli/commands/feature.ts'
-import { runInit } from '#cli/commands/init.ts'
-import { runPipeline } from '#cli/commands/pipeline.ts'
+import { runMerge, runPull, runReadyForReview } from '#cli/commands/delivery/delivery.ts'
+import { runInit } from '#cli/commands/factory/init.ts'
+import { runPipeline } from '#cli/commands/factory/pipeline.ts'
+import { runFeature } from '#cli/commands/feature/feature.ts'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { parseCommandLine } from '#cli/commands/line/command-line.ts'
 
 const unwired = () => {
   throw new Error('a malformed command line is refused before anything is wired')
@@ -29,6 +29,7 @@ function cliOf(args: string[], cwd = tempFolder('factory-command-line-')): Cli {
       createRecordReads: unwired,
       checkRunner: unwired,
       createRunHost: unwired,
+      createWorkspaceSlots: unwired,
       findStranded: unwired,
       createTracker: unwired,
       createForge: (_, context) => createGithubForge(context),
@@ -195,6 +196,13 @@ describe('a malformed command line', () => {
       command: 'run',
       options: ['--forward', 'BERNARD_STARTED_BY'],
       error: '--forward BERNARD_STARTED_BY: bernard forwards it itself, the name of who starts the run',
+    },
+    {
+      title: 'to forward the limit of workspaces, which bernard forwards itself',
+      command: 'resume',
+      options: ['--forward', 'BERNARD_MAX_WORKSPACES'],
+      error:
+        "--forward BERNARD_MAX_WORKSPACES: bernard forwards it itself, the limit of workspaces of this machine's config",
     },
     {
       title: 'to forward a name of who starts the run given with its value',

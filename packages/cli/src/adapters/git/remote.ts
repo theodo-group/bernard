@@ -1,8 +1,24 @@
 import type { FeatureName } from '@bernard/contracts/ids'
+import type { Exec } from '#cli/processes/process.ts'
 import { RecordError } from '#cli/records/records.ts'
+import { sleep } from '#cli/time.ts'
 import { failureOf, git } from './git-exec.ts'
 
 export const REMOTE = 'origin'
+
+const REF_LOCK_TRIES = 10
+const REF_LOCK_PAUSE_MS = 200
+
+// Warning: `bernard status`, the viewer and a run fetch the same ref of one checkout: the fetch that loses the ref's lock finds it moved, and is no unreachable remote.
+async function fetchRef(cwd: string, refspec: string): Promise<Exec> {
+  for (let tries = 1; ; tries += 1) {
+    const fetched = await git(cwd, ['fetch', '-q', REMOTE, refspec])
+    if (fetched.code === 0 || !fetched.stderr.includes('cannot lock ref') || tries === REF_LOCK_TRIES) {
+      return fetched
+    }
+    await sleep(REF_LOCK_PAUSE_MS)
+  }
+}
 
 /**
  * A branch of a git directory, read with `git show` and `git ls-tree`. The clone of one feature holds only that
@@ -29,7 +45,7 @@ export async function fetchRecords(cwd: string, branch: string): Promise<Source 
     return undefined
   }
   const ref = `refs/remotes/${REMOTE}/${branch}`
-  const fetched = await git(cwd, ['fetch', '-q', REMOTE, `+refs/heads/${branch}:${ref}`])
+  const fetched = await fetchRef(cwd, `+refs/heads/${branch}:${ref}`)
   if (fetched.code === 0 && !fetched.timedOut) {
     return { cwd, ref }
   }

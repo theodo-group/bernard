@@ -134,6 +134,41 @@ it('keeps a feature’s newest run alone when it resumed none of its earlier run
   ])
 })
 
+describe('a ticket queued for a workspace slot', () => {
+  const queuedOn = (step: string, place: number): ActorView => ({
+    state: 'queued',
+    step: StepId.parse(step),
+    attempt: 1,
+    crashes: 0,
+    place,
+  })
+  const ticketsOf = (status: RunSummary['status']) =>
+    featureSummaries([
+      run('run-1', {
+        status,
+        tickets: [{ id: TicketId.parse('01') }, { id: TicketId.parse('02') }],
+        actors: [
+          actor('ticket-01', { view: queuedOn('implement', 2), paths: ['implement'] }),
+          actor('ticket-02', { view: runningOn('implement'), paths: ['implement'] }),
+        ],
+      }),
+    ])[0]?.tickets
+
+  it('is queued with its place while its run is live, apart from a running ticket', () => {
+    expect(ticketsOf('running')).toEqual([
+      { id: '01', state: 'queued', step: 'implement', place: 2 },
+      { id: '02', state: 'running', step: 'implement' },
+    ])
+  })
+
+  it('is left, with no place, once its run stopped', () => {
+    expect(ticketsOf('stalled')).toEqual([
+      { id: '01', state: 'left', step: 'implement' },
+      { id: '02', state: 'left', step: 'implement' },
+    ])
+  })
+})
+
 it('counts the steps a run replayed before its tickets as passed', () => {
   const [summary] = featureSummaries([
     run('run-1', { steps: [{ step: plan }, { step: tickets }], tickets: [{ id: TicketId.parse('01') }] }),

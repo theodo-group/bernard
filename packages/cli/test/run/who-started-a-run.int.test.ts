@@ -6,17 +6,18 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { heard } from '@bernard/testing/waits'
 import { afterEach, beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'
+import { CoderWorkspaceSlots } from '#cli/adapters/coder/workspace/slots.ts'
 import { startedByOf } from '#cli/author.ts'
-import type { Cli } from '#cli/commands/cli.ts'
-import { parseCommandLine } from '#cli/commands/command-line.ts'
-import { runFeature } from '#cli/commands/feature.ts'
+import { runFeature } from '#cli/commands/feature/feature.ts'
+import type { Cli } from '#cli/commands/line/cli.ts'
+import { parseCommandLine } from '#cli/commands/line/command-line.ts'
 import { fakeCoder, refusingCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
-import { changesIn, seen } from '#cli-test/helpers/runs/changes.ts'
+import { changesIn, seen, written } from '#cli-test/helpers/runs/changes.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
 const BIN = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
@@ -123,14 +124,17 @@ function featureWorkspace(dir: string): string {
   writeFileSync(join(work, '.factory/factory.config.ts'), REFUSED_BY_ITS_RUNNER.config)
   const bernard = join(work, '.factory/node_modules/.bin/bernard')
   const { PATH } = testEnv({ fakes: [refusingCoder(join(dir, 'workspace-bin'))] })
-  writeFileSync(bernard, `#!/bin/bash\nexport PATH="${PATH}"\nexec "${process.execPath}" "${BIN}" "$@"\n`)
+  writeFileSync(
+    bernard,
+    `#!/bin/bash\necho "$BERNARD_MAX_WORKSPACES" >> "$HOME/max-workspaces"\nexport PATH="${PATH}"\nexec "${process.execPath}" "${BIN}" "$@"\n`,
+  )
   chmodSync(bernard, 0o755)
   return work
 }
 
 function typingMachine(dir: string): Cli {
   const project = scratchProject({
-    config: REFUSED_BY_ITS_RUNNER.config.replace("repo: 'none'", `repo: '${remoteOf(dir)}'`),
+    config: REFUSED_BY_ITS_RUNNER.config.replace("repo: 'none'", `repo: '${remoteOf(dir)}', maxWorkspaces: 3`),
   })
   const unwired = () => {
     throw new Error('a run in its run session wires nothing else on the machine it is typed on')
@@ -146,6 +150,7 @@ function typingMachine(dir: string): Cli {
       createRecordReads: branchRecordReads,
       checkRunner: async () => {},
       createRunHost: (_, options) => coderRunHost({ template: 'bernard', repo: remoteOf(dir) }, options),
+      createWorkspaceSlots: (_, { env }) => new CoderWorkspaceSlots({ env, template: 'bernard' }, { limit: 6 }),
       findStranded: unwired,
       createTracker: async () => undefined,
       createForge: unwired,
@@ -158,13 +163,14 @@ function typingMachine(dir: string): Cli {
   }
 }
 
-async function typed(cli: Cli, command: 'run' | 'resume'): Promise<void> {
+async function typed(cli: Cli, command: 'run' | 'resume'): Promise<string[]> {
   const exit = vi.spyOn(process, 'exit').mockImplementation(() => {
     throw new Exited()
   })
   const said = vi.spyOn(console, 'log').mockImplementation(() => {})
   try {
     await expect(runFeature(cli, { command, given: invoices })).rejects.toThrow(Exited)
+    return said.mock.calls.map((call) => String(call[0]))
   } finally {
     exit.mockRestore()
     said.mockRestore()
@@ -202,5 +208,14 @@ describe('a run in its run session on Coder', () => {
     await typed(cli, 'resume')
     const resumed = await identityIn(work, 'resume')
     expect(resumed).toMatchObject({ feature: 'invoices', command: 'resume', startedBy: 'Bob' })
+  })
+
+  it('hands the run the limit of workspaces of the config of the machine bernard run is typed on', async (context) => {
+    const { work, cli } = onCoder(context)
+
+    await typed(cli, 'run')
+    const handed = await written(join(work, '..', 'max-workspaces'))
+
+    expect(handed).toBe('3\n')
   })
 })

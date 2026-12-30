@@ -3,14 +3,16 @@ import type { RunHost, RunHostOptions } from '#cli/runners/run-host.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { tmuxRunHost } from '#cli/runners/tmux-run-host.ts'
 import { waitForAgent } from '../agent.ts'
-import { type CoderSettings, workspaceName } from '../runner.ts'
+import type { CoderSettings } from '../runner.ts'
 import { ensureWorkspace, workspaces } from '../workspace.ts'
+import { workspaceName } from '../workspace-name.ts'
 import { coderRunShell } from './shell.ts'
 
 function said(say: (line: string) => void) {
   return (event: RunnerEvent) => {
     if (event.type === 'environment') {
-      say(`workspace ${event.where}: ${event.action}${event.error === undefined ? '' : `, ${event.error}`}`)
+      const error = event.action === 'queue' ? undefined : event.error
+      say(`workspace ${event.where}: ${event.action}${error === undefined ? '' : `, ${error}`}`)
     } else if (event.type === 'warning') {
       say(event.message)
     }

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { FeatureName } from '@bernard/contracts/ids'
 import { it as base, describe, expect, type TestContext } from 'vitest'
-import { lockOf, takeFeature } from '#cli/processes/lock.ts'
+import { lockOf, takeLock } from '#cli/processes/lock.ts'
 import { fakeSteps } from '#cli-test/helpers/fakes/steps.ts'
 import { jiraGitProject, runOnJira } from '#cli-test/helpers/projects/bin-fixtures.ts'
 import { type CliProject, cliProject, generatedFeatureOverlay } from '#cli-test/helpers/projects/cli-project.ts'
@@ -85,7 +85,7 @@ describe.concurrent('bernard run with no feature, without a terminal', () => {
   }) => {
     const day = utcDay()
     const lock = lockOf({ root: undecided.cwd, scratch: 'tmp/factory' }, FeatureName.parse(`maintenance-${day}`))
-    onTestFinished(takeFeature(lock, { refused: () => 'taken' }))
+    onTestFinished(takeLock(lock, { refused: () => 'taken' }))
 
     const { status, output } = await maintain(undecided)
 

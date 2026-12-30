@@ -4,6 +4,7 @@ import type { WorkKind } from '@bernard/contracts/record/trace'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
 import type { WorkEvent } from '#cli/runners/runner.ts'
+import { StoppedInQueueError } from '#cli/runners/working-copy/workspace-slots.ts'
 import { redactUserinfo } from '#cli/secrets.ts'
 import { spoken } from '#cli/time.ts'
 import { excludeFromGit, RECORDS_EXCLUDE } from './exclude.ts'
@@ -34,6 +35,9 @@ interface GitScript {
 export class NoBranchError extends Error {}
 
 class GitTimeoutError extends Error {}
+
+// Warning: the turn of a claim queued when the run stops ends, but its work never settles, as no step settles once the run stops.
+const unsettled = new Promise<never>(() => undefined)
 
 interface Turn<T> {
   kind: WorkKind
@@ -74,7 +78,7 @@ export function gitTurns(
         emit({ type: 'work.end', ...traced })
         return result
       } catch (error) {
-        if (error instanceof NoBranchError) {
+        if (error instanceof NoBranchError || error instanceof StoppedInQueueError) {
           emit({ type: 'work.end', ...traced })
           throw error
         }
@@ -92,7 +96,7 @@ export function gitTurns(
       where,
       done.catch(() => undefined),
     )
-    return done
+    return done.catch((error: unknown) => (error instanceof StoppedInQueueError ? unsettled : Promise.reject(error)))
   }
 
   const placeFor = async (checkout: Checkout, purpose: Purpose): Promise<string> => {

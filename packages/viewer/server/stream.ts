@@ -15,7 +15,11 @@ export async function serveLines(response: ServerResponse, lines: AsyncIterable<
   response.write(': tailing\n\n')
   const keepAlive = setInterval(() => response.write(': ping\n\n'), KEEP_ALIVE_MS)
   response.on('close', () => clearInterval(keepAlive))
-  for await (const line of lines) {
-    response.write(`data: ${JSON.stringify(line)}\n\n`)
+  try {
+    for await (const line of lines) {
+      response.write(`data: ${JSON.stringify(line)}\n\n`)
+    }
+  } finally {
+    clearInterval(keepAlive)
   }
 }

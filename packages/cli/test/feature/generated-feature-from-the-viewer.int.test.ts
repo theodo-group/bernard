@@ -2,7 +2,7 @@ import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { it as base, describe, expect, type TestContext } from 'vitest'
-import { lockOf, takeFeature } from '#cli/processes/lock.ts'
+import { lockOf, takeLock } from '#cli/processes/lock.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
 import type { CreateRunHost } from '#cli/runners/run-host.ts'
 import { cliProject, generatedFeatureOverlay } from '#cli-test/helpers/projects/cli-project.ts'
@@ -135,7 +135,7 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     onTestFinished,
   }) => {
     const lock = lockOf({ root: project.cwd, scratch: 'tmp/factory' }, FeatureName.parse('nightly-2026-12-23'))
-    onTestFinished(takeFeature(lock, { refused: () => 'taken' }))
+    onTestFinished(takeLock(lock, { refused: () => 'taken' }))
 
     expect(await actions.run({ launch: 'second', pipeline: 'nightly', fresh: false })).toEqual({
       started: 'nightly-2026-12-23-2',

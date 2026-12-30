@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { join, resolve } from 'node:path'
-import { lockOf, takeFeature } from '../../../packages/cli/src/processes/lock.ts'
+import { lockOf, takeLock } from '../../../packages/cli/src/processes/lock.ts'
 import { listening } from '../../../packages/cli/test/helpers/fakes/demo-stubs.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { FeatureName } from '../../../packages/contracts/src/ids.ts'
@@ -51,10 +51,9 @@ try {
   console.log(
     '==> bernard run opens its run, before its workspace is created: the run is in the telemetry from then on',
   )
-  release = takeFeature(
-    lockOf({ root: project.cwd, scratch: 'tmp/factory' }, FeatureName.parse('expense-reports')),
-    () => 'held',
-  )
+  release = takeLock(lockOf({ root: project.cwd, scratch: 'tmp/factory' }, FeatureName.parse('expense-reports')), {
+    refused: () => 'held',
+  })
   const writer = jsonlTelemetry(join(project.root, 'runs')).start({
     feature: 'expense-reports',
     command: 'run',

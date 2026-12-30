@@ -9,6 +9,7 @@ import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/bran
 import { failed, mergedProject, parking, plain, reviewed } from '#cli-test/helpers/records/merged-records.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { bernardCli } from '#cli-test/helpers/runs/bernard-cli.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 const ENV = testEnv()
 
@@ -177,6 +178,7 @@ describe.concurrent('bernard interventions export', () => {
       createTelemetry: createJsonlTelemetry,
       createTracker: async () => undefined,
       findStranded: async () => [],
+      createWorkspaceSlots,
       checkRunner: async () => {},
       mirrorRuns: () => undefined,
       findRunArchive: () => undefined,

@@ -3,7 +3,6 @@ import type { UsageRunner } from '@bernard/contracts/record/usage'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import type { Exec } from '#cli/processes/process.ts'
-import { currentSlug, discardTicket, releaseTicket, restartFeature } from '#cli/runners/branches.ts'
 import { publishDocuments } from '#cli/runners/feature-documents.ts'
 import { type LiveAttempts, liveAttempts } from '#cli/runners/live-attempts.ts'
 import { packFiles } from '#cli/runners/pack-files.ts'
@@ -12,7 +11,9 @@ import type { Runner, RunnerContext, TicketOwner } from '#cli/runners/runner.ts'
 import type { ShellOptions } from '#cli/runners/shell.ts'
 import type { Supervisor, Supervisors } from '#cli/runners/supervisor.ts'
 import { readTicketFileOf } from '#cli/runners/ticket-files.ts'
-import { gitWorkingCopy } from '#cli/runners/working-copy.ts'
+import { currentSlug, discardTicket, releaseTicket, restartFeature } from '#cli/runners/working-copy/branches.ts'
+import { gitWorkingCopy } from '#cli/runners/working-copy/working-copy.ts'
+import type { WorkspaceSlots } from '#cli/runners/working-copy/workspace-slots.ts'
 import { gitSteps } from './steps.ts'
 import { type GitTurns, gitTurns, NoBranchError } from './turns.ts'
 
@@ -52,6 +53,7 @@ export interface Place {
   supervisor: (name: string) => Promise<Supervisor>
   supervisors: Supervisors
   runner: UsageRunner
+  slots: WorkspaceSlots
   /** Where a ticket's branch is looked for, through the feature's working copy: locally, or on the remote. */
   ticketBranches: 'local' | 'remote'
   /**
@@ -117,11 +119,17 @@ export function createGitRunner(place: Place, context: RunnerContext): Omit<Runn
     restartFeature: (feature, baseBranch) => restartFeature(work, { feature, baseBranch }),
 
     async park(feature, ticket) {
-      await inTurn({ owner: { feature, ticket }, kind: 'release' }, () => place.park(feature, ticket))
+      await inTurn({ owner: { feature, ticket }, kind: 'release' }, () => {
+        place.slots.free({ feature, ticket })
+        return place.park(feature, ticket)
+      })
     },
 
     async releaseFeature(feature, release) {
-      await inTurn({ owner: { feature }, kind: 'release' }, () => place.releaseFeature(feature, release))
+      await inTurn({ owner: { feature }, kind: 'release' }, () => {
+        place.slots.free({ feature })
+        return place.releaseFeature(feature, release)
+      })
     },
 
     async parkFeature(feature, park) {

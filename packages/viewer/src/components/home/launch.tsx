@@ -11,10 +11,16 @@ import type { Tone } from '#viewer/src/components/tone.ts'
 import { useFormat, useNow } from '#viewer/src/format.ts'
 import { guideUrl } from '#viewer/src/run/guide.ts'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
-import { type Mark, markOf, ORDER } from './launch-steps.ts'
+import { isTimed, type Mark, markOf, stepsOf } from './launch-steps.ts'
 
 const STEPS: { state: LaunchState; label: (launch: Launch, t: TFunction) => string }[] = [
   { state: 'checking', label: (_, t) => t('launch.steps.checking') },
+  {
+    state: 'queued',
+    label: ({ place }, t) =>
+      place === undefined ? t('launch.steps.queued') : t('launch.steps.queuedAt', { place: place.place, of: place.of }),
+  },
+  { state: 'hosting', label: (_, t) => t('launch.steps.hosting') },
   {
     state: 'spawning',
     label: ({ pid }, t) => (pid === undefined ? t('launch.steps.spawning') : t('launch.steps.spawningPid', { pid })),
@@ -25,6 +31,8 @@ const STEPS: { state: LaunchState; label: (launch: Launch, t: TFunction) => stri
 
 const LAUNCH = {
   checking: { labelKey: 'launch.state.checking', tone: 'accent' },
+  queued: { labelKey: 'launch.state.queued', tone: 'warning' },
+  hosting: { labelKey: 'launch.state.checking', tone: 'accent' },
   spawning: { labelKey: 'launch.state.spawning', tone: 'accent' },
   booting: { labelKey: 'launch.state.booting', tone: 'accent' },
   started: { labelKey: 'launch.state.started', tone: 'success' },
@@ -49,10 +57,13 @@ export function LaunchChip({ launch, refused }: { launch: Launch; refused?: Refu
   const { t } = useTranslation()
   const { labelKey, tone } =
     refused === undefined ? LAUNCH[launch.state] : ({ labelKey: 'launch.state.refused', tone: 'danger' } as const)
+  const place = refused === undefined && launch.state === 'queued' ? launch.place : undefined
   return (
     <Chip color={tone} size="sm" variant="soft">
       {activeLaunch(launch) && refused === undefined && <Loading size="line" />}
-      <Chip.Label>{t(labelKey)}</Chip.Label>
+      <Chip.Label>
+        {place === undefined ? t(labelKey) : t('launch.state.queuedAt', { place: place.place, of: place.of })}
+      </Chip.Label>
     </Chip>
   )
 }
@@ -80,19 +91,21 @@ export function BootSteps({ launch, refused }: { launch: Launch; refused: Refuse
   const now = useNow(activeLaunch(launch) && refused === undefined)
   const { t } = useTranslation()
   const { duration } = useFormat()
+  const shown = stepsOf(launch)
+  const steps = STEPS.filter(({ state }) => shown.includes(state))
   return (
     <LaunchScene
-      steps={STEPS.map(({ state, label }) => ({
+      steps={steps.map(({ state, label }) => ({
         name: label(launch, t),
         tone: MARK_TONE[markOf(state, { launch, refused: refused !== undefined })],
       }))}
     >
       <ol className="flex flex-col gap-3">
-        {STEPS.map(({ state, label }, index) => {
+        {steps.map(({ state, label }, index) => {
           const mark = markOf(state, { launch, refused: refused !== undefined })
-          const next = ORDER[index + 1]
+          const next = shown[index + 1]
           const end = launch.at[next ?? 'started'] ?? launch.at.failed
-          const time = state === 'started' || mark === 'todo' ? '' : duration({ from: launch.at[state], to: end }, now)
+          const time = !isTimed(state, mark) ? '' : duration({ from: launch.at[state], to: end }, now)
           return <StepRow key={state} label={label(launch, t)} mark={mark} time={time} />
         })}
       </ol>

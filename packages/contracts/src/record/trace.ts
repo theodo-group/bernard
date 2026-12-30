@@ -63,6 +63,7 @@ const ActorViewSchema = z.union([
   z.object({ state: z.literal('tracking') }),
   z.object({ state: z.literal('running'), ...AttemptViewSchema }),
   z.object({ state: z.literal('left'), ...AttemptViewSchema }),
+  z.object({ state: z.literal('queued'), ...AttemptViewSchema, place: z.int() }),
   WaitingSchema.and(z.object({ state: z.literal('waiting'), step: StateName, retrySteps: z.array(StepId).optional() })),
 ])
 
@@ -103,10 +104,13 @@ const EnvironmentEventSchema = z.object({
   ...STAMPED,
   type: z.literal('environment'),
   where: z.string(),
-  action: z.enum(['create', 'start', 'restart', 'update', 'stop', 'wait']),
+  action: z.enum(['create', 'start', 'restart', 'update', 'stop', 'wait', 'queue', 'unqueue']),
   error: z.string().optional(),
   /** How long the runner has waited on the environment's agent, in minutes, for a `wait`. */
   waited: z.number().optional(),
+  ticket: TicketId.optional(),
+  place: z.int().optional(),
+  of: z.int().optional(),
 })
 
 /** What the orchestrator does in a working copy between sessions, in the working copy's turn. */

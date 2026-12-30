@@ -52,7 +52,7 @@ export function StepsProgress({ feature, steps }: { feature: string; steps: Feat
             onPointerDown={stop}
             to={attemptLink(feature, lastAttempt)}
           >
-            <StepMark tone={status && marks[status].tone} />
+            <StepMark mark={status && marks[status].tone} />
           </TooltipLink>
           <Tooltip.Content>{where(name, status)}</Tooltip.Content>
         </Tooltip>
@@ -64,6 +64,7 @@ export function StepsProgress({ feature, steps }: { feature: string; steps: Feat
 const TICKET = {
   done: { tone: 'success', labelKey: 'home.ticket.done' },
   running: { tone: 'accent', labelKey: 'home.ticket.running' },
+  queued: { tone: 'default', labelKey: 'home.ticket.queued' },
   left: { tone: 'default', labelKey: 'home.ticket.left' },
   failed: { tone: 'danger', labelKey: 'home.ticket.failed' },
   blocked: { tone: 'warning', labelKey: 'home.ticket.blocked' },
@@ -87,7 +88,7 @@ export function TicketsProgress({ feature, tickets }: { feature: string; tickets
     >
       {tickets.map((ticket) => {
         const { tone, labelKey } = TICKET[ticket.state]
-        const label = t(labelKey)
+        const label = ticket.place === undefined ? t(labelKey) : t('home.ticket.queuedAt', { place: ticket.place })
         const where =
           ticket.state === 'done' || !ticket.step ? label : t('home.step.where', { step: ticket.step, label })
         return (
@@ -99,7 +100,7 @@ export function TicketsProgress({ feature, tickets }: { feature: string; tickets
               onPointerDown={stop}
               to={attemptLink(feature, ticket.lastAttempt)}
             >
-              <StepMark tone={ticket.state === 'idle' ? undefined : tone} />
+              <StepMark mark={ticket.state === 'idle' ? undefined : ticket.state === 'queued' ? 'queued' : tone} />
             </TooltipLink>
             <Tooltip.Content className="max-w-sm">
               <p className="font-medium">

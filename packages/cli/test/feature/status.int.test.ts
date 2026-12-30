@@ -6,7 +6,7 @@ import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { pickResumable } from '#cli/commands/feature-picks.ts'
+import { pickResumable } from '#cli/commands/feature/feature-picks.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
 import { NoRecordError, RecordError } from '#cli/records/records.ts'
 import {

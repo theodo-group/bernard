@@ -4,6 +4,7 @@ import type { Launch, LaunchedRun, LaunchState } from '@bernard/viewer/shared/ac
 
 const LOG_LINES = 50
 const STARTED_KEPT_MS = 60_000
+const NOT_SPAWNED: LaunchState[] = ['checking', 'queued', 'hosting']
 
 interface Tracked {
   launch: Omit<Launch, 'log'>
@@ -29,6 +30,8 @@ function tail(log: Tracked['log']): string[] {
 }
 
 export interface LaunchSteps {
+  queued: (place: NonNullable<Launch['place']>) => void
+  unqueued: () => void
   spawning: (feature: FeatureName, log: string) => void
   booting: (pid: number | undefined, ended: Promise<number>) => void
   failed: (code: number, output: string) => void
@@ -73,6 +76,18 @@ export function createLaunches(now: () => Date = () => new Date()) {
     }
     launches.set(id, tracked)
     return {
+      queued: (place) => {
+        tracked.launch.place = place
+        if (tracked.launch.state !== 'queued') {
+          enter(tracked, { state: 'queued' })
+        }
+      },
+      unqueued: () => {
+        if (tracked.launch.state === 'queued') {
+          delete tracked.launch.place
+          enter(tracked, { state: 'hosting' })
+        }
+      },
       spawning: (checked, log) => {
         tracked.launch.feature = checked
         tracked.log = { path: log, earlier: contentOf(log) }
@@ -121,5 +136,10 @@ export function createLaunches(now: () => Date = () => new Date()) {
     }
   }
 
-  return { begin, list, dismiss }
+  const notSpawned = (): string[] =>
+    [...launches.values()]
+      .filter(({ launch }) => NOT_SPAWNED.includes(launch.state))
+      .map(({ launch }) => launch.feature)
+
+  return { begin, list, dismiss, notSpawned }
 }

@@ -61,7 +61,7 @@ export type ActionResult =
   | { refused: string; why: RefusalReason; guide?: string }
   | { refused: string; why: 'stranded'; install?: string }
 
-export type LaunchState = 'checking' | 'spawning' | 'booting' | 'started' | 'failed'
+export type LaunchState = 'checking' | 'queued' | 'hosting' | 'spawning' | 'booting' | 'started' | 'failed'
 
 export interface Launch {
   id: string
@@ -69,14 +69,16 @@ export interface Launch {
   feature: string
   state: LaunchState
   at: Partial<Record<LaunchState, string>> & { checking: string }
+  place?: { place: number; of: number } | undefined
   pid?: number | undefined
   run?: string | undefined
   code?: number | undefined
   log: string[]
 }
 
-export const activeLaunch = (launch: Pick<Launch, 'state'>) =>
-  launch.state === 'checking' || launch.state === 'spawning' || launch.state === 'booting'
+const ACTIVE: LaunchState[] = ['checking', 'queued', 'hosting', 'spawning', 'booting']
+
+export const activeLaunch = (launch: Pick<Launch, 'state'>) => ACTIVE.includes(launch.state)
 
 export type LaunchedRun = Pick<RunSummary, 'id' | 'feature' | 'startedAt' | 'pid'>
 

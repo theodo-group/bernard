@@ -21,7 +21,7 @@ import {
   holds,
   lockedBy,
   stopHolder,
-  takeFeature,
+  takeLock,
 } from '#cli/processes/lock.ts'
 import { localHost } from '#cli/processes/processes.ts'
 import { RecordError } from '#cli/records/records.ts'
@@ -130,7 +130,7 @@ async function startRun({ host, session }: Kept, start: RunStart): Promise<RunSe
   const files = filesOf(host.root, session)
   const held = heldBy(session.feature)
   // Warning: of two starts of a feature, one goes on, the other is refused before it truncates the progress log.
-  const release = takeFeature(`${files.lock}.start`, { refused: held })
+  const release = takeLock(`${files.lock}.start`, { refused: held, heldError: FeatureHeldError })
   try {
     const holder = holderOf(files.lock)
     if (holder !== undefined) {

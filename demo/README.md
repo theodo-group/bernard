@@ -69,6 +69,7 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | --- | --- |
 | `pnpm demo:preparing` | A run listed from its launch |
 | `pnpm demo:live-attempt` | The last activity and the slow badge of a live step |
+| `pnpm demo:queue` | A ticket queued for a workspace slot under `maxWorkspaces`, then run once a slot frees, never more workspaces at once than the limit |
 | `pnpm demo:started-by` | Who started a run |
 | `pnpm demo:stop` | Stop a run from the viewer, then resume it |
 | `pnpm demo:left` | A step that a stopped run left |

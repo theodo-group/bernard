@@ -2,22 +2,19 @@ import { resolve } from 'node:path'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { ActionResult, Actions } from '@bernard/viewer/shared/actions'
-import { STARTED_BY } from '#cli/author.ts'
-import { CredentialsError } from '#cli/credentials/credentials.ts'
-import { FeatureHeldError } from '#cli/processes/lock.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
+import { LaunchDroppedError, queuedLaunch, startedIn } from '#cli/run/launch.ts'
 import type { RunOptions } from '#cli/run/run.ts'
-import { startRunSession } from '#cli/run/session.ts'
-import { StrandedError } from '#cli/runners/missing-supervisor.ts'
 import type { CreateRunHost, RunSessionStart } from '#cli/runners/run-host.ts'
 import type { CheckRunner } from '#cli/runners/runner.ts'
+import type { CreateWorkspaceSlots } from '#cli/runners/working-copy/feature-slot.ts'
 import { createLaunches, type LaunchSteps } from '#cli/session/launches.ts'
 import { type Preflight, preflight } from '#cli/session/preflight.ts'
 import { recordedStatus } from '#cli/status.ts'
-import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
 import { viewerDrivers } from './drivers.ts'
 import { excerptOf } from './excerpt.ts'
 import { generatedNames } from './generated-names.ts'
+import { RefusedLaunch, refusalResult } from './refusal-result.ts'
 import { answerRefused, answerTheDriver, resumeArguments } from './resume.ts'
 import { trackerIssues } from './tracker-issues.ts'
 
@@ -37,6 +34,8 @@ export interface ViewerActionsOptions
   checkRunner: CheckRunner
   createRunHost: CreateRunHost
   createRecordReads: CreateRecordReads
+  createWorkspaceSlots: CreateWorkspaceSlots
+  closing: AbortSignal
   bernard: string[]
   user: string
   isRefusal: (error: unknown) => error is Error
@@ -57,46 +56,13 @@ async function spawn(
   { steps, args, user }: { steps: LaunchSteps; args: string[]; user: string },
 ): Promise<ActionResult> {
   steps.spawning(checked.feature, checked.log)
-  const started = await startRunSession(checked.session, {
-    args,
-    forwarded: { ...checked.credentials, [STARTED_BY]: user },
-  })
+  const started = await startedIn(checked, { startedBy: async () => user, args, forwarded: {} })
   if (started.state === 'exited' && started.code !== 0) {
     steps.failed(started.code, started.log)
     return { refused: excerptOf(started.log, started.code), why: 'refused' }
   }
   boot(started, steps)
   return { started: checked.feature }
-}
-
-function refusalResult(error: unknown, isRefusal: (error: unknown) => error is Error): ActionResult | undefined {
-  if (error instanceof StrandedError) {
-    return {
-      refused: error.message,
-      why: 'stranded',
-      ...(error.install !== undefined && { install: error.install }),
-    }
-  }
-  if (error instanceof FeatureHeldError) {
-    return { refused: error.message, why: 'driven' }
-  }
-  if (error instanceof CredentialsError) {
-    return {
-      refused: `${error.message}; or restart \`bernard view\` at a terminal: it logs in as it starts`,
-      why: 'refused',
-    }
-  }
-  if (error instanceof MissingVariablesError) {
-    return {
-      refused: `${error.needed} in the environment of \`bernard view\`, then restart it`,
-      why: 'refused',
-      guide: error.guide,
-    }
-  }
-  if (isRefusal(error)) {
-    return { refused: error.message, why: 'refused' }
-  }
-  return undefined
 }
 
 async function runArguments(
@@ -128,6 +94,15 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
   const root = resolve(options.cwd)
   const flags = ['-C', root]
   const launches = createLaunches()
+  options.closing.addEventListener(
+    'abort',
+    () => {
+      for (const feature of launches.notSpawned()) {
+        options.warn(`feature ${feature}: ${new LaunchDroppedError().message}`)
+      }
+    },
+    { once: true },
+  )
   const names = generatedNames(config, {
     root,
     createRecordReads: options.createRecordReads,
@@ -151,15 +126,12 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
     },
   ): Promise<ActionResult> => {
     const steps = launches.begin(launch, { command, feature })
-    const refuse = (result: ActionResult) => {
-      steps.forget()
-      return result
-    }
     try {
       const early = await before()
       if (early !== undefined) {
-        return refuse(early)
+        throw new RefusedLaunch(early)
       }
+      let decided: string[] = []
       const checked = await preflight({
         ...options,
         cwd: root,
@@ -175,15 +147,25 @@ export function viewerActions(config: FactoryConfig, options: ViewerActionsOptio
         prompt: undefined,
         choose: undefined,
         restartAttached,
+        launchSlot: async (launch) => {
+          const asked = await args(launch.feature)
+          if (!Array.isArray(asked)) {
+            throw new RefusedLaunch(asked)
+          }
+          decided = asked
+          const slot = await queuedLaunch(launch, { ...options, signal: options.closing, onQueued: steps.queued })
+          steps.unqueued()
+          return slot
+        },
       })
-      const decided = await args(checked.feature)
-      if (!Array.isArray(decided)) {
-        return refuse(decided)
+      if (options.closing.aborted) {
+        checked.slot?.release()
+        throw new LaunchDroppedError()
       }
       return await spawn(checked, {
         steps,
         user: options.user,
-        args: [command, feature, ...decided, ...(checked.restartAttached ? ['--restart-attached'] : [])],
+        args: [command, feature, ...decided],
       })
     } catch (error) {
       steps.forget()

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { coder } from './cli.ts'
 
 export interface ListedWorkspace {
+  template: string | undefined
   status: string
   outdated: boolean
   agent: { status: string; lifecycle: string } | undefined
@@ -11,6 +12,7 @@ export interface ListedWorkspace {
 const Listed = z.array(
   z.object({
     name: z.string(),
+    template_name: z.string().optional(),
     outdated: z.boolean().default(false),
     latest_build: z.object({
       status: z.string(),
@@ -25,11 +27,12 @@ export async function listed(env: Record<string, string | undefined>): Promise<M
   const answer = await coder(['list', '--output', 'json'], { env })
   const all = parseJson(Listed, { text: answer.stdout || '[]', file: 'the answer of coder list' })
   return new Map(
-    all.map(({ name, outdated, latest_build }) => {
+    all.map(({ name, template_name, outdated, latest_build }) => {
       const agent = (latest_build.resources ?? []).flatMap((resource) => resource.agents ?? [])[0]
       return [
         name,
         {
+          template: template_name,
           status: latest_build.status,
           outdated,
           agent: agent === undefined ? undefined : { status: agent.status, lifecycle: agent.lifecycle_state },

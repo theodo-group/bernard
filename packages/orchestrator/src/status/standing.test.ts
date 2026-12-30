@@ -24,6 +24,31 @@ describe('where an actor stands', () => {
     expect(standing(running, { driven: true })).toBe(running)
   })
 
+  it('leaves a queued step no process drives, with its attempt and without its place', () => {
+    const queued: ActorView = {
+      state: 'queued',
+      step: implement,
+      attempt: 2,
+      crashes: 1,
+      place: 3,
+      startedOn: 'retry',
+    }
+
+    expect(standing(queued, { driven: false })).toStrictEqual({
+      state: 'left',
+      step: implement,
+      attempt: 2,
+      crashes: 1,
+      startedOn: 'retry',
+    })
+  })
+
+  it('keeps a queued step a process drives', () => {
+    const queued: ActorView = { state: 'queued', step: implement, attempt: 1, crashes: 0, place: 2 }
+
+    expect(standing(queued, { driven: true })).toBe(queued)
+  })
+
   it.each([
     { name: 'done', view: { state: 'done' } },
     { name: 'not started', view: { state: 'not started', after: [TicketId.parse('01')] } },

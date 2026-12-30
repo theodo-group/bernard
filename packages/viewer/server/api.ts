@@ -70,7 +70,11 @@ export function createApi(
   /** Streams a run's stream live, until the viewer leaves, or answers 404 when no run could have it. */
   const follow = ({ response, params }: Call, { stream, missing }: { stream: RunStream; missing: string }) => {
     const left = new AbortController()
-    response.on('close', () => left.abort())
+    if (response.closed) {
+      left.abort()
+    } else {
+      response.on('close', () => left.abort())
+    }
     const lines = telemetry.follow(run(params), { stream, signal: left.signal })
     return lines === undefined ? json(response, { status: 404, body: { error: missing } }) : serveLines(response, lines)
   }

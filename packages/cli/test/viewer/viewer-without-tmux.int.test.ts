@@ -11,6 +11,7 @@ import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/bran
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { written } from '#cli-test/helpers/runs/changes.ts'
 import { gated } from '#cli-test/helpers/runs/stopped-run.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 describe('the viewer on a machine without tmux, with the local runner', () => {
   it.for(['none', 'tmux'] as const)(
@@ -40,6 +41,8 @@ describe('the viewer on a machine without tmux, with the local runner', () => {
         createRecordReads: branchRecordReads,
         createTracker: async () => undefined,
         findStranded: async () => [],
+        createWorkspaceSlots,
+        closing: new AbortController().signal,
         checkRunner: async () => {},
         createRunHost: async (_, options) =>
           localRunHost({ supervisor }, { root: project.cwd, bernard: options.bernard, env, supervisors: SUPERVISORS }),

@@ -6,6 +6,7 @@ import { oxipngSync } from 'oxipng'
 import { chromium } from 'playwright'
 import type { Actions, Launch } from '#viewer/shared/actions.ts'
 import { serveFixture } from './fixture-server.ts'
+import { QUEUED_EVENTS, QUEUED_LAUNCH } from './queued.ts'
 import { readShots, SHOT_LAUNCH_ID, type Shot, toShots } from './shots.ts'
 
 const repo = resolve(import.meta.dirname, '..', '..', '..')
@@ -14,6 +15,9 @@ const VIEWPORT = { width: 1280, height: 800 }
 const SCALE = 1
 // Warning: the pages read this clock, so a run's durations and "ago" labels never drift between two runs.
 const NOW = new Date('2026-11-04T10:05:00Z')
+
+// Warning: a shot named `*-queued` is served the queued state: a ticket and a launch queued for a workspace slot, which no declared shot can carry.
+const QUEUED_SUFFIX = '-queued'
 
 export const SHOT_LAUNCH: Launch = {
   id: SHOT_LAUNCH_ID,
@@ -97,13 +101,35 @@ export async function shoot(options: {
   launches?: Launch[]
   actions?: Partial<Actions>
 }) {
-  const { fixture, dist, out, shots = docShots, launches, actions } = options
+  const { shots = docShots, ...served } = options
+  mkdirSync(options.out, { recursive: true })
+  for (const queued of [false, true]) {
+    await shootServed({ ...served, shots, queued })
+  }
+}
+
+async function shootServed(options: {
+  fixture: string
+  dist: string
+  out: string
+  shots: (served: { run: string; feature: string }) => Shot[]
+  launches?: Launch[]
+  actions?: Partial<Actions>
+  queued: boolean
+}) {
+  const { fixture, dist, out, shots, launches, actions, queued } = options
   const { url, run, feature, close } = await serveFixture({
     source: fixture,
     dist,
     ...(launches && { launches }),
     ...(actions && { actions }),
+    ...(queued && { running: true, events: QUEUED_EVENTS, launches: [QUEUED_LAUNCH] }),
   })
+  const mine = shots({ run, feature }).filter((shot) => shot.name.endsWith(QUEUED_SUFFIX) === queued)
+  if (mine.length === 0) {
+    close()
+    return
+  }
   // Warning: a partial repaint antialiases a rounded corner one level off a full one, and which one Chromium makes varies between two runs, so the shots take full ones only.
   const browser = await chromium.launch({ args: ['--disable-partial-raster'] }).catch((error: unknown) => {
     close()
@@ -122,8 +148,7 @@ export async function shoot(options: {
     await page.clock.setFixedTime(NOW)
     const errors: Error[] = []
     page.on('pageerror', (error) => errors.push(error))
-    mkdirSync(out, { recursive: true })
-    for (const { name, route, ready, before } of shots({ run, feature })) {
+    for (const { name, route, ready, before } of mine) {
       const response = await page.goto(`${url}${route}`)
       if (!response?.ok()) {
         throw new Error(`${route}: the page answered ${response?.status() ?? 'nothing'}`)

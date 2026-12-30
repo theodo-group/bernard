@@ -12,6 +12,7 @@ import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-proj
 import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 const RUNS = 'bernard/runs'
 
@@ -218,6 +219,8 @@ describe('the stopped workspace of a run that ended undone', () => {
       createRecordReads: branchRecordReads,
       createTracker: async () => undefined,
       findStranded: async () => [],
+      createWorkspaceSlots,
+      closing: new AbortController().signal,
       checkRunner: async () => {},
       createRunHost: (_, options) => coderRunHost({ template: 'bernard', repo: remoteOf(dir) }, options),
       log: () => {},

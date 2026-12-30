@@ -12,6 +12,7 @@ import type { RunnerEvent } from '#cli/runners/runner.ts'
 import type { ShellOptions } from '#cli/runners/shell.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { driver } from '#cli-test/helpers/fakes/driver.ts'
+import { fakeSlots } from '#cli-test/helpers/fakes/workspace-slots.ts'
 
 export const done = (override: Partial<Exec> = {}): Exec => ({
   code: 0,
@@ -38,6 +39,7 @@ export function gitRunnerSetup(
     },
     supervisor: async () => none,
     supervisors: { none, tmux },
+    slots: fakeSlots(),
     ticketBranches: 'local',
     runner: 'local',
     release: async () => {},

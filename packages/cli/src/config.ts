@@ -4,6 +4,7 @@ import * as configModule from '@bernard/contracts/config'
 import { type FactoryConfig, factoryConfigSchema } from '@bernard/contracts/config'
 import { LOCAL_CONFIG_KEYS } from '@bernard/contracts/config/local-config'
 import * as promptsModule from '@bernard/contracts/core/core'
+import { type EnvSpec, readEnv } from '@bernard/contracts/env'
 import { HARNESSES_READING, HarnessName } from '@bernard/contracts/harness'
 import { isCommand } from '@bernard/contracts/step/step'
 import { thrownMessage } from '@bernard/contracts/thrown-message'
@@ -127,20 +128,46 @@ function checkLocalHarness(
 }
 
 export function loadTeamConfig(factoryDir: string): Promise<FactoryConfig> {
-  return load(factoryDir, { localFile: undefined })
+  return load(factoryDir, { localFile: undefined, env: {} })
+}
+
+export const MAX_WORKSPACES = 'BERNARD_MAX_WORKSPACES'
+
+const MAX_WORKSPACES_ENV = { maxWorkspaces: { name: MAX_WORKSPACES, secret: false } } as const satisfies EnvSpec
+
+function withMaxWorkspaces(
+  config: unknown,
+  { env, local }: { env: Record<string, string | undefined>; local: Plain | undefined },
+): unknown {
+  const { maxWorkspaces: value } = readEnv(MAX_WORKSPACES_ENV, env)
+  const adapters = isPlain(config) ? config.adapters : undefined
+  const runner = isPlain(adapters) ? adapters.runner : undefined
+  const localRunner = isPlain(local?.adapters) ? local.adapters.runner : undefined
+  const setLocally = isPlain(localRunner) && localRunner.maxWorkspaces !== undefined
+  if (value === undefined || !isPlain(config) || !isPlain(adapters) || !isPlain(runner) || setLocally) {
+    return config
+  }
+  if (!/^\d+$/.test(value)) {
+    throw new ConfigError(`${MAX_WORKSPACES}: "${value}" is no whole number of workspaces`)
+  }
+  return { ...config, adapters: { ...adapters, runner: { ...runner, maxWorkspaces: Number(value) } } }
 }
 
 /**
  * Loads and validates `.factory/factory.config.*`, with `.factory/factory.local.*` merged over it when the developer
- * has one: it may set `LOCAL_CONFIG_KEYS` only. `.factory/pipelines.*`, when the project has one, sets `pipelines`,
+ * has one: it may set `LOCAL_CONFIG_KEYS` only. `MAX_WORKSPACES` in `env` sets the runner's limit, unless the local
+ * file does. `.factory/pipelines.*`, when the project has one, sets `pipelines`,
  * `segments` and `handoffs`, which the config itself cannot set. The whole is validated as one config, whose
  * `teamHarness` is the one the files are rendered for, and `harness` the one the sessions run on.
  */
-export function loadConfig(factoryDir: string): Promise<FactoryConfig> {
-  return load(factoryDir, { localFile: localConfigFile(factoryDir) })
+export function loadConfig(factoryDir: string, env: Record<string, string | undefined> = {}): Promise<FactoryConfig> {
+  return load(factoryDir, { localFile: localConfigFile(factoryDir), env })
 }
 
-async function load(factoryDir: string, { localFile }: { localFile: string | undefined }): Promise<FactoryConfig> {
+async function load(
+  factoryDir: string,
+  { localFile, env }: { localFile: string | undefined; env: Record<string, string | undefined> },
+): Promise<FactoryConfig> {
   const file = findFile(factoryDir, 'factory.config')
   if (!file) {
     throw new ConfigError(`no factory config found in ${factoryDir} (expected factory.config.${EXTENSIONS[0]})`)
@@ -163,16 +190,18 @@ async function load(factoryDir: string, { localFile }: { localFile: string | und
   }
 
   let teamHarness: HarnessName | undefined
+  let local: Plain | undefined
   if (localFile) {
-    const local: unknown = await importFile(localFile)
-    const parsedLocal = z.looseObject({}).safeParse(local)
+    const parsedLocal = z.looseObject({}).safeParse(await importFile(localFile))
     if (!parsedLocal.success) {
       throw new ConfigError(`${localFile}: invalid config\n${z.prettifyError(parsedLocal.error)}`)
     }
     checkLocalKeys(localFile, parsedLocal.data)
     teamHarness = checkLocalHarness(parsedLocal.data, { team: exported, file, localFile })
-    exported = isPlain(exported) ? mergeLocal(exported, parsedLocal.data) : exported
+    local = parsedLocal.data
+    exported = isPlain(exported) ? mergeLocal(exported, local) : exported
   }
+  exported = withMaxWorkspaces(exported, { env, local })
 
   const pipelinesFile = findFile(factoryDir, 'pipelines')
   if (pipelinesFile && isPlain(exported)) {

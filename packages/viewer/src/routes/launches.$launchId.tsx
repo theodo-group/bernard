@@ -15,6 +15,13 @@ export const Route = createFileRoute('/launches/$launchId')({
   component: LaunchPage,
 })
 
+function notSpawnedKey(state: LaunchState) {
+  if (state === 'queued') {
+    return 'launch.page.log.queued'
+  }
+  return state === 'checking' || state === 'hosting' ? 'launch.page.log.checking' : undefined
+}
+
 function LaunchPage() {
   const { t } = useTranslation()
   const { day, duration } = useFormat()
@@ -41,6 +48,7 @@ function LaunchPage() {
   }
   const end = launch.at.started ?? launch.at.failed
   const status = t(launchStatus(launch.state, refused))
+  const notSpawned = notSpawnedKey(launch.state)
   return (
     <>
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-separator border-b px-5 pt-5 pb-4">
@@ -81,10 +89,10 @@ function LaunchPage() {
             <Card.Description>{t('launch.page.log.description')}</Card.Description>
           </Card.Header>
           <Card.Content>
-            {launch.state === 'checking' ? (
-              <p className="text-muted text-sm">{t('launch.page.log.checking')}</p>
-            ) : (
+            {notSpawned === undefined ? (
               <BootLog lines={launch.log} />
+            ) : (
+              <p className="text-muted text-sm">{t(notSpawned)}</p>
             )}
           </Card.Content>
         </Card>
@@ -112,6 +120,9 @@ function NotStarted({ launch, refused }: { launch: Launch; refused: Refused | un
 function launchStatus(state: LaunchState, refused: Refused | undefined) {
   if (refused !== undefined) {
     return state === 'failed' ? 'launch.page.status.refusedFailed' : 'launch.page.status.refused'
+  }
+  if (state === 'queued') {
+    return 'launch.page.status.queued'
   }
   return state === 'failed' ? 'launch.page.status.failed' : 'launch.page.status.waiting'
 }

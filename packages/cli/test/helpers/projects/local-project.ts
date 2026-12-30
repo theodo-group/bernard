@@ -71,6 +71,7 @@ export function localRunner(
     supervisors = SUPERVISORS,
     choose,
     naming = DEFAULT_BRANCH_NAMING,
+    maxWorkspaces,
   }: {
     worktree?: { copy?: string[]; setup?: string }
     session?: HarnessDriver
@@ -79,6 +80,7 @@ export function localRunner(
     supervisors?: Supervisors
     choose?: Choose
     naming?: BranchNaming
+    maxWorkspaces?: number
   } = {},
 ) {
   const events: RunnerEvent[] = []
@@ -86,7 +88,7 @@ export function localRunner(
   const runs = jsonlTelemetry(tempFolder('bernard-runs-'))
   const telemetry = runs.start(IDENTITY)
   const runner = createLocalRunner(
-    { worktree: { copy: [], ...worktree }, supervisor },
+    { worktree: { copy: [], ...worktree }, supervisor, maxWorkspaces },
     {
       context: {
         naming,

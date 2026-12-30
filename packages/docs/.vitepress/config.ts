@@ -106,6 +106,7 @@ const NOT_PAGES = [
   'demo/app/**',
   'demo/runs/**',
   'docs/features/**',
+  'docs/glossary/CLAUDE.md',
   'fixtures/*/**',
   'tmp/**',
   ...worktrees.map((path) => `${path}/**`),

@@ -183,3 +183,35 @@ describe('progress line', () => {
     expect(outcome.error).toBe('a\nb')
   })
 })
+
+describe('the progress line of an environment queued for a workspace slot', () => {
+  it('prints its place in the queue', () => {
+    expect(
+      progressLine(
+        { type: 'environment', where: 'invoices-02', action: 'queue', ticket: id.SECOND_TICKET, place: 2, of: 3 },
+        false,
+      ),
+    ).toBe('invoices-02 is queued for a workspace slot: place 2 of 3')
+  })
+
+  it('prints the slot it takes after its wait', () => {
+    expect(
+      progressLine({ type: 'environment', where: 'invoices-02', action: 'unqueue', ticket: id.SECOND_TICKET }, false),
+    ).toBe('invoices-02 took a workspace slot')
+  })
+
+  it('prints why it left the queue without a slot', () => {
+    expect(
+      progressLine(
+        {
+          type: 'environment',
+          where: 'invoices-02',
+          action: 'unqueue',
+          ticket: id.SECOND_TICKET,
+          error: 'coder list failed',
+        },
+        false,
+      ),
+    ).toBe('invoices-02 left the queue for a workspace slot: coder list failed')
+  })
+})

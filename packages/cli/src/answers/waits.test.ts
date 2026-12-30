@@ -254,3 +254,42 @@ describe('the wording of a driven running step', () => {
     expect(describeActor(at(1), true)).toBe('implement #2 in progress (1 crash)')
   })
 })
+
+describe('the wording of a step queued for a workspace slot', () => {
+  const implement = id.defaultStep('implement')
+
+  const queued = { state: 'queued', step: implement, attempt: 1, crashes: 0, place: 2 } as const
+
+  it('words its place in the queue while a process drives it', () => {
+    expect(describeActor(queued, true)).toBe('implement queued for a workspace slot, place 2')
+  })
+
+  it('words a queued step no process drives as left by a stopped run', () => {
+    expect(describeActor(queued, false)).toBe('implement #1 left by a stopped run, no result recorded')
+  })
+
+  it('lists the queued ticket apart from the running and the waiting ones, with no command to answer it', () => {
+    const view: FeatureView = {
+      feature: id.FEATURE,
+      upstream: { state: 'done' },
+      tickets: [
+        { ticket: id.FIRST_TICKET, state: 'running', step: implement, attempt: 1, crashes: 0 },
+        { ticket: id.SECOND_TICKET, state: 'queued', step: implement, attempt: 1, crashes: 0, place: 1 },
+        {
+          ticket: id.THIRD_TICKET,
+          state: 'waiting',
+          step: StepId.parse('review'),
+          on: 'human',
+          accepts: ['gate.approved'],
+        },
+      ],
+    }
+
+    expect(actorLines(view, { flags: [], driven: true }).slice(0, 4)).toEqual([
+      'upstream   DONE',
+      'ticket 01  implement #1 in progress',
+      'ticket 02  implement queued for a workspace slot, place 1',
+      'ticket 03  waiting on a human at review',
+    ])
+  })
+})

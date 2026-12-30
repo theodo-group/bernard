@@ -10,6 +10,7 @@ import { runsDir } from '#cli/telemetry.ts'
 import { agentFix, SHUT_DOWN } from '../agent.ts'
 import { failure } from '../cli.ts'
 import { listed } from '../list.ts'
+import { isFeatureWorkspace } from '../workspace-name.ts'
 
 const PASS_TIMEOUT = 60_000
 const KILL_GRACE = 5_000
@@ -27,7 +28,7 @@ export function createCoderRunMirror(): MirrorRuns {
     const last = new Map(since)
     since.clear()
     const features = [...(await listed(coderEnv))].filter(
-      ([name, { status }]) => name.endsWith('-plan') && status === 'running',
+      ([name, { status }]) => isFeatureWorkspace(name) && status === 'running',
     )
     await mkdir(into, { recursive: true })
     const outcomes = await Promise.allSettled(

@@ -64,7 +64,7 @@ How the files a step changed are compared with the ones it may write, what happe
 - `packages/orchestrator/src/session/live-sessions.ts`: the wait for the lanes that share a working copy.
 - `packages/orchestrator/src/step/node.ts`: `checking`, and what a retry and an allowance do.
 - `packages/orchestrator/src/step/request.ts`: the scope of a step, its lane's siblings and the ticket's allowances.
-- `packages/cli/src/runners/working-copy.ts`: the checkpoint, the comparison, the restore and the patch.
+- `packages/cli/src/runners/working-copy/working-copy.ts`: the checkpoint, the comparison, the restore and the patch.
 - `packages/cli/src/session/resume.ts`: `--allow`.
 - `packages/contracts/src/record/record.ts`: the paths an allowance refuses.
 - `packages/contracts/src/pipeline/lane-problems.ts`: the scopes of lanes that overlap.

@@ -5,7 +5,15 @@ import { aFeature } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aRunningTicket } from '@bernard/testing/ticket'
 import { describe, expect, it } from 'vitest'
-import { type FeatureStatus, featureDetail, featureLines, pastFeature, pastLines, withRunSessions } from './status.ts'
+import {
+  type FeatureStatus,
+  featureDetail,
+  featureLines,
+  pastFeature,
+  pastLines,
+  withRunSessions,
+  withWorkspaceQueues,
+} from './status.ts'
 
 const at = new Date('2026-11-30T10:00:00.000Z')
 const remote = { pid: 4242, since: '2026-11-30T09:00:00.000Z' }
@@ -87,5 +95,66 @@ describe('a feature whose upstream ended it with no ticket', () => {
     }
 
     expect(pastLines([pastFeature(id.FEATURE, history)])[0]).toMatch(/^\S+ {2}DONE {2}/)
+  })
+})
+
+describe('a feature whose run queues a ticket for a workspace slot', () => {
+  const implement = id.defaultStep('implement')
+  const twoRunning = aFeature({
+    upstream: { state: 'done' },
+    tickets: [
+      { ticket: id.FIRST_TICKET, state: 'running', step: implement, attempt: 1, crashes: 0 },
+      { ticket: id.SECOND_TICKET, state: 'running', step: implement, attempt: 1, crashes: 0 },
+    ],
+  })
+
+  it('shows the ticket its run reports in the queue as queued at its place, apart from the running one', async () => {
+    const [shown] = await withWorkspaceQueues([status(twoRunning, local)], async () => new Map([['ticket-02', 2]]))
+    if (shown === undefined) {
+      throw new Error('the feature has a status')
+    }
+
+    expect(featureDetail(shown, []).slice(2)).toEqual([
+      '  upstream   DONE',
+      '  ticket 01  implement #1 in progress',
+      '  ticket 02  implement queued for a workspace slot, place 2',
+    ])
+  })
+
+  it('asks for the queue of the process that drives the feature', async () => {
+    const asked: unknown[] = []
+
+    await withWorkspaceQueues([status(twoRunning, local)], async (feature, driver) => {
+      asked.push([feature, driver.pid])
+      return new Map()
+    })
+
+    expect(asked).toEqual([[twoRunning.feature, 17]])
+  })
+
+  it('reads no queue for a feature no process drives', async () => {
+    const asked: FeatureName[] = []
+
+    const shown = await withWorkspaceQueues([status(twoRunning)], async (feature) => {
+      asked.push(feature)
+      return new Map([['ticket-02', 1]])
+    })
+
+    expect(asked).toEqual([])
+    expect(shown.flatMap((one) => featureDetail(one, []))).toContain(
+      '  ticket 02  implement #1 left by a stopped run, no result recorded',
+    )
+  })
+
+  it('counts the waiting and the queued actors apart', () => {
+    const view = aFeature({
+      upstream: { state: 'done' },
+      tickets: [
+        { ticket: id.FIRST_TICKET, state: 'queued', step: implement, attempt: 1, crashes: 0, place: 1 },
+        { ticket: id.SECOND_TICKET, state: 'waiting', step: implement, on: 'retry' },
+      ],
+    })
+
+    expect(featureLines([status(view, local)])[0]).toMatch(/ {2}0\/2 done, 1 waiting, 1 queued, in progress /)
   })
 })

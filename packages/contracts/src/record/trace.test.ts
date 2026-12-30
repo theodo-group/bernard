@@ -14,6 +14,7 @@ describe('the state event of a trace', () => {
     { state: 'tracking' },
     { state: 'running', step: 'implement', attempt: 2, crashes: 1, startedOn: 'retry' },
     { state: 'left', step: 'implement', attempt: 2, crashes: 1 },
+    { state: 'queued', step: 'implement', attempt: 2, crashes: 1, place: 2, startedOn: 'retry' },
     { state: 'waiting', step: 'human-review', on: 'human', accepts: ['gate.approved'] },
     {
       state: 'waiting',
@@ -44,6 +45,29 @@ describe('the state event of a trace', () => {
 })
 
 const at = '2026-11-19T10:00:00.000Z'
+
+describe('the environment event of a trace', () => {
+  it('carries the ticket and the place of an environment queued for a workspace slot', () => {
+    const queued = { type: 'environment', where: 'invoices-02', action: 'queue', ticket: '02', place: 2, of: 3 }
+
+    expect(parseTraceLine(JSON.stringify({ at, ...queued }))).toEqual({ at, ...queued })
+  })
+
+  it('reads the lines of a run written before workspaces queued, with no ticket nor place', () => {
+    const lines = [
+      { at, type: 'environment', where: 'invoices-01', action: 'create' },
+      {
+        at,
+        type: 'state',
+        actor: 'ticket-01',
+        paths: 'implement.running',
+        view: { state: 'running', step: 'implement', attempt: 1, crashes: 0 },
+      },
+    ]
+
+    expect(lines.map((line) => parseTraceLine(JSON.stringify(line)))).toEqual(lines)
+  })
+})
 
 const pipelineLine = (pipeline: unknown) =>
   JSON.stringify({ at, type: 'run.pipeline', pipelineName: 'default', pipeline, harness: 'claude-code' })

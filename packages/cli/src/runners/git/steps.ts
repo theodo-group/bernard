@@ -3,12 +3,12 @@ import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { isCommandRequest, type StepRequest, type StepRun } from '@bernard/orchestrator/step/step'
 import { AgentAttempt } from '#cli/runners/agent-attempt.ts'
 import type { AttemptAt } from '#cli/runners/attempt.ts'
-import { withFeatureDocuments } from '#cli/runners/branch-scripts.ts'
 import { CommandAttempt } from '#cli/runners/command-attempt.ts'
 import type { Runner, TicketEnvironment } from '#cli/runners/runner.ts'
 import { stoppedOnFailure } from '#cli/runners/step-run.ts'
 import { foundAttempt, type SupervisedAttempt, supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { type Supervisor, supervisorPresent } from '#cli/runners/supervisor.ts'
+import { withFeatureDocuments } from '#cli/runners/working-copy/branch-scripts.ts'
 import type { GitWork } from './git.ts'
 
 export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | 'rejoin'> {

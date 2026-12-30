@@ -1,6 +1,9 @@
 import type { Launch, LaunchState } from '#viewer/shared/actions.ts'
 
-export const ORDER: LaunchState[] = ['checking', 'spawning', 'booting', 'started']
+const ORDER: LaunchState[] = ['checking', 'queued', 'hosting', 'spawning', 'booting', 'started']
+
+export const stepsOf = (launch: Pick<Launch, 'at'>) =>
+  ORDER.filter((state) => (state !== 'queued' && state !== 'hosting') || launch.at[state] !== undefined)
 
 export type Mark = 'done' | 'active' | 'failed' | 'todo'
 
@@ -18,3 +21,5 @@ export function markOf(step: LaunchState, { launch, refused }: { launch: Launch;
   }
   return refused || launch.state === 'failed' ? 'failed' : 'active'
 }
+
+export const isTimed = (step: LaunchState, mark: Mark) => step !== 'started' && mark !== 'todo'

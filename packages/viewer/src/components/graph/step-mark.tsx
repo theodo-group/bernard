@@ -9,7 +9,7 @@ interface Mark {
 const LINE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeWidth: 2 } as const
 
 /** One silhouette for each state, so that none rests on its color. */
-const MARKS: Record<Tone | 'todo', Mark> = {
+const MARKS: Record<Tone | 'todo' | 'queued', Mark> = {
   success: {
     color: 'text-success',
     shape: (
@@ -51,11 +51,15 @@ const MARKS: Record<Tone | 'todo', Mark> = {
     color: 'text-muted',
     shape: <rect fill="currentColor" height="10" rx="1.5" width="10" x="2" y="2" />,
   },
+  queued: {
+    color: 'text-muted',
+    shape: <circle cx="7" cy="7" r="5.5" {...LINE} strokeDasharray="2.4 2.4" strokeWidth="2" />,
+  },
   todo: { color: 'text-muted', shape: <circle cx="7" cy="7" r="4" {...LINE} strokeWidth="1.5" /> },
 }
 
-export function StepMark({ tone }: { tone: Tone | undefined }) {
-  const { color, shape } = MARKS[tone ?? 'todo']
+export function StepMark({ mark }: { mark: Tone | 'queued' | undefined }) {
+  const { color, shape } = MARKS[mark ?? 'todo']
   return (
     <svg aria-hidden="true" className={`size-3.5 ${color}`} viewBox="0 0 14 14">
       {shape}

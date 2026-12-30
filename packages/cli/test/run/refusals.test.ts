@@ -3,9 +3,10 @@ import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { Tracker } from '@bernard/contracts/tracker'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
+import type { LaunchSlot } from '#cli/runners/working-copy/launch-queue.ts'
 import { preflight } from '#cli/session/preflight.ts'
 import { resume } from '#cli/session/resume.ts'
 
@@ -151,4 +152,76 @@ describe('a run refused before it opens the runner, with nothing recorded', () =
       expect(readdirSync(join(cwd, 'tmp/factory'))).toEqual(['locks'])
     },
   )
+
+  describe('a launch slot', () => {
+    const launched = (cwd: string, { createRunHost, slot }: { createRunHost: () => never; slot: LaunchSlot }) =>
+      preflight({
+        ...optionsOf(cwd, { feature: 'invoices' }),
+        command: 'run',
+        checkRunner: async () => undefined,
+        createRunHost,
+        createRecordReads: unopened,
+        launchSlot: async () => slot,
+        bernard: [],
+      })
+
+    it('is given back when the run host cannot be created', async () => {
+      const slot = { handOver: vi.fn(), release: vi.fn() }
+
+      await expect(
+        launched(project(), {
+          slot,
+          createRunHost: () => {
+            throw new Error('no run host')
+          },
+        }),
+      ).rejects.toThrow('no run host')
+
+      expect(slot.release).toHaveBeenCalledOnce()
+      expect(slot.handOver).not.toHaveBeenCalled()
+    })
+
+    it('is not asked for when another process already drives the feature', async () => {
+      const launchSlot = vi.fn()
+
+      await expect(
+        preflight({
+          ...optionsOf(heldProject(), { feature: 'invoices' }),
+          command: 'run',
+          checkRunner: unopened,
+          createRunHost: unopened,
+          createRecordReads: unopened,
+          launchSlot,
+          bernard: [],
+        }),
+      ).rejects.toThrow(HELD)
+
+      expect(launchSlot).not.toHaveBeenCalled()
+    })
+
+    it('lets the launch check again, while it waits, that no other process drives the feature', async () => {
+      const cwd = project()
+      let stillFree: () => void = () => undefined
+
+      await expect(
+        preflight({
+          ...optionsOf(cwd, { feature: 'invoices' }),
+          command: 'run',
+          checkRunner: async () => undefined,
+          createRunHost: unopened,
+          createRecordReads: unopened,
+          launchSlot: async (launch) => {
+            stillFree = launch.stillFree
+            throw new Error('stop here')
+          },
+          bernard: [],
+        }),
+      ).rejects.toThrow('stop here')
+      expect(stillFree).not.toThrow()
+      mkdirSync(join(cwd, 'tmp/factory/locks'), { recursive: true })
+      writeFileSync(join(cwd, 'tmp/factory/locks/invoices.lock'), JSON.stringify({ pid: process.pid, since: SINCE }))
+
+      expect(stillFree).toThrow(HELD)
+    })
+  })
 })

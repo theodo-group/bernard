@@ -8,6 +8,7 @@ import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-proj
 import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { checkoutHost, killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 const CONFIG = {
   config: `export default {
@@ -58,6 +59,7 @@ async function serve(
     createTelemetry: createJsonlTelemetry,
     createTracker: async () => undefined,
     findStranded: async () => [],
+    createWorkspaceSlots,
     checkRunner: async () => {},
     mirrorRuns: () => undefined,
     findRunArchive: () => undefined,

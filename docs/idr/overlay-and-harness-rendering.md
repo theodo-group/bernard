@@ -114,7 +114,7 @@ Only Claude Code gets one (ADR-0053).
 - `biome.json`: the imports `render` and the harnesses may not make.
 - `packages/cli/src/overlay/`: the prompt of a launch, the recorded prompts, the lock, the README, the notice of an upgrade and the generated files.
 - `packages/cli/src/sync/`: the sync, its lock, its warnings and the hook.
-- `packages/cli/src/commands/sync.ts`: `--check` and `--hook`.
+- `packages/cli/src/commands/delivery/sync.ts`: `--check` and `--hook`.
 - `scripts/checks/run.sh`: the `sync` check.
 
 ## Decisions

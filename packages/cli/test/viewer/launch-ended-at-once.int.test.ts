@@ -9,6 +9,7 @@ import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/bran
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
 import { checkoutHost, killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 import { gated } from '#cli-test/helpers/runs/stopped-run.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 const invoices = FeatureName.parse('invoices')
 
@@ -36,6 +37,8 @@ describe.concurrent('a launch from the viewer whose run session ends at once', (
       createRecordReads: branchRecordReads,
       createTracker: async () => undefined,
       findStranded: async () => [],
+      createWorkspaceSlots,
+      closing: new AbortController().signal,
       checkRunner: async () => {},
       createRunHost: async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
       log: () => {},

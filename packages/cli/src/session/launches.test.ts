@@ -224,3 +224,93 @@ describe('createLaunches', () => {
     expect(launches.list([]).map(({ id, state }) => [id, state])).toEqual([['first', 'booting']])
   })
 })
+
+describe('a launch queued for a workspace slot', () => {
+  it('lists it queued at its place, moves its place and keeps when it entered the queue', () => {
+    const time = clock('2026-11-17T10:00:00.000Z')
+    const launches = createLaunches(time.now)
+    const steps = launches.begin('l1', { command: 'run', feature: id.FEATURE })
+
+    time.pass(2_000)
+    steps.queued({ place: 2, of: 2 })
+    time.pass(5_000)
+    steps.queued({ place: 1, of: 1 })
+
+    expect(launches.list([])).toEqual([
+      {
+        id: 'l1',
+        command: 'run',
+        feature: 'invoices',
+        state: 'queued',
+        place: { place: 1, of: 1 },
+        at: { checking: '2026-11-17T10:00:00.000Z', queued: '2026-11-17T10:00:02.000Z' },
+        log: [],
+      },
+    ])
+  })
+
+  it('lists a launch that left the queue as hosting, with no place and the time it entered the queue', () => {
+    const time = clock('2026-11-17T10:00:00.000Z')
+    const launches = createLaunches(time.now)
+    const steps = launches.begin('l1', { command: 'run', feature: id.FEATURE })
+    time.pass(2_000)
+    steps.queued({ place: 1, of: 1 })
+    time.pass(3_000)
+
+    steps.unqueued()
+
+    const [launch] = launches.list([])
+    expect(launch).toMatchObject({
+      state: 'hosting',
+      at: {
+        checking: '2026-11-17T10:00:00.000Z',
+        queued: '2026-11-17T10:00:02.000Z',
+        hosting: '2026-11-17T10:00:05.000Z',
+      },
+    })
+    expect(launch?.place).toBeUndefined()
+  })
+
+  it('leaves a launch that never queued as it is when it is unqueued', () => {
+    const launches = createLaunches()
+    const steps = launches.begin('l1', { command: 'run', feature: id.FEATURE })
+    steps.spawning(id.FEATURE, progressLog())
+
+    steps.unqueued()
+
+    expect(launches.list([]).map(({ state }) => state)).toEqual(['spawning'])
+  })
+})
+
+describe('the launches whose process has not started', () => {
+  const begun = () => {
+    const launches = createLaunches()
+    return { launches, steps: launches.begin('l1', { command: 'run', feature: id.FEATURE }) }
+  }
+
+  it('names a launch while it is checked, queued, then while its run host is prepared', () => {
+    const { launches, steps } = begun()
+    const checking = launches.notSpawned()
+    steps.queued({ place: 1, of: 1 })
+    const queued = launches.notSpawned()
+    steps.unqueued()
+
+    expect([checking, queued, launches.notSpawned()]).toEqual([['invoices'], ['invoices'], ['invoices']])
+  })
+
+  it('names no launch from the start of its process on', () => {
+    const { launches, steps } = begun()
+    steps.spawning(id.FEATURE, progressLog())
+    const spawning = launches.notSpawned()
+    steps.booting(1, new Promise(() => undefined))
+
+    expect([spawning, launches.notSpawned()]).toEqual([[], []])
+  })
+
+  it('names no launch that was refused', () => {
+    const { launches, steps } = begun()
+    steps.forget()
+
+    expect(launches.notSpawned()).toEqual([])
+  })
+})

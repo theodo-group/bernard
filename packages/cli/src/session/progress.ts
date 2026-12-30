@@ -6,16 +6,11 @@ type StepEnd = Extract<RunnerEvent, { type: 'step.end' }>
 
 /** The progress line of a runner event, with the step's handoff under it when `handoffs` asks for it. */
 export function progressLine(event: Exclude<RunnerEvent, WorkEvent>, handoffs: boolean): string {
-  if (event.type === 'environment' && event.action === 'wait') {
-    return `${event.where}: waiting for the agent (${(event.waited ?? 0).toFixed(1)} min)`
-  }
   if (event.type === 'warning') {
     return `warning: ${shownProse(event.message)}`
   }
   if (event.type === 'environment') {
-    return event.error
-      ? `${event.where}: ${event.action} failed, ${shownProse(event.error)}`
-      : `${event.where}: ${event.action}`
+    return environmentLine(event)
   }
   if (event.type === 'step.start') {
     return startLine(event)
@@ -28,6 +23,27 @@ export function progressLine(event: Exclude<RunnerEvent, WorkEvent>, handoffs: b
     .split('\n')
     .map((json) => `    ${spelledOut(json)}`)
   return [line, ...handoff].join('\n')
+}
+
+function environmentLine(event: Extract<RunnerEvent, { type: 'environment' }>): string {
+  switch (event.action) {
+    case 'wait':
+      return `${event.where}: waiting for the agent (${(event.waited ?? 0).toFixed(1)} min)`
+    case 'queue':
+      return `${event.where} is queued for a workspace slot: place ${event.place} of ${event.of}`
+    case 'unqueue':
+      return event.error === undefined
+        ? `${event.where} took a workspace slot`
+        : `${event.where} left the queue for a workspace slot: ${shownProse(event.error)}`
+    case 'create':
+    case 'start':
+    case 'restart':
+    case 'update':
+    case 'stop':
+      return event.error
+        ? `${event.where}: ${event.action} failed, ${shownProse(event.error)}`
+        : `${event.where}: ${event.action}`
+  }
 }
 
 function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string {

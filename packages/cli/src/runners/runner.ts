@@ -158,6 +158,8 @@ export type RunnerEvent =
       error?: string
       waited?: number
     }
+  | { type: 'environment'; where: TicketEnvironment; action: 'queue'; ticket?: TicketId; place: number; of: number }
+  | { type: 'environment'; where: TicketEnvironment; action: 'unqueue'; ticket?: TicketId; error?: string }
   | { type: 'warning'; message: string }
   | {
       type: 'step.start'

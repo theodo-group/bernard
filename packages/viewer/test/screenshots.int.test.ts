@@ -386,6 +386,27 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
     expect(existsSync(join(out, 'project.png'))).toBe(true)
   })
 
+  it('shoots the queued shots on a fixture with a ticket and a launch queued for a slot', async () => {
+    const out = join(dir, 'out')
+    const shots = () => [
+      { name: 'home', route: '/', ready: ['expense-reports'] },
+      {
+        name: 'run-queued',
+        route: '/features/payroll-export',
+        ready: ['implement: waits for a slot, place 1'],
+      },
+      {
+        name: 'launch-queued',
+        route: '/launches/queued',
+        ready: ['Queued for a workspace slot, place 2 of 3'],
+      },
+    ]
+    await shootPages({ fixture: FIXTURE, dist: REAL_DIST, out, shots })
+    for (const name of ['home', 'run-queued', 'launch-queued']) {
+      expect(existsSync(join(out, `${name}.png`)), name).toBe(true)
+    }
+  })
+
   it('fails when a page answers a status that is not OK, and writes no PNG', async () => {
     const out = join(dir, 'out')
     const shots = () => [{ name: 'missing', route: '/docs/nowhere', ready: ['the page'] }]

@@ -9,6 +9,7 @@ import { viewerActions } from '#cli/viewer/actions.ts'
 import type { CliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 import { checkoutHost } from './run-sessions.ts'
 
 export async function actionsOn(
@@ -19,6 +20,8 @@ export async function actionsOn(
     now,
     bernard = ['unused'],
     env = {},
+    closing = new AbortController().signal,
+    warn = () => {},
     isRefusal = (error): error is Error => error instanceof Error,
   }: {
     createRunHost?: CreateRunHost
@@ -26,6 +29,8 @@ export async function actionsOn(
     now?: () => number
     bernard?: string[]
     env?: Record<string, string>
+    closing?: AbortSignal
+    warn?: (line: string) => void
     isRefusal?: (error: unknown) => error is Error
   } = {},
 ) {
@@ -41,13 +46,15 @@ export async function actionsOn(
     },
     createTracker: async () => undefined,
     findStranded: async () => [],
+    createWorkspaceSlots,
+    closing,
     checkRunner: async () => {},
     createRunHost:
       createRunHost ??
       (async (_, options) => checkoutHost(project.cwd, { bernard: options.bernard, env: options.env })),
     ...(now !== undefined && { now }),
     log: () => {},
-    warn: () => {},
+    warn,
     bernard,
     user: 'Alice',
     isRefusal,

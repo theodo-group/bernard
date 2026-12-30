@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
+import type { EnvSpec } from '@bernard/contracts/env'
 import { FeatureName } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
 import { z } from 'zod'
@@ -20,7 +21,11 @@ export type Holder = z.output<typeof HolderSchema>
 /** A shell expression: the pid the lock file named by the variable `file` holds, empty when it has none. */
 export const holderPidShell = (file: string) => `$(sed -n 's/.*"pid":\\([0-9][0-9]*\\).*/\\1/p' "${file}" 2>/dev/null)`
 
-export class FeatureHeldError extends Error {}
+export class LockHeldError extends Error {}
+
+export class FeatureHeldError extends LockHeldError {}
+
+type HeldError = new (message: string) => LockHeldError
 
 export class HolderUnknownError extends Error {}
 
@@ -35,6 +40,37 @@ export function lockOf({ root, scratch }: { root: string; scratch: string }, fea
 export function holderOf(lock: string, host: Host = localHost): Holder | undefined {
   const holder = readHolder(lock)
   return holder !== undefined && holds(holder, host) ? holder : undefined
+}
+
+export const LAUNCHED_BY = 'BERNARD_LAUNCHED_BY'
+
+export const LAUNCHED_BY_ENV = { launchedBy: { name: LAUNCHED_BY, secret: false } } as const satisfies EnvSpec
+
+/** A lock this process holds, or that the process which launched it holds and has not handed over yet, is its own. */
+export function adoptLock(lock: string, launchedBy?: number): (() => void) | undefined {
+  const pid = holderOf(lock)?.pid
+  if (pid === process.pid) {
+    return holding(lock)
+  }
+  if (pid === undefined || pid !== launchedBy) {
+    return undefined
+  }
+  rewrite(lock, { from: pid, to: process.pid })
+  return readHolder(lock)?.pid === process.pid ? holding(lock) : undefined
+}
+
+// Warning: the run session a launch starts holds the slot the launch took for it, with no moment when the slot is free.
+export function handLock(lock: string, pid: number) {
+  rewrite(lock, { from: process.pid, to: pid })
+}
+
+function rewrite(lock: string, { from, to }: { from: number; to: number }) {
+  if (readHolder(lock)?.pid !== from) {
+    return
+  }
+  const own = `${lock}.${process.pid}.tmp`
+  writeFileSync(own, JSON.stringify({ pid: to, since: new Date().toISOString() } satisfies Holder))
+  renameSync(own, lock)
 }
 
 export function lockedBy(lock: string): number | undefined {
@@ -71,9 +107,13 @@ export function heldFeatures(root: string, scratch: string): { feature: FeatureN
   })
 }
 
-export function takeFeature(
+export function takeLock(
   lock: string,
-  { refused, host = localHost }: { refused: (holder: Holder) => string; host?: Host },
+  {
+    refused,
+    host = localHost,
+    heldError = LockHeldError,
+  }: { refused: (holder: Holder) => string; host?: Host; heldError?: HeldError },
 ): () => void {
   mkdirSync(dirname(lock), { recursive: true })
   const own = `${lock}.${process.pid}.tmp`
@@ -81,12 +121,12 @@ export function takeFeature(
   try {
     // Warning: a few rounds only, each one finds the lock gone, stale or held: a live holder ends the loop.
     for (let round = 0; round < 5; round += 1) {
-      const release = tryTake({ own, lock }, { refused, host })
+      const release = tryTake({ own, lock }, { refused, host, heldError })
       if (release !== undefined) {
         return release
       }
     }
-    throw new FeatureHeldError(`the lock ${lock} keeps changing hands: run the command again`)
+    throw new heldError(`the lock ${lock} keeps changing hands: run the command again`)
   } finally {
     unlinkSync(own)
   }
@@ -96,7 +136,7 @@ export async function whileTaken<T>(
   lock: string,
   { refused, work }: { refused: (holder: Holder) => string; work: () => Promise<T> },
 ): Promise<T> {
-  const release = takeFeature(lock, { refused })
+  const release = takeLock(lock, { refused, heldError: FeatureHeldError })
   try {
     return await work()
   } finally {
@@ -123,14 +163,14 @@ function linked({ own, lock }: { own: string; lock: string }): boolean {
 
 function tryTake(
   { own, lock }: { own: string; lock: string },
-  { refused, host }: { refused: (holder: Holder) => string; host: Host },
+  { refused, host, heldError }: { refused: (holder: Holder) => string; host: Host; heldError: HeldError },
 ): (() => void) | undefined {
   if (linked({ own, lock })) {
     return holding(lock)
   }
   const held = holderOf(lock, host)
   if (held !== undefined) {
-    throw new FeatureHeldError(refused(held))
+    throw new heldError(refused(held))
   }
   // A stale lock is moved aside before it is read again: of two processes that find it, one moves it.
   const aside = `${lock}.${process.pid}.stale`
@@ -150,7 +190,7 @@ function tryTake(
     } finally {
       unlinkSync(aside)
     }
-    throw new FeatureHeldError(refused(moved))
+    throw new heldError(refused(moved))
   }
   unlinkSync(aside)
   return undefined

@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
 import { type History, type Outcome, outcomeOf } from '@bernard/orchestrator/history/history'
+import { queuedFeature, type WorkspaceQueue } from '@bernard/orchestrator/status/queued'
 import type { FeatureView } from '@bernard/orchestrator/status/status'
 import { resumeCommand } from './answers/resume-command.ts'
 import { actorLines } from './answers/waits.ts'
@@ -188,6 +189,19 @@ export function withRunSessions(
   )
 }
 
+export function withWorkspaceQueues(
+  statuses: FeatureStatus[],
+  queueOf: (feature: FeatureName, driver: Holder) => Promise<WorkspaceQueue>,
+): Promise<FeatureStatus[]> {
+  return Promise.all(
+    statuses.map(async (status) =>
+      status.driver === undefined
+        ? status
+        : { ...status, view: queuedFeature(status.view, await queueOf(status.view.feature, status.driver)) },
+    ),
+  )
+}
+
 function hasRunningStep(view: FeatureView): boolean {
   return [view.upstream, ...view.tickets].some((actor) => actor.state === 'running')
 }
@@ -218,11 +232,13 @@ export function featureLines(statuses: FeatureStatus[]): string[] {
     const all = [view.upstream, ...view.tickets]
     const done = view.tickets.filter((ticket) => ticket.state === 'done').length
     const waiting = all.filter((actor) => actor.state === 'waiting').length
+    const queued = all.filter((actor) => actor.state === 'queued').length
     const progress = all.every((actor) => actor.state === 'done')
       ? 'DONE'
       : [
           view.upstream.state === 'done' ? `${done}/${view.tickets.length} done` : 'upstream',
           ...(waiting > 0 ? [`${waiting} waiting`] : []),
+          ...(queued > 0 ? [`${queued} queued`] : []),
           'in progress',
         ].join(', ')
     const running = driver === undefined ? '' : `  running, process ${driver.pid}`

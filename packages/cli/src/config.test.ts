@@ -48,6 +48,7 @@ describe('loadConfig with a local config', () => {
       repo: 'git@example.com:app.git',
       local: false,
       supervisor: 'none',
+      maxWorkspaces: 6,
     })
   })
 
@@ -63,7 +64,12 @@ export default defineLocalConfig({ adapters: { runner: { type: 'coder', local: t
   it('replaces the team runner with a local one of another type', async () => {
     const local = `export default { adapters: { runner: { type: 'local', worktree: { copy: ['.env'] } } } }`
     const config = await loadConfig(factory({ local }))
-    expect(config.adapters.runner).toEqual({ type: 'local', worktree: { copy: ['.env'] }, supervisor: 'none' })
+    expect(config.adapters.runner).toEqual({
+      type: 'local',
+      worktree: { copy: ['.env'] },
+      supervisor: 'none',
+      maxWorkspaces: 6,
+    })
   })
 
   it('merges a local runner of the same type key by key', async () => {
@@ -75,7 +81,15 @@ export default defineLocalConfig({ adapters: { runner: { type: 'coder', local: t
       repo: 'git@example.com:app.git',
       local: true,
       supervisor: 'none',
+      maxWorkspaces: 6,
     })
+  })
+
+  it("overrides the team's workspace limit with the local one", async () => {
+    const local = `export default { adapters: { runner: { type: 'coder', maxWorkspaces: 3 } } }`
+    const team = TEAM.replace("repo: 'git@example.com:app.git'", "repo: 'git@example.com:app.git', maxWorkspaces: 5")
+    const config = await loadConfig(factory({ local, team }))
+    expect(config.adapters.runner?.maxWorkspaces).toBe(3)
   })
 
   it("replaces the team's worktree.copy list whole with the local one", async () => {
@@ -203,6 +217,48 @@ export default defineLocalConfig({ adapters: { runner: { type: 'coder', local: t
     await expect(loadConfig(factory({ local }))).rejects.toThrow(
       /factory\.config\.ts and .*factory\.local\.ts: invalid config[\s\S]*template/,
     )
+  })
+})
+
+describe('loadConfig with the workspace limit a launch hands over', () => {
+  it('sets the runner’s limit from BERNARD_MAX_WORKSPACES', async () => {
+    const config = await loadConfig(factory(), { BERNARD_MAX_WORKSPACES: '4' })
+    expect(config.adapters.runner?.maxWorkspaces).toBe(4)
+  })
+
+  it('keeps the limit factory.local.ts sets over BERNARD_MAX_WORKSPACES', async () => {
+    const local = `export default { adapters: { runner: { type: 'coder', maxWorkspaces: 3 } } }`
+    const config = await loadConfig(factory({ local }), { BERNARD_MAX_WORKSPACES: '4' })
+    expect(config.adapters.runner?.maxWorkspaces).toBe(3)
+  })
+
+  it('takes BERNARD_MAX_WORKSPACES when factory.local.ts sets the runner but not its limit', async () => {
+    const local = `export default { adapters: { runner: { type: 'coder', local: true } } }`
+    const config = await loadConfig(factory({ local }), { BERNARD_MAX_WORKSPACES: '4' })
+    expect(config.adapters.runner?.maxWorkspaces).toBe(4)
+  })
+
+  it('keeps the default limit without BERNARD_MAX_WORKSPACES', async () => {
+    const config = await loadConfig(factory(), {})
+    expect(config.adapters.runner?.maxWorkspaces).toBe(6)
+  })
+
+  it('refuses a BERNARD_MAX_WORKSPACES that is no whole number', async () => {
+    await expect(loadConfig(factory(), { BERNARD_MAX_WORKSPACES: '2.5' })).rejects.toThrow(
+      'BERNARD_MAX_WORKSPACES: "2.5" is no whole number of workspaces',
+    )
+  })
+
+  it('refuses a BERNARD_MAX_WORKSPACES below 2, as the config would', async () => {
+    await expect(loadConfig(factory(), { BERNARD_MAX_WORKSPACES: '1' })).rejects.toThrow(
+      /invalid config[\s\S]*adapters\.runner\.maxWorkspaces/,
+    )
+  })
+
+  it('adds no runner to a config that sets none', async () => {
+    const team = `export default { harness: 'claude-code', project: { name: 'App' }, adapters: { forge: { type: 'github' } } }`
+    const config = await loadConfig(factory({ team }), { BERNARD_MAX_WORKSPACES: '4' })
+    expect(config.adapters.runner).toBeUndefined()
   })
 })
 

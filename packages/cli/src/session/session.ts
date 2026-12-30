@@ -207,6 +207,7 @@ async function assemble(
   const onFatal = (error: Error) => {
     fatal ??= error
   }
+  const inspector = pipelineInspector(telemetry, { trace, say, warn })
   const { onEvent, onCrash } = attemptReports({ trace, say, handoffs: options.handoffs ?? false })
   const { scratch, features } = config.paths
   const records = options.createRecords(config.adapters.records, {
@@ -233,7 +234,10 @@ async function assemble(
                 scratch,
                 env: options.env,
                 secrets,
-                onEvent,
+                onEvent: (event) => {
+                  onEvent(event)
+                  inspector.runner(event)
+                },
                 onFatal,
               },
               setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
@@ -268,7 +272,7 @@ async function assemble(
             report: reportTo({ trace, say, warn }),
           }),
     append,
-    inspect: pipelineInspector(telemetry, { trace, say, warn }),
+    inspect: inspector.inspect,
     trace,
     say,
     warn,

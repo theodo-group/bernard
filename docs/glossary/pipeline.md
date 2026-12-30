@@ -41,7 +41,7 @@ A step that runs a shell command, or a script of the project's `.factory/scripts
 _Avoid_: script step, shell step, hook, deterministic step
 
 **Launch**:
-A run or a resume the viewer started, from the click until its process opens its run: the checks, then the start of its process. The viewer finds the run by the pid of that process and its feature. It fails when its process ends before it opens a run.
+A run or a resume the viewer started, from the click until its process opens its run.
 _Avoid_: boot, startup
 
 **Run identity**:
@@ -138,7 +138,7 @@ What a feature's orchestrator runs in, apart from the command that started it: w
 _Avoid_: background run, detached run
 
 **Left**:
-What a running step no process drives is: the attempt a stopped run left without a result, which a resume rejoins or runs again. `bernard status` and every page of the viewer show an actor through one rule, `standing`, which turns a running step no process drives into a left one: the viewer drives it by the run's status, the CLI by the process that holds the lock.
+What a running step no process drives is: the attempt a stopped run left without a result, which a resume rejoins or runs again. `bernard status` and every page of the viewer show an actor through one rule, `standing`, which turns a running or queued step no process drives into a left one: the viewer drives it by the run's status, the CLI by the process that holds the lock.
 _Avoid_: stalled step, orphaned
 
 **Rejoin**:
