@@ -1,0 +1,14 @@
+packages/cli/test/telemetry/machine-usage.int.test.ts
+  h_18684401eb9aa1 123,133,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e44297dca3d12754b0739bd337fb53c121297b07",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
