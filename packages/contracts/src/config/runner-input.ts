@@ -31,7 +31,7 @@ export interface CoderRunnerInput {
   supervisor?: 'none' | 'tmux' | undefined
   /**
    * The most workspaces the runs of one person on this project hold at once, features' and tickets' together
-   * (ADR-0083). A third of it, rounded down and at least one, is kept for tickets: a feature's workspace waits while the
+   * (ADR-0084). A third of it, rounded down and at least one, is kept for tickets: a feature's workspace waits while the
    * features would hold more than the rest. A workspace that finds no free slot queues until one frees. A developer
    * sets it for their machine in `.factory/factory.local.ts`. At least 2. Default: 6.
    */
@@ -58,7 +58,7 @@ export interface LocalRunnerInput {
   supervisor?: 'none' | 'tmux' | undefined
   /**
    * The most workspaces the runs of one person on this project hold at once, features' and tickets' together
-   * (ADR-0083). A third of it, rounded down and at least one, is kept for tickets: a feature's workspace waits while the
+   * (ADR-0084). A third of it, rounded down and at least one, is kept for tickets: a feature's workspace waits while the
    * features would hold more than the rest. A workspace that finds no free slot queues until one frees. A developer
    * sets it for their machine in `.factory/factory.local.ts`. At least 2. Default: 6.
    */

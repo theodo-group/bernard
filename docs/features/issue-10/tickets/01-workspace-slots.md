@@ -5,7 +5,7 @@ Depends on: none
 
 ## Goal
 
-Cap the workspaces a person's runs hold at once on a project, with a reserve for tickets (ADR-0083), and make a ticket whose runner finds no slot wait before its step starts.
+Cap the workspaces a person's runs hold at once on a project, with a reserve for tickets (ADR-0084), and make a ticket whose runner finds no slot wait before its step starts.
 
 ## Scope
 

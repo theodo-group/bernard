@@ -64,7 +64,7 @@ Each ticket gets a [Coder](https://coder.com/) workspace of its own, on a Coder 
 
 ## Limit the workspaces that run at once
 
-Your runs on a project hold at most `maxWorkspaces` workspaces at once, features' and tickets' together, across all your features ([ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md)):
+Your runs on a project hold at most `maxWorkspaces` workspaces at once, features' and tickets' together, across all your features ([ADR-0084](../adr/0084-how-many-workspaces-run-at-once-and-where-the-rest-queue.md)):
 
 - worktrees on `local`, workspaces of the template on `coder`;
 - one that finds no free slot queues, and starts once one frees.
