@@ -1,0 +1,27 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-09.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 22,
+      "reviewed": 22
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 22,
+      "reviewed": 22
+    }
+  ],
+  "findings": [],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 0,
+    "nit": 0
+  }
+}
