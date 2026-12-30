@@ -94,7 +94,7 @@ These are what the `codeReview` prompt asks of its session. Of them, the schema 
 - `packages/contracts/src/config/config-checks.ts`: the handoffs the config load refuses.
 - `packages/cli/src/overlay/rendered-output.ts`: the warning on a step with no handoff.
 - `packages/harness-claude-code/src/driver.ts`, `packages/harness-copilot/src/driver.ts`, `packages/harness-pi/src/pi.ts`: each harness.
-- `packages/cli/src/runners/attempt.ts`, `runner.ts` and `tickets-handoff.ts`: the writing, the folders and the `tickets` copy.
+- `packages/cli/src/runners/attempt.ts`, `runner.ts` and `handoffs/`: the writing, the folders and the copies.
 - `packages/cli/src/delivery/delivery.ts`: the reading of the `describe` handoff.
 - `packages/contracts/src/core/prompts/`: `code-review.ts`, `apply-review.ts`, `implement.ts`, `validate.ts` and `prepare.ts`.
 - `packages/contracts/src/core/agents/review/` and `packages/contracts/src/core/slots/review.ts`: the reviewers and their report.
