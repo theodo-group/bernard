@@ -5,8 +5,9 @@ import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { snapshotWhen } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import type { ActorView } from '#orchestrator/status/standing.ts'
 import type { DeliveredTicket } from '#orchestrator/ticket/ticket-ref.ts'
 import { Delivery, type DeliveryContext } from './delivery.ts'
@@ -345,9 +346,7 @@ describe('the context of a feature that delivers', () => {
       input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
-    const { context } = await waitFor(actor, (s) => ActorId.forTicket(id.FEATURE, first).machineId in s.children, {
-      timeout: 2000,
-    })
+    const { context } = await snapshotWhen(actor, (s) => ActorId.forTicket(id.FEATURE, first).machineId in s.children)
 
     expect(context.started).toEqual([first])
     expect(nonPlainPaths(context)).toEqual([])

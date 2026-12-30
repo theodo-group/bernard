@@ -5,6 +5,7 @@ import { fakeRecords } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
+import { idle } from '@bernard/testing/waits'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import { type History, outcomeOf, readHistory } from '#orchestrator/history/history.ts'
@@ -144,7 +145,7 @@ async function randomSteps(pipeline: Pipeline, seed: number) {
   const keep = () => steps.push({ written: { ...written }, standing: standingOf(run.snapshot) })
   run.start()
   for (let round = 0; round < 120 && run.snapshot.status === 'active'; round += 1) {
-    await new Promise((resolve) => setImmediate(resolve))
+    await idle()
     keep()
     const drawn = random()
     const event = ANSWERS.find(([below]) => drawn < below)?.[1]

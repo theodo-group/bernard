@@ -4,6 +4,7 @@ import { StepId } from '@bernard/contracts/ids'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anAttemptRef, anOutcome, aStepRequest } from '@bernard/testing/step'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { type AppendRecord, idleRunner } from '#orchestrator/ports.ts'
 import type { RecordLine } from '#orchestrator/record/layout.ts'
@@ -49,7 +50,7 @@ describe('a run ready for a human event', () => {
     const actorId = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
     const live = async () => ({ outcome: anOutcome() })
     const ran = run.actorOf(actorId).run(aStepRequest({ ref: anAttemptRef({ actorId }) }), { live, rejoin: live })
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await idle()
     expect(run.isReady).toBe(false)
     release()
     await ran

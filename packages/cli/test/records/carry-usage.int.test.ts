@@ -37,7 +37,7 @@ const config = {
 `,
 }
 
-describe.concurrent('the record and the trace of a run', { timeout: 180_000 }, () => {
+describe.concurrent('the record and the trace of a run', () => {
   it('holds the usage of a command step and of a session as the trace does, the effort a session ran with, from its step or its tier, and no model or effort for a command, and the trace names the orchestrator’s work around each session', async ({
     onTestFinished,
   }) => {

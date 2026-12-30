@@ -21,7 +21,7 @@ const CONFIG = {
 `,
 }
 
-describe('the names of the branches of a project that sets them', { timeout: 120_000 }, () => {
+describe('the names of the branches of a project that sets them', () => {
   it('reach a remote whose push rule refuses the default ticket names: it holds only branches named by the config', async ({
     onTestFinished,
   }) => {

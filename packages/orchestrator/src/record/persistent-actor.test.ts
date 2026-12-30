@@ -4,6 +4,7 @@ import { StepId } from '@bernard/contracts/ids'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anAttemptRef, anOutcome, aStepRequest } from '@bernard/testing/step'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import { idleRunner } from '#orchestrator/ports.ts'
@@ -142,7 +143,7 @@ describe('a step its record does not hold', () => {
     const { actor, written } = actorOn([], { observing: true })
     const { ran, work } = working()
     void actor.run(plain(REVIEW), work)
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await idle()
     expect([ran, written]).toEqual([[], []])
   })
 })
@@ -159,7 +160,7 @@ describe('an actor whose line is being written', () => {
     const crashed = expect(actor.run(plain(REVIEW), { live: working().work.live })).rejects.toThrow(
       'the run stopped while the step ran',
     )
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await idle()
     expect(actor.settling).toBe(true)
     release()
     await crashed

@@ -30,7 +30,7 @@ for (const [name, make] of [
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('implement'),
-        maxSilence: 60_000,
+        maxSilence: 3_600_000,
         branch: BRANCH,
         baseBranch: id.MAIN_BRANCH,
         handoffDir: DIR,

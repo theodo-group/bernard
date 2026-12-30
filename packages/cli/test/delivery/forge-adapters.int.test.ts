@@ -550,7 +550,7 @@ describe.each([
     const many = Array.from({ length: 101 }, (_, index) => ({ id: index + 1, mergedAt: '2026-12-11T09:00:00Z' }))
     fake(tool, { merged: [...many.slice(0, 100), { id: 101, mergedAt: '2026-12-11T09:00:00Z', threads }] })
     expect(await create().unresolvedThreads(merged)).toHaveLength(1)
-  }, 120_000)
+  })
 
   it('fails with a forge error when the threads cannot be read', async () => {
     fake(tool, { merged: [{ id: 8, mergedAt: '2026-12-11T09:00:00Z' }], fail: { threads: true } })

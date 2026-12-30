@@ -12,20 +12,21 @@ import { launcher } from '#cli/overlay/prompts.ts'
 import { trapSignals } from '#cli/processes/trap-signals.ts'
 import type { Project } from '#cli/project.ts'
 import type { RecordsPort } from '#cli/records/port.ts'
-import { archiver, closeTelemetry, endingTrace } from '#cli/run/end.ts'
+import { attemptReports } from '#cli/run/attempt-reports.ts'
+import { archiver, endingTrace } from '#cli/run/end.ts'
 import { pipelineInspector } from '#cli/run/inspector.ts'
 import type { RunOptions } from '#cli/run/run.ts'
-import { serialize } from '#cli/run/trace.ts'
+import { withTicketStepHandoffs } from '#cli/runners/handoffs/ticket-step-handoffs.ts'
+import { withTicketsHandoff } from '#cli/runners/handoffs/tickets-handoff.ts'
 import { leftOnFatal } from '#cli/runners/left-on-fatal.ts'
-import { ReportedCrash, type RunnerEvent, withHandoffs } from '#cli/runners/runner.ts'
-import { withTicketsHandoff } from '#cli/runners/tickets-handoff.ts'
+import { withHandoffs } from '#cli/runners/runner.ts'
 import { tracked } from '#cli/runners/tracked.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { startRunWriter } from '#cli/telemetry.ts'
 import { reportTo, trackTickets } from '#cli/trackers/track.ts'
 import { withTrackerKeys } from '#cli/trackers/tracker.ts'
 import { appendThroughRecords } from './append-record.ts'
-import { progressLine } from './progress.ts'
+import { flushed } from './flush.ts'
 
 export type SessionOptions = Pick<
   RunOptions,
@@ -111,7 +112,7 @@ export async function open<T>(
   } else if (command === 'resume') {
     say(`feature ${feature}: run ${telemetry.run} resumed from its records, in ${telemetry.location}`)
   }
-  const close = () => closeTelemetry(telemetry, say)
+  const close = () => flushed(telemetry, say)
   const { trace, ended } = endingTrace(telemetry, say)
   const end = (status: 'failed' | 'interrupted', error?: string) => {
     if (!ended()) {
@@ -185,26 +186,27 @@ async function assemble(
     armed: (archive: () => Promise<boolean>) => void
   },
 ): Promise<Session> {
-  const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
-  const { launchOf, runsPipeline } = launcher(config)
   const warn = (line: string) => {
     trace({ type: 'warning', message: line })
     say(line)
   }
+  const armedWith = (guard: ReturnType<typeof createSecrets>) => {
+    const archive = archiver(telemetry, { guard, ended: hasEnded, config: config.adapters.telemetry, warn })
+    armed(archive)
+    return archive
+  }
+  // Warning: armed before the harness's login too, so that a run that fails there is archived.
+  armedWith(createSecrets(factorySecrets(options)))
+  const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
+  const { launchOf, runsPipeline } = launcher(config)
 
   let fatal: Error | undefined
   const secrets = createSecrets([...harness.secrets, ...factorySecrets(options)])
-  const archive = archiver(telemetry, {
-    guard: { redact: secrets.redact, scan: secrets.scan },
-    ended: hasEnded,
-    where: config.adapters.telemetry.type === 'branch' ? config.adapters.telemetry.branch : 'its branch',
-    warn,
-  })
-  armed(archive)
+  const archive = armedWith(secrets)
   const onFatal = (error: Error) => {
     fatal ??= error
   }
-  const ended = new Set<string>()
+  const { onEvent, onCrash } = attemptReports({ trace, say, handoffs: options.handoffs ?? false })
   const { scratch, features } = config.paths
   const records = options.createRecords(config.adapters.records, {
     root,
@@ -216,33 +218,28 @@ async function assemble(
   })
   const counted = tracked(
     withTrackerKeys(
-      withTicketsHandoff(
-        withHandoffs(
-          options.createRunner(config.adapters.runner, {
-            context: {
-              naming,
-              driver: harness.driver,
-              launchOf,
-              telemetry,
-              features,
-              root,
-              scratch,
-              env: options.env,
-              secrets,
-              onEvent: (event) => {
-                if (event.type === 'step.end') {
-                  ended.add(event.request.ref.key)
-                }
-                trace(serialize(event))
-                if (!('workId' in event)) {
-                  say(progressLine(event, options.handoffs ?? false))
-                }
+      withTicketStepHandoffs(
+        withTicketsHandoff(
+          withHandoffs(
+            options.createRunner(config.adapters.runner, {
+              context: {
+                naming,
+                driver: harness.driver,
+                launchOf,
+                telemetry,
+                features,
+                root,
+                scratch,
+                env: options.env,
+                secrets,
+                onEvent,
+                onFatal,
               },
-              onFatal,
-            },
-            setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
-          }),
-          config.paths.features,
+              setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
+            }),
+            config.paths.features,
+          ),
+          { features: config.paths.features, records },
         ),
         { features: config.paths.features, records },
       ),
@@ -276,19 +273,7 @@ async function assemble(
     warn,
     telemetry,
     archive,
-    onCrash: (request, error) => {
-      if (error instanceof ReportedCrash) {
-        return
-      }
-      const event: RunnerEvent = ended.has(request.ref.key)
-        ? {
-            type: 'warning',
-            message: `${request.ref.actorId.label}: ${request.ref.label} crashed after its runner reported it: ${error.message}`,
-          }
-        : { type: 'step.end', request, error: error.message }
-      trace(serialize(event))
-      say(progressLine(event, false))
-    },
+    onCrash,
     fatal: () => fatal,
     runsPipeline,
   }

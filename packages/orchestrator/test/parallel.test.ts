@@ -7,12 +7,12 @@ import { fakeWorkingCopy, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { isAt, viewOf } from '#orchestrator/status/status.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
-import { settle, until } from './helpers.ts'
 
 function parallelPipeline({
   lanes = ['validate', 'review'],
@@ -62,8 +62,8 @@ function startTicket(pipeline: ReturnType<typeof parallelPipeline>, workingCopy?
   return {
     ...double,
     actor,
-    done: () => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 }),
-    blocked: () => waitFor(actor, (s) => isAt(s, 'ticket.BLOCK'), { timeout: 2000 }),
+    done: () => snapshotWhen(actor, (s) => s.status === 'done'),
+    blocked: () => snapshotWhen(actor, (s) => isAt(s, 'ticket.BLOCK')),
     secondRun: (step: string) => double.calls.filter((call) => call.ref.step === step)[1],
   }
 }
@@ -84,9 +84,9 @@ function hangingScopeCheck(onlyStep?: string) {
 }
 
 async function reachChecks(ticket: ReturnType<typeof startTicket>, lanes = ['validate', 'review']) {
-  await until(() => ticket.started('implement') === 1)
+  await untilInMemory(() => ticket.started('implement') === 1)
   ticket.pass('implement')
-  await until(() => lanes.every((lane) => ticket.started(lane) >= 1))
+  await untilInMemory(() => lanes.every((lane) => ticket.started(lane) >= 1))
 }
 
 describe('a parallel step in the ticket machine', () => {
@@ -97,7 +97,7 @@ describe('a parallel step in the ticket machine', () => {
     expect(ticket.started('review')).toBe(1)
 
     ticket.pass('validate')
-    await settle()
+    await idle()
     expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
     ticket.pass('review')
 
@@ -110,12 +110,13 @@ describe('a parallel step in the ticket machine', () => {
     await reachChecks(ticket)
 
     ticket.fail('validate', { error: 'red' })
-    await settle()
+    await idle()
     expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
     expect(ticket.started('implement')).toBe(1)
+    expect(ticket.started('validate')).toBe(1)
     ticket.pass('review')
 
-    await until(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
+    await untilInMemory(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
     expect(ticket.started('implement')).toBe(1)
   })
 
@@ -131,7 +132,7 @@ describe('a parallel step in the ticket machine', () => {
     ticket.fail('review', { error: 'bad naming' })
     ticket.fail('validate', { error: 'red' })
 
-    await until(() => ticket.started('implement') === 2)
+    await untilInMemory(() => ticket.started('implement') === 2)
     const routed = ticket.secondRun('implement')
     expect(routed?.failures?.map((failure) => [failure.step.id, failure.error])).toEqual([
       ['validate', 'red'],
@@ -146,10 +147,10 @@ describe('a parallel step in the ticket machine', () => {
     ticket.pass('review')
     ticket.fail('validate')
 
-    await until(() => ticket.started('implement') === 2)
+    await untilInMemory(() => ticket.started('implement') === 2)
     ticket.pass('implement')
 
-    await until(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
+    await untilInMemory(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
   })
 
   describe('crashes', () => {
@@ -158,7 +159,7 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket)
       ticket.pass('validate')
       ticket.crash('review')
-      await until(() => ticket.started('review') === 2)
+      await untilInMemory(() => ticket.started('review') === 2)
       expect(ticket.started('validate')).toBe(1)
       ticket.pass('review')
 
@@ -170,11 +171,11 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket)
 
       ticket.crash('review')
-      await settle()
+      await idle()
       expect(ticket.started('implement')).toBe(1)
       ticket.pass('validate')
 
-      await until(() => ticket.started('implement') === 2)
+      await untilInMemory(() => ticket.started('implement') === 2)
       const routed = ticket.secondRun('implement')
       expect(routed?.failures?.map((failure) => failure.step.id)).toEqual(['review'])
     })
@@ -192,7 +193,7 @@ describe('a parallel step in the ticket machine', () => {
       const ticket = startTicket(gated())
       await reachChecks(ticket, ['validate'])
       ticket.pass('validate')
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'))
 
       ticket.actor.send({ type: 'gate.approved' })
 
@@ -216,11 +217,11 @@ describe('a parallel step in the ticket machine', () => {
       const ticket = startTicket(gated())
       await reachChecks(ticket, ['validate'])
       ticket.pass('validate')
-      await waitFor(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'), { timeout: 2000 })
+      await snapshotWhen(ticket.actor, (s) => isAt(s, 'ticket.checks.approval.approval'))
 
       ticket.actor.send({ type: 'gate.changesRequested', feedback: 'rename the table' })
 
-      await until(() => ticket.started('implement') === 2)
+      await untilInMemory(() => ticket.started('implement') === 2)
       const routed = ticket.secondRun('implement')
       expect(routed?.feedback).toBe('rename the table')
       expect(routed?.failures?.map((failure) => failure.error)).toEqual(['rename the table'])
@@ -233,11 +234,11 @@ describe('a parallel step in the ticket machine', () => {
         lanes: ['validate', 'pull-request'],
       }),
     )
-    await until(() => ticket.started('implement') === 1)
+    await untilInMemory(() => ticket.started('implement') === 1)
     ticket.pass('implement')
-    await until(() => ticket.started('pull-request') === 1)
+    await untilInMemory(() => ticket.started('pull-request') === 1)
     ticket.pass('validate')
-    await settle()
+    await idle()
     expect(ticket.actor.getSnapshot().status).toBe('active')
 
     ticket.pass('pull-request')
@@ -249,14 +250,14 @@ describe('a parallel step in the ticket machine', () => {
     const ticket = startTicket(parallelPipeline())
     await reachChecks(ticket)
     ticket.pass('validate')
-    await settle()
+    await idle()
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
     await ticket.blocked()
     expect(ticket.actor.getSnapshot().context.blocked?.step).toBe('review')
     ticket.actor.send({ type: 'retry' })
 
-    await until(() => ticket.started('review') === 2)
+    await untilInMemory(() => ticket.started('review') === 2)
     expect(ticket.started('validate')).toBe(1)
     const attempts = ticket.calls.filter((call) => call.ref.step === 'review').map((call) => call.ref.attempt)
     expect(attempts).toEqual([1, 2])
@@ -268,16 +269,16 @@ describe('a parallel step in the ticket machine', () => {
     const ticket = startTicket(parallelPipeline({ checks: { onFail: { validate: 'implement' } } }))
     await reachChecks(ticket)
     ticket.fail('validate', { error: 'red' })
-    await settle()
+    await idle()
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
     await ticket.blocked()
     ticket.actor.send({ type: 'retry' })
-    await until(() => ticket.started('review') === 2)
+    await untilInMemory(() => ticket.started('review') === 2)
     expect(ticket.started('validate')).toBe(1)
     ticket.pass('review')
 
-    await until(() => ticket.started('implement') === 2)
+    await untilInMemory(() => ticket.started('implement') === 2)
     const routed = ticket.secondRun('implement')
     expect(routed?.failures?.map((failure) => [failure.step.id, failure.error])).toEqual([['validate', 'red']])
   })
@@ -290,12 +291,12 @@ describe('a parallel step in the ticket machine', () => {
 
       ticket.pass('review', { decisions: [decision] })
       ticket.pass('validate')
-      await settle()
+      await idle()
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
       expect(ticket.started('review')).toBe(1)
 
       ticket.actor.send({ type: 'decisions.answered', answers: new Map([[decision.id, 'USD']]) })
-      await until(() => ticket.started('review') === 2)
+      await untilInMemory(() => ticket.started('review') === 2)
       expect(ticket.started('validate')).toBe(1)
       ticket.pass('review')
 
@@ -308,7 +309,7 @@ describe('a parallel step in the ticket machine', () => {
 
       ticket.pass('review', { decisions: [aDecision()] })
       ticket.pass('validate')
-      await settle()
+      await idle()
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
 
       ticket.actor.send({ type: 'decisions.confirmed' })
@@ -323,11 +324,11 @@ describe('a parallel step in the ticket machine', () => {
 
       ticket.pass('review', { result: 'blocked', error: 'no access' })
       ticket.pass('validate')
-      await settle()
+      await idle()
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
 
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('review') === 2)
+      await untilInMemory(() => ticket.started('review') === 2)
       expect(ticket.started('validate')).toBe(1)
       ticket.pass('review')
 
@@ -346,13 +347,13 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket)
       ticket.fail('validate')
       ticket.pass('review')
-      await until(() => ticket.started('validate') === 2)
+      await untilInMemory(() => ticket.started('validate') === 2)
       expect(ticket.actor.getSnapshot().context.failureCounts).toEqual({ checks: 1 })
 
       ticket.fail('validate')
       ticket.pass('review')
 
-      await until(() => ticket.started('wrap-up') === 1)
+      await untilInMemory(() => ticket.started('wrap-up') === 1)
       expect(ticket.actor.getSnapshot().context.exhausted).toEqual(['checks'])
     })
     it('parks the ticket in BLOCK when no failure is left and onExhausted is left to its default, and a retry runs the lanes again', async () => {
@@ -360,7 +361,7 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket)
       ticket.fail('validate')
       ticket.pass('review')
-      await until(() => ticket.started('validate') === 2)
+      await untilInMemory(() => ticket.started('validate') === 2)
 
       ticket.fail('validate')
       ticket.pass('review')
@@ -368,7 +369,7 @@ describe('a parallel step in the ticket machine', () => {
       await ticket.blocked()
       expect(ticket.actor.getSnapshot().context.exhausted).toEqual(['checks'])
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('validate') === 3 && ticket.started('review') === 3)
+      await untilInMemory(() => ticket.started('validate') === 3 && ticket.started('review') === 3)
     })
     it('refills the budget of the parallel step on a retry when its failures go to another step', async () => {
       const ticket = startTicket(
@@ -378,24 +379,24 @@ describe('a parallel step in the ticket machine', () => {
         }),
       )
       const failChecks = async (round: number) => {
-        await until(() => ticket.started('validate') === round && ticket.started('review') === round)
+        await untilInMemory(() => ticket.started('validate') === round && ticket.started('review') === round)
         ticket.fail('validate')
         ticket.pass('review')
       }
       await reachChecks(ticket)
       await failChecks(1)
-      await until(() => ticket.started('fix') === 1)
+      await untilInMemory(() => ticket.started('fix') === 1)
       ticket.pass('fix')
       await failChecks(2)
       await ticket.blocked()
 
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('fix') === 2)
+      await untilInMemory(() => ticket.started('fix') === 2)
       expect(ticket.actor.getSnapshot().context.failureCounts).toEqual({})
       ticket.pass('fix')
       await failChecks(3)
 
-      await until(() => ticket.started('fix') === 3)
+      await untilInMemory(() => ticket.started('fix') === 3)
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.fix')).toBe(true)
     })
     it('refills the budget of the parallel step on a retry, so a lane that fails again is run again instead of blocking', async () => {
@@ -403,18 +404,18 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket)
       ticket.fail('validate')
       ticket.pass('review')
-      await until(() => ticket.started('validate') === 2)
+      await untilInMemory(() => ticket.started('validate') === 2)
       ticket.fail('validate')
       ticket.pass('review')
       await ticket.blocked()
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('validate') === 3 && ticket.started('review') === 3)
+      await untilInMemory(() => ticket.started('validate') === 3 && ticket.started('review') === 3)
       expect(ticket.actor.getSnapshot().context.failureCounts).toEqual({})
 
       ticket.fail('validate')
       ticket.pass('review')
 
-      await until(() => ticket.started('validate') === 4)
+      await untilInMemory(() => ticket.started('validate') === 4)
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
     })
   })
@@ -427,7 +428,7 @@ describe('a parallel step in the ticket machine', () => {
     await reachChecks(ticket)
 
     ticket.pass('review', outcome)
-    await settle()
+    await idle()
 
     expect(viewOf(ticket.actor.getSnapshot())).toMatchObject({ state: 'waiting', step: 'review', on })
   })
@@ -446,18 +447,18 @@ describe('a parallel step in the ticket machine', () => {
     const pipeline = aPipeline({ scopes: { validate: { write: ['src/**'] } }, delivery: parallelPipeline().delivery })
     const scope = hangingScopeCheck()
     const ticket = startTicket(pipeline, scope.workingCopy)
-    await until(() => ticket.started('implement') === 1)
+    await untilInMemory(() => ticket.started('implement') === 1)
     ticket.pass('implement')
-    await until(() => ticket.started('validate') === 1)
+    await untilInMemory(() => ticket.started('validate') === 1)
     ticket.pass('validate', {})
-    await until(() => scope.checks() === 1)
+    await untilInMemory(() => scope.checks() === 1)
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
     await ticket.blocked()
     expect(ticket.actor.getSnapshot().context.steps[StepId.parse('validate')]?.session?.afterFailedCheck).toBe(true)
     ticket.actor.send({ type: 'retry' })
 
-    await until(() => scope.checks() === 2)
+    await untilInMemory(() => scope.checks() === 2)
     expect(ticket.started('validate')).toBe(1)
   })
 
@@ -465,11 +466,11 @@ describe('a parallel step in the ticket machine', () => {
     const pipeline = aPipeline({ scopes: { review: { write: ['notes/**'] } }, delivery: parallelPipeline().delivery })
     const scope = hangingScopeCheck()
     const ticket = startTicket(pipeline, scope.workingCopy)
-    await until(() => ticket.started('implement') === 1)
+    await untilInMemory(() => ticket.started('implement') === 1)
     ticket.pass('implement')
-    await until(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
+    await untilInMemory(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
     ticket.pass('review', {})
-    await until(() => scope.checks() === 1)
+    await untilInMemory(() => scope.checks() === 1)
 
     ticket.actor.send({ type: 'block', reason: 'wait for the API' })
     const parked = await ticket.blocked()
@@ -478,7 +479,7 @@ describe('a parallel step in the ticket machine', () => {
     expect(viewOf(parked)).not.toHaveProperty('retrySteps')
     ticket.actor.send({ type: 'retry' })
 
-    await until(() => scope.checks() === 2)
+    await untilInMemory(() => scope.checks() === 2)
     expect(ticket.started('implement')).toBe(1)
   })
 
@@ -544,7 +545,7 @@ describe('a parallel step in the ticket machine', () => {
       )
       await reachChecks(ticket, ['validate', 'review--code-review'])
       ticket.pass('review--code-review')
-      await until(() => ticket.started('review--apply-review') === 1)
+      await untilInMemory(() => ticket.started('review--apply-review') === 1)
 
       expect(ticket.calls.find((call) => call.ref.step === 'review--code-review')).toMatchObject({
         checkpoint: 'start',
@@ -593,7 +594,7 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket, ['validate', 'review--code-review'])
 
       ticket.fail('review--code-review', { error: 'again' })
-      await until(() => ticket.started('review--code-review') === 2)
+      await untilInMemory(() => ticket.started('review--code-review') === 2)
 
       expect(ticket.secondRun('review--code-review')).not.toHaveProperty('checkpoint')
       expect(copy.checkpoints).toContain('review--code-review')
@@ -605,7 +606,7 @@ describe('a parallel step in the ticket machine', () => {
       expect(ticket.started('review--apply-review')).toBe(0)
 
       ticket.pass('review--code-review')
-      await until(() => ticket.started('review--apply-review') === 1)
+      await untilInMemory(() => ticket.started('review--apply-review') === 1)
       ticket.pass('validate')
       ticket.pass('review--apply-review')
 
@@ -618,7 +619,7 @@ describe('a parallel step in the ticket machine', () => {
       ticket.pass('validate')
       ticket.fail('review--code-review', { error: 'blocking finding' })
 
-      await until(() => ticket.started('implement') === 2)
+      await untilInMemory(() => ticket.started('implement') === 2)
       const routed = ticket.secondRun('implement')
       expect(routed?.failures?.map((failure) => failure.step.id)).toEqual(['review--code-review'])
     })
@@ -628,7 +629,7 @@ describe('a parallel step in the ticket machine', () => {
       await reachChecks(ticket, ['validate', 'review--code-review'])
       ticket.pass('validate')
       ticket.fail('review--code-review')
-      await until(() => ticket.started('review--code-review') === 2)
+      await untilInMemory(() => ticket.started('review--code-review') === 2)
       ticket.pass('validate')
       ticket.fail('review--code-review')
 
@@ -636,7 +637,7 @@ describe('a parallel step in the ticket machine', () => {
       expect(ticket.actor.getSnapshot().context.exhausted).toEqual(['review--code-review'])
       expect(ticket.actor.getSnapshot().context.resume).toBe('checks')
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('review--code-review') === 3)
+      await untilInMemory(() => ticket.started('review--code-review') === 3)
     })
     describe('when a step of the segment fails to another step of the segment', () => {
       const inside = { codeReview: { prompt: 'codeReview', onPass: 'reviewed', onFail: 'apply-review' } }
@@ -646,14 +647,14 @@ describe('a parallel step in the ticket machine', () => {
         await reachChecks(ticket, ['validate', 'review--code-review'])
         ticket.fail('review--code-review', { error: 'rename it' })
 
-        await until(() => ticket.started('review--apply-review') === 1)
+        await untilInMemory(() => ticket.started('review--apply-review') === 1)
         expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
         const fixing = ticket.calls.find((call) => call.ref.step === 'review--apply-review')
         expect(fixing?.failures?.map((failure) => [failure.step.id, failure.error])).toEqual([
           ['review--code-review', 'rename it'],
         ])
         ticket.crash('validate')
-        await until(() => ticket.started('validate') === 2)
+        await untilInMemory(() => ticket.started('validate') === 2)
         expect(ticket.calls.filter((call) => call.ref.step === 'validate').map((call) => call.failures)).toEqual([
           undefined,
           undefined,
@@ -668,11 +669,11 @@ describe('a parallel step in the ticket machine', () => {
         const ticket = startTicket(calling({ onFail: { validate: 'implement' } }, inside))
         await reachChecks(ticket, ['validate', 'review--code-review'])
         ticket.fail('review--code-review', { error: 'rename it' })
-        await until(() => ticket.started('review--apply-review') === 1)
+        await untilInMemory(() => ticket.started('review--apply-review') === 1)
         ticket.pass('review--apply-review')
         ticket.fail('validate', { error: 'red' })
 
-        await until(() => ticket.started('implement') === 2)
+        await untilInMemory(() => ticket.started('implement') === 2)
         const routed = ticket.secondRun('implement')
         expect(routed?.failures?.map((failure) => [failure.step.id, failure.error])).toEqual([['validate', 'red']])
       })
@@ -687,12 +688,12 @@ describe('a parallel step in the ticket machine', () => {
       )
       await reachChecks(ticket, ['validate', 'review--code-review'])
       ticket.fail('review--code-review')
-      await until(() => ticket.started('review--code-review') === 2)
+      await untilInMemory(() => ticket.started('review--code-review') === 2)
       ticket.fail('review--code-review')
 
       await ticket.blocked()
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('validate') === 2)
+      await untilInMemory(() => ticket.started('validate') === 2)
       expect(ticket.calls.filter((call) => call.ref.step === 'validate').map((call) => call.ref.attempt)).toEqual([
         1, 2,
       ])
@@ -707,15 +708,15 @@ describe('a parallel step in the ticket machine', () => {
       )
       await reachChecks(ticket, ['validate', 'review--code-review'])
       ticket.fail('review--code-review')
-      await until(() => ticket.started('review--code-review') === 2)
+      await untilInMemory(() => ticket.started('review--code-review') === 2)
       ticket.fail('review--code-review')
       await ticket.blocked()
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('review--code-review') === 3)
+      await untilInMemory(() => ticket.started('review--code-review') === 3)
 
       ticket.fail('review--code-review')
 
-      await until(() => ticket.started('review--code-review') === 4)
+      await untilInMemory(() => ticket.started('review--code-review') === 4)
       expect(isAt(ticket.actor.getSnapshot(), 'ticket.checks')).toBe(true)
     })
 
@@ -730,20 +731,20 @@ describe('a parallel step in the ticket machine', () => {
         },
       )
       const ticket = startTicket(pipeline, scope.workingCopy)
-      await until(() => ticket.started('implement') === 1)
+      await untilInMemory(() => ticket.started('implement') === 1)
       ticket.pass('implement')
-      await until(() => ticket.started('validate') === 1 && ticket.started('review--code-review') === 1)
+      await untilInMemory(() => ticket.started('validate') === 1 && ticket.started('review--code-review') === 1)
       ticket.pass('validate', {})
-      await until(() => scope.checks() === 1)
+      await untilInMemory(() => scope.checks() === 1)
       ticket.fail('review--code-review')
-      await until(() => ticket.started('review--code-review') === 2)
+      await untilInMemory(() => ticket.started('review--code-review') === 2)
       ticket.fail('review--code-review')
 
       await ticket.blocked()
       expect(ticket.actor.getSnapshot().context.blocked).toBeUndefined()
       ticket.actor.send({ type: 'retry' })
 
-      await until(() => scope.checks() === 2)
+      await untilInMemory(() => scope.checks() === 2)
       expect(ticket.started('validate')).toBe(1)
     })
   })
@@ -806,9 +807,9 @@ describe('the working copy of a parallel step', () => {
     })
     ticket.pass('review')
     ticket.pass('validate')
-    await until(() => ticket.restored.length === 1)
+    await untilInMemory(() => ticket.restored.length === 1)
     expect(ticket.restored).toEqual([['src/invoice.ts']])
-    await until(() => ticket.started('implement') === 1 && ticket.started('review') === 2)
+    await untilInMemory(() => ticket.started('implement') === 1 && ticket.started('review') === 2)
   })
 
   it('takes a new checkpoint for the lanes when the parallel step is entered again', async () => {
@@ -819,7 +820,7 @@ describe('the working copy of a parallel step', () => {
 
     ticket.pass('review')
     ticket.pass('validate')
-    await until(() => ticket.started('review') === 2 && ticket.started('validate') === 2)
+    await untilInMemory(() => ticket.started('review') === 2 && ticket.started('validate') === 2)
 
     const entry = ['checks', 'validate (given)', 'review (given)']
     expect(ticket.checkpoints).toEqual([...entry, ...entry])
@@ -836,7 +837,7 @@ describe('the working copy of a parallel step', () => {
 
     ticket.pass('validate')
     ticket.pass('review')
-    await until(() => ticket.restored.length === 1)
+    await untilInMemory(() => ticket.restored.length === 1)
     expect(ticket.restored).toEqual([['src/invoice.ts']])
     expect(ticket.saved).toEqual([{ paths: ['src/invoice.ts'] }])
   })
@@ -849,11 +850,11 @@ describe('the working copy of a parallel step', () => {
     })
 
     ticket.pass('review')
-    await settle()
+    await idle()
     expect(ticket.restored).toEqual([])
     ticket.pass('validate')
 
-    await until(() => ticket.started('implement') === 2)
+    await untilInMemory(() => ticket.started('implement') === 2)
     const routed = ticket.secondRun('implement')
     expect(routed?.failures?.map((failure) => [failure.step.id, failure.class])).toEqual([
       ['validate', 'out-of-scope-write'],
@@ -869,10 +870,10 @@ describe('the working copy of a parallel step', () => {
     await reachChecks(ticket)
 
     ticket.pass('review', { result: 'blocked' })
-    await settle()
+    await idle()
     ticket.actor.send({ type: 'allow', paths: ['src/invoice.ts'], by: 'Ada' })
 
-    await until(() => ticket.started('review') === 2)
+    await untilInMemory(() => ticket.started('review') === 2)
     expect(ticket.secondRun('review')).toMatchObject({
       writeScope: ['src/invoice.ts'],
       siblingScopes: ['reports/**'],
@@ -888,7 +889,7 @@ describe('the working copy of a parallel step', () => {
       },
     }
     const ticket = startTicket(parallelPipeline({ scopes: scoped }), workingCopy)
-    await until(() => ticket.started('implement') === 1)
+    await untilInMemory(() => ticket.started('implement') === 1)
     ticket.pass('implement')
     await ticket.blocked()
 

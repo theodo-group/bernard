@@ -54,7 +54,7 @@ const it = base.extend<{ viewer: Awaited<ReturnType<typeof viewerOf>> }>({
   },
 })
 
-describe.concurrent('a run launched from the viewer with no feature', { timeout: 60_000 }, () => {
+describe.concurrent('a run launched from the viewer with no feature', () => {
   it("lists the pipelines whose feature is generated, the project's and the core's", async ({
     viewer: { actions },
   }) => {
@@ -307,7 +307,7 @@ describe.concurrent('a run launched from the viewer with no feature', { timeout:
   })
 })
 
-describe('a run launched from the viewer with a feature', { timeout: 60_000 }, () => {
+describe('a run launched from the viewer with a feature', () => {
   it('starts it under the name it is given, on a generated pipeline too', async ({ viewer: { actions, sessions } }) => {
     const result = await actions.run({
       launch: 'given',

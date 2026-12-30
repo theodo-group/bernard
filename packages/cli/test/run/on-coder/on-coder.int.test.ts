@@ -26,12 +26,12 @@ describe.concurrent('the feature branch on Coder', () => {
       prompt: { params: {} },
       subagents: [],
       handoff: HandoffName.parse('implement'),
-      maxSilence: 60_000,
+      maxSilence: 3_600_000,
       branch: BranchName.parse('ticket/invoices-01'),
       baseBranch: BranchName.parse('feat/invoices-second-guess'),
     })
     expect(outcome.result).toBe('passed')
-  }, 60_000)
+  })
 
   it('keeps its name across a fresh run, and gives its slug back', async () => {
     const { root, runner, remoteBranches, workOf } = fake()
@@ -50,7 +50,7 @@ describe.concurrent('the feature branch on Coder', () => {
     // A feature workspace created again adopts the named branch from the remote.
     rmSync(join(root, 'ws', 'invoices-plan'), { recursive: true })
     expect(await runner().featureSlug(id.FEATURE)).toBe('old-name')
-  }, 60_000)
+  })
 
   it("publishes the feature's folder only, and leaves the rest of the working copy uncommitted", async () => {
     const { remote, runner, workOf } = fake()
@@ -66,12 +66,12 @@ describe.concurrent('the feature branch on Coder', () => {
     expect(published).toContain('docs/features/invoices/plan.md')
     expect(published).not.toContain('stray.txt')
     expect(git(work, 'status', '--porcelain')).toBe('?? stray.txt')
-  }, 60_000)
+  })
 
   it('has no slug while it is unnamed', async () => {
     const { runner } = fake()
     expect(await runner().featureSlug(id.FEATURE)).toBeUndefined()
-  }, 60_000)
+  })
 })
 
 describe.concurrent('the remote of the checkout', () => {

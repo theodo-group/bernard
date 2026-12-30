@@ -4,13 +4,13 @@ import { BLOCK } from '@bernard/contracts/step/step'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { reached } from '@bernard/testing/run'
+import { idle, reached, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import type { TrackLive } from '#orchestrator/ports.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
 import { startFeature } from '#orchestrator/record/record.ts'
 
-import { at, oneTicket, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
+import { at, oneTicket, resumed, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
 const keyed = {
@@ -60,7 +60,7 @@ describe('the tracking state', () => {
     const { runner, calls } = fakeRunner(three)
     const run = await startRecorded(pipeline, { runner, records })
     await at(run, 'delivering')
-    await settle()
+    await idle()
 
     const ticketCalls = calls.filter((call) => call.ref.actorId.ticket !== undefined)
     expect(new Set(ticketCalls.map((call) => call.ref.actorId.ticket))).toEqual(
@@ -222,7 +222,7 @@ describe('the tracking state', () => {
   it('creates only the tickets a record cut after two of three lines leaves without a key', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: stoppedAfter(2) })
-    await until(() => trackedOf(records).length === 2)
+    await untilInMemory(() => trackedOf(records).length === 2)
     await run.settled()
     run.stop()
 
@@ -349,7 +349,7 @@ describe('observing a feature at the tracking state', () => {
   it('shows the feature waiting in tracking when its record is cut there', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: stoppedAfter(1) })
-    await until(() => trackedOf(records).length === 1)
+    await untilInMemory(() => trackedOf(records).length === 1)
     await run.settled()
     run.stop()
 

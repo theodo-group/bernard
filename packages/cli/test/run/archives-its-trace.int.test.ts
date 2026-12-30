@@ -24,7 +24,7 @@ const CONFIG = {
 
 const BRANCH = 'bernard/runs'
 
-describe('a run archives its trace', { timeout: 120_000 }, () => {
+describe('a run archives its trace', () => {
   it('on the runs branch of the remote when it stalls, with no attempt log', async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     const origin = join(project.root, 'origin.git')
@@ -71,6 +71,21 @@ describe('a run archives its trace', { timeout: 120_000 }, () => {
     const origin = join(project.root, 'origin.git')
 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
+
+    expect(status, output).not.toBe(0)
+    const [file = ''] = project.git('-C', origin, 'ls-tree', '-r', '--name-only', BRANCH).split('\n')
+    const trace = project.git('-C', origin, 'show', `${BRANCH}:${file.split('/')[0]}/events.jsonl`).split('\n')
+    expect(parseTraceLine(trace.at(-1) ?? '')).toMatchObject({ type: 'run.end', status: 'failed' })
+  })
+
+  it('when the login of its harness fails, before its session is assembled', async ({ onTestFinished }) => {
+    const project = cliProject(CONFIG, onTestFinished)
+    const origin = join(project.root, 'origin.git')
+
+    const { status, output } = await project.bernard(['run', 'invoices', '--foreground'], {
+      CLAUDE_CODE_USE_VERTEX: '1',
+      ANTHROPIC_VERTEX_PROJECT_ID: '',
+    })
 
     expect(status, output).not.toBe(0)
     const [file = ''] = project.git('-C', origin, 'ls-tree', '-r', '--name-only', BRANCH).split('\n')

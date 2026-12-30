@@ -32,7 +32,7 @@ describe.concurrent('a fresh run on Coder', () => {
       prompt: { params: {} },
       subagents: [],
       handoff: HandoffName.parse('implement'),
-      maxSilence: 60_000,
+      maxSilence: 3_600_000,
       branch: BranchName.parse('ticket/invoices-01'),
       baseBranch: BranchName.parse('feat/invoices-named'),
     }
@@ -63,5 +63,5 @@ describe.concurrent('a fresh run on Coder', () => {
     await fresh.run(ticket)
     expect(git(workOf('invoices-01'), 'rev-parse', 'HEAD')).toBe(main)
     expect(git(workOf('invoices-01'), 'status', '--porcelain')).toBe('')
-  }, 60_000)
+  })
 })

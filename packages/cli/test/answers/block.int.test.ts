@@ -69,17 +69,17 @@ async function crashedWhileBuilding02(context: TestContext): Promise<Invoices> {
   const project = invoices(context, { id: '01' }, { id: '02' })
   project.claude.hang('build', '02')
   const run = project.start(['run', 'invoices', '--foreground'])
-  await run.until(() => project.claude.started('build', '02') === 1, {
+  await run.reached(() => project.claude.started('build', '02') === 1, {
     what: 'the session of build 02',
-    timeout: 40_000,
+    signals: project.signals,
   })
   const settled = ['ticket 01: waiting on a human at review', 'ticket 02: build #1 in progress']
-  await run.until(
+  await run.reached(
     async () => {
       const status = await project.quietStatus()
       return settled.every((line) => status.includes(line))
     },
-    { what: settled.join(', '), timeout: 40_000 },
+    { what: settled.join(', '), signals: project.signals },
   )
   await project.crash(run)
   return project
@@ -157,7 +157,7 @@ function blockParking(
 // `pnpm demo:block` prints each scenario's commands, which concurrent scenarios would interleave
 const suite = demo ? describe : describe.concurrent
 
-suite('bernard block', { timeout: 120_000 }, () => {
+suite('bernard block', () => {
   it.for([
     ['without --reason', []],
     ['with a blank --reason', ['--reason', '  ']],
@@ -361,13 +361,13 @@ suite('bernard block', { timeout: 120_000 }, () => {
     const { bernard, claude } = project
     expect((await bernard(['block', 'invoices', '-t', '02', '--reason', 'x'])).status).toBe(0)
     const retrying = project.start(['resume', 'invoices', '-t', '02', '--retry', '--foreground'])
-    await retrying.until(() => claude.started('build', '02') === 2, {
+    await retrying.reached(() => claude.started('build', '02') === 2, {
       what: 'the session of build 02 #2',
-      timeout: 40_000,
+      signals: project.signals,
     })
-    await retrying.until(async () => (await project.quietStatus()).includes('ticket 02: build #2 in progress'), {
+    await retrying.reached(async () => (await project.quietStatus()).includes('ticket 02: build #2 in progress'), {
       what: 'build #2 of ticket 02 in progress',
-      timeout: 40_000,
+      signals: project.signals,
     })
     await project.crash(retrying)
     if (demo) {

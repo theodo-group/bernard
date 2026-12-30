@@ -11,6 +11,7 @@ import { id } from '@bernard/testing/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { aLaunch, anAttemptRef } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { heard } from '@bernard/testing/waits'
 import { createLocalRunner } from '#cli/adapters/local/runner.ts'
 import type { Runner, RunnerEvent } from '#cli/runners/runner.ts'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
@@ -82,6 +83,7 @@ export function localRunner(
   } = {},
 ) {
   const events: RunnerEvent[] = []
+  const listeners = new Set<() => void>()
   const runs = jsonlTelemetry(tempFolder('bernard-runs-'))
   const telemetry = runs.start(IDENTITY)
   const runner = createLocalRunner(
@@ -98,7 +100,12 @@ export function localRunner(
         env,
         secrets: createSecrets([]),
         pollMs: 50,
-        onEvent: (event) => events.push(event),
+        onEvent: (event) => {
+          events.push(event)
+          for (const changed of listeners) {
+            changed()
+          }
+        },
         onFatal: (error) => {
           throw error
         },
@@ -109,10 +116,18 @@ export function localRunner(
   )
   // The run prepares the runner before its first step.
   const ready = runner.prepare({ checked: false }).then(() => runner)
+  const emitted = (done: () => boolean) =>
+    heard(done, {
+      what: () => `${done} on the runner's events: ${JSON.stringify(events)}`,
+      subscribe: (changed) => {
+        listeners.add(changed)
+        return () => listeners.delete(changed)
+      },
+    })
   const output = async (attempt: AttemptId) =>
     (await runs.read(telemetry.run, { kind: 'attempt-output', attempt })) ?? []
   const log = async (attempt: AttemptId) => (await runs.read(telemetry.run, { kind: 'attempt-log', attempt })) ?? []
-  return { ready, events, telemetry, output, log }
+  return { ready, events, emitted, telemetry, output, log }
 }
 
 /** A ticket's step, on the ticket's branch from `main`, as the orchestrator names them. */
@@ -123,7 +138,7 @@ export const step = (request: Partial<StepRequest> = {}): StepRequest => {
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     branch: BranchName.parse(`ticket/invoices-${ref.actorId.ticket}`),
     baseBranch: id.MAIN_BRANCH,
     ...request,
@@ -139,7 +154,7 @@ export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => 
   prompt: { params: {} },
   subagents: [],
   handoff: HandoffName.parse('plan'),
-  maxSilence: 60_000,
+  maxSilence: 3_600_000,
   branch: BranchName.parse('feat/invoices'),
   baseBranch: id.MAIN_BRANCH,
   ...request,
@@ -159,7 +174,7 @@ export const began = (
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     branch:
       actorId.ticket === undefined
         ? naming.featureBranch(actorId.feature)

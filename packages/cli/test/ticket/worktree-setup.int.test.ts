@@ -11,7 +11,7 @@ import { git } from '#cli-test/helpers/machine/git.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { localRunner, machine, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
 
-describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
+describe.concurrent('the setup of a worktree', () => {
   it('sets up a new worktree once, before its first step', async () => {
     const root = project()
     const { ready, events } = localRunner(root, { worktree: { setup: 'echo "$PWD" >> setup.log' } })
@@ -158,7 +158,7 @@ describe.concurrent('the setup of a worktree', { timeout: 60_000 }, () => {
   })
 })
 
-describe.concurrent('the checks the local runner makes before its first step', { timeout: 60_000 }, () => {
+describe.concurrent('the checks the local runner makes before its first step', () => {
   it('refuses a machine without `timeout`', async () => {
     const root = project()
     const bin = tempFolder('bernard-no-timeout-')
@@ -194,7 +194,7 @@ describe.concurrent('the checks the local runner makes before its first step', {
   })
 })
 
-describe.concurrent('the setup of a worktree before a step with a write scope', { timeout: 120_000 }, () => {
+describe.concurrent('the setup of a worktree before a step with a write scope', () => {
   it('is no change of the step: the step passes, and what the setup wrote stays', async ({ onTestFinished }) => {
     const setup = "echo built >> setup.out; echo '# set up' >> .gitignore"
     const project = cliProject(

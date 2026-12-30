@@ -5,8 +5,8 @@ import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'
 import type { StepRun } from '@bernard/orchestrator/step/step'
 import type { RecordReads } from '#cli/records/port.ts'
-import { workingCopyOf } from './git/working-copy-ref.ts'
-import type { Runner } from './runner.ts'
+import { workingCopyOf } from '#cli/runners/git/working-copy-ref.ts'
+import type { Runner } from '#cli/runners/runner.ts'
 
 type Reads = Pick<RecordReads, 'read' | 'readAttempt'>
 

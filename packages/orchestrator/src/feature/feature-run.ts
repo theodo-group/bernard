@@ -9,7 +9,7 @@ import type { RecordLine } from '#orchestrator/record/layout.ts'
 import { PersistentActor } from '#orchestrator/record/persistent-actor.ts'
 import type { Records, Start } from '#orchestrator/record/records.ts'
 import type { ActorEvent } from '#orchestrator/record/replayed-events.ts'
-import { RunProgress } from '#orchestrator/record/run-progress.ts'
+import { RunProgress, replayed } from '#orchestrator/record/run-progress.ts'
 import { FeatureView } from '#orchestrator/status/feature-view.ts'
 import { type FeatureSnapshot, snapshotOf } from '#orchestrator/status/status.ts'
 import { Delivery } from './delivery.ts'
@@ -114,16 +114,12 @@ export class FeatureRun {
     return [...this.#actors.values()].filter((actor) => actor.replaying).map(({ id }) => id.name)
   }
 
-  async replayed(): Promise<void> {
-    for (let tick = 0; tick < 1000 && this.replaying().length > 0 && this.divergence === undefined; tick += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 0))
-    }
-    if (this.divergence !== undefined) {
-      throw this.divergence
-    }
-    if (this.replaying().length > 0) {
-      throw new Error(`records not replayed to the end: ${this.replaying().join(', ')}`)
-    }
+  linesToReplay(): number {
+    return [...this.#actors.values()].reduce((total, actor) => total + actor.linesToReplay, 0)
+  }
+
+  replayed(): Promise<void> {
+    return replayed(this)
   }
 
   /** Settles once every line sent so far to a record, or to all of them, is committed. */

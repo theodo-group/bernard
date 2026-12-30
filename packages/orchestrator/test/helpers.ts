@@ -4,7 +4,7 @@ import { DecisionId, type TicketId } from '@bernard/contracts/ids'
 import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import type { fakeRecords } from '@bernard/testing/doubles'
 import { id } from '@bernard/testing/ids'
-import { reached } from '@bernard/testing/run'
+import { reached, waiting } from '@bernard/testing/waits'
 import { createActor, waitFor } from 'xstate'
 import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import { FeatureRun } from '#orchestrator/feature/feature-run.ts'
@@ -38,8 +38,14 @@ export function startWith(pipeline: Pipeline, options: NonNullable<Parameters<ty
 export const start = (pipeline: Pipeline, runner: StepRunner) => startWith(pipeline, { runner })
 
 export type FeatureActor = ReturnType<typeof start>
-export const at = (run: FeatureActor | FeatureRun, path: string) =>
-  run instanceof FeatureRun ? reached(run, (s) => isAt(s, path)) : waitFor(run, (s) => isAt(s, path))
+export const at = (run: FeatureActor | FeatureRun, path: string) => {
+  const snapshot = () => (run instanceof FeatureRun ? run.snapshot : run.getSnapshot())
+  return waiting(
+    () => `the feature at ${path}, which is at ${JSON.stringify(snapshot().value)}`,
+    (signal) =>
+      run instanceof FeatureRun ? reached(run, (s) => isAt(s, path)) : waitFor(run, (s) => isAt(s, path), { signal }),
+  )
+}
 /** Waits on the ticket's own actor: a child's transitions don't emit a new parent snapshot. */
 export async function ticketAt(
   run: FeatureActor | FeatureRun,
@@ -49,14 +55,21 @@ export async function ticketAt(
     return recordedTicketAt(run, { ticket, path })
   }
   const { machineId } = ActorId.of(id.FEATURE, ticket)
-  const parent = await waitFor(run, (s) => machineId in s.children, { timeout: 2000 })
+  const parent = await waiting(
+    () => `the ticket ${ticket} to start, while the feature is at ${JSON.stringify(run.getSnapshot().value)}`,
+    (signal) => waitFor(run, (s) => machineId in s.children, { signal }),
+  )
   const child = parent.children[machineId]
   if (!child) {
     throw new Error(`ticket ${ticket} has no actor`)
   }
-  const snapshot = await waitFor(child, (s) => 'context' in s && isAt(s, `${s.context.graph}.${path}`), {
-    timeout: 2000,
-  })
+  const snapshot = await waiting(
+    () => {
+      const now = child.getSnapshot()
+      return `the ticket ${ticket} at ${path}, which is at ${'value' in now ? JSON.stringify(now.value) : now.status}`
+    },
+    (signal) => waitFor(child, (s) => 'context' in s && isAt(s, `${s.context.graph}.${path}`), { signal }),
+  )
   if (!('context' in snapshot)) {
     throw new Error(`ticket ${ticket} is not run by a machine`)
   }
@@ -88,17 +101,6 @@ export const historyOf = (snapshot: { context: StepContext }, step: string) =>
 
 export const answersOf = (answers: Record<string, string>) =>
   new Map(Object.entries(answers).map(([id, text]) => [DecisionId.parse(id), text]))
-
-/** Waits until the condition holds, polling: a record is not an actor. */
-export async function until(condition: () => boolean) {
-  for (let tries = 0; !condition(); tries++) {
-    if (tries > 500) {
-      throw new Error('the condition never held')
-    }
-    await new Promise((resolve) => setTimeout(resolve, 2))
-  }
-}
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 export async function startRecorded(
   pipeline: Pipeline,

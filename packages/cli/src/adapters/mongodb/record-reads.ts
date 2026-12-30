@@ -26,7 +26,7 @@ export function readsOver(
   return {
     read,
     close,
-    copyOf: () => undefined,
+    copyOf: async () => undefined,
 
     async tickets(feature) {
       const { lines } = await open()

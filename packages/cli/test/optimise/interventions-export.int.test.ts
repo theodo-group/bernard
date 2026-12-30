@@ -26,7 +26,6 @@ describe.concurrent('bernard interventions export', () => {
   let scratch: ScratchProject
   const exported = (args: string[]) => bernardCli(scratch.cwd, ENV).bernard(['interventions', 'export', ...args])
 
-  // WARNING: building the records spawns dozens of git processes, too slow for the default timeout when the suite runs in parallel.
   beforeAll(async () => {
     scratch = await mergedProject({
       reviewed: {
@@ -52,7 +51,7 @@ describe.concurrent('bernard interventions export', () => {
         script: { pipeline: plain, at: '2026-11-12T10:00:00.000Z', trackerKey: 'DATA-15', input: '#Pay the staff' },
       },
     })
-  }, 120_000)
+  })
 
   afterAll(() => scratch.remove())
 

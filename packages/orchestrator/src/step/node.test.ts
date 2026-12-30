@@ -5,8 +5,9 @@ import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
+import { snapshotWhen } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, setup, waitFor } from 'xstate'
+import { createActor, setup } from 'xstate'
 import type { MachineTypes } from '#orchestrator/graph/machine-types.ts'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
 import { isAt } from '#orchestrator/status/status.ts'
@@ -268,7 +269,7 @@ describe('the decisions of a step', () => {
       },
     })
     const actor = createActor(machine).start()
-    const reach = (path: string) => waitFor(actor, (snapshot) => isAt(snapshot, path), { timeout: 2000 })
+    const reach = (path: string) => snapshotWhen(actor, (snapshot) => isAt(snapshot, path))
     return { actor, calls, reach }
   }
 

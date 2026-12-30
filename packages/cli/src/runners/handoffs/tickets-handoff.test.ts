@@ -5,8 +5,8 @@ import { id } from '@bernard/testing/ids'
 import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RecordReads } from '#cli/records/port.ts'
-import { workingCopyOf } from './git/working-copy-ref.ts'
-import type { Runner } from './runner.ts'
+import { workingCopyOf } from '#cli/runners/git/working-copy-ref.ts'
+import type { Runner } from '#cli/runners/runner.ts'
 import { withTicketsHandoff } from './tickets-handoff.ts'
 
 const unused = () => Promise.reject(new Error('not used here'))

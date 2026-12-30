@@ -7,7 +7,8 @@ import type { Secrets } from '#cli/secrets.ts'
 
 export interface RecordCopy {
   path: string
-  refs: string[]
+  /** The clone of this machine that holds it, or the branch of the remote. */
+  in: { clone: string; pushes: boolean } | { ref: string }
 }
 
 /** The reads of a feature's records, which a command that runs in a code working copy needs too. */
@@ -23,7 +24,8 @@ export interface RecordReads {
   all: () => Promise<{ feature: FeatureName; record: string }[]>
   /** The handoff a step's attempt wrote, or an empty text when there is none. */
   readAttempt: (ref: AttemptRef) => Promise<string>
-  copyOf: (actorId: ActorId) => RecordCopy | undefined
+  /** Where the actor's log is read from, for a human to edit it. Undefined when the store keeps no file. */
+  copyOf: (actorId: ActorId) => Promise<RecordCopy | undefined>
 }
 
 /**

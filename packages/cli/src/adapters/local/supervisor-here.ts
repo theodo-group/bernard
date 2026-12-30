@@ -8,7 +8,7 @@ import { supervisorOnMachine } from './missing-supervisor.ts'
 import { sessionEnv } from './session-env.ts'
 import { worktreeOf } from './worktrees.ts'
 
-const probe = async (
+export const probe = async (
   supervisor: Supervisor,
   { root, env }: { root: string; env: Record<string, string | undefined> },
 ) =>

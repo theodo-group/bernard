@@ -31,6 +31,10 @@ export class ActorRecord {
     return this.#left.length > 0
   }
 
+  get linesToReplay(): number {
+    return this.#left.length
+  }
+
   get next(): RecordLine | undefined {
     return this.#left[0]
   }

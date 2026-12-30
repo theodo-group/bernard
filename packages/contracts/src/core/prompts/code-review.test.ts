@@ -28,6 +28,12 @@ describe('the checks of the code review', () => {
     expect(text).not.toContain(NO_CHECKS)
   })
 
+  it('says what a review that stops before its reviewers hands off', () => {
+    expect(codeReview().text(contextWith({}))).toContain(
+      'A review that stops before its reviewers, on a scope, checks or files it cannot review, still hands off',
+    )
+  })
+
   it('leaves the other prompts that read the check command without it', () => {
     expect(implement().text(contextWith({}))).not.toContain(NO_CHECKS)
   })

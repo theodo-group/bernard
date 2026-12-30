@@ -130,6 +130,12 @@ describe('the history of a feature on a pipeline today’s schema refuses', () =
     expect([...stepsHandingOff(await historyOf({}), 'code-review')]).toEqual(['review'])
   })
 
+  it('names the steps of the downstream that hand off a code review', async () => {
+    const downstream = { start: 'final', steps: { final: { prompt: 'review', handoff: 'code-review' } } }
+    const history = await historyOf({ pipeline: { ...V0_1_3, downstream } })
+    expect([...stepsHandingOff(history, 'code-review')]).toContain('final')
+  })
+
   it('reads its lines when nothing of its pipeline does', async () => {
     const history = await historyOf({ pipeline: 'unknown', ticket: [result('implement')] })
     expect(history.tickets[id.FIRST_TICKET]).toHaveLength(1)

@@ -307,6 +307,9 @@ importers:
       '@bernard/orchestrator':
         specifier: workspace:*
         version: link:../orchestrator
+      xstate:
+        specifier: 'catalog:'
+        version: 5.33.2
 
   packages/viewer:
     dependencies:

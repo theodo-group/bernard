@@ -87,7 +87,7 @@ export const began = (coder: Runner, actorId: TicketActorId) =>
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     branch: BranchName.parse(`ticket/${actorId.feature}-${actorId.ticket}`),
     baseBranch: id.MAIN_BRANCH,
   })

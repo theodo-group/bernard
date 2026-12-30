@@ -2,6 +2,7 @@ import { ActorId } from '@bernard/contracts/actor-id'
 import { StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
 import { anAttemptRef } from '@bernard/testing/step'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import type { Decision } from '#orchestrator/status/answer.ts'
 import { ActorRecord } from './actor-record.ts'
@@ -47,7 +48,7 @@ async function isSettled(promise: Promise<void>) {
   void promise.then(() => {
     settled = true
   })
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await idle()
   return settled
 }
 

@@ -3,6 +3,7 @@ import type { NewIssue, Tracker, TrackerIssue } from '@bernard/contracts/tracker
 import { ConfigError } from '#cli/config.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
 import { openIssuesOf } from '#cli/trackers/open-issues.ts'
+import { requiredField } from '#cli/trackers/required-field.ts'
 import { checked, field, numberOf } from './api.ts'
 import { type Board, boardProblems, readBoard, type Statuses, setFields } from './board.ts'
 import { GITHUB_TRACKER_ENV, type GithubTrackerEnv } from './env.ts'
@@ -30,6 +31,9 @@ const OPEN_ISSUES_QUERY = `query($owner: String!, $name: String!, $first: Int!, 
     }
   }
 }`
+
+const required = (answer: unknown, wanted: { name: string; call: string }) =>
+  requiredField(answer, { ...wanted, tracker: 'GitHub' })
 
 /** GitHub issues, over its REST API, and the Projects (v2) board of the issues, over its GraphQL API. */
 export function createGithubTracker(
@@ -133,7 +137,10 @@ export function createGithubTracker(
     return shown.length > 0 ? shown.join(' · ') : undefined
   }
 
-  const idOf = async (key: string): Promise<number> => Number(field(await restJson(`/issues/${numberOf(key)}`), 'id'))
+  const idOf = async (key: string): Promise<number> => {
+    const path = `/issues/${numberOf(key)}`
+    return Number(required(await restJson(path), { name: 'id', call: `GET ${path}` }))
+  }
 
   return {
     keyOf: (value) => {
@@ -187,12 +194,15 @@ export function createGithubTracker(
           issues: (Array.isArray(nodes) ? nodes : []).map((issue) => {
             const status = boardId === undefined ? undefined : statusOf(issue, boardId)
             return {
-              key: `#${String(field(issue, 'number'))}`,
+              key: `#${required(issue, { name: 'number', call: 'POST /graphql' })}`,
               title: String(field(issue, 'title') ?? ''),
               ...(status !== undefined && { status }),
             }
           }),
-          cursor: field(pageInfo, 'hasNextPage') === true ? String(field(pageInfo, 'endCursor')) : undefined,
+          cursor:
+            field(pageInfo, 'hasNextPage') === true
+              ? required(pageInfo, { name: 'endCursor', call: 'POST /graphql' })
+              : undefined,
         }
       })
     },
@@ -214,7 +224,7 @@ export function createGithubTracker(
         throw new Error('`adapters.tracker.create` is not set: the GitHub tracker cannot create issues')
       }
       const created = await post('/issues', { title, body: markdown, type: creation.issueType })
-      const key = `#${String(field(created, 'number'))}`
+      const key = `#${required(created, { name: 'number', call: 'POST /issues' })}`
       if (parent !== undefined) {
         await post(`/issues/${numberOf(parent)}/sub_issues`, { sub_issue_id: field(created, 'id') }).catch(
           (error: unknown) => {

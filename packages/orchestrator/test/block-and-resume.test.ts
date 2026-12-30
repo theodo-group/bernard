@@ -4,14 +4,14 @@ import type { Pipeline } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { reached } from '@bernard/testing/run'
 import { aDecision, anOutcome } from '@bernard/testing/step'
+import { idle, reached, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import type { StepRunner } from '#orchestrator/ports.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
 import { isAt } from '#orchestrator/status/status.ts'
 import type { StepRun } from '#orchestrator/step/step.ts'
-import { at, oneTicket, resumed, settle, startRecorded, ticketAt, tickets, until } from './helpers.ts'
+import { at, oneTicket, resumed, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const observed = (records: ReturnType<typeof fakeRecords>) =>
   observeFeature({ feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, records: records.records() })
@@ -88,7 +88,7 @@ describe('blocking a ticket', () => {
       expect(records.lines(id.FIRST_TICKET)).toContainEqual({ kind: 'event', event: { ...block(), step } })
 
       await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
-      await settle()
+      await idle()
       expect(records.lines(id.FIRST_TICKET)).toContainEqual({ kind: 'event', event: { type: 'retry', step } })
       const again = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
       expect(again.context.blocked).toBeUndefined()
@@ -117,7 +117,7 @@ describe('blocking a ticket', () => {
     const records = fakeRecords()
     const { runner, attempts } = fakeRunner({ ...oneTicket, '01:validate': [{ result: 'failed' }, 'hang', 'hang'] })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
-    await until(() => attempts(id.FIRST_TICKET, 'validate').length === 2)
+    await untilInMemory(() => attempts(id.FIRST_TICKET, 'validate').length === 2)
     await run.send(ticketBlock(id.FIRST_TICKET))
     const parked = await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(parked.context.failureCounts).toEqual({ validate: 1 })
@@ -136,7 +136,7 @@ describe('blocking a ticket', () => {
       }
     })
     const run = await startRecorded(aPipeline({ upstream: auto }), { runner: fakeRunner(oneTicket).runner, records })
-    await until(() => commit !== undefined)
+    await untilInMemory(() => commit !== undefined)
     await expect(run.send(ticketBlock(id.FIRST_TICKET))).rejects.toThrow('takes no block now')
     commit?.()
     await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
@@ -181,7 +181,7 @@ describe('blocking a ticket', () => {
     await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(signals[0]?.aborted).toBe(true)
     late.resolve?.({ outcome: { result: 'passed', decisions: [] } })
-    await settle()
+    await idle()
     await run.settled()
     expect(records.lines(id.FIRST_TICKET).filter((line) => line.kind === 'result' || line.kind === 'crash')).toEqual([
       expect.objectContaining({ kind: 'result', step: 'implement' }),
@@ -212,7 +212,7 @@ describe('blocking a ticket', () => {
     await run.send(ticketBlock(id.FIRST_TICKET))
     await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     reject?.(new Error('killed'))
-    await settle()
+    await idle()
     await run.settled()
     expect(records.lines(id.FIRST_TICKET).some((line) => line.kind === 'crash')).toBe(false)
   })
@@ -300,7 +300,7 @@ describe('blocking a feature', () => {
     if (revivedAt[path] !== undefined) {
       await at(run, revivedAt[path])
     }
-    await settle()
+    await idle()
     const ran = calls.filter((call) => call.ref.step === step).map((call) => call.ref.attempt)
     expect(ran).toEqual(expectedAttempts[path])
   })
@@ -317,7 +317,7 @@ describe('blocking a feature', () => {
     const run = await startRecorded(aPipeline({ upstream }), { runner, records: fakeRecords() })
     await at(run, 'BLOCK')
     await run.send({ type: 'retry' })
-    await settle()
+    await idle()
     expect(calls.filter((call) => call.ref.step === 'plan').map((call) => call.ref.attempt)).toEqual([1, 2])
   })
 
@@ -369,7 +369,7 @@ describe('blocking a feature', () => {
     await run.send(block())
     expect((await at(run, 'BLOCK')).context.blocked?.step).toBe('tickets')
     await run.send({ type: 'retry' })
-    await settle()
+    await idle()
     expect(calls.slice(0, 2).map((call) => [call.ref.step, call.prompt, call.ref.attempt])).toEqual([
       ['tickets', { freeText: true }, 1],
       ['tickets', { freeText: true }, 2],
@@ -421,7 +421,7 @@ describe('blocking a feature', () => {
       const snapshot = run.snapshot
       expect(snapshot.context.held).toEqual({ reason: 'freeze', tickets: [id.FIRST_TICKET, id.SECOND_TICKET] })
       expect(snapshot.context.started).toEqual([id.FIRST_TICKET, id.SECOND_TICKET, id.THIRD_TICKET])
-      await settle()
+      await idle()
       expect(attempts(TicketId.parse('04'), 'implement')).toEqual([])
       expect(records.lines('feature')).toContainEqual({
         kind: 'event',
@@ -477,10 +477,10 @@ describe('blocking a feature', () => {
       await reached(run, (s) => s.context.done.includes(id.FIRST_TICKET))
       await run.send(block('freeze'))
       await run.land(id.FIRST_TICKET)
-      await settle()
+      await idle()
       expect(attempts(id.SECOND_TICKET, 'implement')).toEqual([])
       await run.send({ type: 'retry' })
-      await until(() => attempts(id.SECOND_TICKET, 'implement').length === 1)
+      await untilInMemory(() => attempts(id.SECOND_TICKET, 'implement').length === 1)
       expect(attempts(id.SECOND_TICKET, 'implement')).toEqual([1])
     })
 
@@ -572,7 +572,8 @@ describe('replaying a block', () => {
 
     const { run: again, calls } = resumedIdle(records, { '01:validate': ['hang'] })
     await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-    await settle()
+    await again.replayed()
+    await idle()
     expect(again.divergence).toBeUndefined()
     expect(again.replaying()).toEqual([])
     expect(calls.map((call) => call.ref.label)).toEqual([])
@@ -622,7 +623,7 @@ describe('replaying a block', () => {
 
     const { run: again } = resumedIdle(records, { '01:implement': ['hang'] })
     await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-    await settle()
+    await again.replayed()
     expect(again.divergence).toBeUndefined()
     expect(again.snapshot.context.held?.tickets).toEqual([id.FIRST_TICKET])
 
@@ -667,7 +668,7 @@ describe('replaying a block', () => {
 
     const { run: again } = resumedIdle(records, { '02:implement': ['hang'] })
     await ticketAt(again, { ticket: id.SECOND_TICKET, path: 'BLOCK' })
-    await settle()
+    await again.replayed()
     expect(again.divergence).toBeUndefined()
     expect(again.replaying()).toEqual([])
     expect(again.snapshot.context.held?.tickets).toEqual([id.SECOND_TICKET])
@@ -810,7 +811,7 @@ describe('allowing a ticket to write outside its scope', () => {
 
     const again = fakeRunner({ ...oneTicket, validate: [{ result: 'failed' }] })
     const resumedRun = resumed(withCopy(again.runner), { records })
-    await until(() => again.calls.length > 0)
+    await untilInMemory(() => again.calls.length > 0)
     const parked = await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(resumedRun.divergence).toBeUndefined()
     expect(parked.context.allowed).toEqual(['.github/x.yml'])

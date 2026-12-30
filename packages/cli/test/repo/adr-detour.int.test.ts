@@ -10,7 +10,6 @@ const FACTORY = join(import.meta.dirname, '../../../../.factory')
 const BRANCH = 'feat/invoices'
 const ADR = 'docs/adr/0001-pay-by-card.md'
 const PLAN = 'docs/features/invoices/plan.md'
-const WITHIN = { timeout: 60_000 }
 
 const adr = (status: string, body = 'Pay by card.') => `# Pay by card\n\n${status} · 2026-12-22\n\n${body}\n`
 
@@ -90,7 +89,10 @@ async function waitingForReview(project: CliProject) {
 async function resumedUntilTickets(project: CliProject, answer: string[]) {
   project.claude.hang('tickets')
   const run = project.start(['resume', 'invoices', ...answer, '--foreground'])
-  await run.until(() => project.claude.started('tickets') === 1, { what: 'the session of tickets', ...WITHIN })
+  await run.reached(() => project.claude.started('tickets') === 1, {
+    what: 'the session of tickets',
+    signals: project.signals,
+  })
   return run
 }
 
@@ -101,7 +103,7 @@ async function delivered(project: CliProject, run: ReturnType<CliProject['start'
   expect(run.output()).toContain('feature delivered')
 }
 
-describe.concurrent('the ADR review detour of the feature upstream', { timeout: 180_000 }, () => {
+describe.concurrent('the ADR review detour of the feature upstream', () => {
   it('goes from plan to tickets with no wait when the plan writes no ADR', async ({ onTestFinished }) => {
     const project = detourProject(onTestFinished)
 

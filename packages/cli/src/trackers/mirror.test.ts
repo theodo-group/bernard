@@ -10,7 +10,7 @@ import type { ActorView } from '@bernard/orchestrator/status/standing'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { aFeature } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { reached } from '@bernard/testing/run'
+import { idle, reached, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { trackerMirror } from './mirror.ts'
 
@@ -128,7 +128,7 @@ describe('the tracker mirror', () => {
       })
     mirror.update(keyless(running), live)
     mirror.update(keyless(atGate), live)
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await idle()
     expect(started).toEqual(['DATA-14 → started'])
     release()
     await mirror.settled()
@@ -245,15 +245,11 @@ describe('the tracker mirror', () => {
       },
     })
     run.start()
-    await reached(run, (s) => s.context.started.length === 1)
     const atItsGate = () => {
       const [ticket] = run.view().tickets
       return ticket?.state === 'waiting' && ticket.step === 'human-review'
     }
-    for (let tries = 0; tries < 100 && !atItsGate(); tries += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10))
-    }
-    expect(atItsGate()).toBe(true)
+    await untilInMemory(atItsGate)
     await run.settled()
     run.stop()
 
@@ -274,10 +270,13 @@ describe('the tracker mirror', () => {
       append: async () => {},
     })
     resumed.start()
-    for (let tries = 0; tries < 100; tries += 1) {
-      mirror.follow(resumed)
-      await new Promise((resolve) => setTimeout(resolve, 0))
-    }
+    const follow = () => mirror.follow(resumed)
+    await untilInMemory(() => {
+      follow()
+      return resumed.replaying().length === 0
+    })
+    await idle()
+    follow()
     await mirror.settled()
     resumed.stop()
     expect(moves).toEqual(['DATA-12 → In Progress', 'DATA-14 → In Review'])

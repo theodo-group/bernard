@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { setTimeout } from 'node:timers/promises'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { SyncBusyError, withSyncLock } from './lock.ts'
 
@@ -18,7 +18,7 @@ describe('withSyncLock', () => {
       withSyncLock(lock, {
         run: async () => {
           steps.push(`${name} starts`)
-          await setTimeout(50)
+          await idle()
           steps.push(`${name} ends`)
         },
       })

@@ -64,7 +64,7 @@ const harnessesTraced = (cwd: string) => {
     .map((event) => event.harness)
 }
 
-describe('a local copilot over a team on claude-code', { timeout: 120_000 }, () => {
+describe('a local copilot over a team on claude-code', () => {
   it("runs and resumes the sessions on Copilot, from the prompts of the team's steps", async ({ onTestFinished }) => {
     const project = projectWithLocalCopilot(onTestFinished)
     const env = { GH_TOKEN: 'token' }

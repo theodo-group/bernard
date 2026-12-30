@@ -26,7 +26,7 @@ const REVIEWED_INTERACTIVE = config(
   `{ start: 'plan', steps: { plan: { interactive: true, prompt: 'Plan the feature.', description: 'Plans the feature.', onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
 )
 
-describe.concurrent('--upstream-done', { timeout: 120_000 }, () => {
+describe.concurrent('--upstream-done', () => {
   it('waits at an interactive upstream step without it', async ({ onTestFinished }) => {
     const project = cliProject(INTERACTIVE, onTestFinished)
 

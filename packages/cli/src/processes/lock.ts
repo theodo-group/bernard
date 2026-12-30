@@ -176,7 +176,7 @@ function readHolder(lock: string): Holder | undefined {
 }
 
 // Warning: a lock outlives a holder killed without cleanup, and the OS may reuse its pid: a process that started after the lock was taken is not the holder.
-function holds({ pid, since }: Holder, host: Host): boolean {
+export function holds({ pid, since }: Holder, host: Host): boolean {
   let started: number | undefined
   try {
     started = startOf(pid, host)

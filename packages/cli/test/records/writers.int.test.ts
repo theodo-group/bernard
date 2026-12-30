@@ -176,7 +176,7 @@ describe('the Coder runner, whose working copies are on workspaces', () => {
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     branch: BranchName.parse('ticket/invoices-01'),
     baseBranch: id.MAIN_BRANCH,
     handoffDir: ATTEMPT,
@@ -200,5 +200,5 @@ describe('the Coder runner, whose working copies are on workspaces', () => {
     expect(readFileSync(join(root, 'scripts.invoices-01'), 'utf8')).not.toContain(BRANCH)
     expect(git(workOf('invoices-01'), 'branch', '-a', '--list', `*${BRANCH}*`)).toBe('')
     expect(git(workOf('invoices-01'), 'status', '--porcelain')).toBe('')
-  }, 60_000)
+  })
 })

@@ -3,10 +3,11 @@ import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import type { TicketId } from '@bernard/contracts/ids'
 import { startFeature } from '@bernard/orchestrator/record/record'
-import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
+import { fakeRecords, fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { untilInMemory } from '@bernard/testing/waits'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Runner } from '#cli/runners/runner.ts'
 import { tracked } from '#cli/runners/tracked.ts'
@@ -75,6 +76,82 @@ describe('the end of a run', () => {
       'answer 1765000000100-aaaa dropped: the run ended before it took it, `bernard resume` sends it again',
     )
     expect(readdirSync(inbox)).toEqual(['closed'])
+  })
+})
+
+describe('a run whose every ticket waits on a human', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('goes on while a step runs, then stalls at the second tick: the first one parks the ticket', async () => {
+    const { runner, started, pass } = pendingRunner()
+    const parked: string[] = []
+    const followed = tracked({
+      ...unusedRunner,
+      run: runner.run,
+      publishDocuments: async () => {},
+      readTicketFile: async () => undefined,
+      park: async (actorId) => {
+        parked.push(actorId.name)
+      },
+    })
+    const gated = {
+      start: 'build',
+      steps: {
+        build: { prompt: 'build', onPass: 'review' },
+        review: { gate: true, onPass: 'report' },
+        report: { prompt: 'report', onPass: 'DONE' },
+      },
+    }
+    const featureRun = await startFeature({
+      feature: id.FEATURE,
+      naming: DEFAULT_BRANCH_NAMING,
+      name: 'bugfix',
+      pipeline: aPipeline({ upstream: aLinearUpstream('plan'), delivery: { graphs: { ticket: gated } } }),
+      runner: followed,
+      append: fakeRecords().append,
+    })
+    const inbox = join(tempFolder('inbox-'), id.FEATURE)
+    mkdirSync(inbox)
+    let end: string[] | undefined
+    const session: DriveSession = {
+      runner: followed,
+      tracker: undefined,
+      records: { settled: async () => {}, close: async () => {} },
+      telemetry: { machines: () => {} },
+      fatal: () => undefined,
+      say: () => {},
+      trace: (event) => {
+        if (event.type === 'run.end') {
+          end = event.waiting
+        }
+      },
+      warn: () => {},
+      archive: async () => true,
+    }
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const driven = drive(featureRun, {
+      session,
+      options: { feature: id.FEATURE, resumeFlags: [], upstreamDone: false },
+      inbox,
+    })
+    await untilInMemory(() => started('plan') === 1)
+    pass('plan')
+    await untilInMemory(() => started('tickets') === 1)
+    pass('tickets', { tickets: [ONE_TICKET] })
+    await untilInMemory(() => started('build') === 1)
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect({ parked, end }).toEqual({ parked: [], end: undefined })
+
+    pass('build')
+    await untilInMemory(() => !followed.busy())
+    await vi.advanceTimersByTimeAsync(1000)
+    expect({ parked, end }).toEqual({ parked: ['01'], end: undefined })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(end).toContain('ticket 01: waiting on a human at review')
+    expect((await driven).status).toBe('stalled')
   })
 })
 

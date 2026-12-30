@@ -77,7 +77,7 @@ const pushRecord = (cwd: string, { branch, cutFrom, paths }: { branch: string; c
   git(other, 'push', '-q', 'origin', branch)
 }
 
-describe('demo/scripts/checks/check-records.sh', { timeout: 120_000 }, () => {
+describe('demo/scripts/checks/check-records.sh', () => {
   it('exits 0 on a run whose records are on bernard/records and none on a code branch', async ({ onTestFinished }) => {
     const project = cliProject(OVERLAY, onTestFinished)
     project.claude.answerTickets({ id: '01' })

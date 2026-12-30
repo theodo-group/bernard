@@ -5,7 +5,7 @@ import { parseSync } from 'oxc-parser'
 
 // `bernard sync` renders these folders: their Markdown and their comments are code.
 const RENDERED = /^(core|\.claude|fixtures)\//
-const DOCS = /\.md$|^LICENSE$/
+const DOCS = /\.md$|^(LICENSE|NOTICE)$/
 const SCRIPT = /\.(ts|tsx|mjs|js)$/
 // A comment a tool reads changes what the code does.
 const PRAGMA = /@vite|@vitest|@jsx|[@#]__|sourceMappingURL/

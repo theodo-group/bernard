@@ -1,7 +1,8 @@
 import { type ChildProcessByStdio, spawn } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
-import { changesOf } from './changes.ts'
+import { heard, waiting } from '@bernard/testing/waits'
+import { anyOf, changesIn, outputOf } from './changes.ts'
 
 const BIN = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
 
@@ -16,7 +17,6 @@ export interface Started {
   child: ChildProcessByStdio<null, Readable, Readable>
   output: () => string
   closed: Promise<{ code: number | null; signal: NodeJS.Signals | null }>
-  until: (done: () => boolean | Promise<boolean>, within: { what: string; timeout: number }) => Promise<void>
   reached: (done: () => boolean | Promise<boolean>, on: { what: string; signals: string[] }) => Promise<void>
 }
 
@@ -28,7 +28,7 @@ export interface BernardCli {
 }
 
 export function bernardCli(cwd: string, env: Record<string, string>): BernardCli {
-  const all = new Set<Started>()
+  const all = new Map<Started, Promise<unknown>>()
 
   const start = (args: string[], extra: Record<string, string> = {}): Started => {
     // WARNING: each process leads a process group of its own, with the sessions it starts, so that crash and stopAll
@@ -45,35 +45,41 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     child.stderr.on('data', (chunk) => {
       output += chunk
     })
-    const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) =>
+    const ending = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) =>
       child.once('close', (code, signal) => resolve({ code, signal })),
     )
     let ended = false
-    void closed.then(() => {
+    void ending.then(() => {
       ended = true
     })
     const failure = (why: string) => `bernard ${args.join(' ')} ${why}:\n${output}`
-    const until: Started['until'] = (done, within) => waitUntil(done, { ...within, ended: () => ended, failure })
-    const reached: Started['reached'] = async (done, { what, signals }) => {
-      const changes = changesOf(child, signals)
-      try {
-        for (;;) {
+    const reached: Started['reached'] = (done, { what, signals }) =>
+      heard(
+        async () => {
           const endedBefore = ended
-          const changed = changes.next()
-          if (await done()) {
-            return
-          }
-          if (endedBefore) {
+          const reachedIt = await done()
+          if (!reachedIt && endedBefore) {
             throw new Error(failure(`ended before ${what}`))
           }
-          await changed
-        }
-      } finally {
-        changes.close()
-      }
+          return reachedIt
+        },
+        {
+          what: () => failure(`to reach ${what}`),
+          subscribe: anyOf(outputOf(child), ...signals.map((folder) => changesIn(folder))),
+        },
+      )
+    const started = {
+      child,
+      output: () => output,
+      get closed() {
+        return waiting(
+          () => failure('to end'),
+          () => ending,
+        )
+      },
+      reached,
     }
-    const started = { child, output: () => output, closed, until, reached }
-    all.add(started)
+    all.set(started, ending)
     return started
   }
 
@@ -93,7 +99,8 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
 
   const crash = async (started: Started) => {
     killGroup(started)
-    await started.closed
+    // WARNING: not started.closed, which rejects at once in a test that timed out: the cleanup must still wait for the end.
+    await all.get(started)
   }
 
   return {
@@ -101,33 +108,8 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     start,
     crash,
     stopAll: async () => {
-      await Promise.all([...all].map(crash))
+      await Promise.all([...all.keys()].map(crash))
     },
-  }
-}
-
-async function waitUntil(
-  done: () => boolean | Promise<boolean>,
-  {
-    what,
-    timeout,
-    ended,
-    failure,
-  }: { what: string; timeout: number; ended: () => boolean; failure: (why: string) => string },
-): Promise<void> {
-  const deadline = Date.now() + timeout
-  for (;;) {
-    const endedBefore = ended()
-    if (await done()) {
-      return
-    }
-    if (endedBefore) {
-      throw new Error(failure(`ended before ${what}`))
-    }
-    if (Date.now() > deadline) {
-      throw new Error(failure(`did not reach ${what} within ${timeout} ms`))
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
 

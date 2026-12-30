@@ -32,7 +32,7 @@ const CONFIG = {
 `,
 }
 
-describe('a parallel step run by bernard run', { timeout: 120_000 }, () => {
+describe('a parallel step run by bernard run', () => {
   it('takes one checkpoint for its two scoped lanes, and tells the lanes of each graph to whoever follows the run', async ({
     onTestFinished,
   }) => {

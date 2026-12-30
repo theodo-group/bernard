@@ -69,7 +69,7 @@ const allowLines = (project: CliProject) =>
     .map((line) => JSON.parse(line))
     .filter((line) => line.kind === 'event' && line.event.type === 'allow')
 
-describe('bernard resume --allow', { timeout: 120_000 }, () => {
+describe('bernard resume --allow', () => {
   it('records the allowance, puts back only the restored file it covers, and runs the step again as the next attempt', async (context) => {
     const project = await wroteOutsideItsScope(context, [DOC])
     const { bernard, claude, git } = project

@@ -3,6 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { listening } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const PORT = 7192
 const GAP_PORT = 7193
@@ -30,31 +31,19 @@ async function state(port = PORT): Promise<{ issues: Issue[]; links: unknown[] }
 }
 
 async function start(port: number, file: string) {
-  stubs.push(
-    spawn('node', [SCRIPT], {
-      env: {
-        // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
-        PATH: process.env.PATH,
-        JIRA_EMAIL: 'demo@factory-demo.local',
-        JIRA_API_TOKEN: 'secret',
-        JIRA_STUB_PORT: String(port),
-        JIRA_STUB_STATE: file,
-      },
-      stdio: 'ignore',
-    }),
-  )
-  for (let attempt = 0; attempt < 50; attempt++) {
-    if (
-      await state(port).then(
-        () => true,
-        () => false,
-      )
-    ) {
-      return
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-  throw new Error('the Jira stub did not start')
+  const child = spawn('node', [SCRIPT], {
+    env: {
+      // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
+      PATH: process.env.PATH,
+      JIRA_EMAIL: 'demo@factory-demo.local',
+      JIRA_API_TOKEN: 'secret',
+      JIRA_STUB_PORT: String(port),
+      JIRA_STUB_STATE: file,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  stubs.push(child)
+  await listening(child)
 }
 
 beforeAll(async () => {

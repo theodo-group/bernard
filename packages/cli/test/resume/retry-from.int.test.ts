@@ -34,7 +34,7 @@ async function parkedBlocked({ onTestFinished }: TestContext): Promise<CliProjec
 
 const log = (project: CliProject) => recordFile(project.cwd, `${RECORD}/log.jsonl`) ?? ''
 
-describe('bernard resume --retry --from', { timeout: 120_000 }, () => {
+describe('bernard resume --retry --from', () => {
   it('runs the step it names again, recording the retry with its from', async (context) => {
     const project = await parkedBlocked(context)
     const parked = project.git('rev-parse', 'ticket/invoices-01')

@@ -91,7 +91,8 @@ export function outcomeOf(history: History): Outcome {
 }
 
 export function stepsHandingOff({ start: { pipeline } }: History, handoff: string): Set<string> {
-  const graphs = [pipeline.upstream, ...Object.values(pipeline.delivery.graphs)]
+  const { upstream, delivery, downstream } = pipeline
+  const graphs = [upstream, ...Object.values(delivery.graphs), ...(downstream === undefined ? [] : [downstream])]
   return new Set(
     graphs.flatMap((graph) =>
       Object.entries(expandRecorded(graph, pipeline.delivery.segments).steps).flatMap(([name, step]) =>

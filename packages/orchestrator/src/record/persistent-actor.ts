@@ -88,6 +88,10 @@ export class PersistentActor {
     return this.#record.replaying
   }
 
+  get linesToReplay(): number {
+    return this.#record.linesToReplay
+  }
+
   get settling(): boolean {
     return this.#settling
   }

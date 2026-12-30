@@ -33,6 +33,7 @@ export interface Attempt {
   ticket?: TicketId | undefined
   step: string
   attempt: number
+  laneOf?: string | undefined
   /** A harness session or a command. */
   kind?: 'agent' | 'command' | undefined
   /** The environment the attempt ran in, such as a Coder workspace. */
@@ -95,6 +96,7 @@ function startedAttempt(
     ticket: event.ticket,
     step: event.step,
     attempt: event.attempt,
+    laneOf: event.request?.laneOf,
     kind: event.request && ('handoff' in event.request ? 'agent' : 'command'),
     where: event.where,
     startedAt: event.at,

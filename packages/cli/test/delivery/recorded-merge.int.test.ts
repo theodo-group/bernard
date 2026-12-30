@@ -45,7 +45,7 @@ function invoices({ onTestFinished }: TestContext, overlay: ReturnType<typeof co
   return demo ? { ...project, bernard: shown } : project
 }
 
-describe('bernard resume --merged', { timeout: 120_000 }, () => {
+describe('bernard resume --merged', () => {
   it("passes a document's pull-request gate on a merge, and records it", async (context) => {
     const project = invoices(context, DOCUMENT_GATE)
 

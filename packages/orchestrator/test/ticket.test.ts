@@ -5,15 +5,14 @@ import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { reached } from '@bernard/testing/run'
+import { reached } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import type { FeatureRun } from '#orchestrator/feature/feature-run.ts'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import { parseRecord, type RecordLine, settledOutcome } from '#orchestrator/record/layout.ts'
 import { startFeature } from '#orchestrator/record/record.ts'
 import { isAt } from '#orchestrator/status/status.ts'
 import { isCommandRequest, type StepOutcome, type StepRequest } from '#orchestrator/step/step.ts'
-import { ticketAt as runTicketAt } from './helpers.ts'
+import { ticketAt } from './helpers.ts'
 
 type Result = Partial<StepOutcome> | Error
 
@@ -79,8 +78,6 @@ async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) 
   return { started, ticketLines }
 }
 
-const ticketAt = (started: FeatureRun, path: string) => runTicketAt(started, { ticket: id.FIRST_TICKET, path })
-
 const lintResults = (lines: RecordLine[]) =>
   lines.flatMap((line) => {
     const settled = settledOutcome(line)
@@ -119,7 +116,7 @@ describe('a command step in a ticket graph', () => {
       pipelineOf({ maxFailures: 0 }, { maxCrashes: 0, scopes: { lint: { write: ['reports/**'] } } }),
       runner,
     )
-    await ticketAt(started, 'BLOCK')
+    await ticketAt(started, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
 
     expect(calls.find((call) => call.ref.step === 'lint')).toMatchObject({ writeScope: ['reports/**'] })
     expect(restored[0]).toEqual(['src/generated.ts'])
@@ -133,7 +130,7 @@ describe('a command step in a ticket graph', () => {
       pipelineOf({ maxFailures: 0 }, { maxCrashes: 0, scopes: { lint: { write: ['reports/**'] } } }),
       runner,
     )
-    await ticketAt(started, 'lint.blocked')
+    await ticketAt(started, { ticket: id.FIRST_TICKET, path: 'lint.blocked' })
 
     expect(calls.filter((call) => call.ref.step === 'lint')).toHaveLength(1)
     expect(lintResults(ticketLines())).toEqual([])
@@ -196,21 +193,21 @@ describe('a command step in a ticket graph', () => {
     const failed = { result: 'failed' as const }
     const { runner, calls } = fakeRunner([failed, failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1 }), runner)
-    await ticketAt(started, 'BLOCK')
+    await ticketAt(started, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(calls.filter((call) => call.ref.step === 'lint')).toHaveLength(2)
   })
 
   it('parks the ticket on a blocked command', async () => {
     const { runner } = fakeRunner([{ result: 'blocked', error: 'needs a token' }])
     const { started, ticketLines } = await run(pipelineOf({}), runner)
-    await ticketAt(started, 'lint.blocked')
+    await ticketAt(started, { ticket: id.FIRST_TICKET, path: 'lint.blocked' })
     expect(lintResults(ticketLines())).toEqual([{ attempt: 1, result: 'blocked', failureClass: undefined }])
   })
 
   it('runs a crashed command again up to maxCrashes, then fails the step', async () => {
     const { runner, calls } = fakeRunner([new Error('timed out'), new Error('timed out')])
     const { started, ticketLines } = await run(pipelineOf({}, { maxCrashes: 1 }), runner)
-    await ticketAt(started, 'lint.failed')
+    await ticketAt(started, { ticket: id.FIRST_TICKET, path: 'lint.failed' })
     expect(calls.filter((call) => call.ref.step === 'lint')).toHaveLength(2)
     expect(lintResults(ticketLines()).at(-1)).toMatchObject({ result: 'crashed' })
   })
@@ -221,7 +218,7 @@ describe('the crashes of a command step', () => {
     const failed = { result: 'failed' as const }
     const { runner, calls } = fakeRunner([new Error('timed out'), failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1 }, { maxCrashes: 1 }), runner)
-    await ticketAt(started, 'BLOCK')
+    await ticketAt(started, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(calls.filter((call) => call.ref.step === 'lint').map((call) => call.ref.attempt)).toEqual([1, 2, 3])
   })
 })
@@ -230,7 +227,7 @@ describe('the state of a step', () => {
   it('is kept in a state of its own: a crash counted on one step leaves the state of another untouched', async () => {
     const { runner } = fakeRunner([new Error('timed out'), new Error('timed out')])
     const { started } = await run(pipelineOf({}, { maxCrashes: 1 }), runner)
-    const failed = await ticketAt(started, 'lint.failed')
+    const failed = await ticketAt(started, { ticket: id.FIRST_TICKET, path: 'lint.failed' })
     const steps = 'context' in failed ? failed.context.steps : {}
 
     expect(steps[StepId.parse('lint')]).toMatchObject({ crashes: 1 })

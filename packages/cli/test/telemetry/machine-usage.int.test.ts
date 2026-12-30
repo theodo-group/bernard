@@ -9,7 +9,7 @@ import type { CommandRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
 import { anAttemptRef } from '@bernard/testing/step'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { describe, expect, it, type TestContext, vi } from 'vitest'
+import { describe, expect, it, type TestContext } from 'vitest'
 import { exec } from '#cli/processes/process.ts'
 import { footprint } from '#cli/runners/meter/footprint.ts'
 import { machineUsage, measureScript } from '#cli/runners/meter/machine-usage.ts'
@@ -18,9 +18,10 @@ import { pssSmaps } from '#cli/runners/meter/pss-smaps.ts'
 import { windowsPrivate } from '#cli/runners/meter/windows-private.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
-import { alive } from '#cli-test/helpers/machine/processes.ts'
+import { killLeft, LONGER_THAN_A_TEST_MS } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { driver, localRunner, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
+import { seen, written } from '#cli-test/helpers/runs/changes.ts'
 
 const MB = 1024 * 1024
 const ANSWER = '{"outcome":{"result":"passed","decisions":[]},"handoff":{"summary":"done"}}'
@@ -48,9 +49,7 @@ const killingHeld = (where: string, onTestFinished: TestContext['onTestFinished'
   onTestFinished(() => {
     const file = join(where, 'held.pids')
     for (const pid of existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []) {
-      if (alive(Number(pid))) {
-        process.kill(Number(pid), 'SIGKILL')
-      }
+      killLeft(Number(pid))
     }
   })
 
@@ -60,11 +59,11 @@ const lint = (command: string, attempt = 1): CommandRequest => ({
   ref: new AttemptRef(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), { step: StepId.parse('lint'), attempt }),
   branch: BranchName.parse('ticket/invoices-01'),
   baseBranch: id.MAIN_BRANCH,
-  timeout: 30_000,
+  timeout: LONGER_THAN_A_TEST_MS,
   command,
 })
 
-describe.runIf(process.platform === 'linux')('the machine usage of an attempt on Linux', { timeout: 60_000 }, () => {
+describe.runIf(process.platform === 'linux')('the machine usage of an attempt on Linux', () => {
   it('measures the peak of memory of the attempt’s children and of a process it detached', async ({
     onTestFinished,
   }) => {
@@ -103,9 +102,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
       decoy.kill('SIGKILL')
     })
     killingHeld(worktree(root, id.FIRST_TICKET), onTestFinished)
-    await vi.waitFor(() => expect(readdirSync(decoyFolder).some((file) => /^held\.\d+$/.test(file))).toBe(true), {
-      timeout: 20_000,
-    })
+    await seen(decoyFolder, () => readdirSync(decoyFolder).some((file) => /^held\.\d+$/.test(file)))
     const runner = await localRunner(root, {
       session: answering(`${holding(100)} & echo $! >> held.pids\n${onceHeld(1)}\nkill $(cat held.pids)`),
     }).ready
@@ -121,7 +118,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
     const root = project()
     const folder = join(worktree(root, id.FIRST_TICKET), 'tmp/factory/steps/implement-1')
     const { ready } = localRunner(root, {
-      session: { ...driver, command: () => ['sh', '-c', `${holding(100)} & wait`] },
+      session: { ...driver, command: () => ['sh', '-c', `${holding(100)} & echo $! >> held.pids; wait`] },
     })
     const runner = await ready
     const blocked = new AbortController()
@@ -131,14 +128,13 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
       blocked.abort()
       await running.catch(() => undefined)
     })
-    await vi.waitFor(() => expect(Number(readFileSync(join(folder, 'usage.peak'), 'utf8'))).toBeGreaterThan(100 * MB), {
-      timeout: 20_000,
-      interval: 200,
-    })
+    killingHeld(worktree(root, id.FIRST_TICKET), onTestFinished)
+    await written(join(folder, 'usage.peak'), (peak) => Number(peak) > 100 * MB)
     blocked.abort()
 
     const crash = await running.catch((error: unknown) => error)
     expect(crash).toBeInstanceOf(StepCrash)
+    expect(crash).toHaveProperty('message', expect.stringContaining('the session was stopped'))
     const usage = crash instanceof StepCrash ? crash.session?.usage : undefined
     within(usage?.peakMemoryBytes, 100 * MB)
     expect(usage?.machine).toEqual(PSS_SMAPS)
@@ -148,7 +144,6 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
   it('keeps the peak a command reached before it was stopped, in its crash', async ({ onTestFinished }) => {
     const root = project()
     const folder = join(worktree(root, id.FIRST_TICKET), 'tmp/factory/steps/lint-1')
-    killingHeld(worktree(root, id.FIRST_TICKET), onTestFinished)
     const runner = await localRunner(root).ready
     const blocked = new AbortController()
 
@@ -157,14 +152,13 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
       blocked.abort()
       await running.catch(() => undefined)
     })
-    await vi.waitFor(() => expect(Number(readFileSync(join(folder, 'usage.peak'), 'utf8'))).toBeGreaterThan(100 * MB), {
-      timeout: 20_000,
-      interval: 200,
-    })
+    killingHeld(worktree(root, id.FIRST_TICKET), onTestFinished)
+    await written(join(folder, 'usage.peak'), (peak) => Number(peak) > 100 * MB)
     blocked.abort()
 
     const crash = await running.catch((error: unknown) => error)
     expect(crash).toBeInstanceOf(StepCrash)
+    expect(crash).toHaveProperty('message', expect.stringContaining('the session was stopped'))
     const usage = crash instanceof StepCrash ? crash.session?.usage : undefined
     within(usage?.peakMemoryBytes, 100 * MB)
     expect(usage?.machine).toEqual(PSS_SMAPS)
@@ -224,7 +218,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
   })
 })
 
-describe('an attempt whose meter cannot measure', { timeout: 30_000 }, () => {
+describe('an attempt whose meter cannot measure', () => {
   const ended = async (meters: readonly Meter[]) => {
     const root = project()
     const attempt = supervisedAttempt(shellIn(root), {

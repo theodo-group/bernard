@@ -1,15 +1,19 @@
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
-import { beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
+import { tempFolder } from '@bernard/testing/temp-folder'
+import { waiting } from '@bernard/testing/waits'
+import { afterEach, beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'
 import { coderRunShell } from '#cli/adapters/coder/run/shell.ts'
 import { HolderUnknownError } from '#cli/processes/lock.ts'
-import { exec } from '#cli/processes/process.ts'
+import { type Exec, exec } from '#cli/processes/process.ts'
 import { RunnerError } from '#cli/records/records.ts'
 import type { RunHost, RunSession } from '#cli/runners/run-host.ts'
 import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { alive, killLeft } from '#cli-test/helpers/machine/processes.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
 vi.mock('#cli/processes/process.ts', async (original) => {
@@ -20,12 +24,15 @@ vi.mock('#cli/processes/process.ts', async (original) => {
 beforeEach(() => {
   vi.mocked(exec).mockClear()
 })
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const FAKE_BERNARD = `#!/bin/bash
 mkdir -p tmp/factory/locks
 printf '{"pid":%s,"since":"2026-12-09T09:00:00.000Z"}' "$$" > tmp/factory/locks/invoices.lock
 echo working
-sleep 2
+until [ -e finish ]; do sleep 0.1; done
 echo done
 rm -f tmp/factory/locks/invoices.lock
 exit 3
@@ -33,11 +40,11 @@ exit 3
 
 const invoices = FeatureName.parse('invoices')
 const NAME = 'invoices-plan'
-const CAP = 1000
-const KILL_GRACE = 5000
+// WARNING: not the default cap, so that a cap the host does not pass on shows.
+const CAP = 30_000
 const start = { args: ['run', 'invoices'], forwarded: {} }
 
-const refusal = `workspace ${NAME}'s agent cannot be reached (coder ssh ${NAME} did not answer within 1 s): coder restart ${NAME} --yes, or coder delete ${NAME} --yes`
+const refusal = `workspace ${NAME}'s agent cannot be reached (coder ssh ${NAME} did not answer within 30 s): coder restart ${NAME} --yes, or coder delete ${NAME} --yes`
 
 const sessionOf = (host: RunHost): RunSession => ({
   host,
@@ -54,6 +61,7 @@ async function onCoder({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) 
   const work = workspace(dir, { name: NAME })
   onTestFinished(() => {
     killRunServer(work)
+    sshPids(dir).forEach(killLeft)
     rmSync(dir, { recursive: true, force: true })
   })
   const bin = join(work, '.factory/node_modules/.bin')
@@ -73,31 +81,32 @@ async function onCoder({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) 
       say: () => {},
     },
   )
-  return { dir, session: sessionOf(host) }
+  return { dir, session: sessionOf(host), finish: () => writeFileSync(join(work, 'finish'), '') }
 }
 
 const hang = (dir: string, text = '') => writeFileSync(join(dir, 'hang'), text)
 
 function sshPids(dir: string): number[] {
-  return readFileSync(join(dir, 'ssh-pids'), 'utf8').trim().split('\n').map(Number)
+  const file = join(dir, 'ssh-pids')
+  return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map(Number) : []
 }
 
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
-}
+// WARNING: the caps run on a clock that stands still until the test moves it, so that a call that answers has all the time it needs, on any machine.
+const stopClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-async function refused(call: Promise<unknown>): Promise<{ error: unknown; elapsed: number }> {
-  const since = Date.now()
-  const error = await call.then(
+const hungCalls = (dir: string, count: number) =>
+  written(join(dir, 'ssh-pids'), (pids) => pids.split('\n').length > count)
+
+async function refused(dir: string, call: () => Promise<unknown>): Promise<unknown> {
+  stopClock()
+  const outcome = call().then(
     () => undefined,
     (thrown: unknown) => thrown,
   )
-  return { error, elapsed: Date.now() - since }
+  await hungCalls(dir, 1)
+  expect(sshCalls().at(-1)?.options.timeout).toBe(CAP)
+  vi.advanceTimersByTime(CAP)
+  return outcome
 }
 
 function sshCalls() {
@@ -115,12 +124,10 @@ describe('the calls of the Coder run host', () => {
     const { dir, session } = await onCoder(context)
     hang(dir)
 
-    const { error, elapsed } = await refused(session.host.startRun(session, start))
+    const error = await refused(dir, () => session.host.startRun(session, start))
 
     expect(error).toBeInstanceOf(RunnerError)
     expect(error).toEqual(new RunnerError(refusal))
-    expect(elapsed).toBeGreaterThanOrEqual(CAP)
-    expect(elapsed).toBeLessThan(CAP + KILL_GRACE)
     expect(sshPids(dir)).toHaveLength(1)
     expect(sshPids(dir).filter(alive)).toEqual([])
   })
@@ -129,11 +136,10 @@ describe('the calls of the Coder run host', () => {
     const { dir, session } = await onCoder(context)
     hang(dir, `cat 'tmp/factory/locks/invoices.lock'`)
 
-    const { error, elapsed } = await refused(session.host.startRun(session, start))
+    const error = await refused(dir, () => session.host.startRun(session, start))
 
     expect(error).toBeInstanceOf(RunnerError)
     expect(error).toEqual(new RunnerError(refusal))
-    expect(elapsed).toBeLessThan(CAP + KILL_GRACE + 2000)
     const startCall = sshCalls().find(({ options }) => options.stdin?.includes('new-session'))
     expect((await startCall?.result?.value)?.stdout).toMatch(/^started \d+\n$/)
     expect(sshPids(dir)).toHaveLength(1)
@@ -144,7 +150,7 @@ describe('the calls of the Coder run host', () => {
     const { dir, session } = await onCoder(context)
     hang(dir)
 
-    const { error } = await refused(session.host.attach(session, { write: () => {} }))
+    const error = await refused(dir, () => session.host.attach(session, { write: () => {} }))
 
     expect(error).toBeInstanceOf(RunnerError)
     expect(error).toEqual(new RunnerError(refusal))
@@ -155,7 +161,7 @@ describe('the calls of the Coder run host', () => {
     const { dir, session } = await onCoder(context)
     hang(dir)
 
-    const { error } = await refused(session.host.driver(session))
+    const error = await refused(dir, () => session.host.driver(session))
 
     expect(error).toBeInstanceOf(HolderUnknownError)
     expect(error).toEqual(new HolderUnknownError(refusal))
@@ -165,39 +171,72 @@ describe('the calls of the Coder run host', () => {
     const { dir, session } = await onCoder(context)
     hang(dir)
 
-    const { error } = await refused(session.host.stop(session))
+    const error = await refused(dir, () => session.host.stop(session))
 
     expect(error).toBeInstanceOf(HolderUnknownError)
     expect(error).toEqual(new HolderUnknownError(refusal))
   })
 
   it('keeps waiting for the end of a run session while the workspace does not answer, then returns its exit code', async (context) => {
-    const { dir, session } = await onCoder(context)
+    const { dir, session, finish } = await onCoder(context)
     const started = await session.host.startRun(session, start)
     if (started.state !== 'driving') {
       throw new Error('the run session should be driving')
     }
     hang(dir, `cat 'tmp/factory/locks/invoices.lock'`)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
     const ended = started.ended()
-    setTimeout(() => rmSync(join(dir, 'hang')), 1500)
+    await hungCalls(dir, 1)
+    vi.advanceTimersByTime(CAP)
+    await hungCalls(dir, 2)
+    rmSync(join(dir, 'hang'))
+    vi.advanceTimersByTime(CAP)
+    finish()
 
     expect(await ended).toBe(3)
     expect(sshPids(dir)).not.toHaveLength(0)
   })
 
   it('follows a run session that lasts longer than the cap until it ends, returning its exit code', async (context) => {
-    const { session } = await onCoder(context)
+    const { session, finish } = await onCoder(context)
     expect(await session.host.startRun(session, start)).toMatchObject({ state: 'driving' })
     const chunks: string[] = []
+    const following = Promise.withResolvers<void>()
 
-    const code = await session.host.attach(session, { write: (chunk) => chunks.push(chunk) })
+    stopClock()
+    const code = session.host.attach(session, {
+      write: (chunk) => {
+        chunks.push(chunk)
+        following.resolve()
+      },
+    })
+    await waiting(
+      () => 'the first output of the run session',
+      () => following.promise,
+    )
+    vi.advanceTimersByTime(10 * CAP)
+    finish()
 
-    expect(code).toBe(3)
+    expect(await code).toBe(3)
     expect(chunks.join('')).toBe('working\ndone\n')
   })
 })
 
 describe('the shell of the Coder run host', () => {
+  async function answeredAfter(ms: number, ask: (script: string, onOutput: () => void) => Promise<Exec>) {
+    const go = join(tempFolder('factory-coder-go-'), 'go')
+    const asked = Promise.withResolvers<void>()
+    stopClock()
+    const answer = ask(`echo asked; until [ -e '${go}' ]; do sleep 0.1; done; echo answered`, asked.resolve)
+    await waiting(
+      () => 'the call to reach the workspace',
+      () => asked.promise,
+    )
+    vi.advanceTimersByTime(ms)
+    writeFileSync(go, '')
+    return answer
+  }
+
   it('caps a call at 60 s when nothing else is asked', async (context) => {
     const { dir } = await onCoder(context)
     const shell = coderRunShell({ env: coderEnv(dir), name: NAME })
@@ -210,15 +249,19 @@ describe('the shell of the Coder run host', () => {
     const { dir } = await onCoder(context)
     const shell = coderRunShell({ env: coderEnv(dir), name: NAME, callTimeout: CAP })
 
-    expect((await shell('sleep 2; echo answered', { timeout: 10_000 })).stdout).toBe('answered\n')
-    expect(sshCalls().at(-1)?.options.timeout).toBe(10_000)
+    expect((await answeredAfter(CAP, (script, onOutput) => shell(script, { timeout: 2 * CAP, onOutput }))).stdout).toBe(
+      'asked\nanswered\n',
+    )
+    expect(sshCalls().at(-1)?.options.timeout).toBe(2 * CAP)
   })
 
   it('sets no timeout on an uncapped call, and never hands the flag to coder ssh', async (context) => {
     const { dir } = await onCoder(context)
     const shell = coderRunShell({ env: coderEnv(dir), name: NAME, callTimeout: CAP })
 
-    expect((await shell('sleep 2; echo answered', { uncapped: true })).stdout).toBe('answered\n')
+    expect(
+      (await answeredAfter(10 * CAP, (script, onOutput) => shell(script, { uncapped: true, onOutput }))).stdout,
+    ).toBe('asked\nanswered\n')
     const { options } = sshCalls().at(-1) ?? {}
     expect(options).not.toHaveProperty('timeout')
     expect(options).not.toHaveProperty('uncapped')

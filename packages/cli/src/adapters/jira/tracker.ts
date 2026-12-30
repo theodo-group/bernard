@@ -3,6 +3,7 @@ import type { NewIssue, Tracker, TrackerEvent, TrackerIssue } from '@bernard/con
 import { ConfigError } from '#cli/config.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
 import { openIssuesOf } from '#cli/trackers/open-issues.ts'
+import { requiredField } from '#cli/trackers/required-field.ts'
 import { adfToMarkdown } from './adf.ts'
 import { JIRA_ENV, type JiraEnv } from './env.ts'
 import { markdownToAdf } from './markdown.ts'
@@ -77,7 +78,9 @@ export function createJiraTracker(
       })
       const names = (Array.isArray(types) ? types : []).flatMap((type) => {
         const listed = field(type, 'statuses')
-        return (Array.isArray(listed) ? listed : []).map((status) => String(field(status, 'name')))
+        return (Array.isArray(listed) ? listed : []).map((status) =>
+          required(status, { name: 'name', call: 'GET /project/{key}/statuses' }),
+        )
       })
       const reachable = new Set(names)
       const unreachable = Object.entries(statuses).filter(([, status]) => !reachable.has(status))
@@ -110,7 +113,7 @@ export function createJiraTracker(
             const fields = field(issue, 'fields')
             const status = field(field(fields, 'status'), 'name')
             return {
-              key: String(field(issue, 'key')),
+              key: required(issue, { name: 'key', call: 'POST /search/jql' }),
               title: String(field(fields, 'summary') ?? ''),
               ...(typeof status === 'string' && { status }),
             }
@@ -157,7 +160,7 @@ export function createJiraTracker(
         ...(parent !== undefined && { parent: { key: parent } }),
       }
       const created = await checked(await call({ method: 'POST', path, body: { fields } }), { method: 'POST', path })
-      return String(field(await created.json(), 'key'))
+      return required(await created.json(), { name: 'key', call: 'POST /issue' })
     },
 
     async link({ from, to }) {
@@ -181,6 +184,9 @@ async function checked(
   }
   return response
 }
+
+const required = (answer: unknown, wanted: { name: string; call: string }) =>
+  requiredField(answer, { ...wanted, tracker: 'Jira' })
 
 /** One field of a JSON object Jira answered, or undefined. */
 function field(value: unknown, name: string): unknown {

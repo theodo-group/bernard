@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fakeClaude } from '../../../packages/cli/test/helpers/fakes/claude.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
-import { bernardCli } from '../../../packages/cli/test/helpers/runs/bernard-cli.ts'
+import { bernardCli, type Started } from '../../../packages/cli/test/helpers/runs/bernard-cli.ts'
 
 const project = scratchProject({
   config: `export default {
@@ -44,16 +44,16 @@ process.on('SIGINT', () => {
   void cleanUp().then(() => process.exit(130))
 })
 
-const WITHIN = 60_000
 const scratch = join(project.cwd, 'tmp/factory')
+const signals = [join(project.root, 'claude'), scratch, join(project.root, 'origin.git/refs/heads/bernard')]
 const inbox = join(scratch, 'inbox/invoices')
 const building02 = () => existsSync(join(scratch, 'build-02')) && !existsSync(join(scratch, 'release-02'))
 const waitsAtGate = async (ticket: string) =>
   (await cli.bernard(['status', 'invoices'])).stdout.includes(`ticket ${ticket}: waiting on a human at review`)
 
-async function approve(ticket: string, pid: number) {
+async function approve(ticket: string, run: Started) {
   // WARNING: the run is paused while the answer is written, so that the demo reads the inbox before the run takes it.
-  process.kill(pid, 'SIGSTOP')
+  run.child.kill('SIGSTOP')
   try {
     const answered = await cli.bernard(['resume', 'invoices', '-t', ticket, '--approve'])
     console.log(
@@ -67,22 +67,23 @@ async function approve(ticket: string, pid: number) {
       throw new Error(`the answer to ticket ${ticket} was not written to the inbox`)
     }
   } finally {
-    process.kill(pid, 'SIGCONT')
+    run.child.kill('SIGCONT')
   }
 }
 
 try {
   const run = cli.start(['run', 'invoices', '--foreground'])
-  const pid = run.child.pid ?? 0
-  await run.until(async () => building02() && (await waitsAtGate('01')), {
+  await run.reached(async () => building02() && (await waitsAtGate('01')), {
     what: 'ticket 01 at its gate while the build of 02 runs',
-    timeout: WITHIN,
+    signals,
   })
-  console.log(`==> process ${pid} drives feature invoices: ticket 01 waits at its gate, ticket 02's build runs`)
+  console.log(
+    `==> process ${run.child.pid} drives feature invoices: ticket 01 waits at its gate, ticket 02's build runs`,
+  )
 
-  await approve('01', pid)
+  await approve('01', run)
   const sent = 'ticket 01: gate.approved sent from the command line'
-  await run.until(() => run.output().includes(sent), { what: 'the answer taken', timeout: WITHIN })
+  await run.reached(() => run.output().includes(sent), { what: 'the answer taken', signals })
   console.log(`==> the running process: ${sent}`)
   if (!building02()) {
     throw new Error("ticket 02's build ended before the answer to ticket 01 was taken")
@@ -90,8 +91,8 @@ try {
   console.log("==> ticket 02's build still runs")
 
   writeFileSync(join(scratch, 'release-02'), '')
-  await run.until(() => waitsAtGate('02'), { what: 'ticket 02 at its gate', timeout: WITHIN })
-  await approve('02', pid)
+  await run.reached(() => waitsAtGate('02'), { what: 'ticket 02 at its gate', signals })
+  await approve('02', run)
   const { code } = await run.closed
   console.log(`==> the run's end, exit ${code}\n${run.output().trim()}`)
   if (code !== 0 || !run.output().includes('ticket 02: gate.approved sent from the command line')) {

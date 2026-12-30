@@ -2,10 +2,10 @@ import { StepId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { waitFor } from 'xstate'
 import type { AgentRequest, StepOutcome } from '#orchestrator/step/step.ts'
-import { type FeatureActor, historyOf, oneTicket, resumed, start, startRecorded, ticketAt, until } from './helpers.ts'
+import { at, type FeatureActor, historyOf, oneTicket, resumed, start, startRecorded, ticketAt } from './helpers.ts'
 
 const IMPLEMENTING = 'Implement the ticket.'
 
@@ -42,7 +42,7 @@ describe('ticket delivery', () => {
   const callsTo = (calls: AgentRequest[], step: string) => calls.filter((call) => call.ref.step === step)
   const implementing = (calls: AgentRequest[]) => calls.filter((call) => ['implement', 'fix'].includes(call.ref.step))
   const describes = (calls: AgentRequest[]) => calls.filter((call) => call.handoff === 'describe')
-  const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+  const done = (actor: FeatureActor) => snapshotWhen(actor, (s) => s.status === 'done')
   const approve = (actor: FeatureActor) =>
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
   const retry = (actor: FeatureActor) =>
@@ -69,8 +69,8 @@ describe('ticket delivery', () => {
         },
       },
     )
-    await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
+    await idle()
     expect(describes(calls)).toEqual([])
     expect(actor.getSnapshot().status).not.toBe('done')
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
@@ -84,8 +84,8 @@ describe('ticket delivery', () => {
       { '01:describe': [{}], describe: Array(10).fill(failed(undefined, 'no title')) },
       { graph: {} },
     )
-    await until(() => describes(calls).some((call) => call.ref.actorId.ticket === undefined))
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await untilInMemory(() => describes(calls).some((call) => call.ref.actorId.ticket === undefined))
+    await at(actor, 'BLOCK')
     expect(actor.getSnapshot().status).not.toBe('done')
     expect(actor.getSnapshot().context.done).toEqual(['01'])
   })
@@ -210,7 +210,7 @@ describe('ticket delivery', () => {
       const resumedRun = resumed(again.runner, { records })
       await ticketAt(resumedRun, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
       await resumedRun.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
-      await until(() => again.calls.length > 0)
+      await untilInMemory(() => again.calls.length > 0)
       expect(again.calls[0]).toMatchObject({
         ref: { step: 'pull-request', attempt: 3 },
         failures: [exhaustedReview, { step: { id: 'pull-request', attempt: 2 } }],

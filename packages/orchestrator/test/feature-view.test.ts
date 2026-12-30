@@ -3,8 +3,9 @@ import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aFeature, aLinearUpstream, aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { snapshotWhen } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import { FeatureView } from '#orchestrator/status/feature-view.ts'
 import { at, oneTicket, startRecorded, ticketAt } from './helpers.ts'
@@ -54,7 +55,7 @@ describe('the view of a feature', () => {
         trackerKey: 'DATA-12',
       },
     }).start()
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.status === 'done')
 
     const view = FeatureView.of(actor.getSnapshot())
     expect(view).toEqual(aFeature({ feature: id.FEATURE }))

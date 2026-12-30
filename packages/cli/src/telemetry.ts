@@ -68,10 +68,21 @@ export async function startRunWriter(
   if (url === undefined) {
     return { writer }
   }
+  let said = false
+  const sayOnce = (message: string) => {
+    if (!said) {
+      said = true
+      say(message)
+    }
+  }
   try {
-    const { tracer, shutdown } = await otlpTracer(url, { env, version: FACTORY_VERSION })
+    const { tracer, shutdown } = await otlpTracer(url, {
+      env,
+      version: FACTORY_VERSION,
+      refused: (error) => sayOnce(`the run's spans are not exported: the backend refused them: ${String(error)}`),
+    })
     const builder = spanBuilder(tracer, { run: writer.run, identity })
-    return { writer: withSpans(writer, { builder, shutdown, say }), builder }
+    return { writer: withSpans(writer, { builder, shutdown, say: sayOnce }), builder }
   } catch (error) {
     say(`the run's spans are not exported: the exporter was not set up: ${String(error)}`)
     return { writer }

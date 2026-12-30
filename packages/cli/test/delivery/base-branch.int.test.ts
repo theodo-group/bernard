@@ -24,7 +24,7 @@ const planned: RecordLine = {
   outcome: { result: 'passed', decisions: [] },
 }
 
-describe.concurrent('the base branch of a feature', { timeout: 60_000 }, () => {
+describe.concurrent('the base branch of a feature', () => {
   it('base branch: makes the feature’s branch from the one its request names, which only that branch’s commit is in', async () => {
     const root = project()
     git(root, 'switch', '-q', '-c', 'develop')

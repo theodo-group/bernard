@@ -90,13 +90,18 @@ export function readsOver(
 
   const everyOne = ({ remote, local }: Gathered) => [...(remote === undefined ? [] : [remote]), ...local]
 
-  const readFrom = async ({ remote, local }: Gathered, actorId: ActorId) => {
+  const furthestFrom = async ({ remote, local }: Gathered, actorId: ActorId) => {
     const path = recordLog(features, actorId)
     const [pushed, copies] = await Promise.all([
       remote === undefined ? '' : show(remote, path),
       Promise.all(local.map((source) => show(source, path))),
     ])
     const text = furthestRecord([pushed, ...copies.filter((copy) => copy.startsWith(pushed))])
+    return { text, clone: text === pushed ? undefined : local[copies.indexOf(text)] }
+  }
+
+  const readFrom = async (from: Gathered, actorId: ActorId) => {
+    const { text } = await furthestFrom(from, actorId)
     return text.trim() === '' ? undefined : text
   }
 
@@ -113,7 +118,13 @@ export function readsOver(
   return {
     close: async () => {},
 
-    copyOf: (actorId) => ({ path: recordLog(features, actorId), refs: [ref] }),
+    async copyOf(actorId) {
+      const { clone } = await furthestFrom(await sourcesOf(actorId.feature), actorId)
+      return {
+        path: recordLog(features, actorId),
+        in: clone === undefined ? { ref } : { clone: clone.cwd, pushes: await hasOrigin(clone.cwd) },
+      }
+    },
 
     async read(actorId) {
       return readFrom(await sourcesOf(actorId.feature), actorId)
@@ -157,8 +168,8 @@ export function readsOver(
 
 /**
  * The records of the project at `root`, read with `git fetch` and `git show` only, making no clone: for a command that
- * runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read. A project
- * with no remote has its records in the clones of this machine only.
+ * runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read. The clones
+ * of this machine count where they extend the remote, and are all a project with no remote has.
  */
 export function createBranchRecordReads(
   { branch }: { branch: string },
@@ -169,8 +180,7 @@ export function createBranchRecordReads(
     { features, branch },
     {
       remote: () => (fetched ??= fetchRecords(root, branch)),
-      local: async (feature) =>
-        (await hasOrigin(root)) ? [] : cloneSources(clonesDir(root, scratch), { branch, feature }),
+      local: (feature) => cloneSources(clonesDir(root, scratch), { branch, feature }),
     },
   )
 }

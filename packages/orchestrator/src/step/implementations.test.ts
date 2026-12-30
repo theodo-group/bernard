@@ -3,6 +3,7 @@ import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anAttemptRef, anOutcome, aStepRequest } from '@bernard/testing/step'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import { OUT_OF_SCOPE_WRITE } from '#orchestrator/session/write-scope.ts'
@@ -108,7 +109,7 @@ describe('running a step', () => {
     })
 
     actor.start()
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await idle()
 
     expect(calls).toBe(1)
   })
