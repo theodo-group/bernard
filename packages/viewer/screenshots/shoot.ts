@@ -115,7 +115,7 @@ export async function shoot(options: {
       deviceScaleFactor: SCALE,
       colorScheme: 'light',
       reducedMotion: 'reduce',
-      locale: 'en',
+      locale: 'en-US',
       timezoneId: 'UTC',
     })
     const page = await context.newPage()
