@@ -172,7 +172,9 @@ describe.concurrent("a gate's answer to a feature another process drives", { tim
     expect(run.output()).toContain('ticket 01: retry sent from the command line')
     expect(project.claude.started('build', '02')).toBe(1)
     expect(inboxFiles(project)).toEqual([])
-    expect(eventLines(project, '01')).toEqual([{ at: expect.any(String), kind: 'event', event: { type: 'retry' } }])
+    expect(eventLines(project, '01')).toEqual([
+      { at: expect.any(String), kind: 'event', event: { type: 'retry', step: 'build' } },
+    ])
   })
 
   it.for([
