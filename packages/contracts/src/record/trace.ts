@@ -21,7 +21,7 @@ const STAMPED = { at: z.string() }
 const RunPipelineEventSchema = z.object({
   ...STAMPED,
   type: z.literal('run.pipeline'),
-  /** The name of the pipeline, as the config declares it (ADR-0045). */
+  /** The name of the pipeline, as the config declares it (IDR pipeline-graph). */
   pipelineName: z.string(),
   pipeline: PipelineSchema,
   /** The harness the project runs, as the config names it. Absent from a trace written before it was recorded. */
@@ -174,7 +174,7 @@ const StepEndEventSchema = z.object({
   attempt: z.int(),
   request: StepRequestJsonSchema,
   outcome: StepOutcomeSchema.optional(),
-  /** What the session handed off to the next steps, as its skill's schema shaped it (ADR-0025). */
+  /** What the session handed off to the next steps, as its step's schema shaped it (IDR handoffs-and-review). */
   handoff: z.record(z.string(), z.unknown()).optional(),
   /** The session crashed: it produced no valid outcome. */
   error: z.string().optional(),

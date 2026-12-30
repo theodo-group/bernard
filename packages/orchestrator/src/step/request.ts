@@ -149,7 +149,7 @@ function ticketFields(context: StepContext) {
 
 /**
  * A ticket starts from the branch of the ticket it stacks on, or from its feature's branch, or from the pipeline's base
- * branch under `per-ticket` (ADR-0051): a ticket that ends on merge never stacks (ADR-0041), so its base branch is its
+ * branch under `per-ticket` (IDR branches-and-pull-requests): a ticket that ends on merge never stacks (ADR-0041), so its base branch is its
  * merge target.
  */
 function branches(context: StepContext): Pick<StepRequest, 'branch' | 'baseBranch'> {

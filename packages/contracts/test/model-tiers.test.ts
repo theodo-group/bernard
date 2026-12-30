@@ -8,8 +8,9 @@ const ConfigSchema = factoryConfigSchema({
   copilot: ['.github/agents/**', '.github/skills/**'],
 })
 
+const base = { project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } } as const
+
 describe('the model tier of a step', () => {
-  const base = { project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } } as const
   const steps = { report: agentStep({ onPass: 'DONE', model: 'deep' }) }
   const withModels = (harness: string, extra: object = {}) => ({
     ...base,
@@ -62,7 +63,6 @@ describe('the model tier of a step', () => {
 })
 
 describe('the effort of a step and of a tier', () => {
-  const base = { project: { name: 'Acme' }, adapters: { forge: { type: 'github' } } } as const
   const withEffort = (harness: string, extra: object = {}) => ({
     ...base,
     harness,

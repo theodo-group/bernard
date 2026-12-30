@@ -1,4 +1,4 @@
-// Replays a recorded trace through the OTLP decorator (ADR-0048) and checks Jaeger's API for the span tree it should
+// Replays a recorded trace through the OTLP decorator (IDR telemetry-and-viewer) and checks Jaeger's API for the span tree it should
 // hold: run → feature → ticket → step → attempt. Takes the OTLP endpoint, the Jaeger UI's base URL and the trace's file.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -1,6 +1,6 @@
 # What a step may change
 
-Accepted, amended by ADR-0059 and ADR-0060 · 2026-10-07
+Accepted · 2026-10-07
 
 ## Context
 
@@ -34,14 +34,13 @@ The overlay can give a step a write scope: the globs it may change. This keeps a
 
 ## Decision
 
-A write scope per step, checked after the step, which fails it. The orchestrator records the commit the step starts from, and after the step lists the files it changed. A file outside the scope is restored to that commit, and the step fails with the class `out-of-scope-write`; the restored paths go in the error. The step also receives its scope in its request. Harness permission rules can come later as a first line of defence.
+A write scope per step, checked after the step, which fails it. The orchestrator knows the state the step started from and lists the files it changed. A file outside the scope is restored, and the step, unless it is blocked (ADR-0059), fails with a class of its own, `out-of-scope-write`, so that another try can fix it. The step is told its scope.
+
+Harness permission rules can come later, as a first line of defence.
 
 ## Consequences
 
-- Scopes are opt-in per step. A step without one is not checked.
-- A ticket's record (`.pipeline/`) is outside every scope: the runner writes each step's handoff there, and a step adds the files it produces for review (ADR-0017, ADR-0025).
-- The runner adapter reads and restores the working copy, since it knows where the step ran. A pipeline with scopes refuses a runner that cannot.
-- A blocked result is not checked: its writes stay for the human who unblocks it. A crashed run is checked before it is retried.
-- The check covers the steps the orchestrator runs, not interactive steps a human runs.
-- Out-of-scope work is lost; in-scope work is kept. Amended by ADR-0060: the restored changes are kept as a patch in the attempt's record folder, and a human may allow them for the ticket.
+- Scopes are opt-in per step: a step without one is not checked. A lane beside one that has a scope is the exception (ADR-0066).
+- The runner adapter reads and restores the working copy, since it knows where the step ran. A pipeline with scopes needs a runner that can.
+- The check covers the steps the orchestrator runs, not the interactive ones a human runs.
 - Read isolation, such as keeping the analysis away from target code, is not covered: a read leaves no trace to check.

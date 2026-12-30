@@ -5,13 +5,14 @@ import type { AppendRecord, CrashListener, TrackLive } from '@bernard/orchestrat
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { InspectionEvent } from 'xstate'
+import { dropLeftovers, inboxOf } from '#cli/answers/inbox.ts'
 import { startedByOf } from '#cli/author.ts'
 import { factorySecrets, harnessOf, sessionless } from '#cli/credentials/harness.ts'
 import { launcher } from '#cli/overlay/prompts.ts'
 import { trapSignals } from '#cli/processes/trap-signals.ts'
 import type { Project } from '#cli/project.ts'
 import type { RecordsPort } from '#cli/records/port.ts'
-import { archiver, endingTrace } from '#cli/run/end.ts'
+import { archiver, closeTelemetry, endingTrace } from '#cli/run/end.ts'
 import { pipelineInspector } from '#cli/run/inspector.ts'
 import type { RunOptions } from '#cli/run/run.ts'
 import { attemptKey, serialize } from '#cli/run/trace.ts'
@@ -110,12 +111,7 @@ export async function open<T>(
   } else if (command === 'resume') {
     say(`feature ${feature}: run ${telemetry.run} resumed from its records, in ${telemetry.location}`)
   }
-  const close = async () => {
-    const ceiling = new Promise<void>((resolve) => {
-      setTimeout(resolve, FLUSH_CEILING_MS).unref()
-    })
-    await Promise.race([telemetry.close().catch((error: unknown) => say(String(error))), ceiling])
-  }
+  const close = () => closeTelemetry(telemetry, say)
   const { trace, ended } = endingTrace(telemetry, say)
   const end = (status: 'failed' | 'interrupted', error?: string) => {
     if (!ended()) {
@@ -136,7 +132,10 @@ export async function open<T>(
   const release =
     sessions || builder !== undefined
       ? trapSignals({
-          interrupt: () => end('interrupted'),
+          interrupt: () => {
+            end('interrupted')
+            dropLeftovers({ folder: inboxOf(project, feature), taking: new Set() }, say)
+          },
           archive: async () => archive?.(),
           park: parkWorkingCopies,
           close,
@@ -166,9 +165,6 @@ export async function open<T>(
     release()
   }
 }
-
-/** How long the run waits for its last spans to reach the backend before it goes on (ADR-0048). */
-const FLUSH_CEILING_MS = 5_000
 
 /** The project's runner, and what a run and a resumed run share. */
 async function assemble(
@@ -256,7 +252,7 @@ async function assemble(
   const runner = leftOnFatal(counted, () => fatal)
   await runner.prepare({ checked: options.checked ?? false })
   const create = tracker === undefined ? undefined : config.adapters.tracker?.create
-  // A record that cannot be written stops the run (ADR-0017).
+  // A record that cannot be written stops the run (IDR records-and-resume).
   const append = runner.counted(appendThroughRecords({ runner, records, features: config.paths.features, warn }))
 
   return {

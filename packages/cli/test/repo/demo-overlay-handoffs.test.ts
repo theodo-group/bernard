@@ -24,14 +24,8 @@ describe("the demo app's measure handoff", () => {
   })
 
   it('takes an https URL as the source of the measure', () => {
-    const answer = checkAnswer(
-      { handoff: MEASURE, overlay: config.handoffs },
-      measureAnswer('https://github.com/theodo-group/bernard/issues/91'),
-    )
-    expect(answer.handoff).toEqual({
-      figures: [{ what: 'monthly totals, 100,000 expenses', value: '42 ms' }],
-      sourceUrl: 'https://github.com/theodo-group/bernard/issues/91',
-    })
+    const given = measureAnswer('https://github.com/theodo-group/bernard/issues/91')
+    expect(checkAnswer({ handoff: MEASURE, overlay: config.handoffs }, given).handoff).toEqual(given.handoff)
   })
 
   it.each(['javascript:alert(1)', 'ftp://example.com/measure'])('refuses %s as the source of the measure', (url) => {

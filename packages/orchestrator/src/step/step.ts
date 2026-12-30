@@ -69,7 +69,7 @@ interface BaseRequest {
   attempt: number
   /** The failed attempts that sent the ticket back to this step: one for a plain step. */
   failures?: Failure[]
-  /** The branch the step works on: its ticket's, or its feature's for an upstream step (ADR-0022, ADR-0029). */
+  /** The branch the step works on: its ticket's, or its feature's for a step of the feature (IDR branches-and-pull-requests). */
   branch: BranchName
   /** The branch the work starts from and its pull request targets: the pipeline's base branch for a feature step. */
   baseBranch: BranchName
@@ -88,7 +88,7 @@ interface BaseRequest {
   checkpoint?: string
   siblingScopes?: string[]
   laneOf?: StepId
-  /** A ticket's: the failure classes the step's `onFail` routes apart from its default route (ADR-0044). */
+  /** The failure classes the step's `onFail` routes apart from its default route (IDR failures-and-human-events). */
   failureClasses?: string[]
   graphs?: RequestGraph[]
   /** What a reviewer asked the step to change in its work. */
@@ -101,7 +101,7 @@ interface BaseRequest {
   input?: string
   /**
    * Where, in the working copy, the runner writes the step's handoff, as `handoff.json`, and the step writes the
-   * files it produced for review. It is part of the ticket's record, committed on the ticket's branch (ADR-0017).
+   * files it produced for review. It is stored in the ticket's record (IDR records-and-resume).
    */
   handoffDir?: string
   /**
@@ -170,7 +170,7 @@ export interface Failure {
   exhausted?: true
 }
 
-/** What the machine branches on and logs: the first key of the session's answer (ADR-0025). */
+/** What the machine branches on and logs: the first key of the session's answer (IDR handoffs-and-review). */
 export interface StepOutcome {
   /** `failed` asks for another iteration: validation is red, or the review found blocking or major defects. */
   result: StepResult
@@ -192,8 +192,8 @@ export type SessionOutcome = StepOutcome & { scopeCheck?: { checkpoint: string }
 export type ScopeVerdict = StepOutcome | { restart: true }
 
 /**
- * What a step's session ends with (ADR-0025): the outcome for the orchestrator, and the handoff for the next
- * steps, which the runner writes to the step's handoff directory.
+ * What a step's session ends with (IDR handoffs-and-review): the outcome for the orchestrator, and the handoff for
+ * the next steps, which the runner writes to the step's handoff directory.
  */
 export interface StepAnswer {
   outcome: StepOutcome

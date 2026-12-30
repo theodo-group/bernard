@@ -1,6 +1,6 @@
 # Support for GitHub Copilot
 
-Accepted, amended by ADR-0058 · 2026-10-26
+Accepted · 2026-10-26
 
 ## Context
 
@@ -30,19 +30,14 @@ Teams whose organisation standardises on GitHub Copilot cannot run the factory o
 
 ## Decision
 
-Render for the GitHub Copilot CLI, into `.github/`. GitHub Copilot becomes a third harness, `copilot`, next to the two of ADR-0002, which still holds: one harness per project.
+Render for the GitHub Copilot CLI, into `.github/`. GitHub Copilot becomes a third harness, next to the two of ADR-0002, which still holds: one harness per project.
 
-`bernard sync` renders the core for the GitHub Copilot CLI, into the folders it reads in a project: skills in `.github/skills/<name>/SKILL.md`, agents as custom agents in `.github/agents/<name>.agent.md`. The context file is `AGENTS.md`, and a subagent is launched with the `task` tool. The neutral tools map to Copilot's aliases: `read`, `edit` for `write` and `edit`, `execute` for `bash`, `search` for `grep`, `find` and `ls`. A tier is emitted only when `models.copilot` maps it, as on Pi.
+`bernard sync` writes the skills and agents where the Copilot CLI reads them in a project, and `bernard run` drives a step as a headless Copilot session (ADR-0005). Copilot has no structured output: the prompt carries the answer's schema (ADR-0025), and the answer is checked against it after the session. An answer that does not match is a crash, as on the other harnesses.
 
-`bernard run` drives a step as `copilot -p` (ADR-0005), with `--output-format json`, `--allow-all`, `--trust-folder` so that the project's skills and agents load, and `--no-ask-user`. Two differences with Claude Code shape the driver:
-
-- In prompt mode, Copilot does not expand a skill's slash command. The prompt names the skill's file, `.github/skills/<skill>/SKILL.md`, for the session to read and follow.
-- Copilot has no structured output. The prompt carries the answer's JSON Schema (ADR-0025), the answer is the last ```json block of the session's last top-level message, and Zod checks it. An answer that does not match is a crash, as on the other harnesses: the step is rerun, never logged as an attempt.
-
-The session reads its token from `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`, and the driver passes it alone to the runner. Copilot reports AI credits, not dollars: the run's log shows them in place of a cost.
+Copilot reports its usage in AI credits, not dollars, and the run shows them in place of a cost.
 
 ## Consequences
 
-- The core may only rely on what the three harnesses can express. A skill reads as plain instructions: it cannot count on being invoked by its slash command.
-- A Copilot answer is only as constrained as the model follows the schema: the reruns on a mismatch cost AI credits.
-- `.github/` holds the project's workflows too: `bernard sync` only writes the paths its lock lists, and refuses to overwrite a file of the project's.
+- The core may only rely on what the three harnesses can express.
+- A Copilot answer is only as constrained as the model follows the schema: a mismatch costs AI credits.
+- `.github/` holds the project's workflows too: `bernard sync` touches only what it generated, and refuses to overwrite a file of the project's.

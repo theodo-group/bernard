@@ -1,6 +1,6 @@
 # Who names the branches
 
-Accepted, amended by ADR-0029, ADR-0041 and ADR-0051 · 2026-10-22
+Accepted · 2026-10-22
 
 ## Context
 
@@ -33,27 +33,15 @@ A ticket's branch was named by the runner adapter. The orchestrator passed `stac
 
 ## Decision
 
-The orchestrator now plans the branches, and every step request carries them:
+The orchestrator plans the branches, and every step request carries them: the branch the step works on, and the branch its work starts from and its pull request targets.
 
-- `branch`: the branch the step works on. A ticket's is `ticket/<feature>-<ticket>`; an upstream step works on the project's base branch.
-- `baseBranch`, for a ticket: the branch its branch starts from and its pull request targets. That is the branch of the ticket it stacks on, or the project's base branch.
-- The project's base branch is `pipeline.baseBranch`, `main` by default, no longer a runner setting: every runner adapter and the forge need it. It is part of the pipeline a run records, so a resumed run keeps it (ADR-0020).
-- A ticket's base branch is set when the ticket starts, from what is merged then (ADR-0015), and stays for its whole flow.
-- A runner adapter works on `branch`, and creates it from `baseBranch` when the remote does not have it. It no longer knows that tickets stack.
-- One function names a ticket's branch. An adapter that needs it outside a request, such as the record reader of a resumed run, calls it.
+- **A runner adapter works on the branch it is given.** It creates it from its base when it does not exist, and does not know that tickets stack.
+- **The base branch is a pipeline's**, not a runner's: every runner adapter and the forge need it, and a resumed run keeps it (ADR-0020).
+- **A ticket's base is settled when it starts**, from what is merged then (ADR-0015), and stays for its whole graph.
 
-A step finds what it needs about git in its request, wherever it runs: a long-lived workspace, a fresh clone or a sandbox.
-
-This amends ADR-0015, whose stacked tickets carried `stackOn` for the runner adapter to map.
+This amends ADR-0015, whose stacked tickets named the ticket they start from for the runner adapter to map.
 
 ## Consequences
 
-- `stackOn` leaves the request. The base branch is `baseBranch` on each pipeline, carried on every request, feature steps included; the runner adapters have no setting of it. The local runner checks it when it creates a feature's working copy.
-- A skill that opens, syncs or checks a pull request takes its base branch from `baseBranch`. A stacked ticket's pull request targets the branch of the ticket it stacks on, so its diff is its own. Retargeting it once that ticket merges is the forge's.
-- Upstream steps still work on the base branch, so their records are pushed to it, which a protected base branch refuses. A branch per feature, which tickets start from and target, would fix it by changing the plan alone.
-
-Amended by ADR-0029: a feature works on its own branch, which its tickets start from and target.
-
-Amended later: the base branch moved from the runner's settings to each pipeline, and every request carries it.
-
-Amended by ADR-0051: under `per-ticket`, an unstacked ticket's `baseBranch` is the pipeline's base branch, not its feature's branch.
+- A step finds what it needs about git in its request, wherever it runs: a long-lived workspace, a fresh clone or a sandbox.
+- A stacked ticket's pull request targets the branch of the ticket it stacks on, so its diff is its own. Retargeting it once that ticket merges is the forge's.

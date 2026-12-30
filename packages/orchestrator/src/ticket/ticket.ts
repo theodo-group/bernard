@@ -43,7 +43,7 @@ export interface TicketInput {
 
 /**
  * Delivers one ticket through one of the project's graphs of steps, from its start to `DONE` (ADR-0007,
- * ADR-0008, ADR-0015): each step leaves through `onPass`, a failed result through `onFail` while the
+ * IDR pipeline-graph): each step leaves through `onPass`, a failed result through `onFail` while the
  * step has failures left, then through `onExhausted`.
  */
 export function createTicketMachine(

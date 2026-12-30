@@ -79,13 +79,13 @@ export class StepCrash extends Error {
 export interface StepRunner {
   run: (request: StepRequest, options?: StepRunOptions) => Promise<StepRun>
   rejoin?: (request: StepRequest, options?: StepRunOptions) => Promise<StepRun>
-  /** Needed to check write scopes (ADR-0014). */
+  /** Needed to check write scopes (IDR write-scope). */
   workingCopy?: WorkingCopy
 }
 
 /**
  * Wraps each step's session, then its write scope check: the feature's records replay their results, or record
- * the result of the live run, or of the step a stopped run started, which `rejoin` follows again (ADR-0020, ADR-0021).
+ * the result of the live run, or of the step a stopped run started, which `rejoin` follows again (IDR records-and-resume, IDR runner).
  */
 export interface StepRecorder {
   run: (
@@ -116,8 +116,8 @@ export interface TrackRecorder {
 }
 
 /**
- * Commits one line to its owner's record; a runner adapter implements it. It never rejects: a line that
- * cannot be written is a warning of the caller's, and the run goes on (ADR-0017).
+ * Stores one line in its owner's record, through the records port. It rejects when the line cannot be written, which
+ * stops the run (IDR records-and-resume).
  */
 export type AppendRecord = (owner: RecordOwner, line: RecordLine) => Promise<void>
 

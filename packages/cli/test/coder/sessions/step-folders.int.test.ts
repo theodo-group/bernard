@@ -119,7 +119,7 @@ describe('the Coder runner’s release', () => {
   it('deletes the feature’s workspace once the feature is delivered', async () => {
     workspace('demo-plan', 'feat/demo')
 
-    await runner().releaseFeature(FeatureName.parse('demo'), { archived: false })
+    await runner().releaseFeature(FeatureName.parse('demo'), { archived: false, pushed: true })
 
     expect(deleted()).toEqual(['demo-plan'])
   })

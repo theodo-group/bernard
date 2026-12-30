@@ -50,16 +50,15 @@ Which template version a workspace is built from:
 
 The project supplies only the image, and bernard promotes its version on the local Coder only. They are the only options with no 🔴: core keeps its logic while a project adds any package (1, 2), and the workspaces follow the overlay on the Coder bernard owns, without touching a shared one (3, 4).
 
-- **The field.** `adapters.runner.dockerfile`, on the Coder runner, names the project's Dockerfile from its root, such as `.factory/coder/Dockerfile`. Unset, the workspaces use core's.
-- **The folder.** Before a run, bernard writes core's `main.tf` and the Dockerfile to `<scratch>/coder/template/`, the folder it pushes. The Dockerfile's build context is that folder: it holds nothing else to `COPY`.
-- **The version.** The folder's version is a hash of its files, the name it is pushed under (`coder templates push --name <hash>`). The setup check compares it with the template's active version.
-- **A local Coder** (`local: true`). When they differ, bernard promotes the version of that hash if the template has one, else pushes the folder, without asking, and says which. Before a step runs in a workspace that `coder list` marks outdated, it runs `coder update` on it. Never before reading a record or rejoining a step, which may still run there under `tmux` (ADR-0057).
-- **A shared Coder.** When they differ, bernard warns, with the push command, and the run goes on with the active version.
-- **Unchanged.** A missing template, or one that lacks the runner's parameters, is pushed after asking, or under `--yes`, as before. The template contract, the four parameters `repo`, `branch`, `base` and `with_db`, does not change.
+- **The image.** The overlay may name a Dockerfile of its own, which replaces core's. The rest of the template stays core's.
+- **The version.** Each pushed template is a version named after its content, so bernard knows whether the active one is the one the overlay makes.
+- **A local Coder** takes that version without asking, and each outdated workspace is updated before a step runs in it, never while a step may still run there.
+- **A shared Coder** is only warned about, with the command that pushes: the run goes on with the active version.
+- A template that is missing, or does not fit the runner, is pushed only once a human allows it.
 
 ## Consequences
 
-- A change to core's `main.tf` or to the project's Dockerfile reaches the local Coder at the next run, and each of its workspaces before its next step.
-- An update rebuilds the workspace's container from the new image. Its home, with the working copy, is a volume that outlives it: what the image puts under `/home/node` is hidden by it, so the Dockerfile installs elsewhere.
-- A project that pushed its own template to a shared Coder gets the warning at each run: its active version is not the folder's.
-- A project whose checks need a browser installs it in its Dockerfile, at the version its lock file pins.
+- A change to core's template or to the project's Dockerfile reaches the local Coder at the next run, and each of its workspaces before its next step.
+- An update rebuilds the workspace from the new image, but keeps its working copy.
+- A project that pushed its own template to a shared Coder gets the warning at each run.
+- A project whose checks need a system package, such as a browser, adds it in its Dockerfile.

@@ -2,7 +2,7 @@ name: Release
 
 # A merge to main that brings a version of package.json with no tag yet publishes it on npm, under the dist-tag `next`
 # for a version with a suffix and `latest` otherwise, then creates its GitHub release and the tag vX.Y.Z on the merge
-# commit (ADR-0035).
+# commit (IDR packaging-and-process).
 on:
   push:
     branches: [main]

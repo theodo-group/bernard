@@ -1,13 +1,14 @@
-import type { StepId } from '@bernard/contracts/ids'
+import { StepId } from '@bernard/contracts/ids'
 import { endingOf } from '@bernard/contracts/pipeline/ending'
 import { deliveryGraphs, type Pipeline } from '@bernard/contracts/pipeline/pipeline'
-import { BLOCK, type DeliveryStep, DONE, edgesOf } from '@bernard/contracts/step/step'
+import { BLOCK, type DeliveryStep, DONE, edgesOf, isParallel } from '@bernard/contracts/step/step'
 import type { RequestGraph } from '#orchestrator/step/step.ts'
 
 function successors(step: DeliveryStep): StepId[] {
-  return edgesOf(step)
+  const targets = edgesOf(step)
     .map(({ target }) => target)
     .filter((target): target is StepId => target !== DONE && target !== BLOCK)
+  return isParallel(step) ? [...step.parallel.map((lane) => StepId.parse(lane)), ...targets] : targets
 }
 
 export function graphsOfRequest(pipeline: Pipeline): RequestGraph[] {

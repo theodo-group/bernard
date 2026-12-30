@@ -36,7 +36,7 @@ GITHUB_TOKEN_FILE="$STATE_DIR/github-token"
 # The token the local Asana stub checks, made at the first replay with the tracker.
 ASANA_TOKEN_FILE="$STATE_DIR/asana-token"
 
-# Jaeger, where the demo follows a run's spans (ADR-0048): started by the replay unless the caller names an endpoint.
+# Jaeger, where the demo follows a run's spans (IDR telemetry-and-viewer): started by the replay unless the caller names an endpoint.
 JAEGER="bernard-jaeger"
 JAEGER_UI_PORT=16686
 JAEGER_OTLP_PORT=4318

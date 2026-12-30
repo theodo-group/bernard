@@ -38,7 +38,7 @@ export interface SyncReport {
   warnings: string[]
 }
 
-/** Renders the skills the config declares into the project's harness files (ADR-0003). */
+/** Renders the skills the config declares into the project's harness files (IDR overlay-and-harness-rendering). */
 export async function sync(options: SyncOptions): Promise<SyncReport> {
   return options.check
     ? syncOnce(options)

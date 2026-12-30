@@ -51,7 +51,7 @@ jobs:
         run: scripts/record-test-durations.sh unit
       - run: pnpm check --base HEAD^1
       - run: node scripts/checks/adrs.ts HEAD^1
-      # The package a release attaches installs and runs in a project outside this repo (ADR-0023).
+      # The package installs and runs in a project outside this repo (IDR packaging-and-process).
       - if: steps.changes.outputs.code == 'true'
         run: scripts/checks/package.sh
 
@@ -110,25 +110,29 @@ jobs:
           fi
       - if: steps.changes.outputs.code == 'true'
         run: pnpm install --frozen-lockfile
-      - if: steps.changes.outputs.code == 'true'
+      # Warning: the tests run when the script fails, whatever the reason.
+      - id: tests
+        if: steps.changes.outputs.code == 'true'
+        run: node scripts/comments-only.ts HEAD^1 || echo "run=true" >> "$GITHUB_OUTPUT"
+      - if: steps.tests.outputs.run == 'true'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
-      - if: steps.changes.outputs.code == 'true' && matrix.shard == 'viewer'
+      - if: steps.tests.outputs.run == 'true' && matrix.shard == 'viewer'
         run: pnpm --filter @bernard/viewer exec playwright install --with-deps --only-shell chromium
       # Vitest's fsModuleCache keys each module by its content, so the latest cache of any branch is safe to restore.
-      - if: steps.changes.outputs.code == 'true'
+      - if: steps.tests.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: node_modules/.vitest-cache
           key: vitest-${{ runner.os }}-int-${{ matrix.shard }}-${{ github.sha }}
           restore-keys: vitest-${{ runner.os }}-int-${{ matrix.shard }}-
-      - if: steps.changes.outputs.code == 'true'
+      - if: steps.tests.outputs.run == 'true'
         run: pnpm test:int ${{ matrix.tests }} --reporter=default --reporter=json --outputFile.json=tmp/vitest-int-${{ matrix.shard }}.json
         env:
           REQUIRE_CHROMIUM: '1'
       # The durations of main's runs live on the metrics branch, out of main's history.
-      - if: steps.changes.outputs.code == 'true'
+      - if: steps.tests.outputs.run == 'true'
         run: git fetch --depth=1 origin metrics && git worktree add tmp/metrics FETCH_HEAD || mkdir -p tmp/metrics
-      - if: steps.changes.outputs.code == 'true' && github.event_name == 'pull_request'
+      - if: steps.tests.outputs.run == 'true' && github.event_name == 'pull_request'
         run: node scripts/test-durations.ts check --report tmp/vitest-int-${{ matrix.shard }}.json --suite int-${{ matrix.shard }} --history tmp/metrics/test-durations.csv
-      - if: steps.changes.outputs.code == 'true' && github.event_name == 'push'
+      - if: steps.tests.outputs.run == 'true' && github.event_name == 'push'
         run: scripts/record-test-durations.sh int-${{ matrix.shard }}

@@ -12,6 +12,7 @@ export interface Source {
   cwd: string
   ref: string
   feature?: FeatureName
+  cleared?: ReadonlySet<string>
 }
 
 export async function hasOrigin(cwd: string): Promise<boolean> {

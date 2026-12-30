@@ -6,7 +6,7 @@ import type { StepContext, StepOutcome } from '#orchestrator/step/step.ts'
 
 export const namingOf = ({ branches }: Pick<FactoryConfig, 'branches'>): BranchNaming => branchNamingOf(branches)
 
-/** The slug an outcome names the feature's branch with: only a passed result's (ADR-0029). */
+/** The slug an outcome names the feature's branch with: only a passed result's (IDR branches-and-pull-requests). */
 export const slugOf = (outcome: StepOutcome): string | undefined =>
   outcome.result === 'passed' ? outcome.slug : undefined
 

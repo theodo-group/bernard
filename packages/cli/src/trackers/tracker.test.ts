@@ -224,12 +224,20 @@ describe('the tracker keys of the tickets step', () => {
 })
 
 describe('a feature started from a tracker issue', () => {
+  const refusing = ({
+    feature,
+    trackerKey,
+    others = [],
+    warn = noWarning,
+  }: {
+    feature: string
+    trackerKey: string
+    others?: { feature: FeatureName; record: string }[]
+    warn?: (line: string) => void
+  }) => refuseTrackedKey(records(others), { feature: FeatureName.parse(feature), trackerKey, warn })
+
   it('is refused on an issue another feature tracks, naming that feature', async () => {
-    const start = refuseTrackedKey(records(), {
-      feature: FeatureName.parse('data-15'),
-      trackerKey: 'DATA-15',
-      warn: noWarning,
-    })
+    const start = refusing({ feature: 'data-15', trackerKey: 'DATA-15' })
     await expect(start).rejects.toBeInstanceOf(ConfigError)
     await expect(start).rejects.toThrow('the tracker issue DATA-15 is already tracked by feature data-7')
   })
@@ -237,9 +245,10 @@ describe('a feature started from a tracker issue', () => {
   it('is refused on an issue another feature tracks past a record that cannot be read, warning of it', async () => {
     const warnings: string[] = []
     const unreadable = { feature: FeatureName.parse('data-3'), record: 'not json' }
-    const start = refuseTrackedKey(records([unreadable]), {
-      feature: FeatureName.parse('data-15'),
+    const start = refusing({
+      feature: 'data-15',
       trackerKey: 'DATA-15',
+      others: [unreadable],
       warn: (line) => warnings.push(line),
     })
     await expect(start).rejects.toThrow('the tracker issue DATA-15 is already tracked by feature data-7')
@@ -251,12 +260,9 @@ describe('a feature started from a tracker issue', () => {
       feature: FeatureName.parse('data-3'),
       record: JSON.stringify({ kind: 'start', name: 'default', pipeline: {}, trackerKey: 'DATA-12' }),
     }
-    const start = refuseTrackedKey(records([started]), {
-      feature: FeatureName.parse('data-12'),
-      trackerKey: 'DATA-12',
-      warn: noWarning,
-    })
-    await expect(start).rejects.toThrow('the tracker issue DATA-12 is already tracked by feature data-3')
+    await expect(refusing({ feature: 'data-12', trackerKey: 'DATA-12', others: [started] })).rejects.toThrow(
+      'the tracker issue DATA-12 is already tracked by feature data-3',
+    )
   })
 
   it('is refused on an issue another feature created for one of its tickets, which only its tracked line holds', async () => {
@@ -269,29 +275,14 @@ describe('a feature started from a tracker issue', () => {
         .map((line) => JSON.stringify(line))
         .join('\n'),
     }
-    const start = refuseTrackedKey(records([created]), {
-      feature: FeatureName.parse('data-16'),
-      trackerKey: 'DATA-16',
-      warn: noWarning,
-    })
-    await expect(start).rejects.toThrow('the tracker issue DATA-16 is already tracked by feature data-3')
+    await expect(refusing({ feature: 'data-16', trackerKey: 'DATA-16', others: [created] })).rejects.toThrow(
+      'the tracker issue DATA-16 is already tracked by feature data-3',
+    )
   })
 
   it('starts on an issue no other feature tracks, and on its own when it starts again', async () => {
-    await expect(
-      refuseTrackedKey(records(), {
-        feature: FeatureName.parse('data-12'),
-        trackerKey: 'DATA-12',
-        warn: noWarning,
-      }),
-    ).resolves.toBeUndefined()
-    await expect(
-      refuseTrackedKey(records(), {
-        feature: FeatureName.parse('data-7'),
-        trackerKey: 'DATA-7',
-        warn: noWarning,
-      }),
-    ).resolves.toBeUndefined()
+    await expect(refusing({ feature: 'data-12', trackerKey: 'DATA-12' })).resolves.toBeUndefined()
+    await expect(refusing({ feature: 'data-7', trackerKey: 'DATA-7' })).resolves.toBeUndefined()
   })
 })
 

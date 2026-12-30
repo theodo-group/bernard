@@ -39,6 +39,7 @@ alias bernard=.factory/node_modules/.bin/bernard
 
 - It installs the factory's package, [`@theodo/bernard`](https://www.npmjs.com/package/@theodo/bernard), from npm in `.factory/`.
 - `@latest` installs the latest version, `@0.1.0` a given one.
+- A version with a suffix, such as `-beta.0`, is a pre-release: `@latest` never installs it, `@next` installs the last one published.
 - `-E` pins the exact version, which a minor of a 0.x version may break.
 - `.factory/package.json` now pins the factory. Commit it, with `.factory/pnpm-lock.yaml`: your team and your CI install the factory with `pnpm --dir .factory --ignore-workspace install`.
 - `--ignore-workspace` keeps the factory out of your own pnpm workspace, if your project has one.
@@ -132,11 +133,13 @@ bernard sync
 - Never edit a generated file: change the overlay and sync again.
 - `bernard sync` only touches the files its lock lists, so your own skills in `.claude/` stay.
 
-On Claude Code, the sync also writes `.claude/hooks/sync-factory.sh` and adds a `PostToolUse` hook to `.claude/settings.json`, keeping your own settings and hooks (ADR-0053):
+On Claude Code, the sync also writes `.claude/hooks/sync-factory.sh` and adds a `PostToolUse` hook to `.claude/settings.json`, keeping your own settings and hooks ([IDR](idr/overlay-and-harness-rendering.md#the-sync-hook)):
 
 - Each time a session edits a file of `.factory/`, the generated files are synced again.
 - The hook does nothing until the factory is installed in `.factory/`, and never stands in a session's way: an edit outside `.factory/` starts no sync, and a sync that fails hands its reason to the session, which fixes the overlay.
 - An edit made through a shell command, such as `sed -i`, starts no hook: run `bernard sync` after it.
+
+The lock records that settings file whole, `.pi/settings.json` on Pi: after you edit it, run `bernard sync`, or `sync --check` fails.
 
 When it fails, it says why, and writes nothing:
 
@@ -154,7 +157,7 @@ pnpm --dir .factory --ignore-workspace install --frozen-lockfile
 
 Keep the tickets' records out of your linters and formatters: the orchestrator writes them, and no step may touch them.
 
-- `bernard run` stores them in `.pipeline/` of each feature's folder (ADR-0017), on the `bernard/records` branch (ADR-0063).
+- `bernard run` stores them in `.pipeline/` of each feature's folder, on the `bernard/records` branch by default ([Records](overlay/records.md)).
 - The factory git-excludes `.pipeline/` in every working copy, so no code branch and no pull request's diff shows them.
 
 If a tool still reaches them, in a checkout of the records branch or in a working copy:

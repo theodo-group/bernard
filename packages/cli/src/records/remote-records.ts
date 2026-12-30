@@ -55,7 +55,7 @@ interface FeatureRecords {
 }
 
 /**
- * The records through the project's records adapter (ADR-0063): every feature's log and every ticket's, whatever
+ * The records through the project's records adapter (IDR records-and-resume): every feature's log and every ticket's, whatever
  * the state of the code's branches. The base branches are read for one file only, a feature's `optimise.json`.
  */
 export async function openRecords({

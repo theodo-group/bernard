@@ -38,34 +38,14 @@ The seam shows as soon as a step kind spans both. A command step in `upstream` (
 
 A graph, written like a delivery graph: the only option with no 🔴.
 
-```ts
-upstream: {
-  start: 'legacy-analysis',
-  steps: {
-    'legacy-analysis': { onPass: 'prd' },
-    prd: { onPass: 'prd-review' },
-    'prd-review': { gate: true, onPass: 'migration-plan', onChanges: 'prd' },
-    'migration-plan': { interactive: true, onPass: 'tickets' },
-    tickets: { skill: 'tickets', onPass: 'DELIVER' },
-  },
-}
-```
-
-- **`mode` goes.** `generate` is split in two steps: an autonomous step, then a gate of its own id (`prd` → `prd-review`). `auto` is a run step. `interactive` is a run step with `interactive: true`, the one kind only upstream has, and it has no built-in approval.
-- **The terminals** are `DELIVER` and `BLOCK`. `DONE` is refused for now.
-- **The `tickets` step** is a top-level step of every upstream graph, and the only one that reaches `DELIVER`.
-- **Step ids** are one namespace across upstream and delivery.
-
-This amends ADR-0028, whose criterion 4 kept upstream "not a graph", and ADR-0065, where the `tickets` step was implied after the last upstream step.
+- **`mode` goes.** What it hid is declared: an autonomous step is a step like any other, and the review of its document is a gate of its own after it.
+- **An interactive step is the one kind only upstream has.** It has no approval of its own: a review after it is a gate the config shows.
+- **The `tickets` step is declared**, and the only one that hands the feature over to its delivery.
+- **Failures route as in a delivery graph**: a step out of budget leaves by its route, or waits for a human.
+- **Step ids are one namespace across upstream and delivery.**
 
 ## Consequences
 
-- A project that declared `mode` writes the gate it meant: the `prd` it generated is `prd` and `prd-review`. The core, this repo's overlay, the demo and the starters are rewritten in this shape; old records need not replay (project stage).
-- A failed upstream step reruns up to `maxFailures`, then takes `onExhausted`, `BLOCK` by default. It used to wait in `failed` for a `retry`.
-- The feature machine keeps one top-level state per upstream step, so the viewer and the telemetry keep matching a state on its first path segment.
-- `DELIVER` is a stepping stone: a later decision replaces it with a loop step and a switch step, so that upstream and delivery become one graph.
-- A review after an `interactive` step is a gate step the config shows, with `onChanges` to send the human's reviewer back.
-- A command step sits in upstream with the delivery's fields, so ADR-0052's two shapes become one.
-- ADR-0066's parallel step runs upstream too.
-- The viewer's feature lane draws the upstream graph as it draws a ticket's lane, from `start` to `DELIVER`, then the detours, and a gate is marked by `gate: true`, not by `mode`.
-- The `DONE` terminal and an optional `tickets` step are left for later.
+- A project that declared `mode` writes the gate it meant.
+- The step kinds, the checks and the drawings of the delivery serve upstream: a command step and a parallel step run there too (ADR-0052, ADR-0066).
+- Handing over to the delivery is a stepping stone: a later decision replaces it with a loop step and a switch step, so that upstream and delivery become one graph.

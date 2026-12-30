@@ -267,7 +267,7 @@ it('opens each step and ticket on its last attempt, in whichever run made it', (
 
 describe('a feature whose run was followed by a block run', () => {
   it('is summarized by its run, not by the block run', () => {
-    const real = run('run-1', { startedAt: '2026-01-01T00:00:00.000Z' })
+    const real = run('run-1', {})
     const block = run('run-2', { command: 'block', startedAt: '2026-01-01T01:00:00.000Z' })
 
     expect(featureSummaries([block, real])).toMatchObject([{ feature: 'invoices', latest: { id: 'run-1' }, runs: 1 }])
@@ -289,7 +289,7 @@ describe('a feature whose latest run was refused before it traced its pipeline',
 
 describe('a run that prepares its environment', () => {
   it('is its feature’s summary though it traced no pipeline, and a run refused before its pipeline is not', () => {
-    const preparing = run('run-2', { status: 'preparing', pipelineName: undefined, startedAt: at })
+    const preparing = run('run-2', { status: 'preparing', pipelineName: undefined })
     const refused = run('run-3', {
       status: 'interrupted',
       pipelineName: undefined,
