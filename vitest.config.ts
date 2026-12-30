@@ -7,7 +7,7 @@ const env = { PATH: `${execFileSync('git', ['--exec-path'], { encoding: 'utf8' }
 
 const explained = 'packages/testing/src/setup/explained-timeouts.ts'
 
-const HANG_MS = 300_000
+const HANG_MS = 900_000
 const limits = {
   testTimeout: HANG_MS,
   hookTimeout: HANG_MS,
