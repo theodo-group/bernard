@@ -1,0 +1,32 @@
+packages/cli/src/sync/sync.test.ts
+  s_8c0ca581e13635::t_b892dc33ea21fc 202-210
+packages/cli/src/sync/sync.ts
+  s_8c0ca581e13635::t_b892dc33ea21fc 94-95
+docs/idr/handoffs-and-review.md
+  s_8c0ca581e13635::t_b892dc33ea21fc 58
+  s_8c0ca581e13635::t_ddc8bb1a896aa8 29,55,66,84,95
+docs/idr/ports-and-adapters.md
+  s_8c0ca581e13635::t_4cff2e7c9593e7 69
+docs/idr/overlay-and-harness-rendering.md
+  s_8c0ca581e13635::t_6ad876575e16f6 78-80
+docs/idr/runner.md
+  s_8c0ca581e13635::t_2b9079dd8bc428 40,84-85
+docs/idr/telemetry-and-viewer.md
+  s_8c0ca581e13635::t_a98ff1fabe90c7 58,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba043f915e5bdc8b480d1a257a88f412a8baa3cc",
+  "prompts": {},
+  "sessions": {
+    "s_8c0ca581e13635": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "895bf121-89b3-43e9-888e-8930983448a4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
