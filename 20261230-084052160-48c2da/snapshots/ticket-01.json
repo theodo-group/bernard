@@ -1,0 +1,190 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "optimise-2026-12-30",
+    "ticket": "01",
+    "graph": "optimise",
+    "naming": {},
+    "featureDecisions": [],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "int-tests-root",
+        "question": "The records of the int-tests failures are not on this branch: what change to make?",
+        "choice": "Extend checks.command to also run the integration tests that drive the changed commands or modules.",
+        "why": "The step script already retries flaky files; the remaining reds come from files run only after implement. The root cause is inferred from excerpts.",
+        "options": [
+          "Leave it as a follow-up of 4d45f121",
+          "Draft an issue"
+        ],
+        "status": "taken-alone",
+        "detail": "The records of the int-tests failures are not on this branch: what change to make? Extend checks.command to also run the integration tests that drive the changed commands or modules.",
+        "ticket": "01"
+      },
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "tickets-one-change",
+        "question": "Do the invalid-tickets and unknown-tracker-key causes count as one change?",
+        "choice": "One edit of the tickets.documents slot covers both, so the run makes 3 overlay changes.",
+        "why": "Both fail the same step on the same outcome fields, and one sentence removes both.",
+        "status": "taken-alone",
+        "detail": "Do the invalid-tickets and unknown-tracker-key causes count as one change? One edit of the tickets.documents slot covers both, so the run makes 3 overlay changes.",
+        "ticket": "01"
+      },
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "fixed-commit",
+        "question": "Which commit do the resolved follow-ups name?",
+        "choice": "fa660ec4, the merge of the optimise PR on 2026-12-28T10:00:07Z.",
+        "why": "It is the day the change reached the base branch, the date the digest follows from.",
+        "status": "taken-alone",
+        "detail": "Which commit do the resolved follow-ups name? fa660ec4, the merge of the optimise PR on 2026-12-28T10:00:07Z.",
+        "ticket": "01"
+      },
+      {
+        "step": "optimise--optimise",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "usage-cap",
+        "question": "What happens to the six major usage causes?",
+        "choice": "All end none with reason cap, recorded once in the issue-74 file.",
+        "why": "The failures lens used the 3 changes; the usage causes span every feature, so one file holds them.",
+        "status": "taken-alone",
+        "detail": "What happens to the six major usage causes? All end none with reason cap, recorded once in the issue-74 file.",
+        "ticket": "01"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "no-description",
+        "question": "Write a pull request description?",
+        "choice": "No description: the handoff schema of this step has only a summary.",
+        "why": "The step writes a description only when its handoff has a description field.",
+        "status": "taken-alone",
+        "detail": "Write a pull request description? No description: the handoff schema of this step has only a summary.",
+        "ticket": "01"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-optimise-json",
+        "question": "The pre-commit biome check failed on the optimise.json files: what to do?",
+        "choice": "Format them with biome before committing them.",
+        "why": "The check only wanted arrays on one line; the content is unchanged.",
+        "status": "taken-alone",
+        "detail": "The pre-commit biome check failed on the optimise.json files: what to do? Format them with biome before committing them.",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "optimise--digest",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "optimise--optimise",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "optimise--digest": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "optimise--optimise": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "int-tests-root",
+              "question": "The records of the int-tests failures are not on this branch: what change to make?",
+              "choice": "Extend checks.command to also run the integration tests that drive the changed commands or modules.",
+              "why": "The step script already retries flaky files; the remaining reds come from files run only after implement. The root cause is inferred from excerpts.",
+              "options": [
+                "Leave it as a follow-up of 4d45f121",
+                "Draft an issue"
+              ]
+            },
+            {
+              "id": "tickets-one-change",
+              "question": "Do the invalid-tickets and unknown-tracker-key causes count as one change?",
+              "choice": "One edit of the tickets.documents slot covers both, so the run makes 3 overlay changes.",
+              "why": "Both fail the same step on the same outcome fields, and one sentence removes both."
+            },
+            {
+              "id": "fixed-commit",
+              "question": "Which commit do the resolved follow-ups name?",
+              "choice": "fa660ec4, the merge of the optimise PR on 2026-12-28T10:00:07Z.",
+              "why": "It is the day the change reached the base branch, the date the digest follows from."
+            },
+            {
+              "id": "usage-cap",
+              "question": "What happens to the six major usage causes?",
+              "choice": "All end none with reason cap, recorded once in the issue-74 file.",
+              "why": "The failures lens used the 3 changes; the usage causes span every feature, so one file holds them."
+            }
+          ]
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "no-description",
+              "question": "Write a pull request description?",
+              "choice": "No description: the handoff schema of this step has only a summary.",
+              "why": "The step writes a description only when its handoff has a description field."
+            },
+            {
+              "id": "format-optimise-json",
+              "question": "The pre-commit biome check failed on the optimise.json files: what to do?",
+              "choice": "Format them with biome before committing them.",
+              "why": "The check only wanted arrays on one line; the content is unchanged."
+            }
+          ]
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
