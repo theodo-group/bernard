@@ -1,0 +1,57 @@
+packages/cli/src/commands/block.ts
+  s_1b8ce15071c886::t_f6a2f571e52458 2,34
+packages/cli/src/session/pulse.test.ts
+  s_1b8ce15071c886::t_1dca16b8660cda 74-78
+packages/cli/src/trackers/mirror.test.ts
+  s_1b8ce15071c886::t_3c5c84a4fc3d4e 3,244
+packages/cli/src/adapters/local/branches.ts
+  s_1b8ce15071c886::t_7b360210965f7d 3,85
+packages/cli/src/answers/block.ts
+  s_1b8ce15071c886::t_68f66bfd2c4a7f 1-2,25,80,97
+packages/cli/src/answers/inbox.ts
+  s_1b8ce15071c886::t_77180ca416155d 6,132
+packages/cli/src/answers/waits.ts
+  s_1b8ce15071c886::t_31060846ff2622 2,181
+packages/cli/src/records/remote-records.ts
+  s_1b8ce15071c886::t_14707e4ad8903f 7,150
+packages/cli/src/run/trace.ts
+  s_1b8ce15071c886::t_30a67fd12e75f5 1,22-23
+packages/cli/src/runners/live-attempts.ts
+  s_1b8ce15071c886::t_050fa457523fd7 1,19-20
+packages/cli/src/runners/missing-supervisor.ts
+  s_1b8ce15071c886::t_42adbcae404821 1,56-57
+packages/cli/src/runners/tickets-handoff.ts
+  s_1b8ce15071c886::t_771e132c14e44a 2,22
+packages/cli/src/runners/tracked.ts
+  s_1b8ce15071c886::t_118b464d96b0f8 1,20
+packages/cli/src/session/append-record.test.ts
+  s_1b8ce15071c886::t_0573568c67fa54 1,22,32
+packages/cli/src/session/fresh-start.ts
+  s_1b8ce15071c886::t_640809e49b52cc 3,65,75
+packages/cli/src/session/progress.ts
+  s_1b8ce15071c886::t_cbd6f9028abac0 1,46
+packages/cli/src/session/pulse.ts
+  s_1b8ce15071c886::t_4ee4026d276105 2,132,200,251,263
+packages/cli/src/session/session.ts
+  s_1b8ce15071c886::t_b78d99c742dc1e 2,271,287
+packages/cli/src/trackers/track.ts
+  s_1b8ce15071c886::t_38b3f5116e7734 2,13,18,33-34
+packages/cli/src/trackers/tracker.ts
+  s_1b8ce15071c886::t_83ef77247a6fe4 3,144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa50fc29a28cd16b0f058f2896764c5fb168a77a",
+  "prompts": {},
+  "sessions": {
+    "s_1b8ce15071c886": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86508c4f-98f7-49bc-aa33-832d67044662",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
