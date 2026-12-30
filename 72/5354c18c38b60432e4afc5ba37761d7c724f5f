@@ -1,0 +1,14 @@
+packages/contracts/src/core/prompts/prepare.ts
+  h_18684401eb9aa1 21,54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "725354c18c38b60432e4afc5ba37761d7c724f5f",
+  "prompts": {},
+  "humans": {
+    "h_18684401eb9aa1": {
+      "author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
