@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { heard } from '@bernard/testing/waits'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { attribute, ended, endpoint, leftOpen, names } from '#cli-test/helpers/fakes/otel-backend.ts'
+import { gone, killLeft } from '#cli-test/helpers/machine/processes.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { anyOf, outputOf } from '#cli-test/helpers/runs/changes.ts'
 
@@ -124,7 +125,7 @@ describe('bernard run with an OTLP endpoint', () => {
     const building = () => backend.spans.filter((span) => attribute(span, 'bernard.step')?.stringValue === 'build')
     await heard(
       () => {
-        if (run.child.exitCode !== null) {
+        if (run.child.exitCode !== null || run.child.signalCode !== null) {
           throw new Error(`the run ended before its build:\n${run.output()}`)
         }
         return building().some((span) => span.name === 'attempt 1')
@@ -175,10 +176,13 @@ describe('bernard run with an OTLP endpoint', () => {
     project.claude.hang('build', '01')
     const run = project.start(['run', 'invoices', '--foreground'])
 
-    await run.reached(() => run.output().includes('build'), { what: 'the build step', signals: [] })
+    const building = () => project.claude.pids('build', '01')
+    context.onTestFinished(() => building().forEach(killLeft))
+    await run.reached(() => building().length === 1, { what: 'the session of build 01', signals: project.signals })
     run.child.kill('SIGTERM')
 
     expect(await run.closed).toEqual({ code: 143, signal: null })
+    await Promise.all(building().map(gone))
   })
 
   it('names the harness on the pipeline line of a run and of a resumed run', async (context) => {

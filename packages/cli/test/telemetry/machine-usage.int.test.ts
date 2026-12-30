@@ -135,6 +135,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
 
     const crash = await running.catch((error: unknown) => error)
     expect(crash).toBeInstanceOf(StepCrash)
+    expect(crash).toHaveProperty('message', expect.stringContaining('the session was stopped'))
     const usage = crash instanceof StepCrash ? crash.session?.usage : undefined
     within(usage?.peakMemoryBytes, 100 * MB)
     expect(usage?.machine).toEqual(PSS_SMAPS)
@@ -158,6 +159,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
 
     const crash = await running.catch((error: unknown) => error)
     expect(crash).toBeInstanceOf(StepCrash)
+    expect(crash).toHaveProperty('message', expect.stringContaining('the session was stopped'))
     const usage = crash instanceof StepCrash ? crash.session?.usage : undefined
     within(usage?.peakMemoryBytes, 100 * MB)
     expect(usage?.machine).toEqual(PSS_SMAPS)
