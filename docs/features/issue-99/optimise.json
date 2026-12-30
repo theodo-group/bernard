@@ -1,0 +1,143 @@
+{
+  "analysedAt": "2026-12-30T08:50:00Z",
+  "causes": [
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-security-bugs:bug",
+      "id": "code review: bugs",
+      "rank": "major",
+      "summary": "Despite the self-review line of tests.writing, tests still ship orderings and timings anchored on an event the code emits only on a periodic tick (issue-103: ticket.done is traced by the 1 s pulse), a race the bug reviewer finds.",
+      "action": "changed",
+      "change": "tests.writing slot: for each test that orders or times events, find the code that emits them and when, a periodic tick included, and anchor the assertion on it.",
+      "files": [".factory/slots.ts"],
+      "tradeoff": "About 35 more words in the tests.writing slot, read by implement and apply-review: each session grows slightly.",
+      "expectedGain": "Fewer code-review rounds lost to bugs in event ordering and timing.",
+      "watch": "review:code-review:review-security-bugs:bug followed up resolved in the next digest",
+      "cost": "8.92 attempts lost (11 attempts touched, 13 findings) in 3 features"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:tickets:invalid-tickets",
+      "id": "tickets returned none",
+      "rank": "major",
+      "summary": "The tickets step wrote its files but returned no ticket entries in its outcome.",
+      "action": "changed",
+      "change": "tickets.documents slot: return every ticket written in `tickets`, one entry each, and never the feature's own issue as a trackerKey.",
+      "files": [".factory/slots.ts"],
+      "tradeoff": "About 40 more words in the slot read by the tickets step only.",
+      "expectedGain": "No tickets attempt lost to an empty or invalid ticket list.",
+      "watch": "failure:tickets:invalid-tickets followed up resolved in the next digest",
+      "cost": "3 attempts lost in 2 features"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:tickets:unknown-tracker-key",
+      "id": "tickets own-issue tracker key",
+      "rank": "major",
+      "summary": "The tickets step set each ticket's trackerKey to the feature's own issue (#74, #99).",
+      "action": "changed",
+      "change": "Same tickets.documents change: trackerKey is the issue created for the ticket, never the feature's own, and left out when none.",
+      "files": [".factory/slots.ts"],
+      "tradeoff": "None beyond the tickets.documents change.",
+      "expectedGain": "No tickets attempt lost to the feature's own issue as a tracker key.",
+      "watch": "failure:tickets:unknown-tracker-key followed up resolved in the next digest",
+      "cost": "2 attempts lost in 2 features"
+    },
+    {
+      "lens": "failures",
+      "key": "exhausted:code-review",
+      "id": "code review exhausted",
+      "rank": "minor",
+      "summary": "Code review ran out of tries in issue-99 and issue-103, parking the tickets; 9dd44f02 now merges a ticket after five failed reviews.",
+      "action": "unproven",
+      "change": "Waits on 9dd44f02: a ticket merges once its review failed five times.",
+      "commit": "9dd44f02",
+      "since": "2026-12-29T14:45:54Z",
+      "tradeoff": "None: no new change.",
+      "expectedGain": "Tickets no longer parked by an exhausted code review.",
+      "watch": "exhausted:code-review followed up resolved in the next digest",
+      "cost": "Costs nothing of its own: 2 tickets parked in 2 features"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ready-for-review--publish:ci-red",
+      "id": "publish red CI",
+      "rank": "major",
+      "summary": "The pull request CI stayed red on one check (issue-99); recurred after 4d45f121, root cause not in the excerpt.",
+      "action": "none",
+      "reason": "cap",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached.",
+      "cost": "1 attempt lost in 1 feature"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-security-bugs:security",
+      "id": "review:code-review:review-security-bugs:security",
+      "rank": "minor",
+      "summary": "See the samples of the digest; a minor cause.",
+      "action": "none",
+      "reason": "minor",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "cost": "1 lost in 1 feature(s)"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:architecture:CONTRIBUTING.md § Tests",
+      "id": "review:code-review:review-quality:architecture:CONTRIBUTING.md § Tests",
+      "rank": "minor",
+      "summary": "See the samples of the digest; a minor cause.",
+      "action": "none",
+      "reason": "minor",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "cost": "1 lost in 1 feature(s)"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests",
+      "id": "review:code-review:review-tests:tests",
+      "rank": "minor",
+      "summary": "See the samples of the digest; a minor cause.",
+      "action": "none",
+      "reason": "minor",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "cost": "0.33 lost in 1 feature(s)"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:architecture:CONTRIBUTING.md § The package",
+      "id": "review:code-review:review-quality:architecture:CONTRIBUTING.md § The package",
+      "rank": "minor",
+      "summary": "See the samples of the digest; a minor cause.",
+      "action": "none",
+      "reason": "minor",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "cost": "0.33 lost in 1 feature(s)"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:validate:acceptance-gap",
+      "summary": "Followed up resolved.",
+      "id": "validate acceptance gap",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria",
+      "summary": "Followed up resolved.",
+      "id": "code review: test criteria",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    }
+  ]
+}

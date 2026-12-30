@@ -4,7 +4,7 @@ import type { FeatureRun } from '@bernard/orchestrator/record/record'
 import { featureView, ticketSnapshot } from '@bernard/orchestrator/status/status'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import { type Inbox, readAnswers, removeAnswer } from './inbox.ts'
-import { actorsOf, gateStep } from './waits.ts'
+import { actorsOf, stepWaitingOn } from './waits.ts'
 
 type FeatureState = ReturnType<FeatureRun['actor']['getSnapshot']>
 
@@ -53,9 +53,14 @@ function staleness(
   if (named === undefined) {
     return `feature ${feature} has no ticket ${ticket}`
   }
-  if (gateStep(view, ticket) !== step) {
-    return `${named.name} no longer waits at its ${step} gate`
+  if (stepWaitingOn(view, answer) !== step) {
+    return `${named.name} no longer waits ${event.type === 'retry' ? `for a retry of ${step}` : `at its ${step} gate`}`
   }
   const target = ticket === undefined ? snapshot : ticketSnapshot(snapshot, ticket)
-  return target?.can(event) === true ? undefined : `the ${step} gate of ${named.name} takes no ${event.type}`
+  if (target?.can(event) === true) {
+    return undefined
+  }
+  return event.type === 'retry'
+    ? `${named.name} cannot retry ${step}${event.from === undefined ? '' : ` from ${event.from}`}`
+    : `the ${step} gate of ${named.name} takes no ${event.type}`
 }

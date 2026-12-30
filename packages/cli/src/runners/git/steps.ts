@@ -20,7 +20,7 @@ export function gitSteps(work: GitWork): Pick<Runner, 'stopAttached' | 'run' | '
   let stopping = false
   const unsettled = new Promise<never>(() => undefined)
 
-  const attemptOf = (request: StepRequest, supervisor: Supervisor): SupervisedAttempt =>
+  const attemptOf = (request: StepRequest, supervisor: Supervisor) =>
     supervisedAttempt((script, options) => place.shell(request, { script, ...options }), {
       scratch: scratch,
       at: request,

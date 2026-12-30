@@ -18,14 +18,16 @@ const end: RunnerEvent = {
 
 type StepStart = Extract<RunnerEvent, { type: 'step.start' }>
 
-const started = (override: Partial<StepStart> = {}): StepStart => ({
-  type: 'step.start',
-  where: 'invoices-01',
-  request,
-  attemptId: AttemptId.parse('invoices-01/03-validate-2'),
-  supervisor: 'none',
-  ...override,
-})
+function started(override: Partial<StepStart> = {}): StepStart {
+  return {
+    type: 'step.start',
+    where: 'invoices-01',
+    request,
+    attemptId: AttemptId.parse('invoices-01/03-validate-2'),
+    supervisor: 'none',
+    ...override,
+  }
+}
 
 describe('progress line', () => {
   it('prints the step’s handoff under its result line when asked', () => {
