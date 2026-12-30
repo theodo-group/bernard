@@ -176,7 +176,7 @@ describe('the Coder runner, whose working copies are on workspaces', () => {
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     attempt: 1,
     branch: BranchName.parse('ticket/invoices-01'),
     baseBranch: id.MAIN_BRANCH,

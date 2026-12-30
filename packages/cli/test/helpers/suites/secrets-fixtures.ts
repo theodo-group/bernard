@@ -82,7 +82,7 @@ export function local(): Fixture {
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('implement'),
-        maxSilence: 60_000,
+        maxSilence: 3_600_000,
         attempt: 1,
         baseBranch: id.MAIN_BRANCH,
       }

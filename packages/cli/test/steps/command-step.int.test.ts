@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
-import { killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
+import { killLeft, LONGER_THAN_A_TEST_MS, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import {
@@ -149,9 +149,12 @@ describe('a command step on the local runner', () => {
     const { runner, root, worktree } = await project()
     onTestFinished(() => stopLeftAttemptsIn(join(root, 'tmp/factory/worktrees')))
     const controller = new AbortController()
-    const running = runner.run(command({ command: `echo $$ > shell.pid; ${OUTLIVES_THE_TEST}; true` }), {
-      signal: controller.signal,
-    })
+    const running = runner.run(
+      command({ command: `echo $$ > shell.pid; ${OUTLIVES_THE_TEST}; true` }, { timeout: LONGER_THAN_A_TEST_MS }),
+      {
+        signal: controller.signal,
+      },
+    )
     const pid = Number(await written(join(worktree, 'shell.pid')))
     const stopped = Date.now()
     controller.abort()

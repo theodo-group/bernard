@@ -15,7 +15,7 @@ import { pssSmaps } from '#cli/runners/meter/pss-smaps.ts'
 import { windowsPrivate } from '#cli/runners/meter/windows-private.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
-import { alive } from '#cli-test/helpers/machine/processes.ts'
+import { alive, LONGER_THAN_A_TEST_MS } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { driver, localRunner, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
 import { seen, written } from '#cli-test/helpers/runs/changes.ts'
@@ -61,7 +61,7 @@ const lint = (command: string): CommandRequest => ({
   attempt: 1,
   branch: BranchName.parse('ticket/invoices-01'),
   baseBranch: id.MAIN_BRANCH,
-  timeout: 30_000,
+  timeout: LONGER_THAN_A_TEST_MS,
   command,
 })
 
