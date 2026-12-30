@@ -1004,7 +1004,6 @@
         "!packages/viewer/src/run/work.test.ts",
         "!packages/viewer/test/attempt-reason.test.ts",
         "!packages/viewer/test/build-inputs.test.ts",
-        "!packages/viewer/test/new-run-card.int.test.ts",
         "!packages/viewer/test/server/subagents.int.test.ts",
         "!scripts/checks/dependencies.ts",
         "!**/fixtures/**"
