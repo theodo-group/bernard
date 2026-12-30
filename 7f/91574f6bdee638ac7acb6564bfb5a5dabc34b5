@@ -1,0 +1,37 @@
+packages/viewer/src/components/home/feature-progress.tsx
+  s_1e980c24af5078::t_a38d973f7f4368 55,67,91,103
+packages/viewer/src/i18n/locales/en/feature.json
+  s_1e980c24af5078::t_a983317f2a3ba5 57-59,67-69,120
+packages/viewer/src/i18n/locales/en/home.json
+  s_1e980c24af5078::t_d4eb55eb51aabb 38-39
+packages/viewer/src/i18n/locales/en/launch.json
+  s_1e980c24af5078::t_ba0975a08dcb9c 5-7,15-16,60,74-75
+packages/viewer/src/i18n/locales/fr/feature.json
+  s_1e980c24af5078::t_ef604c00baca63 57-59,67-69,123
+packages/viewer/src/i18n/locales/fr/home.json
+  s_1e980c24af5078::t_06b13cfc5cd3e1 39-40
+packages/viewer/src/i18n/locales/fr/launch.json
+  s_1e980c24af5078::t_b193874a482694 5-7,15-16,60,74-75
+packages/viewer/src/routes/features.$feature.index.tsx
+  s_1e980c24af5078::t_1761947382147e 194-195,205-206
+packages/viewer/test/screenshots.int.test.ts
+  s_1e980c24af5078::t_cdb93bfbf6e943 396,401,408
+packages/viewer/test/server/runs.int.test.ts
+  s_1e980c24af5078::t_0981ca1675f3eb 5,289-293,300,303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f91574f6bdee638ac7acb6564bfb5a5dabc34b5",
+  "prompts": {},
+  "sessions": {
+    "s_1e980c24af5078": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ddd0fae-18f6-49f8-baef-bb3ea48409ed",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
