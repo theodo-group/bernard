@@ -1,0 +1,25 @@
+docs/idr/branches-and-pull-requests.md
+  s_1b8ce15071c886::t_4c93092703cb24 12,23-24,27-28,56,76
+docs/idr/handoffs-and-review.md
+  s_1b8ce15071c886::t_41d1b38c139530 96
+docs/idr/pipeline-graph.md
+  s_1b8ce15071c886::t_ed93ed92673c6e 24,72
+docs/overlay/pipeline.md
+  s_1b8ce15071c886::t_42af0d65a5500f 91,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "101eb1a24c56e8e6378e076ba54180ac513b0259",
+  "prompts": {},
+  "sessions": {
+    "s_1b8ce15071c886": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86508c4f-98f7-49bc-aa33-832d67044662",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
