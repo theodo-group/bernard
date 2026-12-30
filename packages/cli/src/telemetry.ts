@@ -1,8 +1,9 @@
 import { join, resolve } from 'node:path'
 import type { FactoryConfig } from '@bernard/contracts/config'
+import { readEnv } from '@bernard/contracts/env'
 import type { FeatureName } from '@bernard/contracts/ids'
 import type { RunIdentity } from '@bernard/contracts/record/run-identity'
-import { otlpTracer, withSpans } from '@bernard/telemetry/otlp'
+import { OTEL_ENV, otlpTracer, withSpans } from '@bernard/telemetry/otlp'
 import { type SpanBuilder, spanBuilder } from '@bernard/telemetry/spans/spans'
 import type { RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
 import { FACTORY_VERSION } from './package.ts'
@@ -21,19 +22,20 @@ export function progressLogOf(
   return join(runsDir(config, root), feature, 'progress.log')
 }
 
-/** Builds the telemetry adapter the project's config names (ADR-0031): the entry point wires it, so no code here imports an adapter. */
+/** Builds the telemetry adapter the project's config names (IDR telemetry-and-viewer): the entry point wires it, so no code here imports an adapter. */
 export type CreateTelemetry = (config: FactoryConfig, root: string) => Telemetry
 
 /**
- * Where the run's spans go, from the standard OTel variables (ADR-0048): the traces endpoint as it is, or
+ * Where the run's spans go, from the standard OTel variables (IDR telemetry-and-viewer): the traces endpoint as it is, or
  * `/v1/traces` under the general one. Unset, empty or blank means no export.
  */
 function otlpEndpoint(env: Record<string, string | undefined>): string | undefined {
-  const traces = env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim()
+  const { tracesEndpoint, endpoint } = readEnv(OTEL_ENV, env)
+  const traces = tracesEndpoint?.trim()
   if (traces !== undefined && traces !== '') {
     return traces
   }
-  const base = env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim()
+  const base = endpoint?.trim()
   if (base === undefined || base === '') {
     return undefined
   }
@@ -42,7 +44,7 @@ function otlpEndpoint(env: Record<string, string | undefined>): string | undefin
 
 /**
  * The run's writer: the telemetry adapter's, and, when the OTel variables name an endpoint, the same writer pushing
- * its trace as spans beside the JSONL (ADR-0048). The builder comes back with it, for the signals and the crash that
+ * its trace as spans beside the JSONL (IDR telemetry-and-viewer). The builder comes back with it, for the signals and the crash that
  * end what is still open. A failed setup leaves the run writing its JSONL alone.
  */
 export async function startRunWriter(

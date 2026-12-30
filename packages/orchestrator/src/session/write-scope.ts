@@ -33,6 +33,7 @@ export async function runSession(
   try {
     ran = await sessions.live(request, () => run(request, options))
   } catch (error) {
+    let unsaved: { error: unknown } | undefined
     try {
       const { found: outside } = await outsideOnceQuiet(request, {
         sessions,
@@ -42,14 +43,21 @@ export async function runSession(
       if (outside.length > 0) {
         try {
           await workingCopy.saveOutside(request, { checkpoint, paths: outside })
-        } finally {
-          await workingCopy.restore(request, { checkpoint, paths: outside })
+        } catch (saveError) {
+          unsaved = { error: saveError }
         }
+        await workingCopy.restore(request, { checkpoint, paths: outside })
       }
     } catch (restoreError) {
       throw new Error(`${messageOf(error)}; restoring the working copy failed too: ${messageOf(restoreError)}`, {
         cause: error,
       })
+    }
+    if (unsaved !== undefined) {
+      throw new Error(
+        `${messageOf(error)}; the files outside the write scope were restored, but saving their patch failed, so the changes are lost: ${messageOf(unsaved.error)}`,
+        { cause: error },
+      )
     }
     throw error
   }
@@ -220,5 +228,5 @@ export const literalGlob = (path: string) =>
     .replace(/[*?[{}()+@]|\\/g, (char) => (char === '\\' ? '?' : `[${char}]`))
     .replace(CONTROL_OR_FORMAT, (char) => '?'.repeat(char.length))
 
-/** A ticket's record is written by every step and by the orchestrator: it is outside every write scope (ADR-0017). */
+/** A ticket's record is written by every step and by the orchestrator: it is outside every write scope (IDR records-and-resume). */
 const isRecord = (path: string) => path.split('/').includes('.pipeline')

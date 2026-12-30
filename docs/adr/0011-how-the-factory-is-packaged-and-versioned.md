@@ -30,6 +30,6 @@ This repo is a pnpm monorepo, published as a single npm package, `@theodo/bernar
 
 ## Decision
 
-One npm package, one version. The core, the orchestrator, the adapters and the harness support share one semver and one changelog. Projects pin the version in `.factory/package.json`, which keeps non-JS projects clean, and receive upgrades through Renovate or Dependabot.
+One npm package, one version. The core, the orchestrator, the adapters and the harness support share one semver and one changelog. Projects pin the version in their `.factory/`, which keeps non-JS projects clean, and receive upgrades through Renovate or Dependabot.
 
 Each version is published on npmjs.com (ADR-0035).

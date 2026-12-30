@@ -115,12 +115,12 @@ The `ready-for-review` segment's `describe` step runs `prepare` too: spread `REA
 This repo's `docs-demo` graph reviews a ticket that changes only docs and the demo with a script and a read-only agent step at once, both answered by one writer:
 
 ```ts
-review: { parallel: ['verify', 'proofread'], onPass: 'merge', onFail: 'write' },
+review: { parallel: ['verify', 'proofread'], onPass: 'merge', onFail: 'write', onExhausted: 'merge', maxFailures: 4 },
 verify: { script: 'verify' },
 proofread: agent(proofread(), { model: 'deep' }),
 ```
 
-- `write` gets the failure of each failed lane, and with no `onExhausted` a ticket blocks once `review` spent its failures. `proofread` has no write scope, so it is read-only.
+- `write` gets the failure of each failed lane, and `onExhausted` merges the ticket with its findings left once `review` spent its failures, at its fifth failed review, as in the `ticket` graph. `proofread` has no write scope, so it is read-only.
 - **Why not the `ticket` graph**: across 27 docs and demo tickets, `code-review` took 61% of the cost for one major or blocking finding in Markdown, and some demos passed without being run. `verify` runs each declared demo, or says why it did not. The price: 18 of the 28 major or blocking findings were in the demo, and no code reviewer reads the demo scripts anymore. `proofread` only looks for a demo that could pass while its claim is false.
 
 ## Review the pages a viewer ticket changes
@@ -129,7 +129,7 @@ This repo's `viewer` graph gives a ticket that changes what the viewer shows a s
 
 ```ts
 validate: agent(validate(), { onPass: 'review', onFail: 'implement' }),
-review: { parallel: ['code-review', 'ui-review'], onPass: 'screenshots', onFail: 'apply-review' },
+review: { parallel: ['code-review', 'ui-review'], onPass: 'screenshots', onFail: 'apply-review', onExhausted: 'merge', maxFailures: 4 },
 'code-review': agent(codeReview(), { model: 'deep', subagents: coreReviewers }),
 'ui-review': agent(uiReview(), { model: 'deep' }),
 'apply-review': agent(applyReview(), { onPass: 'review' }),
@@ -138,7 +138,7 @@ screenshots: { script: 'screenshots', onPass: 'merge', timeout: '10m' },
 
 - **The lanes**: `code-review` reads the diff, as in the `ticket` graph, and writes only in `tmp/factory/`. `ui-review` builds the viewer, shoots the ticket's shots on `fixtures/viewer-run/` and judges each PNG against the rules of [the viewer](../../packages/viewer/README.md), writing only in `tmp/ui-review/`. `apply-review` answers both, the `ui-review` findings in its `uiFindingsFrom` and `uiVerdicts`.
 - **Why a UI review**: a code reviewer reads classes and CSS, not the page. A state told by a color alone, a cut-off label or an animation of a property other than `transform` and `opacity` shows on the screenshot.
-- **The price**: with no `onExhausted`, a ticket blocks once `review` spent its failures. `code-review` no longer lets a ticket merge with its findings left, as in the `ticket` graph: `screenshots` would have no approved page to push.
+- **Out of failures**: once `review` spent its failures, at its fifth failed review, the ticket merges with its findings left, as in the `ticket` graph. It skips `screenshots`, which would have no approved page to push.
 - **The screenshots**: the `screenshots` script (`.factory/scripts/screenshots`) pushes the PNGs of the latest `ui-review` to the `assets/<feature>` branch, `<ticket>/<shot>.png` ([GitHub](../github.md#branches)). Its handoff names the branch and the files, from which `prepare` fills the screenshots paragraph of the feature's pull request description.
 - **The shots**: `implement` hands off `shots`, a field this repo adds to its [handoff](../overlay/steps.md#handoffs), and `apply-review` new ones when its fixes change them. `[]` when the ticket changes no page. Each shot is a page, in the shape `--shots` of `packages/viewer/screenshots/shoot.ts` reads:
 

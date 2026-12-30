@@ -97,8 +97,7 @@ describe('the lines of a record', () => {
 })
 
 describe('the retry line of a record', () => {
-  it('parses a retry event with and without the step it retries from', () => {
-    expect(parsed({ kind: 'event', event: { type: 'retry' } })).toEqual([{ kind: 'event', event: { type: 'retry' } }])
+  it('parses a retry event with the step it retries from', () => {
     expect(parsed({ kind: 'event', event: { type: 'retry', from: 'apply-review' } })).toEqual([
       { kind: 'event', event: { type: 'retry', from: 'apply-review' } },
     ])

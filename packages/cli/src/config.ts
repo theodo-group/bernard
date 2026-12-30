@@ -239,6 +239,10 @@ function checkScripts(factoryDir: string, config: FactoryConfig): void {
         at: `pipeline "${name}" upstream step "${step}"`,
         definition,
       })),
+      ...Object.entries(pipeline.downstream.steps).map(([step, definition]) => ({
+        at: `pipeline "${name}" downstream step "${step}"`,
+        definition,
+      })),
       ...Object.entries(pipeline.delivery.graphs).flatMap(([graph, { steps: graphSteps }]) =>
         Object.entries(graphSteps).map(([step, definition]) => ({
           at: `pipeline "${name}" graph "${graph}" step "${step}"`,

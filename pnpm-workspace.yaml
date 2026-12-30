@@ -10,7 +10,7 @@ allowBuilds:
 # Warning: without it, `pnpm install` on an up-to-date clone skips the `prepare` script, which allows .envrc.
 optimisticRepeatInstall: false
 
-# One version of each dependency, for the workspace packages and for the package that bundles them (ADR-0011).
+# One version of each dependency, for the workspace packages and for the package that bundles them (IDR packaging-and-process).
 catalog:
   '@opentelemetry/api': ^1.10.0
   '@opentelemetry/exporter-trace-otlp-http': ^0.301.1

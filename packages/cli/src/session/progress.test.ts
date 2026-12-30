@@ -16,6 +16,17 @@ const end: RunnerEvent = {
   usage: { durationMs: 1000, costUsd: 0.5 },
 }
 
+type StepStart = Extract<RunnerEvent, { type: 'step.start' }>
+
+const started = (override: Partial<StepStart> = {}): StepStart => ({
+  type: 'step.start',
+  where: 'invoices-01',
+  request,
+  attemptId: AttemptId.parse('invoices-01/03-validate-2'),
+  supervisor: 'none',
+  ...override,
+})
+
 describe('progress line', () => {
   it('prints the step’s handoff under its result line when asked', () => {
     expect(progressLine(end, true)).toBe(
@@ -44,19 +55,7 @@ describe('progress line', () => {
   })
 
   it('prints the model on the start line, before the attempt', () => {
-    expect(
-      progressLine(
-        {
-          type: 'step.start',
-          where: 'invoices-01',
-          request,
-          attemptId: AttemptId.parse('invoices-01/03-validate-2'),
-          model: 'opus',
-          supervisor: 'none',
-        },
-        false,
-      ),
-    ).toBe(
+    expect(progressLine(started({ model: 'opus' }), false)).toBe(
       'ticket 01: validate #2 started in invoices-01, supervisor none, model opus, attempt invoices-01/03-validate-2',
     )
   })
@@ -64,17 +63,14 @@ describe('progress line', () => {
   it('names the one failure that sent a step back, with its class', () => {
     expect(
       progressLine(
-        {
-          type: 'step.start',
-          where: 'invoices-01',
+        started({
           request: {
             ...request,
             step: id.defaultStep('implement'),
             failures: [{ step: { id: id.defaultStep('validate'), attempt: 1 }, class: 'acceptance-gap' }],
           },
           attemptId: AttemptId.parse('invoices-01/03-implement-2'),
-          supervisor: 'none',
-        },
+        }),
         false,
       ),
     ).toBe(
@@ -85,9 +81,7 @@ describe('progress line', () => {
   it('joins the failures that sent a step back', () => {
     expect(
       progressLine(
-        {
-          type: 'step.start',
-          where: 'invoices-01',
+        started({
           request: {
             ...request,
             failures: [
@@ -95,9 +89,7 @@ describe('progress line', () => {
               { step: { id: id.defaultStep('validate'), attempt: 2 }, class: 'acceptance-gap' },
             ],
           },
-          attemptId: AttemptId.parse('invoices-01/03-validate-2'),
-          supervisor: 'none',
-        },
+        }),
         false,
       ),
     ).toContain(', sent by lint (checks-red), validate (acceptance-gap), supervisor none')
@@ -106,13 +98,7 @@ describe('progress line', () => {
   it('calls a failure with no class failed', () => {
     expect(
       progressLine(
-        {
-          type: 'step.start',
-          where: 'invoices-01',
-          request: { ...request, failures: [{ step: { id: id.defaultStep('validate'), attempt: 2 } }] },
-          attemptId: AttemptId.parse('invoices-01/03-validate-2'),
-          supervisor: 'none',
-        },
+        started({ request: { ...request, failures: [{ step: { id: id.defaultStep('validate'), attempt: 2 } }] } }),
         false,
       ),
     ).toContain(', sent by validate (failed), supervisor none')
@@ -121,14 +107,7 @@ describe('progress line', () => {
   it('marks an attempt a resumed run rejoined, with its supervisor', () => {
     expect(
       progressLine(
-        {
-          type: 'step.start',
-          where: 'invoices-01',
-          request,
-          attemptId: AttemptId.parse('invoices-01/01-validate-2'),
-          supervisor: 'tmux',
-          rejoined: true,
-        },
+        started({ attemptId: AttemptId.parse('invoices-01/01-validate-2'), supervisor: 'tmux', rejoined: true }),
         false,
       ),
     ).toBe('ticket 01: validate rejoined #2 in invoices-01, supervisor tmux, attempt invoices-01/01-validate-2')
@@ -163,17 +142,14 @@ describe('progress line', () => {
     ([, char, shown]) => {
       expect(
         progressLine(
-          {
-            type: 'step.start',
-            where: 'invoices-01',
+          started({
             request: {
               ...request,
               step: id.defaultStep('implement'),
               failures: [{ step: { id: id.defaultStep('validate'), attempt: 1 }, class: `acceptance${char}gap` }],
             },
             attemptId: AttemptId.parse('invoices-01/03-implement-2'),
-            supervisor: 'none',
-          },
+          }),
           false,
         ),
       ).toBe(

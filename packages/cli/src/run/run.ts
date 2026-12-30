@@ -70,7 +70,7 @@ export interface RunReport {
 /**
  * Runs one feature through the project's pipeline (ADR-0005): each step is a session of the project's
  * harness, on the project's runner. A feature that has a record is refused, unless `fresh` clears it first
- * (ADR-0020).
+ * (IDR records-and-resume).
  */
 export async function run(options: RunOptions & { fresh: boolean }): Promise<RunReport> {
   if (options.fresh && options.freshTicket !== undefined) {

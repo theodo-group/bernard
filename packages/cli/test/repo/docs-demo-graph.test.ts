@@ -104,14 +104,12 @@ describe("this repo's docs-demo graph", () => {
     expect(parsed.success).toBe(true)
   })
 
-  it('blocks the ticket once the review step has spent its failures', () => {
-    expect(feature.delivery.graphs?.['docs-demo']?.steps.review).toMatchObject({ onExhausted: 'BLOCK' })
-  })
-
-  it('runs the verify and proofread lanes in parallel, and sends a failure back to write', () => {
+  it('runs the verify and proofread lanes in parallel, sends a failure back to write, and merges once the review step has spent its failures', () => {
     expect(feature.delivery.graphs?.['docs-demo']?.steps.review).toMatchObject({
       parallel: ['verify', 'proofread'],
       onFail: 'write',
+      onExhausted: 'merge',
+      maxFailures: 4,
     })
   })
 
@@ -159,6 +157,8 @@ describe("this repo's docs-demo graph", () => {
         ],
       },
       { id: 'review' },
+      { id: 'verify', scope: ['tmp/**', 'packages/docs/.vitepress/.temp/**'] },
+      { id: 'proofread' },
       { id: 'merge--prepare' },
       { id: 'merge--land' },
       { id: 'merge--ci-fix' },

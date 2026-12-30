@@ -1,6 +1,6 @@
 # How ticket graphs share segments
 
-Accepted, amended by ADR-0036, ADR-0045 and ADR-0055 · 2026-11-04
+Accepted · 2026-11-04
 
 ## Context
 
@@ -35,18 +35,17 @@ Ticket graphs repeat the same chains of steps, such as the review loop (`code-re
 
 ## Decision
 
-Segments with named exits, expanded when the machine is compiled. This amends ADR-0015: a step is a run step, a gate, or a third kind, the **segment call**.
+Segments with named exits, expanded when the machine is compiled. A **segment call** is a kind of step: it names the segment and says where each exit goes.
 
-- A segment lives in `pipeline.delivery.segments`. It has a `start` (a step, never a gate), at least one distinct `exits`, and `steps`, run steps and gates as in a graph. An edge of the segment targets a step of the segment or one of its exits, never `DONE`; `BLOCK` stays an `onExhausted` target.
-- A call is `{ segment, exits }`: `exits` maps every exit of the segment to a step of the calling graph, `DONE` or `BLOCK`. An edge to the call enters the segment at its `start`; a graph may start at a call.
-- `expandGraph` replaces each call by its own copy of the segment's steps, named `call--step`, with each step keeping the skill it ran under its own name. Two calls have separate states and failure budgets. The orchestrator, `bernard sync`, `bernard pipeline` and the viewer take the expanded graphs from `deliveryGraphs`; the saved pipeline keeps the segments.
-- The config load rejects an unknown segment, an unwired exit or an exit the segment does not have, a call exit wired to an unknown step, `BLOCK` wired to an exit that an edge other than `onExhausted` reaches, a segment that is wrong on its own, and any problem of the expanded graph (an `onPass` loop through a segment, a call no edge reaches).
-- No segment calls a segment: expansion is one pass and no call cycle exists. A longer segment does the same.
-- Segments are for ticket graphs. `upstream` does not change.
-- Amended by ADR-0036 and ADR-0056: the core ships two default segments, `merge` and `ready-for-review`, which the default graph and the default downstream call. A project overrides one by declaring a segment of the same name, and never renames it: it spreads the exported `MERGE_SEGMENT` or `READY_FOR_REVIEW_SEGMENT` to change one step.
+- **A segment does not know its caller.** Its edges go to its own steps or to its exits, never to a step of the calling graph nor to its end.
+- **A call wires every exit**, so the graph shows each way out.
+- **Each call is a copy**: two calls have separate states, failure budgets and records.
+- **No segment calls a segment.** Expansion is one pass and no call cycle exists. A longer segment does the same.
+- **The saved pipeline keeps the segments as written.** What runs, checks or draws a graph takes it expanded.
+- **The expanded graph is checked too**: a problem that only shows once a segment is in its graph is refused when the config loads.
 
 ## Consequences
 
-- A step of a graph with a call is named `call--step` in records, the viewer and `bernard pipeline`. `KebabCase` forbids `--`, so no step written by hand can clash.
-- A consumer that reads `delivery.graphs[...].steps` must go through `deliveryGraphs`: the raw steps include calls.
-- A segment's steps use the calling graph's `maxFailures` unless they set their own.
+- A step that comes from a call is named after both, in the records, the viewer and the drawings, in a form no step written by hand can take.
+- A consumer that reads a graph as declared sees calls, not steps: it must expand it first.
+- A segment's step that sets no failure budget takes the calling graph's, so two calls may differ in theirs.

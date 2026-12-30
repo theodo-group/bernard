@@ -65,9 +65,7 @@ describe('the viewer API', () => {
     writtenRun('20261028-090000', {
       events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: hourAgo,
-      identity: {
-        startedAt: '2026-10-28T09:00:00.000Z',
-      },
+      identity: { startedAt: '2026-10-28T09:00:00.000Z' },
     })
     writtenRun('20261028-093000', {
       events: [],
@@ -77,10 +75,7 @@ describe('the viewer API', () => {
     writtenRun('20261028-100000', {
       events: [pipeline('2026-10-28T10:00:00.000Z')],
       updatedAt: hourAgo,
-      identity: {
-        command: 'resume',
-        startedAt: '2026-10-28T10:00:00.000Z',
-      },
+      identity: { command: 'resume', startedAt: '2026-10-28T10:00:00.000Z' },
     })
 
     const runs = await listedRuns(await api())
@@ -97,9 +92,7 @@ describe('the viewer API', () => {
     writtenRun('20261028-090000', {
       events: [pipeline('2026-10-28T09:00:00.000Z')],
       updatedAt: hourAgo,
-      identity: {
-        startedAt: '2026-10-28T09:00:00.000Z',
-      },
+      identity: { startedAt: '2026-10-28T09:00:00.000Z' },
     })
     writtenRun('20261028-093000', {
       events: [],
@@ -109,18 +102,12 @@ describe('the viewer API', () => {
     writtenRun('20261028-100000', {
       events: [pipeline('2026-10-28T10:00:00.000Z')],
       updatedAt: hourAgo,
-      identity: {
-        command: 'resume',
-        startedAt: '2026-10-28T10:00:00.000Z',
-      },
+      identity: { command: 'resume', startedAt: '2026-10-28T10:00:00.000Z' },
     })
     writtenRun('20261028-110000', {
       events: [pipeline('2026-10-28T11:00:00.000Z')],
       updatedAt: hourAgo,
-      identity: {
-        command: 'resume',
-        startedAt: '2026-10-28T11:00:00.000Z',
-      },
+      identity: { command: 'resume', startedAt: '2026-10-28T11:00:00.000Z' },
     })
 
     const runs = await listedRuns(await api())
@@ -151,11 +138,7 @@ describe('the viewer API', () => {
     writtenRun('20261028-100000', {
       events: [],
       updatedAt: minuteAgo,
-      identity: {
-        command: 'resume',
-        startedAt: '2026-10-28T10:00:00.000Z',
-        pid: process.pid,
-      },
+      identity: { command: 'resume', startedAt: '2026-10-28T10:00:00.000Z', pid: process.pid },
     })
 
     const runs = await listedRuns(await apiDrivenBy({ feature: IDENTITY.feature, pid: process.pid }))
@@ -183,11 +166,7 @@ describe('the viewer API', () => {
     writtenRun('20261028-100000', {
       events: [],
       updatedAt: minuteAgo,
-      identity: {
-        command: 'resume',
-        startedAt: '2026-10-28T10:00:00.000Z',
-        pid: process.pid,
-      },
+      identity: { command: 'resume', startedAt: '2026-10-28T10:00:00.000Z', pid: process.pid },
     })
 
     const runs = await listedRuns(await apiDrivenBy({ feature: IDENTITY.feature, pid: process.pid }))

@@ -1,13 +1,14 @@
 import type { TicketId } from '@bernard/contracts/ids'
 import { endingOf } from '@bernard/contracts/pipeline/ending'
 import { downstreamGraph, type Pipeline, ticketGraph } from '@bernard/contracts/pipeline/pipeline'
+import { messageOf } from '#orchestrator/error-message.ts'
 import type { StepOutcome, StepRequest } from '#orchestrator/step/step.ts'
 
 export interface TicketRef {
   id: TicketId
   title?: string | undefined
   dependsOn: TicketId[]
-  /** The graph the ticket goes through. Required when the pipeline declares several (ADR-0028). */
+  /** The graph the ticket goes through. Required when the pipeline declares several (IDR pipeline-graph). */
   graph?: string | undefined
   /** The key of the tracker issue the ticket follows. */
   trackerKey?: string | undefined
@@ -95,7 +96,7 @@ export function withTickets(
         ...outcome,
         result: 'failed',
         failureClass: INVALID_TICKETS,
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
       }
     }
   }

@@ -59,7 +59,7 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
     const runner = await localRunner(root).ready
     git(root, 'remote', 'set-url', 'origin', join(root, 'unreachable'))
 
-    await expect(runner.run(step())).rejects.toThrow(/the fetch of main failed/)
+    await expect(runner.run(step())).rejects.toThrow(/the fetch of ticket\/invoices-01 failed/)
     expect(existsSync(worktree(root, id.FIRST_TICKET))).toBe(false)
   })
 
@@ -71,6 +71,23 @@ describe.concurrent('a ticket’s worktree', { timeout: 60_000 }, () => {
     await runner.run(step({ baseBranch: BranchName.parse('stacked') }))
 
     expect(git(worktree(root, id.FIRST_TICKET), 'rev-parse', 'HEAD')).toBe(git(root, 'rev-parse', 'stacked'))
+  })
+
+  it('brings back a ticket’s branch that only the remote has, rather than cut a new one', async () => {
+    const root = project()
+    git(root, 'switch', '-q', '-c', 'ticket/invoices-01')
+    git(root, 'commit', '-q', '--allow-empty', '-m', 'work of another checkout')
+    const pushed = git(root, 'rev-parse', 'HEAD')
+    git(root, 'push', '-q', 'origin', 'ticket/invoices-01')
+    git(root, 'switch', '-q', 'main')
+    git(root, 'branch', '-q', '-D', 'ticket/invoices-01')
+    const runner = await localRunner(root).ready
+
+    await runner.run(step())
+
+    const where = worktree(root, id.FIRST_TICKET)
+    expect(git(where, 'rev-parse', 'HEAD')).toBe(pushed)
+    expect(git(where, 'rev-parse', '--abbrev-ref', '@{upstream}')).toBe('origin/ticket/invoices-01')
   })
 
   it('keeps the factory’s own variables, such as a tracker’s token, out of the session', async () => {

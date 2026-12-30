@@ -1,4 +1,7 @@
-import type { FeatureName } from '@bernard/contracts/ids'
+import { existsSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { FeatureName } from '@bernard/contracts/ids'
 import {
   attemptDir,
   featureOfRecordLog,
@@ -9,17 +12,52 @@ import {
 } from '@bernard/orchestrator/record/layout'
 import type { RecordReads } from '#cli/records/port.ts'
 import { git } from './git-exec.ts'
-import { clonesFolder, localClones } from './local-clones.ts'
-import { fetchRecords, REMOTE, type Source } from './remote.ts'
+import { fetchRecords, hasOrigin, REMOTE, type Source } from './remote.ts'
 
-async function show({ cwd, ref }: Source, path: string): Promise<string> {
+async function show({ cwd, ref, cleared }: Source, path: string): Promise<string> {
+  if (cleared?.has(path)) {
+    return ''
+  }
   const shown = await git(cwd, ['show', `${ref}:${path}`])
   return shown.code === 0 ? shown.stdout : ''
 }
 
-async function list({ cwd, ref }: Source, folder: string): Promise<string[]> {
+async function list({ cwd, ref, cleared }: Source, folder: string): Promise<string[]> {
   const listed = await git(cwd, ['ls-tree', '-r', '--name-only', '-z', ref, '--', folder])
-  return listed.code === 0 ? listed.stdout.split('\0').filter((path) => path !== '') : []
+  return listed.code === 0 ? listed.stdout.split('\0').filter((path) => path !== '' && !cleared?.has(path)) : []
+}
+
+// Warning: only what the clone's branch shares with the remote's tells a cleared file from one never pushed: its tracking
+// ref alone moves with each fetch, and the remote's history also holds the files cleared before this clone wrote again.
+async function withoutCleared(
+  clone: Source,
+  { remote, tracking, folder }: { remote: Source; tracking: string; folder: string },
+): Promise<Source> {
+  const merged = await git(clone.cwd, ['merge-base', clone.ref, tracking])
+  if (merged.code !== 0) {
+    return clone
+  }
+  const base = merged.stdout.trim()
+  // Warning: a push can land after the remote was fetched: a remote that lacks the base is older, and clears nothing.
+  if ((await git(remote.cwd, ['merge-base', '--is-ancestor', base, remote.ref])).code !== 0) {
+    return clone
+  }
+  const [pushed, kept] = await Promise.all([list({ cwd: clone.cwd, ref: base }, folder), list(remote, folder)])
+  const onRemote = new Set(kept)
+  return { ...clone, cleared: new Set(pushed.filter((path) => !onRemote.has(path))) }
+}
+
+export const clonesDir = (root: string, scratch: string) => join(resolve(root, scratch), 'records')
+
+/** The records branch of each feature's clone on this machine. */
+export async function cloneSources(
+  clones: string,
+  { branch, feature }: { branch: string; feature?: FeatureName | undefined },
+): Promise<Source[]> {
+  const names = feature === undefined ? await readdir(clones).catch(() => []) : [feature]
+  return names
+    .filter((name) => existsSync(join(clones, name, '.git')))
+    .map((name) => ({ cwd: join(clones, name), ref: `refs/heads/${branch}`, feature: FeatureName.parse(name) }))
 }
 
 /** Where the records are read from: the remote's branch, fetched once per call, and the copies on this machine. */
@@ -37,22 +75,33 @@ export function readsOver(
   { features, branch }: { features: string; branch: string },
   sources: RecordSources,
 ): RecordReads {
-  const gather = async (remote: Source | undefined, feature?: FeatureName): Promise<Gathered> => ({
-    remote,
-    local: await sources.local(feature),
-  })
+  const ref = `${REMOTE}/${branch}`
+
+  const gather = async (remote: Source | undefined, feature?: FeatureName): Promise<Gathered> => {
+    const clones = await sources.local(feature)
+    const local =
+      remote === undefined
+        ? clones
+        : await Promise.all(clones.map((clone) => withoutCleared(clone, { remote, tracking: ref, folder: features })))
+    return { remote, local }
+  }
 
   const sourcesOf = async (feature?: FeatureName) => gather(await sources.remote(), feature)
 
   const everyOne = ({ remote, local }: Gathered) => [...(remote === undefined ? [] : [remote]), ...local]
 
-  const readFrom = async ({ remote, local }: Gathered, owner: RecordOwner) => {
+  const furthestFrom = async ({ remote, local }: Gathered, owner: RecordOwner) => {
     const path = recordLog(features, owner)
     const [pushed, copies] = await Promise.all([
       remote === undefined ? '' : show(remote, path),
       Promise.all(local.map((source) => show(source, path))),
     ])
     const text = furthestRecord([pushed, ...copies.filter((copy) => copy.startsWith(pushed))])
+    return { text, clone: text === pushed ? undefined : local[copies.indexOf(text)] }
+  }
+
+  const readFrom = async (from: Gathered, owner: RecordOwner) => {
+    const { text } = await furthestFrom(from, owner)
     return text.trim() === '' ? undefined : text
   }
 
@@ -66,12 +115,16 @@ export function readsOver(
     return [...new Set(found.flat())]
   }
 
-  const ref = `${REMOTE}/${branch}`
-
   return {
     close: async () => {},
 
-    copyOf: (owner) => ({ path: recordLog(features, owner), refs: [ref] }),
+    async copyOf(owner) {
+      const { clone } = await furthestFrom(await sourcesOf(owner.feature), owner)
+      return {
+        path: recordLog(features, owner),
+        in: clone === undefined ? { ref } : { clone: clone.cwd, pushes: await hasOrigin(clone.cwd) },
+      }
+    },
 
     async read(owner) {
       return readFrom(await sourcesOf(owner.feature), owner)
@@ -110,9 +163,9 @@ export function readsOver(
 }
 
 /**
- * The records of the project at `root`, read with `git fetch` and `git show` only, making no clone: for a command
- * that runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read, and a
- * clone a run left on this machine counts where it extends the remote.
+ * The records of the project at `root`, read with `git fetch` and `git show` only, making no clone: for a command that
+ * runs in a code working copy, which may be a Coder workspace. The remote is fetched once, on the first read. The clones
+ * of this machine count where they extend the remote, and are all a project with no remote has.
  */
 export function createBranchRecordReads(
   { branch }: { branch: string },
@@ -123,7 +176,7 @@ export function createBranchRecordReads(
     { features, branch },
     {
       remote: () => (fetched ??= fetchRecords(root, branch)),
-      local: localClones({ clones: clonesFolder({ root, scratch }), branch }),
+      local: (feature) => cloneSources(clonesDir(root, scratch), { branch, feature }),
     },
   )
 }

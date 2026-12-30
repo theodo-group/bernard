@@ -78,10 +78,11 @@ describe("this repo's viewer graph", () => {
     })
   })
 
-  it('sends a failed code-review or ui-review lane back to apply-review, and blocks once the review step has spent its failures', () => {
+  it('sends a failed code-review or ui-review lane back to apply-review, and merges once the review step has spent its failures', () => {
     expect(feature.delivery.graphs?.viewer?.steps.review).toMatchObject({
       onFail: 'apply-review',
-      onExhausted: 'BLOCK',
+      onExhausted: 'merge',
+      maxFailures: 4,
     })
   })
 
@@ -89,7 +90,7 @@ describe("this repo's viewer graph", () => {
     const { page } = await pipelinePage({ cwd: ROOT, pipeline: 'feature' })
 
     expect(page).toContain(
-      '| `review`, runs `code-review`, `ui-review` at once | 2 failures | `screenshots` | `apply-review` | `BLOCK` |',
+      '| `review`, runs `code-review`, `ui-review` at once | 4 failures | `screenshots` | `apply-review` | `merge--prepare` |',
     )
     expect(page).toContain(
       '| `screenshots`, runs a command | 2 failures | `merge--prepare` | `screenshots` | `BLOCK` |',

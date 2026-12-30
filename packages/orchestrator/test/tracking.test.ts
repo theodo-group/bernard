@@ -33,6 +33,26 @@ const creating =
     }
   }
 
+const trackedOf = (records: ReturnType<typeof fakeRecords>) =>
+  records.lines('feature').filter((line) => line.kind === 'tracked')
+
+const stoppedAfter =
+  (count: number): TrackLive =>
+  async (missing, { created }) => {
+    for (const ticket of missing.slice(0, count)) {
+      await created(ticket.id, `EXP-${Number(ticket.id) + 4}`)
+    }
+    await new Promise(() => {})
+  }
+
+const observe = (records: ReturnType<typeof fakeRecords>, createsIssues = true) =>
+  observeFeature({
+    feature: id.FEATURE,
+    naming: DEFAULT_BRANCH_NAMING,
+    records: records.records(),
+    ...(createsIssues && { createsIssues }),
+  })
+
 describe('the tracking state', () => {
   it('goes from tickets to delivering with no tracker call when nothing tracks', async () => {
     const records = fakeRecords()
@@ -46,7 +66,7 @@ describe('the tracking state', () => {
       new Set([id.FIRST_TICKET, id.SECOND_TICKET, id.THIRD_TICKET]),
     )
     expect(ticketCalls.map((call) => call.trackerKey)).toEqual(ticketCalls.map(() => undefined))
-    expect(records.lines('feature').filter((line) => line.kind === 'tracked')).toEqual([])
+    expect(trackedOf(records)).toEqual([])
     run.actor.stop()
   })
 
@@ -109,7 +129,7 @@ describe('the tracking state', () => {
     const seen: number[] = []
     const track: TrackLive = async (missing, { created }) => {
       for (const ticket of missing) {
-        seen.push(records.lines('feature').filter((line) => line.kind === 'tracked').length)
+        seen.push(trackedOf(records).length)
         await created(ticket.id, `EXP-${Number(ticket.id) + 4}`)
       }
     }
@@ -118,7 +138,7 @@ describe('the tracking state', () => {
     await run.settled()
 
     expect(seen).toEqual([0, 1, 2])
-    expect(records.lines('feature').filter((line) => line.kind === 'tracked')).toMatchObject([
+    expect(trackedOf(records)).toMatchObject([
       { ticket: id.FIRST_TICKET, trackerKey: 'EXP-5' },
       { ticket: id.SECOND_TICKET, trackerKey: 'EXP-6' },
       { ticket: id.THIRD_TICKET, trackerKey: 'EXP-7' },
@@ -177,7 +197,7 @@ describe('the tracking state', () => {
     await again.settled()
 
     expect(log).toEqual([])
-    expect(records.lines('feature').filter((line) => line.kind === 'tracked')).toEqual([])
+    expect(trackedOf(records)).toEqual([])
     again.actor.stop()
   })
 
@@ -200,14 +220,8 @@ describe('the tracking state', () => {
 
   it('creates only the tickets a record cut after two of three lines leaves without a key', async () => {
     const records = fakeRecords()
-    const stopped: TrackLive = async (missing, { created }) => {
-      for (const ticket of missing.slice(0, 2)) {
-        await created(ticket.id, `EXP-${Number(ticket.id) + 4}`)
-      }
-      await new Promise(() => {})
-    }
-    const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: stopped })
-    await untilInMemory(() => records.lines('feature').filter((line) => line.kind === 'tracked').length === 2)
+    const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: stoppedAfter(2) })
+    await untilInMemory(() => trackedOf(records).length === 2)
     await run.settled()
     run.actor.stop()
 
@@ -288,7 +302,7 @@ describe('a tracker failure after some issues were created', () => {
 
     expect(log).toEqual(['create 01', 'create 02', 'create 03'])
     expect(run.actor.getSnapshot().context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
-    expect(records.lines('feature').filter((line) => line.kind === 'tracked')).toHaveLength(3)
+    expect(trackedOf(records)).toHaveLength(3)
     run.actor.stop()
   })
 
@@ -325,39 +339,20 @@ describe('a tracker failure after some issues were created', () => {
     await run.settled()
     run.actor.stop()
 
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-      createsIssues: true,
-    })
+    const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'waiting', step: 'tracking', on: 'retry', error: 'tracker answered 500' })
   })
 })
 
 describe('observing a feature at the tracking state', () => {
-  const stoppedAfter =
-    (count: number): TrackLive =>
-    async (missing, { created }) => {
-      for (const ticket of missing.slice(0, count)) {
-        await created(ticket.id, `EXP-${Number(ticket.id) + 4}`)
-      }
-      await new Promise(() => {})
-    }
-
   it('shows the feature waiting in tracking when its record is cut there', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: stoppedAfter(1) })
-    await untilInMemory(() => records.lines('feature').filter((line) => line.kind === 'tracked').length === 1)
+    await untilInMemory(() => trackedOf(records).length === 1)
     await run.settled()
     run.actor.stop()
 
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-      createsIssues: true,
-    })
+    const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'tracking' })
   })
 
@@ -368,11 +363,7 @@ describe('observing a feature at the tracking state', () => {
     await run.settled()
     run.actor.stop()
 
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-    })
+    const view = await observe(records, false)
     expect(view.upstream).toEqual({ state: 'done' })
     expect(view.tickets.map((t) => t.trackerKey)).toEqual([undefined, undefined, undefined])
   })
@@ -385,12 +376,7 @@ describe('observing a feature at the tracking state', () => {
     run.actor.stop()
     await records.append({ feature: id.FEATURE }, { kind: 'landed', ticket: id.FIRST_TICKET })
 
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-      createsIssues: true,
-    })
+    const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'done' })
     expect(view.tickets.map((t) => t.trackerKey)).toEqual([undefined, undefined, undefined])
   })
@@ -402,12 +388,7 @@ describe('observing a feature at the tracking state', () => {
     await run.settled()
     run.actor.stop()
 
-    const view = await observeFeature({
-      feature: id.FEATURE,
-      naming: DEFAULT_BRANCH_NAMING,
-      records: records.records(),
-      createsIssues: true,
-    })
+    const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'done' })
     expect(view.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
   })

@@ -1,6 +1,6 @@
 # How a step's failures are told apart and routed
 
-Accepted, amended by ADR-0015, ADR-0044 and ADR-0058 · 2026-10-07
+Accepted · 2026-10-07
 
 ## Context
 
@@ -32,14 +32,12 @@ A step returns `passed`, `failed` or `blocked`. `failed` means the step needs an
 
 ## Decision
 
-Failure classes defined by the project, routed by the overlay. A failed or blocked result can carry a failure class, an open string the project defines. The overlay maps classes to the ticket step a failure goes back to, for the steps that already loop (`validate`, `code-review`). An unmapped class takes the core route. The machine keeps owning the routes (ADR-0005); the step only names what went wrong.
+Failure classes defined by the project, routed by the overlay. A failed result can carry a failure class, an open string. The overlay maps the classes of a step to the step each failure goes to, and an unmapped class takes the default route. The machine keeps owning the routes (ADR-0005): the step only names what went wrong.
 
-Each step result is appended to an attempt log in the pipeline state (ADR-0009).
+A blocked step waits for a human and never follows a failure route. A crash is the factory's own error: it runs the step again, and spends a budget of its own.
 
 ## Consequences
 
-- A blocked step waits for a human to retry it, and never follows a failure route.
-- A crash is retried automatically, then waits for a human. It is not logged as an attempt.
-- Every reroute out of a step spends that step's round budget, whatever its target.
-- A step receives the failure classes of its previous attempts, so it does not repeat a failed approach.
-- A step sent back by a failure receives `failures`, the failed attempts that sent it there: one for a plain step, one per failed lane for a parallel step (ADR-0066). Each holds the failed step and its attempt, the failure class and error, and `handoffDir`, which holds that attempt's handoff in the ticket's record (ADR-0017, ADR-0025). The step reads the findings there (ADR-0019).
+- Every failure a step sends through its routes spends that step's budget, whatever its target.
+- A step sent back by a failure receives that failure, and reads its findings in the record (ADR-0019, ADR-0025).
+- Nothing checks the class a step returns: a misspelt one takes the default route.

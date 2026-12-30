@@ -30,17 +30,16 @@ Accepted · 2026-10-29
 
 ## Decision
 
-Three reviewers, each launched once. `code-review` now runs three reviewers, each launched once, in one message:
+Three reviewers, each launched once, in one message:
 
 - `review-quality`: the shape, the letter of the code style and the names, which are one question, does the code look like the codebase it lives in, at three altitudes. It merges the architecture and naming reviewers.
 - `review-security-bugs`: will the change leak, misbehave or be slow. It merges the security reviewer and the bug and performance reviewer.
 - `review-tests`: whether the tests are worth anything.
 
-Each merged reviewer keeps every criterion of the two it replaces, in subsections of one criteria slot. The re-review is the graph's `code-review ⇄ apply-review` loop, bounded by the step's failure budget. Relaunching only a lost reviewer is left out for now.
+Each merged reviewer keeps every criterion of the two it replaces. The re-review is the graph's `code-review ⇄ apply-review` loop, bounded by the step's failure budget. Relaunching only a lost reviewer is left out for now.
 
 ## Consequences
 
-- A reviewer that writes no valid report, or covers less than the bundle, is handed off with what it reviewed, `0` when it was lost, and the review is not called clean. It is not retried, and the step still passes unless a `blocking` or `major` finding was kept, even when the lost reviewer is `review-security-bugs`: a pass can reach the pull request with no security review. The pull request's description names each such reviewer as a gap in the review, so the people who review it know which dimension they review alone.
-- The code-review handoff lists the three reviewers, each once, a lost one included: its schema rejects a handoff that leaves one out.
-- The reviewer reports and the code-review handoff count no relaunches.
-- The criteria slots are `review.quality.criteria`, `review.security-bugs.criteria` and `review.tests.criteria`. A project that overrode an old slot moves its criteria into the new one.
+- A reviewer that writes no valid report, or covers less than the change, is handed off with what it reviewed, and the review is not called clean. It is not retried, and the step still passes unless a blocking or major finding was kept, even when the lost reviewer is `review-security-bugs`: a pass can reach the pull request with no security review. A pull request's description that the graph writes names each such reviewer as a gap in the review, so the people who review it know which dimension they review alone.
+- The code review's handoff lists the three reviewers, each once, a lost one included, and counts no relaunches.
+- A project that overrode the criteria of a merged reviewer moves them into the new one.

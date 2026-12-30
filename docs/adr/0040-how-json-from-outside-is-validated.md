@@ -37,7 +37,7 @@ The factory reads JSON it did not just build: run records on disk, handoffs and 
 
 ## Decision
 
-Zod schemas, parsed at each boundary: the only option that meets all four criteria, and the one the contracts already use. A type guard is not a boundary: it keeps the unparsed value and throws the errors away. Every JSON the factory reads from outside goes through a Zod schema with `.parse`, or `.safeParse` where a failure is reported rather than thrown, and the run records gain theirs. The schemas of the run's own data live in `@bernard/contracts`; those of one outside tool's output live in its adapter or harness (ADR-0038), and all go through `parseJson`, which names the source and the field.
+Zod schemas, parsed at each boundary: the only option that meets all four criteria, and the one the contracts already use. A type guard is not a boundary: it keeps the unparsed value and throws the errors away. Run records, a session's handoffs and answers, and the output of a harness or a forge go through a Zod schema before the factory acts on them, and the run records gain theirs. The schemas of the run's own data live with the contracts; those of one outside tool's output live beside the code that calls it (ADR-0038).
 
 ## Consequences
 

@@ -133,13 +133,15 @@ describe('the waiting view of a failed step', () => {
   const failedWith = (last: StepState['last']) =>
     actorView(snapshotAt({ implement: 'failed' }, { steps: { [StepId.parse('implement')]: { crashes: 0, last } } }))
 
+  const outOfScope: StepState['last'] = {
+    result: 'failed',
+    failureClass: 'out-of-scope-write',
+    restored: ['.github/x.yml'],
+    decisions: [],
+  }
+
   it('lists the restored paths of a write outside the scope', () => {
-    const view = failedWith({
-      result: 'failed',
-      failureClass: 'out-of-scope-write',
-      restored: ['.github/x.yml'],
-      decisions: [],
-    })
+    const view = failedWith(outOfScope)
 
     expect(view).toMatchObject({ on: 'retry', restored: ['.github/x.yml'] })
   })
@@ -148,15 +150,7 @@ describe('the waiting view of a failed step', () => {
     const view = actorView(
       snapshotAt('BLOCK', {
         steps: {
-          [StepId.parse('implement')]: {
-            crashes: 0,
-            last: {
-              result: 'failed',
-              failureClass: 'out-of-scope-write',
-              restored: ['.github/x.yml'],
-              decisions: [],
-            },
-          },
+          [StepId.parse('implement')]: { crashes: 0, last: outOfScope },
         },
         failures: [{ step: { id: StepId.parse('implement'), attempt: 1 } }],
       }),
@@ -167,6 +161,12 @@ describe('the waiting view of a failed step', () => {
 
   it('lists no restored path when the orchestrator restored none', () => {
     const view = failedWith({ result: 'failed', failureClass: 'checks-red', decisions: [] })
+
+    expect(view).not.toHaveProperty('restored')
+  })
+
+  it('lists no restored path for a lane failed by the write of another lane only', () => {
+    const view = failedWith({ result: 'failed', failureClass: 'out-of-scope-write', restored: [], decisions: [] })
 
     expect(view).not.toHaveProperty('restored')
   })

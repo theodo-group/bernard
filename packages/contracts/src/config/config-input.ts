@@ -39,7 +39,7 @@ export interface FactoryConfigInput<OwnSlots extends SlotDeclaration = Record<ne
    * `default` without `.factory/pipelines.ts`, none otherwise: `bernard run` then needs `--pipeline`.
    */
   defaultPipeline?: string | undefined
-  /** The adapters of the core's ports, and their settings (ADR-0004). */
+  /** The adapters of the core's ports, and their settings (IDR ports-and-adapters). */
   adapters: AdaptersInput
   /**
    * The text the project puts in the prompts' slots, the core's (`coreSlots` of `@theodo/bernard/prompts`) and its

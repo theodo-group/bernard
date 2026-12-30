@@ -1,6 +1,6 @@
 # How the viewer drives a run
 
-Accepted, amended by ADR-0061 · 2026-11-16
+Accepted · 2026-11-16
 
 ## Context
 
@@ -38,19 +38,14 @@ ADR-0031 made the viewer read-only: its server reads the runs through the teleme
 
 A typed actions object handed to the server, with each actor's wait in its snapshot. This amends ADR-0031: the viewer's API writes.
 
-- `packages/viewer/shared/actions.ts` types the actions, `run({ feature, pipeline, fresh })` and `resume({ feature, ticket, event })`, and the pipelines a new run may take. `bernard view` builds them in `packages/cli/src/viewer/actions.ts` and passes them to `serveViewer`. `pnpm dev:viewer` passes none: its page shows no action.
-- The routes are `GET /api/actions`, `POST /api/run` and `POST /api/resume`, on the server bound to `127.0.0.1` that answers only its own host. A `POST` whose `Origin` is not the viewer's own is refused, and so is one whose body is not JSON. Bodies are parsed with Zod (ADR-0040). `resume` names a run: only the newest run of its chain carries actions, and the event is checked against the feature's records, with `bernard resume`'s own refusal, before the launch starts its run session.
-- An action runs the preflight of `bernard run -d` with no terminal and `--yes` off, so it never pushes a Coder template. It reads the feature's records first: `run` refuses a feature that has one unless `fresh`, and `resume` refuses an event the records do not wait on. It then starts the run with today's detached start (`packages/cli/src/detached.ts`). A feature another process drives is refused with ADR-0046's lock message.
-- The credentials are the one thing the viewer asks for, and it asks in the terminal behind `bernard view`, never on the page: started at a terminal, `bernard view` logs in to the harness as it starts, as `bernard run` does, and its actions start their runs with those credentials. A launch refused on a missing or rejected credential says to restart `bernard view` at a terminal.
-- The telemetry's snapshot gains `waiting`: on a gate and the events it takes, on answers and the open questions, or on a retry and its error or reason, as `bernard status` reads it.
+- The viewer declares the actions, to start, resume and stop a run, and `bernard view` hands their implementation to its server. A server handed none drives nothing.
+- The write routes answer only the viewer's own page, on localhost.
+- A run or a resume it launches goes through the checks a detached run makes, with no terminal: it refuses where the CLI would ask. An answer is checked against the feature's records, with `bernard resume`'s own refusal.
+- The credentials are the one thing the viewer asks for, and it asks in the terminal behind `bernard view`, never on the page.
+- The run writes in each snapshot what the actor waits on, read by the rules of `bernard status`.
 
 ## Consequences
 
-- Amended later: `stop({ feature })` sends `SIGTERM` to the one process holding the feature's lock, through `POST /api/stop`, which names a feature and never a pid. The run ends through its own signal path, exit 143 with no crash and no line added to its trace, and `bernard resume` carries on from it. A lock's holder is its pid only while that pid lives and started before the lock was taken, one rule for `stop`, `GET /api/driven` and `bernard run`: a feature with no holder, or a stale one whose pid the OS reused, is refused as `idle`, `409`, and one whose holder `ps` cannot check as `unknown`, naming `ps`. A stopped run writes no end: the viewer lists it `interrupted` once the process it signalled no longer holds the lock, so the page offers *Reprendre* at once. A feature name must name a single folder, with no `/` or `\`, so a request cannot reach a lock outside the locks folder: `400`.
-- Amended later: when the checkout's lock is free, `stop` asks the run host, which signals the process of the feature's run session only while it holds the lock there, in one script; with none, `idle`. `GET /api/driven` also lists a feature its run session drives on the run host, asking only for the features of runs with no end, each answer kept 10 s; a host that cannot be reached counts as driving nothing.
-- Amended by ADR-0061: a launch ends once a run lists the pid of its process and its feature, the run being opened before the preparation.
-
-- Running the orchestrator remotely swaps the detached start for the tmux one behind the same actions, without touching the viewer.
-- A run written before has no `waiting` in its snapshots: its page shows no answer, only *Reprendre* once it stopped.
+- Running the orchestrator remotely changes how a run is started behind the same actions, without touching the viewer.
 - The viewer no longer only reads: a bug in a write route starts a run. The guards are tested on the API.
 - A browser page on the same machine cannot drive a run, but a local process can: the viewer trusts the machine it runs on, as the CLI does.

@@ -16,7 +16,7 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-/** Where the documentation site is mounted, next to the viewer (ADR-0037). */
+/** Where the documentation site is mounted, next to the viewer (IDR packaging-and-process). */
 const DOCS = '/docs'
 
 /** A URL's path, decoded; a malformed one is the page itself. */

@@ -1,5 +1,5 @@
 // Stamps the result lines of the records under <project>/docs/features with the usage, model and effort a real run records
-// (ADR-0055), so the demo's digest has a profile of the steps to read: `implement` is slow, on the deepest model and effort.
+// (IDR optimise), so the demo's digest has a profile of the steps to read: `implement` is slow, on the deepest model and effort.
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

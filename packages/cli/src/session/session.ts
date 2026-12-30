@@ -5,6 +5,7 @@ import type { AppendRecord, CrashListener, TrackLive } from '@bernard/orchestrat
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import type { InspectionEvent } from 'xstate'
+import { dropLeftovers, inboxOf } from '#cli/answers/inbox.ts'
 import { startedByOf } from '#cli/author.ts'
 import { factorySecrets, harnessOf, sessionless } from '#cli/credentials/harness.ts'
 import { launcher } from '#cli/overlay/prompts.ts'
@@ -132,7 +133,10 @@ export async function open<T>(
   const release =
     sessions || builder !== undefined
       ? trapSignals({
-          interrupt: () => end('interrupted'),
+          interrupt: () => {
+            end('interrupted')
+            dropLeftovers({ folder: inboxOf(project, feature), taking: new Set() }, say)
+          },
           archive: async () => archive?.(),
           park: parkWorkingCopies,
           close,
@@ -249,7 +253,7 @@ async function assemble(
   const runner = leftOnFatal(counted, () => fatal)
   await runner.prepare({ checked: options.checked ?? false })
   const create = tracker === undefined ? undefined : config.adapters.tracker?.create
-  // A record that cannot be written stops the run (ADR-0017).
+  // A record that cannot be written stops the run (IDR records-and-resume).
   const append = runner.counted(appendThroughRecords({ runner, records, features: config.paths.features, warn }))
 
   return {

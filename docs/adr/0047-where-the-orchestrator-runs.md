@@ -1,6 +1,6 @@
 # Where the orchestrator runs
 
-Accepted, amended by ADR-0068 and ADR-0073 · 2026-11-10
+Accepted · 2026-11-10
 
 ## Context
 
@@ -36,19 +36,17 @@ ADR-0005 made the orchestrator an external process, but left where it runs open.
 
 ## Decision
 
-The feature's working copy, detached, exiting on each wait. The host follows `adapters.runner`: no `.factory/` field places the orchestrator, and no port abstracts the host.
+The feature's working copy, detached, exiting on each wait. The runner picks the host: no field of the overlay places the orchestrator.
 
-- `bernard run` starts the orchestrator in a `tmux` session of the feature's working copy, on both runners, and returns. With the Coder runner it first creates the feature's workspace. Detaching becomes the default, and `--detached` goes: `bernard attach` follows the session instead.
-- The lock of ADR-0046 is taken in the working copy the orchestrator runs in, so on Coder it guards the feature's workspace, whichever machine sent the command.
-- The orchestrator exits whenever the run waits on a human, as it does today. Nothing is kept alive between events.
-- `bernard resume <feature> --event …`, run from the developer's machine, starts the resume in a `tmux` session of the same working copy, over `coder ssh` on Coder. A forge workflow that calls it on forge events (`PR.MERGED`, a review) is left for later, once the factory is mature enough.
-- The harness's login at the terminal, `bernard run`'s or `bernard view`'s, is forwarded into the run session on its own, on both runners: a launch from the viewer has no `--forward`. The forge's and the other credentials come from the working copy's environment, which the Coder template sets, or are forwarded from the developer's environment, one variable at a time and only when asked. A forwarded value wins over the template's. The orchestrator refuses to start when a variable it declares (ADR-0042) is missing.
-- `bernard view` reads the trace and the steps' streams from the working copy, over `coder ssh` on Coder, so a run is followed live with no backend. The OTLP push of ADR-0048 stays an optional addition for teams that run one.
+- `bernard run` starts the orchestrator detached in the feature's working copy, on both runners, and returns, unless it is asked to stay in the foreground. Following it is a command of its own.
+- The lock of ADR-0046 is taken where the orchestrator runs, so on Coder it guards the feature's workspace, whichever machine sent the command.
+- The orchestrator exits whenever the run waits on a human. Nothing is kept alive between events.
+- A resume sent from the developer's machine starts in the same working copy. A forge workflow that sends it on forge events is left for later.
+- The harness's login at the developer's terminal is forwarded to the run. Other credentials come from the working copy, or are forwarded only when asked.
+- The viewer reads a run from its working copy, so a run is followed live with no telemetry backend.
 
 ## Consequences
 
-- The ticket of the remote orchestrator is rewritten from this ADR as the `Feature` ticket that implements it, without the placement field it planned.
-- The developer's machine only launches, feeds and reads a run: it holds no run state.
-- On Coder, the feature's workspace must stay reachable for a resume; a stopped workspace is started again by the resume. A delivered feature's workspace is deleted by the run itself, once its trace is archived and its process has exited (ADR-0073).
-- `bernard view` gets a remote source beside the local trace file it reads (ADR-0031).
+- With Coder, the developer's machine only launches, feeds and reads a run: it holds no run state, unless the run stays in the foreground.
+- On Coder, the feature's workspace must stay reachable for a resume, which starts it again when stopped.
 - With the local runner, the machine holding the checkout may be a VM or a CI runner: the run behaves the same.

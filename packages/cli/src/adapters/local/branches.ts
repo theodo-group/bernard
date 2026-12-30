@@ -24,20 +24,28 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
     return done
   }
 
-  const unfetched = async (from: BranchName, fetched: Exec): Promise<string> => {
+  /** Whether the remote's branch was fetched: false without a remote, or when it has no such branch. */
+  const fetchBranch = async (branch: BranchName): Promise<boolean> => {
+    const fetched = await exec('git', {
+      args: ['fetch', '-q', 'origin', `+refs/heads/${branch}:refs/remotes/origin/${branch}`],
+      cwd: root,
+    })
+    if (fetched.code === 0) {
+      return true
+    }
     // A checkout without a remote, or a remote without the branch, starts from its own; any other failure is not
     // read as "no newer branch", which would cut the worktree from a stale one without a word.
     if ((await exec('git', { args: ['remote', 'get-url', 'origin'], cwd: root })).code !== 0) {
-      return from
+      return false
     }
     const remote = await exec('git', {
-      args: ['ls-remote', '--exit-code', '-q', '--heads', 'origin', from],
+      args: ['ls-remote', '--exit-code', '-q', '--heads', 'origin', branch],
       cwd: root,
     })
     if (remote.code === 2) {
-      return from
+      return false
     }
-    throw new Error(`the fetch of ${from} failed: ${fetched.stderr.trim()}`)
+    throw new Error(`the fetch of ${branch} failed: ${fetched.stderr.trim()}`)
   }
 
   /**
@@ -47,12 +55,8 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
    */
   const freshest = (from: BranchName) =>
     oneFetchAtATime(async () => {
-      const fetched = await exec('git', {
-        args: ['fetch', '-q', 'origin', `+refs/heads/${from}:refs/remotes/origin/${from}`],
-        cwd: root,
-      })
-      if (fetched.code !== 0) {
-        return unfetched(from, fetched)
+      if (!(await fetchBranch(from))) {
+        return from
       }
       if (!(await hasBranch(from))) {
         return `origin/${from}`
@@ -69,6 +73,10 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
     const branch = checkout.branch ?? naming.ticketBranch(feature, ticket)
     // A branch the checkout has needs no base: a released ticket's worktree comes back on it.
     if (await hasBranch(branch)) {
+      return { branch, from: undefined }
+    }
+    if (await oneFetchAtATime(() => fetchBranch(branch))) {
+      await inRoot('branch', '-q', '--track', branch, `origin/${branch}`)
       return { branch, from: undefined }
     }
     if (baseBranch === undefined) {
@@ -96,7 +104,7 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
 
   const featureBranchesOf = async (checkout: Checkout): Promise<{ branch: BranchName; from: string | undefined }> => {
     const { feature, baseBranch } = checkout
-    // A feature without a named branch in its request takes the one a step named, if any (ADR-0029), the
+    // A feature without a named branch in its request takes the one a step named, if any (IDR branches-and-pull-requests), the
     // checkout's or the one another checkout pushed. A checkout without a remote, or offline, has only its own.
     const named = await namedBranchesOf(feature)
     if (checkout.branch === undefined && named.length > 1) {

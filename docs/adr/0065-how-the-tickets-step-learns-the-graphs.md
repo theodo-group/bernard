@@ -1,6 +1,6 @@
 # How the tickets step learns the graphs
 
-Accepted, amended by ADR-0071 · 2026-11-23
+Accepted · 2026-11-23
 
 ## Context
 
@@ -33,19 +33,13 @@ With several ticket graphs, every ticket names its graph, and the `tickets` step
 
 A description in the config, sent in the request. It is the only option with no 🔴.
 
-- A graph has an optional `description`; with several graphs the config load refuses a graph without one, naming it.
-- The request of the `tickets` step carries `graphs`: for each graph in declaration order its name, description, steps in order from `start` with the paths each may write, and `mergesItself`, whether a ticket merges itself.
-- The core `tickets` skill routes each ticket to the graph whose description fits it, keeps a ticket's scope within the paths its graph's steps may write, and holds the `git grep` and tracker key rules the overlays held.
-- Tickets the delivery cannot schedule fail the step with the failure class `invalid-tickets`, and its retry receives the reason as feedback: for a missing or undeclared `graph` with several graphs, the declared graphs. They no longer crash the run.
-- Bernard's overlay and the demo's drop their `tickets` skill: the rules that were not routing go in the descriptions.
-
-This amends ADR-0028: the upstream step's skill no longer has to know the graph names.
-
-Amended by ADR-0071: the `tickets` step is a step of the upstream graph, which every upstream graph declares and which alone reaches `DELIVER`. Its request, its skill and its `invalid-tickets` failure are as above.
+- **Each graph describes the tickets it is for**, which is required once there are several: the description is the rule that routes.
+- **The request of the `tickets` step carries the graphs**: what each is for, its steps, what they may write and how it ends.
+- **The core's step routes on the descriptions**, and keeps a ticket's scope within what its graph may write.
+- **Tickets the delivery cannot schedule fail the step**, with the reason as feedback for its next try. They do not crash it: a crash runs again with no feedback, and would repeat the same tickets until its budget is spent.
 
 ## Consequences
 
-- A project writes the rule that routes a ticket in a graph's `description`, in the config, as a sentence the session reads.
-- A skill that overrides `tickets` still works, and reads `graphs` in its request too.
-- `mergesItself` stands in until a graph declares its ending.
-- A crash reruns the session with no feedback, so it would repeat the same tickets until its budget is spent: every check on the tickets (no ticket, duplicate ids, unknown dependencies, cycles, graphs) is a failure with its reason.
+- A project writes the rule that routes a ticket once, in the config, as a sentence the session reads.
+- A project's own `tickets` step reads the graphs in its request too.
+- Every check on the tickets is a failure with its reason.

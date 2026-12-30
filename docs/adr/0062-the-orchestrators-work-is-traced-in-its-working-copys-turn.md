@@ -32,17 +32,15 @@ Between two sessions, the orchestrator works in the ticket's working copy: it pr
 
 ## Decision
 
-`inTurn` emits the work, and readers attribute it by time. This amends ADR-0031 and ADR-0048.
+The working copy's turn emits the work, and readers attribute it by time. This amends ADR-0031 and ADR-0048.
 
-- `inTurn({ owner, kind, ticket? }, work)` emits `work.queued` when the work joins the working copy's queue, `work.start` when its turn comes, and `work.end` when it returns or throws, through the runner's `onEvent`. Local and Coder runs share it through `createGitRunner`. A piece carries the ticket it is for, not only its working copy's: under `per-ticket`, a ticket's record is committed in the feature's working copy, and carries the ticket.
-- `kind` is one of `prepare`, `checkpoint`, `scope-check`, `restore`, `record`, `push`, `land`, `release` and `other`. A git script past its time limit ends with `timedOut`; a push the remote refuses ends ko.
+- The working copy's queue traces each piece of work as it joins, as it gets its turn and as it ends. Every caller names the kind of its work, which the compiler enforces.
+- The trace carries the kind and the ticket the work is for, never its script.
 - Work is ok or ko: no warning, no slow state, no threshold. Work that fails already fails its step.
-- One rule attributes a piece to an attempt, `workAttribution` in `@bernard/telemetry`, which both the viewer and the OTLP export run over the trace. A piece belongs to its actor, the ticket it carries or the feature. Queued during a session or after it, it is *après* that attempt, until the actor's next `prepare`, its next state or its next attempt. From that `prepare` on, every piece the actor queues, the other prepares and the checkpoint included, is *avant* its next attempt. A `land`, a `release`, and work queued outside these windows are the run's: the feature lane's in the viewer, children of the run's span in OTLP.
-- The OTLP export makes a `work <kind>` span once a piece has ended and its parent is known.
+- One rule, which the viewer and the OTLP export share, attributes a piece to an attempt by its actor and when it was queued, and to the run otherwise.
 
 ## Consequences
 
 - About 15 events per step, little next to the sessions' logs.
-- The viewer's inference of what a step does between sessions goes: the lane chip names the work in flight with its time in the queue or running.
-- The attribution rule lives once, and the viewer and the OTLP export agree on it.
-- A new kind of work is a new member of the enum, picked at its call to `inTurn`.
+- The viewer no longer infers what a step does between sessions: it names the work in flight.
+- A new kind of work is declared with the others, then named where it is queued.

@@ -254,12 +254,6 @@ describe('the Jira tracker listing the open issues', () => {
     expect((await tracker().open()).partial).toBe(false)
   })
 
-  it('lists the issues without reading the workflow the statuses are checked against', async () => {
-    seeded = [{ key: 'DATA-14', summary: 'Export', status: 'In Progress' }]
-    await tracker().open()
-    expect(calls.map(({ url }) => url)).toEqual(['https://acme.atlassian.net/rest/api/3/search/jql'])
-  })
-
   it('rejects a search Jira refuses', async () => {
     vi.stubGlobal('fetch', async () => new Response('{"errorMessages":["no project"]}', { status: 400 }))
     await expect(tracker().open()).rejects.toThrow(

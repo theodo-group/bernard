@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows the sync hook (ADR-0053): in a scratch Claude Code project, runs the PostToolUse command `bernard sync` wrote
+# Shows the sync hook (IDR overlay-and-harness-rendering): in a scratch Claude Code project, runs the PostToolUse command `bernard sync` wrote
 # in .claude/settings.json as Claude Code does after an edit, the edit's payload on stdin. Needs neither Coder nor a
 # token.
 set -euo pipefail

@@ -1,6 +1,6 @@
 # How the core uses external tools
 
-Accepted, amended by ADR-0069 and ADR-0070 · 2026-10-05
+Accepted · 2026-10-05
 
 ## Context
 
@@ -25,13 +25,10 @@ The two existing factories already use different tools (Bitbucket vs GitHub, dif
 
 ## Decision
 
-External tools behind ports. The core never names an external tool. It calls ports (`tracker`, `forge`, `docs`, `runner`, `telemetry`, `legacy-tracer`), and adapters implement them: Jira, GitHub, GitLab, Azure DevOps, Notion, Coder, one tracer per legacy technology…
+External tools behind ports: a project's tools differ, and the core stays white-label. A capability asks a port for what it needs from a tool that differs from one project to another, and an adapter per tool implements it. The project picks its adapters.
 
 ## Consequences
 
-- The v1 adapters are the ones the existing factories need: Jira, Notion, Coder, and the forges.
-- The `forge` port exists, with GitHub, GitLab and Azure DevOps as its adapters, each over the forge's own command-line tool (`gh`, `glab`, `az`): `bernard merge` and `bernard ready-for-review` open a pull request and read its checks through it (ADR-0036). Bitbucket waits for a project that needs it (ADR-0013).
-- Telemetry is a port from v1. The default adapter writes local JSONL.
-- The `tracker` port exists, with Jira Cloud as its first adapter: a feature starts from an issue, and the issues of the feature and its tickets follow the run.
-- The `runner` port also reads and restores the working copy where a step ran, so write scopes are checked in the same environment (ADR-0014).
-- No secrets live in the core or in an overlay. Adapters read them from the environment or from the harness's secret store.
+- A tool is added as a new adapter, when a project needs it.
+- Telemetry is a port from v1, with a default that keeps it on the machine.
+- No secrets live in the core or in an overlay: adapters read them from the environment or from the tool's own sign-in.

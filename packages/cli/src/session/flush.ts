@@ -1,7 +1,7 @@
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import { spoken } from '#cli/time.ts'
 
-/** How long the run waits for its last spans to reach the backend before it goes on (ADR-0048). */
+/** How long the run waits for its last spans to reach the backend before it goes on (IDR telemetry-and-viewer). */
 const FLUSH_CEILING_MS = 5_000
 
 export async function flushed(telemetry: Pick<RunWriter, 'close'>, say: (line: string) => void): Promise<void> {

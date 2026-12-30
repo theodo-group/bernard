@@ -163,4 +163,27 @@ describe('the scope check of a lane', () => {
     await settled
     expect(restored).toEqual([['src/tmp.ts']])
   })
+
+  it('says the patch was not saved, not that the restore failed, when a crashed session’s files are put back', async () => {
+    const { workingCopy, restored } = fakeWorkingCopy({ [lane.step]: [['src/tmp.ts']] })
+
+    const crashed = runSession(lane, {
+      run: async () => {
+        throw new Error('the session crashed')
+      },
+      workingCopy: {
+        ...workingCopy,
+        saveOutside: async () => {
+          throw new Error('disk full')
+        },
+      },
+      sessions: liveSessions(),
+      rejoin: false,
+    })
+
+    await expect(crashed).rejects.toThrow(
+      /^the session crashed; the files outside the write scope were restored, but saving their patch failed, so the changes are lost: disk full$/,
+    )
+    expect(restored).toEqual([['src/tmp.ts']])
+  })
 })

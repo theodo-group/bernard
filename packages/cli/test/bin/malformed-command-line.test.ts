@@ -82,6 +82,14 @@ describe('a malformed command line', () => {
     )
   })
 
+  it('takes an empty $BERNARD_REQUEST for one that is not set', async () => {
+    vi.stubEnv('BERNARD_REQUEST', '')
+
+    await expect(runMerge(cliOf([], project()))).rejects.toThrow(
+      new UsageError('bernard merge runs as a command step: $BERNARD_REQUEST is not set'),
+    )
+  })
+
   it('asks for the feature to resume', async () => {
     await expect(runFeature(cliOf([]), { command: 'resume', given: undefined })).rejects.toThrow(
       new UsageError('bernard resume needs a feature'),

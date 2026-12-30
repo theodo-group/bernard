@@ -26,6 +26,15 @@ describe('pipeline', () => {
     expect(page.split('\n\n')[3]).toContain('A project declares')
   })
 
+  it('gives the words of the command line for every event a human sends', async () => {
+    const { page } = await pipelinePage({ cwd: tempFolder('factory-project-'), useDefault: true })
+    const rows = page.split('## Events')[1] ?? ''
+
+    expect(rows).toContain('| `block` |')
+    expect(rows).toContain('`bernard block <feature> --reason <why> [-t <id>]`')
+    expect(rows).toContain('`bernard run <feature> -t <id> --fresh`')
+  })
+
   describe('with several pipelines', () => {
     function project() {
       const cwd = tempFolder('factory-project-')

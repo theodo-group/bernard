@@ -78,16 +78,14 @@ describe('the ending of a graph', () => {
 
   it('refuses a step that leads to DONE and is none of the three', () => {
     expect(messages(graphOf({ implement: agentStep({ onPass: 'DONE' }) }))).toEqual([
-      'delivery.graphs.ticket.steps.implement.onPass: "implement" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
+      `delivery.graphs.ticket.steps.implement.onPass: "implement" leads to DONE but is not an ending: ${FOLLOWS}`,
     ])
   })
 
   it('refuses a gate before DONE', () => {
     expect(
       messages(graphOf({ implement: agentStep({ onPass: 'review' }), review: { gate: true, onPass: 'DONE' } })),
-    ).toEqual([
-      'delivery.graphs.ticket.steps.review.onPass: "review" is a gate before DONE: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
-    ])
+    ).toEqual([`delivery.graphs.ticket.steps.review.onPass: "review" is a gate before DONE: ${FOLLOWS}`])
   })
 
   it('ends on report after an agent step named report inside a segment the graph calls', () => {
@@ -140,7 +138,7 @@ describe('the ending of a graph', () => {
       },
     })
     expect(messages(parsed)).toEqual([
-      'delivery.graphs.ticket.steps.check.exits: "check" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
+      `delivery.graphs.ticket.steps.check.exits: "check" leads to DONE but is not an ending: ${FOLLOWS}`,
     ])
   })
 
@@ -158,7 +156,7 @@ describe('the ending of a graph', () => {
 
   it('refuses an onExhausted that leaves for DONE from a step that is no ending', () => {
     expect(messages(graphOf({ implement: agentStep({ onPass: 'merge', onExhausted: 'DONE' }), merge }))).toEqual([
-      'delivery.graphs.ticket.steps.implement.onExhausted: "implement" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
+      `delivery.graphs.ticket.steps.implement.onExhausted: "implement" leads to DONE but is not an ending: ${FOLLOWS}`,
     ])
   })
 
@@ -166,13 +164,11 @@ describe('the ending of a graph', () => {
     const downstream = (steps: Steps) => parse({ downstream: { start: Object.keys(steps)[0], steps } })
     expect(messages(downstream({ publish: ready }))).toEqual([])
     expect(messages(downstream({ publish: agentStep({ onPass: 'DONE' }) }))).toEqual([
-      'downstream.steps.publish.onPass: "publish" leads to DONE but is not an ending: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
+      `downstream.steps.publish.onPass: "publish" leads to DONE but is not an ending: ${FOLLOWS}`,
     ])
     expect(
       messages(downstream({ implement: agentStep({ onPass: 'review' }), review: { gate: true, onPass: 'DONE' } })),
-    ).toContain(
-      'downstream.steps.review.onPass: "review" is a gate before DONE: DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"',
-    )
+    ).toContain(`downstream.steps.review.onPass: "review" is a gate before DONE: ${FOLLOWS}`)
   })
 
   it('applies to an upstream that ends the feature as it does to downstream', () => {

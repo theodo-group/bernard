@@ -8,7 +8,7 @@ import type { BuildInputs } from '@bernard/viewer/build-inputs'
 const fromSource = import.meta.url.endsWith('.ts')
 const ROOT = fileURLToPath(new URL(fromSource ? '../../../' : '../', import.meta.url))
 
-/** The package's version, which the core and the CLI share (ADR-0011). */
+/** The package's version, which the core and the CLI share (IDR packaging-and-process). */
 export const FACTORY_VERSION: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
 
 export const CORE_DIR = join(ROOT, 'core')
@@ -39,7 +39,7 @@ export function maintenanceJob(forge: Forge): MaintenanceJob | undefined {
   return job && { ...job, starter: join(starterRoot(forge), job.path) }
 }
 
-/** The run viewer `bernard view` serves, which `pnpm build` builds into dist/ and the package ships (ADR-0035). */
+/** The run viewer `bernard view` serves, which `pnpm build` builds into dist/ and the package ships (IDR packaging-and-process). */
 export const VIEWER_DIR = join(ROOT, 'dist/viewer')
 
 export type ViewerBuild = { from: 'package' } | { from: 'source'; inputs: BuildInputs }
@@ -48,5 +48,5 @@ export const VIEWER_BUILD: ViewerBuild = fromSource
   ? { from: 'source', inputs: { root: ROOT, file: join(ROOT, 'dist/viewer-inputs.json') } }
   : { from: 'package' }
 
-/** The documentation site `bernard view` serves under /docs/, which `pnpm build` builds into dist/ (ADR-0037). */
+/** The documentation site `bernard view` serves under /docs/, which `pnpm build` builds into dist/ (IDR packaging-and-process). */
 export const DOCS_DIR = join(ROOT, 'dist/docs')

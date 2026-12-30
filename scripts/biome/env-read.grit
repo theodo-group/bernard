@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsStaticMemberExpression(object=$env, member=$name) as $read where {
+    or { $name <: r"[A-Z_][A-Z0-9_]*", $env <: r"process\??\.env" }
+  },
+  JsComputedMemberExpression(object=$env) as $read,
+  JsVariableDeclarator(id=JsObjectBindingPattern() as $names, initializer=JsInitializerClause(expression=$env)) as $read where {
+    $names <: r"(?s).*[{,]\s*(?:\[|['\"]?[A-Z_][A-Z0-9_]*\b).*"
+  }
+} where {
+  $env <: r"(?s)(?:.*\.)?env",
+  ! $env <: r"import\.meta\.env",
+  register_diagnostic(span=$read, message="No variable read straight off the environment: declare it in an `EnvSpec`, then read it with `readEnv` of @bernard/contracts/env. Handing the whole environment to a process is fine.", severity="error")
+}

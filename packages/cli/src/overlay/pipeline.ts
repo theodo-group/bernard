@@ -81,6 +81,7 @@ function eventsSection(): string {
 A human sends an event with \`bernard resume <slug>\`, adding \`-t <id>\` for a ticket's; a run that stalls prints the command that fits. While a process of the checkout drives the feature:
 
 - a gate's answer, \`gate.approved\`, \`gate.changesRequested\` or \`pr.merged\`, goes to the feature's inbox, which that process takes within a tick;
+- \`block\` and \`fresh\`, which have commands of their own below, are refused;
 - any other event waits for the run to stall.
 
 ${['| Event | Sent when | From the command line |', '|---|---|---|', ...rows].join('\n')}

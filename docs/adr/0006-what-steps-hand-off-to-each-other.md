@@ -29,6 +29,10 @@ Each step produces documents for humans (Markdown, with validated frontmatter) a
 
 ## Decision
 
-Typed handoffs alongside the documents. A fact the machine acts on lives only in the handoff. When a human edits a document at a gate, the handoff is re-extracted and validated again.
+Typed handoffs alongside the documents. A fact a later step or command acts on is typed, not parsed out of a document.
 
-The same schema, exported as JSON Schema, constrains the model's output on both harnesses. ADR-0025 settles how: a session ends with one answer, its outcome for the orchestrator and its handoff for the next steps.
+The same schema, exported as JSON Schema, is what the model's answer is held to on every harness that has a driver. ADR-0025 settles how: a session ends with one answer, its outcome for the orchestrator and its handoff for the next steps.
+
+## Consequences
+
+- A fact the factory takes from an agent's answer is checked against a schema, and the documents stay free to edit.

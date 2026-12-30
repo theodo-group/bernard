@@ -78,10 +78,10 @@ The core's two ending segments run one command each (ADR-0036):
 
 | Command | What it does |
 |---|---|
-| `bernard merge` | Merges the target branch into the ticket's, pushes it, waits for the checks, and lands it. |
-| `bernard ready-for-review` | Merges the target branch into the ticket's, pushes it, opens or updates the pull request, waits for the checks, and takes it out of draft. |
+| `bernard merge` | Merges the target branch into the ticket's or the feature's, pushes it, waits for the checks, and lands it. |
+| `bernard ready-for-review` | Merges the target branch into the ticket's or the feature's, pushes it, opens or updates the pull request, waits for the checks, and takes it out of draft. |
 
-The git half is the same on every forge. The forge's half goes through its own command-line tool, signed in as the developer (ADR-0027).
+The git half is the same on every forge. The forge's half goes through its own command-line tool, signed in as the developer ([IDR](../idr/branches-and-pull-requests.md#the-forge)).
 
 ### Read an exit code
 

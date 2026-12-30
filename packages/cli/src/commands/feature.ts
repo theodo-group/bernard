@@ -88,6 +88,7 @@ const VARIABLE = /^[A-Za-z_][A-Za-z0-9_]*$/
 function forwardedOf({ values }: Cli): Record<string, string> {
   return Object.fromEntries(
     (values.forward ?? []).map((name) => {
+      // biome-ignore lint/plugin/env-read: the name is the one `--forward` gives, known only at run time
       const value = process.env[name]
       if (!VARIABLE.test(name)) {
         usage(`--forward takes a variable's name: ${name}`)
