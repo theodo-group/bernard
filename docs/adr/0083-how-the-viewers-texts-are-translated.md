@@ -43,6 +43,6 @@ The catalogues are written in a format a translation platform reads, so adopting
 
 - A text added in a pull request comes with its English and its French, or CI fails.
 - The French of a text is written by the author of the change, a run included. It is reviewed in the pull request like any other line.
-- A non-developer fixes a translation through a pull request until a platform is adopted. `CONTRIBUTING.md` says how.
+- A non-developer fixes a translation through a pull request until a platform is adopted.
 - The desktop viewer can read the same catalogues.
 - The library that reads the catalogues is chosen in the feature's plan, not here: the format keeps that choice open.
