@@ -1,0 +1,19 @@
+packages/cli/src/config.test.ts
+  s_1b8ce15071c886::t_13a3728c99efa5 258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f3d36def3fb125b048c64aecbbe713207e0324d5",
+  "prompts": {},
+  "sessions": {
+    "s_1b8ce15071c886": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86508c4f-98f7-49bc-aa33-832d67044662",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
