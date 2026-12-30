@@ -1,6 +1,7 @@
 import type { DeliveryGraph } from '@bernard/contracts/pipeline/graph'
 import { isParallel, type StepKind, stepKind } from '@bernard/contracts/step/step'
 import { isIn } from '@bernard/telemetry/runs/lanes'
+import { useTranslation } from 'react-i18next'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
@@ -20,6 +21,7 @@ import { ParallelNode, StepNode } from './step-node.tsx'
  */
 export function FeatureLane({ decisions }: { decisions: PlacedDecision[] }) {
   const { view, live } = useRun()
+  const { t } = useTranslation()
   const { start, attempts, actors } = view
   if (!start) {
     return null
@@ -85,7 +87,7 @@ export function FeatureLane({ decisions }: { decisions: PlacedDecision[] }) {
     <Lane
       head={
         <>
-          <LaneBadge>feature</LaneBadge>
+          <LaneBadge>{t('common.lane.feature')}</LaneBadge>
           <span className="font-medium">{featureLabel(view.feature, view.slug).name}</span>
           <span className="text-muted text-xs">{paths.join(', ')}</span>
           <WorkChip work={work} />
@@ -97,7 +99,7 @@ export function FeatureLane({ decisions }: { decisions: PlacedDecision[] }) {
           {drawn(graphs.upstream, graphs.downstream === undefined)}
           {graphs.downstream && (
             <>
-              <span className="text-muted text-xs">aval, une fois les tickets terminés</span>
+              <span className="text-muted text-xs">{t('feature.graph.downstream')}</span>
               {drawn(graphs.downstream, true)}
             </>
           )}

@@ -1,0 +1,126 @@
+{
+  "feature": {
+    "notFound": {
+      "title": "Run introuvable",
+      "newest": "Voir le dernier run de {{feature}} : {{run}}",
+      "back": "Retour aux fonctionnalités"
+    },
+    "header": {
+      "back": "← Fonctionnalités",
+      "resuming": "reprise en cours · process {{pid}}",
+      "supersededBy": "Repris par {{run}} →",
+      "stats": {
+        "started": "démarré",
+        "duration": "durée",
+        "usage": "usage",
+        "peakMemory": "pic mémoire maximal",
+        "ticketsDelivered": "tickets livrés"
+      }
+    },
+    "runSelect": {
+      "label": "Run",
+      "latest": "dernier run",
+      "resume": "reprise"
+    },
+    "tabs": {
+      "label": "Vues du run",
+      "pipeline": "Pipeline",
+      "attempts": "Tentatives",
+      "machines": "Machines"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "stalled": "Le run s’est arrêté sans livrer la fonctionnalité",
+      "failed": "Le run a échoué",
+      "noWork": "L’étape tickets n’a trouvé aucun travail à faire.",
+      "ticketsLater": "Les tickets apparaissent une fois l’étape tickets passée.",
+      "unreadable": "La trace du run est illisible",
+      "waiting": "En attente du démarrage du run…",
+      "preparing": "Bernard prépare ses outils : le pipeline s’affiche dès le départ."
+    },
+    "resumes": {
+      "title": "Reprises",
+      "description": "Chaque reprise continue le run précédent, à partir de l’étape indiquée.",
+      "started": "démarré le {{date}} à {{time}}",
+      "from": "à partir de <code>{{place}}</code>"
+    },
+    "environments": {
+      "title": "Environnements",
+      "description": "La dernière action du runner sur chaque environnement pendant ce run.",
+      "none": "Aucun environnement.",
+      "actions": {
+        "create": "création",
+        "start": "démarrage",
+        "restart": "redémarrage",
+        "update": "mise à jour",
+        "stop": "arrêt",
+        "wait": "attente"
+      },
+      "taken": {
+        "create": "créé",
+        "start": "démarré",
+        "restart": "redémarré",
+        "update": "mis à jour",
+        "stop": "arrêté",
+        "wait": "en attente"
+      },
+      "failed": "{{action}} en échec",
+      "at": "{{action}} à {{time}}",
+      "atWithError": "{{action}} à {{time}} : {{error}}"
+    },
+    "machines": {
+      "title": "Machine XState",
+      "active": "État actif : {{paths}}",
+      "notStarted": "Acteur pas encore démarré.",
+      "actor": "Acteur",
+      "unavailable": "Machines indisponibles : ce run date d’avant leur trace, <code>machines.json</code>.",
+      "snapshot": {
+        "title": "Snapshot brut",
+        "description": "Le dernier état de l’acteur, tel que <code>bernard run</code> l’écrit.",
+        "none": "Pas de snapshot pour cet acteur : seuls ses états actifs, dans la trace, sont connus."
+      },
+      "definition": "Définition XState de la machine"
+    },
+    "graph": {
+      "done": "DONE",
+      "kinds": {
+        "ai": {
+          "label": "IA",
+          "description": "une IA exécute l’étape"
+        },
+        "command": {
+          "label": "commande",
+          "description": "une commande ou un script, sans IA"
+        },
+        "human": {
+          "label": "humain",
+          "description": "un humain valide ou mène l’étape"
+        }
+      },
+      "attempt": "{{step}} : tentative #{{attempt}}, {{status}}",
+      "attempts_one": "{{step}} : tentative #{{attempt}}, {{status}} ({{count}} tentative)",
+      "attempts_many": "{{step}} : tentative #{{attempt}}, {{status}} ({{count}} tentatives)",
+      "attempts_other": "{{step}} : tentative #{{attempt}}, {{status}} ({{count}} tentatives)",
+      "dependsOn": "dépend de {{tickets}}",
+      "sessions_one": "{{count}} session",
+      "sessions_many": "{{count}} sessions",
+      "sessions_other": "{{count}} sessions",
+      "detours": "détours",
+      "untaken_one": "+{{count}} non emprunté",
+      "untaken_many": "+{{count}} non empruntés",
+      "untaken_other": "+{{count}} non empruntés",
+      "waitsFor": "attend {{tickets}}",
+      "queued": "en file",
+      "where": "{{step}} : {{label}}",
+      "downstream": "aval, une fois les tickets terminés"
+    },
+    "lane": {
+      "running": "en cours",
+      "left": "laissé par le run arrêté",
+      "failed": "en échec, attend un RETRY",
+      "blocked": "bloqué",
+      "answers": "question ouverte",
+      "human": "attend un humain"
+    }
+  }
+}

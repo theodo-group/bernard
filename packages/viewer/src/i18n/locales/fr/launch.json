@@ -1,0 +1,111 @@
+{
+  "launch": {
+    "steps": {
+      "checking": "Vérifications : tracker, accès, runner",
+      "spawning": "Démarrage du process",
+      "spawningPid": "Démarrage du process (pid {{pid}})",
+      "booting": "Préparation du run",
+      "started": "Ouverture du run"
+    },
+    "state": {
+      "checking": "vérifications",
+      "spawning": "démarrage",
+      "booting": "préparation",
+      "started": "démarré",
+      "failed": "échec du démarrage",
+      "refused": "refusé"
+    },
+    "mark": {
+      "done": " : terminé",
+      "active": " : en cours",
+      "failed": " : échec",
+      "todo": " : à venir"
+    },
+    "noLog": "Le process n’a encore rien écrit.",
+    "refusal": {
+      "of": "{{feature}} : {{title}}",
+      "driven": "Un process pilote déjà cette fonctionnalité",
+      "refused": "Action refusée",
+      "guide": "Voir la documentation"
+    },
+    "stranded": {
+      "heading": "Une étape tourne peut-être encore, hors de portée",
+      "install": "Installe-le dans un terminal, puis réessaie : <code>{{install}}</code>",
+      "restartWarning": "Relancer en attaché lance l’étape à nouveau : si l’ancienne tourne encore, les deux écrivent dans la copie de travail.",
+      "cancel": "Annuler",
+      "restart": "Relancer en attaché",
+      "retry": "Réessayer après installation"
+    },
+    "failure": {
+      "title": "Le process s’est arrêté avant de démarrer le run (code {{code}})",
+      "description": "Ses dernières lignes, dans le log, disent pourquoi."
+    },
+    "card": {
+      "ran": "lancé il y a {{duration}}",
+      "resumed": "repris il y a {{duration}}"
+    },
+    "page": {
+      "summary": {
+        "run": "Lancement : {{status}}",
+        "resume": "Reprise : {{status}}"
+      },
+      "status": {
+        "refusedFailed": "le process s’est arrêté dès son démarrage.",
+        "refused": "refusé avant de démarrer.",
+        "failed": "le process s’est arrêté sans démarrer de run.",
+        "waiting": "la page passe au run dès qu’il démarre."
+      },
+      "stats": {
+        "asked": "demandé",
+        "duration": "durée",
+        "process": "process"
+      },
+      "boot": {
+        "title": "Démarrage"
+      },
+      "log": {
+        "description": "La sortie du process, à mesure qu’il l’écrit.",
+        "checking": "Le process démarre une fois les vérifications passées."
+      },
+      "relaunch": "La cause corrigée, relance : Bernard reste prêt.",
+      "back": "Retour",
+      "dismiss": "Effacer"
+    },
+    "gone": {
+      "title": "Ce lancement n’est plus suivi",
+      "description": "Son run a démarré il y a plus d’une minute, ou il a été effacé. Ses runs sont sur la page d’accueil."
+    },
+    "toast": {
+      "started": "Run de {{feature}} démarré",
+      "open": "Ouvrir",
+      "failed": "Échec du démarrage de {{feature}}",
+      "view": "Voir",
+      "answered": "Réponse transmise au process qui pilote {{feature}}",
+      "documentation": "Documentation"
+    }
+  },
+  "newRun": {
+    "title": "Nouveau run",
+    "description": "En arrière-plan : le viewer suit le run dès qu’il démarre.",
+    "pipeline": "Pipeline",
+    "feature": "Fonctionnalité",
+    "generated": "généré par Bernard",
+    "featurePlaceholder": "slug ou clé du tracker",
+    "fresh": "Repartir de zéro",
+    "launch": "Lancer",
+    "cancel": "Annuler",
+    "lost": "Ses branches, historique compris, sont remises à la base : le travail déjà fait est perdu.",
+    "confirm": {
+      "heading": "Repartir de zéro sur {{feature}} ?"
+    },
+    "recorded": {
+      "heading": "{{feature}} a déjà un historique",
+      "body": "Reprends-la là où elle s’est arrêtée, ou repars de zéro.",
+      "resume": "Reprendre"
+    },
+    "trackerIssues": {
+      "unavailable": "Liste des tickets indisponible",
+      "partial": "Liste partielle : saisis la clé d’un ticket absent"
+    }
+  }
+}

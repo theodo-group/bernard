@@ -65,7 +65,11 @@ function shown(upstream: Record<string, unknown>, events: PastTraceEvent[]) {
   if (pipeline.type !== 'run.pipeline') {
     throw new Error('not a pipeline')
   }
-  return stepsOf({ run: 'run-1', pipeline }, events).map(({ step, status }) => [step, status])
+  return stepsOf({ run: 'run-1', pipeline }, events).map(({ step, status, downstream }) => [
+    step,
+    status,
+    ...(downstream ? ['downstream'] : []),
+  ])
 }
 
 describe('the upstream steps of a run', () => {
@@ -93,6 +97,22 @@ describe('the upstream steps of a run', () => {
       ['review', undefined],
       ['accept', 'passed'],
       ['tickets', undefined],
+    ])
+  })
+})
+
+describe('the downstream steps of a run', () => {
+  const upstream = { plan: { onPass: 'tickets' }, tickets: { onPass: 'DELIVER' } }
+
+  it('are the steps of the feature its upstream does not declare, once they ran', () => {
+    expect(shown(upstream, [...ran('plan'), ...ran('tickets')])).toEqual([
+      ['plan', 'passed'],
+      ['tickets', 'passed'],
+    ])
+    expect(shown(upstream, [...ran('plan'), ...ran('tickets'), ...ran('sync--pull')])).toEqual([
+      ['plan', 'passed'],
+      ['tickets', 'passed'],
+      ['sync', 'passed', 'downstream'],
     ])
   })
 })

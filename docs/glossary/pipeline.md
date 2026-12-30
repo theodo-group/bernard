@@ -5,7 +5,7 @@ One of a project's named pipelines: the ordered steps that take a feature from i
 _Avoid_: workflow, flow
 
 **Generated feature name**:
-The name `bernard run` and the viewer's *Nouveau run* give a feature left out on a pipeline whose `feature` is `generated`, as `optimise` and `maintenance`: `<pipeline>-<YYYY-MM-DD>` on the UTC date, then `-2`, `-3`… past a name that has a record, records of its tickets, or a run holding it. It never touches the earlier feature of that name. `bernard run` prints it and asks nothing; a feature given is used as is, and `--fresh` needs one.
+The name `bernard run` and the viewer's *New run* give a feature left out on a pipeline whose `feature` is `generated`, as `optimise` and `maintenance`: `<pipeline>-<YYYY-MM-DD>` on the UTC date, then `-2`, `-3`… past a name that has a record, records of its tickets, or a run holding it. It never touches the earlier feature of that name. `bernard run` prints it and asks nothing; a feature given is used as is, and `--fresh` needs one.
 _Avoid_: auto name, default feature, dated feature
 
 **Maintenance**:
@@ -45,7 +45,7 @@ A run or a resume the viewer started, from the click until its process opens its
 _Avoid_: boot, startup
 
 **Run identity**:
-What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid, its start time and `startedBy`, the name of who started it: the git `user.name` of the person who typed the command, then `USER`, then `unknown`. A command typed on a machine hands the name to the run session it starts in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a workspace with another git identity still names the person, and a resume names who resumed. A run written before the name was recorded has none: the viewer shows it as `inconnu`, under `Tous` only. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing` while a process of its pid drives the feature.
+What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid, its start time and `startedBy`, the name of who started it: the git `user.name` of the person who typed the command, then `USER`, then `unknown`. A command typed on a machine hands the name to the run session it starts in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a workspace with another git identity still names the person, and a resume names who resumed. A run written before the name was recorded has none: the viewer shows it as `unknown`, under `All` only. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing` while a process of its pid drives the feature.
 _Avoid_: run header, run metadata
 
 **Segment**:

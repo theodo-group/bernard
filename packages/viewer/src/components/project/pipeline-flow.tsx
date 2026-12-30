@@ -1,7 +1,8 @@
 import { ArrowRight, Layers } from '@gravity-ui/icons'
 import { type ReactNode, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Project, StepProfile, StepRow } from '#viewer/shared/project.ts'
-import { durationOfMs } from '#viewer/src/format.ts'
+import { useFormat } from '#viewer/src/format.ts'
 import { ChartCard, Picker } from './charts.tsx'
 import { OutcomeBar } from './outcome-bar.tsx'
 import { STEP_KINDS } from './step-kinds.ts'
@@ -26,8 +27,10 @@ function FlowNode({
   row: StepRow | undefined
   profile: StepProfile | undefined
 }) {
+  const { t } = useTranslation()
+  const { durationOfMs } = useFormat()
   const Icon = row?.stepKind ? STEP_KINDS[row.stepKind].Icon : Layers
-  const kindLabel = row?.stepKind ? STEP_KINDS[row.stepKind].label : (row?.kind ?? 'step')
+  const kindLabel = row?.stepKind ? t(STEP_KINDS[row.stepKind].label) : (row?.kind ?? t('project.flow.step'))
   const ran = profile !== undefined && profile.attempts > 0
   const tier = [row?.model, row?.effort].filter(Boolean).join(' · ')
   return (
@@ -49,15 +52,17 @@ function FlowNode({
         <>
           <div className="flex items-baseline gap-2 text-xs tabular-nums">
             <span className="font-semibold text-sm">{profile.attempts}</span>
-            <span className="text-muted">runs</span>
+            <span className="text-muted">{t('project.flow.runs', { count: profile.attempts })}</span>
             {profile.medianMs !== undefined && (
-              <span className="ms-auto text-muted">median {durationOfMs(profile.medianMs)}</span>
+              <span className="ms-auto text-muted">
+                {t('project.flow.median', { duration: durationOfMs(profile.medianMs) })}
+              </span>
             )}
           </div>
           <OutcomeBar profile={profile} />
         </>
       ) : (
-        <span className="text-xs">no runs</span>
+        <span className="text-xs">{t('project.flow.noRuns')}</span>
       )}
     </div>
   )
@@ -79,6 +84,7 @@ function Lane({ badge, title, children }: { badge: string; title?: string | unde
 
 /** The default pipeline, or another one picked, drawn as the flow of its steps, each with its figures from the records. */
 export function PipelineFlow({ project }: { project: Project }) {
+  const { t } = useTranslation()
   const { pipelines, steps: rows, defaultPipeline } = project.config
   const [picked, setPicked] = useState(defaultPipeline ?? pipelines[0]?.name ?? '')
   const pipeline = pipelines.find(({ name }) => name === picked) ?? pipelines[0]
@@ -95,7 +101,7 @@ export function PipelineFlow({ project }: { project: Project }) {
     nodes.length === 0
       ? [
           <span className="text-muted text-xs" key="none">
-            no steps
+            {t('project.flow.noSteps')}
           </span>,
         ]
       : nodes.flatMap((child, index) => (index === 0 ? [child] : [<Arrow key={`arrow-${index}`} />, child]))
@@ -104,24 +110,24 @@ export function PipelineFlow({ project }: { project: Project }) {
       action={
         pipelines.length > 1 && (
           <Picker
-            label="Pipeline"
+            label={t('project.flow.pipeline')}
             onSelect={setPicked}
             options={pipelines.map(({ name }) => ({ id: name, label: name }))}
             selected={pipeline.name}
           />
         )
       }
-      subtitle="Each step with its runs, median time, and how its first attempts ended"
-      title="Pipeline flow"
+      subtitle={t('project.flow.subtitle')}
+      title={t('project.flow.title')}
     >
       <div className="flex flex-col gap-5">
         {pipeline.upstream.length > 0 && (
-          <Lane badge="feature" title="once per feature">
+          <Lane badge={t('project.flow.feature')} title={t('project.flow.oncePerFeature')}>
             {chain(pipeline.upstream.map((step) => node(step)))}
           </Lane>
         )}
         {pipeline.graphs.map((graph) => (
-          <Lane badge={graph.name} key={graph.name} title={graph.description ?? 'once per ticket'}>
+          <Lane badge={graph.name} key={graph.name} title={graph.description ?? t('project.flow.oncePerTicket')}>
             {chain(
               rows
                 .filter((row) => row.pipeline === pipeline.name && row.graph === graph.name)

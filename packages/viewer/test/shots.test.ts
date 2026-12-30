@@ -89,6 +89,11 @@ describe('the declared shots', () => {
     expect(shot?.route).toBe('/features/F-2?attempt=R-1/a&run=R-1')
   })
 
+  it("replaces {launch} of a route with the id of the fixture's launch", () => {
+    const [shot] = toShots([{ name: 'launch', route: '/launches/{launch}', ready: ['payroll-export'] }], SERVED)
+    expect(shot?.route).toBe('/launches/launch-failed')
+  })
+
   it('clicks and waits for each element of before by its role and name, in order, then waits for the animations', async () => {
     const [shot] = toShots(
       [
@@ -128,7 +133,7 @@ describe('the declared shots', () => {
       {
         name: 'handoff',
         route: '/features/{feature}?attempt={run}/ticket-02/implement-1',
-        ready: ['Reprises', 'ticket-02: human-review'],
+        ready: ['Resumes', 'ticket-02: human-review'],
         before: [{ click: { role: 'tab', name: 'Handoff' } }, { waitFor: { role: 'table', name: 'criteria' } }],
       },
     ])

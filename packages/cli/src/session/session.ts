@@ -23,6 +23,7 @@ import { withHandoffs } from '#cli/runners/runner.ts'
 import { tracked } from '#cli/runners/tracked.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { startRunWriter } from '#cli/telemetry.ts'
+import { formatSecond } from '#cli/time.ts'
 import { reportTo, trackTickets } from '#cli/trackers/track.ts'
 import { withTrackerKeys } from '#cli/trackers/tracker.ts'
 import { appendThroughRecords } from './append-record.ts'
@@ -96,7 +97,7 @@ export async function open<T>(
   },
 ): Promise<T> {
   const { root, config } = project
-  const say = (line: string) => options.log(`[${new Date().toLocaleTimeString('fr-FR')}] ${line}`)
+  const say = (line: string) => options.log(`[${formatSecond(new Date())}] ${line}`)
   const identity: RunIdentity = {
     feature,
     command,

@@ -1,6 +1,7 @@
-import { Alert, Drawer, Tabs } from '@heroui/react'
+import { Drawer, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { attemptLogUrl, subagentsQuery } from '#viewer/src/api.ts'
 import { DecisionsList } from '#viewer/src/components/decisions/list.tsx'
 import { LaneBadge } from '#viewer/src/components/graph/pipeline.tsx'
@@ -17,9 +18,10 @@ import { type Attempt, attemptKey, reasonOf } from '#viewer/src/run/derive.ts'
 import { NO_FILTER } from '#viewer/src/run/log-filter.ts'
 import { useTail } from '#viewer/src/run/tail.ts'
 import { AttemptMeta } from './attempt-meta.tsx'
-import { HandoffView } from './handoff-view.tsx'
-import { InputHandoffs } from './input-handoffs.tsx'
+import { HandoffView } from './handoff/handoff-view.tsx'
+import { InputHandoffs } from './handoff/input-handoffs.tsx'
 import { LogPanel } from './log-panel.tsx'
+import { ReasonAlert } from './reason-alert.tsx'
 import { ReviewTable } from './review.tsx'
 import { reviewOf } from './review-rows.ts'
 import { SubagentsTable } from './subagents-table.tsx'
@@ -41,6 +43,7 @@ export function AttemptDrawer(props: {
   onSelect: (attemptKey: string) => void
   onTab: (tab: AttemptTab) => void
 }) {
+  const { t } = useTranslation()
   const { view } = useRun()
   const shown = useLastDefined(props.attemptKey)
   const tab = useLastDefined(props.attemptKey === undefined ? undefined : props.tab) ?? 'log'
@@ -62,7 +65,7 @@ export function AttemptDrawer(props: {
         <Drawer.Heading className="flex flex-wrap items-center gap-2.5 text-lg">
           {attempt ? (
             <>
-              <LaneBadge>{attempt.ticket ?? 'feature'}</LaneBadge>
+              <LaneBadge>{attempt.ticket ?? t('common.lane.feature')}</LaneBadge>
               <span className="font-semibold tracking-tight">{attempt.step}</span>
               {siblings.length > 1 ? (
                 <AttemptTabs attempts={siblings} onSelect={props.onSelect} selected={attempt} />
@@ -93,7 +96,7 @@ export function AttemptDrawer(props: {
           />
         </section>
       ) : (
-        <p className="text-muted italic">Session absente de la trace.</p>
+        <p className="text-muted italic">{t('attempt.drawer.missing')}</p>
       )}
     </SideDrawer>
   )
@@ -145,6 +148,7 @@ const TONE_TEXT: Record<Tone, string> = {
 }
 
 function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: (attemptKey: string) => void }) {
+  const { t } = useTranslation()
   return (
     <Tabs
       className="text-sm"
@@ -152,13 +156,18 @@ function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: 
       selectedKey={attemptKey(props.selected)}
     >
       <Tabs.ListContainer className="max-w-full overflow-x-auto">
-        <Tabs.List aria-label="Tentatives de l’étape" className="w-max">
+        <Tabs.List aria-label={t('attempt.drawer.attempts')} className="w-max">
           {props.attempts.map((attempt, index) => {
-            const { symbol, tone, label } = STATUS[attempt.status]
+            const { symbol, tone, labelKey } = STATUS[attempt.status]
+            const label = t(labelKey)
             const resumed = index > 0 && props.attempts[index - 1]?.run !== attempt.run
             return (
               <Tabs.Tab
-                aria-label={`#${attempt.attempt}, ${label}${resumed ? `, run ${attempt.run}` : ''}`}
+                aria-label={
+                  resumed
+                    ? t('attempt.drawer.resumedAttempt', { attempt: attempt.attempt, status: label, run: attempt.run })
+                    : t('attempt.drawer.attempt', { attempt: attempt.attempt, status: label })
+                }
                 className="w-auto gap-1 px-2.5 font-mono"
                 id={attemptKey(attempt)}
                 key={attemptKey(attempt)}
@@ -176,34 +185,6 @@ function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: 
   )
 }
 
-function ReasonAlert({ attempt, reason }: { attempt: Attempt; reason: string }) {
-  return (
-    <Alert status={attempt.status === 'failed' || attempt.status === 'crashed' ? 'danger' : 'default'}>
-      <Alert.Indicator />
-      <Alert.Content>
-        <Alert.Title>
-          {attempt.failures?.length && !attempt.outcome?.error ? 'Pourquoi cette étape' : 'Résultat'}
-        </Alert.Title>
-        <Alert.Description>
-          {reason.includes('\n') ? (
-            <ul className="list-disc ps-4">
-              {reason
-                .split('\n')
-                .filter((line) => line.trim() !== '')
-                .map((line, index) => (
-                  // The lines never reorder: their position is a stable key.
-                  <li key={index}>{line}</li>
-                ))}
-            </ul>
-          ) : (
-            <span className="whitespace-pre-wrap">{reason}</span>
-          )}
-        </Alert.Description>
-      </Alert.Content>
-    </Alert>
-  )
-}
-
 const keepLine = (line: string) => line
 
 function AttemptBody(props: {
@@ -213,6 +194,7 @@ function AttemptBody(props: {
   onLeave: () => void
 }) {
   const { attempt, tab, onTab, onLeave } = props
+  const { t } = useTranslation()
   const running = attempt.status === 'running'
   const now = useNow(running)
   const log = useTail(attemptLogUrl(attempt.run, attempt.id), { parse: keepLine })
@@ -225,7 +207,7 @@ function AttemptBody(props: {
   const [filter, setFilter] = useState(NO_FILTER)
   const [decisionFilter, setDecisionFilter] = useState(NO_DECISION_FILTER)
   const review = reviewOf(attempt.handoff, subagents)
-  const reason = reasonOf(attempt)
+  const reason = reasonOf(attempt, t)
   const inputs = inputAttempts(view, attempt)
 
   const logPanel = <LogPanel filter={filter} items={log.items} onFilter={setFilter} running={running} />
@@ -249,19 +231,20 @@ function AttemptBody(props: {
           variant="secondary"
         >
           <Tabs.ListContainer>
-            <Tabs.List aria-label="Vues de la session" className="w-max">
+            <Tabs.List aria-label={t('attempt.drawer.views')} className="w-max">
               <Tabs.Tab className="w-auto" id="log">
-                Log
+                {t('attempt.drawer.log')}
                 <Tabs.Indicator />
               </Tabs.Tab>
               {attempt.handoff !== undefined && (
                 <Tabs.Tab className="w-auto" id="handoff">
-                  Handoff
+                  {t('attempt.drawer.handoff')}
                   <Tabs.Indicator />
                 </Tabs.Tab>
               )}
               <Tabs.Tab className="w-auto gap-1.5" id="decisions">
-                Décisions <span className="text-muted text-xs tabular-nums">{decisions.length}</span>
+                {t('attempt.drawer.decisions')}{' '}
+                <span className="text-muted text-xs tabular-nums">{decisions.length}</span>
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>

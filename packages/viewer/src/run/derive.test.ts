@@ -5,7 +5,8 @@ import { laneOf } from '@bernard/telemetry/runs/lanes'
 import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { PAST_TRACES } from '@bernard/testing/past-traces'
 import { describe, expect, it } from 'vitest'
-import { deriveRun, featureGraphs, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
+import { deriveRun, featureGraphs, graphLayout, type RunTrace, reasonOf, supervisorLabel } from './derive.ts'
 import { isInLane, laneLabel } from './lanes.ts'
 import type { TraceEvent } from './trace.ts'
 
@@ -32,7 +33,7 @@ describe('a ticket blocked by a human', () => {
     expect(view.actors['ticket-02']).toEqual(['BLOCK'])
     const lane = laneOf(view.views['ticket-02'] ?? { state: 'tracking' })
     expect(lane).toEqual({ tone: 'blocked', step: 'BLOCK' })
-    expect(lane && laneLabel(lane)).toBe('bloqué')
+    expect(lane && laneLabel(lane, i18n.getFixedT('en'))).toBe('blocked')
   })
 
   it('shows the reason and the retry command in the waiting lines', () => {
@@ -135,11 +136,53 @@ describe('the attempts of a run', () => {
     expect(followed).toMatchObject({ supervisor: 'tmux', rejoined: true })
   })
 
-  it('labels an attempt run attached as attaché, and any other by its supervisor', () => {
-    expect([supervisorLabel({ supervisor: 'none' }), supervisorLabel({ supervisor: 'tmux' })]).toEqual([
-      'attaché',
-      'tmux',
-    ])
+  it.each([
+    { language: 'en', attached: 'attached' },
+    { language: 'fr', attached: 'attaché' },
+  ])(
+    'labels an attempt run attached as $attached in $language, and any other by its supervisor',
+    ({ language, attached }) => {
+      const t = i18n.getFixedT(language)
+      expect([supervisorLabel({ supervisor: 'none' }, t), supervisorLabel({ supervisor: 'tmux' }, t)]).toEqual([
+        attached,
+        'tmux',
+      ])
+    },
+  )
+
+  it('records an attempt a resumed run left open as stopped in the session, in no language', () => {
+    const started = traceEndingOn('haiku')
+    const [left] = deriveRun([
+      { ...started, events: started.events.slice(0, 1) },
+      { run: 'r-2', events: [] },
+    ]).attempts
+    expect(left).toMatchObject({ status: 'crashed', left: true })
+    expect(left?.error).toBeUndefined()
+  })
+
+  it.each([
+    { language: 'en', error: 'the run stopped during the session' },
+    { language: 'fr', error: 'le run s’est arrêté pendant la session' },
+  ])('says an attempt a resumed run left open stopped in the session, in $language', ({ language, error }) => {
+    const started = traceEndingOn('haiku')
+    const [left] = deriveRun([
+      { ...started, events: started.events.slice(0, 1) },
+      { run: 'r-2', events: [] },
+    ]).attempts
+    expect(left && reasonOf(left, i18n.getFixedT(language))).toBe(error)
+  })
+
+  it.each([
+    { language: 'en', reason: 'sent by validate (checks-red), review (failed)' },
+    { language: 'fr', reason: 'envoyé par validate (checks-red), review (failed)' },
+  ])('says which failures sent a ticket to an attempt, in $language', ({ language, reason }) => {
+    const [attempt] = deriveRun([traceEndingOn(undefined)]).attempts
+    const failures = [
+      { step: { id: StepId.parse('validate'), attempt: 1 }, class: 'checks-red' },
+      { step: { id: StepId.parse('review'), attempt: 2 } },
+    ]
+    const said = attempt && reasonOf({ ...attempt, outcome: undefined, failures }, i18n.getFixedT(language))
+    expect(said).toBe(reason)
   })
 
   it('leaves the model out for a step on the session’s default', () => {

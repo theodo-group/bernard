@@ -61,7 +61,12 @@ export interface RunSummary {
   resumes?: string | undefined
   resumedBy?: string | undefined
   actors: ActorSummary[]
-  steps: { step: StepId; status?: StepStatus | undefined; lastAttempt?: AttemptRef | undefined }[]
+  steps: {
+    step: StepId
+    downstream?: true | undefined
+    status?: StepStatus | undefined
+    lastAttempt?: AttemptRef | undefined
+  }[]
   tickets: { id: TicketId; title?: string | undefined; lastAttempt?: AttemptRef | undefined }[]
 }
 

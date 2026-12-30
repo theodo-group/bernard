@@ -198,7 +198,7 @@ nightly: { feature: 'generated', upstream: { /* … */ } },
 - A second run the same day gets `nightly-<date>-2`, then `-3`: a name is taken when it has a record, records of its tickets, or a run that holds it. The records of the first are left as they are.
 - A feature you give is used as is, a tracker key included.
 - `--fresh` needs the feature to restart: without one, it is a usage error.
-- In the viewer, *Nouveau run* disables *Feature* and *Repartir de zéro* on such a pipeline, and the server names the feature as `bernard run` does.
+- In the viewer, *New run* disables *Feature* and *Start from scratch* on such a pipeline, and the server names the feature as `bernard run` does.
 - With `required`, the default, `bernard run` asks for the feature at a terminal, and is a usage error without one.
 
 ## Have a human accept an ADR before the tickets

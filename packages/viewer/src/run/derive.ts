@@ -6,6 +6,7 @@ import type { ActorView } from '@bernard/orchestrator/status/standing'
 import { featureSlug } from '@bernard/telemetry/runs/feature-slug'
 import { ticketOfActor } from '@bernard/telemetry/span-attributes'
 import { type WorkAttribution, workAttribution } from '@bernard/telemetry/work-attribution'
+import type { TFunction } from 'i18next'
 import type {
   DecisionEvent,
   EnvironmentEvent,
@@ -46,6 +47,7 @@ export interface Attempt {
   outcome?: StepOutcome | undefined
   handoff?: Record<string, unknown> | undefined
   error?: string | undefined
+  left?: true
   model?: string | undefined
   supervisor?: SupervisorKind | undefined
   rejoined: boolean
@@ -148,7 +150,7 @@ function endAttempt(
 function crashOpenAttempts(view: RunView, { run, at }: { run: string; at: string | undefined }) {
   for (const attempt of view.attempts.filter((a) => a.run === run && a.status === 'running')) {
     attempt.status = 'crashed'
-    attempt.error = 'le run s’est arrêté pendant la session'
+    attempt.left = true
     attempt.endedAt = at
   }
 }
@@ -264,7 +266,10 @@ export function featureGraphs(pipeline: Pipeline): { upstream: DeliveryGraph; do
 }
 
 /** Why an attempt ended as it did, or what sent the ticket to it. */
-export function reasonOf(attempt: Attempt): string {
+export function reasonOf(attempt: Attempt, t: TFunction): string {
+  if (attempt.left) {
+    return t('run.left')
+  }
   if (attempt.error !== undefined) {
     return attempt.error
   }
@@ -276,7 +281,8 @@ export function reasonOf(attempt: Attempt): string {
     return attempt.outcome.error
   }
   if (attempt.failures?.length) {
-    return `envoyé par ${attempt.failures.map(({ step, class: failureClass }) => `${step.id} (${failureClass ?? 'failed'})`).join(', ')}`
+    const failures = attempt.failures.map(({ step, class: failureClass }) => `${step.id} (${failureClass ?? 'failed'})`)
+    return t('run.sentBy', { failures: failures.join(', ') })
   }
   return ''
 }
@@ -284,5 +290,5 @@ export function reasonOf(attempt: Attempt): string {
 /** An attempt, as `?attempt=` names it: `<run>/<where>/<name>`, since each run numbers its attempts anew. */
 export const attemptKey = (attempt: Pick<Attempt, 'run' | 'id'>) => `${attempt.run}/${attempt.id}`
 
-export const supervisorLabel = (attempt: Pick<Attempt, 'supervisor'>) =>
-  attempt.supervisor === 'none' ? 'attaché' : attempt.supervisor
+export const supervisorLabel = (attempt: Pick<Attempt, 'supervisor'>, t: TFunction) =>
+  attempt.supervisor === 'none' ? t('run.attached') : attempt.supervisor

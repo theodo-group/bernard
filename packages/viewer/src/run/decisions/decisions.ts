@@ -1,4 +1,5 @@
 import type { RecordedDecision } from '@bernard/contracts/record/record'
+import type { TFunction } from 'i18next'
 import { type Attempt, attemptKey, type RunView } from '#viewer/src/run/derive.ts'
 import type { DecisionEvent } from '#viewer/src/run/trace.ts'
 
@@ -30,12 +31,12 @@ export type DecisionStatus = AgentStatus | Exclude<RunDecision['kind'], 'agent'>
 
 type DecisionGroup = Place & { decisions: RunDecision[] }
 
-export const questionOf = ({ step, decision }: PlacedDecision) =>
-  decision.kind === 'auto-approval' ? `Gate ${step}` : decision.question
+export const questionOf = ({ step, decision }: PlacedDecision, t: TFunction) =>
+  decision.kind === 'auto-approval' ? t('decisions.gate', { step }) : decision.question
 
-export function answerOf({ decision }: PlacedDecision) {
+export function answerOf({ decision }: PlacedDecision, t: TFunction) {
   if (decision.kind === 'auto-approval') {
-    return 'Approuvée'
+    return t('decisions.approved')
   }
   return decision.kind === 'agent' ? (decision.answer ?? decision.choice) : undefined
 }
@@ -46,6 +47,15 @@ export function whyOf({ decision }: PlacedDecision) {
   }
   return decision.kind === 'agent' ? decision.why : undefined
 }
+
+export const STATUS_KEY = {
+  awaiting: 'decisions.status.awaiting',
+  changed: 'decisions.status.changed',
+  confirmed: 'decisions.status.confirmed',
+  'taken-alone': 'decisions.status.takenAlone',
+  'auto-approval': 'decisions.status.autoApproval',
+  'open-question': 'decisions.status.openQuestion',
+} as const satisfies Record<DecisionStatus, string>
 
 export const statusOf = ({ decision }: PlacedDecision): DecisionStatus =>
   decision.kind === 'agent' ? decision.status : decision.kind

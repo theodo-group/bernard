@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { pipelineLabel } from './pipeline-label.ts'
 
 export function Stat({ label, children }: { label: string; children: ReactNode }) {
@@ -11,5 +12,6 @@ export function Stat({ label, children }: { label: string; children: ReactNode }
 }
 
 export function PipelineStat({ name }: { name: string | undefined }) {
-  return <Stat label="pipeline">{pipelineLabel(name)}</Stat>
+  const { t } = useTranslation()
+  return <Stat label={t('common.pipeline')}>{pipelineLabel(name)}</Stat>
 }

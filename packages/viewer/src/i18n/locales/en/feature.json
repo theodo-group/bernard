@@ -1,0 +1,123 @@
+{
+  "feature": {
+    "notFound": {
+      "title": "Run not found",
+      "newest": "See the latest run of {{feature}}: {{run}}",
+      "back": "Back to features"
+    },
+    "header": {
+      "back": "← Features",
+      "resuming": "resuming · process {{pid}}",
+      "supersededBy": "Resumed by {{run}} →",
+      "stats": {
+        "started": "started",
+        "duration": "duration",
+        "usage": "usage",
+        "peakMemory": "maximum peak memory",
+        "ticketsDelivered": "tickets delivered"
+      }
+    },
+    "runSelect": {
+      "label": "Run",
+      "latest": "latest run",
+      "resume": "resume"
+    },
+    "tabs": {
+      "label": "Run views",
+      "pipeline": "Pipeline",
+      "attempts": "Attempts",
+      "machines": "Machines"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "stalled": "The run stopped without delivering the feature",
+      "failed": "The run failed",
+      "noWork": "The tickets step found no work to do.",
+      "ticketsLater": "Tickets show once the tickets step has passed.",
+      "unreadable": "The run’s trace is unreadable",
+      "waiting": "Waiting for the run to start…",
+      "preparing": "Bernard gets the tools ready: the pipeline shows as soon as the run starts."
+    },
+    "resumes": {
+      "title": "Resumes",
+      "description": "Each resume continues the previous run, from the step shown.",
+      "started": "started {{date}} at {{time}}",
+      "from": "from <code>{{place}}</code>"
+    },
+    "environments": {
+      "title": "Environments",
+      "description": "What the runner last did to them in this run.",
+      "none": "No environment.",
+      "actions": {
+        "create": "creation",
+        "start": "start",
+        "restart": "restart",
+        "update": "update",
+        "stop": "stop",
+        "wait": "wait"
+      },
+      "taken": {
+        "create": "created",
+        "start": "started",
+        "restart": "restarted",
+        "update": "updated",
+        "stop": "stopped",
+        "wait": "waiting"
+      },
+      "failed": "{{action}} failed",
+      "at": "{{action}} at {{time}}",
+      "atWithError": "{{action}} at {{time}}: {{error}}"
+    },
+    "machines": {
+      "title": "XState machine",
+      "active": "Active state: {{paths}}",
+      "notStarted": "Actor not started yet.",
+      "actor": "Actor",
+      "unavailable": "Machines unavailable: this run predates their trace, <code>machines.json</code>.",
+      "snapshot": {
+        "title": "Raw snapshot",
+        "description": "The actor’s last state, as <code>bernard run</code> writes it.",
+        "none": "No snapshot for this actor: only its active states, in the trace, are known."
+      },
+      "definition": "The machine’s XState definition"
+    },
+    "graph": {
+      "done": "DONE",
+      "kinds": {
+        "ai": {
+          "label": "AI",
+          "description": "an AI runs the step"
+        },
+        "command": {
+          "label": "command",
+          "description": "a command or a script, with no AI"
+        },
+        "human": {
+          "label": "human",
+          "description": "a human approves or leads the step"
+        }
+      },
+      "attempt": "{{step}}: attempt #{{attempt}}, {{status}}",
+      "attempts_one": "{{step}}: attempt #{{attempt}}, {{status}} ({{count}} attempt)",
+      "attempts_other": "{{step}}: attempt #{{attempt}}, {{status}} ({{count}} attempts)",
+      "dependsOn": "depends on {{tickets}}",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions",
+      "detours": "detours",
+      "untaken_one": "+{{count}} not taken",
+      "untaken_other": "+{{count}} not taken",
+      "waitsFor": "waits for {{tickets}}",
+      "queued": "queued",
+      "where": "{{step}}: {{label}}",
+      "downstream": "downstream, once the tickets are done"
+    },
+    "lane": {
+      "running": "running",
+      "left": "left by the stopped run",
+      "failed": "failing, waits for a RETRY",
+      "blocked": "blocked",
+      "answers": "open question",
+      "human": "waits for a human"
+    }
+  }
+}

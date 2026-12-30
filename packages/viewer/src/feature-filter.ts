@@ -1,13 +1,12 @@
 import type { FeatureSummary } from '@bernard/telemetry/runs/features'
 import { isLive, type RunSummary } from '@bernard/telemetry/runs/summary'
+import type { TFunction } from 'i18next'
 
 export interface FeatureFilter {
   mine?: true | undefined
   by?: string | undefined
   user?: string | undefined
 }
-
-const UNKNOWN = 'inconnu'
 
 const RECENT = 10
 
@@ -33,6 +32,8 @@ export function homeFeatures(
 export const startersOf = (features: FeatureSummary[]): string[] =>
   [...new Set(features.flatMap(({ startedBy }) => startedBy))].sort((a, b) => a.localeCompare(b))
 
-export const startedByLabel = (startedBy: string[]): string => (startedBy.length === 0 ? UNKNOWN : startedBy.join(', '))
+export const startedByLabel = (startedBy: string[], t: TFunction): string =>
+  startedBy.length === 0 ? t('common.unknown') : startedBy.join(', ')
 
-export const runStarterLabel = (run: Pick<RunSummary, 'startedBy'>): string => run.startedBy ?? UNKNOWN
+export const runStarterLabel = (run: Pick<RunSummary, 'startedBy'>, t: TFunction): string =>
+  run.startedBy ?? t('common.unknown')

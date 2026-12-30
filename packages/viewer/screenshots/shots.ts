@@ -3,6 +3,8 @@ import { parseJson } from '@bernard/contracts/json'
 import type { Page } from 'playwright'
 import { z } from 'zod'
 
+export const SHOT_LAUNCH_ID = 'launch-failed'
+
 export type Shot = { name: string; route: string; ready: string[]; before?: (page: Page) => Promise<void> }
 
 const ROLES = [
@@ -134,7 +136,10 @@ export function toShots(
 ): (Omit<Shot, 'before'> & { before: (page: ShotPage) => Promise<void> })[] {
   return declared.map(({ name, route, ready, before = [] }) => ({
     name,
-    route: route.replaceAll('{run}', served.run).replaceAll('{feature}', served.feature),
+    route: route
+      .replaceAll('{run}', served.run)
+      .replaceAll('{feature}', served.feature)
+      .replaceAll('{launch}', SHOT_LAUNCH_ID),
     ready,
     before: async (page) => {
       for (const action of before) {

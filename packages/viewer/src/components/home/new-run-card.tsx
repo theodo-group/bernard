@@ -1,18 +1,13 @@
 import { Button, Card, Checkbox, Input, Label, ListBox, Select, TextField } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Launch } from '#viewer/shared/actions.ts'
 import { actionsQuery, resumeRun, type Sent, startRun } from '#viewer/src/api.ts'
 import { Dialog } from '#viewer/src/components/dialog.tsx'
-import { TrackerIssuesField } from '#viewer/src/components/tracker-issues-field.tsx'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 import { RefusalAlert } from './launch.tsx'
-
-const GENERATED_PLACEHOLDER = 'généré par Bernard'
-
-const FEATURE_PLACEHOLDER = 'slug ou clé du tracker'
-
-const LOST = 'Ses branches, records compris, sont remises à la base : le travail déjà fait est perdu.'
+import { TrackerIssuesField } from './tracker-issues-field.tsx'
 
 interface Asked {
   feature: string | undefined
@@ -40,7 +35,8 @@ function FeatureField({
   feature: string
   onChange: (feature: string) => void
 }) {
-  const placeholder = generated ? GENERATED_PLACEHOLDER : FEATURE_PLACEHOLDER
+  const { t } = useTranslation()
+  const placeholder = generated ? t('newRun.generated') : t('newRun.featurePlaceholder')
   return tracker ? (
     <TrackerIssuesField
       feature={feature}
@@ -57,7 +53,7 @@ function FeatureField({
       onChange={onChange}
       value={feature}
     >
-      <Label>Feature</Label>
+      <Label>{t('newRun.feature')}</Label>
       <Input placeholder={placeholder} />
     </TextField>
   )
@@ -66,6 +62,7 @@ function FeatureField({
 export function NewRunCard() {
   const { data: actions } = useQuery(actionsQuery)
   const { launch } = useLaunches()
+  const { t } = useTranslation()
   const [feature, setFeature] = useState('')
   const [pipeline, setPipeline] = useState<string>()
   const [fresh, setFresh] = useState(false)
@@ -151,10 +148,8 @@ export function NewRunCard() {
   return (
     <Card>
       <Card.Header>
-        <Card.Title>Nouveau run</Card.Title>
-        <Card.Description>
-          Lance <code>bernard run</code> en arrière-plan : le viewer le suit dès qu’il démarre.
-        </Card.Description>
+        <Card.Title>{t('newRun.title')}</Card.Title>
+        <Card.Description>{t('newRun.description')}</Card.Description>
       </Card.Header>
       <Card.Content>
         <form className="flex flex-col gap-4" onSubmit={submit}>
@@ -166,7 +161,7 @@ export function NewRunCard() {
                 onChange={(value) => typeof value === 'string' && choosePipeline(value)}
                 value={chosen ?? null}
               >
-                <Label>Pipeline</Label>
+                <Label>{t('newRun.pipeline')}</Label>
                 <Select.Trigger>
                   <Select.Value />
                   <Select.Indicator />
@@ -187,7 +182,7 @@ export function NewRunCard() {
             <div className="flex items-end gap-4">
               <Checkbox isDisabled={generated} isSelected={fresh} onChange={setFresh}>
                 <Checkbox.Content className="flex-col items-start gap-1">
-                  <Label>Repartir de zéro</Label>
+                  <Label>{t('newRun.fresh')}</Label>
                   <span className="flex h-9.5 items-center">
                     <Checkbox.Control className="size-5">
                       <Checkbox.Indicator />
@@ -196,7 +191,7 @@ export function NewRunCard() {
                 </Checkbox.Content>
               </Checkbox>
               <Button isDisabled={!generated && feature.trim() === ''} type="submit">
-                Lancer
+                {t('newRun.launch')}
               </Button>
             </div>
           </div>
@@ -209,18 +204,18 @@ export function NewRunCard() {
         footer={
           <>
             <Button onPress={closeConfirm} variant="secondary">
-              Annuler
+              {t('newRun.cancel')}
             </Button>
             <Button onPress={confirm} variant="danger">
-              Repartir de zéro
+              {t('newRun.fresh')}
             </Button>
           </>
         }
-        heading={`Repartir de zéro sur ${confirming === undefined ? '' : labelOf(confirming.asked)} ?`}
+        heading={t('newRun.confirm.heading', { feature: confirming === undefined ? '' : labelOf(confirming.asked) })}
         onClose={closeConfirm}
         open={confirming?.open === true}
       >
-        <p>{LOST}</p>
+        <p>{t('newRun.lost')}</p>
       </Dialog>
       <Dialog
         footer={
@@ -231,23 +226,25 @@ export function NewRunCard() {
                 onPress={() => launchAnew(() => resume(resumable))}
                 variant="primary"
               >
-                Reprendre
+                {t('newRun.recorded.resume')}
               </Button>
               <Button
                 isDisabled={recorded === undefined}
                 onPress={() => launchAnew(() => run(resumable, true))}
                 variant="danger"
               >
-                Repartir de zéro
+                {t('newRun.fresh')}
               </Button>
             </>
           )
         }
-        heading={`${lastRecorded === undefined ? '' : labelOf(lastRecorded)} a déjà un record`}
+        heading={t('newRun.recorded.heading', { feature: lastRecorded === undefined ? '' : labelOf(lastRecorded) })}
         onClose={() => recorded && settle(recorded.id)}
         open={recorded !== undefined && confirming?.open !== true}
       >
-        <p>Reprends-la là où elle s’est arrêtée, ou repars de zéro. {LOST}</p>
+        <p>
+          {t('newRun.recorded.body')} {t('newRun.lost')}
+        </p>
       </Dialog>
     </Card>
   )

@@ -1,12 +1,14 @@
 import { Tooltip } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import type { ToOptions } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import type { Subagent } from '#viewer/shared/api.ts'
 import { subagentsQuery } from '#viewer/src/api.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { TooltipLink } from '#viewer/src/components/tooltip-link.tsx'
-import { duration, useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
+import type { Format } from '#viewer/src/format-for.ts'
 import { type AttemptTab, tabSearch } from '#viewer/src/run/attempt/tab.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, attemptKey, supervisorLabel } from '#viewer/src/run/derive.ts'
@@ -19,8 +21,8 @@ export const attemptHref = (attempt: Attempt, tab: AttemptTab = 'log'): ToOption
 })
 
 /** How long an attempt took, or has taken so far. */
-export const attemptDuration = (attempt: Attempt, now: number) =>
-  duration({ from: attempt.startedAt, to: attempt.endedAt }, now)
+export const attemptDuration = (attempt: Attempt, { now, format }: { now: number; format: Format }) =>
+  format.duration({ from: attempt.startedAt, to: attempt.endedAt }, now)
 
 const DOT: Record<Tone, string> = {
   default: 'bg-border',
@@ -36,11 +38,16 @@ const subagentTone = (subagent: Subagent): Tone =>
 const SYMBOL: Record<Tone, string> = { success: '✓', accent: '…', danger: '✗', default: '', warning: '' }
 
 export function AttemptDot({ attempt }: { attempt: Attempt }) {
+  const { t } = useTranslation()
   const { live } = useRun()
   const running = attempt.status === 'running'
   const now = useNow(running)
-  const { tone, label } = STATUS[attempt.status]
-  const failure = attempt.outcome?.failureClass ?? attempt.error?.split('\n')[0]?.slice(0, 80)
+  const format = useFormat()
+  const machineUsage = machineUsageLabel(attempt.usage, format)
+  const { tone, labelKey } = STATUS[attempt.status]
+  const label = t(labelKey)
+  const failure =
+    attempt.outcome?.failureClass ?? (attempt.left ? t('run.left') : attempt.error?.split('\n')[0]?.slice(0, 80))
   const { data: subagents = [] } = useQuery(
     subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'agent' }),
   )
@@ -56,10 +63,11 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
         </TooltipLink>
         <Tooltip.Content className="max-w-md">
           <p className="font-medium">
-            {attempt.rejoined ? 'rejoint ' : ''}#{attempt.attempt} · {label} · {attemptDuration(attempt, now)}
+            {attempt.rejoined ? t('attempt.rejoined', { attempt: attempt.attempt }) : `#${attempt.attempt}`} · {label} ·{' '}
+            {attemptDuration(attempt, { now, format })}
             {attempt.model && ` · ${attempt.model}`}
-            {attempt.supervisor && ` · ${supervisorLabel(attempt)}`}
-            {machineUsageLabel(attempt.usage) && ` · ${machineUsageLabel(attempt.usage)}`}
+            {attempt.supervisor && ` · ${supervisorLabel(attempt, t)}`}
+            {machineUsage && ` · ${machineUsage}`}
             {failure && (
               <span className="ms-1.5 rounded bg-danger/15 px-1 font-mono text-danger text-xs">{failure}</span>
             )}
@@ -70,7 +78,8 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
                 // A session can launch the same agent twice; the stream keeps their order.
                 <li key={index}>
                   {SYMBOL[subagentTone(subagent)]} {subagent.agent.replace(/^review-/, '')}
-                  {subagent.durationMs !== undefined && ` · ${Math.round(subagent.durationMs / 1000)} s`}
+                  {subagent.durationMs !== undefined &&
+                    ` · ${t('common.units.seconds', { seconds: Math.round(subagent.durationMs / 1000) })}`}
                 </li>
               ))}
             </ul>
@@ -79,7 +88,7 @@ export function AttemptDot({ attempt }: { attempt: Attempt }) {
       </Tooltip>
       {running && live && (
         <span className="whitespace-nowrap text-accent-soft-foreground text-xs tabular-nums">
-          {attemptDuration(attempt, now)}
+          {attemptDuration(attempt, { now, format })}
         </span>
       )}
     </>

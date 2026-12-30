@@ -7,7 +7,7 @@ import { type ReactNode, useMemo } from 'react'
 import { actionsQuery, drivenQuery, endedTraceQuery, RUNS_REFRESH_MS, runsQuery, traceUrl } from '#viewer/src/api.ts'
 import { RunContext } from './current-run.ts'
 import { deriveRun } from './derive.ts'
-import { useDocumentTitle, useRunToasts } from './notify.ts'
+import { useDocumentTitle, useRunToasts } from './notifications/notify.ts'
 import { useTail } from './tail.ts'
 import type { TraceEvent } from './trace.ts'
 

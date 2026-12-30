@@ -1,0 +1,107 @@
+{
+  "run": {
+    "left": "the run stopped during the session",
+    "sentBy": "sent by {{failures}}",
+    "attached": "attached"
+  },
+  "decisions": {
+    "title": "Decisions",
+    "noneInRun": "No decision in this run.",
+    "none": "No decision.",
+    "count_one": "{{count}} decision",
+    "count_other": "{{count}} decisions",
+    "gate": "Gate {{step}}",
+    "approved": "Approved",
+    "status": {
+      "awaiting": "awaiting",
+      "changed": "changed",
+      "confirmed": "confirmed",
+      "takenAlone": "taken alone",
+      "autoApproval": "approved without a human",
+      "openQuestion": "open question"
+    },
+    "counter": {
+      "label": "{{scope}}: {{decisions}}",
+      "allAwaiting": "{{decisions}} awaiting",
+      "someAwaiting": "{{decisions}}, {{awaiting}} awaiting",
+      "status": "{{status}}: {{count}}"
+    },
+    "list": {
+      "noMatch": "No decision matches these filters.",
+      "ofTotal": "{{decisions}} of {{total}}",
+      "search": "Search a decision",
+      "statuses": "Statuses"
+    },
+    "panel": {
+      "step": "Step",
+      "allSteps": "All steps ({{count}})",
+      "scope": "{{scope}} ({{count}})"
+    },
+    "card": {
+      "answer": "Answer",
+      "agentChoice": "Agent’s choice",
+      "whyThisChoice": "Why this choice",
+      "why": "Why",
+      "otherOptions": "Other options"
+    }
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "resume": "Resume",
+    "stop": "Stop",
+    "approve": "Approve",
+    "requestChanges": "Request changes",
+    "merged": "Mark as merged",
+    "retry": "Retry",
+    "retryFrom": "Retry from…",
+    "retryFromLabel": "Retry from a step",
+    "answer": "Answer",
+    "starting": "Starting…",
+    "driven": "A process drives the feature: the actions come back when it stops.",
+    "inbox": "A process drives the feature: gate answers and retries go to it, the other actions come back when it stops.",
+    "resuming": "A process resumes the feature: the page moves to its run as soon as it starts.",
+    "allow": {
+      "button": "Allow and retry",
+      "heading": "Allow {{step}} to write outside its scope",
+      "body": "These files are put back in the ticket’s working copy, then the step starts again with this right:"
+    },
+    "answers": {
+      "heading": "Decisions of {{step}}",
+      "other": "Other answer",
+      "otherOf": "Other answer to {{question}}",
+      "confirmAll": "Confirm all",
+      "send": "Send the answers"
+    },
+    "changes": {
+      "heading": "Request changes on {{step}}",
+      "feedback": "Feedback",
+      "description": "The step receives it at its next attempt.",
+      "send": "Send back with this feedback"
+    }
+  },
+  "notify": {
+    "title": "{{where}} — {{viewer}}",
+    "live": "● {{where}} · {{feature}}",
+    "ended": "{{symbol}} {{status}} · {{feature}}",
+    "starting": "starting",
+    "ticket": "ticket {{ticket}}",
+    "step": {
+      "crashed": "{{who}}: {{step}} #{{attempt}} crashed",
+      "failed": "{{who}}: {{step}} #{{attempt}} failed",
+      "blocked": "{{who}}: {{step}} #{{attempt}} is blocked"
+    },
+    "open": "Open",
+    "ticketDone": "Ticket {{ticket}} delivered",
+    "run": {
+      "failed": "The run failed",
+      "interrupted": "The run was interrupted",
+      "stalled": "The run stopped"
+    },
+    "done": {
+      "finished": "Feature finished",
+      "noTicket": "No ticket to deliver.",
+      "delivered": "Feature delivered",
+      "pullRequests": "Every ticket has its pull request."
+    }
+  }
+}

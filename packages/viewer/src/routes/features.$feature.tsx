@@ -2,6 +2,7 @@ import { latestRun, runsOfFeature } from '@bernard/telemetry/runs/features'
 import { Alert, Chip, ListBox, Select, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { runsQuery } from '#viewer/src/api.ts'
 import { ResumeAction } from '#viewer/src/components/actions/resume-action.tsx'
@@ -10,10 +11,11 @@ import { RunDrawers } from '#viewer/src/components/attempt/run-drawers.tsx'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
 import type { Mood } from '#viewer/src/components/bernard/looks.tsx'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
+import { RunNotFound } from '#viewer/src/components/feature/run-not-found.tsx'
 import { PipelineStat, Stat } from '#viewer/src/components/stat.tsx'
 import { STATUS, type Status, StatusChip } from '#viewer/src/components/status.tsx'
 import { runStarterLabel } from '#viewer/src/feature-filter.ts'
-import { day, duration, memory, useNow } from '#viewer/src/format.ts'
+import { NONE, orNone, useFormat, useNow } from '#viewer/src/format.ts'
 import { type AttemptTab, asAttemptTab, tabSearch } from '#viewer/src/run/attempt/tab.ts'
 import { RunProvider } from '#viewer/src/run/context.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
@@ -60,30 +62,6 @@ function FeaturePage() {
   )
 }
 
-function RunNotFound({ feature }: { feature: string }) {
-  const { data: runs = [] } = useQuery(runsQuery)
-  const newest = latestRun(runs, feature)
-  return (
-    <div className="p-5">
-      <Alert status="warning">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Title>Run introuvable</Alert.Title>
-          <Alert.Description>
-            {newest ? (
-              <Link params={{ feature }} search={{ run: undefined }} to="/features/$feature">
-                Voir le dernier run de {feature} : {newest.id}
-              </Link>
-            ) : (
-              <Link to="/">Retour aux fonctionnalités</Link>
-            )}
-          </Alert.Description>
-        </Alert.Content>
-      </Alert>
-    </div>
-  )
-}
-
 /** A run at rest waits for someone, whether it failed or asks. */
 const MOOD: Partial<Record<Status, Mood>> = {
   preparing: 'happy',
@@ -93,10 +71,13 @@ const MOOD: Partial<Record<Status, Mood>> = {
 }
 
 function RunHeader() {
+  const format = useFormat()
+  const { day, duration, memory } = format
+  const { t } = useTranslation()
   const { view, status, live, resuming, supersededBy } = useRun()
   const { feature } = Route.useParams()
   const now = useNow(live)
-  const delivered = view.tickets.filter((t) => view.done.has(t.id)).length
+  const delivered = view.tickets.filter((ticket) => view.done.has(ticket.id)).length
   const peaks = runPeaks(view.attempts)
 
   return (
@@ -104,7 +85,7 @@ function RunHeader() {
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
           <Link className="text-muted text-xs hover:text-accent" to="/">
-            ← Fonctionnalités
+            {t('feature.header.back')}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-semibold text-xl tracking-tight">{featureLabel(view.feature, view.slug).name}</h2>
@@ -114,7 +95,7 @@ function RunHeader() {
             {resuming !== undefined && (
               <Chip color="accent" size="sm" variant="soft">
                 <Loading size="line" />
-                <Chip.Label>reprise en cours · process {resuming.pid}</Chip.Label>
+                <Chip.Label>{t('feature.header.resuming', { pid: resuming.pid })}</Chip.Label>
               </Chip>
             )}
             <RunSelect />
@@ -124,11 +105,13 @@ function RunHeader() {
         </div>
         <dl className="ms-auto flex flex-wrap items-stretch gap-y-3 [&>div]:px-5 [&>div:first-child]:ps-0 sm:divide-x sm:divide-separator">
           <PipelineStat name={view.start?.pipelineName} />
-          <Stat label="démarré">{day(view.start?.at)}</Stat>
-          <Stat label="durée">{duration({ from: view.start?.at, to: view.end?.at }, now) || '–'}</Stat>
-          <Stat label="usage">{usageLabel(usageOf(view.attempts)) || '–'}</Stat>
+          <Stat label={t('feature.header.stats.started')}>{day(view.start?.at)}</Stat>
+          <Stat label={t('feature.header.stats.duration')}>
+            {orNone(duration({ from: view.start?.at, to: view.end?.at }, now))}
+          </Stat>
+          <Stat label={t('feature.header.stats.usage')}>{orNone(usageLabel(usageOf(view.attempts), format))}</Stat>
           {peaks.length > 0 && (
-            <Stat label="pic mémoire">
+            <Stat label={t('feature.header.stats.peakMemory')}>
               <span className="flex flex-col gap-0.5">
                 {peaks.map(({ machine, bytes }) => (
                   <span key={`${machine.runner} ${machine.platform} ${machine.method}`}>
@@ -138,11 +121,10 @@ function RunHeader() {
                     </span>
                   </span>
                 ))}
-                <span className="font-normal text-muted text-xs">upper bound: attempts rarely peak together</span>
               </span>
             </Stat>
           )}
-          <Stat label="tickets livrés">
+          <Stat label={t('feature.header.stats.ticketsDelivered')}>
             {view.tickets.length ? (
               <span className="flex flex-col gap-1.5">
                 <span>
@@ -156,7 +138,7 @@ function RunHeader() {
                 </span>
               </span>
             ) : (
-              '–'
+              NONE
             )}
           </Stat>
         </dl>
@@ -167,7 +149,7 @@ function RunHeader() {
           <Alert.Content>
             <Alert.Description>
               <Link params={{ feature }} search={{ run: undefined }} to="/features/$feature">
-                Repris par {supersededBy} →
+                {t('feature.header.supersededBy', { run: supersededBy })}
               </Link>
             </Alert.Description>
           </Alert.Content>
@@ -178,6 +160,8 @@ function RunHeader() {
 }
 
 function RunSelect() {
+  const { day, duration } = useFormat()
+  const { t } = useTranslation()
   const { id } = useRun()
   const { feature } = Route.useParams()
   const { run: picked } = Route.useSearch()
@@ -186,7 +170,7 @@ function RunSelect() {
   const now = useNow(false)
   return (
     <Select
-      aria-label="Run"
+      aria-label={t('feature.runSelect.label')}
       className="w-64 max-w-full"
       onChange={(next) => {
         // Another run, on the same page: its attempts, its machines…
@@ -199,14 +183,14 @@ function RunSelect() {
       <Select.Trigger>
         <Select.Value>
           <span className="font-mono text-sm">{id}</span>{' '}
-          {picked === undefined && <span className="text-muted text-xs">dernier run</span>}
+          {picked === undefined && <span className="text-muted text-xs">{t('feature.runSelect.latest')}</span>}
         </Select.Value>
         <Select.Indicator />
       </Select.Trigger>
       <Select.Popover className="min-w-[26rem] max-w-[calc(100vw-2rem)]">
         <ListBox>
-          <ListBox.Item id="latest" textValue="dernier run">
-            dernier run
+          <ListBox.Item id="latest" textValue={t('feature.runSelect.latest')}>
+            {t('feature.runSelect.latest')}
             <ListBox.ItemIndicator />
           </ListBox.Item>
           {runsOfFeature(runs, feature).map((run) => (
@@ -214,11 +198,11 @@ function RunSelect() {
               <div className="flex w-full items-center justify-between gap-3 whitespace-nowrap pe-6">
                 <span className="font-mono">{run.id}</span>
                 <span className="flex items-center gap-2 text-muted text-xs">
-                  {runStarterLabel(run)} · {day(run.startedAt)} ·{' '}
-                  {duration({ from: run.startedAt, to: run.updatedAt }, now)} · {STATUS[run.status].label}
+                  {runStarterLabel(run, t)} · {day(run.startedAt)} ·{' '}
+                  {duration({ from: run.startedAt, to: run.updatedAt }, now)} · {t(STATUS[run.status].labelKey)}
                   {run.resumes !== undefined && (
                     <Chip size="sm" variant="soft">
-                      reprise
+                      {t('feature.runSelect.resume')}
                     </Chip>
                   )}
                 </span>
@@ -233,29 +217,30 @@ function RunSelect() {
 }
 
 const TABS = [
-  { id: 'pipeline', label: 'Pipeline', to: '/features/$feature' },
-  { id: 'attempts', label: 'Tentatives', to: '/features/$feature/attempts' },
-  { id: 'machines', label: 'Machines', to: '/features/$feature/machines' },
+  { id: 'pipeline', labelKey: 'feature.tabs.pipeline', to: '/features/$feature' },
+  { id: 'attempts', labelKey: 'feature.tabs.attempts', to: '/features/$feature/attempts' },
+  { id: 'machines', labelKey: 'feature.tabs.machines', to: '/features/$feature/machines' },
 ] as const
 
 function RunTabs() {
   const { feature } = Route.useParams()
   const { run, attempt, tab: attemptTab } = Route.useSearch()
+  const { t } = useTranslation()
   // `/features/<feature>/<tab>`: the pipeline is the feature's index page.
   const page = useLocation({ select: (location) => location.pathname.split('/')[3] || 'pipeline' })
-  const tab = TABS.find((t) => t.id === page)?.id ?? 'pipeline'
+  const tab = TABS.find((one) => one.id === page)?.id ?? 'pipeline'
   return (
     <Tabs className="flex flex-1 flex-col" selectedKey={tab} variant="secondary">
       <Tabs.ListContainer className="border-separator border-b px-5">
-        <Tabs.List aria-label="Vues du run" className="w-max min-w-0">
-          {TABS.map(({ id, label, to }) => (
+        <Tabs.List aria-label={t('feature.tabs.label')} className="w-max min-w-0">
+          {TABS.map(({ id, labelKey, to }) => (
             <Tabs.Tab
               className="w-auto"
               href={{ to, params: { feature }, search: { run, attempt, tab: attemptTab } }}
               id={id}
               key={id}
             >
-              {label}
+              {t(labelKey)}
               <Tabs.Indicator />
             </Tabs.Tab>
           ))}

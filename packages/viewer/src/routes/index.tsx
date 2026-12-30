@@ -2,6 +2,7 @@ import { featureSummaries } from '@bernard/telemetry/runs/features'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { varied } from '#viewer/dev/variations.tsx'
 import type { FeatureRow } from '#viewer/shared/project.ts'
 import { factoryQuery, projectQuery, runsQuery } from '#viewer/src/api.ts'
@@ -10,6 +11,7 @@ import { RecentFeatures, RunningSection } from '#viewer/src/components/home/home
 import { HomeFilter, NoMatch } from '#viewer/src/components/home/home-filter.tsx'
 import { NewRunCard } from '#viewer/src/components/home/new-run-card.tsx'
 import { type OldFeature, OldFeatures } from '#viewer/src/components/home/old-features.tsx'
+import { InlineCode } from '#viewer/src/components/inline-code.tsx'
 import { type FeatureFilter, homeFeatures, startersOf } from '#viewer/src/feature-filter.ts'
 import { useLaunches } from '#viewer/src/run/launch.tsx'
 
@@ -77,14 +79,14 @@ function oldFeatures(rows: FeatureRow[], withRuns: Set<string>): OldFeature[] {
 }
 
 function NoRuns() {
+  const { t } = useTranslation()
   return (
     <div className="grid flex-1 place-items-center p-8 text-center">
       <div className="rise flex max-w-md flex-col items-center gap-3">
         <Bernard className="m-4 size-44" mood="impatient" />
-        <h2 className="font-semibold text-xl tracking-tight">Aucun run pour l’instant</h2>
+        <h2 className="font-semibold text-xl tracking-tight">{t('home.noRuns.title')}</h2>
         <p className="text-muted text-sm leading-relaxed">
-          Le viewer suit les runs du projet, lus dans sa télémétrie. Lance un run ci-dessus, ou <code>bernard run</code>{' '}
-          : il apparaît ici dès qu’il démarre.
+          <Trans components={{ code: <InlineCode /> }} i18nKey="home.noRuns.body" />
         </p>
       </div>
     </div>

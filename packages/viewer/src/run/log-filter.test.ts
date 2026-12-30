@@ -21,9 +21,9 @@ const shown = (filter: { query?: string; kinds?: string[] }) =>
 describe('filtering a session log', () => {
   it('counts each kind the log holds, the tools by use', () => {
     expect(logKinds(lines)).toEqual([
-      { kind: 'texte', count: 1 },
-      { kind: 'échecs', count: 1 },
-      { kind: 'sous-agents', count: 2 },
+      { kind: 'text', count: 1 },
+      { kind: 'failed', count: 1 },
+      { kind: 'subagents', count: 2 },
       { kind: 'Read', count: 2 },
       { kind: 'Bash', count: 1 },
     ])
@@ -34,7 +34,7 @@ describe('filtering a session log', () => {
   })
 
   it('shows the lines of any kind picked', () => {
-    expect(shown({ kinds: ['texte', 'échecs'] })).toEqual([1, 2])
+    expect(shown({ kinds: ['text', 'failed'] })).toEqual([1, 2])
     expect(shown({ kinds: ['Read'] })).toEqual([3, 4])
   })
 
@@ -44,6 +44,6 @@ describe('filtering a session log', () => {
   })
 
   it('finds a text only among the kinds picked', () => {
-    expect(shown({ query: 'plan', kinds: ['sous-agents'] })).toEqual([4, 5])
+    expect(shown({ query: 'plan', kinds: ['subagents'] })).toEqual([4, 5])
   })
 })

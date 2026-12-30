@@ -2,12 +2,17 @@ import { AttemptId, BranchName, FeatureName, HandoffName, StepId, TicketId } fro
 import type { WorkKind } from '@bernard/contracts/record/trace'
 import { aFinishedWork, aStartedWork } from '@bernard/testing/trace'
 import { describe, expect, it } from 'vitest'
+import { formatFor } from '#viewer/src/format-for.ts'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
 import { deriveRun } from './derive.ts'
 import type { TraceEvent } from './trace.ts'
 import { inFlight, spentMs, workAround, workLabel, workResult, workTimes } from './work.ts'
 
+const format = formatFor('en')
+const en = { format, t: i18n.getFixedT('en') }
+const fr = { format: formatFor('fr'), t: i18n.getFixedT('fr') }
 const ticket = TicketId.parse('08')
-const t = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString()
+const at = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString()
 
 const request = (step: StepId, attempt: number) => ({
   feature: FeatureName.parse('f'),
@@ -28,7 +33,7 @@ function session(
   return [
     {
       type: 'step.start',
-      at: t(from),
+      at: at(from),
       where: '123-08',
       step,
       ticket,
@@ -39,7 +44,7 @@ function session(
     },
     {
       type: 'step.end',
-      at: t(to),
+      at: at(to),
       where: '123-08',
       step,
       ticket,
@@ -52,7 +57,7 @@ function session(
 
 const enter = (second: number, paths: string): TraceEvent => ({
   type: 'state',
-  at: t(second),
+  at: at(second),
   actor: 'ticket-08',
   paths,
   view: { state: 'running', step: StepId.parse('implement'), attempt: 1, crashes: 0 },
@@ -64,9 +69,9 @@ function piece(kind: WorkKind, { queued, ended = queued + 1 }: { queued: number;
     where: '123-08',
     ticket: '08',
     kind,
-    queuedAt: t(queued),
-    startedAt: t(queued),
-    endedAt: t(ended),
+    queuedAt: at(queued),
+    startedAt: at(queued),
+    endedAt: at(ended),
   })
 }
 
@@ -139,16 +144,16 @@ describe('the orchestrator’s work around a session', () => {
   it('counts the ticket’s record, made in the feature’s working copy, after the ticket’s session', () => {
     const events = [
       ...session('implement', { from: 10, to: 20 }),
-      ...aFinishedWork({ workId: 'f/1-record', where: 'f', ticket: '08', kind: 'record', queuedAt: t(21) }),
+      ...aFinishedWork({ workId: 'f/1-record', where: 'f', ticket: '08', kind: 'record', queuedAt: at(21) }),
     ]
     expect(kinds(events, 0).after).toEqual(['record'])
   })
 
   it('shows only the time running of work that never waited in the queue', () => {
     const [work] = deriveRun([
-      { run: 'r', events: aFinishedWork({ queuedAt: t(0), startedAt: t(0), endedAt: t(2) }) },
+      { run: 'r', events: aFinishedWork({ queuedAt: at(0), startedAt: at(0), endedAt: at(2) }) },
     ]).work
-    expect(work && workTimes(work, 0)).toBe('2 s')
+    expect(work && workTimes(work, { now: 0, ...en })).toBe('2 s')
   })
 
   it.each([
@@ -158,36 +163,48 @@ describe('the orchestrator’s work around a session', () => {
     {
       result: 'timed out',
       events: aFinishedWork({ error: 'git timed out', timedOut: true }),
-      label: 'ko, expiré',
+      label: 'ko, timed out',
       ko: true,
     },
   ])('tells work that is $result apart', ({ events, label, ko }) => {
     const [work] = deriveRun([{ run: 'r', events }]).work
-    expect(work && workResult(work)).toEqual({ label, ko })
+    expect(work && workResult(work, en.t)).toEqual({ label, ko })
+  })
+
+  it('words work that timed out in French', () => {
+    const [work] = deriveRun([{ run: 'r', events: aFinishedWork({ error: 'git timed out', timedOut: true }) }]).work
+    expect(work && workResult(work, fr.t)).toEqual({ label: 'ko, expiré', ko: true })
   })
 
   it('takes the time in the queue and the time running into the total', () => {
     const [work] = deriveRun([
       {
         run: 'r',
-        events: aFinishedWork({ queuedAt: t(0), startedAt: t(230), endedAt: t(232) }),
+        events: aFinishedWork({ queuedAt: at(0), startedAt: at(230), endedAt: at(232) }),
       },
     ]).work
     expect(work && spentMs(work, 0)).toBe(232_000)
-    expect(work && workTimes(work, 0)).toBe('en file 3 min 50, 2 s')
+    expect(work && workTimes(work, { now: 0, ...en })).toBe('queued 3 min 50, 2 s')
+    expect(work && workTimes(work, { now: 0, ...fr })).toBe('en file 3 min 50, 2 s')
   })
 })
 
 describe('the orchestrator’s work in flight', () => {
   it('names the work in flight with its time in the queue, then its time running', () => {
-    const queued = deriveRun([{ run: 'r', events: aStartedWork({ where: '123-08', queuedAt: t(0) }).slice(0, 1) }])
+    const queued = deriveRun([{ run: 'r', events: aStartedWork({ where: '123-08', queuedAt: at(0) }).slice(0, 1) }])
     const running = deriveRun([
-      { run: 'r', events: aStartedWork({ where: '123-08', queuedAt: t(0), startedAt: t(120) }) },
+      { run: 'r', events: aStartedWork({ where: '123-08', queuedAt: at(0), startedAt: at(120) }) },
     ])
     const [waiting] = inFlight(queued, TicketId.parse('01'))
     const [pushing] = inFlight(running, TicketId.parse('01'))
-    expect(waiting && workLabel(waiting, Date.parse(t(120)))).toBe('push 123-08, en file 2 min 00')
-    expect(pushing && workLabel(pushing, Date.parse(t(124)))).toBe('push 123-08, en file 2 min 00, 4 s')
+    expect(waiting && workLabel(waiting, { now: Date.parse(at(120)), ...en })).toBe('push 123-08, queued 2 min 00')
+    expect(pushing && workLabel(pushing, { now: Date.parse(at(124)), ...en })).toBe('push 123-08, queued 2 min 00, 4 s')
+  })
+
+  it('names the work in flight in French', () => {
+    const queued = deriveRun([{ run: 'r', events: aStartedWork({ where: '123-08', queuedAt: at(0) }).slice(0, 1) }])
+    const [waiting] = inFlight(queued, TicketId.parse('01'))
+    expect(waiting && workLabel(waiting, { now: Date.parse(at(120)), ...fr })).toBe('push 123-08, en file 2 min 00')
   })
 
   it('shows a ticket’s landing and the feature’s push in the feature lane, not the ticket’s', () => {
@@ -209,6 +226,8 @@ describe('the orchestrator’s work in flight', () => {
       { run: 'r1', events: aStartedWork() },
       { run: 'r2', events: [] },
     ])
-    expect(view.work[0]).toMatchObject({ endedAt: '2026-11-01T10:00:03.000Z', error: 'le run s’est arrêté' })
+    expect(view.work[0]).toMatchObject({ endedAt: '2026-11-01T10:00:03.000Z', abandoned: true })
+    const [work] = view.work
+    expect(work && workResult(work, en.t)).toEqual({ label: 'ko', ko: true })
   })
 })

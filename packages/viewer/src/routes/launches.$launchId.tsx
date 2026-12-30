@@ -2,12 +2,13 @@ import { Button, Card } from '@heroui/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { activeLaunch, type Launch, type LaunchState } from '#viewer/shared/actions.ts'
 import { launchesQuery } from '#viewer/src/api.ts'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
 import { BootLog, BootSteps, FailureAlert, LaunchChip, RefusalAlert } from '#viewer/src/components/home/launch.tsx'
 import { Stat } from '#viewer/src/components/stat.tsx'
-import { day, duration, useNow } from '#viewer/src/format.ts'
+import { NONE, orNone, useFormat, useNow } from '#viewer/src/format.ts'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 
 export const Route = createFileRoute('/launches/$launchId')({
@@ -15,6 +16,8 @@ export const Route = createFileRoute('/launches/$launchId')({
 })
 
 function LaunchPage() {
+  const { t } = useTranslation()
+  const { day, duration } = useFormat()
   const { launchId } = Route.useParams()
   const { launchOf } = useLaunches()
   const { isPending } = useQuery(launchesQuery)
@@ -37,6 +40,7 @@ function LaunchPage() {
     return isPending ? null : <Gone />
   }
   const end = launch.at.started ?? launch.at.failed
+  const status = t(launchStatus(launch.state, refused))
   return (
     <>
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-separator border-b px-5 pt-5 pb-4">
@@ -46,13 +50,17 @@ function LaunchPage() {
             <LaunchChip launch={launch} refused={refused} />
           </div>
           <p className="text-muted text-sm">
-            {launch.command === 'run' ? 'Lancement' : 'Reprise'} : {launchStatus(launch.state, refused)}
+            {launch.command === 'run'
+              ? t('launch.page.summary.run', { status })
+              : t('launch.page.summary.resume', { status })}
           </p>
         </div>
         <dl className="ms-auto flex flex-wrap items-stretch gap-y-3 [&>div]:px-5 [&>div:first-child]:ps-0 sm:divide-x sm:divide-separator">
-          <Stat label="demandé">{day(launch.at.checking)}</Stat>
-          <Stat label="durée">{duration({ from: launch.at.checking, to: end }, now) || '–'}</Stat>
-          <Stat label="process">{launch.pid ?? '–'}</Stat>
+          <Stat label={t('launch.page.stats.asked')}>{day(launch.at.checking)}</Stat>
+          <Stat label={t('launch.page.stats.duration')}>
+            {orNone(duration({ from: launch.at.checking, to: end }, now))}
+          </Stat>
+          <Stat label={t('launch.page.stats.process')}>{launch.pid ?? NONE}</Stat>
         </dl>
       </div>
       <main className="grid flex-1 items-start gap-4 p-5 lg:grid-cols-[26rem_minmax(0,1fr)] lg:p-6">
@@ -60,8 +68,7 @@ function LaunchPage() {
           {(launch.state === 'failed' || refused !== undefined) && <NotStarted launch={launch} refused={refused} />}
           <Card>
             <Card.Header>
-              <Card.Title>Démarrage</Card.Title>
-              <Card.Description>Ce que fait Bernard avant que le run écrive son début.</Card.Description>
+              <Card.Title>{t('launch.page.boot.title')}</Card.Title>
             </Card.Header>
             <Card.Content>
               <BootSteps launch={launch} refused={refused} />
@@ -71,11 +78,11 @@ function LaunchPage() {
         <Card>
           <Card.Header>
             <Card.Title>progress.log</Card.Title>
-            <Card.Description>La sortie du process, à mesure qu’il l’écrit.</Card.Description>
+            <Card.Description>{t('launch.page.log.description')}</Card.Description>
           </Card.Header>
           <Card.Content>
             {launch.state === 'checking' ? (
-              <p className="text-muted text-sm">Le process démarre une fois les vérifications passées.</p>
+              <p className="text-muted text-sm">{t('launch.page.log.checking')}</p>
             ) : (
               <BootLog lines={launch.log} />
             )}
@@ -87,13 +94,14 @@ function LaunchPage() {
 }
 
 function NotStarted({ launch, refused }: { launch: Launch; refused: Refused | undefined }) {
+  const { t } = useTranslation()
   return (
     <>
       {refused === undefined ? <FailureAlert code={launch.code} /> : <RefusalAlert refused={refused} />}
       <div className="flex items-center justify-center gap-4">
         <Bernard className="size-32 shrink-0" mood={refused === undefined ? 'crying' : 'shocked'} />
         <div className="flex max-w-56 flex-col gap-3 text-sm">
-          <p>La cause corrigée, relance : Bernard reste prêt.</p>
+          <p>{t('launch.page.relaunch')}</p>
           <LaunchButtons launch={launch} refused={refused} />
         </div>
       </div>
@@ -103,22 +111,21 @@ function NotStarted({ launch, refused }: { launch: Launch; refused: Refused | un
 
 function launchStatus(state: LaunchState, refused: Refused | undefined) {
   if (refused !== undefined) {
-    return state === 'failed' ? 'le process s’est arrêté dès son démarrage.' : 'refusé avant de démarrer.'
+    return state === 'failed' ? 'launch.page.status.refusedFailed' : 'launch.page.status.refused'
   }
-  return state === 'failed'
-    ? 'le process s’est arrêté sans démarrer de run.'
-    : 'la page passe au run dès qu’il démarre.'
+  return state === 'failed' ? 'launch.page.status.failed' : 'launch.page.status.waiting'
 }
 
 function LaunchButtons({ launch, refused }: { launch: Launch; refused: Refused | undefined }) {
   const navigate = useNavigate()
   const router = useRouter()
   const { dismiss } = useLaunches()
+  const { t } = useTranslation()
   return (
     <>
       {refused !== undefined && (
         <Button className="self-start" onPress={() => router.history.back()} variant="secondary">
-          Retour
+          {t('launch.page.back')}
         </Button>
       )}
       {launch.state === 'failed' && (
@@ -127,7 +134,7 @@ function LaunchButtons({ launch, refused }: { launch: Launch; refused: Refused |
           onPress={() => dismiss(launch.id).then(() => navigate({ to: '/' }))}
           variant="danger-soft"
         >
-          Effacer
+          {t('launch.page.dismiss')}
         </Button>
       )}
     </>
@@ -135,16 +142,15 @@ function LaunchButtons({ launch, refused }: { launch: Launch; refused: Refused |
 }
 
 function Gone() {
+  const { t } = useTranslation()
   return (
     <main className="grid flex-1 place-items-center p-8 text-center">
       <div className="flex max-w-md flex-col items-center gap-3">
         <Bernard className="m-4 size-44" mood="dizzy" />
-        <h2 className="font-semibold text-xl tracking-tight">Ce lancement n’est plus suivi</h2>
-        <p className="text-muted text-sm">
-          Son run a démarré il y a plus d’une minute, ou il a été effacé. Ses runs sont sur la page d’accueil.
-        </p>
+        <h2 className="font-semibold text-xl tracking-tight">{t('launch.gone.title')}</h2>
+        <p className="text-muted text-sm">{t('launch.gone.description')}</p>
         <Link className="text-accent text-sm hover:underline" to="/">
-          Page d’accueil
+          {t('errors.home')}
         </Link>
       </div>
     </main>

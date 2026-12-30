@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Runs checks in parallel: a line that grows as each one ends, then the output of the red ones alone.
 # Usage: scripts/checks/run.sh lint|check|commit [--base <ref>] [<name>…]   (default base: origin/main)
-# `commit` is what the pre-commit hook runs: both groups, `site` only when the commit can break it.
+# `commit` is what the pre-commit hook runs: both groups, `site` and `viewer-texts` only when the commit can break them.
 # Warning: macOS may run it with bash 3.2: no associative array, no `wait -n`.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
 PATH="$PWD/node_modules/.bin:$PATH"
 
 LINT=(biome shell file-size)
-CHECK=(knip knip-baseline arrow-baseline test-places file-prefixes folder-size demos dependencies config-docs changelog image-pins records sync docs site)
+CHECK=(knip knip-baseline arrow-baseline test-places file-prefixes folder-size demos viewer-texts dependencies config-docs changelog image-pins records sync docs site)
 SYNCED=(. fixtures/claude-code fixtures/pi fixtures/copilot fixtures/starters/github fixtures/starters/gitlab fixtures/starters/azure-devops)
 BUDGET=10
 QUIET=30
@@ -49,6 +49,10 @@ breaks_site() {
   grep -qE '^D|\.md$|^.[[:space:]](docs|packages/docs)/' <<<"$(git diff --cached --no-renames --name-status)"
 }
 
+breaks_viewer_texts() {
+  ! git diff --cached --quiet -- packages/viewer scripts/checks/viewer-texts.ts scripts/checks/viewer-texts
+}
+
 fail() {
   echo "✗ $1" >&2
   exit 2
@@ -82,7 +86,11 @@ if [ ${#names[@]} -eq 0 ]; then
     check) names=("${CHECK[@]}") ;;
     commit)
       for name in "${known[@]}"; do
-        [ "$name" = site ] && ! breaks_site || names+=("$name")
+        case "$name" in
+          site) breaks_site || continue ;;
+          viewer-texts) breaks_viewer_texts || continue ;;
+        esac
+        names+=("$name")
       done
       ;;
   esac

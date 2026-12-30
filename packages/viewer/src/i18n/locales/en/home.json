@@ -1,0 +1,79 @@
+{
+  "home": {
+    "noRuns": {
+      "title": "No runs yet",
+      "body": "The viewer follows the project’s runs, read from its telemetry. Start a run above, or <code>bernard run</code>: it shows here as soon as it starts."
+    },
+    "running": {
+      "title": "Running",
+      "idle": "Nothing is running: Bernard waits for the next run.",
+      "started": "started {{date}} at {{time}}",
+      "by": "by {{name}}",
+      "resumed": "resumed ×{{times}}"
+    },
+    "recent": {
+      "title": "Features",
+      "columns": {
+        "feature": "Feature",
+        "startedBy": "Started by",
+        "upstream": "Upstream",
+        "tickets": "Tickets",
+        "downstream": "Downstream",
+        "status": "Status",
+        "lastActivity": "Last activity"
+      },
+      "none": "No other feature.",
+      "runs_one": "{{count}} run",
+      "runs_other": "{{count}} runs"
+    },
+    "step": {
+      "where": "{{step}}: {{label}}",
+      "waiting": "waiting on a human",
+      "notStarted": "not started"
+    },
+    "ticket": {
+      "where": "{{ticket}}: {{label}}",
+      "done": "delivered",
+      "running": "running",
+      "left": "left by the stopped run",
+      "failed": "failing",
+      "blocked": "blocked",
+      "waiting": "open question",
+      "idle": "pending"
+    },
+    "filter": {
+      "runs": "Runs",
+      "all": "All",
+      "mine": "My runs",
+      "startedBy": "Started by",
+      "everyone": "Everyone",
+      "noMatch": "No run matches this filter."
+    },
+    "old": {
+      "title": "Old features",
+      "intro": "This version of Bernard can no longer resume their pipeline. Their figures are on the project page.",
+      "columns": {
+        "feature": "Feature",
+        "upstream": "Upstream steps",
+        "ticketsDone": "Tickets delivered",
+        "status": "Status",
+        "lastActivity": "Last activity"
+      },
+      "done": "delivered",
+      "unfinished": "unfinished",
+      "noRun": "No run to open: a pipeline of another version of Bernard"
+    },
+    "environment": {
+      "failed": "{{where}}: failing",
+      "waiting": "{{where}}: waiting on the agent {{minutes}} min",
+      "action": "{{where}}: {{action}}",
+      "actions": {
+        "create": "creating",
+        "start": "starting",
+        "restart": "restarting",
+        "update": "updating",
+        "stop": "stopping"
+      }
+    }
+  }
+}

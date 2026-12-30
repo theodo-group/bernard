@@ -1,26 +1,36 @@
+import type { TFunction } from 'i18next'
 import type { FactoryFigures, FirstPass, Intervention, InterventionRow, TrendPoint } from '#viewer/shared/project.ts'
-import { NONE, percent, utcDayOf } from './format.ts'
+import { NONE, utcDayOf } from './format.ts'
+import { formatFor } from './format-for.ts'
+import { i18n } from './i18n/i18n.ts'
+import type { Language } from './i18n/languages.ts'
 
-const LABEL: Record<Intervention, string> = {
-  retry: 'retry',
-  allow: 'allowance',
-  block: 'block',
-  'decisions.answered': 'answers',
-  'questions.answered': 'answers',
-  'gate.changesRequested': 'changes requested',
-}
+const LABEL = {
+  retry: 'project.interventions.kinds.retry',
+  allow: 'project.interventions.kinds.allowance',
+  block: 'project.interventions.kinds.block',
+  'decisions.answered': 'project.interventions.kinds.answers',
+  'questions.answered': 'project.interventions.kinds.answers',
+  'gate.changesRequested': 'project.interventions.kinds.changesRequested',
+} as const satisfies Record<Intervention, string>
 
-export const interventionLabel = (event: Intervention) => LABEL[event]
+export const interventionLabel = (event: Intervention, t: TFunction) => t(LABEL[event])
 
-export const interventionOf = ({ event, ticket, at }: InterventionRow) =>
-  [LABEL[event], ticket !== undefined && `on ${ticket}`, at !== undefined && utcDayOf(at)].filter(Boolean).join(' · ')
+export const interventionOf = ({ event, ticket, at }: InterventionRow, t: TFunction) =>
+  [
+    t(LABEL[event]),
+    ticket !== undefined && t('project.interventions.onTicket', { ticket }),
+    at !== undefined && utcDayOf(at),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
-export const interventionKinds = (rows: InterventionRow[]) =>
-  [...new Set(rows.map(({ event }) => LABEL[event]))].join(', ')
+export const interventionKinds = (rows: InterventionRow[], t: TFunction) =>
+  [...new Set(rows.map(({ event }) => t(LABEL[event])))].join(', ')
 
-export const firstPassOf = ({ ticketsClean, ticketsDelivered, rate }: FirstPass) => ({
-  value: rate === undefined ? NONE : percent(rate),
-  detail: `${ticketsClean} of ${ticketsDelivered} tickets delivered with no one stepping in`,
+export const firstPassOf = ({ ticketsClean, ticketsDelivered, rate }: FirstPass, language: Language) => ({
+  value: rate === undefined ? NONE : formatFor(language).percent(rate),
+  detail: i18n.getFixedT(language)('project.firstPass.detail', { clean: ticketsClean, count: ticketsDelivered }),
 })
 
 export function trendOf(points: TrendPoint[]): { period: string; interventions: number }[] {

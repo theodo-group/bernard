@@ -8,11 +8,11 @@ const REVIEWERS = CODE_REVIEW_HANDOFF.reviewers.element.shape.reviewer.options
 export type ReviewHandoff = z.infer<typeof ReviewHandoff>
 export type Finding = ReviewHandoff['findings'][number]
 
-export const SPECIALITY: Record<string, string> = {
-  'review-quality': 'Qualité',
-  'review-security-bugs': 'Sécurité & bugs',
-  'review-tests': 'Tests',
-} satisfies Record<(typeof REVIEWERS)[number], string>
+export const SPECIALITY = {
+  'review-quality': 'attempt.review.specialities.quality',
+  'review-security-bugs': 'attempt.review.specialities.securityBugs',
+  'review-tests': 'attempt.review.specialities.tests',
+} as const satisfies Record<(typeof REVIEWERS)[number], string>
 
 const isReviewer = (agent: string) => REVIEWERS.some((reviewer) => reviewer === agent)
 
@@ -37,7 +37,7 @@ type Coverage =
 
 export type ReviewerRow =
   | { reviewer: string; findings: Record<Severity, Finding[]>; coverage: Coverage }
-  | { reviewer: string; progress: string }
+  | { reviewer: string; progress: Subagent['status'] }
 
 const bySeverity = (findings: Finding[]): Record<Severity, Finding[]> => ({
   blocking: findings.filter((finding) => finding.severity === 'blocking'),
@@ -58,10 +58,9 @@ const coverageOf = (
 
 export function reviewerRows({ handoff, subagents }: Review): ReviewerRow[] {
   if (handoff === undefined) {
-    return [...new Set(subagents.map((subagent) => subagent.agent).filter(isReviewer))].map((reviewer) => {
-      const status = subagents.findLast((subagent) => subagent.agent === reviewer)?.status
-      return { reviewer, progress: status === 'running' ? 'en cours' : (status ?? 'en attente') }
-    })
+    return REVIEWERS.map((reviewer) => subagents.findLast((subagent) => subagent.agent === reviewer))
+      .filter((latest) => latest !== undefined)
+      .map(({ agent, status }) => ({ reviewer: agent, progress: status }))
   }
   return handoff.reviewers.map((coverage) => ({
     reviewer: coverage.reviewer,

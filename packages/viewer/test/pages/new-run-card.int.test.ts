@@ -4,10 +4,11 @@ import { type Browser, chromium, type Locator, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import type { ActionResult, Actions, OpenIssues } from '#viewer/shared/actions.ts'
-import { skipsBrowserTests } from './browser/chromium.ts'
-import { recorder } from './browser/recorder.ts'
+import { skipsBrowserTests } from '#viewer/test/browser/chromium.ts'
+import { recorder } from '#viewer/test/browser/recorder.ts'
+import { newPage } from '#viewer/test/helpers.ts'
 
-const repo = join(import.meta.dirname, '..', '..', '..')
+const repo = join(import.meta.dirname, '..', '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 
@@ -36,7 +37,7 @@ async function home(
   close = served.close
   browser = await chromium.launch()
   // Warning: while the list animates open, Playwright retries a click then scrolls the page, which closes the list.
-  const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'reduce' })
+  const page = await newPage(browser, { reducedMotion: 'reduce' })
   await beforeOpening?.(page)
   await page.goto(served.url)
   return page
@@ -56,7 +57,7 @@ const listing =
   async () =>
     listed
 
-const partialNote = (page: Page) => page.getByText('Liste partielle : saisissez la clé d’un ticket absent')
+const partialNote = (page: Page) => page.getByText('Partial list: type the key of a missing ticket')
 
 // WARNING: the field opens no list that lands after the click, and only the note of a partial list shows that it has landed.
 async function homeWithIssues(actions: Partial<Actions> = {}) {
@@ -70,7 +71,7 @@ function checkingRuns() {
     release = resolve
   })
   const { items: runs, record, reached } = recorder<Parameters<Actions['run']>[0]>()
-  const run = async (request: Parameters<Actions['run']>[0]): Promise<ActionResult> => {
+  async function run(request: Parameters<Actions['run']>[0]): Promise<ActionResult> {
     record(request)
     await held
     return { started: request.feature ?? FeatureName.parse('maintenance-2026-12-23') }
@@ -86,9 +87,9 @@ const MAINTAINED: Actions['pipelines'] = {
 
 const featureField = (page: Page) => page.getByRole('textbox', { name: 'Feature' })
 const issuesField = (page: Page) => page.getByRole('combobox', { name: 'Feature' })
-const launchButton = (page: Page) => page.getByRole('button', { name: 'Lancer' })
+const launchButton = (page: Page) => page.getByRole('button', { name: 'Start' })
 const pipelineTrigger = (page: Page) => page.getByRole('button', { name: /Pipeline/ })
-const freshBox = (page: Page) => page.getByRole('checkbox', { name: 'Repartir de zéro' })
+const freshBox = (page: Page) => page.getByRole('checkbox', { name: 'Start from scratch' })
 const formLabels = (page: Page) => page.locator('form [data-slot="label"]').allTextContents()
 
 async function pickPipeline(page: Page, name: string) {
@@ -101,19 +102,19 @@ async function launch(page: Page, feature: string) {
   await launchButton(page).click()
 }
 
-describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
+describe.skipIf(skipsBrowserTests)('the New run card', () => {
   it('empties its fields once a run is asked, and launches another feature while the first is still checked', async () => {
     const { runs, launched, run } = checkingRuns()
     const page = await home({ run })
     await pipelineTrigger(page).click()
     await page.getByRole('option', { name: 'api' }).click()
-    await page.getByText('Repartir de zéro', { exact: true }).click()
+    await page.getByText('Start from scratch', { exact: true }).click()
     await launch(page, 'invoices')
-    await page.getByRole('dialog').getByRole('button', { name: 'Repartir de zéro' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Start from scratch' }).click()
 
     await expect.poll(() => featureField(page).inputValue()).toBe('')
     expect(await pipelineTrigger(page).textContent()).toContain('feature')
-    expect(await page.getByRole('checkbox', { name: 'Repartir de zéro' }).isChecked()).toBe(false)
+    expect(await page.getByRole('checkbox', { name: 'Start from scratch' }).isChecked()).toBe(false)
 
     await launch(page, 'payroll-export')
     await launched(2)
@@ -135,9 +136,9 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await launch(page, 'invoices')
 
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('heading', { name: 'invoices a déjà un record' }).waitFor()
+    await dialog.getByRole('heading', { name: 'invoices already has a record' }).waitFor()
     expect(await featureField(page).inputValue()).toBe('')
-    await dialog.getByRole('button', { name: 'Reprendre' }).click()
+    await dialog.getByRole('button', { name: 'Resume' }).click()
     await resumes.reached(1)
     expect(resumes.items).toEqual(['invoices'])
   })
@@ -151,7 +152,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await launch(page, 'payroll-export')
     await page.getByRole('alert').getByText('no tracker ticket payroll-export').waitFor()
     expect(await page.getByRole('alert').getByText('no tracker ticket invoices').count()).toBe(0)
-    expect(await page.getByRole('alert').getByText('payroll-export : Action refusée').count()).toBe(1)
+    expect(await page.getByRole('alert').getByText('payroll-export: Action refused').count()).toBe(1)
   })
 
   it('lists each open issue of the tracker with its key, title and status', async () => {
@@ -181,7 +182,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     expect(await narrowed('data-21')).toEqual(['DATA-21Payer le personnelIn progress'])
   })
 
-  it('fills the field with the key of a picked issue and launches nothing until Lancer', async () => {
+  it('fills the field with the key of a picked issue and launches nothing until Start', async () => {
     const { runs, launched, run } = checkingRuns()
     const page = await homeWithIssues({ run })
     await issuesField(page).fill('factures')
@@ -212,14 +213,14 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     ])
   })
 
-  it('starts a picked issue from scratch once Repartir de zéro is confirmed', async () => {
+  it('starts a picked issue from scratch once Start from scratch is confirmed', async () => {
     const { runs, launched, run } = checkingRuns()
     const page = await homeWithIssues({ run })
     await issuesField(page).click()
     await page.getByRole('option', { name: /DATA-21/ }).click()
-    await page.getByText('Repartir de zéro', { exact: true }).click()
+    await page.getByText('Start from scratch', { exact: true }).click()
     await launchButton(page).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Repartir de zéro' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Start from scratch' }).click()
 
     await launched(1)
     expect(runs.map(({ feature, fresh }) => ({ feature, fresh }))).toEqual([{ feature: 'DATA-21', fresh: true }])
@@ -242,7 +243,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
       trackerIssues: () => Promise.reject(new Error('JIRA_TOKEN=s3cr3t was refused by acme.atlassian.net')),
     })
 
-    await page.getByText('Liste des tickets indisponible').waitFor()
+    await page.getByText('Ticket list unavailable').waitFor()
     expect(await page.getByText(/s3cr3t|atlassian|tracker unavailable/).count()).toBe(0)
     await launch(page, 'invoices')
     await launched(1)
@@ -251,14 +252,14 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
 
   it('keeps its fields on one line when a note shows under Feature', async () => {
     const page = await home({ trackerIssues: () => Promise.reject(new Error('tracker down')) })
-    await page.getByText('Liste des tickets indisponible').waitFor()
+    await page.getByText('Ticket list unavailable').waitFor()
 
     const topOf = async (located: Locator) => (await located.boundingBox())?.y
     const label = (text: string) => page.locator('form [data-slot="label"]').filter({ hasText: text })
     const labelTop = await topOf(label('Feature'))
     expect(labelTop).toBeTypeOf('number')
     expect(await topOf(label('Pipeline'))).toBe(labelTop)
-    expect(await topOf(label('Repartir de zéro'))).toBe(labelTop)
+    expect(await topOf(label('Start from scratch'))).toBe(labelTop)
     expect(await topOf(pipelineTrigger(page))).toBe(await topOf(issuesField(page)))
   })
 
@@ -266,7 +267,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     const page = await home({ trackerIssues: listing({ ...LISTED, partial: true }) })
 
     await partialNote(page).waitFor()
-    expect(await page.getByText('Liste des tickets indisponible').count()).toBe(0)
+    expect(await page.getByText('Ticket list unavailable').count()).toBe(0)
   })
 
   it('shows no partial note when the list is whole', async () => {
@@ -283,7 +284,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await partialNote(page).waitFor({ state: 'detached' })
     await page.getByRole('option').first().waitFor()
 
-    expect(await page.getByText(/Liste partielle|Liste des tickets indisponible/).count()).toBe(0)
+    expect(await page.getByText(/Partial list|Ticket list unavailable/).count()).toBe(0)
   })
 
   it('keeps the plain field and asks for no list when the project has no tracker', async () => {
@@ -311,11 +312,11 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
       return LISTED
     }
     const page = await home({ trackerIssues }, { beforeOpening: (opening) => opening.clock.install() })
-    await page.getByText('Liste des tickets indisponible').waitFor()
+    await page.getByText('Ticket list unavailable').waitFor()
 
     await page.clock.fastForward(61_000)
     await issuesField(page).click()
-    await page.getByText('Liste des tickets indisponible').waitFor({ state: 'detached' })
+    await page.getByText('Ticket list unavailable').waitFor({ state: 'detached' })
     expect(reads).toBe(2)
   })
 
@@ -338,7 +339,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
       await issuesField(page).click()
       await page.getByRole('option').first().waitFor()
       await page.keyboard.press('Escape')
-      await page.getByRole('heading', { name: 'Nouveau run' }).click()
+      await page.getByRole('heading', { name: 'New run' }).click()
     }
     const landed = async () => {
       await page.clock.runFor(300)
@@ -369,10 +370,10 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     const page = await home({})
     await featureField(page).waitFor()
 
-    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Repartir de zéro'])
+    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Start from scratch'])
   })
 
-  it('disables Feature and Repartir de zéro on a generated pipeline, keeps every field, and launches with no feature', async () => {
+  it('disables Feature and Start from scratch on a generated pipeline, keeps every field, and launches with no feature', async () => {
     const { runs, launched, run } = checkingRuns()
     const page = await home({ run, pipelines: MAINTAINED })
     await featureField(page).waitFor()
@@ -381,11 +382,11 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await pickPipeline(page, 'maintenance')
 
     await expect.poll(() => featureField(page).isDisabled()).toBe(true)
-    expect(await featureField(page).getAttribute('placeholder')).toBe('généré par Bernard')
+    expect(await featureField(page).getAttribute('placeholder')).toBe('generated by Bernard')
     expect(await featureField(page).inputValue()).toBe('')
     expect(await freshBox(page).isDisabled()).toBe(true)
     expect(await launchButton(page).isDisabled()).toBe(false)
-    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Repartir de zéro'])
+    expect(await formLabels(page)).toEqual(['Pipeline', 'Feature', 'Start from scratch'])
 
     await launchButton(page).click()
     await launched(1)
@@ -399,7 +400,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await pickPipeline(page, 'maintenance')
 
     await expect.poll(() => issuesField(page).isDisabled()).toBe(true)
-    expect(await issuesField(page).getAttribute('placeholder')).toBe('généré par Bernard')
+    expect(await issuesField(page).getAttribute('placeholder')).toBe('generated by Bernard')
     expect(await launchButton(page).isDisabled()).toBe(false)
   })
 
@@ -411,10 +412,10 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     await launchButton(page).click()
 
     await page.getByRole('alert').getByText('the records are unreachable').waitFor()
-    expect(await page.getByRole('alert').getByText('maintenance : Action refusée').count()).toBe(1)
+    expect(await page.getByRole('alert').getByText('maintenance: Action refused').count()).toBe(1)
   })
 
-  it('opens on a generated default pipeline with Feature disabled and Lancer enabled', async () => {
+  it('opens on a generated default pipeline with Feature disabled and Start enabled', async () => {
     const page = await home({ pipelines: { ...MAINTAINED, defaultPipeline: 'maintenance' } })
     await featureField(page).waitFor()
 
@@ -422,13 +423,13 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     expect(await launchButton(page).isDisabled()).toBe(false)
   })
 
-  it('requires a feature on a required pipeline: Lancer stays disabled until it is filled', async () => {
+  it('requires a feature on a required pipeline: Start stays disabled until it is filled', async () => {
     const { runs, launched, run } = checkingRuns()
     const page = await home({ run, pipelines: MAINTAINED })
     await featureField(page).waitFor()
 
     expect(await featureField(page).isDisabled()).toBe(false)
-    expect(await featureField(page).getAttribute('placeholder')).toBe('slug ou clé du tracker')
+    expect(await featureField(page).getAttribute('placeholder')).toBe('slug or tracker key')
     expect(await launchButton(page).isDisabled()).toBe(true)
     await featureField(page).fill('invoices')
     expect(await launchButton(page).isDisabled()).toBe(false)
@@ -440,10 +441,10 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     ])
   })
 
-  it('re-enables Feature and Repartir de zéro, unticked, when a required pipeline is picked back', async () => {
+  it('re-enables Feature and Start from scratch, unticked, when a required pipeline is picked back', async () => {
     const page = await home({ pipelines: MAINTAINED })
     await featureField(page).fill('invoices')
-    await page.getByText('Repartir de zéro', { exact: true }).click()
+    await page.getByText('Start from scratch', { exact: true }).click()
     expect(await freshBox(page).isChecked()).toBe(true)
 
     await pickPipeline(page, 'maintenance')
@@ -455,7 +456,7 @@ describe.skipIf(skipsBrowserTests)('the Nouveau run card', () => {
     expect(await freshBox(page).isChecked()).toBe(false)
   })
 
-  it('empties a typed feature when a generated pipeline is picked, and keeps Lancer disabled when it is picked back', async () => {
+  it('empties a typed feature when a generated pipeline is picked, and keeps Start disabled when it is picked back', async () => {
     const page = await home({ pipelines: MAINTAINED })
     await featureField(page).fill('invoices')
 

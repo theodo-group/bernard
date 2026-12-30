@@ -8,6 +8,7 @@ import type { DrivenFeature } from '@bernard/telemetry/runs/summary'
 import type { RunWriter, Telemetry } from '@bernard/telemetry/telemetry'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import type { Browser, BrowserContextOptions, Page } from 'playwright'
 import { afterEach, beforeEach, expect } from 'vitest'
 import { z } from 'zod'
 import { createApi } from '#viewer/server/api.ts'
@@ -21,6 +22,10 @@ export let server: Server | undefined
 
 export function replaceTelemetry(replacement: Telemetry) {
   telemetry = replacement
+}
+
+export function newPage(browser: Browser, options: BrowserContextOptions = {}): Promise<Page> {
+  return browser.newPage({ locale: 'en', timezoneId: 'UTC', ...options })
 }
 
 export function setUpViewer() {

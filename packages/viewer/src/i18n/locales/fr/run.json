@@ -1,0 +1,108 @@
+{
+  "run": {
+    "left": "le run s’est arrêté pendant la session",
+    "sentBy": "envoyé par {{failures}}",
+    "attached": "attaché"
+  },
+  "decisions": {
+    "title": "Décisions",
+    "noneInRun": "Aucune décision dans ce run.",
+    "none": "Aucune décision.",
+    "count_one": "{{count}} décision",
+    "count_many": "{{count}} décisions",
+    "count_other": "{{count}} décisions",
+    "gate": "Gate {{step}}",
+    "approved": "Approuvée",
+    "status": {
+      "awaiting": "en attente",
+      "changed": "changée",
+      "confirmed": "confirmée",
+      "takenAlone": "prise seule",
+      "autoApproval": "approuvée sans humain",
+      "openQuestion": "question ouverte"
+    },
+    "counter": {
+      "label": "{{scope}} : {{decisions}}",
+      "allAwaiting": "{{decisions}} en attente",
+      "someAwaiting": "{{decisions}}, {{awaiting}} en attente",
+      "status": "{{status}} : {{count}}"
+    },
+    "list": {
+      "noMatch": "Aucune décision pour ces filtres.",
+      "ofTotal": "{{decisions}} sur {{total}}",
+      "search": "Chercher une décision",
+      "statuses": "Statuts"
+    },
+    "panel": {
+      "step": "Étape",
+      "allSteps": "Toutes les étapes ({{count}})",
+      "scope": "{{scope}} ({{count}})"
+    },
+    "card": {
+      "answer": "Réponse",
+      "agentChoice": "Choix de l’agent",
+      "whyThisChoice": "Pourquoi ce choix",
+      "why": "Pourquoi",
+      "otherOptions": "Autres options"
+    }
+  },
+  "actions": {
+    "cancel": "Annuler",
+    "resume": "Reprendre",
+    "stop": "Arrêter",
+    "approve": "Approuver",
+    "requestChanges": "Demander des changements",
+    "merged": "Marquer comme fusionnée",
+    "retry": "Relancer",
+    "retryFrom": "Relancer depuis…",
+    "retryFromLabel": "Relancer depuis une étape",
+    "answer": "Répondre",
+    "starting": "Démarrage en cours…",
+    "driven": "Un process pilote la fonctionnalité : les actions reviennent quand il s’arrête.",
+    "inbox": "Un process pilote la fonctionnalité : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.",
+    "resuming": "Un process reprend la fonctionnalité : la page passe à son run dès qu’il démarre.",
+    "allow": {
+      "button": "Autoriser et relancer",
+      "heading": "Autoriser {{step}} à écrire hors de son périmètre",
+      "body": "Ces fichiers sont remis dans la copie de travail du ticket, puis l’étape repart avec ce droit :"
+    },
+    "answers": {
+      "heading": "Décisions de {{step}}",
+      "other": "Autre réponse",
+      "otherOf": "Autre réponse à {{question}}",
+      "confirmAll": "Tout confirmer",
+      "send": "Envoyer les réponses"
+    },
+    "changes": {
+      "heading": "Demander des changements sur {{step}}",
+      "feedback": "Retour",
+      "description": "L’étape le reçoit à sa prochaine tentative.",
+      "send": "Renvoyer avec ce retour"
+    }
+  },
+  "notify": {
+    "title": "{{where}} — {{viewer}}",
+    "live": "● {{where}} · {{feature}}",
+    "ended": "{{symbol}} {{status}} · {{feature}}",
+    "starting": "démarrage",
+    "ticket": "ticket {{ticket}}",
+    "step": {
+      "crashed": "{{who}} : {{step}} #{{attempt}} a planté",
+      "failed": "{{who}} : {{step}} #{{attempt}} a échoué",
+      "blocked": "{{who}} : {{step}} #{{attempt}} est bloqué"
+    },
+    "open": "Voir",
+    "ticketDone": "Ticket {{ticket}} livré",
+    "run": {
+      "failed": "Le run a échoué",
+      "interrupted": "Le run a été interrompu",
+      "stalled": "Le run s’est arrêté"
+    },
+    "done": {
+      "finished": "Fonctionnalité terminée",
+      "noTicket": "Aucun ticket à livrer.",
+      "delivered": "Fonctionnalité livrée",
+      "pullRequests": "Chaque ticket a sa pull request."
+    }
+  }
+}

@@ -2,13 +2,16 @@ import { CircleCheck, CircleDollar, Clock, HandStop, Ticket } from '@gravity-ui/
 import { Table } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { FactoryFigures } from '#viewer/shared/project.ts'
 import { BarList, ChartCard, KpiCard, Meter, Picker } from '#viewer/src/components/project/charts.tsx'
 import { useProject } from '#viewer/src/components/project/context.tsx'
 import { FeaturesTable } from '#viewer/src/components/project/features-table.tsx'
 import { InterventionsTable } from '#viewer/src/components/project/interventions-table.tsx'
 import { InterventionsTrend } from '#viewer/src/components/project/interventions-trend.tsx'
-import { aiCredits, durationOfMs, money, NONE, orNone, percent, tokens, utcDayOf } from '#viewer/src/format.ts'
+import { NONE, orNone, useFormat, utcDayOf } from '#viewer/src/format.ts'
+import { useCurrentLanguage } from '#viewer/src/i18n/current-language.ts'
+import type { Language } from '#viewer/src/i18n/languages.ts'
 import { comparisonOf, firstPassOf } from '#viewer/src/interventions.ts'
 
 export const Route = createFileRoute('/project/')({
@@ -16,29 +19,38 @@ export const Route = createFileRoute('/project/')({
 })
 
 function Overview() {
+  const { t } = useTranslation()
+  const language = useCurrentLanguage()
+  const { aiCredits, durationOfMs, money, percent, tokens } = useFormat()
   const project = useProject()
   const { totals, features } = project
   const delivered = totals.ticketsTotal === 0 ? 0 : totals.ticketsDone / totals.ticketsTotal
   const helped = features.filter((row) => row.interventions.length > 0).length
   const helpedRate = features.length === 0 ? 0 : helped / features.length
   const interventions = features.reduce((count, row) => count + row.interventions.length, 0)
-  const firstPass = firstPassOf(project.interventions.firstPass)
+  const usage = {
+    aiCredits: orNone(aiCredits(totals.aiCredits)),
+    input: orNone(tokens(totals.inputTokens)),
+    output: orNone(tokens(totals.outputTokens)),
+  }
+  const total = durationOfMs(totals.durationMs)
+  const firstPass = firstPassOf(project.interventions.firstPass, language)
   return (
     <>
-      <dl aria-label="Totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <dl aria-label={t('project.totals.label')} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <KpiCard
-          detail={`${percent(delivered)} of the tickets delivered`}
+          detail={t('project.totals.tickets.detail', { percent: percent(delivered) })}
           icon={Ticket}
-          label="Tickets"
+          label={t('project.totals.tickets.label')}
           tone="text-success"
           value={`${totals.ticketsDone} / ${totals.ticketsTotal}`}
         >
           <Meter bar="bg-success" className="h-2 w-full" rate={delivered} />
         </KpiCard>
         <KpiCard
-          detail={`${percent(helpedRate)} of the features needed a human, ${interventions} interventions`}
+          detail={t('project.totals.interventions.detail', { percent: percent(helpedRate), count: interventions })}
           icon={HandStop}
-          label="Human interventions"
+          label={t('project.totals.interventions.label')}
           value={`${helped} / ${features.length}`}
         >
           <Meter bar="bg-foreground" className="h-2 w-full" rate={helpedRate} />
@@ -46,33 +58,37 @@ function Overview() {
         <KpiCard
           detail={firstPass.detail}
           icon={CircleCheck}
-          label="First-pass rate"
+          label={t('project.totals.firstPass.label')}
           tone="text-success"
           value={firstPass.value}
         >
           <Meter bar="bg-success" className="h-2 w-full" rate={project.interventions.firstPass.rate ?? 0} />
         </KpiCard>
         <KpiCard
-          detail={`${orNone(aiCredits(totals.aiCredits))} · ${orNone(tokens(totals.inputTokens))} in, ${orNone(tokens(totals.outputTokens))} out${totals.timedAttempts === totals.attempts ? '' : ` · ${totals.attempts - totals.timedAttempts} runs recorded no usage`}`}
+          detail={
+            totals.timedAttempts === totals.attempts
+              ? t('project.totals.cost.detail', usage)
+              : t('project.totals.cost.detailUnrecorded', { ...usage, count: totals.attempts - totals.timedAttempts })
+          }
           icon={CircleDollar}
-          label="Cost (USD)"
+          label={t('project.totals.cost.label')}
           tone="text-accent-soft-foreground"
           value={orNone(money(totals.costUsd))}
         />
         <KpiCard
-          detail={`Over ${totals.timedAttempts === totals.attempts ? '' : `the ${totals.timedAttempts} timed of `}${totals.attempts} runs, ${durationOfMs(totals.durationMs)} in total`}
+          detail={
+            totals.timedAttempts === totals.attempts
+              ? t('project.totals.meanTime.detail', { count: totals.attempts, total })
+              : t('project.totals.meanTime.detailTimed', { timed: totals.timedAttempts, count: totals.attempts, total })
+          }
           icon={Clock}
-          label="Mean time a run"
+          label={t('project.totals.meanTime.label')}
           value={totals.timedAttempts === 0 ? NONE : durationOfMs(totals.durationMs / totals.timedAttempts)}
         />
       </dl>
       <FeaturesTable />
-      <section aria-label="Human interventions" className="flex flex-col gap-4">
-        <p className="text-muted text-sm">
-          These figures count only the human interventions the records hold: a retry, an allowance, a block, answers and
-          changes requested. A gate's approval and a merge are planned checkpoints and do not count; an intervention
-          recorded before its step was written shows an unknown step.
-        </p>
+      <section aria-label={t('project.interventions.label')} className="flex flex-col gap-4">
+        <p className="text-muted text-sm">{t('project.interventions.note')}</p>
         <InterventionsTable />
         <div className="grid gap-4 xl:grid-cols-2">
           <InterventionsTrend />
@@ -81,10 +97,10 @@ function Overview() {
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <CostByStep />
-        <ChartCard subtitle="Time spent in each step, every attempt summed" title="Time by step">
+        <ChartCard subtitle={t('project.timeByStep.subtitle')} title={t('project.timeByStep.title')}>
           <BarList
             bar="bg-warning"
-            empty="No step has run."
+            empty={t('project.timeByStep.empty')}
             rows={project.steps.map((profile) => ({
               label: profile.step,
               value: profile.totalMs,
@@ -98,22 +114,31 @@ function Overview() {
 }
 
 const UNITS = [
-  { id: 'usd', label: 'USD' },
-  { id: 'aic', label: 'AI credits' },
+  { id: 'usd', label: 'project.costByStep.usd' },
+  { id: 'aic', label: 'project.costByStep.aiCredits' },
 ] as const
 
 /** USD and AI credits are never converted: the chart shows one unit at a time. */
 function CostByStep() {
+  const { t } = useTranslation()
+  const { aiCredits, money } = useFormat()
   const { steps } = useProject()
   const [unit, setUnit] = useState<(typeof UNITS)[number]['id']>('usd')
   return (
     <ChartCard
-      action={<Picker label="Unit" onSelect={setUnit} options={[...UNITS]} selected={unit} />}
-      subtitle="Where the spend goes, for the steps whose harness reports it"
-      title="Cost by step"
+      action={
+        <Picker
+          label={t('project.costByStep.unit')}
+          onSelect={setUnit}
+          options={UNITS.map(({ id, label }) => ({ id, label: t(label) }))}
+          selected={unit}
+        />
+      }
+      subtitle={t('project.costByStep.subtitle')}
+      title={t('project.costByStep.title')}
     >
       <BarList
-        empty={`No step reports a cost in ${unit === 'usd' ? 'USD' : 'AI credits'}.`}
+        empty={unit === 'usd' ? t('project.costByStep.emptyUsd') : t('project.costByStep.emptyAiCredits')}
         rows={steps.map((profile) => {
           const value = unit === 'usd' ? profile.costUsd : profile.aiCredits
           return {
@@ -128,21 +153,23 @@ function CostByStep() {
 }
 
 const VERSION_ROWS = [
-  { label: 'Interventions', of: (figures: FactoryFigures) => String(figures.interventions) },
-  { label: 'Features', of: (figures: FactoryFigures) => String(figures.features) },
-  { label: 'Tickets', of: (figures: FactoryFigures) => String(figures.tickets) },
+  { label: 'project.versions.rows.interventions', of: (figures: FactoryFigures) => String(figures.interventions) },
+  { label: 'project.versions.rows.features', of: (figures: FactoryFigures) => String(figures.features) },
+  { label: 'project.versions.rows.tickets', of: (figures: FactoryFigures) => String(figures.tickets) },
   {
-    label: 'First-pass rate',
-    of: (figures: FactoryFigures) => {
-      const { value, detail } = firstPassOf(figures.firstPass)
+    label: 'project.versions.rows.firstPass',
+    of: (figures: FactoryFigures, language: Language) => {
+      const { value, detail } = firstPassOf(figures.firstPass, language)
       return `${value} · ${detail}`
     },
   },
-  { label: 'First run', of: (figures: FactoryFigures) => utcDayOf(figures.firstRun) },
+  { label: 'project.versions.rows.firstRun', of: (figures: FactoryFigures) => utcDayOf(figures.firstRun) },
 ] as const
 
 function VersionComparison() {
+  const { t } = useTranslation()
   const { byFactory } = useProject().interventions
+  const language = useCurrentLanguage()
   const [version, setVersion] = useState<string | undefined>(undefined)
   const picked = byFactory.some((figures) => figures.version === version) ? version : byFactory.at(-1)?.version
   const comparison = comparisonOf(byFactory, picked ?? '')
@@ -150,9 +177,9 @@ function VersionComparison() {
     <ChartCard
       action={
         <label className="flex items-center gap-2 text-muted text-xs">
-          Version
+          {t('project.versions.version')}
           <select
-            aria-label="Factory version"
+            aria-label={t('project.versions.picker')}
             className="h-8 rounded-lg border border-separator bg-surface px-2 text-sm"
             onChange={(event) => setVersion(event.target.value)}
             value={comparison?.after.version ?? ''}
@@ -165,26 +192,28 @@ function VersionComparison() {
           </select>
         </label>
       }
-      subtitle="The figures of a factory version beside the version before it"
-      title="Factory versions"
+      subtitle={t('project.versions.subtitle')}
+      title={t('project.versions.title')}
     >
       {comparison === undefined ? (
-        <p className="text-muted text-sm">No run for these filters.</p>
+        <p className="text-muted text-sm">{t('project.versions.empty')}</p>
       ) : (
         <Table variant="secondary">
           <Table.ScrollContainer>
-            <Table.Content aria-label="Before and after the version">
+            <Table.Content aria-label={t('project.versions.table')}>
               <Table.Header>
-                <Table.Column isRowHeader>Figure</Table.Column>
-                <Table.Column>Before · {comparison.before?.version ?? NONE}</Table.Column>
-                <Table.Column>After · {comparison.after.version}</Table.Column>
+                <Table.Column isRowHeader>{t('project.versions.figure')}</Table.Column>
+                <Table.Column>
+                  {t('project.versions.before', { version: comparison.before?.version ?? NONE })}
+                </Table.Column>
+                <Table.Column>{t('project.versions.after', { version: comparison.after.version })}</Table.Column>
               </Table.Header>
               <Table.Body>
                 {VERSION_ROWS.map(({ label, of }) => (
                   <Table.Row id={label} key={label}>
-                    <Table.Cell>{label}</Table.Cell>
-                    <Table.Cell>{comparison.before === undefined ? NONE : of(comparison.before)}</Table.Cell>
-                    <Table.Cell>{of(comparison.after)}</Table.Cell>
+                    <Table.Cell>{t(label)}</Table.Cell>
+                    <Table.Cell>{comparison.before === undefined ? NONE : of(comparison.before, language)}</Table.Cell>
+                    <Table.Cell>{of(comparison.after, language)}</Table.Cell>
                   </Table.Row>
                 ))}
               </Table.Body>

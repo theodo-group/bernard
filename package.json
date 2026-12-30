@@ -86,6 +86,7 @@
     "demo:vertex": "demo/scripts/maintain/vertex.sh",
     "demo:viewer": "demo/scripts/viewer.sh",
     "demo:viewer-graph": "demo/scripts/pipelines/viewer-graph.sh",
+    "demo:viewer-languages": "demo/scripts/viewer-languages.sh",
     "dev": "pnpm --parallel --filter @bernard/viewer --filter @bernard/docs dev",
     "dev:docs": "pnpm --filter @bernard/docs dev",
     "dev:viewer": "pnpm --filter @bernard/viewer dev",

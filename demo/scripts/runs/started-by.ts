@@ -73,7 +73,7 @@ try {
     names.includes(starter ?? '') && names.indexOf(starter ?? '') < names.indexOf(other),
   )
   const options = startersOf(features)
-  ok(`the Lancé par select offers ${options.join(', ')}`, options.includes(starter ?? '') && options.includes(other))
+  ok(`the Started by select offers ${options.join(', ')}`, options.includes(starter ?? '') && options.includes(other))
 } finally {
   if (found === undefined) {
     rmSync(runs, { recursive: true, force: true })

@@ -1,7 +1,8 @@
 import type { AttemptId, TicketId, WorkId } from '@bernard/contracts/ids'
 import type { WorkKind } from '@bernard/contracts/record/trace'
 import type { WorkAround, WorkAttribution } from '@bernard/telemetry/work-attribution'
-import { duration } from '#viewer/src/format.ts'
+import type { TFunction } from 'i18next'
+import type { Format } from '#viewer/src/format-for.ts'
 import type { Attempt, RunView } from './derive.ts'
 import type { WorkEvent } from './trace.ts'
 
@@ -16,6 +17,7 @@ export interface Work {
   endedAt?: string | undefined
   error?: string | undefined
   timedOut?: boolean | undefined
+  abandoned?: boolean | undefined
   around?: WorkAround<AttemptId> | undefined
 }
 
@@ -50,7 +52,7 @@ export function foldWork(
 export function abandonOpenWork(view: RunView, { run, at }: { run: string; at: string | undefined }) {
   for (const piece of view.work.filter((w) => w.run === run && w.endedAt === undefined)) {
     piece.endedAt = at ?? piece.queuedAt
-    piece.error = 'le run s’est arrêté'
+    piece.abandoned = true
   }
 }
 
@@ -88,23 +90,33 @@ export function inFlight(view: RunView, ticket?: TicketId): Work[] {
 export const spentMs = (work: Work, now: number) =>
   Math.max(0, (work.endedAt === undefined ? now : time(work.endedAt)) - time(work.queuedAt))
 
-export function workTimes(work: Work, now: number): string {
-  const queued = duration({ from: work.queuedAt, to: work.startedAt }, now)
-  if (work.startedAt === undefined) {
-    return `en file ${queued}`
-  }
-  const running = duration({ from: work.startedAt, to: work.endedAt }, now)
-  return queued === '0 s' ? running : `en file ${queued}, ${running}`
+interface WorkWording {
+  now: number
+  format: Format
+  t: TFunction
 }
 
-export const workLabel = (work: Work, now: number) => `${work.kind} ${work.where}, ${workTimes(work, now)}`
+export function workTimes(work: Work, { now, format, t }: WorkWording): string {
+  const { duration, durationOfMs } = format
+  const queued = duration({ from: work.queuedAt, to: work.startedAt }, now)
+  if (work.startedAt === undefined) {
+    return t('common.work.queued', { queued })
+  }
+  const running = duration({ from: work.startedAt, to: work.endedAt }, now)
+  return queued === durationOfMs(0) ? running : t('common.work.queuedThenRan', { queued, running })
+}
 
-export function workResult(work: Work): { label: string; ko: boolean } {
+export const workLabel = (work: Work, wording: WorkWording) =>
+  wording.t('common.work.label', { kind: work.kind, where: work.where, times: workTimes(work, wording) })
+
+export function workResult(work: Work, t: TFunction): { label: string; ko: boolean } {
   if (work.endedAt === undefined) {
     return { label: '…', ko: false }
   }
   if (work.timedOut === true) {
-    return { label: 'ko, expiré', ko: true }
+    return { label: t('common.work.timedOut'), ko: true }
   }
-  return work.error === undefined ? { label: 'ok', ko: false } : { label: 'ko', ko: true }
+  return work.error === undefined && work.abandoned !== true
+    ? { label: t('common.work.ok'), ko: false }
+    : { label: t('common.work.ko'), ko: true }
 }

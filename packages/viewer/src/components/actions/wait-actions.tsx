@@ -2,6 +2,7 @@ import { Button, Dropdown } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { actionsQuery, resumeRun, snapshotsQuery } from '#viewer/src/api.ts'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
@@ -10,11 +11,6 @@ import { enabledActions, retryEvent, retrySteps, type WaitAction, waitActions } 
 import { AllowButton } from './allowance.tsx'
 import { WaitDialogs } from './wait-dialogs.tsx'
 
-const DRIVEN = 'Un process pilote la feature : les actions reviennent quand il s’arrête.'
-const INBOX =
-  'Un process pilote la feature : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.'
-const RESUMING = 'Un process reprend la feature : la page passe à son run dès qu’il démarre.'
-
 function ProgressNote(props: {
   booting: ReturnType<typeof useAct>['booting']
   live: boolean
@@ -22,6 +18,7 @@ function ProgressNote(props: {
   resuming: unknown
 }) {
   const { booting, live, inbox, resuming } = props
+  const { t } = useTranslation()
   return (
     <>
       {booting !== undefined && (
@@ -31,11 +28,15 @@ function ProgressNote(props: {
           to="/launches/$launchId"
         >
           <Loading size="line" />
-          Démarrage en cours…
+          {t('actions.starting')}
         </Link>
       )}
-      {live && booting === undefined && <span className="text-muted text-xs">{inbox ? INBOX : DRIVEN}</span>}
-      {resuming !== undefined && booting === undefined && <span className="text-muted text-xs">{RESUMING}</span>}
+      {live && booting === undefined && (
+        <span className="text-muted text-xs">{inbox ? t('actions.inbox') : t('actions.driven')}</span>
+      )}
+      {resuming !== undefined && booting === undefined && (
+        <span className="text-muted text-xs">{t('actions.resuming')}</span>
+      )}
     </>
   )
 }
@@ -45,6 +46,7 @@ export function WaitActions({ ticket }: { ticket?: string | undefined }) {
   const { data: pipelines } = useQuery(actionsQuery)
   const { data: snapshots } = useQuery(snapshotsQuery(id, live))
   const [open, setOpen] = useState<'request-changes' | 'answer' | 'allow'>()
+  const { t } = useTranslation()
   const feature = view.feature
   const { act, pending, booting } = useAct(feature)
   const waiting = snapshots?.[ticket === undefined ? 'feature' : `ticket-${ticket}`]?.waiting
@@ -77,7 +79,7 @@ export function WaitActions({ ticket }: { ticket?: string | undefined }) {
       <div className="flex flex-wrap items-center gap-2">
         {actions.includes('approve') && (
           <Button isDisabled={disabled('approve')} onPress={() => send({ type: 'gate.approved' })} size="sm">
-            Approuver
+            {t('actions.approve')}
           </Button>
         )}
         {actions.includes('request-changes') && (
@@ -87,7 +89,7 @@ export function WaitActions({ ticket }: { ticket?: string | undefined }) {
             size="sm"
             variant="secondary"
           >
-            Demander des changements
+            {t('actions.requestChanges')}
           </Button>
         )}
         {actions.includes('merged') && (
@@ -97,22 +99,22 @@ export function WaitActions({ ticket }: { ticket?: string | undefined }) {
             size="sm"
             variant="secondary"
           >
-            Marquer comme fusionnée
+            {t('actions.merged')}
           </Button>
         )}
         {actions.includes('retry') && (
           <>
             <Button isDisabled={disabled('retry')} onPress={() => send(retryEvent())} size="sm">
-              Relancer
+              {t('actions.retry')}
             </Button>
             {steps.length > 0 && (
               <Dropdown>
                 <Button isDisabled={disabled('retry')} size="sm" variant="secondary">
-                  Relancer depuis…
+                  {t('actions.retryFrom')}
                 </Button>
                 <Dropdown.Popover>
                   <Dropdown.Menu
-                    aria-label="Relancer depuis une étape"
+                    aria-label={t('actions.retryFromLabel')}
                     onAction={(step) => send(retryEvent(String(step)))}
                   >
                     {steps.map((step) => (
@@ -132,7 +134,7 @@ export function WaitActions({ ticket }: { ticket?: string | undefined }) {
         <AllowButton actions={actions} disabled={disabled('allow')} onOpen={() => setOpen('allow')} />
         {actions.includes('answer') && (
           <Button isDisabled={disabled('answer')} onPress={() => setOpen('answer')} size="sm">
-            Répondre
+            {t('actions.answer')}
           </Button>
         )}
         <ProgressNote booting={booting} inbox={inbox} live={live} resuming={resuming} />

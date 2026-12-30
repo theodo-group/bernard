@@ -1,0 +1,80 @@
+{
+  "home": {
+    "noRuns": {
+      "title": "Aucun run pour l’instant",
+      "body": "Le viewer suit les runs du projet, lus dans sa télémétrie. Lance un run ci-dessus, ou <code>bernard run</code> : il apparaît ici dès qu’il démarre."
+    },
+    "running": {
+      "title": "En cours",
+      "idle": "Rien ne tourne : Bernard attend le prochain run.",
+      "started": "démarré le {{date}} à {{time}}",
+      "by": "par {{name}}",
+      "resumed": "repris ×{{times}}"
+    },
+    "recent": {
+      "title": "Fonctionnalités",
+      "columns": {
+        "feature": "Fonctionnalité",
+        "startedBy": "Lancé par",
+        "upstream": "Amont",
+        "tickets": "Tickets",
+        "downstream": "Aval",
+        "status": "Statut",
+        "lastActivity": "Dernière activité"
+      },
+      "none": "Aucune autre fonctionnalité.",
+      "runs_one": "{{count}} run",
+      "runs_many": "{{count}} runs",
+      "runs_other": "{{count}} runs"
+    },
+    "step": {
+      "where": "{{step}} : {{label}}",
+      "waiting": "attend un humain",
+      "notStarted": "pas commencé"
+    },
+    "ticket": {
+      "where": "{{ticket}} : {{label}}",
+      "done": "livré",
+      "running": "en cours",
+      "left": "laissé par le run arrêté",
+      "failed": "en échec",
+      "blocked": "bloqué",
+      "waiting": "question ouverte",
+      "idle": "en attente"
+    },
+    "filter": {
+      "runs": "Runs",
+      "all": "Tous",
+      "mine": "Mes runs",
+      "startedBy": "Lancé par",
+      "everyone": "Tout le monde",
+      "noMatch": "Aucun run pour ce filtre."
+    },
+    "old": {
+      "title": "Anciennes fonctionnalités",
+      "intro": "Cette version de Bernard ne sait plus reprendre leur pipeline. Leurs métriques apparaissent sur la page projet.",
+      "columns": {
+        "feature": "Fonctionnalité",
+        "upstream": "Étapes amont",
+        "ticketsDone": "Tickets livrés",
+        "status": "Statut",
+        "lastActivity": "Dernière activité"
+      },
+      "done": "livré",
+      "unfinished": "inachevé",
+      "noRun": "Pas de run à ouvrir : pipeline d’une autre version de Bernard"
+    },
+    "environment": {
+      "failed": "{{where}} : en échec",
+      "waiting": "{{where}} : attend l’agent {{minutes}} min",
+      "action": "{{where}} : {{action}}",
+      "actions": {
+        "create": "création",
+        "start": "démarrage",
+        "restart": "redémarrage",
+        "update": "mise à jour",
+        "stop": "arrêt"
+      }
+    }
+  }
+}

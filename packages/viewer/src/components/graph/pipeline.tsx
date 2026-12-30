@@ -4,9 +4,10 @@ import { isIn, type TicketStanding, ticketLane } from '@bernard/telemetry/runs/l
 import { ArrowRight, Check } from '@gravity-ui/icons'
 import { Chip, Tooltip } from '@heroui/react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { WaitActions } from '#viewer/src/components/actions/wait-actions.tsx'
 import { LiveDot, StatusChip } from '#viewer/src/components/status.tsx'
-import { useNow } from '#viewer/src/format.ts'
+import { useFormat, useNow } from '#viewer/src/format.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import type { PlacedDecision } from '#viewer/src/run/decisions/decisions.ts'
 import { inScope, scopeOf } from '#viewer/src/run/decisions/scope.ts'
@@ -37,14 +38,17 @@ export function Lane({ head, children }: { head: ReactNode; children: ReactNode 
   )
 }
 
-export const DoneBox = ({ done }: { done: boolean }) => (
-  <div
-    className={`flex items-center gap-1.5 rounded-xl border px-3 font-semibold text-sm ${done ? 'border-success/40 bg-success/10 text-success' : 'border-separator border-dashed text-muted'}`}
-  >
-    {done && <Check aria-hidden className="size-3.5" />}
-    DONE
-  </div>
-)
+export function DoneBox({ done }: { done: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <div
+      className={`flex items-center gap-1.5 rounded-xl border px-3 font-semibold text-sm ${done ? 'border-success/40 bg-success/10 text-success' : 'border-separator border-dashed text-muted'}`}
+    >
+      {done && <Check aria-hidden className="size-3.5" />}
+      {t('feature.graph.done')}
+    </div>
+  )
+}
 
 /** A lane's name: `feature`, or a ticket's id, in a badge. */
 export const LaneBadge = ({ children }: { children: ReactNode }) => (
@@ -53,6 +57,7 @@ export const LaneBadge = ({ children }: { children: ReactNode }) => (
 
 /** A ticket's way through the ticket graph: the main path to DONE, then the detours. */
 export function TicketLane({ ticket, decisions }: { ticket: TicketRef; decisions: PlacedDecision[] }) {
+  const { t } = useTranslation()
   const { view, live } = useRun()
   const { start, attempts, actors, views, done } = view
   const pipeline = start?.pipeline
@@ -119,7 +124,7 @@ export function TicketLane({ ticket, decisions }: { ticket: TicketRef; decisions
       head={
         <>
           <LaneBadge>{ticket.id}</LaneBadge>
-          <span className="font-medium">{ticket.title ?? 'ticket'}</span>
+          <span className="font-medium">{ticket.title ?? t('common.lane.ticket')}</span>
           <TicketStatus
             work={work}
             isDone={isDone}
@@ -144,14 +149,20 @@ export function TicketLane({ ticket, decisions }: { ticket: TicketRef; decisions
 }
 
 function TicketFacts({ ticket, own }: { ticket: TicketRef; own: Attempt[] }) {
+  const format = useFormat()
+  const { t } = useTranslation()
   return (
     <>
       {ticket.dependsOn.length > 0 && (
-        <span className="text-muted text-xs">dépend de {ticket.dependsOn.join(', ')}</span>
+        <span className="text-muted text-xs">
+          {t('feature.graph.dependsOn', { tickets: ticket.dependsOn.join(', ') })}
+        </span>
       )}
       {own.length > 0 && (
         <span className="text-muted text-xs">
-          {[`${own.length} session${own.length > 1 ? 's' : ''}`, usageLabel(usageOf(own))].filter(Boolean).join(', ')}
+          {[t('feature.graph.sessions', { count: own.length }), usageLabel(usageOf(own), format)]
+            .filter(Boolean)
+            .join(', ')}
         </span>
       )}
     </>
@@ -164,17 +175,18 @@ export function Detours(props: {
   node: (step: string, options?: { detour?: boolean }) => ReactNode
 }) {
   const { taken, untaken, node } = props
+  const { t } = useTranslation()
   if (taken.length === 0) {
     return null
   }
   return (
     <div className="flex flex-wrap items-stretch gap-1.5 border-separator border-l-2 border-dashed pl-3">
-      <span className="self-center text-muted text-xs">détours</span>
+      <span className="self-center text-muted text-xs">{t('feature.graph.detours')}</span>
       {taken.map((step) => node(step, { detour: true }))}
       {untaken.length > 0 && (
         <Tooltip delay={150}>
           <Tooltip.Trigger className="self-center">
-            <span className="text-muted text-xs">+{untaken.length} non empruntés</span>
+            <span className="text-muted text-xs">{t('feature.graph.untaken', { count: untaken.length })}</span>
           </Tooltip.Trigger>
           <Tooltip.Content>{untaken.join(', ')}</Tooltip.Content>
         </Tooltip>
@@ -193,6 +205,8 @@ function TicketStatus(props: {
 }) {
   const { done } = useRun().view
   const now = useNow(props.work.length > 0)
+  const format = useFormat()
+  const { t } = useTranslation()
   if (props.isDone) {
     return <StatusChip status="done" />
   }
@@ -200,7 +214,9 @@ function TicketStatus(props: {
     const waitingOn = props.ticket.dependsOn.filter((d) => !done.has(d))
     return (
       <Chip size="sm" variant="soft">
-        {waitingOn.length > 0 ? `attend ${waitingOn.join(', ')}` : 'en file'}
+        {waitingOn.length > 0
+          ? t('feature.graph.waitsFor', { tickets: waitingOn.join(', ') })
+          : t('feature.graph.queued')}
       </Chip>
     )
   }
@@ -213,7 +229,10 @@ function TicketStatus(props: {
     <Chip color={color} size="sm" variant="soft">
       {liveDot && <LiveDot />}
       <Chip.Label>
-        {step} : {props.work[0] ? workLabel(props.work[0], now) : laneLabel(props.lane)}
+        {t('feature.graph.where', {
+          step,
+          label: props.work[0] ? workLabel(props.work[0], { now, format, t }) : laneLabel(props.lane, t),
+        })}
       </Chip.Label>
     </Chip>
   )
@@ -221,13 +240,15 @@ function TicketStatus(props: {
 
 export function WorkChip({ work }: { work: Work[] }) {
   const now = useNow(work.length > 0)
+  const format = useFormat()
+  const { t } = useTranslation()
   if (!work[0]) {
     return null
   }
   return (
     <Chip color="accent" size="sm" variant="soft">
       <LiveDot />
-      <Chip.Label>{workLabel(work[0], now)}</Chip.Label>
+      <Chip.Label>{workLabel(work[0], { now, format, t })}</Chip.Label>
     </Chip>
   )
 }

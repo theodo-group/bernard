@@ -2,6 +2,7 @@ import { FeatureName } from '@bernard/contracts/ids'
 import type { FeatureSummary } from '@bernard/telemetry/runs/features'
 import { describe, expect, it } from 'vitest'
 import { type FeatureFilter, homeFeatures, runStarterLabel, startedByLabel, startersOf } from './feature-filter.ts'
+import { i18n } from './i18n/i18n.ts'
 
 const at = '2026-01-01T00:00:00.000Z'
 
@@ -37,16 +38,19 @@ const aliceThenBob = feature('invoices', { startedBy: ['Alice', 'Bob'] })
 const carol = feature('payroll', { startedBy: ['Carol'] })
 const unknown = feature('expenses', { startedBy: [] })
 
+const en = i18n.getFixedT('en')
+const fr = i18n.getFixedT('fr')
+
 describe('filtering the features by who started their runs', () => {
-  it('keeps every feature under Tous, one with no name included', () => {
+  it('keeps every feature under All, one with no name included', () => {
     expect(names(kept([aliceThenBob, carol, unknown], { user: 'Bob' }))).toEqual(['invoices', 'payroll', 'expenses'])
   })
 
-  it('keeps under Mes runs a feature the user ran last, after someone else', () => {
+  it('keeps under My runs a feature the user ran last, after someone else', () => {
     expect(names(kept([aliceThenBob, carol, unknown], { mine: true, user: 'Bob' }))).toEqual(['invoices'])
   })
 
-  it('keeps under Mes runs a feature the user ran first, before someone else', () => {
+  it('keeps under My runs a feature the user ran first, before someone else', () => {
     expect(names(kept([aliceThenBob, carol, unknown], { mine: true, user: 'Alice' }))).toEqual(['invoices'])
   })
 
@@ -56,18 +60,18 @@ describe('filtering the features by who started their runs', () => {
     expect(names(kept([aliceThenBob, carol, unknown], { by: 'Bob' }))).toEqual(['invoices'])
   })
 
-  it('applies Mes runs and a name together', () => {
+  it('applies My runs and a name together', () => {
     const bobAndCarol = feature('leaves', { startedBy: ['Bob', 'Carol'] })
     const features = [aliceThenBob, carol, bobAndCarol, unknown]
     expect(names(kept(features, { mine: true, by: 'Carol', user: 'Bob' }))).toEqual(['leaves'])
   })
 
-  it('drops a feature with no name from Mes runs and from a name', () => {
+  it('drops a feature with no name from My runs and from a name', () => {
     expect(kept([unknown], { mine: true, user: 'Bob' })).toEqual([])
     expect(kept([unknown], { by: 'Bob' })).toEqual([])
   })
 
-  it('keeps nothing under Mes runs when the viewer has no user', () => {
+  it('keeps nothing under My runs when the viewer has no user', () => {
     expect(kept([aliceThenBob, carol], { mine: true })).toEqual([])
   })
 
@@ -125,18 +129,20 @@ describe('the names to filter on', () => {
 
 describe('who started the runs, as the viewer shows it', () => {
   it('names the people who ran a feature, comma-separated, in their order', () => {
-    expect(startedByLabel(['Bob', 'Alice'])).toBe('Bob, Alice')
+    expect(startedByLabel(['Bob', 'Alice'], en)).toBe('Bob, Alice')
   })
 
-  it('says inconnu for a feature with no name', () => {
-    expect(startedByLabel([])).toBe('inconnu')
+  it('says unknown for a feature with no name, in the language of the page', () => {
+    expect(startedByLabel([], en)).toBe('unknown')
+    expect(startedByLabel([], fr)).toBe('inconnu')
   })
 
   it('names who started a run in the run selector', () => {
-    expect(runStarterLabel({ startedBy: 'Alice' })).toBe('Alice')
+    expect(runStarterLabel({ startedBy: 'Alice' }, en)).toBe('Alice')
   })
 
-  it('says inconnu in the run selector for a run with no name', () => {
-    expect(runStarterLabel({})).toBe('inconnu')
+  it('says unknown in the run selector for a run with no name, in the language of the page', () => {
+    expect(runStarterLabel({}, en)).toBe('unknown')
+    expect(runStarterLabel({}, fr)).toBe('inconnu')
   })
 })

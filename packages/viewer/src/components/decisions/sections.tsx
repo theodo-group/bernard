@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LaneBadge } from '#viewer/src/components/graph/pipeline.tsx'
 import { answerOf, type PlacedDecision, questionOf, statusOf, whyOf } from '#viewer/src/run/decisions/decisions.ts'
 import { decisionSections, placeLabel } from '#viewer/src/run/decisions/scope.ts'
 import { DecisionStatusChip } from './status.tsx'
 
 function Origin({ placed, returned }: { placed: PlacedDecision; returned: boolean }) {
+  const { t } = useTranslation()
   const { ticket, from } = placed
   const place = placeLabel(placed)
   const link = useRef<HTMLAnchorElement>(null)
@@ -17,7 +19,7 @@ function Origin({ placed, returned }: { placed: PlacedDecision; returned: boolea
   }, [returned])
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm wrap-anywhere">
-      <LaneBadge>{ticket ?? 'feature'}</LaneBadge>
+      <LaneBadge>{ticket ?? t('common.lane.feature')}</LaneBadge>
       {from === undefined ? (
         <span className="font-mono">{place}</span>
       ) : (
@@ -45,8 +47,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function DecisionCard({ placed }: { placed: PlacedDecision }) {
+  const { t } = useTranslation()
   const { decision } = placed
-  const answer = answerOf(placed)
+  const answer = answerOf(placed, t)
   const why = whyOf(placed)
   const { choice, options = [] } = decision.kind === 'agent' ? decision : {}
   const changed = choice !== undefined && choice !== answer
@@ -54,19 +57,21 @@ function DecisionCard({ placed }: { placed: PlacedDecision }) {
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-separator bg-surface p-3 text-sm wrap-anywhere">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 font-medium">{questionOf(placed)}</p>
+        <p className="min-w-0 font-medium">{questionOf(placed, t)}</p>
         <DecisionStatusChip status={statusOf(placed)} />
       </div>
       <dl className="flex flex-col gap-1.5">
         {answer !== undefined && (
-          <Fact label="Réponse">
+          <Fact label={t('decisions.card.answer')}>
             <span className="font-medium">{answer}</span>
           </Fact>
         )}
-        {changed && <Fact label="Choix de l’agent">{choice}</Fact>}
-        {why !== undefined && <Fact label={changed ? 'Pourquoi ce choix' : 'Pourquoi'}>{why}</Fact>}
+        {changed && <Fact label={t('decisions.card.agentChoice')}>{choice}</Fact>}
+        {why !== undefined && (
+          <Fact label={changed ? t('decisions.card.whyThisChoice') : t('decisions.card.why')}>{why}</Fact>
+        )}
         {others.length > 0 && (
-          <Fact label="Autres options">
+          <Fact label={t('decisions.card.otherOptions')}>
             <ul>
               {others.map((option) => (
                 <li key={option}>{option}</li>
@@ -99,6 +104,7 @@ export function DecisionSections({
   origin: boolean
   returnTo: string | undefined
 }) {
+  const { t } = useTranslation()
   if (!origin) {
     return <DecisionCards decisions={decisions} />
   }
@@ -109,7 +115,7 @@ export function DecisionSections({
           <h3 className="sticky top-[calc(var(--filter-height,0px)-0.25rem)] z-[5] flex items-center justify-between gap-3 bg-overlay py-1">
             <Origin placed={first} returned={returnTo !== undefined && first.from === returnTo} />
             <span className="shrink-0 text-muted text-xs tabular-nums">
-              {taken.length} {taken.length === 1 ? 'décision' : 'décisions'}
+              {t('decisions.count', { count: taken.length })}
             </span>
           </h3>
           <DecisionCards decisions={taken} />

@@ -974,7 +974,6 @@
         "!packages/viewer/src/api.ts",
         "!packages/viewer/src/components/actions/stop-action.tsx",
         "!packages/viewer/src/components/attempt/attempt.tsx",
-        "!packages/viewer/src/components/attempt/handoff-tree.ts",
         "!packages/viewer/src/components/attempt/review-rows.test.ts",
         "!packages/viewer/src/components/attempt/review-rows.ts",
         "!packages/viewer/src/components/home/home.tsx",
@@ -1004,7 +1003,6 @@
         "!packages/viewer/src/run/work.test.ts",
         "!packages/viewer/test/attempt-reason.test.ts",
         "!packages/viewer/test/build-inputs.test.ts",
-        "!packages/viewer/test/new-run-card.int.test.ts",
         "!packages/viewer/test/server/subagents.int.test.ts",
         "!scripts/checks/dependencies.ts",
         "!**/fixtures/**"

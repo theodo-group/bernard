@@ -1,6 +1,7 @@
 import type { PairedLine, PairedToolLine, ResultLine } from '@bernard/telemetry/log-line'
 import { type ReactNode, useState } from 'react'
-import { clock } from '#viewer/src/format.ts'
+import { useTranslation } from 'react-i18next'
+import { useFormat } from '#viewer/src/format.ts'
 import { holds, isShown, type LogFilter, shownText } from '#viewer/src/run/log-filter.ts'
 
 // A session's readable log, as the drivers write it (harness-claude-code/src/session-log.ts, harness-copilot/src/session-log.ts),
@@ -33,6 +34,7 @@ function Found({ text, query }: { text: string; query: string }) {
 }
 
 function ToolResult({ result, query }: { result: ResultLine; query: string }) {
+  const { t } = useTranslation()
   const [full, setFull] = useState(false)
   const output = shownText(result.text)
   const lines = output.split('\n')
@@ -43,10 +45,15 @@ function ToolResult({ result, query }: { result: ResultLine; query: string }) {
     <div
       className={`mt-0.5 mb-1.5 whitespace-pre-wrap break-all rounded-md bg-surface p-2 ${result.error ? 'border border-danger text-danger' : 'text-muted'}`}
     >
-      <Found query={query} text={whole ? output || '(aucune sortie)' : `${preview}…`} />
+      <Found query={query} text={whole ? output || t('attempt.log.noOutput') : `${preview}…`} />
       {long && (full || !whole) && (
         <button className="mt-1 block text-accent hover:underline" onClick={() => setFull(!full)} type="button">
-          {whole ? 'Afficher moins' : `Afficher tout (${lines.length} lignes, ${output.length} caractères)`}
+          {whole
+            ? t('attempt.log.showLess')
+            : t('attempt.log.showAll', {
+                lines: t('attempt.log.lines', { count: lines.length }),
+                characters: t('attempt.log.characters', { count: output.length }),
+              })}
         </button>
       )}
     </div>
@@ -81,6 +88,7 @@ function ToolCall({ call, query }: { call: PairedToolLine; query: string }) {
 }
 
 function Line({ line, query }: { line: PairedLine; query: string }) {
+  const { clock } = useFormat()
   return (
     <div className="flex items-baseline gap-2">
       <time className="w-[8ch] shrink-0 text-muted tabular-nums" dateTime={line.at}>

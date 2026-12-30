@@ -10,10 +10,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { type FixtureOptions, freePort, REFUSING_ACTIONS, serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import { serveViewer } from '#viewer/server/serve.ts'
 import type { Actions } from '#viewer/shared/actions.ts'
-import { skipsBrowserTests } from './browser/chromium.ts'
-import { recorder } from './browser/recorder.ts'
+import { skipsBrowserTests } from '#viewer/test/browser/chromium.ts'
+import { recorder } from '#viewer/test/browser/recorder.ts'
+import { newPage } from '#viewer/test/helpers.ts'
 
-const repo = join(import.meta.dirname, '..', '..', '..')
+const repo = join(import.meta.dirname, '..', '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const EARLIER = '20261103-141000'
@@ -41,7 +42,7 @@ async function openWith({ path, ...options }: { path: string } & Omit<FixtureOpt
   const served = await serveFixture({ ...options, dist: DIST })
   close = served.close
   browser = await chromium.launch()
-  const page = await browser.newPage({ locale: 'en-US', timezoneId: 'UTC' })
+  const page = await newPage(browser)
   await page.goto(`${served.url}${path}`)
   return page
 }
@@ -146,15 +147,15 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await selectTrigger(page).click()
     const options = await page.getByRole('option').allInnerTexts()
     expect(options).toHaveLength(4)
-    expect(options[0]).toContain('dernier run')
+    expect(options[0]).toContain('latest run')
     expect(options[1]).toContain('20261105-100000')
     expect(options[2]).toContain('20261104-091500')
-    expect(options[2]).toContain('reprise')
+    expect(options[2]).toContain('resume')
     expect(options[3]).toContain(EARLIER)
     expect(options.join(' ')).not.toContain(OTHER_FEATURE_RUN)
   })
 
-  it('names who started each run in the select, and inconnu for a run that names no one', async () => {
+  it('names who started each run in the select, and unknown for a run that names no one', async () => {
     const source = withSecondChain()
     const file = join(source, LATER, 'run.json')
     writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), startedBy: 'Alice' }))
@@ -165,15 +166,15 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(options[2]).toContain(LATER)
     expect(options[2]).toContain('Alice')
     expect(options[3]).toContain(EARLIER)
-    expect(options[3]).toContain('inconnu')
+    expect(options[3]).toContain('unknown')
   })
 
   it('shows a picked run alone at its own URL, with a banner leading to the feature’s page', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
-    const banner = page.getByRole('link', { name: `Repris par ${LATER} →` })
+    const banner = page.getByRole('link', { name: `Resumed by ${LATER} →` })
     await banner.waitFor()
     expect(new URL(page.url()).search).toBe(`?run=${EARLIER}`)
-    await page.getByText('Les tickets apparaissent une fois l’étape tickets passée.').waitFor()
+    await page.getByText('Tickets show once the tickets step has passed.').waitFor()
     expect(await page.getByText('Create and list expense reports').count()).toBe(0)
     await banner.click()
     await page.getByText('Create and list expense reports').waitFor()
@@ -185,26 +186,23 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   const headerStat = (page: Page, label: string) =>
     page.locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) })
 
-  it('shows the run’s peak of memory in its header, with its method, as an upper bound', async () => {
+  it('shows the run’s peak of memory in its header, with its method, as a maximum', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    const peak = headerStat(page, 'pic mémoire')
-    await expect
-      .poll(() => peak.locator('dd').textContent())
-      .toBe('1.3 GB local · linux · pss-smapsupper bound: attempts rarely peak together')
+    const peak = headerStat(page, 'maximum peak memory')
+    await expect.poll(() => peak.locator('dd').textContent()).toBe('1.3 GB local · linux · pss-smaps')
   })
 
   it('words the peak of memory only under its own stat in the header of a measured run, not in its usage', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    await headerStat(page, 'pic mémoire').waitFor()
+    await headerStat(page, 'maximum peak memory').waitFor()
     expect(await headerStat(page, 'usage').locator('dd').textContent()).not.toContain('peak')
   })
 
   it('shows no peak of memory in the header of a run recorded before machine usage, and its usage as before', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
-    await page.getByText('Le run s’est arrêté sans livrer la feature').waitFor()
-    await expect.poll(() => headerStat(page, 'usage').locator('dd').textContent()).toBe('63k tok · $0.86')
-    expect(await headerStat(page, 'pic mémoire').count()).toBe(0)
-    expect(await page.getByText('upper bound: attempts rarely peak together').count()).toBe(0)
+    await page.getByText('The run stopped without delivering the feature').waitFor()
+    await expect.poll(() => headerStat(page, 'usage').locator('dd').textContent()).toBe('63K tok · $0.86')
+    expect(await headerStat(page, 'maximum peak memory').count()).toBe(0)
   })
 
   it('shows an attempt’s CPU time and peak of memory in its drawer, with the method that measured them', async () => {
@@ -213,8 +211,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       page.locator('span.flex-col').filter({ has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) })
     await expect
       .poll(() => meta('usage').locator('span.tabular-nums').textContent())
-      .toBe('82k tok · $1.65 · 1 min 36 CPU · peak 1.2 GB')
-    expect(await meta('mesure').locator('span.tabular-nums').textContent()).toBe('local · linux · pss-smaps')
+      .toBe('82K tok · $1.65 · 1 min 36 CPU · peak 1.2 GB')
+    expect(await meta('measured by').locator('span.tabular-nums').textContent()).toBe('local · linux · pss-smaps')
   })
 
   const retryingTicket = async () => {
@@ -227,28 +225,28 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     return { page, resumes, resumed }
   }
 
-  it('sends a plain retry when Relancer is pressed alone on a ticket that can be retried from steps', async () => {
+  it('sends a plain retry when Retry is pressed alone on a ticket that can be retried from steps', async () => {
     const { page, resumes, resumed } = await retryingTicket()
-    await page.getByRole('button', { name: 'Relancer', exact: true }).click()
+    await page.getByRole('button', { name: 'Retry', exact: true }).click()
     await resumed(1)
     expect(resumes).toEqual([{ ticket: '02', event: { type: 'retry' } }])
   })
 
-  it('sends a retry from the step picked in Relancer depuis…', async () => {
+  it('sends a retry from the step picked in Retry from…', async () => {
     const { page, resumes, resumed } = await retryingTicket()
-    await page.getByRole('button', { name: 'Relancer depuis…' }).click()
+    await page.getByRole('button', { name: 'Retry from…' }).click()
     await page.getByRole('menuitem', { name: 'plan' }).click()
     await resumed(1)
     expect(resumes).toEqual([{ ticket: '02', event: { type: 'retry', from: 'plan' } }])
   })
 
-  it('offers no Relancer depuis… on a ticket waiting on a retry with no step to retry from', async () => {
+  it('offers no Retry from… on a ticket waiting on a retry with no step to retry from', async () => {
     const page = await openWith({ source: withRetryingTicket({}), path: '/features/expense-reports' })
-    await page.getByRole('button', { name: 'Relancer', exact: true }).waitFor()
-    expect(await page.getByRole('button', { name: 'Relancer depuis…' }).count()).toBe(0)
+    await page.getByRole('button', { name: 'Retry', exact: true }).waitFor()
+    expect(await page.getByRole('button', { name: 'Retry from…' }).count()).toBe(0)
   })
 
-  it('offers no Relancer depuis… on the feature’s own wait on a retry', async () => {
+  it('offers no Retry from… on the feature’s own wait on a retry', async () => {
     const copy = copyOfFixture('feature-retry')
     const file = join(copy, LATER, 'snapshots', 'feature.json')
     const feature = JSON.parse(readFileSync(file, 'utf8'))
@@ -257,8 +255,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       JSON.stringify({ ...feature, waiting: { on: 'retry', step: 'tickets', reason: 'down', retrySteps: ['plan'] } }),
     )
     const page = await openWith({ source: copy, path: '/features/expense-reports' })
-    await page.getByRole('button', { name: 'Relancer', exact: true }).waitFor()
-    expect(await page.getByRole('button', { name: 'Relancer depuis…' }).count()).toBe(0)
+    await page.getByRole('button', { name: 'Retry', exact: true }).waitFor()
+    expect(await page.getByRole('button', { name: 'Retry from…' }).count()).toBe(0)
   })
 
   it('draws a parallel step as one box, its lanes side by side', async () => {
@@ -286,26 +284,26 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const featureLane = page.locator('section.lane').first()
     const ticketLane = page.locator('section.lane').nth(1)
     await ticketLane.getByText('validate', { exact: true }).waitFor()
-    expect(await icons(featureLane, 'research')).toEqual(['IA'])
-    expect(await icons(featureLane, 'spec')).toEqual(['IA'])
-    expect(await icons(featureLane, 'spec-review')).toEqual(['humain'])
-    expect(await icons(featureLane, 'plan')).toEqual(['humain'])
-    expect(await icons(featureLane, 'tickets')).toEqual(['IA'])
-    expect(await icons(ticketLane, 'validate')).toEqual(['commande'])
-    expect(await icons(ticketLane, 'human-review')).toEqual(['humain'])
+    expect(await icons(featureLane, 'research')).toEqual(['AI'])
+    expect(await icons(featureLane, 'spec')).toEqual(['AI'])
+    expect(await icons(featureLane, 'spec-review')).toEqual(['human'])
+    expect(await icons(featureLane, 'plan')).toEqual(['human'])
+    expect(await icons(featureLane, 'tickets')).toEqual(['AI'])
+    expect(await icons(ticketLane, 'validate')).toEqual(['command'])
+    expect(await icons(ticketLane, 'human-review')).toEqual(['human'])
     const tooltipOf = (icon: Locator, { label, description }: { label: string; description: string }) =>
       hoverUntilTooltip(
         icon,
         page.getByRole('tooltip').filter({ hasText: description }).getByText(label, { exact: true }),
       )
-    await tooltipOf(featureLane.getByLabel('IA').first(), { label: 'IA', description: 'une IA exécute l’étape' })
-    await tooltipOf(ticketLane.getByLabel('commande').first(), {
-      label: 'commande',
-      description: 'une commande ou un script, sans IA',
+    await tooltipOf(featureLane.getByLabel('AI').first(), { label: 'AI', description: 'an AI runs the step' })
+    await tooltipOf(ticketLane.getByLabel('command').first(), {
+      label: 'command',
+      description: 'a command or a script, with no AI',
     })
     await tooltipOf(
-      featureLane.locator('div.font-medium', { has: page.getByText('plan', { exact: true }) }).getByLabel('humain'),
-      { label: 'humain', description: 'un humain valide ou mène l’étape' },
+      featureLane.locator('div.font-medium', { has: page.getByText('plan', { exact: true }) }).getByLabel('human'),
+      { label: 'human', description: 'a human approves or leads the step' },
     )
   })
 
@@ -380,7 +378,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(text.indexOf('tickets')).toBeLessThan(text.indexOf('ready-for-review--describe'))
     expect(text.indexOf('ready-for-review--describe')).toBeLessThan(text.indexOf('ready-for-review--publish'))
     expect(text.indexOf('ready-for-review--publish')).toBeLessThan(text.indexOf('DONE'))
-    expect(text.indexOf('détours')).toBeLessThan(text.indexOf('ready-for-review--ci-fix'))
+    expect(text).toContain('detours')
+    expect(text.indexOf('detours')).toBeLessThan(text.indexOf('ready-for-review--ci-fix'))
     expect(await featureLane.getByText('ready-for-review--publish', { exact: true }).getAttribute('class')).toContain(
       'font-mono',
     )
@@ -391,7 +390,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     ]) {
       expect(await featureLane.getByLabel(dot).count()).toBe(1)
     }
-    expect(await featureLane.getByLabel(/^ready-for-review--publish : tentative #2.*\(2 tentatives\)/).count()).toBe(1)
+    expect(await featureLane.getByLabel(/^ready-for-review--publish: attempt #2.*\(2 attempts\)/).count()).toBe(1)
     expect(await featureLane.getByText('DONE', { exact: true }).getAttribute('class')).toContain('text-success')
   })
 
@@ -405,7 +404,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const featureLane = page.locator('section.lane').first()
     await featureLane.getByText('tickets', { exact: true }).waitFor()
     expect(await featureLane.getByText('tickets', { exact: true }).count()).toBe(1)
-    expect(await icons(featureLane, 'tickets')).toEqual(['commande'])
+    expect(await icons(featureLane, 'tickets')).toEqual(['command'])
     expect(await featureLane.getByText('tickets', { exact: true }).getAttribute('class')).toContain('font-mono')
   })
 
@@ -427,7 +426,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const box = page.locator('[data-parallel="checks"]').first()
     await box.waitFor()
     expect(await box.locator('[data-lanes="checks"] > div').count()).toBe(2)
-    expect(await page.getByText('détours').count()).toBeGreaterThan(0)
+    expect(await page.getByText('detours').count()).toBeGreaterThan(0)
   })
 
   it('draws a step only an upstream gate’s onChanges leads to as a detour of the feature, after the main path', async () => {
@@ -446,7 +445,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     const page = await open(copy, `/features/expense-reports?run=${LATER}`)
     const featureLane = page.locator('section.lane').first()
-    await featureLane.getByText('détours').waitFor()
+    await featureLane.getByText('detours').waitFor()
     const [, , current, ...drawn] = (await featureLane.innerText()).split('\n')
     expect(current).toBe('rework')
     expect(drawn).toEqual([
@@ -455,97 +454,111 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       'spec-review',
       'plan',
       'tickets',
-      'détours',
+      'detours',
       'rework',
-      'aval, une fois les tickets terminés',
+      'downstream, once the tickets are done',
       'ready-for-review--describe',
       'ready-for-review--publish',
       'DONE',
     ])
   })
 
-  it('shows no Reprises card and no banner for a picked run that is its feature’s newest, and keeps its URL', async () => {
+  it('shows no Resumes card and no banner for a picked run that is its feature’s newest, and keeps its URL', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}`)
     await selectTrigger(page).filter({ hasText: LATER }).waitFor()
     await page.getByText('Create and list expense reports').waitFor()
-    expect(await page.getByText('Reprises').count()).toBe(0)
-    expect(await page.getByText(/Repris par/).count()).toBe(0)
+    expect(await page.getByText('Resumes').count()).toBe(0)
+    expect(await page.getByText(/Resumed by/).count()).toBe(0)
     expect(new URL(page.url()).search).toBe(`?run=${LATER}`)
   })
 
   it('shows the banner, leading to the newest chain’s head, on the head of an older chain', async () => {
     const page = await open(withSecondChain(), `/features/expense-reports?run=${LATER}`)
-    await page.getByRole('link', { name: 'Repris par 20261105-100000 →' }).waitFor()
-    expect(await page.getByRole('button', { name: /Reprendre/ }).count()).toBe(0)
+    await page.getByRole('link', { name: 'Resumed by 20261105-100000 →' }).waitFor()
+    expect(await page.getByRole('button', { name: /Resume/ }).count()).toBe(0)
   })
 
-  it('offers Reprendre, and no Arrêter, on the interrupted head of the newest chain with no process driving it', async () => {
+  it('offers Resume, and no Stop, on the interrupted head of the newest chain with no process driving it', async () => {
     const page = await open(withInterruptedHead(), `/features/expense-reports?run=${INTERRUPTED}`)
-    await page.getByText('interrompu').first().waitFor()
-    await page.getByRole('button', { name: /Reprendre/ }).waitFor()
-    expect(await page.getByRole('button', { name: 'Arrêter' }).count()).toBe(0)
+    await page.getByText('interrupted').first().waitFor()
+    await page.getByRole('button', { name: /Resume/ }).waitFor()
+    expect(await page.getByRole('button', { name: 'Stop' }).count()).toBe(0)
   })
 
-  it('offers Reprendre, and no Arrêter, on the stalled head of the newest chain with no process driving it', async () => {
+  it('offers Resume, and no Stop, on the stalled head of the newest chain with no process driving it', async () => {
     const page = await open(withSecondChain(), `/features/expense-reports?run=${INTERRUPTED}`)
-    await page.getByRole('button', { name: /Reprendre/ }).waitFor()
-    expect(await page.getByRole('button', { name: 'Arrêter' }).count()).toBe(0)
+    await page.getByRole('button', { name: /Resume/ }).waitFor()
+    expect(await page.getByRole('button', { name: 'Stop' }).count()).toBe(0)
   })
 
-  it('shows Arrêter on a live run its process drives', async () => {
+  it('opens the launch page of a refused resume, saying it was refused before starting, with a Back button', async () => {
+    const page = await openWith({
+      source: withSecondChain(),
+      path: `/features/expense-reports?run=${INTERRUPTED}`,
+      actions: { resume: () => Promise.resolve({ refused: 'the tracker is unreachable', why: 'refused' }) },
+    })
+    await page.getByRole('button', { name: /Resume/ }).click()
+    await page.getByText('Resume: refused before starting.').waitFor()
+    expect(await page.getByText('the tracker is unreachable').count()).toBe(1)
+    await page.getByRole('button', { name: 'Back' }).click()
+    await page.getByRole('button', { name: /Resume/ }).waitFor()
+    expect(new URL(page.url()).pathname).toBe('/features/expense-reports')
+  })
+
+  it('shows Stop on a live run its process drives', async () => {
     const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', running: true })
-    await page.getByRole('button', { name: 'Arrêter' }).waitFor()
+    await page.getByRole('button', { name: 'Stop' }).waitFor()
   })
 
-  const stopButton = (page: Page) => page.getByRole('button', { name: 'Arrêter' })
+  const stopButton = (page: Page) => page.getByRole('button', { name: 'Stop' })
   const payrollDriver = {
     feature: 'payroll-export',
     driver: { pid: 2, since: '2026-11-04T10:00:00.000Z' },
     inbox: true,
   }
 
-  it('shows no Arrêter on a live run no process drives', async () => {
+  it('shows no Stop on a live run no process drives', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: '/features/payroll-export',
       actions: { driven: async () => [] },
       running: true,
     })
-    await page.getByText('en cours', { exact: true }).first().waitFor()
+    await page.getByText('running', { exact: true }).first().waitFor()
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   })
 
-  it('shows no Arrêter on an interrupted run, though a process drives its feature', async () => {
+  it('shows no Stop on an interrupted run, though a process drives its feature', async () => {
     const page = await openWith({
       source: withInterruptedHead(),
       path: `/features/expense-reports?run=${INTERRUPTED}`,
       actions: { driven: async () => [{ ...payrollDriver, feature: 'expense-reports' }] },
     })
-    await page.getByText('interrompu').first().waitFor()
+    await page.getByText('interrupted').first().waitFor()
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   })
 
-  it('shows no Arrêter on an ended run, though a process drives its feature', async () => {
+  it('shows no Stop on an ended run, though a process drives its feature', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: `/features/expense-reports?run=${EARLIER}`,
       actions: { driven: async () => [{ ...payrollDriver, feature: 'expense-reports' }] },
     })
-    await page.getByRole('link', { name: `Repris par ${LATER} →` }).waitFor()
+    await page.getByRole('link', { name: `Resumed by ${LATER} →` }).waitFor()
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   })
 
-  it('shows no Arrêter when the viewer has no actions', async () => {
+  it('shows no Stop when the viewer has no actions', async () => {
     const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', actions: 'none', running: true })
     await selectTrigger(page).waitFor()
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   })
 
-  it('keeps Arrêter pending once pressed, and posts the stop of its feature', async () => {
+  it('keeps Stop pending once pressed, and posts the stop of its feature', async () => {
     const stops: string[] = []
     const page = await openWith({
       source: FIXTURE,
@@ -558,11 +571,11 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       },
     })
     await stopButton(page).click()
-    await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).waitFor()
+    await page.locator('button[data-pending="true"]', { hasText: 'Stop' }).waitFor()
     expect(stops).toEqual(['payroll-export'])
   })
 
-  it('shows the refusal of a stop, and lets Arrêter be pressed again', async () => {
+  it('shows the refusal of a stop, and lets Stop be pressed again', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: '/features/payroll-export',
@@ -575,7 +588,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
   })
 
-  it('keeps Arrêter in line with the run select when its stop is refused', async () => {
+  it('keeps Stop in line with the run select when its stop is refused', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: '/features/payroll-export',
@@ -592,7 +605,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await expect.poll(distance).toBeLessThan(1)
   })
 
-  it('shows a refusal, and lets Arrêter be pressed again, when the stop request fails', async () => {
+  it('shows a refusal, and lets Stop be pressed again, when the stop request fails', async () => {
     const page = await open(FIXTURE, '/features/payroll-export')
     await page.route('**/api/stop', (route) => route.abort())
     await stopButton(page).click()
@@ -600,7 +613,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
   })
 
-  it('offers Arrêter again, not pending, on the run that resumes one it stopped', async () => {
+  it('offers Stop again, not pending, on the run that resumes one it stopped', async () => {
     const telemetryDir = join(dir, 'runs')
     const telemetry = jsonlTelemetry(telemetryDir)
     const pipeline = readFileSync(join(FIXTURE, LATER, 'events.jsonl'), 'utf8')
@@ -631,19 +644,19 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     close = served.close
     browser = await chromium.launch()
-    const page = await browser.newPage()
+    const page = await newPage(browser)
     await page.goto(`${served.url}/features/expense-reports`)
     await stopButton(page).click()
-    await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).waitFor()
+    await page.locator('button[data-pending="true"]', { hasText: 'Stop' }).waitFor()
     driven = []
     await stopButton(page).waitFor({ state: 'detached' })
     startLive('resume', 42)
     driven = [{ feature, driver: { pid: 42, since: new Date().toISOString() }, inbox: false }]
     await stopButton(page).waitFor()
-    expect(await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).count()).toBe(0)
+    expect(await page.locator('button[data-pending="true"]', { hasText: 'Stop' }).count()).toBe(0)
   })
 
-  const GateButtons = ['Approuver', 'Demander des changements', 'Marquer comme fusionnée']
+  const GateButtons = ['Approve', 'Request changes', 'Mark as merged']
   const GateWait = {
     on: 'human' as const,
     step: 'spec-review',
@@ -667,19 +680,17 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const page = await liveWait({ inbox: true })
     await page
       .getByText(
-        'Un process pilote la feature : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.',
+        'A process drives the feature: gate answers and retries go to it, the other actions come back when it stops.',
       )
       .first()
       .waitFor()
     await expect.poll(() => Promise.all(GateButtons.map((name) => isEnabled(page, name)))).toEqual([true, true, true])
-    expect(
-      await page.getByText('Un process pilote la feature : les actions reviennent quand il s’arrête.').count(),
-    ).toBe(0)
+    expect(await page.getByText('A process drives the feature: the actions come back when it stops.').count()).toBe(0)
   })
 
   it('keeps the gate’s buttons disabled on a live run whose process takes no answer, saying the actions come back when it stops', async () => {
     const page = await liveWait({ inbox: false })
-    await page.getByText('Un process pilote la feature : les actions reviennent quand il s’arrête.').first().waitFor()
+    await page.getByText('A process drives the feature: the actions come back when it stops.').first().waitFor()
     await page.waitForLoadState('networkidle')
     expect(await Promise.all(GateButtons.map((name) => isEnabled(page, name)))).toEqual([false, false, false])
   })
@@ -696,13 +707,13 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     await page
       .getByText(
-        'Un process pilote la feature : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.',
+        'A process drives the feature: gate answers and retries go to it, the other actions come back when it stops.',
       )
       .first()
       .waitFor()
-    await expect.poll(() => isEnabled(page, 'Relancer')).toBe(true)
-    await page.getByRole('button', { name: 'Relancer', exact: true }).click()
-    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor()
+    await expect.poll(() => isEnabled(page, 'Retry')).toBe(true)
+    await page.getByRole('button', { name: 'Retry', exact: true }).click()
+    await page.getByText('Answer passed on to the process that drives payroll-export').waitFor()
     expect(resumes).toEqual([{ ticket: undefined, event: { type: 'retry' } }])
     expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
   })
@@ -716,9 +727,9 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
         return Promise.resolve({ answered: feature })
       },
     })
-    await expect.poll(() => isEnabled(page, 'Approuver')).toBe(true)
-    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
-    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor()
+    await expect.poll(() => isEnabled(page, 'Approve')).toBe(true)
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
+    await page.getByText('Answer passed on to the process that drives payroll-export').waitFor()
     expect(resumes).toEqual([{ ticket: undefined, event: { type: 'gate.approved' } }])
     expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
   })
@@ -728,22 +739,33 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       inbox: true,
       resume: () => Promise.resolve({ refused: 'ticket 01 waits on no human', why: 'refused' }),
     })
-    await expect.poll(() => isEnabled(page, 'Approuver')).toBe(true)
-    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await expect.poll(() => isEnabled(page, 'Approve')).toBe(true)
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
     await page.getByText('ticket 01 waits on no human').waitFor()
     expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
   })
 
+  it('offers the documentation in the refusal toast of an answer the inbox does not take, when the CLI names a guide', async () => {
+    const page = await liveWait({
+      inbox: true,
+      resume: () => Promise.resolve({ refused: 'ticket 01 waits on no human', why: 'refused', guide: 'inbox' }),
+    })
+    await expect.poll(() => isEnabled(page, 'Approve')).toBe(true)
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
+    await page.getByText('ticket 01 waits on no human').waitFor()
+    expect(await page.getByRole('button', { name: 'Documentation' }).count()).toBe(1)
+  })
+
   it('refetches the run’s snapshots once the inbox takes the answer', async () => {
     const page = await liveWait({ inbox: true, resume: ({ feature }) => Promise.resolve({ answered: feature }) })
-    await expect.poll(() => isEnabled(page, 'Approuver')).toBe(true)
+    await expect.poll(() => isEnabled(page, 'Approve')).toBe(true)
     const held = recorder<string>()
     await page.route('**/api/runs/*/snapshots', (route) => {
       held.record(route.request().url())
     })
     await held.reached(1)
-    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
-    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor()
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
+    await page.getByText('Answer passed on to the process that drives payroll-export').waitFor()
     await held.reached(2)
     expect(held.items[1]).toBe(held.items[0])
   })
@@ -753,12 +775,12 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await selectTrigger(page).waitFor()
     await selectTrigger(page).click()
     await page.getByRole('option', { name: new RegExp(EARLIER) }).click()
-    await page.getByRole('link', { name: `Repris par ${LATER} →` }).waitFor()
+    await page.getByRole('link', { name: `Resumed by ${LATER} →` }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
     expect(new URL(page.url()).search).toBe(`?run=${EARLIER}`)
     await selectTrigger(page).click()
-    await page.getByRole('option', { name: /dernier run/ }).click()
-    await selectTrigger(page).filter({ hasText: 'dernier run' }).waitFor()
+    await page.getByRole('option', { name: /latest run/ }).click()
+    await selectTrigger(page).filter({ hasText: 'latest run' }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
     expect(new URL(page.url()).search).toBe('')
   })
@@ -777,7 +799,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     close = served.close
     browser = await chromium.launch()
-    const page = await browser.newPage()
+    const page = await newPage(browser)
     await page.goto(`${served.url}/features/expense-reports`)
     await selectTrigger(page).filter({ hasText: EARLIER }).waitFor()
     await page.evaluate(() => Reflect.set(window, 'marker', 'kept'))
@@ -789,25 +811,25 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('leads back to the home page and its card with the back arrow', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    await page.getByRole('link', { name: '← Fonctionnalités' }).click()
+    await page.getByRole('link', { name: '← Features' }).click()
     await page.getByRole('link', { name: 'expense-reports' }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/')
   })
 
-  it('says Run introuvable at an unknown run’s URL, and links to the feature’s newest run', async () => {
+  it('says Run not found at an unknown run’s URL, and links to the feature’s newest run', async () => {
     const page = await open(FIXTURE, '/features/expense-reports?run=nope')
-    await page.getByText('Run introuvable').waitFor()
+    await page.getByText('Run not found').waitFor()
     expect(new URL(page.url()).search).toBe('?run=nope')
     await page.getByRole('link', { name: new RegExp(LATER) }).click()
     await selectTrigger(page).filter({ hasText: LATER }).waitFor()
     expect(new URL(page.url()).search).toBe('')
   })
 
-  it('says Run introuvable for a feature without runs, and links to the home page', async () => {
+  it('says Run not found for a feature without runs, and links to the home page', async () => {
     const page = await open(FIXTURE, '/features/no-such-feature')
-    await page.getByText('Run introuvable').waitFor()
+    await page.getByText('Run not found').waitFor()
     expect(new URL(page.url()).pathname).toBe('/features/no-such-feature')
-    await page.getByRole('link', { name: 'Retour aux fonctionnalités' }).click()
+    await page.getByRole('link', { name: 'Back to features' }).click()
     await page.getByRole('link', { name: 'expense-reports' }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/')
   })
@@ -845,25 +867,25 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await criteria.getByRole('columnheader').allInnerTexts()).toEqual(['criterion', 'tests'])
     const headings = handoff.getByRole('heading', { level: 3 })
     expect(await headings.evaluateAll((all) => all.map((heading) => heading.textContent))).toEqual([
-      'criteria2 éléments',
+      'criteria2 items',
       'findingsFrom',
       'verdicts',
       'checks',
       'pullRequest',
       'sources',
-      'reviews1 élément',
-      'pages2 éléments',
+      'reviews1 item',
+      'pages2 items',
     ])
     expect(await handoff.getByRole('term').allInnerTexts()).toEqual(['command', 'green', 'issue'])
-    expect(await handoff.getByRole('definition').nth(1).innerText()).toContain('oui')
+    expect(await handoff.getByRole('definition').nth(1).innerText()).toContain('yes')
 
     const tests = 'src/reports/submit.test.ts › notifies the approver'
     expect(await handoff.getByText(tests).isVisible()).toBe(false)
-    await criteria.getByRole('button', { name: 'tests, ligne 1 : 2 éléments' }).click()
+    await criteria.getByRole('button', { name: 'tests, row 1: 2 items' }).click()
     await handoff.getByText(tests).waitFor()
 
-    await dialog.getByText('JSON brut').click()
-    const raw = dialog.getByRole('region', { name: 'Handoff en JSON brut' })
+    await dialog.getByText('Raw JSON').click()
+    const raw = dialog.getByRole('region', { name: 'Handoff as raw JSON' })
     const events = readFileSync(join(FIXTURE, LATER, 'events.jsonl'), 'utf8')
       .split('\n')
       .filter(Boolean)
@@ -874,7 +896,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('opens the input handoff of an attempt on its Handoff tab, keeps the focus in the drawer, and comes back', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/validate-1`)
     const dialog = page.getByRole('dialog')
-    const input = dialog.getByRole('navigation', { name: 'Handoff d’entrée' }).getByRole('link')
+    const input = dialog.getByRole('navigation', { name: 'Input handoff' }).getByRole('link')
     await input.waitFor()
     expect(await input.getAttribute('title')).toBe('implement #1')
     await input.focus()
@@ -893,7 +915,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/validate-1`)
     await page.setViewportSize({ width: 375, height: 300 })
     const dialog = page.getByRole('dialog')
-    const input = dialog.getByRole('link', { name: /Ouvrir le handoff d’entrée/ })
+    const input = dialog.getByRole('link', { name: /Open the input handoff/ })
     await input.waitFor()
     await input.scrollIntoViewIfNeeded()
     const scrolled = () =>
@@ -939,11 +961,11 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       }),
     )
     const page = await open(source, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-02/pull-request-1`)
-    const inputs = page.getByRole('dialog').getByRole('navigation', { name: 'Handoffs d’entrée' }).getByRole('link')
+    const inputs = page.getByRole('dialog').getByRole('navigation', { name: 'Input handoffs' }).getByRole('link')
     await inputs.first().waitFor()
     expect(await inputs.evaluateAll((all) => all.map((link) => link.getAttribute('aria-label')))).toEqual([
-      'Ouvrir le handoff d’entrée : validate #1, échoué',
-      'Ouvrir le handoff d’entrée : code-review #1, échoué',
+      'Open the input handoff: validate #1, failed',
+      'Open the input handoff: code-review #1, failed',
     ])
   })
 
@@ -990,8 +1012,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await links.first().evaluate((a) => getComputedStyle(a).wordBreak)).toBe('break-all')
     expect(await shown.getByText('javascript:alert(1)').evaluate((node) => node.tagName)).toBe('SPAN')
 
-    await dialog.getByText('JSON brut').click()
-    const raw = dialog.getByRole('region', { name: 'Handoff en JSON brut' })
+    await dialog.getByText('Raw JSON').click()
+    const raw = dialog.getByRole('region', { name: 'Handoff as raw JSON' })
     expect(JSON.parse(await raw.innerText())).toEqual(handoff)
     expect(await raw.getByRole('link').count()).toBe(0)
   })
@@ -999,24 +1021,24 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('shows what a live session waits on and its slow badge on its card and in its drawer, with no last command', async () => {
     const page = await openWith({ source: FIXTURE, path: '/', running: true })
     const card = page.getByRole('link', { name: /implement #1/ })
-    await card.getByText(/attend Bash · \d+ min/).waitFor()
+    await card.getByText(/waiting on Bash · \d+ min/).waitFor()
     expect(await card.innerText()).not.toContain('→')
-    const badge = card.getByText(/lent · \d+ min \(habituel 5\)/)
-    await hoverUntilTooltip(badge, page.getByText(/médiane 5 min 00 · p90 6 min 52 · 7 tentatives réussies/))
+    const badge = card.getByText(/slow · \d+ min \(usual 5\)/)
+    await hoverUntilTooltip(badge, page.getByText(/median 5 min 00 · p90 6 min 52 · 7 successful attempts/))
 
     await card.click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByText('dernière activité', { exact: true }).waitFor()
-    await dialog.getByText(/attend Bash · \d+ min/).waitFor()
-    await dialog.getByText(/lent · \d+ min \(habituel 5\)/).waitFor()
+    await dialog.getByText('last activity', { exact: true }).waitFor()
+    await dialog.getByText(/waiting on Bash · \d+ min/).waitFor()
+    await dialog.getByText(/slow · \d+ min \(usual 5\)/).waitFor()
   })
   const Deciding = '20261102-160000'
   const card = (page: Page) =>
-    page.locator('.card', { has: page.getByRole('heading', { name: 'Décisions', exact: true }) })
-  const panel = (page: Page) => page.getByRole('dialog', { name: 'Décisions', exact: true })
+    page.locator('.card', { has: page.getByRole('heading', { name: 'Decisions', exact: true }) })
+  const panel = (page: Page) => page.getByRole('dialog', { name: 'Decisions', exact: true })
   const row = (page: Page, question: string) => panel(page).getByRole('listitem').filter({ hasText: question })
   const openPanel = async (page: Page) => {
-    await card(page).getByRole('link', { name: 'Décisions', exact: true }).click()
+    await card(page).getByRole('link', { name: 'Decisions', exact: true }).click()
     await panel(page).getByRole('listitem').first().waitFor()
   }
 
@@ -1029,7 +1051,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(items[3]).toBe('…')
     const text = await card(page).innerText()
     expect(text).not.toContain('Standard rates only')
-    expect(text).not.toContain('confirmée')
+    expect(text).not.toContain('confirmed')
     expect(text).not.toContain('Gate spec-review')
   })
 
@@ -1042,12 +1064,12 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(new URL(page.url()).searchParams.get('decisions')).toBe('true')
     const sections = await panel(page).getByRole('heading', { level: 3 }).allInnerTexts()
     expect(sections.map((text) => text.split(/\s*\n\s*/))).toEqual([
-      ['feature', 'research #1', '1 décision'],
-      ['feature', 'spec #1', '2 décisions'],
-      ['feature', 'spec-review', '1 décision'],
+      ['feature', 'research #1', '1 decision'],
+      ['feature', 'spec #1', '2 decisions'],
+      ['feature', 'spec-review', '1 decision'],
     ])
     const gate = await row(page, 'Gate spec-review').innerText()
-    expect(gate).toContain('approuvée sans humain')
+    expect(await row(page, 'Gate spec-review').getByText('approved without a human', { exact: true }).count()).toBe(1)
     expect(gate).toContain('approved without a human, per the gate policy')
     await page.keyboard.press('Escape')
     await panel(page).waitFor({ state: 'detached' })
@@ -1077,37 +1099,71 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('opens the attempt that took a decision from its section, and comes back to the panel as it was filtered', async () => {
     const page = await open(FIXTURE, '/features/vat-rates?decisions=true')
-    await panel(page).getByRole('button', { name: 'changée 1' }).click()
+    await panel(page).getByRole('button', { name: 'changed 1' }).click()
     await panel(page).getByRole('link', { name: 'spec #1' }).click()
     await panel(page).waitFor({ state: 'detached' })
     expect(new URL(page.url()).searchParams.get('attempt')).toBe(`${Deciding}/feature/spec-1`)
     await page.keyboard.press('Escape')
-    await panel(page).getByText('1 décision sur 4').waitFor()
+    await panel(page).getByText('1 decision of 4').waitFor()
     expect(await panel(page).getByRole('heading', { level: 3 }).count()).toBe(1)
     await expect.poll(() => page.evaluate('document.activeElement?.textContent')).toBe('spec #1')
     await page.keyboard.press('Escape')
     await panel(page).waitFor({ state: 'detached' })
     await openPanel(page)
-    expect(await panel(page).getByRole('button', { name: 'changée 1' }).getAttribute('aria-pressed')).toBe('false')
+    expect(await panel(page).getByRole('button', { name: 'changed 1' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('counts how many decisions of a step await an answer while the others are decided, with each status in its tooltip', async () => {
+    const copy = copyOfFixture('some-awaiting')
+    const events = join(copy, '20261102-160000', 'events.jsonl')
+    writeFileSync(events, readFileSync(events, 'utf8').replace('"status":"changed"', '"status":"awaiting"'))
+    const page = await open(copy, '/features/vat-rates')
+    const counter = page.getByRole('link', { name: 'feature · spec: 2 decisions, 1 awaiting', exact: true })
+    const tooltip = page.getByRole('tooltip')
+    await hoverUntilTooltip(counter, tooltip)
+    expect(await tooltip.innerText()).toContain('awaiting: 1')
+  })
+
+  it('tags the attempt a resumed run left open as stopped during the session, on its dot and in the Reason column', async () => {
+    const copy = copyOfFixture('left-open')
+    const events = join(copy, EARLIER, 'events.jsonl')
+    const lines = readFileSync(events, 'utf8').split('\n')
+    writeFileSync(events, lines.filter((line) => !line.includes('"type":"step.end"')).join('\n'))
+    const page = await open(copy, '/features/expense-reports')
+    const tooltip = page.getByRole('tooltip')
+    await hoverUntilTooltip(page.getByLabel(/^research #1,/).first(), tooltip)
+    expect(await tooltip.innerText()).toContain('the run stopped during the session')
+    await page.goto(`${new URL(page.url()).origin}/features/expense-reports/attempts`)
+    const research = page.getByRole('row').filter({ hasText: 'research' })
+    await research.getByText('the run stopped during the session').waitFor()
+  })
+
+  it('gives the failures that sent an attempt as its reason on the attempts page', async () => {
+    const page = await open(FIXTURE, '/features/fuel-cards/attempts')
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'research' })
+      .getByText('sent by spec-review (review-major-findings)')
+      .waitFor()
   })
 
   it('opens the panel on a step’s decisions from its counter, and widens it to the run’s', async () => {
     const page = await open(FIXTURE, '/features/vat-rates')
-    await page.getByRole('link', { name: 'feature · spec : 2 décisions', exact: true }).click()
-    await panel(page).getByText('2 décisions sur 4').waitFor()
+    await page.getByRole('link', { name: 'feature · spec: 2 decisions', exact: true }).click()
+    await panel(page).getByText('2 decisions of 4').waitFor()
     expect(new URL(page.url()).searchParams.get('decisions')).toBe('feature/spec')
-    expect(await panel(page).getByRole('combobox', { name: 'Étape' }).inputValue()).toBe('feature/spec')
+    expect(await panel(page).getByRole('combobox', { name: 'Step' }).inputValue()).toBe('feature/spec')
     expect(await row(page, 'The EU TEDB database').count()).toBe(0)
-    await panel(page).getByRole('button', { name: 'Effacer les filtres' }).click()
+    await panel(page).getByRole('button', { name: 'Clear filters' }).click()
     await row(page, 'The EU TEDB database').waitFor()
     expect(new URL(page.url()).searchParams.get('decisions')).toBe('true')
   })
 
   it('keeps showing a picked status on a step that took no decision of it', async () => {
     const page = await open(FIXTURE, '/features/vat-rates?decisions=true')
-    await panel(page).getByRole('button', { name: 'changée 1' }).click()
-    await panel(page).getByRole('combobox', { name: 'Étape' }).selectOption('feature/research')
-    const picked = panel(page).getByRole('button', { name: 'changée 0' })
+    await panel(page).getByRole('button', { name: 'changed 1' }).click()
+    await panel(page).getByRole('combobox', { name: 'Step' }).selectOption('feature/research')
+    const picked = panel(page).getByRole('button', { name: 'changed 0' })
     await picked.waitFor()
     expect(await picked.getAttribute('aria-pressed')).toBe('true')
     expect(await panel(page).getByRole('listitem').count()).toBe(0)
@@ -1117,34 +1173,34 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('offers a way back from a step that took no decision', async () => {
     const page = await open(FIXTURE, '/features/vat-rates?decisions=ticket-09/implement')
-    const select = panel(page).getByRole('combobox', { name: 'Étape' })
+    const select = panel(page).getByRole('combobox', { name: 'Step' })
     await select.waitFor()
     expect(await select.locator('option:checked').innerText()).toBe('09 · implement (0)')
-    await panel(page).getByRole('button', { name: 'Effacer les filtres' }).click()
+    await panel(page).getByRole('button', { name: 'Clear filters' }).click()
     await row(page, 'The EU TEDB database').waitFor()
   })
 
   it('keeps the decisions a text finds, and says when it finds none', async () => {
     const page = await open(FIXTURE, '/features/vat-rates?decisions=true')
-    const search = panel(page).getByRole('searchbox', { name: 'Chercher une décision' })
+    const search = panel(page).getByRole('searchbox', { name: 'Search a decision' })
     await search.fill('TEDB')
-    await panel(page).getByText('1 décision sur 4').waitFor()
+    await panel(page).getByText('1 decision of 4').waitFor()
     await search.fill('zloty')
-    await panel(page).getByRole('status').getByText('Aucune décision pour ces filtres.').waitFor()
+    await panel(page).getByRole('status').getByText('No decision matches these filters.').waitFor()
     expect(await panel(page).getByRole('listitem').count()).toBe(0)
   })
 
-  it('lists the decisions an attempt took in its Décisions tab, and none for an attempt that took none', async () => {
+  it('lists the decisions an attempt took in its Decisions tab, and none for an attempt that took none', async () => {
     const page = await open(FIXTURE, `/features/vat-rates?attempt=${Deciding}/feature/spec-1`)
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('tab', { name: 'Décisions 2' }).click()
+    await dialog.getByRole('tab', { name: 'Decisions 2' }).click()
     await dialog.getByText('How are VAT amounts rounded?').waitFor()
     expect(await dialog.getByText('Which source for the VAT rates?').count()).toBe(0)
     await dialog.getByRole('tab', { name: '#2, ' }).click()
-    const none = dialog.getByRole('tab', { name: 'Décisions 0' })
+    const none = dialog.getByRole('tab', { name: 'Decisions 0' })
     await none.waitFor()
     expect(await none.getAttribute('aria-selected')).toBe('true')
-    await dialog.getByText('Aucune décision.').waitFor()
+    await dialog.getByText('No decision.').waitFor()
   })
 
   it('shows the log alone, with no tab, for a command that took no decision', async () => {
@@ -1162,52 +1218,52 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     )
     const page = await open(copy, `/features/expense-reports?run=${LATER}&attempt=${LATER}/ticket-01/validate-1`)
     const dialog = page.getByRole('dialog')
-    await dialog.getByText('environnement', { exact: true }).waitFor()
+    await dialog.getByText('environment', { exact: true }).waitFor()
     expect(await dialog.getByRole('tab').count()).toBe(0)
   })
 
   it('marks each decision taken alone, confirmed or changed, with the human’s answer above the agent’s choice', async () => {
     const page = await open(FIXTURE, '/features/vat-rates?decisions=true')
     await row(page, 'The EU TEDB database').waitFor()
-    expect(await row(page, 'The EU TEDB database').innerText()).toContain('prise seule')
-    expect(await row(page, 'Half up, per line').innerText()).toContain('confirmée')
+    expect(await row(page, 'The EU TEDB database').innerText()).toContain('taken alone')
+    expect(await row(page, 'Half up, per line').innerText()).toContain('confirmed')
     const changed = await row(page, 'Are reduced rates in scope?').innerText()
-    expect(changed).toContain('changée')
-    expect(changed).toMatch(/Choix de l’agent\s+Standard rates only/)
-    expect(changed).toMatch(/Réponse\s+Standard and reduced rates/)
-    expect(changed).not.toContain('Autres options')
+    expect(changed).toContain('changed')
+    expect(changed).toMatch(/Agent’s choice\s+Standard rates only/)
+    expect(changed).toMatch(/Answer\s+Standard and reduced rates/)
+    expect(changed).not.toContain('Other options')
     expect(await row(page, 'How are VAT amounts rounded?').innerText()).toMatch(
-      /Autres options\s+Half even, per invoice/,
+      /Other options\s+Half even, per invoice/,
     )
   })
 
-  it('offers the decisions of a fixture run waiting on its answers, the panel marking each en attente', async () => {
+  it('offers the decisions of a fixture run waiting on its answers, the panel marking each awaiting', async () => {
     const page = await open(FIXTURE, '/features/fuel-cards')
-    await page.getByRole('link', { name: 'feature · research : 1 décision en attente', exact: true }).click()
-    expect(await row(page, 'When are fuel card charges billed?').innerText()).toContain('en attente')
+    await page.getByRole('link', { name: 'feature · research: 1 decision awaiting', exact: true }).click()
+    expect(await row(page, 'When are fuel card charges billed?').innerText()).toContain('awaiting')
     await page.keyboard.press('Escape')
     await panel(page).waitFor({ state: 'detached' })
-    await page.getByRole('button', { name: 'Répondre', exact: true }).click()
+    await page.getByRole('button', { name: 'Answer', exact: true }).click()
     const billing = page.getByRole('dialog').getByRole('radiogroup', { name: 'When are fuel card charges billed?' })
     await billing.waitFor()
     expect(await billing.getByRole('radio', { name: 'At the end of each month' }).isChecked()).toBe(true)
   })
 
-  it('marks the question of a run recorded with open questions as a question ouverte, with no answer', async () => {
+  it('marks the question of a run recorded with open questions as an open question, with no answer', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
     await openPanel(page)
     const asked = row(page, 'Must every expense carry a receipt?')
-    expect(await asked.innerText()).toContain('question ouverte')
-    expect(await asked.innerText()).not.toContain('Réponse')
+    expect(await asked.innerText()).toContain('open question')
+    expect(await asked.innerText()).not.toContain('Answer')
     expect(await card(page).getByText('…', { exact: true }).count()).toBe(0)
-    expect(await page.getByText('La trace du run est illisible').count()).toBe(0)
+    expect(await page.getByText('The run’s trace is unreadable').count()).toBe(0)
   })
 
   it('says the run took no decision on a run that took none, with no panel to open', async () => {
     const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', running: true })
     await page.getByText('262-plan').first().waitFor()
     await page.waitForLoadState('networkidle')
-    expect(await card(page).getByText('Aucune décision dans ce run.').count()).toBe(1)
+    expect(await card(page).getByText('No decision in this run.').count()).toBe(1)
     expect(await card(page).getByRole('link').count()).toBe(0)
   })
 
@@ -1231,7 +1287,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), value: 'spec', waiting }))
     const { resumes, resumed, actions } = recordingResume()
     const page = await openWith({ source: copy, path: '/features/vat-rates', actions })
-    await page.getByRole('button', { name: 'Répondre', exact: true }).click()
+    await page.getByRole('button', { name: 'Answer', exact: true }).click()
     return { dialog: page.getByRole('dialog'), resumes, resumed }
   }
 
@@ -1241,14 +1297,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await rounding.waitFor()
     expect(
       await rounding.getByRole('radio').evaluateAll((radios: HTMLInputElement[]) => radios.map((r) => r.value)),
-    ).toEqual(['Half up, per line', 'Half even, per invoice', '#autre-réponse'])
+    ).toEqual(['Half up, per line', 'Half even, per invoice', '#other-answer'])
     expect(await rounding.getByRole('radio', { name: 'Half up, per line' }).isChecked()).toBe(true)
     expect(await dialog.getByText('The accounting team rounds each invoice line.').count()).toBe(1)
   })
 
-  it('confirms every choice once with Tout confirmer', async () => {
+  it('confirms every choice once with Confirm all', async () => {
     const { dialog, resumes, resumed } = await answering()
-    await dialog.getByRole('button', { name: 'Tout confirmer' }).click()
+    await dialog.getByRole('button', { name: 'Confirm all' }).click()
     await resumed(1)
     expect(resumes).toEqual([{ ticket: undefined, event: { type: 'decisions.confirmed' } }])
   })
@@ -1256,7 +1312,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('sends every answer once one decision is changed to another option', async () => {
     const { dialog, resumes, resumed } = await answering()
     await dialog.getByText('Half even, per invoice', { exact: true }).click()
-    await dialog.getByRole('button', { name: 'Envoyer les réponses' }).click()
+    await dialog.getByRole('button', { name: 'Send the answers' }).click()
     await resumed(1)
     expect(resumes).toEqual([
       {
@@ -1269,14 +1325,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     ])
   })
 
-  it('sends a free answer typed under Autre réponse', async () => {
+  it('sends a free answer typed under Other answer', async () => {
     const { dialog, resumes, resumed } = await answering()
     const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
-    await reduced.getByText('Autre réponse', { exact: true }).click()
-    const send = dialog.getByRole('button', { name: 'Envoyer les réponses' })
+    await reduced.getByText('Other answer', { exact: true }).click()
+    const send = dialog.getByRole('button', { name: 'Send the answers' })
     expect(await send.isDisabled()).toBe(true)
     await dialog
-      .getByRole('textbox', { name: 'Autre réponse à Are reduced rates in scope?' })
+      .getByRole('textbox', { name: 'Other answer to Are reduced rates in scope?' })
       .fill('Only the 5.5% rate')
     await send.click()
     await resumed(1)
@@ -1294,10 +1350,10 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('keeps the field of a free answer open while it starts with the agent’s choice', async () => {
     const { dialog } = await answering()
     const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
-    await reduced.getByText('Autre réponse', { exact: true }).click()
-    const field = dialog.getByRole('textbox', { name: 'Autre réponse à Are reduced rates in scope?' })
+    await reduced.getByText('Other answer', { exact: true }).click()
+    const field = dialog.getByRole('textbox', { name: 'Other answer to Are reduced rates in scope?' })
     await field.pressSequentially('Standard rates only, plus 5.5%')
     expect(await field.inputValue()).toBe('Standard rates only, plus 5.5%')
-    expect(await reduced.getByRole('radio', { name: 'Autre réponse' }).isChecked()).toBe(true)
+    expect(await reduced.getByRole('radio', { name: 'Other answer' }).isChecked()).toBe(true)
   })
 })

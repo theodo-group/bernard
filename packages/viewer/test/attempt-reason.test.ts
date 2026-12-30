@@ -1,6 +1,9 @@
 import { AttemptId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
 import { type Attempt, reasonOf } from '#viewer/src/run/derive.ts'
+
+const en = i18n.getFixedT('en')
 
 const attempt = (outcome: NonNullable<Attempt['outcome']>): Attempt => ({
   run: 'run-1',
@@ -16,14 +19,14 @@ const attempt = (outcome: NonNullable<Attempt['outcome']>): Attempt => ({
 
 describe('the reason of an attempt', () => {
   it('is the failure class alone when the outcome has no error', () => {
-    expect(reasonOf(attempt({ result: 'failed', failureClass: 'nothing-to-fix', decisions: [] }))).toBe(
+    expect(reasonOf(attempt({ result: 'failed', failureClass: 'nothing-to-fix', decisions: [] }), en)).toBe(
       'nothing-to-fix',
     )
   })
 
   it('joins the failure class and the error', () => {
     expect(
-      reasonOf(attempt({ result: 'failed', failureClass: 'checks-red', error: 'lint fails', decisions: [] })),
+      reasonOf(attempt({ result: 'failed', failureClass: 'checks-red', error: 'lint fails', decisions: [] }), en),
     ).toBe('checks-red : lint fails')
   })
 })
