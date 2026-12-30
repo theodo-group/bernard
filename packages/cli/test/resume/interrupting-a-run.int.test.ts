@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { alive, gone } from '#cli-test/helpers/machine/processes.ts'
+import { alive, gone, killListed } from '#cli-test/helpers/machine/processes.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import type { Started } from '#cli-test/helpers/runs/bernard-cli.ts'
 import { viewerOn } from '#cli-test/helpers/runs/viewer-actions.ts'
@@ -24,7 +24,7 @@ const config = (command: string) => ({
 `,
 })
 
-const CONFIG = config('echo $$ > build.pid; exec sleep 600')
+const CONFIG = config('echo $$ > build.pid; exec sleep 3600')
 
 // WARNING: a file just created is still empty, and Number('') is 0, the pid that stands for this process's own group.
 const pids = (file: string) =>
@@ -38,9 +38,10 @@ const signalGroup = ({ child }: Started, signal: NodeJS.Signals) => {
 }
 
 describe('a run interrupted at its terminal while a command step runs attached', () => {
-  it('takes the command with it', async ({ onTestFinished }) => {
+  it('takes the command with it', async ({ onTestFailed, onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pid')
+    onTestFailed(() => killListed(pidFile))
     const run = project.start(['run', 'invoices', '--foreground'])
     await run.reached(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '', {
       what: 'the build command',
@@ -57,9 +58,10 @@ describe('a run interrupted at its terminal while a command step runs attached',
 })
 
 describe('a run stopped by a signal to its own process while a command step runs attached', () => {
-  it('takes the command with it, as `kill <pid>` stops a detached run', async ({ onTestFinished }) => {
+  it('takes the command with it, as `kill <pid>` stops a detached run', async ({ onTestFailed, onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pid')
+    onTestFailed(() => killListed(pidFile))
     const run = project.start(['run', 'invoices', '--foreground'])
     await run.reached(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '', {
       what: 'the build command',
@@ -76,9 +78,10 @@ describe('a run stopped by a signal to its own process while a command step runs
 })
 
 describe('a run whose terminal closed while a command step runs attached', () => {
-  it('takes the command with it, though the command ignores its hangup', async ({ onTestFinished }) => {
+  it('takes the command with it, though the command ignores its hangup', async ({ onTestFailed, onTestFinished }) => {
     const project = cliProject(config("trap '' HUP; echo $$ > build.pid; while :; do sleep 0.2; done"), onTestFinished)
     const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pid')
+    onTestFailed(() => killListed(pidFile))
     const run = project.start(['run', 'invoices', '--foreground'])
     await run.reached(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '', {
       what: 'the build command',
@@ -95,7 +98,7 @@ describe('a run whose terminal closed while a command step runs attached', () =>
 })
 
 describe('a run stopped by a signal while it still exports its spans', () => {
-  it('starts no retry of the step it stopped, and records no crash of it', async ({ onTestFinished }) => {
+  it('starts no retry of the step it stopped, and records no crash of it', async ({ onTestFailed, onTestFinished }) => {
     const unanswered = createServer(() => undefined)
     await new Promise<void>((resolve) => unanswered.listen(0, '127.0.0.1', resolve))
     onTestFinished(() => {
@@ -104,8 +107,9 @@ describe('a run stopped by a signal while it still exports its spans', () => {
     })
     const address = unanswered.address()
     const endpoint = `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : 0}`
-    const project = cliProject(config('echo $$ >> build.pids; exec sleep 600'), onTestFinished)
+    const project = cliProject(config('echo $$ >> build.pids; exec sleep 3600'), onTestFinished)
     const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pids')
+    onTestFailed(() => killListed(pidFile))
     const run = project.start(['run', 'invoices', '--foreground'], { OTEL_EXPORTER_OTLP_ENDPOINT: endpoint })
     await run.reached(() => pids(pidFile).length > 0, {
       what: 'the build command',
@@ -123,12 +127,16 @@ describe('a run stopped by a signal while it still exports its spans', () => {
 })
 
 describe('a run stopped from the viewer while a command step runs', () => {
-  it('ends as `kill <pid>` ends it, with no crash, and `bernard resume` carries on', async ({ onTestFinished }) => {
+  it('ends as `kill <pid>` ends it, with no crash, and `bernard resume` carries on', async ({
+    onTestFailed,
+    onTestFinished,
+  }) => {
     const project = cliProject(
-      config('echo $$ >> build.pids; if [ "$(wc -l < build.pids)" -gt 1 ]; then exit 0; fi; exec sleep 600'),
+      config('echo $$ >> build.pids; if [ "$(wc -l < build.pids)" -gt 1 ]; then exit 0; fi; exec sleep 3600'),
       onTestFinished,
     )
     const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pids')
+    onTestFailed(() => killListed(pidFile))
     const run = project.start(['run', 'invoices', '--foreground'])
     await run.reached(() => pids(pidFile).length > 0, {
       what: 'the build command',

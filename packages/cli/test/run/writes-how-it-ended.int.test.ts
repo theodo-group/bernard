@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { describe, expect, it } from 'vitest'
+import { killListed } from '#cli-test/helpers/machine/processes.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 
 const CONFIG = {
@@ -16,7 +17,7 @@ const CONFIG = {
   pipelines: `export default { pipelines: {
   main: {
     upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { command: 'echo $$ > build.pid; exec sleep 600', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { command: 'echo $$ > build.pid; exec sleep 3600', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,
@@ -30,9 +31,10 @@ async function endOf(cwd: string) {
 }
 
 describe('a run writes how it ended', () => {
-  it('as interrupted, when a signal stops it', async ({ onTestFinished }) => {
+  it('as interrupted, when a signal stops it', async ({ onTestFailed, onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pid')
+    onTestFailed(() => killListed(pidFile))
     const run = project.start(['run', 'invoices', '--foreground'])
     await run.reached(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '', {
       what: 'the build command',

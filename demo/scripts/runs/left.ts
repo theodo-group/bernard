@@ -22,7 +22,7 @@ const project = scratchProject({
   main: {
     upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: { build: {
-      command: 'echo started >> build.log; exec sleep 600',
+      command: 'echo started >> build.log; exec sleep 3600',
       onPass: 'report',
     }, report: { prompt: 'Report on the ticket.', onPass: 'DONE' } } } } },
   },

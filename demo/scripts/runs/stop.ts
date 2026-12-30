@@ -28,7 +28,7 @@ const project = scratchProject({
     upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
     downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: { build: {
-      command: 'echo $$ >> build.pids; if [ "$(wc -l < build.pids)" -gt 1 ]; then exit 0; fi; exec sleep 600',
+      command: 'echo $$ >> build.pids; if [ "$(wc -l < build.pids)" -gt 1 ]; then exit 0; fi; exec sleep 3600',
       onPass: 'report',
     }, report: { prompt: 'Report on the ticket.', onPass: 'DONE' } } } } },
   },
@@ -73,7 +73,7 @@ const show = async (title: string) => console.log(`==> ${title}\n${JSON.stringif
 const FAKE_BERNARD = `#!/bin/bash
 mkdir -p tmp/factory/locks
 printf '{"pid":%s,"since":"%s"}' "$$" "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" > "tmp/factory/locks/$2.lock"
-exec sleep 600
+exec sleep 3600
 `
 
 async function stopRunSession() {

@@ -35,7 +35,7 @@ export function atTerminal({ cwd, env }: { cwd: string; env: Record<string, stri
     '200',
     '-y',
     '50',
-    `${command}; echo $? > ${quoted(exit)}; sleep 600`,
+    `${command}; echo $? > ${quoted(exit)}; sleep 3600`,
   )
   const screen = () => tmux('capture-pane', '-p', '-J', '-S', '-', '-t', 'bernard').trimEnd()
   tmux('pipe-pane', '-t', 'bernard', `cat > ${quoted(join(dir, 'printed'))}`)

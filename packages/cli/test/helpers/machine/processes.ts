@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { heard } from '@bernard/testing/waits'
 
 export const alive = (pid: number) => {
@@ -18,3 +19,10 @@ export const gone = (pid: number): Promise<void> =>
       return () => clearInterval(poll)
     },
   })
+
+export const killListed = (file: string) => {
+  const pids = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(Number) : []
+  for (const pid of pids.filter(alive)) {
+    process.kill(pid, 'SIGKILL')
+  }
+}
