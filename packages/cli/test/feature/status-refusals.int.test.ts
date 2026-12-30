@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -77,5 +77,27 @@ describe.concurrent('a feature whose status cannot be read', () => {
     const refused = featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} })
     await expect(refused).rejects.toThrow("the records cannot be fetched from the project's remote `origin`")
     await expect(refused).rejects.not.toBeInstanceOf(NoRecordError)
+  })
+})
+
+describe.concurrent('a feature whose records another process fetches at the same moment', () => {
+  it('is read once the other fetch lets go of the ref', async () => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    git(cwd, 'update-ref', '-d', 'refs/remotes/origin/bernard/records')
+    const dir = join(cwd, '.git/refs/remotes/origin/bernard')
+    mkdirSync(dir, { recursive: true })
+    const lock = join(dir, 'records.lock')
+    const uploadPack = join(cwd, '.git/upload-pack.sh')
+    writeFileSync(
+      uploadPack,
+      `#!/bin/sh\nif [ -e "${lock}" ]; then rm "${lock}"; echo freed >> "${uploadPack}.log"; else : > "${lock}"; fi\nexec git-upload-pack "$@"\n`,
+      { mode: 0o755 },
+    )
+    git(cwd, 'config', 'remote.origin.uploadpack', uploadPack)
+
+    const status = await featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} })
+
+    expect(status.view.feature).toBe(id.FEATURE)
+    expect(readFileSync(`${uploadPack}.log`, 'utf8')).toBe('freed\n')
   })
 })
