@@ -1,0 +1,19 @@
+packages/telemetry/src/jsonl.test.ts
+  s_68501ece01b233::t_ffb3c6ad1b3cc4 9,216-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ffe08a670e87e60e9b7b9e14f64bda1fbcad6e3",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
