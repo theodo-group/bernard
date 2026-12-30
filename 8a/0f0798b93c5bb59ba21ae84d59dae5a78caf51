@@ -1,0 +1,115 @@
+packages/cli/test/helpers/suites/secrets-fixtures.ts
+  s_68501ece01b233::t_94931e0a92360e 85,128
+packages/cli/test/optimise/maintenance.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 63
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 10,19,22,68,73,90-91,95,134,188
+packages/cli/test/delivery/forge-adapters.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 553
+packages/cli/test/demo/jira-creates-issues.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 6,34-46
+packages/cli/test/delivery/delivery.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 9,263
+packages/cli/test/credentials/runner-secrets.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 30
+packages/cli/test/records/mongodb.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 48
+packages/cli/test/records/past-records.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 18,32,40,54,63
+packages/cli/test/coder/release-host.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 16,18,86,184,187,349,359,374,383,392,399,410
+packages/cli/test/steps/scope-check.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 56
+packages/cli/test/ticket/file.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 8
+packages/cli/test/delivery/branch-names.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 24
+packages/cli/test/steps/agent-step-prompts.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 51
+packages/cli/test/ticket/worktree-release.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 16
+packages/cli/test/records/writers.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 179,204
+packages/cli/test/ticket/worktree-setup.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 12,157,193
+packages/cli/test/trackers/github-tracker.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 7,23,33-34,36
+packages/cli/test/optimise/digest.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 218,544,555,565,589,621,644,651,666,677,692,752,799,819,828,842,881,926,943,963,1053,1143,1195,1226
+packages/cli/test/steps/out-of-scope-patch.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 21
+packages/cli/test/telemetry/otel.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 3-4,6,8,50,100-102,119,126-137,148-150,174,179-181,185,188
+packages/cli/test/bin/mongodb.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 4,7-8,41,69,74-75,79,84-86,89-93,102-113,116,119-120,124,127,130-131,135
+packages/cli/test/helpers/fakes/otel-backend.ts
+  s_68501ece01b233::t_94931e0a92360e 2,21-22,36,47-49,65-68
+packages/cli/test/demo/asana-creates-tasks.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 1,6-7,55,58,426-430,432,435,439,441
+packages/cli/test/coder/stopping-an-undone-run.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 76,125-128,141,173,189,191
+packages/cli/test/demo/github-creates-issues.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 6,55,58,214,227
+packages/cli/test/delivery/base-branch.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 25
+packages/cli/test/delivery/recorded-merge.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 48
+packages/cli/test/credentials/vertex-run.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 21
+packages/cli/test/steps/parallel-step.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 35
+packages/cli/test/steps/supervised-steps.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 1,15,19,31-38,68,70-77,79,81,124-125,128,137,141,144-146,149,158-161,293,303-304,310,325,337,343-345,350,357-359,363,371,377,388,403,406,414,417,420,422-423,436-437,451,459-462,474,482,489,496-497,510,536,549,588,704
+packages/cli/test/telemetry/machine-usage-recorded.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 23
+packages/cli/test/steps/command-step.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 16,24,148-150,152-159,164-165,168,172,176,180-184,187,191,295,312,324
+packages/cli/test/telemetry/machine-usage.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 9,18,21,64,68,107,123,133-134,139,157-158,163,223
+packages/cli/test/records/carry-usage.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 40
+packages/cli/test/optimise/interventions-export.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 54
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 20
+packages/cli/test/trackers/tracking-issues.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 172
+packages/cli/test/steps/tickets-handoff.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 22,93,145,147,156,228,230,254
+packages/cli/test/steps/stopping-a-command.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 3-4,6,10-15,17-29,31-33,35-40,42-43,46-50,52-55,57-78,80-81,86-90,95-96,111,130-131
+packages/cli/test/delivery/suite.ts
+  s_68501ece01b233::t_94931e0a92360e 7,24-30,153-155,161-162,194-205,210,389,396,398,475,478,497,503-504,518,585
+packages/testing/src/step.ts
+  s_68501ece01b233::t_94931e0a92360e 31
+packages/cli/test/coder/coder-run-host-timeouts.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 1,5-7,11,15-16,27-29,35,43-44,47,64,84,90-91,94-95,97-102,106-109,127,139,153,164,174,181,187,189-194,201,204-218,220,226-239,252-255,262-264
+packages/cli/test/demo/tracker-env.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 1-2,6-8,20-21,44-46,60,62-66,73-74,83-84,92-93,100,104,107-108,116,119,131,133,152,155,157,159,169,172,177,183-184,186,196,205,207-208,212,218-219,229,232,234
+packages/cli/test/demo/records.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 80
+packages/cli/test/optimise/optimise.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 34
+packages/cli/test/coder/run-mirror.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 17-18,23,25,67-68,191-212,306-312,322-326,330,336-343,348,355-356,363,371,377,389
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_68501ece01b233::t_94931e0a92360e 10,17,20,43-46,54,71-73,78-82,84-87,90-95,98-99,103-106,108,111,124-127,145,147-148,161,164-165,167-173
+packages/cli/test/helpers/machine/processes.ts
+  s_68501ece01b233::t_94931e0a92360e 13-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a0f0798b93c5bb59ba21ae84d59dae5a78caf51",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
