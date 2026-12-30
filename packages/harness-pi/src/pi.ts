@@ -19,6 +19,7 @@ const TOOLS: Record<NeutralTool, string> = {
 export const pi: HarnessTarget = {
   name: 'pi',
   renderedFolders: ['.pi/**'],
+  unmerge: { '.pi/settings.json': unpinSubagentsPackage },
   context: {
     name: 'pi',
     skillsDir: '.pi/skills',
@@ -62,10 +63,21 @@ export const pi: HarnessTarget = {
 
 /** Adds the pinned pi-subagents package to `.pi/settings.json`, keeping the project's other settings. */
 export function pinSubagentsPackage(existing: unknown): unknown {
+  const { settings, others } = withoutSubagentsPackage(existing)
+  return { ...settings, packages: [...others, PI_SUBAGENTS_PACKAGE] }
+}
+
+function unpinSubagentsPackage(existing: unknown): unknown {
+  const { settings, others } = withoutSubagentsPackage(existing)
+  const { packages: _, ...rest } = settings
+  return others.length === 0 ? rest : { ...settings, packages: others }
+}
+
+function withoutSubagentsPackage(existing: unknown) {
   const settings = isRecord(existing) ? existing : {}
   const packages = Array.isArray(settings.packages) ? settings.packages : []
   const others = packages.filter((entry) => !(typeof entry === 'string' && /^npm:pi-subagents(@|$)/.test(entry)))
-  return { ...settings, packages: [...others, PI_SUBAGENTS_PACKAGE] }
+  return { settings, others }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

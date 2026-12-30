@@ -11,3 +11,8 @@ export const RENDERED_FOLDERS: RenderedFolders = {
   pi: pi.renderedFolders,
   copilot: copilot.renderedFolders,
 }
+
+export const UNMERGE: Record<string, (existing: unknown) => unknown> = Object.assign(
+  {},
+  ...Object.values(TARGETS).map(({ unmerge }) => unmerge),
+)

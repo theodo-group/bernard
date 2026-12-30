@@ -58,6 +58,25 @@ describe('startRunWriter', () => {
     expect(builder).toBeUndefined()
   })
 
+  it('says once that a backend refuses the export, while the run goes on', { timeout: 30_000 }, async () => {
+    const backend = await endpoint(onTestFinished, { status: 400 })
+    const say = vi.fn()
+
+    const { writer } = await startRunWriter(configOf(), {
+      root: tempFolder('factory-writer-'),
+      env: { OTEL_EXPORTER_OTLP_ENDPOINT: backend.url },
+      say,
+      identity: IDENTITY,
+      createTelemetry: createJsonlTelemetry,
+    })
+
+    writer.append({ kind: 'trace' }, JSON.stringify({ at: new Date().toISOString(), type: 'run.end', status: 'done' }))
+    await vi.waitFor(() => expect(say).toHaveBeenCalled(), { timeout: 15_000 })
+    await writer.close()
+    expect(say).toHaveBeenCalledOnce()
+    expect(say.mock.calls[0]?.[0]).toContain("the run's spans are not exported")
+  })
+
   it.each([
     ['the general endpoint, trailing slashes trimmed', (url: string) => ({ OTEL_EXPORTER_OTLP_ENDPOINT: `${url}//` })],
     ['the traces endpoint, as it is', (url: string) => ({ OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: `${url}/v1/traces` })],

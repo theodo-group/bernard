@@ -14,6 +14,7 @@ export interface HarnessTarget {
   name: HarnessName
   renderedFolders: string[]
   context: HarnessContext
+  unmerge?: Record<string, (existing: unknown) => unknown>
   emit(output: RenderOutput, config: FactoryConfig): GeneratedFile[]
 }
 

@@ -138,7 +138,7 @@ const checkRunner: CheckRunner = async (given, { checkout, setup }) => {
 const createRunHost: CreateRunHost = async (given, options) => {
   const config = runnerConfig(given)
   if (config.type === 'local') {
-    return localRunHost(config, options)
+    return localRunHost(config, { ...options, supervisors: SUPERVISORS })
   }
   return coderRunHost(config, options)
 }

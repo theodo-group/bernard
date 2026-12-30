@@ -36,6 +36,7 @@ describe('the comments-only script', () => {
     { edit: 'a JSDoc', file: 'src/a.ts', before: 'type A = 1\n', after: '/** An A. */\ntype A = 1\n' },
     { edit: 'a comment of a component', file: 'src/a.tsx', before: 'f(<p>a</p>)\n', after: '// one\nf(<p>a</p>)\n' },
     { edit: 'a page of the docs', file: 'docs/a.md', before: 'one\n', after: 'two\n' },
+    { edit: 'the NOTICE', file: 'NOTICE', before: 'one\n', after: 'two\n' },
   ])('finds no code in an edit of $edit', (edit) => {
     expect(checkEdit(edit).status).toBe(0)
   })

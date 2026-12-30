@@ -19,7 +19,7 @@ ${slots.ticket.format}
 
 ${slots.feature.documents}
 
-Find the review handoff from the request's \`failures\`: from \`code-review\`, it is the \`handoff.json\` in its \`handoffDir\`; from \`apply-review\`, its \`handoffDir\` holds your previous handoff, whose \`findingsFrom\` names the review handoff to answer again. When \`attempt\` is above 1, read your previous handoff, \`handoff.json\` in the directory next to your \`handoffDir\` numbered \`attempt − 1\`, for what you contested. No review handoff: \`blocked\`, saying which is missing. When the failures also hold the handoff of another lane of the review, answer its findings in the fields your handoff adds beside \`findingsFrom\`, if it has any.
+Find the review handoff from the request's \`failures\`: from \`code-review\`, it is the \`handoff.json\` in its \`handoffDir\`; from \`apply-review\`, its \`handoffDir\` holds your previous handoff, whose \`findingsFrom\` names the review handoff to answer again. When \`attempt\` is above 1, read your previous handoff for what you contested: the \`handoff.json\` of the latest earlier attempt that holds one, in the directories next to your \`handoffDir\` numbered below \`attempt\`: a crashed attempt leaves none. No review handoff: \`blocked\`, saying which is missing. When the failures also hold the handoff of another lane of the review, answer its findings in the fields your handoff adds beside \`findingsFrom\`, if it has any.
 
 Give every finding one verdict:
 
