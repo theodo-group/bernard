@@ -1,0 +1,159 @@
+biome.json
+  s_1b8ce15071c886::t_d4970ad549908d 947
+docs/glossary/pipeline.md
+  s_1b8ce15071c886::t_0b1e7d04d7823f 121
+docs/idr/records-and-resume.md
+  s_1b8ce15071c886::t_41a8da64010fc4 21
+packages/cli/src/adapters/git/record-message.ts
+  s_1b8ce15071c886::t_baf6e43a3e6e78 2
+packages/cli/src/adapters/local/supervisor-here.ts
+  s_1b8ce15071c886::t_cdda1df8e30c3d 2
+packages/cli/src/adapters/mongodb/records.ts
+  s_68501ece01b233::t_842869b3135bdf 3
+packages/cli/src/answers/inbox-drain.test.ts
+  s_1b8ce15071c886::t_a89265394299c4 120-128
+packages/cli/src/answers/waits.ts
+  s_68501ece01b233::t_179251234bf96e 3
+packages/cli/src/maintenance/hygiene.ts
+  s_68501ece01b233::t_7faf807ea6031b 7
+packages/cli/src/optimise/causes.test.ts
+  s_68501ece01b233::t_f1bc7371794f23 3
+packages/cli/src/optimise/causes.ts
+  s_68501ece01b233::t_8b98dfdb18482b 3
+packages/cli/src/optimise/digest.ts
+  s_68501ece01b233::t_aa1beada0b81b6 3
+packages/cli/src/optimise/failed-attempt.ts
+  s_1b8ce15071c886::t_4a89ce70282f07 2
+packages/cli/src/optimise/step-profile.ts
+  s_1b8ce15071c886::t_b73c704ee13c4b 1
+packages/cli/src/records/port.ts
+  s_68501ece01b233::t_0c1543ec34cb5f 4
+packages/cli/src/records/remote-records.ts
+  s_68501ece01b233::t_ca0db4b72de69b 8
+packages/cli/src/runners/feature-documents.ts
+  s_1b8ce15071c886::t_24ef544d3b9372 2
+packages/cli/src/runners/git/working-copy-ref.ts
+  s_1b8ce15071c886::t_72c66e32c60530 10-16
+packages/cli/src/runners/live-attempts.ts
+  s_1b8ce15071c886::t_3c15769a93c38c 1
+packages/cli/src/runners/runner.test.ts
+  s_68501ece01b233::t_87492fc7051b50 5
+packages/cli/src/runners/runner.ts
+  s_68501ece01b233::t_5be0f468d6dac2 5
+packages/cli/src/runners/supervised-attempt.ts
+  s_68501ece01b233::t_cce7f8e4066698 3
+packages/cli/src/runners/tickets-handoff.ts
+  s_1b8ce15071c886::t_2791abefebe024 2
+packages/cli/src/session/append-record.ts
+  s_1b8ce15071c886::t_7a6c06a8624275 2
+packages/cli/src/session/left-attempts.ts
+  s_1b8ce15071c886::t_ab9946208db697 1
+packages/cli/src/trackers/tracker.test.ts
+  s_68501ece01b233::t_c224eb1350877a 3
+packages/cli/test/coder/outdated-workspace.int.test.ts
+  s_68501ece01b233::t_a3dbe59d0da59b 6
+packages/cli/test/coder/sessions/sessions.int.test.ts
+  s_68501ece01b233::t_ff58e319cc2886 6
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  s_68501ece01b233::t_caf8a2102e4ca1 6
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_68501ece01b233::t_ee3bbf20c54537 8
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_68501ece01b233::t_680bf5fb2e9b2b 6
+packages/cli/test/coder/sessions/usage.int.test.ts
+  s_68501ece01b233::t_507d05046bdf40 5
+packages/cli/test/credentials/runner-secrets.int.test.ts
+  s_68501ece01b233::t_74fb6cdd097f33 6
+packages/cli/test/helpers/fakes/coder-checkout.ts
+  s_68501ece01b233::t_6067f0c9e520c4 7
+packages/cli/test/helpers/projects/local-project.ts
+  s_68501ece01b233::t_d4c2ad0c5e6f35 6
+packages/cli/test/helpers/suites/records-contract.ts
+  s_68501ece01b233::t_de420c0d76241a 3
+packages/cli/test/helpers/suites/secrets-fixtures.ts
+  s_68501ece01b233::t_dc7ea58f6f694e 5
+packages/cli/test/records/branch.int.test.ts
+  s_68501ece01b233::t_07075a77466d66 6
+packages/cli/test/records/mongodb.int.test.ts
+  s_68501ece01b233::t_4bf1705b587cad 4
+packages/cli/test/records/writers.int.test.ts
+  s_68501ece01b233::t_b558ea23f66266 6
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  s_68501ece01b233::t_3fccf00ca1950f 5
+packages/cli/test/run/on-coder/on-coder.int.test.ts
+  s_68501ece01b233::t_e723ba4e2730ba 5
+packages/cli/test/steps/command-step.int.test.ts
+  s_68501ece01b233::t_3bda98669440cb 7
+packages/cli/test/steps/supervisor-not-on-the-machine.int.test.ts
+  s_68501ece01b233::t_daeee2fc298e8f 6
+packages/cli/test/telemetry/machine-usage.int.test.ts
+  s_68501ece01b233::t_beed7821e51689 6
+packages/contracts/src/step/attempt-ref.test.ts
+  s_68501ece01b233::t_e31add6931704d 2-3
+packages/contracts/src/step/attempt-ref.ts
+  s_1b8ce15071c886::t_7d23225987b1fd 1-2
+packages/orchestrator/src/feature/delivery.test.ts
+  s_68501ece01b233::t_6e8db135b716d6 4
+packages/orchestrator/src/feature/stopped-feature.ts
+  s_68501ece01b233::t_0bfdc6f8dbbdfc 4
+packages/orchestrator/src/record/actor-record.test.ts
+  s_1b8ce15071c886::t_52a0677fd78aa4 13-29
+packages/orchestrator/src/record/actor-record.ts
+  s_1b8ce15071c886::t_fa5e13bdc468db 2
+packages/orchestrator/src/record/layout.test.ts
+  s_68501ece01b233::t_09397f5b71e831 3
+packages/orchestrator/src/record/layout.ts
+  s_68501ece01b233::t_0048e8e2ed7db2 14
+packages/orchestrator/src/record/lines.ts
+  s_1b8ce15071c886::t_876bdbd687b6bf 1
+packages/orchestrator/src/record/persistent-actor.test.ts
+  s_1b8ce15071c886::t_4f97bf1d3603c1 18-20
+packages/orchestrator/src/step/request.ts
+  s_68501ece01b233::t_98ad2d12e915b3 4
+packages/orchestrator/src/step/step.ts
+  s_68501ece01b233::t_1ea0ccf826c489 9
+packages/orchestrator/test/helpers.ts
+  s_1b8ce15071c886::t_da263632aa670a 82-84
+packages/telemetry/src/runs/actors.ts
+  s_68501ece01b233::t_0ab08ceca72f14 3
+packages/telemetry/src/runs/step-baselines.ts
+  s_68501ece01b233::t_3cc8ba9408d7f6 2
+packages/testing/src/step.ts
+  s_68501ece01b233::t_e21d4f12ebc9fc 5
+packages/viewer/shared/labels.ts
+  s_1b8ce15071c886::t_4375d19eed1dd5 18-20
+packages/viewer/src/components/attempt/attempt.tsx
+  s_1b8ce15071c886::t_70ed87d3ec5c3b 1
+packages/viewer/src/components/home/home.tsx
+  s_1b8ce15071c886::t_95dc61f250a1f0 1
+packages/viewer/src/routes/features.$feature.attempts.tsx
+  s_1b8ce15071c886::t_d1a8c649f99817 2
+packages/viewer/src/run/decisions/scope.ts
+  s_1b8ce15071c886::t_d36b2d3b8670cb 2
+packages/viewer/src/run/notify.ts
+  s_68501ece01b233::t_2aac5b5faaee85 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e5d5790559860e3c0326be62cada680fd7c6a5e",
+  "prompts": {},
+  "sessions": {
+    "s_1b8ce15071c886": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86508c4f-98f7-49bc-aa33-832d67044662",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
