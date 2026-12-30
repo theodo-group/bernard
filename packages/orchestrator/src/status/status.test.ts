@@ -8,18 +8,9 @@ import type { FeatureContext } from '#orchestrator/feature/feature.ts'
 import { ticketRequest } from '#orchestrator/step/request.ts'
 import type { StepState } from '#orchestrator/step/state.ts'
 import type { StepContext } from '#orchestrator/step/step.ts'
+import { queuedFeature, queuedView } from './queued.ts'
 import type { ActorView } from './standing.ts'
-import {
-  activePaths,
-  actorView,
-  type FeatureView,
-  featureView,
-  isAt,
-  queuedFeature,
-  queuedView,
-  trackerEvents,
-  viewOf,
-} from './status.ts'
+import { activePaths, actorView, type FeatureView, featureView, isAt, trackerEvents, viewOf } from './status.ts'
 
 describe('the states a machine is in', () => {
   it('lists the active states as dotted paths', () => {

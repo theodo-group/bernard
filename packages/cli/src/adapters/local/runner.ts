@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
 import { DEFAULT_MAX_WORKSPACES, type SupervisorKind } from '@bernard/contracts/config'
+import { readEnv } from '@bernard/contracts/env'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { type RecordOwner, recordDir } from '@bernard/orchestrator/record/layout'
 import { ConfigError } from '#cli/config.ts'
-import { LAUNCHED_BY } from '#cli/processes/lock.ts'
+import { LAUNCHED_BY_ENV } from '#cli/processes/lock.ts'
 import { exec } from '#cli/processes/process.ts'
 import { type Checkout, createGitRunner, type Purpose, TIMEOUT_PROBE } from '#cli/runners/git/git.ts'
 import type { Runner, RunnerContext, RunnerSetup } from '#cli/runners/runner.ts'
@@ -47,12 +48,13 @@ export function createLocalRunner(
   const ready = new Set<string>()
   const created = new Set<string>()
   const stopped = new AbortController()
+  const { launchedBy } = readEnv(LAUNCHED_BY_ENV, env)
   const slots = localWorkspaceSlots(
     { root, scratch },
     {
       limit: settings.maxWorkspaces ?? DEFAULT_MAX_WORKSPACES,
       pollMs: context.pollMs,
-      launchedBy: /^\d+$/.test(env[LAUNCHED_BY] ?? '') ? Number(env[LAUNCHED_BY]) : undefined,
+      launchedBy: /^\d+$/.test(launchedBy ?? '') ? Number(launchedBy) : undefined,
     },
   )
 

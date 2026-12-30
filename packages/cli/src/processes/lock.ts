@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
+import type { EnvSpec } from '@bernard/contracts/env'
 import { FeatureName } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
 import { z } from 'zod'
@@ -42,6 +43,8 @@ export function holderOf(lock: string, host: Host = localHost): Holder | undefin
 }
 
 export const LAUNCHED_BY = 'BERNARD_LAUNCHED_BY'
+
+export const LAUNCHED_BY_ENV = { launchedBy: { name: LAUNCHED_BY, secret: false } } as const satisfies EnvSpec
 
 /** A lock this process holds, or that the process which launched it holds and has not handed over yet, is its own. */
 export function adoptLock(lock: string, launchedBy?: number): (() => void) | undefined {

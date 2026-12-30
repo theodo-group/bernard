@@ -1,6 +1,6 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import { parseTraceLine } from '@bernard/contracts/record/trace'
-import type { WorkspaceQueue } from '@bernard/orchestrator/status/status'
+import type { WorkspaceQueue } from '@bernard/orchestrator/status/queued'
 import type { Telemetry } from '#telemetry/telemetry.ts'
 import { actorsOf } from './actors.ts'
 

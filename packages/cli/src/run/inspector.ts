@@ -1,13 +1,13 @@
 import type { TicketId } from '@bernard/contracts/ids'
 import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { FEATURE_ACTOR_ID, ticketActorId } from '@bernard/orchestrator/feature/feature'
+import { queuedView } from '@bernard/orchestrator/status/queued'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
 import {
   type ActorSnapshot,
   activePaths,
   insideGraph,
   pipelineSnapshot,
-  queuedView,
   viewOf,
   waitingOf,
 } from '@bernard/orchestrator/status/status'

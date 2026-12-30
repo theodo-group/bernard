@@ -4,6 +4,7 @@ import * as configModule from '@bernard/contracts/config'
 import { type FactoryConfig, factoryConfigSchema } from '@bernard/contracts/config'
 import { LOCAL_CONFIG_KEYS } from '@bernard/contracts/config/local-config'
 import * as promptsModule from '@bernard/contracts/core/core'
+import { type EnvSpec, readEnv } from '@bernard/contracts/env'
 import { HARNESSES_READING, HarnessName } from '@bernard/contracts/harness'
 import { isCommand } from '@bernard/contracts/step/step'
 import { thrownMessage } from '@bernard/contracts/thrown-message'
@@ -132,11 +133,13 @@ export function loadTeamConfig(factoryDir: string): Promise<FactoryConfig> {
 
 export const MAX_WORKSPACES = 'BERNARD_MAX_WORKSPACES'
 
+const MAX_WORKSPACES_ENV = { maxWorkspaces: { name: MAX_WORKSPACES, secret: false } } as const satisfies EnvSpec
+
 function withMaxWorkspaces(
   config: unknown,
   { env, local }: { env: Record<string, string | undefined>; local: Plain | undefined },
 ): unknown {
-  const value = env[MAX_WORKSPACES]
+  const { maxWorkspaces: value } = readEnv(MAX_WORKSPACES_ENV, env)
   const adapters = isPlain(config) ? config.adapters : undefined
   const runner = isPlain(adapters) ? adapters.runner : undefined
   const localRunner = isPlain(local?.adapters) ? local.adapters.runner : undefined
