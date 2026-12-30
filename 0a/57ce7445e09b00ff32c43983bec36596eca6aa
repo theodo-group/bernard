@@ -1,0 +1,21 @@
+packages/cli/src/runners/supervised-attempt.test.ts
+  s_68501ece01b233::t_77b401f2ac4e3f 1-49
+packages/cli/test/resume/stall.int.test.ts
+  s_68501ece01b233::t_abcafb9833e221 29,31-32,96,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a57ce7445e09b00ff32c43983bec36596eca6aa",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
