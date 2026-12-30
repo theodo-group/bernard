@@ -1,6 +1,7 @@
 import { StepId } from '@bernard/contracts/ids'
 import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { anOutcome, aStepRequest } from '@bernard/testing/step'
+import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { liveSessions } from './live-sessions.ts'
 import { checkScope, inScope, literalGlob, OUT_OF_SCOPE_WRITE, runSession } from './write-scope.ts'
@@ -124,7 +125,7 @@ describe('the scope check of a lane', () => {
       verifyCheckpoint: false,
       signal: new AbortController().signal,
     })
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await idle()
     expect(restored).toEqual([])
     end()
     await sibling
@@ -153,7 +154,7 @@ describe('the scope check of a lane', () => {
       rejoin: false,
     })
     const settled = crashed.catch(() => {})
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await idle()
     expect(restored).toEqual([])
     end()
     await sibling

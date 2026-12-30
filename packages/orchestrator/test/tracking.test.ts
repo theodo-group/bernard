@@ -3,14 +3,13 @@ import { BLOCK } from '@bernard/contracts/step/step'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { waitFor } from 'xstate'
 import type { TrackLive } from '#orchestrator/ports.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
 import { startFeature } from '#orchestrator/record/record.ts'
 import { featureView, trackerEvents } from '#orchestrator/status/status.ts'
-import { at, oneTicket, resumed, settle, startRecorded, ticketAt, tickets } from './helpers.ts'
+import { at, oneTicket, resumed, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
 const keyed = {
@@ -40,7 +39,7 @@ describe('the tracking state', () => {
     const { runner, calls } = fakeRunner(three)
     const run = await startRecorded(pipeline, { runner, records })
     await at(run.actor, 'delivering')
-    await settle()
+    await idle()
 
     const ticketCalls = calls.filter((call) => call.ticket !== undefined)
     expect(new Set(ticketCalls.map((call) => call.ticket))).toEqual(
@@ -84,13 +83,13 @@ describe('the tracking state', () => {
     })
     const events = () => trackerEvents(featureView(id.FEATURE, run.actor.getSnapshot()))
     run.actor.start()
-    await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+    await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
     expect(events()).toEqual([{ trackerKey: 'EXP-1', event: 'started' }])
 
     run.actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     expect(events()).toEqual([{ trackerKey: 'EXP-1', event: 'started' }])
 
-    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(run.actor, (s) => s.status === 'done')
     expect(events()).toEqual([{ trackerKey: 'EXP-1', event: 'done' }])
   })
 

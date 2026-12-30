@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { freePort, serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import { serveViewer } from '#viewer/server/serve.ts'
 import type { Actions } from '#viewer/shared/actions.ts'
-import { skipsBrowserTests } from './browser.ts'
+import { skipsBrowserTests } from './browser/chromium.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')

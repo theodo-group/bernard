@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import { shoot as shootPages } from '#viewer/screenshots/shoot.ts'
-import { skipsBrowserTests } from './browser.ts'
+import { skipsBrowserTests } from './browser/chromium.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
@@ -315,7 +315,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
     expect(readdirSync(first).sort()).toEqual([...SHOTS].sort())
     const differing = SHOTS.filter((name) => !readFileSync(join(second, name)).equals(readFileSync(join(first, name))))
     expect(differing).toEqual([])
-  }, 240_000)
+  })
 
   it('leaves docs/assets/screenshots untouched in --dry-run mode, and writes to a temp folder', () => {
     const committed = join(repo, 'docs', 'assets', 'screenshots')
@@ -333,7 +333,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
       expect(lines[index]).toContain(`✓ ${join(tmpdir(), 'bernard-screenshots-')}`)
       expect(lines[index]).toMatch(new RegExp(`${name}$`))
     }
-  }, 120_000)
+  })
 
   it('exits non-zero when the fixture lacks a file of its run', () => {
     const copy = copyOfFixture()
@@ -341,7 +341,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
     const result = shoot(['--out', join(dir, 'out'), '--fixture', copy])
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('has no machines')
-  }, 120_000)
+  })
 
   it('exits non-zero when a page never shows its content', () => {
     const result = shoot(['--out', join(dir, 'out'), '--dist', dist])
@@ -349,7 +349,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
     expect(result.stderr).toContain('✗')
     expect(result.stderr).toMatch(/Timeout|waiting for/)
     expect(existsSync(join(dir, 'out', 'home.png'))).toBe(false)
-  }, 120_000)
+  })
 
   it('exits non-zero when no viewer is built', () => {
     rmSync(join(dist, 'index.html'))
@@ -357,7 +357,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('no viewer built')
     expect(existsSync(join(dir, 'out', 'home.png'))).toBe(false)
-  }, 120_000)
+  })
 
   it("writes the project shot with the fixture's four features on the page", async () => {
     const out = join(dir, 'out')
@@ -378,7 +378,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
     ]
     await shootPages({ fixture: FIXTURE, dist: REAL_DIST, out, shots })
     expect(existsSync(join(out, 'project.png'))).toBe(true)
-  }, 120_000)
+  })
 
   it('fails when a page answers a status that is not OK, and writes no PNG', async () => {
     const out = join(dir, 'out')
@@ -387,7 +387,7 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
       '/docs/nowhere: the page answered 404',
     )
     expect(existsSync(join(out, 'missing.png'))).toBe(false)
-  }, 120_000)
+  })
 
   it('fails when the page throws in the browser, and writes no PNG', async () => {
     writeFileSync(join(dist, 'index.html'), '<p>the page</p><script>throw new Error("boom in the page")</script>')
@@ -395,5 +395,5 @@ describe.skipIf(skipsBrowserTests)('the shoot script', () => {
     const shots = () => [{ name: 'broken', route: '/', ready: ['the page'] }]
     await expect(shootPages({ fixture: FIXTURE, dist, out, shots })).rejects.toThrow('boom in the page')
     expect(existsSync(join(out, 'broken.png'))).toBe(false)
-  }, 120_000)
+  })
 })

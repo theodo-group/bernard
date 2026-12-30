@@ -4,12 +4,12 @@ import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { createActor } from 'xstate'
 import { isAt } from '#orchestrator/status/status.ts'
 import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
-import { oneTicket, resumed, settle, startRecorded, ticketAt } from './helpers.ts'
+import { oneTicket, resumed, startRecorded, ticketAt } from './helpers.ts'
 
 const retryFrom = (step: string) => ({ type: 'retry' as const, from: StepId.parse(step) })
 
@@ -378,7 +378,7 @@ describe('a parked ticket retried from a step', () => {
       await ticket.run('implement', { how: 'pass' })
       await untilInMemory(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
       await ticket.run('validate', { how: 'pass' })
-      await settle()
+      await idle()
       ticket.actor.send({ type: 'block', reason: 'hold' })
       await ticket.at('BLOCK')
 
@@ -416,7 +416,7 @@ describe('a parked ticket retried from a step', () => {
         await untilInMemory(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
         await ticket.run('validate', { how: 'pass', result: 'blocked' })
         await ticket.run('review', { how: 'pass' })
-        await settle()
+        await idle()
         expect(ticket.actor.getSnapshot().value).toEqual({
           ticket: { checks: { validate: { validate: 'blocked' }, review: 'PASSED' } },
         })

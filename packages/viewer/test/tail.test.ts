@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { idle, untilInMemory } from '@bernard/testing/waits'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { followTail, type Tail } from '#viewer/src/run/follow-tail.ts'
 
@@ -24,8 +25,6 @@ class FakeEventSource {
     this.onerror?.()
   }
 }
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('followTail', () => {
   let tails: Tail<string>[]
@@ -64,7 +63,7 @@ describe('followTail', () => {
     fetchMock.mockResolvedValue(answer())
     follow()
     FakeEventSource.last.fail(FakeEventSource.CLOSED)
-    await settle()
+    await untilInMemory(() => last()?.failure !== undefined)
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       '/api/runs/r/trace',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -76,7 +75,7 @@ describe('followTail', () => {
     fetchMock.mockResolvedValue(new Response('', { status: 200 }))
     follow()
     FakeEventSource.last.fail(FakeEventSource.CLOSED)
-    await settle()
+    await idle()
     expect(last()).toEqual({ items: [], connected: false, failure: undefined })
   })
 
@@ -84,7 +83,7 @@ describe('followTail', () => {
     fetchMock.mockRejectedValue(new Error('network down'))
     follow()
     FakeEventSource.last.fail(FakeEventSource.CLOSED)
-    await settle()
+    await untilInMemory(() => last()?.failure !== undefined)
     expect(last()?.failure).toBe('network down')
   })
 
@@ -93,21 +92,21 @@ describe('followTail', () => {
     const source = FakeEventSource.last
     source.onopen?.()
     source.onmessage?.({ data: JSON.stringify('a') })
-    await settle()
+    await idle()
     expect(last()?.items).toEqual(['a'])
     source.fail(FakeEventSource.CONNECTING)
-    await settle()
+    await idle()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(last()).toEqual({ items: ['a'], connected: false, failure: undefined })
     source.onopen?.()
-    await settle()
+    await idle()
     expect(last()).toEqual({ items: [], connected: true, failure: undefined })
   })
 
   it('is connected with no item and no failure when a connection opens silently', async () => {
     follow()
     FakeEventSource.last.onopen?.()
-    await settle()
+    await idle()
     expect(last()).toEqual({ items: [], connected: true, failure: undefined })
   })
 
@@ -116,11 +115,11 @@ describe('followTail', () => {
     fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)))
     const stop = follow()
     FakeEventSource.last.fail(FakeEventSource.CLOSED)
-    await settle()
+    await idle()
     const seen = tails.length
     stop()
     answer(Response.json({ error: 'no such run' }, { status: 404 }))
-    await settle()
+    await idle()
     expect(tails).toHaveLength(seen)
     expect(last()?.failure).toBeUndefined()
   })

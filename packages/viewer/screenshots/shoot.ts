@@ -13,7 +13,6 @@ const VIEWPORT = { width: 1280, height: 800 }
 const SCALE = 1
 // Warning: the pages read this clock, so a run's durations and "ago" labels never drift between two runs.
 const NOW = new Date('2026-11-04T10:05:00Z')
-const TIMEOUT_MS = 15_000
 
 const EARLIER_RUN = '20261103-141000'
 // Warning: the page draws a trace as it reads it, so a shot waits for the run before it and for its last line, not for the first step.
@@ -110,7 +109,7 @@ export async function shoot(options: {
         throw new Error(`${route}: the page answered ${response?.status() ?? 'nothing'}`)
       }
       for (const text of ready) {
-        await page.getByText(text).first().waitFor({ timeout: TIMEOUT_MS })
+        await page.getByText(text).first().waitFor()
       }
       if (errors[0]) {
         throw errors[0]

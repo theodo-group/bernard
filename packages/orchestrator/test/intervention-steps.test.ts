@@ -2,9 +2,9 @@ import { fakeRecords, fakeRunner, type Scripted } from '@bernard/testing/doubles
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { at, oneTicket, settle, startRecorded, ticketAt, tickets } from './helpers.ts'
+import { at, oneTicket, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const auto = aLinearUpstream('plan')
 const decision = aDecision()
@@ -124,7 +124,7 @@ describe('the step a human intervention on the feature landed on', () => {
     await run.send({ type: 'block', reason: 'freeze' })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'BLOCK' })
-    await settle()
+    await idle()
 
     await run.send({ type: 'retry' })
     await untilInMemory(() => eventsOf(records, id.SECOND_TICKET).length === 2)
