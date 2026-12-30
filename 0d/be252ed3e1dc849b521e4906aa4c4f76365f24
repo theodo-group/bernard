@@ -1,0 +1,23 @@
+biome.json
+  s_1b8ce15071c886::t_340aed558fa424 826
+packages/cli/src/runners/record-copies/dependency-reports.test.ts
+  s_1b8ce15071c886::t_e5d189ff2d6ac6 22-24
+packages/cli/src/runners/record-copies/dependency-reports.ts
+  s_1b8ce15071c886::t_8f3d2944091e28 4,64-65,84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0dbe252ed3e1dc849b521e4906aa4c4f76365f24",
+  "prompts": {},
+  "sessions": {
+    "s_1b8ce15071c886": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86508c4f-98f7-49bc-aa33-832d67044662",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
