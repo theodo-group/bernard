@@ -88,7 +88,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 <details>
 <summary>More on <code>baseBranch</code></summary>
 
-- A feature's tickets start from and merge into its feature branch, unless [`delivery.pullRequests`](#the-pull-request-mode) is `per-ticket`: then they start from and target this branch. A [stacked ticket](#the-pull-request-mode) starts from its blocker's. A resumed run keeps the one it started with.
+- A feature's tickets start from and merge into its feature branch, unless [`delivery.pullRequests`](#the-pull-request-mode) is `per-ticket`: then they start from and target this branch. A resumed run keeps the one it started with.
 
 </details>
 
@@ -176,7 +176,7 @@ Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
 - a `tickets` step that is a gate, an `interactive` step, a segment call or a parallel step, or sits in a segment or a lane;
 - a `tickets` step whose `handoff` is not `tickets`;
 - an `interactive` step that sets a `model`, an `effort` or a `handoff`, or is a lane of a parallel step;
-- a step id of `upstream` used again in a delivery graph or in the downstream. When upstream and one of them end on `report`, one calls a [segment](segments.md#declare-a-segment) whose step is named `report`;
+- a step id used twice across `upstream`, the delivery graphs and the downstream, though two delivery graphs may share one. When two of the three end on `report`, one calls a [segment](segments.md#declare-a-segment) whose step is named `report`;
 - a `tickets` field on the pipeline itself.
 
 </details>

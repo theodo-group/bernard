@@ -21,7 +21,7 @@ How a command step and a parallel step run, and how a graph ends, are in [Steps 
 - A loop is refused when `onPass` edges alone close it. One that goes through `onFail`, `onChanges` or `onExhausted` is allowed.
 - Reachability counts every edge, and the lanes of a parallel step.
 - `BLOCK` is a target of `onExhausted` only. A call's exit may lead there when only `onExhausted` edges reach that exit.
-- The steps of upstream share no id with those of the downstream nor of a delivery graph, once expanded. Two delivery graphs may share ids, and so may a delivery graph and the downstream (ADR-0071).
+- Upstream, the delivery graphs and the downstream share no step id, once expanded. Two delivery graphs may (ADR-0071).
 
 ## Segment calls
 
@@ -69,7 +69,7 @@ How a command step and a parallel step run, and how a graph ends, are in [Steps 
 
 ## Gates
 
-- `gate.approved` and `pr.merged` leave a gate through `onPass`. In a delivery graph, `pr.merged` also marks the ticket merged.
+- `gate.approved` and `pr.merged` leave a gate through `onPass`.
 - `gate.changesRequested` leaves through `onChanges`. Without one, the CLI refuses the event, but at a gate that is a lane: it fails the lane.
 - Only the `onChanges` step receives the reviewer's `feedback`, each time it runs, until it passes or a gate is approved or merged. For a gate that is a lane, it is the step the join routes to.
 - A gate under `decide-and-log` runs nothing and waits for nothing: it logs an `auto-approval` decision and goes on. It merges nothing.
@@ -80,7 +80,6 @@ How a command step and a parallel step run, and how a graph ends, are in [Steps 
 - The request of the feature's `tickets` step, and of no other, carries `graphs`: for each graph, in the order declared, `{ name, description?, steps, ending }` (ADR-0065).
 - Its `steps` are `{ id, scope? }`, breadth first from `start` along the edges. The lanes of a parallel step follow it, a lane that calls a segment as its expanded steps.
 - A ticket that names no graph takes the only one there is (ADR-0028).
-- A ticket stacks on one unmerged ticket at most. One with more is not started, and the run reports it.
 - A `tickets` step that passed fails with the class `invalid-tickets` when the delivery cannot schedule its tickets: none, unless the downstream ends on `report`, a duplicate id, an unknown dependency, a cycle, or a graph missing or unknown. The reason is the `error` of the failure its next attempt receives (ADR-0065).
 - Such a failure reruns the step, once its decisions are kept, counted against `maxCrashes`. Once that is spent, it takes the step's `onFail` and counts against `maxFailures`.
 
