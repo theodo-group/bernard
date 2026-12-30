@@ -1,0 +1,45 @@
+{
+  "analysedAt": "2026-12-30T08:50:00Z",
+  "causes": [
+    {
+      "lens": "failures",
+      "key": "failure:int-tests:ci-red",
+      "id": "int-tests red CI",
+      "rank": "major",
+      "summary": "The whole integration suite runs only after implement; checks.command tells sessions to run just the files they touched, so a red file that drives the changed code (a cliProject test) surfaces at int-tests and costs a ci-fix round. The records of the failing runs are not on this branch: the cause is inferred from the excerpts and the step script.",
+      "action": "changed",
+      "change": "checks.command slot: also run the integration tests that drive the commands or modules the diff changes.",
+      "files": [".factory/slots.ts"],
+      "tradeoff": "One more sentence in a slot read by every step that runs checks; implement and apply-review sessions run more integration files, so they take longer.",
+      "expectedGain": "Fewer int-tests attempts lost: reds caught before the suite runs.",
+      "watch": "failure:int-tests:ci-red followed up resolved in the next digest",
+      "cost": "8 attempts lost in 3 features (int-tests first pass 40% of 13 attempts)"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:validate:acceptance-gap",
+      "summary": "Followed up resolved.",
+      "id": "validate acceptance gap",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria",
+      "summary": "Followed up resolved.",
+      "id": "code review: test criteria",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    }
+  ]
+}
