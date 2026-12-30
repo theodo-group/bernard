@@ -18,7 +18,7 @@ const PIPELINES = `export default { pipelines: {
     upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
     downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
     scopes: { build: { write: ['src/**'] } },
-    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'Build it.', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'Report on the ticket.', onPass: 'DONE' } } } } },
+    delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'Build it.', onPass: 'review' }, review: { gate: true, onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } },
   },
 } }
 `

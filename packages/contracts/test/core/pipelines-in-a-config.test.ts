@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema, resolvePipeline } from '#contracts/config.ts'
+import { withCoreSegments } from '#contracts/pipeline/core-pipelines.ts'
 import { MERGE_SEGMENT } from '#contracts/pipeline/default-segments.ts'
 import { endingOf } from '#contracts/pipeline/ending.ts'
-import { deliveryGraphs, downstreamGraph } from '#contracts/pipeline/pipeline.ts'
+import {
+  deliveryGraphs,
+  downstreamGraph,
+  PipelineDefinitionSchema,
+  pipelineProblems,
+} from '#contracts/pipeline/pipeline.ts'
 import { agentStep, coreStep, recorded } from '#contracts-test/agent.ts'
 
 const RENDERED = {
@@ -142,12 +148,66 @@ describe('the config', () => {
         expect(pipeline.delivery.pullRequests).toBe('per-ticket')
         const graphs = Object.entries(deliveryGraphs(pipeline.delivery))
         expect(graphs.map(([name, graph]) => [name, graph.start, endingOf(graph)])).toEqual([
-          ['vulnerabilities', 'upgrade-dependencies', 'ready-for-review'],
-          ['review-comments', 'address-comments', 'ready-for-review'],
+          ['vulnerabilities', 'upgrade-dependencies', 'report'],
+          ['review-comments', 'address-comments', 'report'],
           ['app-hygiene', 'improve-app', 'report'],
           ['test-hygiene', 'improve-tests', 'report'],
         ])
         expect(endingOf(downstreamGraph(pipeline))).toBe('report')
+      })
+
+      it('ends each maintenance ticket on report through ticket-report--report, after its pull request is ready', () => {
+        const config = parse({}).data
+        const resolved = config && resolvePipeline(config, 'maintenance')
+        if (resolved === undefined || 'error' in resolved) {
+          throw new Error('maintenance does not resolve')
+        }
+        const graphs = Object.values(deliveryGraphs(resolved.pipeline.delivery))
+        expect(graphs).toHaveLength(4)
+        for (const graph of graphs) {
+          expect(graph.steps['ready-for-review--publish']).toMatchObject({ onPass: 'ticket-report--report' })
+          expect(graph.steps['ticket-report--report']).toMatchObject({ onPass: 'DONE' })
+        }
+        expect(graphs.map((graph) => graph.steps['improve-app'] ?? graph.steps['improve-tests'])).toMatchObject([
+          undefined,
+          undefined,
+          { onFail: { 'nothing-to-fix': 'ticket-report--report' } },
+          { onFail: { 'nothing-to-fix': 'ticket-report--report' } },
+        ])
+      })
+
+      it('loads the maintenance pipeline', () => {
+        const maintenance = parse({}).data?.pipelines.maintenance
+        if (maintenance === undefined) {
+          throw new Error('no maintenance pipeline')
+        }
+        expect(pipelineProblems(maintenance, withCoreSegments({}))).toEqual([])
+      })
+
+      it('refuses a hygiene ticket graph whose report step is also a step of the downstream', () => {
+        const maintenance = parse({}).data?.pipelines.maintenance
+        if (maintenance === undefined) {
+          throw new Error('no maintenance pipeline')
+        }
+        const former = PipelineDefinitionSchema.parse({
+          ...maintenance,
+          delivery: {
+            ...maintenance.delivery,
+            graphs: {
+              'app-hygiene': {
+                start: 'improve-app',
+                steps: {
+                  'improve-app': agentStep({ onPass: 'ready-for-review', onFail: { 'nothing-to-fix': 'report' } }),
+                  'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'report' } },
+                  report: agentStep({ onPass: 'DONE' }),
+                },
+              },
+            },
+          },
+        })
+        expect(pipelineProblems(former, withCoreSegments({})).map(({ message }) => message)).toEqual([
+          '"report" is a step of downstream and of the delivery graph "app-hygiene": step ids are one namespace: when both end on "report", one calls a segment whose step is named "report"',
+        ])
       })
 
       it('keeps the maintenance tickets out of the overlay and of the rendered folders', () => {

@@ -21,8 +21,8 @@ const pipelines = `export default { pipelines: {
     upstream: { start: 'tickets', steps: { tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
     delivery: {
       graphs: { ticket: { start: 'screenshots', steps: {
-        screenshots: { command: ${JSON.stringify(screenshots)}, onPass: 'report' },
-        report: { prompt: 'report', onPass: 'DONE' },
+        screenshots: { command: ${JSON.stringify(screenshots)}, onPass: 'ticket-report' },
+        'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } },
       } } },
     },
     downstream: { start: 'describe', steps: {

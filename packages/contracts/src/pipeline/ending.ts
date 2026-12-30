@@ -11,6 +11,8 @@ export const ENDINGS = [MERGE, READY_FOR_REVIEW, REPORT] as const
 
 export type Ending = (typeof ENDINGS)[number]
 
+export const TICKET_ENDINGS = [MERGE, REPORT] as const satisfies readonly Ending[]
+
 type Ended = Pick<DeliveryGraph, 'steps' | 'origins'>
 
 function endingOfStep(graph: Ended, { name, step }: { name: string; step: DeliveryStep }): Ending | undefined {
@@ -53,9 +55,21 @@ export function endingOf(graph: Ended): Ending {
 
 export const landsCode = (graph: Ended): boolean => endingOf(graph) === MERGE
 
-const FOLLOWS = `DONE follows a call to the segment "${MERGE}" or "${READY_FOR_REVIEW}", or an agent step named "${REPORT}"`
+export function reportStepOf(graph: Ended): string | undefined {
+  const [first] = closers(graph)
+  return first !== undefined && endingOfStep(graph, first) === REPORT ? first.name : undefined
+}
 
-export function endingProblems(graph: Ended): Problem[] {
+function follows(allowed: readonly Ending[]): string {
+  const segments = allowed.filter((ending) => ending !== REPORT).map((ending) => `"${ending}"`)
+  return `DONE follows a call to the segment ${segments.join(' or ')}, or an agent step named "${REPORT}"`
+}
+
+function refusedEnding(ending: Ending): string {
+  return `"${ending}" cannot end a ticket graph: follow it with a gate and "${MERGE}", or with "${REPORT}"`
+}
+
+export function endingProblems(graph: Ended, { allowed }: { allowed: readonly Ending[] }): Problem[] {
   const problems: Problem[] = []
   const seen = new Set<string>()
   let first: { label: string; ending: Ending } | undefined
@@ -67,7 +81,9 @@ export function endingProblems(graph: Ended): Problem[] {
     const ending = endingOfStep(graph, { name, step })
     if (ending === undefined) {
       const what = isGate(step) ? 'is a gate before DONE' : 'leads to DONE but is not an ending'
-      problems.push({ message: `"${label}" ${what}: ${FOLLOWS}`, path })
+      problems.push({ message: `"${label}" ${what}: ${follows(allowed)}`, path })
+    } else if (!allowed.includes(ending)) {
+      problems.push({ message: refusedEnding(ending), path })
     } else if (first === undefined) {
       first = { label, ending }
     } else if (first.ending !== ending) {
@@ -78,4 +94,25 @@ export function endingProblems(graph: Ended): Problem[] {
     }
   }
   return problems
+}
+
+export function reportProblems(graph: Ended): Problem[] {
+  const reports = closers(graph).filter(({ name, step }) => endingOfStep(graph, { name, step }) === REPORT)
+  const offPass = reports.flatMap(({ label, step, path }) =>
+    edgesOf(step).some(({ field, target }) => target === DONE && field[0] !== 'onPass')
+      ? [
+          {
+            message: `"${label}" must reach DONE only through onPass: a report that fails or runs out of tries leaves no report for the tickets that depend on it`,
+            path,
+          },
+        ]
+      : [],
+  )
+  const extra = reports.slice(1).flatMap(({ label, path }) => [
+    {
+      message: `"${label}" is a second report: a ticket graph has one report step, which the tickets that depend on it read`,
+      path,
+    },
+  ])
+  return [...offPass, ...extra]
 }

@@ -105,7 +105,7 @@ export const OPTIONS = {
   approve: { text: 'Approve the gate the feature or the ticket waits at.' },
   'request-changes': { value: '<feedback>', text: "Send the gate's change request back, with the feedback." },
   merged: {
-    text: 'Record that the team merged the pull request the feature or the ticket waits at: its gate passes, and a ticket counts as merged for its dependents.',
+    text: 'Record that the team merged the pull request the feature or the ticket waits at: its gate passes.',
   },
   retry: { text: 'Run again a step parked failed or blocked, or a ticket out of failures.' },
   from: {

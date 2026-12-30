@@ -32,9 +32,11 @@ describe('the delivery graphs of a pipeline', () => {
       expect(parsed.data?.pipelines.main?.delivery.graphs.ticket?.start).toBe('implement')
     })
 
-    it('opens a ticket’s pull request to the feature branch by default, and takes per-ticket', () => {
+    it('opens a ticket’s pull request to the feature branch by default, and takes per-ticket with its graphs', () => {
       expect(parse({}).data?.pipelines.main?.delivery.pullRequests).toBe('per-feature')
-      expect(parse({ pullRequests: 'per-ticket' }).data?.pipelines.main?.delivery.pullRequests).toBe('per-ticket')
+      expect(
+        parse({ pullRequests: 'per-ticket', graphs: { spike: { steps } } }).data?.pipelines.main?.delivery,
+      ).toMatchObject({ pullRequests: 'per-ticket', graphs: { spike: { start: 'implement' } } })
     })
 
     it('rejects a pull request mode other than per-feature or per-ticket', () => {
@@ -270,5 +272,59 @@ describe('the fields a pipeline no longer takes', () => {
       pipelines: { main: { tickets: { script: 'split.sh' } } },
     })
     expect(result.error?.issues).toEqual([expect.objectContaining({ code: 'unrecognized_keys', keys: ['tickets'] })])
+  })
+})
+
+describe('the ticket graphs of a per-ticket pipeline', () => {
+  const PerTicket =
+    'a "per-ticket" pipeline declares its ticket graphs: the default graph ends on "merge", which would land on the base branch with no human review'
+  const PerTicketSteps =
+    'a "per-ticket" graph declares its steps: the default steps end on "merge", which would land on the base branch with no human review'
+  const reporting = {
+    start: 'analyse',
+    steps: { analyse: agentStep({ onPass: 'report' }), report: agentStep({ onPass: 'DONE' }) },
+  }
+  const issues = (result: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
+    result.error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) ?? []
+
+  it.each([
+    { title: 'a definition', parse: PipelineDefinitionSchema.safeParse.bind(PipelineDefinitionSchema) },
+    { title: 'a pipeline', parse: PipelineSchema.safeParse.bind(PipelineSchema) },
+  ])('are declared: $title with none is refused', ({ parse }) => {
+    expect(issues(parse({ delivery: { pullRequests: 'per-ticket' } }))).toEqual([`delivery.graphs: ${PerTicket}`])
+  })
+
+  it.each([
+    { title: 'a definition', parse: PipelineDefinitionSchema.safeParse.bind(PipelineDefinitionSchema) },
+    { title: 'a pipeline', parse: PipelineSchema.safeParse.bind(PipelineSchema) },
+  ])('are declared with their steps: $title with a graph that only tunes maxFailures is refused', ({ parse }) => {
+    expect(issues(parse({ delivery: { pullRequests: 'per-ticket', graphs: { ticket: { maxFailures: 3 } } } }))).toEqual(
+      [`delivery.graphs.ticket.steps: ${PerTicketSteps}`],
+    )
+  })
+
+  it('keeps a graph without steps in a pipeline per feature', () => {
+    const parsed = PipelineSchema.safeParse({ delivery: { graphs: { ticket: { maxFailures: 3 } } } })
+    expect(issues(parsed)).toEqual([])
+  })
+
+  it.each([
+    { title: 'a definition', parse: PipelineDefinitionSchema.safeParse.bind(PipelineDefinitionSchema) },
+    { title: 'a pipeline', parse: PipelineSchema.safeParse.bind(PipelineSchema) },
+  ])('load when $title declares them', ({ parse }) => {
+    const parsed = parse({ delivery: { pullRequests: 'per-ticket', graphs: { spike: reporting } } })
+    expect(issues(parsed)).toEqual([])
+    expect(Object.keys(parsed.data?.delivery.graphs ?? {})).toEqual(['spike'])
+  })
+
+  it.each([
+    { title: 'a definition', parse: PipelineDefinitionSchema.safeParse.bind(PipelineDefinitionSchema) },
+    { title: 'a pipeline', parse: PipelineSchema.safeParse.bind(PipelineSchema) },
+  ])('default to the core graph, which ends on merge, in $title per feature', ({ parse }) => {
+    for (const delivery of [{}, { pullRequests: 'per-feature' }]) {
+      const parsed = parse({ delivery })
+      expect(issues(parsed)).toEqual([])
+      expect(parsed.data?.delivery.graphs.ticket?.steps.merge).toEqual({ segment: 'merge', exits: { merged: 'DONE' } })
+    }
   })
 })

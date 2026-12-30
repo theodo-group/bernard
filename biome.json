@@ -875,7 +875,7 @@
         "!packages/cli/test/steps/command-step.int.test.ts",
         "!packages/cli/test/steps/skill-step.int.test.ts",
         "!packages/cli/test/steps/supervised-steps.int.test.ts",
-        "!packages/cli/test/steps/tickets-handoff.int.test.ts",
+        "!packages/cli/test/steps/handoffs/tickets-handoff.int.test.ts",
         "!packages/cli/test/telemetry/machine-usage.int.test.ts",
         "!packages/cli/test/telemetry/otel.int.test.ts",
         "!packages/cli/test/trackers/github-tracker.int.test.ts",

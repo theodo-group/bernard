@@ -14,19 +14,15 @@ _Avoid_: slice, task, story
 The steps a ticket goes through, from its start to `DONE`, and where each step's results go. It ends on an **Ending**, which `DONE` follows directly. A pipeline declares one or more, by name; with several, each ticket names its own. A graph may call segments from the pool.
 _Avoid_: ticket flow, delivery pipeline, workflow
 
-**Stacked ticket**:
-A ticket whose branch starts from the branch of the ticket it depends on, because the team approved that one without merging it yet. A ticket stacks on one ticket at most.
-_Avoid_: chained ticket, child branch
-
 **Base branch**:
-The branch a ticket's branch starts from and its pull request targets: the branch of the ticket it stacks on, its feature branch, or with `per-ticket` the pipeline's base branch. A pipeline's base branch, `baseBranch`, `main` by default, is where its feature branches start and end up merged.
+The branch a ticket's branch starts from and its pull request targets: its feature branch, or with `per-ticket` the pipeline's base branch. A ticket that ends on `merge` lands there, and a ticket that depends on others starts from it once they are `DONE` and those that end on `merge` have landed, never from a ticket's branch (ADR-0080). A pipeline's base branch, `baseBranch`, `main` by default, is where its feature branches start and end up merged.
 _Avoid_: target branch, trunk, parent branch
 
 **Feature pull request**:
-The one pull request per feature, from its feature branch to the base branch, which the **Downstream**'s `ready-for-review` opens, or that of an upstream graph that ends the feature (IDR steps-and-endings). Its title is a Conventional Commits line from the feature's documents or the **Feature input**, set once at creation; its description holds the path of the feature's `plan.md` when there is one, the line that closes the feature's issue when the project writes one, and the `featureSection` of the `describe` handoff's `description`, which rewrites it whole on each run and shows the screenshots the tickets pushed, when there are any. A ticket whose graph ends on `merge` lands on the feature branch with no pull request of its own; one that ends on `ready-for-review` keeps its own, which the team merges. Under `per-ticket`, a ticket's code lands on the base branch, so this pull request holds only the feature's documents, the tickets and the reports.
+The one pull request per feature, from its feature branch to the base branch, which the **Downstream**'s `ready-for-review` opens, or that of an upstream graph that ends the feature (IDR steps-and-endings). Its title is a Conventional Commits line from the feature's documents or the **Feature input**, set once at creation; its description holds the path of the feature's `plan.md` when there is one, the line that closes the feature's issue when the project writes one, and the `featureSection` of the `describe` handoff's `description`, which rewrites it whole on each run and shows the screenshots the tickets pushed, when there are any. A ticket whose graph ends on `merge` lands on the feature branch with no pull request of its own; one that ends on `report` lands no code. Under `per-ticket`, a ticket's code lands on the base branch, so this pull request holds only the feature's documents, the tickets and the reports.
 
 **Ending**:
-The last step of a ticket graph, of a **Downstream**, or of an upstream graph that ends the feature, which `DONE` follows directly: a call to the core segment `merge`, which lands the branch on its merge target; a call to `ready-for-review`, which opens the pull request and makes it ready for the team; or an agent step named `report`, which lands no code. A graph has exactly one, and the config load refuses a graph where `DONE` follows anything else, a gate included (IDR steps-and-endings).
+The last step of a ticket graph, of a **Downstream**, or of an upstream graph that ends the feature, which `DONE` follows directly: a call to the core segment `merge`, which lands the branch on its merge target; a call to `ready-for-review`, which opens the pull request and makes it ready for the team; or an agent step named `report`, which lands no code. A graph has exactly one, and the config load refuses a graph where `DONE` follows anything else, a gate included. A ticket graph ends on what the ticket shares, `merge` or `report`, never on `ready-for-review` (IDR steps-and-endings).
 _Avoid_: closing step, finish step, terminal step
 
 **Downstream**:

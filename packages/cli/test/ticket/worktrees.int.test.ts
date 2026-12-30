@@ -142,7 +142,7 @@ describe.concurrent('a ticket’s worktree', () => {
     expect(readFileSync(join(worktree(root, id.FIRST_TICKET), 'install.saw'), 'utf8')).toBe('')
   })
 
-  it('starts a stacked ticket’s branch from the branch of the ticket it stacks on', async () => {
+  it('starts a ticket’s branch from the base branch its request names, a branch other than the feature’s', async () => {
     const root = project()
     const runner = await localRunner(root).ready
     await began(runner, { feature: id.FEATURE, ticket: id.FIRST_TICKET })

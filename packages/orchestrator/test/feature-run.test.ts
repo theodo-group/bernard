@@ -85,7 +85,7 @@ describe('feature pipeline', () => {
 
     await done(actor)
     expect(steps()).toEqual(['research', 'spec', 'spec (revise)', 'tickets', 'ready-for-review--describe'])
-    expect(actor.getSnapshot().context).toMatchObject({ done: ['01', '02'], merged: ['01'] })
+    expect(actor.getSnapshot().context).toMatchObject({ done: ['01', '02'] })
     expect(historyOf(actor.getSnapshot(), 'spec').map((attempt) => attempt.attempt)).toEqual([1, 2])
     expect(historyOf(actor.getSnapshot(), 'plan')).toEqual([{ step: 'plan', attempt: 1, result: 'passed' }])
   })
@@ -314,6 +314,7 @@ describe('feature pipeline', () => {
       aPipeline({
         upstream: aLinearUpstream(),
         downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
+        delivery: MERGED_DELIVERY,
       }),
       runner,
     )
@@ -570,7 +571,7 @@ describe('an upstream that ends the feature', () => {
     expect(tracked).toEqual([])
     expect([...visited]).toEqual(['audit', 'audit-review', 'report', 'done'])
     expect(actor.getSnapshot().children).toEqual({})
-    expect(actor.getSnapshot().context).toMatchObject({ tickets: [], started: [], done: [], merged: [] })
+    expect(actor.getSnapshot().context).toMatchObject({ tickets: [], started: [], done: [] })
   })
 
   it('ends on ready-for-review: it opens the pull request of the feature, then runs no downstream', async () => {

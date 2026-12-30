@@ -15,7 +15,7 @@ const CONFIG = {
   pipelines: `export default { pipelines: {
   main: {
     upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } },
     scopes: { build: { write: ['src/**'] } },
   },
 } }
@@ -30,8 +30,8 @@ const PLAN_CONFIG = {
 const COMMAND_CONFIG = {
   ...CONFIG,
   pipelines: CONFIG.pipelines.replace(
-    "build: { prompt: 'build', onPass: 'report' }",
-    "build: { command: 'exit 127', onPass: 'report' }",
+    "build: { prompt: 'build', onPass: 'ticket-report' }",
+    "build: { command: 'exit 127', onPass: 'ticket-report' }",
   ),
 }
 

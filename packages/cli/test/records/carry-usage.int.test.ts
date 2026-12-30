@@ -26,8 +26,8 @@ const config = {
           steps: {
             build: { prompt: 'build', onPass: 'verify', effort: 'low' },
             verify: { prompt: 'verify', model: 'deep', onPass: 'lint' },
-            lint: { command: 'true', onPass: 'report' },
-            report: { prompt: 'report', onPass: 'DONE' },
+            lint: { command: 'true', onPass: 'ticket-report' },
+            'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } },
           },
         },
       },

@@ -20,8 +20,9 @@ import {
 } from '#contracts/step/step.ts'
 import { agent } from '#contracts/step/step-input.ts'
 import { SYNC, withDefaultSegments } from './default-segments.ts'
-import { landsCode, READY_FOR_REVIEW } from './ending.ts'
+import { landsCode, MERGE, READY_FOR_REVIEW, reportStepOf } from './ending.ts'
 import type { DeliveryGraph } from './graph.ts'
+import { declaredGraphsCheck } from './graph.ts'
 import { graphsProblems, segmentsProblems } from './graph-problems.ts'
 import { laneScopeProblems } from './lane-problems.ts'
 import { type Segments, SegmentsSchema } from './segment.ts'
@@ -47,12 +48,12 @@ export const DEFAULT_GRAPH = {
     validate: agent(validate(), { onPass: 'code-review', onFail: 'implement' }),
     'code-review': agent(codeReview(), {
       subagents: coreReviewers,
-      onPass: READY_FOR_REVIEW,
+      onPass: MERGE,
       onFail: 'apply-review',
-      onExhausted: READY_FOR_REVIEW,
+      onExhausted: MERGE,
     }),
     'apply-review': agent(applyReview(), { onPass: 'code-review' }),
-    [READY_FOR_REVIEW]: { segment: READY_FOR_REVIEW, exits: { ready: DONE } },
+    [MERGE]: { segment: MERGE, exits: { merged: DONE } },
   },
 } as const
 
@@ -101,23 +102,34 @@ const GraphsSchema = z
   .record(KebabCase, GraphSchema)
   .refine((graphs) => Object.keys(graphs).length > 0, { message: 'declare at least one graph' })
 
-const DeliveryDefinitionSchema = z.strictObject({
-  pullRequests: z.enum(['per-feature', 'per-ticket']).prefault('per-feature'),
-  graphs: GraphsSchema.superRefine((graphs, ctx) => {
-    if (Object.keys(graphs).length < 2) {
-      return
+const PullRequestsSchema = z.enum(['per-feature', 'per-ticket']).prefault('per-feature')
+
+const DescribedGraphsSchema = GraphsSchema.superRefine((graphs, ctx) => {
+  if (Object.keys(graphs).length < 2) {
+    return
+  }
+  for (const [name, graph] of Object.entries(graphs)) {
+    if (graph.description === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `the graph "${name}" needs a description: with several graphs, the tickets step routes on it`,
+        path: [name, 'description'],
+      })
     }
-    for (const [name, graph] of Object.entries(graphs)) {
-      if (graph.description === undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `the graph "${name}" needs a description: with several graphs, the tickets step routes on it`,
-          path: [name, 'description'],
-        })
-      }
-    }
-  }).prefault(() => ({ [DEFAULT_GRAPH_NAME]: {} })),
+  }
 })
+
+const DEFAULT_GRAPHS = () => ({ [DEFAULT_GRAPH_NAME]: {} })
+
+const DeliveryDefinitionFields = z.strictObject({
+  pullRequests: PullRequestsSchema,
+  graphs: DescribedGraphsSchema.prefault(DEFAULT_GRAPHS),
+})
+
+const DeliveryDefinitionSchema = z
+  .custom<z.input<typeof DeliveryDefinitionFields>>()
+  .superRefine(declaredGraphsCheck)
+  .pipe(DeliveryDefinitionFields)
 
 const PipelineFields = {
   feature: z.enum(['required', 'generated']).default('required'),
@@ -174,20 +186,25 @@ const deliveryProblems = (delivery: { segments: Segments; graphs: Record<string,
   ...graphsProblems(delivery),
 ]
 
+const DeliveryFields = z
+  .strictObject({
+    segments: SegmentsSchema.transform(withDefaultSegments),
+    pullRequests: PullRequestsSchema,
+    graphs: GraphsSchema.prefault(DEFAULT_GRAPHS),
+  })
+  .superRefine((delivery, ctx) => {
+    for (const problem of deliveryProblems(delivery)) {
+      ctx.addIssue({ code: 'custom', ...problem })
+    }
+  })
+
 export const PipelineSchema = z
   .strictObject({
     ...PipelineFields,
     delivery: z
-      .strictObject({
-        segments: SegmentsSchema.transform(withDefaultSegments),
-        pullRequests: DeliveryDefinitionSchema.shape.pullRequests,
-        graphs: GraphsSchema.prefault(() => ({ [DEFAULT_GRAPH_NAME]: {} })),
-      })
-      .superRefine((delivery, ctx) => {
-        for (const problem of deliveryProblems(delivery)) {
-          ctx.addIssue({ code: 'custom', ...problem })
-        }
-      })
+      .custom<z.input<typeof DeliveryFields>>()
+      .superRefine(declaredGraphsCheck)
+      .pipe(DeliveryFields)
       .prefault({}),
   })
   .superRefine(upstreamRefinement)
@@ -259,6 +276,14 @@ export function ticketLands(
   ticket: { id: TicketId; graph?: string | undefined },
 ): boolean {
   return landsCode(expandGraph(delivery, ticketGraph(delivery, ticket)))
+}
+
+export function ticketReportStep(
+  delivery: Pipeline['delivery'],
+  ticket: { id: TicketId; graph?: string | undefined },
+): StepId | undefined {
+  const step = reportStepOf(expandGraph(delivery, ticketGraph(delivery, ticket)))
+  return step === undefined ? undefined : StepId.parse(step)
 }
 
 export function deliveryGraphs(

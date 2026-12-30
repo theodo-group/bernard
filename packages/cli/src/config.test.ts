@@ -255,7 +255,7 @@ describe('loadConfig with a command step that names a script', () => {
     const pipelines = withScript
       .replace(
         'delivery: {',
-        "downstream: { start: 'publish', steps: { publish: { script: 'publish.sh', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } },\n    delivery: {",
+        "downstream: { start: 'publish', steps: { publish: { script: 'publish.sh', onPass: 'pull-request' }, 'pull-request': { segment: 'ready-for-review', exits: { ready: 'DONE' } } } },\n    delivery: {",
       )
       .replace("script: 'lint.sh'", "command: 'true'")
     await expect(loadConfig(factory({ team, pipelines }))).rejects.toThrow(

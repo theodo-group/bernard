@@ -8,12 +8,19 @@ bernard run
    ├─ plan         done beforehand
    ├─ tickets      splits the plan into tickets
    ├─ 01 (storage) implement → validate → merge → DONE
-   ├─ 02, 03 (api) implement → lint → [validate ‖ code-review] ⇄ apply-review → human-review → ready-for-review → DONE
+   ├─ 02, 03 (api) implement → lint → [validate ‖ code-review] ⇄ apply-review → human-review → merge → DONE
    ├─ 04 (spike)   measure → report → DONE
+   ├─ 05 (storage) implement → validate → merge → DONE, reads the report of 04
    └─ downstream   ready-for-review → DONE
 ```
 
-The app declares these graphs in [`.factory/pipelines.ts`](app/.factory/pipelines.ts).
+The app declares these graphs in [`.factory/pipelines.ts`](app/.factory/pipelines.ts). A ticket ends on `merge`, which shares its code, or on `report`, which shares what it learned: only the feature ends on `ready-for-review`. Every ticket starts from the feature's branch, once each ticket it depends on is `DONE` and has landed. Ticket 05 gets no code from the spike 04: its request's `reports` names the report of 04.
+
+Once the run ends, the replay checks its trace:
+
+- **Endings**: a ticket ended on `merge`, one on `report`, and the downstream on `ready-for-review`.
+- **Reports**: ticket 05 started after the `DONE` of 04, from the feature's branch, and its request named the report of 04.
+- **The lanes** of the parallel step, the **models** of the agent steps, and the **times** of the log lines.
 
 ## Run it
 
@@ -51,6 +58,7 @@ pnpm demo:down             # stops everything; --purge deletes its state too
 | `demo/scripts/pipelines/pipelines.sh` | Several named pipelines in one project |
 | `pnpm demo:graphs` | How the `tickets` step picks a graph for each ticket |
 | `pnpm demo:per-ticket` | A pull request per ticket or per feature |
+| `pnpm demo:dependency-reports` | How each graph ends, a ticket graph ending on `ready-for-review` refused, and a dependent that reads a report |
 | `pnpm demo:analysis-only` | A pipeline that delivers no ticket |
 | `pnpm demo:prompts` | Prompts, their params and their slots |
 | `pnpm demo:branch-names` | Branch names a forge's push rule accepts |

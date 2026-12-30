@@ -416,10 +416,10 @@ describe('the graph checks of an upstream graph', () => {
   it('keeps one namespace of step ids across upstream and delivery', () => {
     const delivery = { graphs: { ticket: { start: 'report', steps: { report: agentStep({ onPass: 'DONE' }) } } } }
     expect(problems({ report: agentStep({ onPass: 'tickets' }), tickets }, { delivery })).toEqual([
-      'upstream.steps.report: "report" is a step of upstream and of the delivery graph "ticket": step ids are one namespace',
+      'upstream.steps.report: "report" is a step of upstream and of the delivery graph "ticket": step ids are one namespace: when both end on "report", one calls a segment whose step is named "report"',
     ])
     expect(messages(parse(upstreamOf({ report: agentStep({ onPass: 'tickets' }), tickets }), { delivery }))).toEqual([
-      'upstream.steps.report: "report" is a step of upstream and of the delivery graph "ticket": step ids are one namespace',
+      'upstream.steps.report: "report" is a step of upstream and of the delivery graph "ticket": step ids are one namespace: when both end on "report", one calls a segment whose step is named "report"',
     ])
   })
 

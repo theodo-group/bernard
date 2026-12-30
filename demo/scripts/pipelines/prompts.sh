@@ -40,7 +40,7 @@ echo "    exit $status"
 
 for params in '{ maxTickets: 40 }' '{ maxTicket: 4 }' ''; do
   rm -rf "$scratch/app" && mkdir -p "$scratch/app" && cp -R demo/app/.factory "$scratch/app/"
-  sed -i.sed -e "s/bugfixTickets({ maxTickets: 4 })/bugfixTickets($params)/" "$scratch/app/.factory/pipelines.ts"
+  sed -i.sed -e "s/bugfixTickets({ maxTickets: 5 })/bugfixTickets($params)/" "$scratch/app/.factory/pipelines.ts"
   rm "$scratch/app/.factory/pipelines.ts.sed"
   echo "==> bugfixTickets($params): the config fails to load, naming the param"
   status=0

@@ -21,7 +21,7 @@ To change what a ticket fixes and how, fill [the slots](../overlay/prompts.md#sl
 - `hygiene.reading`: how it reads its files.
 - `maintenance.ticket`: how the other tickets are fixed.
 
-Each ticket is fixed and reviewed, then its pull request waits for your team: nothing merges on its own. A day with nothing to do ends with no ticket.
+Each ticket is fixed and reviewed, then its pull request waits for your team, and the ticket ends on a report: nothing merges on its own. A day with nothing to do ends with no ticket.
 
 ## Run it in GitHub Actions
 

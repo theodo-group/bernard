@@ -59,7 +59,7 @@ describe('sync', () => {
       const { cwd } = setup(
         PLAIN,
         pipelinesOf(
-          `{ main: { upstream: { start: 'prd', steps: { prd: { interactive: true, description: 'Writes it.', prompt: 'PRD.', onPass: 'plan' }, plan: { prompt: 'Plan.', onPass: 'tickets' }, tickets: { prompt: 'Split.', onPass: 'DELIVER' } } }, delivery: { graphs: { ticket: { start: 'report', steps: { report: { prompt: 'Report.', onPass: 'DONE' } } } } }, downstream: { start: 'announce', steps: { announce: { prompt: 'Announce.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } }`,
+          `{ main: { upstream: { start: 'prd', steps: { prd: { interactive: true, description: 'Writes it.', prompt: 'PRD.', onPass: 'plan' }, plan: { prompt: 'Plan.', onPass: 'tickets' }, tickets: { prompt: 'Split.', onPass: 'DELIVER' } } }, delivery: { graphs: { ticket: { start: 'ticket-report', steps: { 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } }, downstream: { start: 'announce', steps: { announce: { prompt: 'Announce.', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } } } }`,
         ),
       )
       expect((await sync({ cwd })).warnings).toEqual([

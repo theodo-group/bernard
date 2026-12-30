@@ -164,9 +164,8 @@ describe.concurrent('the status of a feature', () => {
   it('lists as done a feature a run recorded with open questions, and their answers', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
     const at = '2026-10-26T10:00:00.000Z'
-    const { decisions: _, ...pipeline } = PipelineSchema.parse({
+    const { decisions: _, ...delivered } = PipelineSchema.parse({
       upstream: aLinearUpstream('plan'),
-      downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
       delivery: {
         graphs: {
           ticket: {
@@ -179,6 +178,11 @@ describe.concurrent('the status of a feature', () => {
         },
       },
     })
+    // A run before ADR-0080 recorded a downstream that shares the step id `report` with its ticket graph.
+    const { downstream } = PipelineSchema.parse({
+      downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    })
+    const pipeline = { ...delivered, downstream }
     const asked = [{ id: 'currency', question: 'Which currency?' }]
     const result = (
       step: string,

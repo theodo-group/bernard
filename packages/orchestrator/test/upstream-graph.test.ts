@@ -61,13 +61,12 @@ describe('an upstream graph in the feature machine', () => {
       expect(calls.filter((call) => call.step === 'spec')).toHaveLength(1)
     })
 
-    it('passes on a merge, and records no merge of the feature', async () => {
+    it('passes on a merge', async () => {
       const actor = start(reviewed, fakeRunner(oneTicket).runner)
       await at(actor, 'spec-review')
 
       actor.send({ type: 'pr.merged' })
       await at(actor, 'delivering')
-      expect(actor.getSnapshot().context.merged).toEqual([])
     })
 
     it('refuses a change request when it declares no onChanges', async () => {

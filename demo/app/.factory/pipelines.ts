@@ -72,15 +72,15 @@ export default definePipelines({
               validate: agent(validate(), { model: 'fast' }),
               'code-review': agent(codeReview(), { model: 'deep', subagents: coreReviewers }),
               'apply-review': agent(applyReview(), { onPass: 'checks' }),
-              // No reviewer in the demo: the gate approves and logs it, before the ticket's pull request is made ready.
+              // No reviewer in the demo: the gate approves and logs it, then the ticket lands.
               'human-review': {
                 gate: true,
-                onPass: 'ready-for-review',
+                onPass: 'merge',
                 onChanges: 'implement',
                 policy: 'decide-and-log',
               },
-              // The `api` ticket ends on `ready-for-review` (IDR steps-and-endings): the team merges its pull request, so its dependents stack on its branch.
-              'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+              // The `api` ticket ends on `merge` after its gate (IDR steps-and-endings): its dependents start from where it landed.
+              merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
           // A `storage` ticket ends on `merge` (IDR steps-and-endings): it lands, with no pull request of its own, on the
@@ -102,7 +102,7 @@ export default definePipelines({
         steps: { 'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } } },
       },
     },
-    // A bugfix reuses the review loop of factory.config.ts, and its tickets open their pull requests to develop (ADR-0051).
+    // A bugfix reuses the review loop of factory.config.ts, and its tickets land on develop (ADR-0051, ADR-0080).
     bugfix: {
       // A bugfix goes into develop: its feature branch starts there.
       baseBranch: 'develop',
@@ -111,7 +111,7 @@ export default definePipelines({
         start: 'plan',
         steps: {
           plan: planStep,
-          tickets: agent(bugfixTickets({ maxTickets: 4 }), { onPass: 'DELIVER' }),
+          tickets: agent(bugfixTickets({ maxTickets: 5 }), { onPass: 'DELIVER' }),
         },
       },
       decisions: 'decide-and-log',
@@ -123,7 +123,7 @@ export default definePipelines({
         'review--code-review': { write: ['tmp/**'] },
       },
       delivery: {
-        // Tickets branch from develop and their pull requests target it: the feature branch holds only the plan and the tickets.
+        // Tickets branch from develop and land on it: the feature branch holds only the plan and the tickets.
         pullRequests: 'per-ticket',
         graphs: {
           api: {
@@ -138,14 +138,14 @@ export default definePipelines({
               // A command step: no session, no model. A red lint goes back to `implement`, twice at most.
               lint: { command: 'pnpm lint', onPass: 'review', onFail: 'implement', maxFailures: 2, timeout: '2m' },
               review: { segment: 'review', exits: { reviewed: 'human-review' } },
-              // The gate approves and logs it, before the ticket's pull request to develop is made ready.
+              // The gate approves and logs it, then the ticket lands on develop.
               'human-review': {
                 gate: true,
-                onPass: 'ready-for-review',
+                onPass: 'merge',
                 onChanges: 'implement',
                 policy: 'decide-and-log',
               },
-              'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+              merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },
           },
           // A `storage` ticket ends on `merge`: it lands on develop.

@@ -16,6 +16,7 @@ A segment is a chain of steps that several graphs share: write it once, and call
 | `ready-for-review` | `describe` (the `prepare` prompt) → `publish` (`bernard ready-for-review`) | `ready` |
 | `sync` | `pull` (`bernard pull`) | `synced` |
 | `optimise` | `digest` (`bernard optimise digest`) → `optimise` (the `optimise` prompt) | `done` |
+| `ticket-report` | `report` (the `report` prompt), which ends a ticket on `report` beside a downstream that has a step `report` of its own | `reported` |
 
 <details>
 <summary>What the core's segments do on a failure</summary>

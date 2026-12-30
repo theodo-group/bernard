@@ -109,7 +109,18 @@ interface BaseRequest {
    * that created the ticket.
    */
   ticketsHandoffDir?: string
+  /**
+   * A ticket's steps only: the tickets it depends on whose graph ends on `report`, each with its last step. The runner
+   * sets `handoffDir`, where, in the working copy, it copied the `handoff.json` of that step's last passed attempt.
+   */
+  reports?: DependencyReport[]
   ticketStepHandoffs?: string[]
+}
+
+export interface DependencyReport {
+  ticket: TicketId
+  step: StepId
+  handoffDir?: string
 }
 
 export interface RequestGraph {
@@ -207,7 +218,8 @@ export interface StepContext {
   pipeline: Pipeline
   naming: BranchNaming
   graph?: string | undefined
-  stackOn?: TicketId
+  /** A ticket's: the tickets it depends on whose graph ends on `report`, each with its report step. */
+  reports?: DependencyReport[] | undefined
   /** The feature's slug, once its first step named it. */
   slug?: string | undefined
   /** The tracker issue the feature started from, or the one the ticket follows. */

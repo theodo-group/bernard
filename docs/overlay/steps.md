@@ -90,6 +90,7 @@ Its exit code is its result:
 
 - The command reads `BERNARD_REQUEST`, the path of the request's JSON, and `BERNARD_HANDOFF_DIR`, where the step's handoff goes.
 - In a ticket's step, the request's `ticketsHandoffDir` is the folder of the [`tickets` step](pipeline.md#the-tickets-step)'s `handoff.json`.
+- In the step of a ticket that depends on tickets ending on `report`, the request's `reports` lists one `{ ticket, step, handoffDir }` each: `handoffDir` is the folder of that report's `handoff.json` ([ADR-0080](../adr/0080-what-a-ticket-shares-when-it-ends.md)).
 - A `result.json` in `BERNARD_HANDOFF_DIR` adds `{ "failureClass", "handoff", "error" }`, all optional and nothing else allowed: a malformed one crashes the step.
 - Its `handoff`, any object, is committed as the step's `handoff.json`. Its `failureClass` counts on a failure only.
 

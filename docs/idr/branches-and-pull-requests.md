@@ -9,7 +9,7 @@ Which branches a feature works on, who names and creates them, what a request sa
 ## The names
 
 - One module of the contracts renders every name from the overlay's templates. No other code writes a branch name, and every pattern derived from a template is a prefix (ADR-0077).
-- The orchestrator plans the branches and each request carries them. A runner adapter does not know that tickets stack (ADR-0022).
+- The orchestrator plans the branches and each request carries them (ADR-0022).
 - A feature has one branch. It is unnamed until the first passed step of the feature that returns a `slug`, and the later slugs are ignored (ADR-0029).
 - A `slug` is at most five kebab-case words. That of a `failed` or `blocked` result is ignored.
 - A branch named before the run keeps its name: the run reads its slug from the feature's working copy and writes it in the `start` line of the record.
@@ -20,13 +20,12 @@ Which branches a feature works on, who names and creates them, what a request sa
 | Step of | `branch` | `baseBranch` |
 | --- | --- | --- |
 | The upstream, the downstream | the feature branch | the pipeline's `baseBranch` |
-| A stacked ticket | its ticket branch | the branch of the ticket it stacks on |
-| An unstacked ticket, `per-feature` | its ticket branch | the feature branch |
-| An unstacked ticket, `per-ticket` | its ticket branch | the pipeline's `baseBranch` |
+| A ticket, `per-feature` | its ticket branch | the feature branch |
+| A ticket, `per-ticket` | its ticket branch | the pipeline's `baseBranch` |
 
 - A ticket's request also carries `featureBranch`, `featureBase`, which is the pipeline's `baseBranch`, and `perTicket: true` in that mode.
-- A ticket's base is settled when it starts, from the tickets merged by then, and stays for its whole graph. The factory never rebases a stacked ticket nor retargets its pull request: the forge may, when the blocker's branch is deleted.
-- When a ticket may stack is in [Pipeline graph](pipeline-graph.md#the-tickets-and-their-graphs).
+- A ticket's base is its merge target, whatever the tickets it depends on end on: its branch starts from it and its pull request targets it, never another ticket's branch, and the factory retargets none (ADR-0080).
+- When a ticket starts is in [Steps and endings](steps-and-endings.md#what-follows-a-ticket).
 
 ## Creating a branch
 
@@ -54,13 +53,12 @@ Which branches a feature works on, who names and creates them, what a request sa
 - The port finds, creates and updates a pull request, takes it out of draft, and reads its description, its conflicts, its checks, their logs, a commit's checks and the unresolved threads.
 - The steps reach it through `bernard merge` and `bernard ready-for-review`. `bernard maintenance scope` reads the unresolved threads.
 - `bernard merge`, `ready-for-review` and `pull` refuse a detached HEAD, the target branch and `main`.
-- No code watches the forge. A merge is known from a ticket that ends on `merge`, or from a human's `pr.merged` at a gate. How the merge of a ticket that ends on `ready-for-review` is learned is left open by ADR-0056.
+- No code watches the forge. A merge is known from a ticket that ends on `merge`, or from a human's `pr.merged` at a gate.
 
 ## Where it lives
 
 - `packages/contracts/src/config/branch-naming.ts` and `branch-checks.ts`: the names, and the templates refused.
 - `packages/orchestrator/src/feature/branch.ts` and `packages/orchestrator/src/step/request.ts`: the slug, a ticket's base, the branches of a request.
-- `packages/orchestrator/src/feature/delivery.ts`: which ticket stacks on which.
 - `packages/cli/src/adapters/local/branches.ts` and `packages/cli/src/adapters/coder/workspace-branch.ts`: creating a branch.
 - `packages/cli/src/runners/feature-documents.ts` and `push-scripts.ts`: publishing the feature branch.
 - `packages/cli/src/runners/branches.ts`: resetting and deleting.
@@ -75,3 +73,4 @@ Which branches a feature works on, who names and creates them, what a request sa
 - [ADR-0029](../adr/0029-the-branch-a-feature-works-on.md): a feature has a branch of its own, named by its first step.
 - [ADR-0051](../adr/0051-where-a-tickets-pull-request-goes.md): a setting sends the tickets' pull requests to the base branch.
 - [ADR-0077](../adr/0077-who-names-the-branches-again.md): a template per kind of branch, ending on its placeholder.
+- [ADR-0080](../adr/0080-what-a-ticket-shares-when-it-ends.md): every ticket starts from its merge target.

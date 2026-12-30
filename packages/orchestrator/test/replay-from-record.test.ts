@@ -1008,7 +1008,7 @@ describe('observing a feature', () => {
         },
       },
     })
-    const stacked = {
+    const dependent = {
       tickets: [
         {
           tickets: [
@@ -1021,7 +1021,7 @@ describe('observing a feature', () => {
 
     it('replays its landing from the feature’s record, so its dependent replays to the end', async () => {
       const records = fakeRecords()
-      const run = await startRecorded(pipeline, { runner: fakeRunner(stacked).runner, records })
+      const run = await startRecorded(pipeline, { runner: fakeRunner(dependent).runner, records })
       await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
       await run.land(id.FIRST_TICKET)
       await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
@@ -1044,7 +1044,7 @@ describe('observing a feature', () => {
 
     it('records a landing once, though a resumed run lands the ticket again', async () => {
       const records = fakeRecords()
-      const run = await startRecorded(pipeline, { runner: fakeRunner(stacked).runner, records })
+      const run = await startRecorded(pipeline, { runner: fakeRunner(dependent).runner, records })
       await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
       await run.land(id.FIRST_TICKET)
       await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'human-review' })

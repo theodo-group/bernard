@@ -30,8 +30,8 @@ const project = scratchProject({
     downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: { build: {
       command: 'echo $$ >> build.pids; if [ "$(wc -l < build.pids)" -gt 1 ]; then exit 0; fi; exec sleep 3600',
-      onPass: 'report',
-    }, report: { prompt: 'Report on the ticket.', onPass: 'DONE' } } } } },
+      onPass: 'ticket-report',
+    }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } },
   },
 } }
 `,

@@ -1,6 +1,6 @@
 # Steps and endings
 
-How an attempt is numbered, how a command step and a parallel step run, how a ticket, a feature and a run end, and what the core's `merge` and `ready-for-review` do.
+How an attempt is numbered, how a command step and a parallel step run, how a ticket, a feature and a run end, what follows a ticket, and what the core's `merge` and `ready-for-review` do.
 
 - **A project configures it in**: [Steps](../overlay/steps.md), [Runner](../overlay/runner.md#where-a-run-goes-on), [Segments](../overlay/segments.md), [How a graph ends](../overlay/pipeline.md#how-a-graph-ends) and [Forge](../overlay/forge.md), which hold the fields, the exit codes and the green rule.
 - **Its words**: [Pipeline](../glossary/pipeline.md) and [Work units](../glossary/work-units.md).
@@ -30,11 +30,20 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 ## How a ticket and a feature end
 
-- A call is an ending by the name of its segment, so a project that replaces the segment keeps the ending. `report` is one by the name of the agent step, whatever its prompt.
-- A ticket that ends on `merge` counts as merged at `DONE`, but its dependents and the downstream wait for its `landed` line in the feature's record.
-- `bernard status` names such a ticket, done but not landed yet, among those its dependents wait for.
+- A ticket graph ends on `merge` or `report`, what the ticket shares: its code or what it learned. A feature, by its downstream or an upstream that ends it, ends on any of the three, as nothing in the run follows it. The config load refuses a ticket graph that ends on `ready-for-review` (ADR-0080).
+- A call is an ending by the name of its segment, so a project that replaces the segment keeps the ending. `report` is one by the name of the agent step, or by the last `--` part of a step of a segment, whatever its prompt.
+- The core's default ticket graph ends on `merge`, and a `per-ticket` pipeline that declares no graph, or a graph with no steps, is refused: `merge` would land on the base branch with no human (ADR-0080).
+- A step id is used by one of the upstream, the delivery's graphs and the downstream. The core's `maintenance` ends its tickets through the core segment `ticket-report`, as its downstream has a step `report`.
+
+## What follows a ticket
+
+- A dependent starts from the merge target once every ticket it depends on is `DONE` and each one that ends on `merge` has its `landed` line in the feature's record. No ticket starts from another ticket's branch (ADR-0080).
+- A dependent gets reports, not code: its request's `reports` names the report step of each dependency that ends on `report`. The runner copies the `handoff.json` of that step's last passed attempt into the dependent's working copy, at the attempt's folder in the dependency's record, before the step runs or is rejoined. A report missing from the records blocks the step before it starts.
+- The downstream starts once every ticket is `DONE` and each one that ends on `merge` has landed, so it holds the code of every such ticket.
 - A blocked feature starts no downstream, even once every ticket is done, until a `retry` of the feature.
-- A ticket that ends on `merge` never stacks: it would land commits no one reviewed. The run reports it and does not start it.
+- `bernard status` names a ticket done but not landed yet among those its dependents wait for.
+- An approved gate followed by `merge` lands the ticket. A gate that approves itself, under `decide-and-log`, lands it with no human (ADR-0080).
+- A `merge` that a push rule refuses blocks, and a retry passes once the team has merged on the forge: `bernard merge` then finds the target holds the branch (ADR-0080).
 
 ## What a run that ends undone leaves running
 
@@ -77,8 +86,11 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - `packages/cli/src/runners/attempt.ts`: the runner's `Attempt`, its `CommandAttempt` and `AgentAttempt`.
 - `packages/cli/src/runners/command-attempt.ts` and `packages/orchestrator/src/session/command-step.ts`: how a command runs, and what its result means.
 - `packages/orchestrator/src/graph/parallel-node.ts` and `packages/orchestrator/src/session/write-scope.ts`: the lanes, their join and their scope check.
-- `packages/contracts/src/pipeline/lane-problems.ts` and `ending.ts`: what the config load refuses.
-- `packages/orchestrator/src/feature/feature.ts`: when a dependent and the downstream start.
+- `packages/contracts/src/pipeline/lane-problems.ts` and `ending.ts`: what the config load refuses, and which endings a ticket graph allows.
+- `packages/contracts/src/pipeline/pipeline.ts`, `graph.ts` and `upstream-problems.ts`: the default ticket graph, the `per-ticket` refusal and the step ids shared across graphs.
+- `packages/contracts/src/pipeline/core-pipelines.ts`: the `ticket-report` segment and the `maintenance` graphs.
+- `packages/orchestrator/src/feature/feature.ts` and `delivery.ts`: when a dependent and the downstream start, and the reports a dependent gets.
+- `packages/cli/src/runners/handoffs/dependency-reports.ts`: the copy of each report into the dependent's working copy.
 - `packages/contracts/src/pipeline/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
 - `packages/cli/src/delivery/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
 - `packages/cli/src/session/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
@@ -90,4 +102,5 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - [ADR-0052](../adr/0052-what-a-command-step-is.md): a command step is a shell command or a script.
 - [ADR-0056](../adr/0056-how-a-ticket-ends.md): the last step says how a ticket and a feature end.
 - [ADR-0066](../adr/0066-a-parallel-step-runs-its-lanes-at-once.md): steps that run together are the lanes of a parallel step.
+- [ADR-0080](../adr/0080-what-a-ticket-shares-when-it-ends.md): a ticket ends on what it shares, `merge` or `report`, and what follows it starts from the merge target.
 - [ADR-0082](../adr/0082-what-a-run-that-ends-undone-leaves-running.md): a run that ends undone stops its workspaces, its feature's own after a wait, and never deletes them.

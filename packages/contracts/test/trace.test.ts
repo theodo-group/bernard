@@ -196,6 +196,31 @@ describe('the trace of a run’s pipeline', () => {
     })
   })
 
+  it('reads the recorded pipeline of a past run whose ticket graph ended on ready-for-review, which a load now refuses', () => {
+    const ready = { segment: 'ready-for-review', exits: { ready: 'DONE' } }
+    const ticket = {
+      start: 'implement',
+      steps: { implement: { prompt: 'Do the step.', onPass: 'ready-for-review' }, 'ready-for-review': ready },
+    }
+    const line = JSON.stringify({
+      at: '2026-11-01T10:00:00.000Z',
+      type: 'run.pipeline',
+      pipelineName: 'default',
+      pipeline: { delivery: { graphs: { ticket } } },
+    })
+    const event = parseTraceLine(line)
+    expect(event).toMatchObject({ type: 'run.pipeline', pipeline: undefined })
+    expect(
+      event?.type === 'run.pipeline' && 'recorded' in event && event.recorded.delivery.graphs.ticket,
+    ).toMatchObject({
+      start: 'implement',
+      steps: {
+        implement: { onPass: 'ready-for-review' },
+        'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
+      },
+    })
+  })
+
   it('reads run.start, which opened a run in v0.1.0 and v0.1.1, as run.pipeline', () => {
     expect(parseTraceLine(pipeline('run.start'))).toMatchObject({
       type: 'run.pipeline',

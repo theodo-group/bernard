@@ -48,13 +48,18 @@ describe('ticket delivery', () => {
   const retry = (actor: FeatureActor) =>
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
 
-  it('ends the ticket of the core’s default graph on ready-for-review, then runs the downstream', async () => {
+  it('ends the ticket of the core’s default graph on merge, then runs the downstream once it landed', async () => {
     const { actor, steps, calls } = deliver({}, { graph: {} })
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
+    await idle()
+    expect(describes(calls)).toEqual([])
+    expect(actor.getSnapshot().status).not.toBe('done')
+    actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await done(actor)
-    expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'ready-for-review--describe'])
+    expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'merge--prepare'])
     expect(steps()).toEqual(['plan', 'tickets', 'ready-for-review--describe'])
-    expect(describes(calls).map((call) => call.ticket)).toEqual([id.FIRST_TICKET, undefined])
-    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: [], landed: [] })
+    expect(describes(calls).map((call) => call.ticket)).toEqual([undefined])
+    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], landed: ['01'] })
   })
 
   it('runs the downstream only once every ticket that ends on merge has landed', async () => {
@@ -76,14 +81,13 @@ describe('ticket delivery', () => {
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await done(actor)
     expect(describes(calls).map((call) => call.ticket)).toEqual([undefined])
-    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: ['01'], landed: ['01'] })
+    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], landed: ['01'] })
   })
 
   it('does not reach done while the downstream is failing', async () => {
-    const { actor, calls } = deliver(
-      { '01:describe': [{}], describe: Array(10).fill(failed(undefined, 'no title')) },
-      { graph: {} },
-    )
+    const { actor, calls } = deliver({ describe: Array(10).fill(failed(undefined, 'no title')) }, { graph: {} })
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
+    actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await untilInMemory(() => describes(calls).some((call) => call.ticket === undefined))
     await at(actor, 'BLOCK')
     expect(actor.getSnapshot().status).not.toBe('done')
@@ -96,7 +100,7 @@ describe('ticket delivery', () => {
     approve(actor)
     await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual(['implement', 'validate', 'code-review', 'pull-request', 'report'])
-    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], merged: [] })
+    expect(actor.getSnapshot().context).toMatchObject({ done: ['01'], landed: [] })
   })
 
   it('leaves the change requests of the default human review to the team', async () => {
@@ -111,7 +115,7 @@ describe('ticket delivery', () => {
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'pr.merged' } })
     await done(actor)
     expect(steps(id.FIRST_TICKET)).toEqual([...before, 'report'])
-    expect(actor.getSnapshot().context.merged).toEqual(['01'])
+    expect(actor.getSnapshot().context.done).toEqual(['01'])
   })
 
   it('opens the PR with the remaining findings once the review is out of failures, and refills it', async () => {

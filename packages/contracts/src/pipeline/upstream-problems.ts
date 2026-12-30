@@ -9,6 +9,7 @@ import {
   routesOf,
   TICKETS_STEP,
 } from '#contracts/step/step.ts'
+import { ENDINGS, REPORT } from './ending.ts'
 import { declaredGraphProblems } from './graph-problems.ts'
 import type { DeclaredSteps } from './pipeline.ts'
 import type { Segments } from './segment.ts'
@@ -130,14 +131,16 @@ export function ticketsProblems(upstream: DeclaredSteps, delivers: boolean): Pro
 }
 
 export function upstreamGraphProblems(upstream: DeclaredSteps, segments: Segments): Problem[] {
-  return declaredGraphProblems({ segments, graph: upstream, terminals: [DELIVER, DONE] }).map((problem) => ({
-    ...problem,
-    path: [UPSTREAM, ...problem.path],
-  }))
+  return declaredGraphProblems({ segments, graph: upstream, terminals: [DELIVER, DONE], endings: ENDINGS }).map(
+    (problem) => ({
+      ...problem,
+      path: [UPSTREAM, ...problem.path],
+    }),
+  )
 }
 
 export function downstreamGraphProblems(downstream: DeclaredSteps, segments: Segments): Problem[] {
-  return declaredGraphProblems({ segments, graph: downstream, terminals: [DONE] }).map((problem) => ({
+  return declaredGraphProblems({ segments, graph: downstream, terminals: [DONE], endings: ENDINGS }).map((problem) => ({
     ...problem,
     path: [DOWNSTREAM, ...problem.path],
   }))
@@ -153,26 +156,53 @@ export function stepNamespaceProblems({
   delivery: { segments: Segments; graphs: Record<string, DeclaredSteps> }
 }): Problem[] {
   const upstreamSteps = Object.keys(expandSteps(delivery.segments, upstream).steps)
-  const shared = Object.keys(expandSteps(delivery.segments, downstream).steps)
+  const downstreamSteps = Object.keys(expandSteps(delivery.segments, downstream).steps)
+  const shared = downstreamSteps
     .filter((name) => upstreamSteps.includes(name))
     .map((name) => ({
       message: `"${name}" is a step of upstream and of downstream: both run in the feature, step ids are one namespace`,
-      path: [DOWNSTREAM, 'steps', name.split(CALL_SEPARATOR)[0] ?? name],
+      path: [DOWNSTREAM, 'steps', callOf(name)],
     }))
-  return [...shared, ...clashesWithDelivery(upstreamSteps, delivery)]
+  return [
+    ...shared,
+    ...clashesWithDelivery(delivery, {
+      steps: upstreamSteps,
+      graph: UPSTREAM,
+      pathOf: (name) => at(callOf(name)),
+    }),
+    ...clashesWithDelivery(delivery, {
+      steps: downstreamSteps,
+      graph: DOWNSTREAM,
+      pathOf: (name, graphName) => ['delivery', 'graphs', graphName, 'steps', callOf(name)],
+    }),
+  ]
 }
 
+const callOf = (name: string) => name.split(CALL_SEPARATOR)[0] ?? name
+
+const REPORT_HINT = `: when both end on "${REPORT}", one calls a segment whose step is named "${REPORT}"`
+
 function clashesWithDelivery(
-  upstreamSteps: string[],
   delivery: { segments: Segments; graphs: Record<string, DeclaredSteps> },
+  {
+    steps,
+    graph,
+    pathOf,
+  }: {
+    steps: string[]
+    graph: typeof UPSTREAM | typeof DOWNSTREAM
+    pathOf: (name: string, graphName: string) => string[]
+  },
 ): Problem[] {
-  return Object.entries(delivery.graphs).flatMap(([graphName, graph]) => {
-    const delivered = new Set(Object.keys(expandSteps(delivery.segments, graph).steps))
-    return upstreamSteps
-      .filter((name) => delivered.has(name))
+  return Object.entries(delivery.graphs).flatMap(([graphName, delivered]) => {
+    const names = new Set(Object.keys(expandSteps(delivery.segments, delivered).steps))
+    return steps
+      .filter((name) => names.has(name))
       .map((name) => ({
-        message: `"${name}" is a step of upstream and of the delivery graph "${graphName}": step ids are one namespace`,
-        path: at(name.split(CALL_SEPARATOR)[0] ?? name),
+        message: `"${name}" is a step of ${graph} and of the delivery graph "${graphName}": step ids are one namespace${
+          name.split(CALL_SEPARATOR).at(-1) === REPORT ? REPORT_HINT : ''
+        }`,
+        path: pathOf(name, graphName),
       }))
   })
 }

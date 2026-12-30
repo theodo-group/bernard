@@ -117,3 +117,18 @@ describe('the decisions a step is told', () => {
     expect(requestOf(aContext())).not.toHaveProperty('decisions')
   })
 })
+
+describe('the reports a ticket’s step is told', () => {
+  const report = StepId.parse('report')
+
+  it('are the reports of the dependencies that end on report, each with its report step', () => {
+    const reports = [{ ticket: TicketId.parse('02'), step: report }]
+
+    expect(requestOf(aContext({ ticket, reports })).reports).toEqual([{ ticket: '02', step: 'report' }])
+  })
+
+  it('are left out of the request when the ticket reads none', () => {
+    expect(requestOf(aContext({ ticket, reports: [] }))).not.toHaveProperty('reports')
+    expect(requestOf(aContext({ ticket }))).not.toHaveProperty('reports')
+  })
+})

@@ -21,9 +21,9 @@ const CONFIG = {
         ticket: {
           description: 'Checked by two lanes at once.',
           start: 'checks',
-          steps: { checks: { parallel: ['audit', 'inspect'], onPass: 'report' }, audit: { prompt: 'audit' }, inspect: { prompt: 'inspect' }, report: { prompt: 'report', onPass: 'DONE' } },
+          steps: { checks: { parallel: ['audit', 'inspect'], onPass: 'ticket-report' }, audit: { prompt: 'audit' }, inspect: { prompt: 'inspect' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } },
         },
-        plain: { description: 'Built in one step.', start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } },
+        plain: { description: 'Built in one step.', start: 'build', steps: { build: { prompt: 'build', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } },
       },
     },
     scopes: { audit: { write: ['reports/**'] }, inspect: { write: ['notes/**'] } },

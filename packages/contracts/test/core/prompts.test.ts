@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as core from '#contracts/core/core.ts'
 import { coreSlots } from '#contracts/core/slots.ts'
+import { OutcomeSchema } from '#contracts/handoffs/handoff.ts'
 import { resolveSlots } from '#contracts/prompt/slots.ts'
 
 const context = {
@@ -48,6 +49,21 @@ describe('the core prompts', () => {
       'upgradeDependencies',
       'validate',
     ])
+  })
+
+  it('tell the tickets step that a ticket whose code others need ends on merge, and never speak of ready-for-review or stacking', () => {
+    const dependsOn = OutcomeSchema.shape.tickets.unwrap().element.shape.dependsOn.description ?? ''
+    for (const text of [texts['tickets'] ?? '', dependsOn]) {
+      expect(text).not.toContain('ready-for-review')
+      expect(text).not.toMatch(/stack/i)
+    }
+    expect(texts['tickets']).toContain(
+      'A ticket whose code others need ends on `merge`: its dependents start once it has landed. A dependent of a ticket that ends on `report` reads its report, not its code.',
+    )
+    expect(texts['tickets']).toContain('and its ending (`merge` or `report`)')
+    expect(dependsOn).toContain(
+      'A ticket whose code others need ends on `merge`; a dependent of a ticket that ends on `report` reads its report, not its code.',
+    )
   })
 
   it('never speak of an open question', () => {

@@ -29,6 +29,8 @@ const RequestGraphSchema = z.object({
   ending: z.enum(ENDINGS),
 })
 
+const DependencyReportSchema = z.object({ ticket: TicketId, step: StepId, handoffDir: z.string().optional() })
+
 const BaseRequest = {
   feature: FeatureName,
   ticket: TicketId.optional(),
@@ -54,6 +56,7 @@ const BaseRequest = {
   input: z.string().optional(),
   handoffDir: z.string().optional(),
   ticketsHandoffDir: z.string().optional(),
+  reports: z.array(DependencyReportSchema).optional(),
   ticketStepHandoffs: z.array(z.string()).optional(),
   exhausted: z.literal(true).optional(),
 }

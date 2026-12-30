@@ -22,12 +22,12 @@ const config = ({ upstream, graph }: { upstream: string; graph: string }) => ({
 
 const DOCUMENT_GATE = config({
   upstream: `{ start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'plan-review' }, 'plan-review': { gate: true, onPass: 'tickets', onChanges: 'plan' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
-  graph: `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
+  graph: `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } }`,
 })
 
 const TICKET_GATE = config({
   upstream: `{ start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } }`,
-  graph: `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
+  graph: `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } }`,
 })
 
 const FEATURE_RECORD = 'docs/features/invoices/.pipeline/feature/log.jsonl'
@@ -60,7 +60,7 @@ describe('bernard resume --merged', () => {
     expect(recordFile(project.cwd, FEATURE_RECORD)).toContain('"type":"pr.merged"')
   })
 
-  it('counts a ticket as merged, so that a ticket that depends on two such tickets starts', async (context) => {
+  it('passes a ticket’s gate on a merge, so that a ticket that depends on two such tickets starts', async (context) => {
     const project = invoices(context, TICKET_GATE)
     project.claude.answerTickets({ id: '01' }, { id: '02' }, { id: '03', dependsOn: ['01', '02'] })
     expect((await project.bernard(['run', 'invoices', '--foreground'])).status).toBe(1)

@@ -11,7 +11,7 @@ describe('a gate', () => {
       meta: { kind: 'gate' },
       on: {
         'gate.approved': { target: 'DONE', actions: 'clearFeedback' },
-        'pr.merged': { target: 'DONE', actions: ['clearFeedback'] },
+        'pr.merged': { target: 'DONE', actions: 'clearFeedback' },
         'gate.changesRequested': {
           target: 'implement',
           actions: { type: 'recordFeedback', params: { step: 'implement' } },
@@ -35,15 +35,6 @@ describe('a gate', () => {
     const node = gate({ step, policy: 'block', onPass: 'DONE' })
 
     expect(node.on).not.toHaveProperty('gate.changesRequested')
-  })
-
-  it('runs the onMerge actions after clearFeedback on a merge only', () => {
-    expect(gate({ step, policy: 'block', onPass: 'DONE', onMerge: ['recordMerge'] })).toMatchObject({
-      on: {
-        'gate.approved': { actions: 'clearFeedback' },
-        'pr.merged': { actions: ['clearFeedback', 'recordMerge'] },
-      },
-    })
   })
 
   it('approves itself and logs it under decide-and-log', () => {

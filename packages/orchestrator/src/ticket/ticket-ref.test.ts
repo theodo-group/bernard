@@ -1,4 +1,4 @@
-import { aPipeline } from '@bernard/testing/feature'
+import { aPipeline, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { type TicketRef, validTickets } from './ticket-ref.ts'
@@ -43,6 +43,7 @@ describe('the tickets a tickets step returns', () => {
   describe('when the downstream ends on report', () => {
     const reporting = aPipeline({
       downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+      delivery: MERGED_DELIVERY,
     })
 
     it('accepts an empty list', () => {

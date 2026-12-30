@@ -76,7 +76,7 @@ describe('the diagram of a pipeline', () => {
       ...DEFAULT_GRAPH.steps,
       'code-review': {
         prompt: 'code-review',
-        onPass: 'ready-for-review',
+        onPass: 'merge',
         onFail: { regression: 'implement', default: 'apply-review' },
       },
     }

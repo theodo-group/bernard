@@ -24,7 +24,7 @@ const overlay = (trackerConfig: string) => ({
   pipelines: `export default { pipelines: {
   main: {
     upstream: { start: 'tickets', steps: { tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'pull-request' }, 'pull-request': { prompt: 'pull-request', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'pull-request' }, 'pull-request': { prompt: 'pull-request', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } } } },
   },
 } }
 `,
@@ -48,6 +48,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
   const requests: StepRequest[] = []
   const records: RecordLine[] = []
   const featureLines: RecordLine[] = []
+  const ticketLines = new Map<string, RecordLine[]>()
   const done = () => Promise.resolve()
   const runner: Runner = {
     prepare: done,
@@ -76,16 +77,22 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
       records.push(line)
       if (owner.ticket === undefined) {
         featureLines.push(line)
+      } else {
+        ticketLines.set(owner.ticket, [...(ticketLines.get(owner.ticket) ?? []), line])
       }
     },
     read: async (owner) => {
+      if (owner.ticket !== undefined) {
+        const lines = ticketLines.get(owner.ticket) ?? []
+        return lines.length === 0 ? undefined : lines.map((line) => `${JSON.stringify(line)}\n`).join('')
+      }
       const text = [held ?? '', ...featureLines.map((line) => `${JSON.stringify(line)}\n`)].join('')
-      return owner.ticket === undefined && text !== '' ? text : undefined
+      return text !== '' ? text : undefined
     },
     tickets: async () => [],
     features: async () => [],
     all: async () => [],
-    readAttempt: async (_owner, { step }) => (step === 'tickets' ? '{}' : ''),
+    readAttempt: async (_owner, { step }) => (step === 'tickets' || step.endsWith('report') ? '{}' : ''),
     copyOf: async () => undefined,
     clear: done,
     close: done,

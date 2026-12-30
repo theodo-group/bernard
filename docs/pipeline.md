@@ -28,7 +28,7 @@ It starts at `tickets`; `DELIVER` hands the tickets of the `tickets` step to tra
 
 ### Downstream
 
-It runs once every ticket is `DONE`, on the feature's branch, and targets `main`. It starts at `sync--pull` and ends on one of the three endings, as a ticket's graph does. It is drawn in the feature's diagram above.
+It runs once every ticket is `DONE`, on the feature's branch, and targets `main`. It starts at `sync--pull` and ends on one of three endings: a call to `merge` or `ready-for-review`, or an agent step named `report`. It is drawn in the feature's diagram above.
 
 | Step | Budget | Pass | Failure | Exhausted |
 |---|---|---|---|---|
@@ -48,9 +48,9 @@ Every ticket goes through the one graph below.
 - A parallel step runs its lanes at once and passes once every lane passed; when a lane failed, the others end first, then the first failed lane, in the order the step lists them, picks the route, with the failures of every failed lane. A retry after a block runs again the lanes that did not end.
 - The lanes share the ticket's working copy: their write scopes may not overlap, and a lane that writes into a sibling's scope goes unseen (IDR steps-and-endings).
 - A gate passes when the team approves or merges the pull request; the team acts on its review itself, unless the gate sends change requests back to a step.
-- A graph ends on one of three endings, and `DONE` follows it directly: a call to `merge`, which lands the ticket on the feature branch (the base branch with `per-ticket`) so a ticket's `DONE` counts as merged, a call to `ready-for-review`, which makes the ticket's pull request ready for the team, or an agent step named `report`, which lands no code (IDR steps-and-endings).
+- A graph ends on one of two endings, and `DONE` follows it directly: a call to `merge`, which lands the ticket on the feature branch (the base branch with `per-ticket`), or an agent step named `report`, which lands no code (IDR steps-and-endings).
 - With several graphs, the `tickets` step reads each graph's description from its request and names the graph of every ticket. Tickets the delivery cannot schedule (none, duplicate ids, an unknown dependency, a cycle, a missing or unknown graph) fail the step, and its retry gets the reason as feedback, the declared graphs for a graph.
-- A ticket's dependents start once it is `DONE`: off the feature branch (the base branch with `per-ticket`) when it was merged, stacked on its branch when it was not.
+- A ticket's dependents start once it is `DONE`, and has landed when it ends on `merge`: from the merge target, the feature branch (the base branch with `per-ticket`), never from a ticket's branch. They get the code of a ticket that ends on `merge`, and the report of one that ends on `report`, which their request's `reports` names.
 
 #### `ticket`
 
@@ -60,11 +60,11 @@ It starts at `implement`.
 |---|---|---|---|---|
 | `implement` | 2 failures | `validate` | `implement` | `BLOCK` |
 | `validate` | 2 failures | `code-review` | `implement` | `BLOCK` |
-| `code-review` | 2 failures | `ready-for-review--describe` | `apply-review` | `ready-for-review--describe` |
+| `code-review` | 2 failures | `merge--prepare` | `apply-review` | `merge--prepare` |
 | `apply-review` | 2 failures | `code-review` | `apply-review` | `BLOCK` |
-| `ready-for-review--describe` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--describe` | `BLOCK` |
-| `ready-for-review--publish` (segment `ready-for-review`), runs a command | 2 failures | `DONE` | `ready-for-review--publish`, conflict: `ready-for-review--describe`, uncommitted: `ready-for-review--describe`, ci-red: `ready-for-review--ci-fix` | `BLOCK` |
-| `ready-for-review--ci-fix` (segment `ready-for-review`) | 2 failures | `ready-for-review--publish` | `ready-for-review--ci-fix` | `BLOCK` |
+| `merge--prepare` (segment `merge`) | 2 failures | `merge--land` | `merge--prepare` | `BLOCK` |
+| `merge--land` (segment `merge`), runs a command | 2 failures | `DONE` | `merge--land`, conflict: `merge--prepare`, uncommitted: `merge--prepare`, ci-red: `merge--ci-fix` | `BLOCK` |
+| `merge--ci-fix` (segment `merge`) | 2 failures | `merge--land` | `merge--ci-fix` | `BLOCK` |
 
 ![State diagram: ticket](assets/pipeline/ticket-state-light.svg#gh-light-mode-only)
 ![State diagram: ticket](assets/pipeline/ticket-state-dark.svg#gh-dark-mode-only)

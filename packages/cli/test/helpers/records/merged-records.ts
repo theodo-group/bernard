@@ -43,10 +43,18 @@ export const reviewed = PipelineSchema.parse({
   },
 })
 
+/** A downstream that ends on `report` through a segment: step ids are one namespace with the ticket graph's `report`. */
+const WRAP_UP = { start: 'wrap-up', steps: { 'wrap-up': { segment: 'wrap-up', exits: { done: 'DONE' } } } }
+
+const WRAP_UP_SEGMENT = {
+  'wrap-up': { start: 'report', exits: ['done'], steps: { report: { prompt: 'report', onPass: 'done' } } },
+}
+
 export const plain = PipelineSchema.parse({
   upstream: aLinearUpstream('plan'),
-  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+  downstream: WRAP_UP,
   delivery: {
+    segments: WRAP_UP_SEGMENT,
     graphs: {
       ticket: {
         steps: { implement: { prompt: 'implement', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } },
@@ -95,8 +103,9 @@ export const ticketGraph = ({
 } = {}) =>
   PipelineSchema.parse({
     upstream: aLinearUpstream('plan'),
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+    downstream: WRAP_UP,
     delivery: {
+      segments: WRAP_UP_SEGMENT,
       graphs: {
         ticket: {
           start: step,
@@ -150,7 +159,7 @@ export interface Fixture {
   /** When a first copy of the feature's documents was committed to `main`, then deleted before they were committed again at `committedAt`. */
   earlierCopyAt?: string
   /** Code branches pushed to the remote and never merged into `main`, as those of a feature that ends on its report. */
-  unmergedBranches?: string[]
+  pushedBranches?: string[]
 }
 
 /** A project whose remote holds each feature's records on the records branch, and its documents on `main`. */
@@ -166,7 +175,7 @@ export async function mergedProject(features: Record<string, Fixture>): Promise<
       earlierCopyAt,
       tamper = (text: string) => text,
       untimed = false,
-      unmergedBranches = [],
+      pushedBranches = [],
     },
   ] of Object.entries(features)) {
     const feature = FeatureName.parse(name)
@@ -210,7 +219,7 @@ export async function mergedProject(features: Record<string, Fixture>): Promise<
         env: { ...process.env, ...(committedAt !== undefined && { GIT_COMMITTER_DATE: committedAt }) },
       })
     }
-    for (const branch of unmergedBranches) {
+    for (const branch of pushedBranches) {
       git('checkout', '-q', '-b', branch, 'main')
       git('commit', '-q', '--allow-empty', '-m', `code of ${branch}`)
       git('checkout', '-q', 'main')

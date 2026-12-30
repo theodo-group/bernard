@@ -33,7 +33,7 @@ export const OutcomeSchema = z.strictObject({
         dependsOn: z
           .array(TicketId)
           .describe(
-            'The `id` of every ticket whose code it builds on, shows or documents: it starts once they are all delivered. One of them at most goes through a graph that ends on `ready-for-review`, and none when its own graph ends on `merge`: a ticket cannot stack on two.',
+            'The `id` of every ticket whose code it builds on, shows or documents, or whose report it reads: it starts once they are all delivered. A ticket whose code others need ends on `merge`; a dependent of a ticket that ends on `report` reads its report, not its code.',
           ),
         graph: z
           .string()

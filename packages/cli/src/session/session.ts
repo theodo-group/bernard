@@ -16,6 +16,7 @@ import { attemptReports } from '#cli/run/attempt-reports.ts'
 import { archiver, endingTrace } from '#cli/run/end.ts'
 import { pipelineInspector } from '#cli/run/inspector.ts'
 import type { RunOptions } from '#cli/run/run.ts'
+import { withDependencyReports } from '#cli/runners/handoffs/dependency-reports.ts'
 import { withTicketStepHandoffs } from '#cli/runners/handoffs/ticket-step-handoffs.ts'
 import { withTicketsHandoff } from '#cli/runners/handoffs/tickets-handoff.ts'
 import { leftOnFatal } from '#cli/runners/left-on-fatal.ts'
@@ -216,32 +217,28 @@ async function assemble(
     env: options.env,
     onFatal,
   })
+  const created = options.createRunner(config.adapters.runner, {
+    context: {
+      naming,
+      driver: harness.driver,
+      launchOf,
+      telemetry,
+      features,
+      root,
+      scratch,
+      env: options.env,
+      secrets,
+      onEvent,
+      onFatal,
+    },
+    setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
+  })
+  const reads = { features: config.paths.features, records }
   const counted = tracked(
     withTrackerKeys(
-      withTicketStepHandoffs(
-        withTicketsHandoff(
-          withHandoffs(
-            options.createRunner(config.adapters.runner, {
-              context: {
-                naming,
-                driver: harness.driver,
-                launchOf,
-                telemetry,
-                features,
-                root,
-                scratch,
-                env: options.env,
-                secrets,
-                onEvent,
-                onFatal,
-              },
-              setup: { yes: options.yes, ask: options.ask, choose: options.choose, env: options.env, say },
-            }),
-            config.paths.features,
-          ),
-          { features: config.paths.features, records },
-        ),
-        { features: config.paths.features, records },
+      withDependencyReports(
+        withTicketStepHandoffs(withTicketsHandoff(withHandoffs(created, config.paths.features), reads), reads),
+        reads,
       ),
       { tracker, records, warn },
     ),

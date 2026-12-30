@@ -13,7 +13,7 @@ import {
   type Target,
 } from '#contracts/step/step.ts'
 import { callParamProblems } from './call-params.ts'
-import { endingProblems } from './ending.ts'
+import { type Ending, endingProblems, reportProblems, TICKET_ENDINGS } from './ending.ts'
 import { parallelProblems, passProblems } from './lane-problems.ts'
 import type { DeclaredGraph, DeclaredSteps } from './pipeline.ts'
 import type { Segment, Segments } from './segment.ts'
@@ -207,10 +207,14 @@ export function declaredGraphProblems({
   segments,
   graph,
   terminals,
+  endings,
+  reportsOnPass = false,
 }: {
   segments: Segments
   graph: DeclaredSteps
   terminals: Terminals
+  endings: readonly Ending[]
+  reportsOnPass?: boolean
 }): Problem[] {
   const calls = [
     ...Object.entries(graph.steps).flatMap(([stepName, step]) =>
@@ -224,7 +228,10 @@ export function declaredGraphProblems({
   // The expanded steps are the plain graph's checks run over each call's copy: report them at the call.
   const expanded = expandSteps(segments, graph)
   const shape = graphProblems(expanded, { terminals })
-  const problems = shape.length === 0 && terminals.includes(DONE) ? endingProblems(expanded) : shape
+  const problems =
+    shape.length === 0 && terminals.includes(DONE)
+      ? [...endingProblems(expanded, { allowed: endings }), ...(reportsOnPass ? reportProblems(expanded) : [])]
+      : shape
   return problems.map((problem) => {
     const [steps, stepName, ...field] = problem.path
     const call = stepName?.split(CALL_SEPARATOR)[0]
@@ -242,9 +249,11 @@ export function graphsProblems({
   graphs: Record<string, DeclaredGraph>
 }): Problem[] {
   return Object.entries(graphs).flatMap(([name, graph]) =>
-    declaredGraphProblems({ segments, graph, terminals: [DONE] }).map((problem) => ({
-      ...problem,
-      path: ['graphs', name, ...problem.path],
-    })),
+    declaredGraphProblems({ segments, graph, terminals: [DONE], endings: TICKET_ENDINGS, reportsOnPass: true }).map(
+      (problem) => ({
+        ...problem,
+        path: ['graphs', name, ...problem.path],
+      }),
+    ),
   )
 }

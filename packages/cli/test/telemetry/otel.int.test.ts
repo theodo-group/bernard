@@ -24,7 +24,7 @@ const config = (graph: string) => ({
 `,
 })
 
-const STRAIGHT = `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`
+const STRAIGHT = `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'ticket-report' }, 'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } } } }`
 
 const invoices = ({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) =>
   cliProject(config(STRAIGHT), onTestFinished)
@@ -67,6 +67,7 @@ describe.concurrent('bernard run with an OTLP endpoint', () => {
         'step plan',
         'step tickets',
         'step build',
+        'step ticket-report--report',
         'step report',
         'attempt 1',
       ]),

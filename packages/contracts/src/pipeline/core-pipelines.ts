@@ -36,7 +36,14 @@ export const NOTHING_TO_FIX = 'nothing-to-fix'
 
 export const CORE_PIPELINE_NAMES: readonly string[] = [OPTIMISE_PIPELINE, MAINTENANCE_PIPELINE]
 
+const TICKET_REPORT = 'ticket-report'
+
 export const CORE_SEGMENTS: Segments = SegmentsSchema.parse({
+  [TICKET_REPORT]: {
+    start: REPORT,
+    exits: ['reported'],
+    steps: { [REPORT]: agent(report(), { onPass: 'reported' }) },
+  },
   optimise: {
     start: 'digest',
     exits: ['done'],
@@ -155,7 +162,7 @@ function maintenancePipeline(
               [step]: agent(prompt(), {
                 handoff: 'implement',
                 onPass: 'code-review',
-                ...(isHygiene(name) && { onFail: { [NOTHING_TO_FIX]: REPORT } }),
+                ...(isHygiene(name) && { onFail: { [NOTHING_TO_FIX]: TICKET_REPORT } }),
               }),
               'code-review': agent(codeReview(), {
                 subagents: coreReviewers,
@@ -164,8 +171,8 @@ function maintenancePipeline(
                 onExhausted: READY_FOR_REVIEW,
               }),
               'apply-review': agent(applyReview(), { onPass: 'code-review' }),
-              [READY_FOR_REVIEW]: { segment: READY_FOR_REVIEW, exits: { ready: isHygiene(name) ? REPORT : 'DONE' } },
-              ...(isHygiene(name) && { [REPORT]: agent(report(), { onPass: 'DONE' }) }),
+              [READY_FOR_REVIEW]: { segment: READY_FOR_REVIEW, exits: { ready: TICKET_REPORT } },
+              [TICKET_REPORT]: { segment: TICKET_REPORT, exits: { reported: 'DONE' } },
             },
           },
         ]),

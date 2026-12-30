@@ -214,9 +214,9 @@ describe('the tracker mirror', () => {
       delivery: {
         graphs: {
           ticket: {
-            start: 'ready-for-review',
+            start: 'publish',
             steps: {
-              'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'human-review' } },
+              publish: { segment: 'ready-for-review', exits: { ready: 'human-review' } },
               'human-review': { gate: true, onPass: 'merge' },
               merge: { segment: 'merge', exits: { merged: 'DONE' } },
             },

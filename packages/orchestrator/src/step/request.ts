@@ -144,13 +144,14 @@ function ticketFields(context: StepContext) {
     featureBase: context.pipeline.baseBranch,
     ...(context.pipeline.delivery.pullRequests === 'per-ticket' && { perTicket: true as const }),
     ...(context.featureTrackerKey !== undefined && { featureTrackerKey: context.featureTrackerKey }),
+    ...(context.reports !== undefined && context.reports.length > 0 && { reports: context.reports }),
   }
 }
 
 /**
- * A ticket starts from the branch of the ticket it stacks on, or from its feature's branch, or from the pipeline's base
- * branch under `per-ticket` (IDR branches-and-pull-requests): a ticket that ends on merge never stacks (ADR-0041), so its base branch is its
- * merge target.
+ * A ticket starts from its merge target, its feature's branch or the pipeline's base branch under `per-ticket`
+ * (IDR branches-and-pull-requests), whatever its dependencies end on: a dependent gets the code of those that end on
+ * `merge`, and the report of those that end on `report` (IDR steps-and-endings).
  */
 function branches(context: StepContext): Pick<StepRequest, 'branch' | 'baseBranch'> {
   const { feature, ticket, slug, pipeline, naming } = context

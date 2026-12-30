@@ -96,7 +96,7 @@ describe('a parallel step in the ticket machine', () => {
     ticket.pass('review')
 
     const done = await ticket.done()
-    expect(done.output).toEqual({ ticket: id.FIRST_TICKET, merged: false })
+    expect(done.output).toEqual({ ticket: id.FIRST_TICKET })
   })
 
   it('lets the other lane end when one fails, and runs the parallel step again when its onFail map has no key for the failed lane', async () => {

@@ -26,7 +26,7 @@ const landing = (ticketId: TicketId, ...dependsOn: TicketId[]): DeliveredTicket 
 })
 
 function deliveryOf(context: Partial<DeliveryContext> & Pick<DeliveryContext, 'tickets'>): Delivery {
-  return new Delivery({ pipeline, started: [], done: [], merged: [], landed: [], ...context })
+  return new Delivery({ pipeline, started: [], done: [], landed: [], ...context })
 }
 
 describe('a delivered ticket', () => {
@@ -38,7 +38,7 @@ describe('a delivered ticket', () => {
 
   it('is a done ticket whose graph ends on merge once it has landed', () => {
     const tickets = [landing(first)]
-    const done = { tickets, started: [first], done: [first], merged: [first] }
+    const done = { tickets, started: [first], done: [first] }
 
     expect(deliveryOf(done).isDelivered(first)).toBe(false)
     expect(deliveryOf({ ...done, landed: [first] }).isDelivered(first)).toBe(true)
@@ -65,7 +65,6 @@ describe('a dependency done but not landed', () => {
     tickets: [landing(first), reviewed(second, first)],
     started: [first],
     done: [first],
-    merged: [first],
   })
 
   it('is not delivered', () => {
@@ -103,65 +102,68 @@ describe('the tickets ready to start', () => {
   })
 })
 
-describe('stacking', () => {
-  it('stacks a ticket on its first dependency done but not merged', () => {
+describe('a dependent', () => {
+  it('starts once every dependency is done and each one that ends on merge has landed', () => {
     const delivery = deliveryOf({
-      tickets: [reviewed(first), reviewed(second), reviewed(third, first, second)],
+      tickets: [landing(first), reviewed(second), reviewed(third, first, second)],
+      started: [first, second],
       done: [first, second],
-      merged: [first],
+      landed: [first],
     })
 
-    expect(delivery.stackOn(reviewed(third, first, second))).toBe(second)
+    expect(delivery.ready().map((t) => t.id)).toEqual([third])
   })
 
-  it('stacks a ticket whose dependencies are all merged on none', () => {
-    const delivery = deliveryOf({ tickets: [reviewed(first)], done: [first], merged: [first] })
-
-    expect(delivery.stackOn(reviewed(second, first))).toBeUndefined()
-  })
-
-  it('starts a ticket that does not land above one unmerged dependency', () => {
+  it('waits for a dependency that ends on merge until it has landed', () => {
     const delivery = deliveryOf({
-      tickets: [reviewed(first), reviewed(second, first)],
-      started: [first],
-      done: [first],
-    })
-
-    expect([delivery.startable().map((t) => t.id), delivery.stuck()]).toEqual([[second], []])
-  })
-
-  it('leaves stuck a ticket that does not land above two unmerged dependencies', () => {
-    const stuck = reviewed(third, first, second)
-    const delivery = deliveryOf({
-      tickets: [reviewed(first), reviewed(second), stuck],
+      tickets: [landing(first), reviewed(second), reviewed(third, first, second)],
       started: [first, second],
       done: [first, second],
     })
 
-    expect([delivery.startable(), delivery.stuck().map((t) => t.id)]).toEqual([[], [third]])
-    expect(delivery.stuckReason(stuck)).toBe(
-      'ticket 03 depends on 01, 02, done but not merged: a ticket can stack on one unmerged ticket only',
-    )
+    expect([delivery.ready(), delivery.waitingFor(reviewed(third, first, second))]).toEqual([[], [first]])
   })
 
-  it('leaves stuck a ticket that lands above one unmerged dependency', () => {
-    const stuck = landing(second, first)
-    const delivery = deliveryOf({ tickets: [reviewed(first), stuck], started: [first], done: [first] })
-
-    expect([delivery.startable(), delivery.stuck().map((t) => t.id)]).toEqual([[], [second]])
-    expect(delivery.stuckReason(stuck)).toBe('ticket 02 ends on merge, so it cannot depend on 01, done but not merged')
-  })
-
-  it('starts a ticket that lands once its dependency is merged and landed', () => {
+  it('waits for a dependency that ends on report until it is done', () => {
     const delivery = deliveryOf({
-      tickets: [landing(first), landing(second, first)],
-      started: [first],
+      tickets: [reviewed(first), reviewed(second), reviewed(third, first, second)],
+      started: [first, second],
       done: [first],
-      merged: [first],
-      landed: [first],
     })
 
-    expect([delivery.startable().map((t) => t.id), delivery.stuck()]).toEqual([[second], []])
+    expect([delivery.ready(), delivery.waitingFor(reviewed(third, first, second))]).toEqual([[], [second]])
+  })
+
+  it('that ends on merge starts once its two dependencies that end on report are done', () => {
+    const delivery = deliveryOf({
+      tickets: [reviewed(first), reviewed(second), landing(third, first, second)],
+      started: [first, second],
+      done: [first, second],
+    })
+
+    expect(delivery.ready().map((t) => t.id)).toEqual([third])
+  })
+})
+
+describe('the reports a ticket reads', () => {
+  it('name each dependency that ends on report with its report step, and no dependency that ends on merge', () => {
+    const delivery = deliveryOf({ tickets: [landing(first), reviewed(second), reviewed(third, first, second)] })
+
+    expect(delivery.reports(reviewed(third, first, second))).toEqual([{ ticket: second, step: 'report' }])
+  })
+
+  it('are none for a ticket whose dependencies all end on merge', () => {
+    const delivery = deliveryOf({ tickets: [landing(first), landing(second, first)] })
+
+    expect(delivery.reports(landing(second, first))).toEqual([])
+  })
+
+  it('are none for a ticket without dependencies', () => {
+    expect(deliveryOf({ tickets: [reviewed(first)] }).reports(reviewed(first))).toEqual([])
+  })
+
+  it('leave out a dependency the feature does not list', () => {
+    expect(deliveryOf({ tickets: [reviewed(second, first)] }).reports(reviewed(second, first))).toEqual([])
   })
 })
 
@@ -169,17 +171,17 @@ describe('the end of the delivery', () => {
   const tickets = [reviewed(first), landing(second)]
 
   it('comes once every ticket is delivered', () => {
-    const delivery = deliveryOf({ tickets, done: [first, second], merged: [second], landed: [second] })
+    const delivery = deliveryOf({ tickets, done: [first, second], landed: [second] })
 
     expect(delivery.allDelivered()).toBe(true)
   })
 
   it('waits for a done ticket to land', () => {
-    expect(deliveryOf({ tickets, done: [first, second], merged: [second] }).allDelivered()).toBe(false)
+    expect(deliveryOf({ tickets, done: [first, second] }).allDelivered()).toBe(false)
   })
 
   it('waits for a ticket not done', () => {
-    expect(deliveryOf({ tickets, done: [second], merged: [second], landed: [second] }).allDelivered()).toBe(false)
+    expect(deliveryOf({ tickets, done: [second], landed: [second] }).allDelivered()).toBe(false)
   })
 })
 

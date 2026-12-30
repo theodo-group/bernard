@@ -21,8 +21,8 @@ const project = scratchProject({
         command: 'case "$PWD" in *-02) touch ../../build-02; while [ ! -e ../../release-02 ]; do sleep 0.2; done ;; esac',
         onPass: 'review',
       },
-      review: { gate: true, onPass: 'report' },
-      report: { prompt: 'Report on the ticket.', onPass: 'DONE' },
+      review: { gate: true, onPass: 'ticket-report' },
+      'ticket-report': { segment: 'ticket-report', exits: { reported: 'DONE' } },
     } } } },
   },
 } }

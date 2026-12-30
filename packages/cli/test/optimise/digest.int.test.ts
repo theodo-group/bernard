@@ -127,7 +127,7 @@ describe.concurrent('optimise digest', () => {
       },
       reported: {
         script: { pipeline: plain },
-        unmergedBranches: [
+        pushedBranches: [
           DEFAULT_BRANCH_NAMING.featureBranch(FeatureName.parse('reported')),
           DEFAULT_BRANCH_NAMING.ticketBranch(FeatureName.parse('reported'), FIRST),
         ],
@@ -813,8 +813,9 @@ describe('optimise digest steps', () => {
     ).toEqual([
       { step: 'implement', attempts: 1, withoutModel: 0 },
       { step: 'plan', attempts: 1, withoutModel: 1 },
-      { step: 'report', attempts: 2, withoutModel: 2 },
+      { step: 'report', attempts: 1, withoutModel: 1 },
       { step: 'tickets', attempts: 1, withoutModel: 1 },
+      { step: 'wrap-up--report', attempts: 1, withoutModel: 1 },
     ])
   })
 
