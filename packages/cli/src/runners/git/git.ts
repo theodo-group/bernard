@@ -29,7 +29,7 @@ export type Purpose = 'step' | 'rejoin' | 'script'
 export const GIT_SCRIPT_TIMEOUT = 5 * 60_000
 
 // WARNING: 124 is a `timeout` that ended the check itself, on a machine too slow to run it in a second: it takes the flags.
-export const TIMEOUT_PROBE = '{ timeout -s TERM -k 1s 1s true || [ $? -eq 124 ]; }'
+export const TIMEOUT_PROBE = '{ timeout -s TERM -k 60s 1s true || [ $? -eq 124 ]; }'
 
 /**
  * Where a runner adapter keeps its working copies, and runs its scripts: Coder workspaces, local worktrees. Each
