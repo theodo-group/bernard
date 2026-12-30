@@ -1,0 +1,1629 @@
+{
+  "features": [
+    "issue-74",
+    "issue-99",
+    "issue-100",
+    "issue-101",
+    "issue-103",
+    "maintenance-2026-12-24-2"
+  ],
+  "skipped": [],
+  "causes": [
+    {
+      "key": "review:code-review:review-security-bugs:bug",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-security-bugs",
+      "category": "bug",
+      "count": 8.92,
+      "attempts": 11,
+      "findings": 13,
+      "features": [
+        "issue-74",
+        "issue-99",
+        "issue-103"
+      ],
+      "lastAt": "2026-12-29T01:47:20.426Z",
+      "samples": [
+        {
+          "feature": "issue-103",
+          "ticket": "03",
+          "attempt": 1,
+          "record": "docs/features/issue-103/.pipeline/03/code-review-1/handoff.json",
+          "finding": 0,
+          "excerpt": "The check orders the dependent's first `step.start` against the `ticket.done` trace event. But `ticket.done` is only traced by the 1 s pulse tick (packages/cli/",
+          "fix": "For a dependency that ends on `report`, anchor 'started after DONE' on the index"
+        }
+      ]
+    },
+    {
+      "key": "failure:int-tests:ci-red",
+      "kind": "failure",
+      "step": "int-tests",
+      "failureClass": "ci-red",
+      "count": 8,
+      "features": [
+        "issue-74",
+        "issue-100",
+        "issue-103"
+      ],
+      "lastAt": "2026-12-29T01:59:56.256Z",
+      "samples": [
+        {
+          "feature": "issue-103",
+          "attempt": 1,
+          "record": "docs/features/issue-103/.pipeline/feature/int-tests-1/handoff.json",
+          "excerpt": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+        },
+        {
+          "feature": "issue-100",
+          "attempt": 1,
+          "record": "docs/features/issue-100/.pipeline/feature/int-tests-1/handoff.json",
+          "excerpt": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+        },
+        {
+          "feature": "issue-74",
+          "attempt": 6,
+          "record": "docs/features/issue-74/.pipeline/feature/int-tests-6/handoff.json",
+          "excerpt": "pnpm test:int is red on the feature's branch: its output is in tmp/factory/int-tests.log"
+        }
+      ]
+    },
+    {
+      "key": "failure:tickets:invalid-tickets",
+      "kind": "failure",
+      "step": "tickets",
+      "failureClass": "invalid-tickets",
+      "count": 3,
+      "features": [
+        "issue-74",
+        "issue-99"
+      ],
+      "lastAt": "2026-12-28T23:43:14.290Z",
+      "samples": [
+        {
+          "feature": "issue-99",
+          "attempt": 2,
+          "record": "docs/features/issue-99/.pipeline/feature/tickets-2/handoff.json",
+          "excerpt": "the tickets step passed without returning any ticket"
+        },
+        {
+          "feature": "issue-74",
+          "attempt": 3,
+          "record": "docs/features/issue-74/.pipeline/feature/tickets-3/handoff.json",
+          "excerpt": "the tickets step passed without returning any ticket"
+        },
+        {
+          "feature": "issue-74",
+          "attempt": 1,
+          "record": "docs/features/issue-74/.pipeline/feature/tickets-1/handoff.json",
+          "excerpt": "the tickets step passed without returning any ticket"
+        }
+      ]
+    },
+    {
+      "key": "crash:improve-app",
+      "kind": "crash",
+      "step": "improve-app",
+      "count": 3,
+      "features": [
+        "maintenance-2026-12-24-2"
+      ],
+      "lastAt": "2026-12-24T11:52:32.627Z",
+      "samples": [
+        {
+          "feature": "maintenance-2026-12-24-2",
+          "ticket": "02",
+          "attempt": 1,
+          "record": "docs/features/maintenance-2026-12-24-2/.pipeline/02/log.jsonl:1",
+          "excerpt": "the run stopped while the step ran"
+        },
+        {
+          "feature": "maintenance-2026-12-24-2",
+          "ticket": "01",
+          "attempt": 2,
+          "record": "docs/features/maintenance-2026-12-24-2/.pipeline/01/log.jsonl:2",
+          "excerpt": "the run stopped while the step ran"
+        },
+        {
+          "feature": "maintenance-2026-12-24-2",
+          "ticket": "01",
+          "attempt": 1,
+          "record": "docs/features/maintenance-2026-12-24-2/.pipeline/01/log.jsonl:1",
+          "excerpt": "maintenance-2026-12-24-2-01's agent is not ready within 5 min (connected, starting): coder restart maintenance-2026-12-24-2-01 --yes, or coder delete maintenanc"
+        }
+      ]
+    },
+    {
+      "key": "failure:tickets:unknown-tracker-key",
+      "kind": "failure",
+      "step": "tickets",
+      "failureClass": "unknown-tracker-key",
+      "count": 2,
+      "features": [
+        "issue-74",
+        "issue-99"
+      ],
+      "lastAt": "2026-12-28T23:43:01.573Z",
+      "samples": [
+        {
+          "feature": "issue-99",
+          "attempt": 1,
+          "record": "docs/features/issue-99/.pipeline/feature/tickets-1/handoff.json",
+          "excerpt": "ticket 01's tracker key #99 is the feature's own issue"
+        },
+        {
+          "feature": "issue-74",
+          "attempt": 2,
+          "record": "docs/features/issue-74/.pipeline/feature/tickets-2/handoff.json",
+          "excerpt": "ticket 01's tracker key #74 is the feature's own issue\nticket 02's tracker key #74 is the feature's own issue\nticket 03's tracker key #74 is the feature's own i"
+        }
+      ]
+    },
+    {
+      "key": "exhausted:code-review",
+      "kind": "exhausted",
+      "step": "code-review",
+      "count": 2,
+      "features": [
+        "issue-99",
+        "issue-103"
+      ],
+      "lastAt": "2026-12-29T00:45:59.958Z"
+    },
+    {
+      "key": "crash:improve-tests",
+      "kind": "crash",
+      "step": "improve-tests",
+      "count": 2,
+      "features": [
+        "maintenance-2026-12-24-2"
+      ],
+      "lastAt": "2026-12-24T11:52:27.864Z",
+      "samples": [
+        {
+          "feature": "maintenance-2026-12-24-2",
+          "ticket": "04",
+          "attempt": 1,
+          "record": "docs/features/maintenance-2026-12-24-2/.pipeline/04/log.jsonl:1",
+          "excerpt": "the run stopped while the step ran"
+        },
+        {
+          "feature": "maintenance-2026-12-24-2",
+          "ticket": "03",
+          "attempt": 1,
+          "record": "docs/features/maintenance-2026-12-24-2/.pipeline/03/log.jsonl:1",
+          "excerpt": "the run stopped while the step ran"
+        }
+      ]
+    },
+    {
+      "key": "crash:address-comments",
+      "kind": "crash",
+      "step": "address-comments",
+      "count": 2,
+      "features": [
+        "maintenance-2026-12-24-2"
+      ],
+      "lastAt": "2026-12-24T11:52:27.890Z",
+      "samples": [
+        {
+          "feature": "maintenance-2026-12-24-2",
+          "ticket": "05",
+          "attempt": 2,
+          "record": "docs/features/maintenance-2026-12-24-2/.pipeline/05/log.jsonl:2",
+          "excerpt": "the run stopped while the step ran"
+        },
+        {
+          "feature": "maintenance-2026-12-24-2",
+          "ticket": "05",
+          "attempt": 1,
+          "record": "docs/features/maintenance-2026-12-24-2/.pipeline/05/log.jsonl:1",
+          "excerpt": "maintenance-2026-12-24-2-05's agent is not ready within 5 min (connected, starting): coder restart maintenance-2026-12-24-2-05 --yes, or coder delete maintenanc"
+        }
+      ]
+    },
+    {
+      "key": "review:code-review:review-tests:tests:packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-tests",
+      "category": "tests",
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "count": 1.58,
+      "attempts": 3,
+      "findings": 3,
+      "features": [
+        "issue-74"
+      ],
+      "lastAt": "2026-12-23T12:39:48.808Z",
+      "samples": [
+        {
+          "feature": "issue-74",
+          "ticket": "03",
+          "attempt": 3,
+          "record": "docs/features/issue-74/.pipeline/03/code-review-3/handoff.json",
+          "finding": 2,
+          "excerpt": "No scenario reaches the rethrow paths of `run` (the naming catch at lines 293-296 and the `catch { release(); throw }` at 326-328). The helper `actionsOn` sets ",
+          "fix": "Let `viewerOf` pass a narrow `isRefusal` through `actionsOn` (e.g. `(error): err"
+        }
+      ]
+    },
+    {
+      "key": "crash:ci-fix",
+      "kind": "crash",
+      "step": "ci-fix",
+      "count": 1,
+      "features": [
+        "issue-74"
+      ],
+      "lastAt": "2026-12-28T09:31:45.349Z",
+      "samples": [
+        {
+          "feature": "issue-74",
+          "attempt": 6,
+          "record": "docs/features/issue-74/.pipeline/feature/log.jsonl:35",
+          "excerpt": "the run stopped while the step ran"
+        }
+      ]
+    },
+    {
+      "key": "failure:ready-for-review--publish:conflict",
+      "kind": "failure",
+      "step": "ready-for-review--publish",
+      "failureClass": "conflict",
+      "count": 1,
+      "features": [
+        "issue-74"
+      ],
+      "lastAt": "2026-12-28T09:39:03.559Z",
+      "samples": [
+        {
+          "feature": "issue-74",
+          "attempt": 1,
+          "record": "docs/features/issue-74/.pipeline/feature/ready-for-review--publish-1/handoff.json",
+          "excerpt": "merging origin/main conflicts in: demo/README.md demo/scripts/maintain/maintenance.ts docs/recipes/operate.md packages/cli/src/commands/feature.ts packages/cli/"
+        }
+      ]
+    },
+    {
+      "key": "failure:ui-review:ui-findings",
+      "kind": "failure",
+      "step": "ui-review",
+      "failureClass": "ui-findings",
+      "count": 1,
+      "features": [
+        "issue-74"
+      ],
+      "lastAt": "2026-12-23T12:24:14.935Z",
+      "samples": [
+        {
+          "feature": "issue-74",
+          "ticket": "03",
+          "attempt": 1,
+          "record": "docs/features/issue-74/.pipeline/03/ui-review-1/handoff.json",
+          "excerpt": "packages/viewer/screenshots/fixture-server.ts:24: shot server declares no pipeline, so new-run.png lacks Pipeline and generated state\ntmp/ui-review/new-run.png:"
+        }
+      ]
+    },
+    {
+      "key": "exhausted:review",
+      "kind": "exhausted",
+      "step": "review",
+      "count": 1,
+      "features": [
+        "issue-74"
+      ]
+    },
+    {
+      "key": "failure:ready-for-review--publish:ci-red",
+      "kind": "failure",
+      "step": "ready-for-review--publish",
+      "failureClass": "ci-red",
+      "count": 1,
+      "features": [
+        "issue-99"
+      ],
+      "lastAt": "2026-12-29T00:41:12.932Z",
+      "samples": [
+        {
+          "feature": "issue-99",
+          "attempt": 1,
+          "record": "docs/features/issue-99/.pipeline/feature/ready-for-review--publish-1/handoff.json",
+          "excerpt": "1 check(s) failed: check"
+        }
+      ]
+    },
+    {
+      "key": "review:code-review:review-security-bugs:security",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-security-bugs",
+      "category": "security",
+      "count": 1,
+      "attempts": 1,
+      "findings": 1,
+      "features": [
+        "issue-99"
+      ],
+      "lastAt": "2026-12-29T00:22:14.057Z",
+      "samples": [
+        {
+          "feature": "issue-99",
+          "ticket": "01",
+          "attempt": 2,
+          "record": "docs/features/issue-99/.pipeline/01/code-review-2/handoff.json",
+          "finding": 1,
+          "excerpt": "The rewritten `--answer=` and `--allow=` words (lines 32 and 48) pass words a session chose (a decision id, a restored path) through `quoteForReading`, whose pl",
+          "fix": "Keep the placeholder exemption for Bernard's own words only. Quote the session's"
+        }
+      ]
+    },
+    {
+      "key": "review:code-review:review-quality:architecture:CONTRIBUTING.md § Tests",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-quality",
+      "category": "architecture",
+      "rule": "CONTRIBUTING.md § Tests",
+      "count": 1,
+      "attempts": 1,
+      "findings": 1,
+      "features": [
+        "issue-99"
+      ],
+      "lastAt": "2026-12-29T00:31:51.902Z",
+      "samples": [
+        {
+          "feature": "issue-99",
+          "ticket": "01",
+          "attempt": 3,
+          "record": "docs/features/issue-99/.pipeline/01/code-review-3/handoff.json",
+          "finding": 4,
+          "excerpt": "The new helper sits directly under `packages/cli/test/helpers/`, but the documented layout keeps CLI-only helpers one folder per kind (`projects/`, `fakes/`, `r",
+          "fix": "Move `HOSTILE` into `@bernard/testing` (for example `packages/testing/src/hostil"
+        }
+      ]
+    },
+    {
+      "key": "review:code-review:review-quality:standards:CONTRIBUTING.md § Checks",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-quality",
+      "category": "standards",
+      "rule": "CONTRIBUTING.md § Checks",
+      "count": 0.5,
+      "attempts": 1,
+      "findings": 2,
+      "features": [
+        "issue-74"
+      ],
+      "lastAt": "2026-12-23T12:39:48.808Z",
+      "samples": [
+        {
+          "feature": "issue-74",
+          "ticket": "03",
+          "attempt": 3,
+          "record": "docs/features/issue-74/.pipeline/03/code-review-3/handoff.json",
+          "finding": 0,
+          "excerpt": "The change takes actions.ts from 265 to 358 lines, over the 300 that `pnpm check:file-size` allows a production file the change touches, so that check fails. Th",
+          "fix": "Move the naming of a generated feature into its own file, e.g. `packages/cli/src"
+        }
+      ]
+    },
+    {
+      "key": "review:code-review:review-quality:quality",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-quality",
+      "category": "quality",
+      "count": 0.33,
+      "attempts": 1,
+      "findings": 1,
+      "features": [
+        "issue-74"
+      ],
+      "lastAt": "2026-12-23T12:33:45.824Z",
+      "samples": [
+        {
+          "feature": "issue-74",
+          "ticket": "03",
+          "attempt": 2,
+          "record": "docs/features/issue-74/.pipeline/03/code-review-2/handoff.json",
+          "finding": 0,
+          "excerpt": "Whether a generated name is taken is now decided in two places: `featureTaken` in records.ts, which `bernard run` uses on its own (commands/feature.ts `generate",
+          "fix": "Put the record-or-lock rule in one shared helper, for example `generatedNameTake"
+        }
+      ]
+    },
+    {
+      "key": "review:code-review:review-tests:tests",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-tests",
+      "category": "tests",
+      "count": 0.33,
+      "attempts": 1,
+      "findings": 1,
+      "features": [
+        "issue-99"
+      ],
+      "lastAt": "2026-12-29T00:12:00.556Z",
+      "samples": [
+        {
+          "feature": "issue-99",
+          "ticket": "01",
+          "attempt": 1,
+          "record": "docs/features/issue-99/.pipeline/01/code-review-1/handoff.json",
+          "finding": 0,
+          "excerpt": "The test pins as correct an `--answer` that the human cannot paste back. A decision with id `vat\\nticket 03  DONE` gets the suggestion `--answer='vat ticket 03 ",
+          "fix": "Add the same read-back as the `the commands a human pastes back` block: feed the"
+        }
+      ]
+    },
+    {
+      "key": "review:code-review:review-quality:architecture:CONTRIBUTING.md § The package",
+      "kind": "review",
+      "step": "code-review",
+      "reviewer": "review-quality",
+      "category": "architecture",
+      "rule": "CONTRIBUTING.md § The package",
+      "count": 0.33,
+      "attempts": 1,
+      "findings": 1,
+      "features": [
+        "issue-99"
+      ],
+      "lastAt": "2026-12-29T00:12:00.556Z",
+      "samples": [
+        {
+          "feature": "issue-99",
+          "ticket": "01",
+          "attempt": 1,
+          "record": "docs/features/issue-99/.pipeline/01/code-review-1/handoff.json",
+          "finding": 4,
+          "excerpt": "`spelledOut` and `shownProse`, which make an agent's text (errors, block reasons, decisions, warnings, handoffs) safe to print in a terminal, are added to `writ",
+          "fix": "Move `CONTROL_OR_FORMAT`, `spelledOut`, `shownPath` and `shownProse` into their "
+        }
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "key": "failure:int-tests:ci-red",
+      "action": "unproven",
+      "date": "2026-12-24T10:24:55.000Z",
+      "attempts": 6,
+      "occurrences": 2,
+      "runsSince": 0,
+      "verdict": "recurred"
+    },
+    {
+      "key": "review:code-review:review-security-bugs:bug",
+      "action": "changed",
+      "date": "2026-12-28T10:00:07.000Z",
+      "attempts": 14,
+      "occurrences": 7,
+      "runsSince": 0,
+      "verdict": "recurred"
+    },
+    {
+      "key": "review:code-review:review-tests:tests",
+      "action": "changed",
+      "date": "2026-12-28T10:00:07.000Z",
+      "attempts": 14,
+      "occurrences": 1,
+      "runsSince": 0,
+      "verdict": "recurred"
+    },
+    {
+      "key": "failure:validate:acceptance-gap",
+      "action": "changed",
+      "date": "2026-12-28T10:00:07.000Z",
+      "attempts": 7,
+      "occurrences": 0,
+      "runsSince": 0,
+      "verdict": "resolved"
+    },
+    {
+      "key": "failure:ready-for-review--publish:ci-red",
+      "action": "unproven",
+      "date": "2026-12-24T10:24:55.000Z",
+      "attempts": 10,
+      "occurrences": 1,
+      "runsSince": 0,
+      "verdict": "recurred"
+    },
+    {
+      "key": "failure:tickets:invalid-tickets",
+      "action": "changed",
+      "date": "2026-12-28T10:00:07.000Z",
+      "attempts": 6,
+      "occurrences": 1,
+      "runsSince": 0,
+      "verdict": "recurred"
+    },
+    {
+      "key": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria",
+      "action": "changed",
+      "date": "2026-12-28T10:00:07.000Z",
+      "attempts": 14,
+      "occurrences": 0,
+      "runsSince": 0,
+      "verdict": "resolved"
+    }
+  ],
+  "steps": [
+    {
+      "step": "implement",
+      "attempts": 10,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 629308,
+      "p90Ms": 1403170,
+      "totalMs": 7885091,
+      "inputTokens": 79118045,
+      "outputTokens": 363463,
+      "costUsd": 32.919146,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "tiers": [
+        "deep"
+      ],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 10,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 311987,
+            "max": 1338064
+          },
+          "peakMemoryBytes": {
+            "median": 2551347200,
+            "max": 2873124864
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 27
+      }
+    },
+    {
+      "step": "int-tests",
+      "attempts": 13,
+      "firstPassRate": 0.4,
+      "passedAfterRetryRate": 0.6,
+      "notPassedRate": 0,
+      "medianMs": 418349,
+      "p90Ms": 852637,
+      "totalMs": 6527748,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 13,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 13,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 773271,
+            "max": 1277376
+          },
+          "peakMemoryBytes": {
+            "median": 1764933632,
+            "max": 1940907008
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 2
+    },
+    {
+      "step": "code-review",
+      "attempts": 27,
+      "firstPassRate": 0.6,
+      "passedAfterRetryRate": 0.26666666666666666,
+      "notPassedRate": 0.13333333333333333,
+      "medianMs": 224145,
+      "p90Ms": 332483,
+      "totalMs": 6455540,
+      "inputTokens": 6915480,
+      "outputTokens": 121403,
+      "costUsd": 64.857099,
+      "models": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [
+        "deep"
+      ],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 27,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 169907,
+            "max": 383072
+          },
+          "peakMemoryBytes": {
+            "median": 2489850880,
+            "max": 2768642048
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 1,
+      "decisions": {
+        "count": 18
+      }
+    },
+    {
+      "step": "ready-for-review--publish",
+      "attempts": 12,
+      "firstPassRate": 0.8,
+      "passedAfterRetryRate": 0.2,
+      "notPassedRate": 0,
+      "medianMs": 287438,
+      "p90Ms": 327651,
+      "totalMs": 3145517,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 12,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 12,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 3651,
+            "max": 5818
+          },
+          "peakMemoryBytes": {
+            "median": 145732608,
+            "max": 183816192
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "apply-review",
+      "attempts": 12,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 110215,
+      "p90Ms": 338975,
+      "totalMs": 2053135,
+      "inputTokens": 7548034,
+      "outputTokens": 76949,
+      "costUsd": 3.382514,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 12,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 185596,
+            "max": 448482
+          },
+          "peakMemoryBytes": {
+            "median": 2492646400,
+            "max": 2908644352
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 5
+      }
+    },
+    {
+      "step": "improve-tests",
+      "attempts": 4,
+      "firstPassRate": 0,
+      "passedAfterRetryRate": 1,
+      "notPassedRate": 0,
+      "medianMs": 664314,
+      "p90Ms": 868374,
+      "totalMs": 1532688,
+      "inputTokens": 352188,
+      "outputTokens": 3072,
+      "costUsd": 0.197297,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 2,
+      "withoutModel": 2,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 2,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 726982,
+            "max": 789022
+          },
+          "peakMemoryBytes": {
+            "median": 2196336640,
+            "max": 2379026432
+          }
+        }
+      ],
+      "withoutMachine": 2,
+      "interventions": 0,
+      "decisions": {
+        "count": 4
+      }
+    },
+    {
+      "step": "validate",
+      "attempts": 10,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 66381,
+      "p90Ms": 221475,
+      "totalMs": 1274929,
+      "inputTokens": 2301241,
+      "outputTokens": 21552,
+      "costUsd": 1.617946,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 10,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 96115,
+            "max": 435265
+          },
+          "peakMemoryBytes": {
+            "median": 2473479168,
+            "max": 2795030528
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "improve-app",
+      "attempts": 5,
+      "firstPassRate": 0,
+      "passedAfterRetryRate": 1,
+      "notPassedRate": 0,
+      "medianMs": 408326,
+      "p90Ms": 527409,
+      "totalMs": 935735,
+      "inputTokens": 314169,
+      "outputTokens": 2861,
+      "costUsd": 0.179272,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 3,
+      "withoutModel": 3,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 2,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 423098,
+            "max": 553058
+          },
+          "peakMemoryBytes": {
+            "median": 1378654208,
+            "max": 1533388800
+          }
+        }
+      ],
+      "withoutMachine": 3,
+      "interventions": 0,
+      "decisions": {
+        "count": 3
+      }
+    },
+    {
+      "step": "address-comments",
+      "attempts": 3,
+      "firstPassRate": 0,
+      "passedAfterRetryRate": 1,
+      "notPassedRate": 0,
+      "medianMs": 748458,
+      "p90Ms": 748458,
+      "totalMs": 748458,
+      "inputTokens": 286465,
+      "outputTokens": 2454,
+      "costUsd": 0.117543,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 2,
+      "withoutModel": 2,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 1,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 752245,
+            "max": 752245
+          },
+          "peakMemoryBytes": {
+            "median": 2260684800,
+            "max": 2260684800
+          }
+        }
+      ],
+      "withoutMachine": 2,
+      "interventions": 0,
+      "decisions": {
+        "count": 2
+      }
+    },
+    {
+      "step": "write",
+      "attempts": 1,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 644529,
+      "p90Ms": 644529,
+      "totalMs": 644529,
+      "inputTokens": 4809816,
+      "outputTokens": 24496,
+      "costUsd": 2.472058,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "tiers": [
+        "deep"
+      ],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 1,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 251715,
+            "max": 251715
+          },
+          "peakMemoryBytes": {
+            "median": 1885478912,
+            "max": 1885478912
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 4
+      }
+    },
+    {
+      "step": "ready-for-review--describe",
+      "attempts": 11,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 29121,
+      "p90Ms": 68385,
+      "totalMs": 515096,
+      "inputTokens": 3078354,
+      "outputTokens": 24096,
+      "costUsd": 1.573665,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 11,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 46151,
+            "max": 483506
+          },
+          "peakMemoryBytes": {
+            "median": 1236214784,
+            "max": 2752905216
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 6
+      }
+    },
+    {
+      "step": "ci-fix",
+      "attempts": 9,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 9362,
+      "p90Ms": 268967,
+      "totalMs": 498047,
+      "inputTokens": 1460865,
+      "outputTokens": 12326,
+      "costUsd": 0.953059,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 1,
+      "withoutModel": 1,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 8,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 2249,
+            "max": 278954
+          },
+          "peakMemoryBytes": {
+            "median": 256365568,
+            "max": 2692487168
+          }
+        }
+      ],
+      "withoutMachine": 1,
+      "interventions": 0,
+      "decisions": {
+        "count": 2
+      }
+    },
+    {
+      "step": "tickets",
+      "attempts": 11,
+      "firstPassRate": 0.6666666666666666,
+      "passedAfterRetryRate": 0.3333333333333333,
+      "notPassedRate": 0,
+      "medianMs": 36448,
+      "p90Ms": 46451,
+      "totalMs": 394837,
+      "inputTokens": 1357061,
+      "outputTokens": 28514,
+      "costUsd": 1.252669,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 11,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 3027,
+            "max": 129827
+          },
+          "peakMemoryBytes": {
+            "median": 305847296,
+            "max": 1903976448
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 13
+      }
+    },
+    {
+      "step": "plan",
+      "attempts": 5,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 57724,
+      "p90Ms": 166370,
+      "totalMs": 379651,
+      "inputTokens": 2350735,
+      "outputTokens": 34217,
+      "costUsd": 1.464992,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 5,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 49172,
+            "max": 55409
+          },
+          "peakMemoryBytes": {
+            "median": 2024624128,
+            "max": 2203502592
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 19
+      }
+    },
+    {
+      "step": "merge--prepare",
+      "attempts": 11,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 22336,
+      "p90Ms": 45724,
+      "totalMs": 271120,
+      "inputTokens": 997277,
+      "outputTokens": 10711,
+      "costUsd": 0.824227,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 11,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 40448,
+            "max": 103004
+          },
+          "peakMemoryBytes": {
+            "median": 1291537408,
+            "max": 1843744768
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 1
+      }
+    },
+    {
+      "step": "ready-for-review--ci-fix",
+      "attempts": 2,
+      "firstPassRate": 0,
+      "passedAfterRetryRate": 1,
+      "notPassedRate": 0,
+      "medianMs": 72979,
+      "p90Ms": 167533,
+      "totalMs": 240512,
+      "inputTokens": 755318,
+      "outputTokens": 6098,
+      "costUsd": 0.370272,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 2,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 138860,
+            "max": 343801
+          },
+          "peakMemoryBytes": {
+            "median": 2549219328,
+            "max": 2588100608
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 1,
+      "decisions": {
+        "count": 2
+      }
+    },
+    {
+      "step": "verify",
+      "attempts": 1,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 181196,
+      "p90Ms": 181196,
+      "totalMs": 181196,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 1,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 1,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 188746,
+            "max": 188746
+          },
+          "peakMemoryBytes": {
+            "median": 2734232576,
+            "max": 2734232576
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "ui-review",
+      "attempts": 5,
+      "firstPassRate": 0,
+      "passedAfterRetryRate": 1,
+      "notPassedRate": 0,
+      "medianMs": 28249,
+      "p90Ms": 44448,
+      "totalMs": 165343,
+      "inputTokens": 1213619,
+      "outputTokens": 11412,
+      "costUsd": 1.965343,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "tiers": [
+        "deep"
+      ],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 5,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 9565,
+            "max": 13435
+          },
+          "peakMemoryBytes": {
+            "median": 818117632,
+            "max": 1153971200
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0,
+      "decisions": {
+        "count": 2
+      }
+    },
+    {
+      "step": "proofread",
+      "attempts": 1,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 75108,
+      "p90Ms": 75108,
+      "totalMs": 75108,
+      "inputTokens": 1020197,
+      "outputTokens": 7145,
+      "costUsd": 0.891571,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "tiers": [
+        "deep"
+      ],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 1,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 12403,
+            "max": 12403
+          },
+          "peakMemoryBytes": {
+            "median": 273735680,
+            "max": 273735680
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "merge--land",
+      "attempts": 11,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 6813,
+      "p90Ms": 7965,
+      "totalMs": 72717,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 11,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 11,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 898,
+            "max": 1749
+          },
+          "peakMemoryBytes": {
+            "median": 151034880,
+            "max": 163740672
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "report",
+      "attempts": 5,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 8891,
+      "p90Ms": 13232,
+      "totalMs": 47146,
+      "inputTokens": 247480,
+      "outputTokens": 2795,
+      "costUsd": 0.261417,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 0,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 5,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 1307,
+            "max": 1592
+          },
+          "peakMemoryBytes": {
+            "median": 252740608,
+            "max": 262429696
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "scope",
+      "attempts": 1,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 28673,
+      "p90Ms": 28673,
+      "totalMs": 28673,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 1,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 1,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 6051,
+            "max": 6051
+          },
+          "peakMemoryBytes": {
+            "median": 175133696,
+            "max": 175133696
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "sync--pull",
+      "attempts": 5,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 3221,
+      "p90Ms": 5891,
+      "totalMs": 18288,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 5,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 5,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 1045,
+            "max": 2355
+          },
+          "peakMemoryBytes": {
+            "median": 6313984,
+            "max": 155056128
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "screenshots",
+      "attempts": 1,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 4512,
+      "p90Ms": 4512,
+      "totalMs": 4512,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 1,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 1,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 233,
+            "max": 233
+          },
+          "peakMemoryBytes": {
+            "median": 67420160,
+            "max": 67420160
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    },
+    {
+      "step": "adr--proposed",
+      "attempts": 5,
+      "firstPassRate": 1,
+      "passedAfterRetryRate": 0,
+      "notPassedRate": 0,
+      "medianMs": 655,
+      "p90Ms": 795,
+      "totalMs": 3272,
+      "models": [],
+      "tiers": [],
+      "efforts": [],
+      "withoutUsage": 0,
+      "withoutModel": 5,
+      "machines": [
+        {
+          "runner": "coder",
+          "platform": "linux",
+          "method": "pss-smaps",
+          "attempts": 5,
+          "withoutMeasure": {
+            "cpuMs": 0,
+            "peakMemoryBytes": 0
+          },
+          "cpuMs": {
+            "median": 53,
+            "max": 126
+          },
+          "peakMemoryBytes": {
+            "median": 759808,
+            "max": 1170432
+          }
+        }
+      ],
+      "withoutMachine": 0,
+      "interventions": 0
+    }
+  ],
+  "profiled": [
+    "issue-74",
+    "issue-99",
+    "issue-100",
+    "issue-101",
+    "issue-103",
+    "maintenance-2026-12-24-2"
+  ]
+}
