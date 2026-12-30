@@ -58,10 +58,9 @@ const coverageOf = (
 
 export function reviewerRows({ handoff, subagents }: Review): ReviewerRow[] {
   if (handoff === undefined) {
-    const latest = new Map(
-      subagents.filter((subagent) => isReviewer(subagent.agent)).map((subagent) => [subagent.agent, subagent.status]),
-    )
-    return [...latest].map(([reviewer, progress]) => ({ reviewer, progress }))
+    return REVIEWERS.map((reviewer) => subagents.findLast((subagent) => subagent.agent === reviewer))
+      .filter((latest) => latest !== undefined)
+      .map(({ agent, status }) => ({ reviewer: agent, progress: status }))
   }
   return handoff.reviewers.map((coverage) => ({
     reviewer: coverage.reviewer,
