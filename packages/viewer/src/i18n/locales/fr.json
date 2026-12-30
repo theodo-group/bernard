@@ -47,12 +47,17 @@
       "ko": "ko",
       "timedOut": "ko, expiré"
     },
-    "loading": "Chargement"
+    "loading": "Chargement",
+    "lane": {
+      "feature": "feature",
+      "ticket": "ticket"
+    }
   },
   "root": {
     "title": "Factory viewer",
     "tagline": "les runs du projet, suivis par Bernard the taktician",
     "product": "Bernard the taktician",
+    "version": "v{{version}}",
     "nav": {
       "label": "Main",
       "features": "Features",

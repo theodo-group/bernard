@@ -112,7 +112,7 @@ function AttemptsPage() {
                     >
                       <Table.Cell className="text-muted tabular-nums">{clock(attempt.startedAt)}</Table.Cell>
                       {chained && <Table.Cell className="font-mono text-muted text-xs">{attempt.run}</Table.Cell>}
-                      <Table.Cell className="font-mono">{attempt.ticket ?? 'feature'}</Table.Cell>
+                      <Table.Cell className="font-mono">{attempt.ticket ?? t('common.lane.feature')}</Table.Cell>
                       <Table.Cell className="font-mono">
                         {attempt.step} #{attempt.attempt}
                       </Table.Cell>

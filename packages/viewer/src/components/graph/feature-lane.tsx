@@ -87,7 +87,7 @@ export function FeatureLane({ decisions }: { decisions: PlacedDecision[] }) {
     <Lane
       head={
         <>
-          <LaneBadge>feature</LaneBadge>
+          <LaneBadge>{t('common.lane.feature')}</LaneBadge>
           <span className="font-medium">{featureLabel(view.feature, view.slug).name}</span>
           <span className="text-muted text-xs">{paths.join(', ')}</span>
           <WorkChip work={work} />

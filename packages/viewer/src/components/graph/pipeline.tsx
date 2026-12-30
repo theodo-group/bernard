@@ -57,6 +57,7 @@ export const LaneBadge = ({ children }: { children: ReactNode }) => (
 
 /** A ticket's way through the ticket graph: the main path to DONE, then the detours. */
 export function TicketLane({ ticket, decisions }: { ticket: TicketRef; decisions: PlacedDecision[] }) {
+  const { t } = useTranslation()
   const { view, live } = useRun()
   const { start, attempts, actors, views, done } = view
   const pipeline = start?.pipeline
@@ -123,7 +124,7 @@ export function TicketLane({ ticket, decisions }: { ticket: TicketRef; decisions
       head={
         <>
           <LaneBadge>{ticket.id}</LaneBadge>
-          <span className="font-medium">{ticket.title ?? 'ticket'}</span>
+          <span className="font-medium">{ticket.title ?? t('common.lane.ticket')}</span>
           <TicketStatus
             work={work}
             isDone={isDone}

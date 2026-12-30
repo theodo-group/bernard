@@ -65,7 +65,7 @@ export function AttemptDrawer(props: {
         <Drawer.Heading className="flex flex-wrap items-center gap-2.5 text-lg">
           {attempt ? (
             <>
-              <LaneBadge>{attempt.ticket ?? 'feature'}</LaneBadge>
+              <LaneBadge>{attempt.ticket ?? t('common.lane.feature')}</LaneBadge>
               <span className="font-semibold tracking-tight">{attempt.step}</span>
               {siblings.length > 1 ? (
                 <AttemptTabs attempts={siblings} onSelect={props.onSelect} selected={attempt} />

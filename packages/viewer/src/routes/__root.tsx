@@ -107,7 +107,8 @@ function Footer() {
     <footer className="flex min-h-12 items-center px-5 py-3 text-muted text-xs">
       {factory?.version && (
         <p>
-          {t('root.product')} <span className="font-mono tabular-nums">v{factory.version}</span>
+          {t('root.product')}{' '}
+          <span className="font-mono tabular-nums">{t('root.version', { version: factory.version })}</span>
         </p>
       )}
     </footer>

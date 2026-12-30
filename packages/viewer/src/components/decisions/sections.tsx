@@ -7,6 +7,7 @@ import { decisionSections, placeLabel } from '#viewer/src/run/decisions/scope.ts
 import { DecisionStatusChip } from './status.tsx'
 
 function Origin({ placed, returned }: { placed: PlacedDecision; returned: boolean }) {
+  const { t } = useTranslation()
   const { ticket, from } = placed
   const place = placeLabel(placed)
   const link = useRef<HTMLAnchorElement>(null)
@@ -18,7 +19,7 @@ function Origin({ placed, returned }: { placed: PlacedDecision; returned: boolea
   }, [returned])
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm wrap-anywhere">
-      <LaneBadge>{ticket ?? 'feature'}</LaneBadge>
+      <LaneBadge>{ticket ?? t('common.lane.feature')}</LaneBadge>
       {from === undefined ? (
         <span className="font-mono">{place}</span>
       ) : (
