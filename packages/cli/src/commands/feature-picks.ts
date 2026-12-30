@@ -9,7 +9,6 @@ import {
   type FeatureStatus,
   featureLines,
   featureStatuses,
-  isWaiting,
   pastLines,
   unreadableLines,
 } from '#cli/status.ts'
@@ -38,7 +37,7 @@ export async function pickResumable(cwd: string, createRecordReads: CreateRecord
     createRecordReads,
     env: process.env,
   })
-  const statuses = recorded.toSorted((a, b) => Number(isWaiting(b.view)) - Number(isWaiting(a.view)))
+  const statuses = recorded.toSorted((a, b) => Number(b.view.isWaiting) - Number(a.view.isWaiting))
   if (statuses.length === 0 && past.length + unreadable.length > 0) {
     throw new RecordError(
       `no feature reads to resume:\n${[...unreadableLines(unreadable), ...pastLines(past)].join('\n')}`,

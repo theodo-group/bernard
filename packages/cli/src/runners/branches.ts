@@ -1,26 +1,26 @@
-import type { BranchName, FeatureName } from '@bernard/contracts/ids'
+import type { ActorId, TicketActorId } from '@bernard/contracts/actor-id'
+import type { BranchName } from '@bernard/contracts/ids'
 import { askRemoteIfAny, baseRef, fetchBase } from './branch-scripts.ts'
 import type { GitWork } from './git/git.ts'
 import { onAFeatureOrTicketBranch, PUSH_FORCE_IF_UPSTREAM } from './push-scripts.ts'
-import type { TicketOwner } from './runner.ts'
 import { quote } from './shell.ts'
 
 /** The slug of the branch the feature's working copy is on, once a step named it. */
-export const currentSlug = ({ turns, context: { naming } }: GitWork, feature: FeatureName) =>
+export const currentSlug = ({ turns, context: { naming } }: GitWork, actorId: ActorId) =>
   turns
-    .git({ feature }, { kind: 'other', script: 'git branch --show-current' })
-    .then((branch) => naming.branchSlug(feature, branch.trim()))
+    .git({ actorId }, { kind: 'other', script: 'git branch --show-current' })
+    .then((branch) => naming.branchSlug(actorId.feature, branch.trim()))
 
 export async function discardTicket(
   { place, turns, context: { naming } }: GitWork,
-  { owner: { feature, ticket }, baseBranch }: { owner: TicketOwner; baseBranch: BranchName },
+  { actorId, baseBranch }: { actorId: TicketActorId; baseBranch: BranchName },
 ) {
-  await turns.inTurn({ owner: { feature, ticket }, kind: 'release' }, () => place.discard(feature, ticket))
+  await turns.inTurn({ actorId, kind: 'release' }, () => place.discard(actorId))
   // A Coder workspace is created on the remote branch when there is one: a leftover would bring its code back.
   // Reset rather than deleted, so that the pull request open on it stays.
-  const branch = naming.ticketBranch(feature, ticket)
+  const branch = naming.ticketBranch(actorId.feature, actorId.ticket)
   await turns.git(
-    { feature, baseBranch },
+    { actorId: actorId.featureActorId, baseBranch },
     {
       kind: 'release',
       script: [
@@ -36,16 +36,16 @@ export async function discardTicket(
 
 export async function restartFeature(
   { place, turns, context: { naming } }: GitWork,
-  { feature, baseBranch }: { feature: FeatureName; baseBranch: BranchName },
+  { actorId, baseBranch }: { actorId: ActorId; baseBranch: BranchName },
 ) {
   // The branch keeps its name, for the pull requests that target it (ADR-0029), but none of its content.
   await turns.git(
-    { feature, baseBranch },
+    { actorId, baseBranch },
     {
       kind: 'other',
       script: [
         ...fetchBase(place.ticketBranches, baseBranch),
-        onAFeatureOrTicketBranch(naming, feature),
+        onAFeatureOrTicketBranch(naming, actorId.feature),
         baseRef(place.ticketBranches, baseBranch),
         'git reset -q --hard "$base"',
         'git clean -q -fd',
@@ -58,17 +58,15 @@ export async function restartFeature(
 
 export async function releaseTicket(
   { place, turns, context: { naming } }: GitWork,
-  { owner: { feature, ticket }, landed }: { owner: TicketOwner; landed: boolean },
+  { actorId, landed }: { actorId: TicketActorId; landed: boolean },
 ) {
-  await turns.inTurn({ owner: { feature, ticket }, kind: 'release' }, () =>
-    place.release({ feature, ticket }, { landed }),
-  )
+  await turns.inTurn({ actorId, kind: 'release' }, () => place.release(actorId, { landed }))
   if (!landed) {
     return
   }
-  const branch = naming.ticketBranch(feature, ticket)
+  const branch = naming.ticketBranch(actorId.feature, actorId.ticket)
   await turns.git(
-    { feature },
+    { actorId: actorId.featureActorId },
     {
       kind: 'release',
       script: [

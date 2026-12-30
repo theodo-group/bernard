@@ -1,4 +1,4 @@
-import { aStepRequest } from '@bernard/testing/step'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import { none } from './none.ts'
 import { supervisedAttempt } from './supervised-attempt.ts'
@@ -19,7 +19,7 @@ async function followed({ writesAt = [], endsAt = 60_000 }: { writesAt?: number[
       const stdout = `${status}\n\n${Buffer.from(wrote).toString('base64')}`
       return { code: 0, stdout, stderr: '', timedOut: false }
     },
-    { scratch: 'tmp/factory', at: aStepRequest(), supervisor: none, supervisors: [none], time },
+    { scratch: 'tmp/factory', ref: anAttemptRef(), supervisor: none, supervisors: [none], time },
   )
   const { end } = await attempt.follow({ pollMs: 100, maxSilence: 2_000, onChunk: () => {} })
   return { end, after: awake }

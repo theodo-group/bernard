@@ -1,7 +1,7 @@
 import { FeatureName } from '@bernard/contracts/ids'
 import { type Pipeline, PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step/step'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import { type FeatureStanding, FeatureView } from '@bernard/orchestrator/status/feature-view'
 
 /**
  * The ticket graph of tests that park a ticket at a gate: the core's, with a gate in place of its ending, and `report`
@@ -65,12 +65,12 @@ export function aLinearUpstream(...ids: string[]): {
   }
 }
 
-export function aFeature(override: Partial<FeatureView> = {}): FeatureView {
-  return {
+export function aFeature(override: Partial<FeatureStanding> = {}): FeatureView {
+  return new FeatureView({
     feature: FeatureName.parse('data-12'),
     trackerKey: 'DATA-12',
     upstream: { state: 'done' },
     tickets: [],
     ...override,
-  }
+  })
 }

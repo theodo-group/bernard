@@ -1,14 +1,15 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BLOCK } from '@bernard/contracts/step/step'
 import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
+import { idle, reached, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import type { TrackLive } from '#orchestrator/ports.ts'
 import { observeFeature } from '#orchestrator/record/observe.ts'
 import { startFeature } from '#orchestrator/record/record.ts'
-import { featureView, trackerEvents } from '#orchestrator/status/status.ts'
+
 import { at, oneTicket, resumed, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
@@ -58,30 +59,30 @@ describe('the tracking state', () => {
     const records = fakeRecords()
     const { runner, calls } = fakeRunner(three)
     const run = await startRecorded(pipeline, { runner, records })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await idle()
 
-    const ticketCalls = calls.filter((call) => call.ticket !== undefined)
-    expect(new Set(ticketCalls.map((call) => call.ticket))).toEqual(
+    const ticketCalls = calls.filter((call) => call.ref.actorId.ticket !== undefined)
+    expect(new Set(ticketCalls.map((call) => call.ref.actorId.ticket))).toEqual(
       new Set([id.FIRST_TICKET, id.SECOND_TICKET, id.THIRD_TICKET]),
     )
     expect(ticketCalls.map((call) => call.trackerKey)).toEqual(ticketCalls.map(() => undefined))
     expect(trackedOf(records)).toEqual([])
-    run.actor.stop()
+    run.stop()
   })
 
   it('puts the keys it returns in the requests of the tickets and in the view’s tracker events', async () => {
     const records = fakeRecords()
     const { runner, calls } = fakeRunner(oneTicket)
     const run = await startRecorded(pipeline, { runner, records, track: creating() })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
 
-    expect(calls.find((call) => call.ticket === id.FIRST_TICKET)?.trackerKey).toBe('EXP-5')
-    expect(trackerEvents(featureView(id.FEATURE, run.actor.getSnapshot()))).toContainEqual({
+    expect(calls.find((call) => call.ref.actorId.ticket === id.FIRST_TICKET)?.trackerKey).toBe('EXP-5')
+    expect(run.view().trackerEvents()).toContainEqual({
       trackerKey: 'EXP-5',
       event: 'inReview',
     })
-    run.actor.stop()
+    run.stop()
   })
 
   it('keeps the feature’s issue started until its tickets have landed and its downstream has ended', async () => {
@@ -101,15 +102,15 @@ describe('the tracking state', () => {
       runner,
       append: fakeRecords().append,
     })
-    const events = () => trackerEvents(featureView(id.FEATURE, run.actor.getSnapshot()))
-    run.actor.start()
-    await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
+    const events = () => run.view().trackerEvents()
+    run.start()
+    await reached(run, (s) => s.context.done.includes(id.FIRST_TICKET))
     expect(events()).toEqual([{ trackerKey: 'EXP-1', event: 'started' }])
 
-    run.actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
+    void run.land(id.FIRST_TICKET)
     expect(events()).toEqual([{ trackerKey: 'EXP-1', event: 'started' }])
 
-    await snapshotWhen(run.actor, (s) => s.status === 'done')
+    await reached(run, (s) => s.status === 'done')
     expect(events()).toEqual([{ trackerKey: 'EXP-1', event: 'done' }])
   })
 
@@ -117,11 +118,11 @@ describe('the tracking state', () => {
     const records = fakeRecords()
     const log: string[] = []
     const run = await startRecorded(pipeline, { runner: fakeRunner(keyed).runner, records, track: creating(log) })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
 
     expect(log).toEqual(['create 02'])
-    expect(run.actor.getSnapshot().context.tickets.map((t) => t.trackerKey)).toEqual(['DATA-14', 'EXP-6'])
-    run.actor.stop()
+    expect(run.snapshot.context.tickets.map((t) => t.trackerKey)).toEqual(['DATA-14', 'EXP-6'])
+    run.stop()
   })
 
   it('appends one tracked line per key, each before the next key is produced', async () => {
@@ -134,7 +135,7 @@ describe('the tracking state', () => {
       }
     }
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await run.settled()
 
     expect(seen).toEqual([0, 1, 2])
@@ -143,7 +144,7 @@ describe('the tracking state', () => {
       { ticket: id.SECOND_TICKET, trackerKey: 'EXP-6' },
       { ticket: id.THIRD_TICKET, trackerKey: 'EXP-7' },
     ])
-    run.actor.stop()
+    run.stop()
   })
 
   it('passes the tickets with the keys known to the live run, the keyed ones included', async () => {
@@ -156,18 +157,18 @@ describe('the tracking state', () => {
         known.push(all.map((t) => t.trackerKey))
       },
     })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
 
     expect(known).toEqual([['DATA-14', undefined]])
-    run.actor.stop()
+    run.stop()
   })
 
   it('replays the tracked lines of a record: nothing is created, and the keys are in the context', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: creating() })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const calls: string[][] = []
     const again = resumed(fakeRunner().runner, {
@@ -176,46 +177,46 @@ describe('the tracking state', () => {
         calls.push(missing.map((t) => t.id))
       },
     })
-    await at(again.actor, 'delivering')
+    await at(again, 'delivering')
 
     expect(calls).toEqual([])
-    expect(again.actor.getSnapshot().context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
-    again.actor.stop()
+    expect(again.snapshot.context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
+    again.stop()
   })
 
   it('creates nothing when a record past tracking, written without a tracker, is resumed with one', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await run.settled()
-    run.actor.stop()
-    await records.append({ feature: id.FEATURE }, { kind: 'landed', ticket: id.FIRST_TICKET })
+    run.stop()
+    await records.append(new ActorId(id.FEATURE), { kind: 'landed', ticket: id.FIRST_TICKET })
 
     const log: string[] = []
     const again = resumed(fakeRunner().runner, { records, track: creating(log) })
-    await at(again.actor, 'delivering')
+    await at(again, 'delivering')
     await again.settled()
 
     expect(log).toEqual([])
     expect(trackedOf(records)).toEqual([])
-    again.actor.stop()
+    again.stop()
   })
 
   it('creates nothing when the only progress after the tickets is in a ticket’s record', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await run.settled()
-    run.actor.stop()
+    run.stop()
     expect(records.lines('feature').filter((line) => line.kind !== 'start' && line.kind !== 'result')).toEqual([])
 
     const log: string[] = []
     const again = resumed(fakeRunner().runner, { records, track: creating(log) })
-    await at(again.actor, 'delivering')
+    await at(again, 'delivering')
     await again.settled()
 
     expect(log).toEqual([])
-    again.actor.stop()
+    again.stop()
   })
 
   it('creates only the tickets a record cut after two of three lines leaves without a key', async () => {
@@ -223,7 +224,7 @@ describe('the tracking state', () => {
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: stoppedAfter(2) })
     await untilInMemory(() => trackedOf(records).length === 2)
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const calls: string[][] = []
     const recordedOf: string[][] = []
@@ -237,12 +238,12 @@ describe('the tracking state', () => {
         }
       },
     })
-    await at(again.actor, 'delivering')
+    await at(again, 'delivering')
 
     expect(calls).toEqual([[id.THIRD_TICKET]])
     expect(recordedOf).toEqual([[id.FIRST_TICKET, id.SECOND_TICKET]])
-    expect(again.actor.getSnapshot().context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
-    again.actor.stop()
+    expect(again.snapshot.context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
+    again.stop()
   })
 })
 
@@ -258,20 +259,20 @@ describe('a tracker failure', () => {
       await creating()(missing, options)
     }
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: flaky })
-    await at(run.actor, BLOCK)
+    await at(run, BLOCK)
 
-    expect(run.actor.getSnapshot().status).toBe('active')
-    expect(featureView(id.FEATURE, run.actor.getSnapshot()).upstream).toEqual({
+    expect(run.snapshot.status).toBe('active')
+    expect(run.view().upstream).toEqual({
       state: 'waiting',
       step: 'tracking',
       on: 'retry',
       error: 'tracker answered 500',
     })
 
-    run.actor.send({ type: 'retry' })
-    await at(run.actor, 'delivering')
-    expect(run.actor.getSnapshot().context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
-    run.actor.stop()
+    await run.send({ type: 'retry' })
+    await at(run, 'delivering')
+    expect(run.snapshot.context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
+    run.stop()
   })
 })
 
@@ -296,14 +297,14 @@ describe('a tracker failure after some issues were created', () => {
       records,
       track: failingAfterTwo(log),
     })
-    await at(run.actor, BLOCK)
+    await at(run, BLOCK)
     await run.send({ type: 'retry' })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
 
     expect(log).toEqual(['create 01', 'create 02', 'create 03'])
-    expect(run.actor.getSnapshot().context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
+    expect(run.snapshot.context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
     expect(trackedOf(records)).toHaveLength(3)
-    run.actor.stop()
+    run.stop()
   })
 
   it('replays the failure, the retry and the lines after them, and creates nothing', async () => {
@@ -313,19 +314,19 @@ describe('a tracker failure after some issues were created', () => {
       records,
       track: failingAfterTwo([]),
     })
-    await at(run.actor, BLOCK)
+    await at(run, BLOCK)
     await run.send({ type: 'retry' })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const log: string[] = []
     const again = resumed(fakeRunner().runner, { records, track: creating(log) })
-    await at(again.actor, 'delivering')
+    await at(again, 'delivering')
 
     expect(log).toEqual([])
-    expect(again.actor.getSnapshot().context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
-    again.actor.stop()
+    expect(again.snapshot.context.tickets.map((t) => t.trackerKey)).toEqual(['EXP-5', 'EXP-6', 'EXP-7'])
+    again.stop()
   })
 
   it('parks a resumed record at the failure when no retry follows it', async () => {
@@ -335,9 +336,9 @@ describe('a tracker failure after some issues were created', () => {
       records,
       track: failingAfterTwo([]),
     })
-    await at(run.actor, BLOCK)
+    await at(run, BLOCK)
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'waiting', step: 'tracking', on: 'retry', error: 'tracker answered 500' })
@@ -350,7 +351,7 @@ describe('observing a feature at the tracking state', () => {
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: stoppedAfter(1) })
     await untilInMemory(() => trackedOf(records).length === 1)
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'tracking' })
@@ -359,9 +360,9 @@ describe('observing a feature at the tracking state', () => {
   it('goes on without keys when the project creates no issue, as before', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const view = await observe(records, false)
     expect(view.upstream).toEqual({ state: 'done' })
@@ -371,10 +372,10 @@ describe('observing a feature at the tracking state', () => {
   it('goes on past tracking when lines follow it, though a ticket lacks a key', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await run.settled()
-    run.actor.stop()
-    await records.append({ feature: id.FEATURE }, { kind: 'landed', ticket: id.FIRST_TICKET })
+    run.stop()
+    await records.append(new ActorId(id.FEATURE), { kind: 'landed', ticket: id.FIRST_TICKET })
 
     const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'done' })
@@ -384,9 +385,9 @@ describe('observing a feature at the tracking state', () => {
   it('shows the keys once the record is past tracking', async () => {
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(three).runner, records, track: creating() })
-    await at(run.actor, 'delivering')
+    await at(run, 'delivering')
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const view = await observe(records)
     expect(view.upstream).toEqual({ state: 'done' })

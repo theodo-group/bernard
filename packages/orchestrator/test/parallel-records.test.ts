@@ -6,7 +6,8 @@ import { id } from '@bernard/testing/ids'
 import { idle, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import type { StepRunner } from '#orchestrator/ports.ts'
-import { RecordDivergence, replayed, resumeFeature } from '#orchestrator/record/record.ts'
+import { RecordDivergence } from '#orchestrator/record/divergence.ts'
+import { resumeFeature } from '#orchestrator/record/record.ts'
 import { oneTicket, resumed, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const pipelineOf = (lanes: string[]) =>
@@ -58,12 +59,12 @@ const lateValidate = (base: StepRunner): StepRunner => {
   })
   return {
     run: async (request, options) => {
-      if (request.step === 'validate') {
+      if (request.ref.step === 'validate') {
         await reviewEnded
         await idle()
       }
       const ran = await base.run(request, options)
-      if (request.step === 'review') {
+      if (request.ref.step === 'review') {
         reviewed()
       }
       return ran
@@ -77,16 +78,16 @@ describe('replaying the record of a parallel step', () => {
       script: { '01:ship': ['hang'] },
       runner: lateValidate,
     })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'ship.running' })
-    run.actor.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'ship.running' })
+    run.stop()
     expect(lanesInOrder(records)).toEqual(['review', 'validate'])
 
     const { runner, calls } = fakeRunner({ ship: ['hang'] })
     const again = resumed(runner, { records })
-    await replayed(again)
+    await again.replayed()
 
-    expect(again.divergence()).toBeUndefined()
-    expect(calls.map((call) => call.step).filter((step) => step === 'validate' || step === 'review')).toEqual([])
+    expect(again.divergence).toBeUndefined()
+    expect(calls.map((call) => call.ref.step).filter((step) => step === 'validate' || step === 'review')).toEqual([])
   })
 
   it('stops on a lane whose requested attempt is missing while a later one is recorded', async () => {
@@ -94,8 +95,8 @@ describe('replaying the record of a parallel step', () => {
       script: { '01:validate': [new Error('the session died')], '01:ship': ['hang'] },
       runner: lateValidate,
     })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'ship.running' })
-    run.actor.stop()
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'ship.running' })
+    run.stop()
 
     const recorded = records.records()
     const ticket = TicketId.parse('01')
@@ -109,30 +110,32 @@ describe('replaying the record of a parallel step', () => {
       runner: fakeRunner().runner,
       append: records.append,
     })
-    again.actor.start()
-    await untilInMemory(() => again.divergence() !== undefined)
+    again.start()
+    await untilInMemory(() => again.divergence !== undefined)
 
-    expect(again.divergence()).toBeInstanceOf(RecordDivergence)
-    expect(again.divergence()?.message).toContain('holds the result of validate #2 where the machine runs validate #1')
+    expect(again.divergence).toBeInstanceOf(RecordDivergence)
+    expect(again.divergence?.message).toContain('holds the result of validate #2 where the machine runs validate #1')
   })
 
   it('resumes with a lane done, a lane running and a lane not started', async () => {
     const { records, run } = await stoppedAt(['validate', 'review', 'audit'], {
       script: { '01:review': ['hang'], '01:audit': ['hang'] },
     })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'checks' })
     await idle()
-    run.actor.stop()
+    run.stop()
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { audit: ['missing'] } })
     resumed(runner, { records })
-    await untilInMemory(() => calls.some((call) => call.step === 'ship'))
+    await untilInMemory(() => calls.some((call) => call.ref.step === 'ship'))
 
-    expect(rejoined.map((call) => `${call.step} #${call.attempt}`).sort()).toEqual(['audit #1', 'review #1'])
+    expect(rejoined.map((call) => call.ref.label).sort()).toEqual(['audit #1', 'review #1'])
     expect(
       calls
-        .filter((call) => call.ticket !== undefined && call.step !== 'ship' && call.step !== 'report')
-        .map((call) => `${call.step} #${call.attempt}`),
+        .filter(
+          (call) => call.ref.actorId.ticket !== undefined && call.ref.step !== 'ship' && call.ref.step !== 'report',
+        )
+        .map((call) => call.ref.label),
     ).toEqual(['audit #2'])
   })
 
@@ -140,27 +143,27 @@ describe('replaying the record of a parallel step', () => {
     const { records, run } = await stoppedAt(['validate', 'review', 'audit'], {
       script: { '01:review': ['hang'], '01:audit': [new Error('the session died'), 'hang'] },
     })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks.audit.audit.running' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'checks.audit.audit.running' })
     await idle()
-    run.actor.stop()
+    run.stop()
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { review: ['hang'], audit: ['hang'] } })
     const again = resumed(runner, { records })
     await untilInMemory(() => rejoined.length === 2)
-    await replayed(again)
+    await again.replayed()
 
-    expect(again.divergence()).toBeUndefined()
+    expect(again.divergence).toBeUndefined()
     expect(calls).toEqual([])
-    expect(rejoined.map((call) => `${call.step} #${call.attempt}`).sort()).toEqual(['audit #2', 'review #1'])
+    expect(rejoined.map((call) => call.ref.label).sort()).toEqual(['audit #2', 'review #1'])
   })
 
   it('parks a lane on the block recorded after the result of its sibling', async () => {
     const { records, run } = await stoppedAt(['validate', 'review'], { script: { '01:review': ['hang'] } })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks.review.review.running' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'checks.review.review.running' })
     await idle()
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'block', reason: 'wait' } })
     await run.settled()
-    run.actor.stop()
+    run.stop()
     expect(
       records
         .lines('01')
@@ -172,9 +175,9 @@ describe('replaying the record of a parallel step', () => {
 
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
-    await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
 
-    expect(again.divergence()).toBeUndefined()
+    expect(again.divergence).toBeUndefined()
     expect(calls).toEqual([])
   })
 
@@ -222,16 +225,16 @@ describe('replaying the record of a parallel step', () => {
     pass('review--fix')
     await untilInMemory(() => started('review--look') === 2)
     fail('review--look')
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     const { runner: idle, calls } = fakeRunner()
     const again = resumed(idle, { records })
-    await replayed(again)
-    await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
+    await again.replayed()
+    await ticketAt(again, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
 
-    expect(again.divergence()).toBeUndefined()
+    expect(again.divergence).toBeUndefined()
     expect(calls).toEqual([])
   })
 
@@ -240,21 +243,21 @@ describe('replaying the record of a parallel step', () => {
       planned: tickets([id.FIRST_TICKET, []], [id.SECOND_TICKET, []]),
       script: { '01:validate': ['hang'], '01:review': ['hang'], '02:validate': ['hang'], '02:review': ['hang'] },
     })
-    await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks.review.review.running' })
-    await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'checks.review.review.running' })
+    await ticketAt(run, { ticket: id.FIRST_TICKET, path: 'checks.review.review.running' })
+    await ticketAt(run, { ticket: id.SECOND_TICKET, path: 'checks.review.review.running' })
     await idle()
-    run.actor.stop()
+    run.stop()
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { validate: ['hang'], review: ['hang'] } })
     resumed(runner, { records })
     await untilInMemory(() => rejoined.length === 4)
 
-    expect(rejoined.map((call) => `${call.ticket}:${call.step}`).sort()).toEqual([
+    expect(rejoined.map((call) => `${call.ref.actorId.ticket}:${call.ref.step}`).sort()).toEqual([
       '01:review',
       '01:validate',
       '02:review',
       '02:validate',
     ])
-    expect(calls.filter((call) => call.step === 'validate' || call.step === 'review')).toEqual([])
+    expect(calls.filter((call) => call.ref.step === 'validate' || call.ref.step === 'review')).toEqual([])
   })
 })

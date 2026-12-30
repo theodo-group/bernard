@@ -5,11 +5,12 @@ import type { Tracker, TrackerEvent } from '@bernard/contracts/tracker'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { resumeFeature, startFeature } from '@bernard/orchestrator/record/record'
 import { ticketsOf } from '@bernard/orchestrator/record/records'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import type { ActorView } from '@bernard/orchestrator/status/standing'
-import { type FeatureView, featureView } from '@bernard/orchestrator/status/status'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
+import { aFeature } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
+import { idle, reached, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { trackerMirror } from './mirror.ts'
 
@@ -51,12 +52,7 @@ const atGate: ActorView = {
 }
 const onRetry: ActorView = { state: 'waiting', step: id.defaultStep('validate'), on: 'retry' }
 const live = { replaying: false }
-const view = (upstream: ActorView, ...tickets: FeatureView['tickets']): FeatureView => ({
-  feature: FeatureName.parse('data-12'),
-  trackerKey: 'DATA-12',
-  upstream,
-  tickets,
-})
+const view = (upstream: ActorView, ...tickets: FeatureView['tickets']) => aFeature({ upstream, tickets })
 
 describe('the tracker mirror', () => {
   it('moves each issue as the run goes on, once per change, skipping unmapped events and keyless tickets', async () => {
@@ -124,9 +120,14 @@ describe('the tracker mirror', () => {
       },
     }
     const mirror = trackerMirror(tracker, { report: () => {} })
-    const { trackerKey: _, ...keyless } = view(running)
-    mirror.update({ ...keyless, tickets: [{ ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...running }] }, live)
-    mirror.update({ ...keyless, tickets: [{ ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...atGate }] }, live)
+    const keyless = (ticket: ActorView) =>
+      aFeature({
+        trackerKey: undefined,
+        upstream: running,
+        tickets: [{ ticket: id.FIRST_TICKET, trackerKey: 'DATA-14', ...ticket }],
+      })
+    mirror.update(keyless(running), live)
+    mirror.update(keyless(atGate), live)
     await idle()
     expect(started).toEqual(['DATA-14 → started'])
     release()
@@ -191,12 +192,12 @@ describe('the tracker mirror', () => {
     })
     const { tracker, moves } = fakeTracker()
     const mirror = trackerMirror(tracker, { report: () => {} })
-    run.actor.start()
-    await snapshotWhen(run.actor, (s) => s.status === 'done')
-    mirror.follow(FeatureName.parse('data-12'), run)
+    run.start()
+    await reached(run, (s) => s.status === 'done')
+    mirror.follow(run)
     await mirror.settled()
-    run.actor.stop()
-    expect(featureView(FeatureName.parse('data-12'), run.actor.getSnapshot()).tickets).toEqual([])
+    run.stop()
+    expect(run.view().tickets).toEqual([])
     expect(moves).toEqual(['DATA-12 → Done'])
   })
 
@@ -236,22 +237,21 @@ describe('the tracker mirror', () => {
       input: '# Export invoices',
       runner: {
         run: async (request: StepRequest) => ({
-          outcome: { result: 'passed', decisions: [], ...outcomes[request.step] },
+          outcome: { result: 'passed', decisions: [], ...outcomes[request.ref.step] },
         }),
       },
-      append: async (owner, line) => {
-        const name = owner.ticket ?? 'feature'
+      append: async ({ name }, line) => {
         files.set(name, [...(files.get(name) ?? []), line])
       },
     })
-    run.actor.start()
+    run.start()
     const atItsGate = () => {
-      const [ticket] = featureView(FeatureName.parse('data-12'), run.actor.getSnapshot()).tickets
+      const [ticket] = run.view().tickets
       return ticket?.state === 'waiting' && ticket.step === 'human-review'
     }
     await untilInMemory(atItsGate)
     await run.settled()
-    run.actor.stop()
+    run.stop()
 
     // The resumed run replays its records, then waits at the gate. The mirror follows it between tasks, with the
     // step the run's loop takes at each tick, through the replay and after it.
@@ -269,8 +269,8 @@ describe('the tracker mirror', () => {
       runner: { run: () => new Promise(() => {}) },
       append: async () => {},
     })
-    resumed.actor.start()
-    const follow = () => mirror.follow(FeatureName.parse('data-12'), resumed)
+    resumed.start()
+    const follow = () => mirror.follow(resumed)
     await untilInMemory(() => {
       follow()
       return resumed.replaying().length === 0
@@ -278,7 +278,7 @@ describe('the tracker mirror', () => {
     await idle()
     follow()
     await mirror.settled()
-    resumed.actor.stop()
+    resumed.stop()
     expect(moves).toEqual(['DATA-12 → In Progress', 'DATA-14 → In Review'])
   })
 })

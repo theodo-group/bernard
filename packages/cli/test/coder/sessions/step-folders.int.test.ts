@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
@@ -33,9 +35,11 @@ const runner = () => coderRunnerOf(dir)
 
 describe('the Coder runner’s step folders', () => {
   const request = aStepRequest({
-    feature: FeatureName.parse('demo'),
+    ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+      step: id.defaultStep('implement'),
+      attempt: 1,
+    }),
     branch: BranchName.parse('ticket/demo-01'),
-    step: id.defaultStep('implement'),
     handoff: HandoffName.parse('implement'),
   })
   const coderRunner = (events: RunnerEvent[], talking = driver) =>
@@ -75,7 +79,7 @@ describe('the Coder runner’s step folders', () => {
     const work = workspace('demo-01', 'ticket/demo-01')
     await supervisedAttempt((script, options) => exec('bash', { args: ['-s'], ...options, stdin: script, cwd: work }), {
       scratch: 'tmp/factory',
-      at: request,
+      ref: request.ref,
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
     }).start({ exports: {}, command: 'echo done', merged: false })
@@ -110,8 +114,8 @@ describe('the Coder runner’s release', () => {
     workspace('demo-01', 'ticket/demo-01')
     const coder = runner()
 
-    await coder.release({ feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET })
-    await coder.release({ feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET })
+    await coder.release(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET))
+    await coder.release(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET))
 
     expect(deleted()).toEqual(['demo-01'])
   })

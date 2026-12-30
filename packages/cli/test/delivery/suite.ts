@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
+import { BranchName } from '@bernard/contracts/ids'
 import type { CommandAnswer } from '@bernard/contracts/step/command-answer'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -160,8 +160,6 @@ export interface DriveOptions {
   env?: Record<string, string>
   registerPolls?: number
   watchPolls?: number
-  /** The downstream of a feature, which has no ticket. */
-  downstream?: boolean
   /** `adapters.forge.waitForPushChecks`: `true` when left out, as the config's default. */
   waitForPushChecks?: boolean
 }
@@ -182,8 +180,6 @@ export async function drive(
     cwd,
     env,
     base: BranchName.parse(options.base ?? 'feat/base'),
-    feature: FeatureName.parse('1'),
-    ...(options.downstream !== true && { ticket: TicketId.parse('01') }),
     plan: 'docs/features/1/plan.md',
     recordDir: fixture.recordDir,
     step: STEPS[options.command ?? 'merge'],
@@ -325,7 +321,7 @@ export function describeForge(forge: ForgeUnderTest) {
             featureCloses: 'Closes #12',
           },
         })
-        const driven = await reviewing({ downstream: true })
+        const driven = await reviewing()
         expect(driven.code).toBe(0)
         const create = forgeCalls().find(forge.isCreate) ?? []
         expect(create.some((arg) => arg.endsWith('feat: the feature'))).toBe(true)
@@ -343,7 +339,7 @@ export function describeForge(forge: ForgeUnderTest) {
             featureCloses: 'Closes #12',
           },
         })
-        const driven = await reviewing({ downstream: true })
+        const driven = await reviewing()
         expect(driven.code).toBe(0)
         const create = forgeCalls().find(forge.isCreate) ?? []
         expect(create.some((arg) => arg.includes('Closes #12\n\nWhat the feature does.'))).toBe(true)

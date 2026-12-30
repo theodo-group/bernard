@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { AttemptId, BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
@@ -33,9 +35,11 @@ const workspace = (name: string, branch?: string) => fakeWorkspace(dir, { name, 
 
 describe('the Coder runner’s stuck sessions', () => {
   const request = aStepRequest({
-    feature: FeatureName.parse('demo'),
+    ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), {
+      step: id.defaultStep('implement'),
+      attempt: 1,
+    }),
     branch: BranchName.parse('ticket/demo-01'),
-    step: id.defaultStep('implement'),
     handoff: HandoffName.parse('implement'),
   })
   const sessionRunner = (
@@ -172,7 +176,12 @@ describe('the Coder runner’s stuck sessions', () => {
       },
     )
 
-    await expect(sessionRunner(['true']).run({ ...request, attempt: 2 })).rejects.toThrow('no answer')
+    await expect(
+      sessionRunner(['true']).run({
+        ...request,
+        ref: new AttemptRef(request.ref.actorId, { step: request.ref.step, attempt: 2 }),
+      }),
+    ).rejects.toThrow('no answer')
 
     const left = execFileSync(
       'bash',

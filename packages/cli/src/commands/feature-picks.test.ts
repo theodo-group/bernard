@@ -1,4 +1,5 @@
 import { DecisionId } from '@bernard/contracts/ids'
+import { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { HOSTILE } from '#cli-test/helpers/hostile-text.ts'
@@ -35,7 +36,7 @@ describe('the answers the resume picker asks for', () => {
 
       const answered = await pickAnswer(
         {
-          view: {
+          view: new FeatureView({
             feature: id.FEATURE,
             upstream: { state: 'done' },
             tickets: [
@@ -47,7 +48,7 @@ describe('the answers the resume picker asks for', () => {
                 decisions: [decision],
               },
             ],
-          },
+          }),
           lastActivity: new Date(0),
         },
         prompts,

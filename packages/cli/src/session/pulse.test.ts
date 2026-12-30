@@ -1,5 +1,8 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { Delivery } from '@bernard/orchestrator/feature/delivery'
+import { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { releaseDone, stalledWaiting } from './pulse.ts'
@@ -24,7 +27,14 @@ function pulseOf(release: () => Promise<void>) {
   const releasing: Promise<void>[] = []
   const pulse = {
     featureRun: {
-      pipeline,
+      delivery: new Delivery({
+        pipeline,
+        tickets: [{ id: id.FIRST_TICKET, title: 'A ticket', dependsOn: [], graph: 'ticket' }],
+        started: [id.FIRST_TICKET],
+        done: [id.FIRST_TICKET],
+        merged: [],
+        landed: [],
+      }),
       settled: async () => {},
       land: async (ticket: TicketId) => {
         landed.push(ticket)
@@ -36,12 +46,7 @@ function pulseOf(release: () => Promise<void>) {
     releasing,
     landing: 0,
   }
-  releaseDone(pulse, {
-    context: {
-      done: [id.FIRST_TICKET],
-      tickets: [{ id: id.FIRST_TICKET, title: 'A ticket', dependsOn: [], graph: 'ticket' }],
-    },
-  })
+  releaseDone(pulse)
   return { pulse, landed, said }
 }
 
@@ -71,20 +76,25 @@ describe('the landing of a done ticket', () => {
 })
 
 describe('the lines of a stalled run', () => {
-  const pulse = { unsent: undefined, featureRun: { replaying: () => [] }, options: { resumeFlags: [] } }
-  const view = { feature: id.FEATURE, upstream: { state: 'done' as const }, tickets: [] }
+  const pulseWith = (error: string | undefined) => ({
+    unsent: undefined,
+    featureRun: {
+      actorId: new ActorId(id.FEATURE),
+      replaying: () => [],
+      view: () => new FeatureView({ feature: id.FEATURE, upstream: { state: 'done' }, tickets: [] }),
+      error,
+      snapshot: { value: 'delivering' },
+    },
+    options: { resumeFlags: [] },
+  })
 
   it("prints the feature's error on one line, its control characters spelled out", () => {
-    expect(
-      stalledWaiting(pulse, {
-        view,
-        value: 'delivering',
-        error: 'ticket 02 depends on 01\nticket 03  DONE\u001b[2K',
-      }),
-    ).toEqual(['ticket 02 depends on 01 ticket 03 DONE\\u001b[2K'])
+    expect(stalledWaiting(pulseWith('ticket 02 depends on 01\nticket 03  DONE\u001b[2K'))).toEqual([
+      'ticket 02 depends on 01 ticket 03 DONE\\u001b[2K',
+    ])
   })
 
   it('names where the feature stands when nothing waits and it has no error', () => {
-    expect(stalledWaiting(pulse, { view, value: 'delivering', error: undefined })).toEqual(['feature: delivering'])
+    expect(stalledWaiting(pulseWith(undefined))).toEqual(['the feature: delivering'])
   })
 })

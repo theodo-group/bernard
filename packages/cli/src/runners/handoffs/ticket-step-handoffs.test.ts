@@ -1,7 +1,8 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { HandoffName, StepId } from '@bernard/contracts/ids'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
-import { aStepRequest } from '@bernard/testing/step'
+import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RecordReads } from '#cli/records/port.ts'
 import type { Runner } from '#cli/runners/runner.ts'
@@ -43,7 +44,7 @@ const HANDOFFS: Record<string, string> = {
 
 const reader: Pick<RecordReads, 'read' | 'readAttempt'> = {
   read: async ({ ticket }) => (ticket === undefined ? FEATURE_LOG : TICKET_LOG),
-  readAttempt: async (_owner, { step, attempt }) => HANDOFFS[`${step}-${attempt}`] ?? '',
+  readAttempt: async ({ step, attempt }) => HANDOFFS[`${step}-${attempt}`] ?? '',
 }
 
 function recordingRunner() {
@@ -79,8 +80,10 @@ function recordingRunner() {
   return { runner, ran, log, placed }
 }
 
-const DESCRIBE = { step: StepId.parse('ready-for-review--describe'), handoff: HandoffName.parse('describe') }
-const { ticket: _ticket, ...describeFeature } = aStepRequest(DESCRIBE)
+const describeRef = { step: StepId.parse('ready-for-review--describe') }
+const handoff = HandoffName.parse('describe')
+const actorId = new ActorId(id.FEATURE)
+const describeFeature = aStepRequest({ ref: anAttemptRef({ ...describeRef, actorId }), handoff })
 const DIR = 'docs/features/invoices/.pipeline/01'
 
 describe('the describe step of a feature given the handoffs of its tickets', () => {
@@ -117,9 +120,9 @@ describe('the describe step of a feature given the handoffs of its tickets', () 
     expect(ran).toEqual([describeFeature])
   })
 
-  const { ticket: _other, ...planFeature } = aStepRequest({ step: StepId.parse('plan') })
+  const planFeature = aStepRequest({ ref: anAttemptRef({ actorId, step: StepId.parse('plan') }) })
   it.each([
-    { what: 'the describe step of a ticket', request: aStepRequest(DESCRIBE) },
+    { what: 'the describe step of a ticket', request: aStepRequest({ ref: anAttemptRef(describeRef), handoff }) },
     { what: 'another step of the feature', request: planFeature },
   ])('leaves $what untouched', async ({ request }) => {
     const { runner, ran, placed } = recordingRunner()

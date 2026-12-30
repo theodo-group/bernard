@@ -1,7 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { StepRequest } from '@bernard/orchestrator/step/step'
@@ -23,7 +25,7 @@ import {
 
 const BRANCH = 'bernard/records'
 const FEATURE = FeatureName.parse('invoices')
-const TICKET = { feature: FEATURE, ticket: id.FIRST_TICKET }
+const TICKET = ActorId.forTicket(FEATURE, id.FIRST_TICKET)
 const ATTEMPT = 'docs/features/invoices/.pipeline/01/implement-1'
 const outcome = { result: 'passed' as const, decisions: [] }
 
@@ -159,7 +161,7 @@ describe('the lines that close an attempt, written through the port', () => {
     const records = adapterOn(root)
     const append = appendThroughRecords({ runner, records, features: 'docs/features', warn: () => {} })
 
-    await append({ feature: FEATURE }, { kind: 'start', name: 'default', pipeline: PipelineSchema.parse({}) })
+    await append(new ActorId(FEATURE), { kind: 'start', name: 'default', pipeline: PipelineSchema.parse({}) })
     await records.settled()
 
     expect(git(worktree(root), 'branch', '--show-current')).toBe('feat/invoices')
@@ -170,14 +172,11 @@ describe('the lines that close an attempt, written through the port', () => {
 
 describe('the Coder runner, whose working copies are on workspaces', () => {
   const request = (): StepRequest => ({
-    feature: FEATURE,
-    ticket: id.FIRST_TICKET,
-    step: id.defaultStep('implement'),
+    ref: new AttemptRef(ActorId.forTicket(FEATURE, id.FIRST_TICKET), { step: id.defaultStep('implement'), attempt: 1 }),
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
     maxSilence: 3_600_000,
-    attempt: 1,
     branch: BranchName.parse('ticket/invoices-01'),
     baseBranch: id.MAIN_BRANCH,
     handoffDir: ATTEMPT,

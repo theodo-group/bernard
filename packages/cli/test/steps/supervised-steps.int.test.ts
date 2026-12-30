@@ -1,12 +1,15 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { SupervisorKind } from '@bernard/contracts/config'
 import { HandoffName, StepId } from '@bernard/contracts/ids'
 import { type HarnessDriver, StepCrash, StepNotFoundError } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
+import { anAttemptRef } from '@bernard/testing/step'
 import { describe, expect, it, type TestContext, vi } from 'vitest'
 import { exec } from '#cli/processes/process.ts'
+import { workingCopyOf } from '#cli/runners/git/working-copy-ref.ts'
 import { none } from '#cli/runners/none.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
@@ -96,7 +99,7 @@ describe.concurrent('a step the local runner runs', () => {
     await runner.run(step({ tier: 'deep' }))
     await runner.run(
       step({
-        step: StepId.parse('validate'),
+        ref: anAttemptRef({ step: StepId.parse('validate') }),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('validate'),
@@ -416,7 +419,7 @@ describe.concurrent('the attempts a killed run left in a working copy', () => {
     const runner = await localRunner(root, {
       session: session('true', () => ({ outcome: { result: 'passed', decisions: [] }, handoff: {} })),
     }).ready
-    await runner.readyWorkingCopy(step())
+    await runner.readyWorkingCopy(workingCopyOf(step()))
     const where = worktree(root, id.FIRST_TICKET)
     killingTmux(root, onTestFinished)
     inWorktree(
@@ -430,7 +433,7 @@ describe.concurrent('the attempts a killed run left in a working copy', () => {
     const pid = Number(await written(join(gitDir(root), 'bernard-step-build-1.pid')))
     expect(runs(root, 'tmux')).toBe(true)
 
-    await runner.run(step({ attempt: 2 }))
+    await runner.run(step({ ref: anAttemptRef({ step: id.defaultStep('implement'), attempt: 2 }) }))
 
     expect(runs(root, 'tmux')).toBe(false)
     expect(alive(pid)).toBe(false)
@@ -439,7 +442,7 @@ describe.concurrent('the attempts a killed run left in a working copy', () => {
 
   it('are stopped before the worktree’s setup runs', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
-    await (await localRunner(root).ready).readyWorkingCopy(step())
+    await (await localRunner(root).ready).readyWorkingCopy(workingCopyOf(step()))
     killingTmux(root, onTestFinished)
     inWorktree(root, `${TMUX_SERVER} -f /dev/null new-session -d -s step-implement-1 '${OUTLIVES_THE_TEST}'`)
     expect(runs(root, 'tmux')).toBe(true)
@@ -449,7 +452,7 @@ describe.concurrent('the attempts a killed run left in a working copy', () => {
       },
     }).ready
 
-    await runner.run(step({ attempt: 2 }))
+    await runner.run(step({ ref: anAttemptRef({ step: id.defaultStep('implement'), attempt: 2 }) }))
 
     expect(readFileSync(join(worktree(root, id.FIRST_TICKET), 'setup.saw'), 'utf8')).toBe('stopped\n')
   })
@@ -492,7 +495,7 @@ describe.concurrent('the pid file of a step run attached', () => {
 
   it('stops no step of another working copy, whose process has the pid it names', async ({ onTestFinished }) => {
     const root = sessionsProject(onTestFinished)
-    await (await localRunner(root).ready).readyWorkingCopy(step())
+    await (await localRunner(root).ready).readyWorkingCopy(workingCopyOf(step()))
     const left = { name: 'build-1', script: 'tmp/factory/steps/build-1/launch.sh' }
     const launch = `mkdir -p tmp/factory/steps/build-1 && printf '${OUTLIVES_THE_TEST}\\n' > ${quote(left.script)}`
     inWorktree(root, launch)
@@ -519,11 +522,11 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', ()
   const leftRunning = async (root: string, supervisor: SupervisorKind) => {
     const where = worktree(root, id.FIRST_TICKET)
     const first = await localRunner(root).ready
-    await first.readyWorkingCopy(step())
+    await first.readyWorkingCopy(workingCopyOf(step()))
     await first.workingCopy?.checkpoint(step())
     await supervisedAttempt(shellIn(where), {
       scratch: 'tmp/factory',
-      at: step(),
+      ref: step().ref,
       supervisor: SUPERVISORS[supervisor],
       supervisors: Object.values(SUPERVISORS),
     }).start({
@@ -615,9 +618,9 @@ describe.concurrent('a step a stopped run left, rejoined by the resumed run', ()
     const log = join(root, 'setup.log')
     const runner = await localRunner(root, { worktree: { setup: `echo setup >> ${quote(log)}` } }).ready
 
-    await runner.readyWorkingCopy(step())
+    await runner.readyWorkingCopy(workingCopyOf(step()))
     await runner.packFiles(
-      { feature: id.FEATURE, ticket: id.FIRST_TICKET },
+      ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
       'docs/features/invoices/.pipeline/01/implement-1',
     )
 
@@ -716,7 +719,7 @@ describe.concurrent('a local runner set to tmux on a machine without it', () => 
     const runner = await ready
 
     await runner.run(step())
-    await runner.run(step({ attempt: 2 }))
+    await runner.run(step({ ref: anAttemptRef({ step: id.defaultStep('implement'), attempt: 2 }) }))
 
     expect(events.filter((event) => event.type === 'warning')).toEqual([
       {

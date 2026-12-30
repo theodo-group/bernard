@@ -1,12 +1,12 @@
 import { AttemptId, StepId } from '@bernard/contracts/ids'
 import { id } from '@bernard/testing/ids'
-import { aStepRequest } from '@bernard/testing/step'
+import { anAttemptRef, aStepRequest } from '@bernard/testing/step'
 import { describe, expect, it } from 'vitest'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { HOSTILE } from '#cli-test/helpers/hostile-text.ts'
 import { progressLine } from './progress.ts'
 
-const request = aStepRequest({ step: id.defaultStep('validate'), attempt: 2 })
+const request = aStepRequest({ ref: anAttemptRef({ step: id.defaultStep('validate'), attempt: 2 }) })
 const end: RunnerEvent = {
   type: 'step.end',
   where: 'invoices-01',
@@ -68,7 +68,7 @@ describe('progress line', () => {
         started({
           request: {
             ...request,
-            step: id.defaultStep('implement'),
+            ref: anAttemptRef({ step: id.defaultStep('implement'), attempt: 2 }),
             failures: [{ step: { id: id.defaultStep('validate'), attempt: 1 }, class: 'acceptance-gap' }],
           },
           attemptId: AttemptId.parse('invoices-01/03-implement-2'),
@@ -147,7 +147,7 @@ describe('progress line', () => {
           started({
             request: {
               ...request,
-              step: id.defaultStep('implement'),
+              ref: anAttemptRef({ step: id.defaultStep('implement'), attempt: 2 }),
               failures: [{ step: { id: id.defaultStep('validate'), attempt: 1 }, class: `acceptance${char}gap` }],
             },
             attemptId: AttemptId.parse('invoices-01/03-implement-2'),

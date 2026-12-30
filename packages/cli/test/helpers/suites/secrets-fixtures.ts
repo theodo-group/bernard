@@ -1,6 +1,8 @@
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, FeatureName, HandoffName } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
@@ -77,24 +79,22 @@ export function local(): Fixture {
       )
       await runner.prepare({ checked: false })
       // The working copies a run has made by its first records, from `main`: a record needs them.
+      const attempt = { step: id.defaultStep('implement'), attempt: 1 }
       const step = {
-        step: id.defaultStep('implement'),
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('implement'),
         maxSilence: 3_600_000,
-        attempt: 1,
         baseBranch: id.MAIN_BRANCH,
       }
       await runner.workingCopy?.checkpoint({
         ...step,
-        feature: FeatureName.parse('demo'),
-        ticket: id.FIRST_TICKET,
+        ref: new AttemptRef(ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET), attempt),
         branch: BRANCH,
       })
       await runner.workingCopy?.checkpoint({
         ...step,
-        feature: FeatureName.parse('demo'),
+        ref: new AttemptRef(new ActorId(FeatureName.parse('demo')), attempt),
         branch: BranchName.parse('feat/demo'),
       })
       return runner

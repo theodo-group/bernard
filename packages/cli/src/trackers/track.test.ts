@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { NewIssue, Tracker } from '@bernard/contracts/tracker'
 import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'
@@ -61,7 +62,7 @@ async function track(
   const live = trackTickets(double.tracker, {
     feature: FEATURE,
     trackerKey,
-    readTicketFile: async (_feature, ticket) => files[ticket],
+    readTicketFile: async ({ ticket }) => files[ticket],
     report: (report) => reports.push(report),
   })
   await live(
@@ -172,8 +173,8 @@ describe('creating the issues of a feature’s tickets', () => {
     const { reports } = await track([ref(A), ref(B, { dependsOn: [A] })])
 
     expect(reports).toEqual([
-      { kind: 'create', ticket: A, trackerKey: 'EXP-5' },
-      { kind: 'create', ticket: B, trackerKey: 'EXP-6' },
+      { kind: 'create', actorId: ActorId.forTicket(FEATURE, A), trackerKey: 'EXP-5' },
+      { kind: 'create', actorId: ActorId.forTicket(FEATURE, B), trackerKey: 'EXP-6' },
       { kind: 'link', from: 'EXP-5', to: 'EXP-6' },
     ])
   })
@@ -185,8 +186,8 @@ describe('a tracker that refuses', () => {
 
     expect(createdKeys).toEqual([{ ticket: B, trackerKey: 'EXP-5' }])
     expect(reports).toEqual([
-      { kind: 'create', ticket: A, error: 'Jira refused 01' },
-      { kind: 'create', ticket: B, trackerKey: 'EXP-5' },
+      { kind: 'create', actorId: ActorId.forTicket(FEATURE, A), error: 'Jira refused 01' },
+      { kind: 'create', actorId: ActorId.forTicket(FEATURE, B), trackerKey: 'EXP-5' },
     ])
   })
 

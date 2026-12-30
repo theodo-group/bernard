@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { MaintenanceSchema } from '@bernard/contracts/config/maintenance'
 import { BranchName, FeatureName } from '@bernard/contracts/ids'
 import { recordLog } from '@bernard/orchestrator/record/layout'
@@ -316,11 +317,11 @@ describe('the lookback of the maintenance', () => {
   const recordOf = async (name: string, script: Pick<Script, 'name' | 'at'>) => {
     const feature = FeatureName.parse(name)
     const logs = await recordsOf(feature, { pipeline: maintained, ...script })
-    return { feature, record: logs.get(recordLog('docs/features', { feature })) ?? '' }
+    return { feature, record: logs.get(recordLog('docs/features', new ActorId(feature))) ?? '' }
   }
   const scan = (
     features: { feature: FeatureName; record: string }[],
-    { cwd = process.cwd(), readAttempt = async (_, { step }) => JSON.stringify(handoffs[step]) }: ScanOptions = {},
+    { cwd = process.cwd(), readAttempt = async ({ step }) => JSON.stringify(handoffs[step]) }: ScanOptions = {},
   ) =>
     maintenanceScope({
       cwd,
@@ -358,8 +359,8 @@ describe('the lookback of the maintenance', () => {
   it('looks back further when a handoff of the last scan does not parse, and says which one', async () => {
     const tuesday = await recordOf('maintenance-2026-12-15', { name: 'maintenance', at: '2026-12-15T03:00:00.000Z' })
     const { scope, skipped } = await scan([await monday(), tuesday], {
-      readAttempt: async ({ feature }, { step }) =>
-        feature === tuesday.feature ? '{}' : JSON.stringify(handoffs[step]),
+      readAttempt: async ({ actorId, step }) =>
+        actorId.feature === tuesday.feature ? '{}' : JSON.stringify(handoffs[step]),
     })
     expect(scope.since).toBe('2026-12-14T03:00:00.000Z')
     expect(skipped).toEqual([{ feature: tuesday.feature, reason: expect.stringContaining('does not parse') }])

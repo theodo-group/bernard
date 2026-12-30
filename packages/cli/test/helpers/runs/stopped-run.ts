@@ -35,7 +35,7 @@ export async function stoppedWhileBuilding(
     signals: project.signals,
   })
   await run.reached(
-    async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  build #1 in progress'),
+    async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01: build #1 in progress'),
     { what: 'build #1 of ticket 01 in progress', signals: project.signals },
   )
   if (killed === 'alone') {

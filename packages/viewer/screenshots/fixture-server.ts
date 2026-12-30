@@ -2,7 +2,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { FeatureName } from '@bernard/contracts/ids'
+import { ActorId, type TicketActorId } from '@bernard/contracts/actor-id'
+import { FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { stampLine } from '@bernard/telemetry/log-stamp'
@@ -63,13 +64,13 @@ async function fixtureRun(telemetry: Telemetry, fixture: string): Promise<{ run:
 
 const LAST_ACTIVITY = new Date('2026-11-04T09:55:00Z')
 const EARLIER_RUN = { run: '20261103-141000', lastActivity: new Date('2026-11-03T14:14:00Z') }
-const PREPARING = { feature: 'payroll-export', pid: 2, startedAt: '2026-11-04T10:00:00.000Z' }
+const PREPARING = { feature: FeatureName.parse('payroll-export'), pid: 2, startedAt: '2026-11-04T10:00:00.000Z' }
 
 async function startLiveRun(
   telemetry: Telemetry,
   { pipelineFrom, waits = {} }: { pipelineFrom?: string; waits?: Record<string, Waiting> },
 ): Promise<string> {
-  const writer = telemetry.start({ ...PREPARING, feature: FeatureName.parse(PREPARING.feature), command: 'run' })
+  const writer = telemetry.start({ ...PREPARING, command: 'run' })
   const event = { at: PREPARING.startedAt, type: 'environment', where: '262-plan', action: 'wait', waited: 1.5 }
   writer.append({ kind: 'trace' }, JSON.stringify(event))
   if (pipelineFrom !== undefined) {
@@ -92,19 +93,20 @@ const PAST_IMPLEMENTS = 5
 const PAST_DURATION_MS = 5 * 60_000
 const LIVE_SINCE_MS = 25 * 60_000
 
-const stepEvent = (type: 'step.start' | 'step.end', { ticket, at }: { ticket: string; at: string }) => ({
+const ticketActorId = (n: number) => ActorId.forTicket(PREPARING.feature, TicketId.parse(String(n).padStart(2, '0')))
+
+const stepEvent = (type: 'step.start' | 'step.end', { actorId, at }: { actorId: TicketActorId; at: string }) => ({
   at,
   type,
-  where: `ticket-${ticket}`,
-  ...(type === 'step.start' ? { attemptId: `ticket-${ticket}/implement-1`, supervisor: 'none' } : {}),
+  where: actorId.machineId,
+  ...(type === 'step.start' ? { attemptId: `${actorId.machineId}/implement-1`, supervisor: 'none' } : {}),
   step: 'implement',
-  ticket,
+  ticket: actorId.ticket,
   attempt: 1,
   request: {
-    feature: PREPARING.feature,
-    branch: `ticket/${PREPARING.feature}-${ticket}`,
-    baseBranch: `feat/${PREPARING.feature}`,
-    ticket,
+    ...actorId,
+    branch: `ticket/${actorId.feature}-${actorId.ticket}`,
+    baseBranch: `feat/${actorId.feature}`,
     step: 'implement',
     attempt: 1,
     prompt: { params: {} },
@@ -116,16 +118,16 @@ const stepEvent = (type: 'step.start' | 'step.end', { ticket, at }: { ticket: st
 function writePassedImplements(writer: RunWriter) {
   const start = Date.parse(PREPARING.startedAt)
   for (let n = 1; n <= PAST_IMPLEMENTS; n += 1) {
-    const ticket = String(n).padStart(2, '0')
+    const actorId = ticketActorId(n)
     const at = start + n * 60_000
     writer.append(
       { kind: 'trace' },
-      JSON.stringify(stepEvent('step.start', { ticket, at: new Date(at).toISOString() })),
+      JSON.stringify(stepEvent('step.start', { actorId, at: new Date(at).toISOString() })),
     )
     writer.append(
       { kind: 'trace' },
       JSON.stringify({
-        ...stepEvent('step.end', { ticket, at: new Date(at + PAST_DURATION_MS).toISOString() }),
+        ...stepEvent('step.end', { actorId, at: new Date(at + PAST_DURATION_MS).toISOString() }),
         outcome: { result: 'passed', decisions: [] },
         usage: { durationMs: PAST_DURATION_MS },
       }),
@@ -134,16 +136,16 @@ function writePassedImplements(writer: RunWriter) {
 }
 
 function writeLiveAttempt(writer: RunWriter) {
-  const ticket = String(PAST_IMPLEMENTS + 1).padStart(2, '0')
+  const actorId = ticketActorId(PAST_IMPLEMENTS + 1)
   const startedAt = new Date(Date.now() - LIVE_SINCE_MS)
-  writer.append({ kind: 'trace' }, JSON.stringify(stepEvent('step.start', { ticket, at: startedAt.toISOString() })))
+  writer.append({ kind: 'trace' }, JSON.stringify(stepEvent('step.start', { actorId, at: startedAt.toISOString() })))
   const lines = [
     'I read the plan before touching the payroll model.',
     '→ Read#r0 src/payroll/export.ts',
     '←#r0 (80 lines)',
     '→ Bash#b1 pnpm test',
   ]
-  const folder = join(writer.location, 'attempts', `ticket-${ticket}`)
+  const folder = join(writer.location, 'attempts', actorId.machineId)
   mkdirSync(folder, { recursive: true })
   const stamped = lines.map((line, minute) => stampLine(line, new Date(startedAt.getTime() + (minute + 1) * 60_000)))
   writeFileSync(join(folder, 'implement-1.log'), `${stamped.join('\n')}\n`)

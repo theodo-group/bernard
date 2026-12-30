@@ -13,8 +13,8 @@ const at = '2026-01-01T00:00:00.000Z'
 
 describe('a ticket blocked by a human', () => {
   const waiting = [
-    'ticket 02  implement blocked by a human: wait for the API key',
-    '           bernard resume invoices --ticket 02 --retry',
+    'ticket 02: implement blocked by a human: wait for the API key',
+    '  bernard resume invoices --ticket 02 --retry',
   ]
   const events: TraceEvent[] = [
     {

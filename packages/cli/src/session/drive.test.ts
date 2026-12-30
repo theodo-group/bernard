@@ -92,8 +92,8 @@ describe('a run whose every ticket waits on a human', () => {
       run: runner.run,
       publishDocuments: async () => {},
       readTicketFile: async () => undefined,
-      park: async (_feature, ticket) => {
-        parked.push(String(ticket))
+      park: async (actorId) => {
+        parked.push(actorId.name)
       },
     })
     const gated = {
@@ -150,7 +150,7 @@ describe('a run whose every ticket waits on a human', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect({ parked, end }).toEqual({ parked: ['01'], end: undefined })
     await vi.advanceTimersByTimeAsync(1000)
-    expect(end).toContain('ticket 01  waiting on a human at review')
+    expect(end).toContain('ticket 01: waiting on a human at review')
     expect((await driven).status).toBe('stalled')
   })
 })

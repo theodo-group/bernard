@@ -1,12 +1,9 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import type { History } from '@bernard/orchestrator/history/history'
-import { type ReadLine, type RecordOwner, recordLog, settledOutcome } from '@bernard/orchestrator/record/layout'
+import { type ReadLine, recordLog, settledOutcome } from '@bernard/orchestrator/record/layout'
 import { latest, MAX_EXCERPT, type Occurrence, type RecordSample } from './causes.ts'
 import { type FailedAttempt, failedAttempt, failureOccurrence } from './failed-attempt.ts'
-
-export function ownerOf(feature: FeatureName, ticket: TicketId | undefined): RecordOwner {
-  return { feature, ...(ticket !== undefined && { ticket }) }
-}
 
 export function recordOccurrences(
   feature: FeatureName,
@@ -25,15 +22,11 @@ export function recordOccurrences(
   const occurrences: Occurrence[] = []
   const failed: FailedAttempt[] = []
   const into = { occurrences, failed, reviewSteps }
-  addRecord(into, {
-    log: recordLog(featuresFolder, ownerOf(feature, undefined)),
-    owner: ownerOf(feature, undefined),
-    lines: records.feature,
-    firstLine: 2,
-  })
+  const actorId = new ActorId(feature)
+  addRecord(into, { log: recordLog(featuresFolder, actorId), actorId, lines: records.feature, firstLine: 2 })
   for (const [id, lines] of Object.entries(records.tickets)) {
-    const owner = ownerOf(feature, TicketId.parse(id))
-    addRecord(into, { log: recordLog(featuresFolder, owner), owner, lines, firstLine: 1 })
+    const ticketActorId = ActorId.forTicket(feature, TicketId.parse(id))
+    addRecord(into, { log: recordLog(featuresFolder, ticketActorId), actorId: ticketActorId, lines, firstLine: 1 })
   }
   for (const step of new Set(Object.values(exhausted).flat())) {
     const at = Object.entries(exhausted)
@@ -54,13 +47,13 @@ function addRecord(
     failed,
     reviewSteps,
   }: { occurrences: Occurrence[]; failed: FailedAttempt[]; reviewSteps: Set<string> },
-  { log, owner, lines, firstLine }: { log: string; owner: RecordOwner; lines: ReadLine[]; firstLine: number },
+  { log, actorId, lines, firstLine }: { log: string; actorId: ActorId; lines: ReadLine[]; firstLine: number },
 ): void {
-  const { feature } = owner
+  const { feature } = actorId
   for (const [index, line] of lines.entries()) {
     const at = line.at === undefined ? {} : { at: line.at }
     const sample = (text: string, attempt?: number): RecordSample => ({
-      ...owner,
+      ...actorId,
       ...(attempt !== undefined && { attempt }),
       record: `${log}:${index + firstLine}`,
       excerpt: text.slice(0, MAX_EXCERPT),
@@ -69,7 +62,7 @@ function addRecord(
     if (line.kind === 'crash') {
       occurrences.push({ kind: 'crash', step: line.step, feature, ...at, sample: sample(line.error, line.attempt) })
     } else if (settled !== undefined) {
-      addFailure({ occurrences, failed, reviewSteps }, failedAttempt({ settled, owner, ...at, sample }))
+      addFailure({ occurrences, failed, reviewSteps }, failedAttempt({ settled, actorId, ...at, sample }))
     } else if (line.kind === 'event' && line.event.type === 'gate.changesRequested') {
       occurrences.push({
         kind: 'changes-requested',
@@ -93,7 +86,7 @@ function addFailure(
   if (failure === undefined) {
     return
   }
-  if (reviewSteps.has(failure.step)) {
+  if (reviewSteps.has(failure.ref.step)) {
     failed.push(failure)
   } else {
     occurrences.push(failureOccurrence(failure))

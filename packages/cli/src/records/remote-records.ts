@@ -1,16 +1,18 @@
 import { execFile } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { baseBranchesOf } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { type FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { readHistory } from '@bernard/orchestrator/history/history'
-import { featureFile, type ReadLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { RecordDivergence } from '@bernard/orchestrator/record/divergence'
+import { featureFile, type ReadLine } from '@bernard/orchestrator/record/layout'
 import { observeFeature } from '@bernard/orchestrator/record/observe'
-import { RecordDivergence } from '@bernard/orchestrator/record/record'
 import type { ReadRecords, Records } from '@bernard/orchestrator/record/records'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { resumeCommand } from '#cli/answers/resume-command.ts'
 import { loadConfig } from '#cli/config.ts'
 import { messageOf } from '#cli/errors.ts'
@@ -29,14 +31,15 @@ export async function observed(
   } catch (error) {
     const fix =
       error instanceof RecordDivergence
-        ? `. ${fixOf(feature, { divergence: error, copy: await copyOf(ownerOf(feature, error.record)) })}`
+        ? `. ${fixOf(feature, { divergence: error, copy: await copyOf(actorIdOf(feature, error.record)) })}`
         : ''
     throw new ReplayError(`the records of feature ${feature} do not replay: ${messageOf(error)}${fix}`)
   }
 }
 
-function ownerOf(feature: FeatureName, record: string): RecordOwner {
-  return record === 'feature' ? { feature } : { feature, ticket: TicketId.parse(record) }
+function actorIdOf(feature: FeatureName, record: string): ActorId {
+  const actorId = new ActorId(feature)
+  return record === actorId.name ? actorId : ActorId.forTicket(feature, TicketId.parse(record))
 }
 
 function placeOf({ path, in: place }: RecordCopy): { where: string; save: string } {
@@ -56,7 +59,7 @@ function fixOf(
   const edit = divergence.remove
     ? `Remove line ${divergence.line}${where}`
     : `Make line ${divergence.line}${where} follow the pipeline, or remove it`
-  return `${edit}, ${save}then \`${resumeCommand({ feature, ticket: undefined, flags: [] })}\` carries the run on`
+  return `${edit}, ${save}then \`${resumeCommand({ actorId: new ActorId(feature), flags: [] })}\` carries the run on`
 }
 
 interface FeatureRecords {
@@ -144,17 +147,16 @@ export async function openRecords({
       return last
     },
 
-    handoff: ({ owner, step, attempt }: { owner: RecordOwner; step: string; attempt: number }): Promise<string> =>
-      reads.readAttempt(owner, { step, attempt }),
+    handoff: (ref: AttemptRef): Promise<string> => reads.readAttempt(ref),
 
     features: reads.features,
 
     history: (feature: FeatureName) => readHistory(feature, reads.read),
 
     async read(feature: FeatureName): Promise<FeatureRecords> {
-      const records = await readReplayable(feature, async (owner) => (await reads.read(owner)) ?? '')
+      const records = await readReplayable(feature, async (actorId) => (await reads.read(actorId)) ?? '')
       if (records === undefined) {
-        const place = (await reads.copyOf({ feature }))?.in
+        const place = (await reads.copyOf(new ActorId(feature)))?.in
         throw new NoRecordError(
           `feature ${feature} has no record${place !== undefined && 'ref' in place ? ` on ${place.ref}` : ''}`,
         )

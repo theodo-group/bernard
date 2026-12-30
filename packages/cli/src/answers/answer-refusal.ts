@@ -1,10 +1,9 @@
 import type { TicketId } from '@bernard/contracts/ids'
 import { inScope } from '@bernard/orchestrator/session/write-scope'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import type { HumanAnswer } from '@bernard/viewer/shared/actions'
 import { commandLineEvent } from './command-line-event.ts'
 import { refusal } from './refusal.ts'
-import { actorsOf } from './waits.ts'
 
 export function answerRefusal(
   view: FeatureView,
@@ -14,9 +13,9 @@ export function answerRefusal(
   if (refused !== undefined || answer.type !== 'allow') {
     return refused
   }
-  const target = actorsOf(view).find((named) => named.ticket === ticket)
+  const target = view.actorOf({ ticket })
   const actor = target?.actor
   const restored = actor?.state === 'waiting' && actor.on === 'retry' ? (actor.restored ?? []) : []
   const unrestored = answer.paths.filter((glob) => !restored.some((path) => inScope(path, glob)))
-  return unrestored.length > 0 ? `${target?.name}: its step restored no ${unrestored.join(', ')}` : undefined
+  return unrestored.length > 0 ? `${target?.actorId.label}: its step restored no ${unrestored.join(', ')}` : undefined
 }

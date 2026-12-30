@@ -1,21 +1,21 @@
-import { innermost, type Owner } from './owner-spans.ts'
+import { type ActorSpan, innermost } from './actor-spans.ts'
 import { attributesOf } from './span-attributes.ts'
 import type { TraceEvent } from './trace.ts'
 
-type At = { at: Date; feature: Owner }
+type At = { at: Date; feature: ActorSpan }
 
 export function trackerEvents({
   tickets,
   refs,
 }: {
-  tickets: Map<string, Owner>
+  tickets: Map<string, ActorSpan>
   refs: Map<string, { id: string; trackerKey?: string | undefined }>
 }) {
   return {
     onTracker: (event: Extract<TraceEvent, { type: 'tracker' }>, { at, feature }: At) => {
       const ticket = [...refs.values()].find((ref) => ref.trackerKey === event.trackerKey)?.id
-      const owner = (ticket === undefined ? undefined : tickets.get(ticket)) ?? feature
-      innermost(owner).addEvent(
+      const actor = (ticket === undefined ? undefined : tickets.get(ticket)) ?? feature
+      innermost(actor).addEvent(
         'tracker',
         attributesOf({
           'bernard.tracker_key': event.trackerKey,

@@ -39,7 +39,7 @@ async function stalledOnARetry(context: TestContext): Promise<CliProject> {
   project.claude.write('build', { path: 'src/app.ts', content: 'export {}\n' })
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('ticket 01  build waiting for a retry: wrote outside its write scope')
+  expect(output).toContain('ticket 01: build waiting for a retry: wrote outside its write scope')
   return project
 }
 

@@ -1,4 +1,4 @@
-import { parked } from '@bernard/orchestrator/record/replay'
+import { parked } from '@bernard/orchestrator/record/parked'
 import type { Runner } from './runner.ts'
 
 export function leftOnFatal<R extends Runner>(runner: R, fatal: () => Error | undefined): R {

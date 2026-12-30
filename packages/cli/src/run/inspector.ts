@@ -1,5 +1,4 @@
 import type { Waiting } from '@bernard/contracts/record/snapshot'
-import { FEATURE_ACTOR_ID } from '@bernard/orchestrator/feature/feature'
 import type { WaitingView } from '@bernard/orchestrator/status/standing'
 import {
   type ActorSnapshot,
@@ -24,17 +23,19 @@ export function pipelineInspector(
   const lastTraced = new Map<string, string>()
   const decisionsSeen = new Map<string, number>()
   const unwritable = new Set<string>()
-  const writeSnapshot = (id: string, snapshot: ActorSnapshot) => {
+  const writeSnapshot = (snapshot: ActorSnapshot) => {
     const { status, value, context } = snapshot
     // Leaves out the pipeline every context repeats.
-    const { pipeline: _, steps, ...rest } = context
+    const { actorId, pipeline: _, steps, ...rest } = context
+    const id = actorId.machineId
     // Warning: XState calls the inspector outside its own error handling: a throw here would reach the event's sender.
     try {
-      const waiting = waitingOf(id, snapshot)
+      const waiting = waitingOf(snapshot)
       telemetry.snapshot(id, {
         status,
         value,
         context: {
+          ...actorId,
           ...rest,
           steps: Object.fromEntries(
             Object.entries(steps).map(([step, { answers, ...state }]) => [
@@ -47,39 +48,41 @@ export function pipelineInspector(
       })
     } catch (error) {
       if (!unwritable.has(id)) {
-        warn(`${id}'s snapshots are not written: ${String(error)}`)
+        warn(`${actorId.label}'s snapshots are not written: ${String(error)}`)
       }
       unwritable.add(id)
     }
   }
-  const traceState = (id: string, snapshot: ActorSnapshot) => {
-    const paths = (id === FEATURE_ACTOR_ID ? activePaths(snapshot.value) : insideGraph(snapshot.value)).join(', ')
+  const traceState = (snapshot: ActorSnapshot) => {
+    const { actorId } = snapshot.context
+    const id = actorId.machineId
+    const paths = (actorId.ticket === undefined ? activePaths(snapshot.value) : insideGraph(snapshot.value)).join(', ')
     if (!paths) {
       return
     }
-    const view = viewOf(id, snapshot)
+    const view = viewOf(snapshot)
     const traced = JSON.stringify([paths, view])
     if (lastTraced.get(id) !== traced) {
       lastTraced.set(id, traced)
       trace({ type: 'state', actor: id, paths, view })
     }
   }
-  const traceDecisions = (id: string, decisions: ActorSnapshot['context']['decisions']) => {
+  const traceDecisions = ({ context: { actorId, decisions } }: ActorSnapshot) => {
+    const id = actorId.machineId
     for (const decision of decisions.slice(decisionsSeen.get(id) ?? 0)) {
       trace({ type: 'decision', actor: id, decision })
-      say(`${id}: ${decisionLine(decision)}`)
+      say(`${actorId.label}: ${decisionLine(decision)}`)
     }
     decisionsSeen.set(id, decisions.length)
   }
   return (event: InspectionEvent) => {
-    const pipeline = pipelineSnapshot(event)
-    if (pipeline === undefined) {
+    const snapshot = pipelineSnapshot(event)
+    if (snapshot === undefined) {
       return
     }
-    const { actor: id, snapshot } = pipeline
-    writeSnapshot(id, snapshot)
-    traceState(id, snapshot)
-    traceDecisions(id, snapshot.context.decisions)
+    writeSnapshot(snapshot)
+    traceState(snapshot)
+    traceDecisions(snapshot)
   }
 }
 

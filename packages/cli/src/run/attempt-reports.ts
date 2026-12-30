@@ -2,7 +2,7 @@ import type { CrashListener } from '@bernard/orchestrator/ports'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import { ReportedCrash, type RunnerEvent } from '#cli/runners/runner.ts'
 import { progressLine } from '#cli/session/progress.ts'
-import { attemptKey, serialize } from './trace.ts'
+import { serialize } from './trace.ts'
 
 export function attemptReports({
   trace,
@@ -17,7 +17,7 @@ export function attemptReports({
   return {
     onEvent(event) {
       if (event.type === 'step.end') {
-        ended.add(attemptKey(event.request))
+        ended.add(event.request.ref.key)
       }
       trace(serialize(event))
       if (!('workId' in event)) {
@@ -28,10 +28,10 @@ export function attemptReports({
       if (error instanceof ReportedCrash) {
         return
       }
-      const event: RunnerEvent = ended.has(attemptKey(request))
+      const event: RunnerEvent = ended.has(request.ref.key)
         ? {
             type: 'warning',
-            message: `${request.ticket === undefined ? 'feature' : `ticket ${request.ticket}`}: ${request.step} #${request.attempt} crashed after its runner reported it: ${error.message}`,
+            message: `${request.ref.actorId.label}: ${request.ref.label} crashed after its runner reported it: ${error.message}`,
           }
         : { type: 'step.end', request, error: error.message }
       trace(serialize(event))

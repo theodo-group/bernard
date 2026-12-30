@@ -1,6 +1,7 @@
 import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import type { MachineUsage, StepRequest } from '@bernard/orchestrator/step/step'
 import type { GitWork } from './git/git.ts'
+import { workingCopyOf } from './git/working-copy-ref.ts'
 import { machineUsage, measureScript } from './meter/machine-usage.ts'
 import { type SupervisedAttempt, stopAttemptsBesides } from './supervised-attempt.ts'
 
@@ -9,7 +10,7 @@ export const readMachineUsage = async (
   { request, attempt }: { request: StepRequest; attempt: SupervisedAttempt },
 ): Promise<MachineUsage> => {
   try {
-    const text = await turns.git(request, { kind: 'other', script: measureScript(attempt.folder) })
+    const text = await turns.git(workingCopyOf(request), { kind: 'other', script: measureScript(attempt.folder) })
     return machineUsage(text, place.runner)
   } catch {
     return {}
@@ -26,11 +27,11 @@ export const stoppedOnFailure = async <T>(
   } catch (error) {
     if (!(error instanceof StepNotFoundError)) {
       await turns
-        .git(request, {
+        .git(workingCopyOf(request), {
           kind: 'other',
           script: stopAttemptsBesides(Object.values(place.supervisors), {
             scratch: context.scratch,
-            keep: live.besides(request),
+            keep: live.besides(request.ref),
           }),
         })
         .catch(() => undefined)

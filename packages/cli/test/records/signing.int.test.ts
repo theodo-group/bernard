@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ActorId } from '@bernard/contracts/actor-id'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -10,7 +11,7 @@ import { git } from '#cli-test/helpers/machine/git.ts'
 import { project } from '#cli-test/helpers/projects/local-project.ts'
 
 const BRANCH = 'bernard/records'
-const owner = { feature: FeatureName.parse('demo'), ticket: id.FIRST_TICKET }
+const actorId = ActorId.forTicket(FeatureName.parse('demo'), id.FIRST_TICKET)
 const retry: RecordLine = { kind: 'event', event: { type: 'retry' } }
 
 /** A gpg that logs its calls, and signs with a dummy signature unless `fails`. */
@@ -49,7 +50,7 @@ describe('the signature of a record commit', () => {
     git(root, 'config', 'gpg.program', gpg.program)
     const records = await adapterOn(root)
 
-    await records.append(owner, { line: retry })
+    await records.append(actorId, { line: retry })
     await records.settled()
 
     expect(gpg.calls()).toHaveLength(1)
@@ -65,7 +66,7 @@ describe('the signature of a record commit', () => {
     vi.resetModules()
     const records = await adapterOn(root)
 
-    await records.append(owner, { line: retry })
+    await records.append(actorId, { line: retry })
     await records.settled()
 
     expect(gpg.calls()).toHaveLength(1)
@@ -81,7 +82,7 @@ describe('the signature of a record commit', () => {
     vi.resetModules()
     const records = await adapterOn(root)
 
-    await records.append(owner, { line: retry })
+    await records.append(actorId, { line: retry })
     await records.settled()
 
     expect(gpg.calls()).toEqual([])
@@ -95,7 +96,7 @@ describe('the signature of a record commit', () => {
     git(root, 'config', 'gpg.program', gpg.program)
     const records = await adapterOn(root)
 
-    await expect(records.append(owner, { line: retry })).rejects.toThrow(/gpg failed to sign/)
+    await expect(records.append(actorId, { line: retry })).rejects.toThrow(/gpg failed to sign/)
     await records.settled()
 
     expect(gpg.calls()).toHaveLength(1)

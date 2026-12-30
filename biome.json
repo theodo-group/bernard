@@ -944,7 +944,7 @@
         "!packages/telemetry/src/jsonl.ts",
         "!packages/telemetry/src/log-stamp.ts",
         "!packages/telemetry/src/otlp.test.ts",
-        "!packages/telemetry/src/owner-spans.ts",
+        "!packages/telemetry/src/actor-spans.ts",
         "!packages/telemetry/src/runs/actors.test.ts",
         "!packages/telemetry/src/runs/actors.ts",
         "!packages/telemetry/src/runs/feature-slug.test.ts",

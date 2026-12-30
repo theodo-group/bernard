@@ -57,7 +57,7 @@ async function wroteOutsideItsScope(context: TestContext, alsoWrites: string[] =
   project.claude.write('build', { path: 'src/app.ts', content: 'export {}\n' })
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('ticket 01  build waiting for a retry: wrote outside its write scope')
+  expect(output).toContain('ticket 01: build waiting for a retry: wrote outside its write scope')
   return project
 }
 
@@ -85,7 +85,7 @@ describe('bernard resume --allow', () => {
     const allowed = await bernard(['resume', 'invoices', '-t', '01', `--allow=${WORKFLOW}`, '--foreground'])
 
     expect(allowed.status, allowed.output).toBe(1)
-    expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(allowed.stdout).toContain('ticket 01: waiting on a human at review')
     expect(allowLines(project)).toEqual([
       expect.objectContaining({
         at: expect.any(String),
@@ -112,7 +112,7 @@ describe('bernard resume --allow', () => {
 
     for (const output of [run.output, status]) {
       expect(output).toContain(
-        `ticket 01  build waiting for a retry: needs a file ticket 02 DONE\\u001b[2K the orchestrator restored, outside the write scope (src/**): ${DASHED}`,
+        `ticket 01: build waiting for a retry: needs a file ticket 02 DONE\\u001b[2K the orchestrator restored, outside the write scope (src/**): ${DASHED}`,
       )
       expect(output).not.toContain('\u001b')
       expect(output).not.toMatch(/^\s*ticket 02/m)
@@ -128,7 +128,7 @@ describe('bernard resume --allow', () => {
       expect.objectContaining({ event: { type: 'allow', paths: [DASHED], by: 'Bernard', step: 'build' } }),
     ])
     expect(readFileSync(worktree(project, DASHED), 'utf8')).toBe('# x\n')
-    expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(allowed.stdout).toContain('ticket 01: waiting on a human at review')
   })
 
   it('allows an arbitrary glob, and a step that returned blocked, with no patch to put back', async (context) => {
@@ -145,7 +145,7 @@ describe('bernard resume --allow', () => {
       expect.objectContaining({ event: { type: 'allow', paths: ['.github/**'], by: 'Bernard', step: 'build' } }),
     ])
     expect(project.claude.started('build', '01')).toBe(2)
-    expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(allowed.stdout).toContain('ticket 01: waiting on a human at review')
   })
 
   it('refuses a file changed since the restore, naming it, and records nothing', async (context) => {
@@ -216,7 +216,7 @@ describe('bernard resume --allow', () => {
     const allowed = await project.bernard(['resume', 'invoices', '-t', '01', '--allow', WORKFLOW, '--foreground'])
 
     expect(allowed.status, allowed.output).toBe(1)
-    expect(allowed.stdout).toContain('ticket 01  waiting on a human at review')
+    expect(allowed.stdout).toContain('ticket 01: waiting on a human at review')
     expect(allowLines(project)).toHaveLength(1)
     expect(readFileSync(worktree(project, WORKFLOW), 'utf8')).toBe('name: ci\n')
   })

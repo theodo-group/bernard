@@ -6,46 +6,49 @@ export function tracked(runner: Runner): Runner & {
   busy: () => boolean
   changingWorkingCopy: () => boolean
   stepping: () => string[]
-  holding: <R>(owners: string[], work: () => Promise<R>) => Promise<R>
-  counted: <A extends unknown[], R>(work: (...args: A) => Promise<R>) => (...args: A) => Promise<R>
+  holding: <Result>(names: string[], work: () => Promise<Result>) => Promise<Result>
+  counted: <Params extends unknown[], Result>(
+    work: (...params: Params) => Promise<Result>,
+  ) => (...params: Params) => Promise<Result>
 } {
   let working = 0
   let copying = 0
   const steps = new Map<string, number>()
   const held = new Map<string, Promise<void>>()
   const trackStep =
-    <A extends [StepRequest, ...unknown[]], R>(work: (...args: A) => Promise<R>) =>
-    async (...args: A): Promise<R> => {
-      const owner = args[0].ticket ?? 'feature'
-      steps.set(owner, (steps.get(owner) ?? 0) + 1)
+    <Params extends [StepRequest, ...unknown[]], Result>(work: (...params: Params) => Promise<Result>) =>
+    async (...params: Params): Promise<Result> => {
+      const [request] = params
+      const { name } = request.ref.actorId
+      steps.set(name, (steps.get(name) ?? 0) + 1)
       try {
-        await held.get(owner)
-        return await work(...args)
+        await held.get(name)
+        return await work(...params)
       } finally {
-        const left = (steps.get(owner) ?? 1) - 1
+        const left = (steps.get(name) ?? 1) - 1
         if (left === 0) {
-          steps.delete(owner)
+          steps.delete(name)
         } else {
-          steps.set(owner, left)
+          steps.set(name, left)
         }
       }
     }
   const track =
-    <A extends unknown[], R>(work: (...args: A) => Promise<R>) =>
-    async (...args: A): Promise<R> => {
+    <Params extends unknown[], Result>(work: (...params: Params) => Promise<Result>) =>
+    async (...params: Params): Promise<Result> => {
       working += 1
       try {
-        return await work(...args)
+        return await work(...params)
       } finally {
         working -= 1
       }
     }
   const trackCopy =
-    <A extends unknown[], R>(work: (...args: A) => Promise<R>) =>
-    async (...args: A): Promise<R> => {
+    <Params extends unknown[], Result>(work: (...params: Params) => Promise<Result>) =>
+    async (...params: Params): Promise<Result> => {
       copying += 1
       try {
-        return await track(work)(...args)
+        return await track(work)(...params)
       } finally {
         copying -= 1
       }
@@ -82,19 +85,19 @@ export function tracked(runner: Runner): Runner & {
     busy: () => working > 0,
     changingWorkingCopy: () => copying > 0,
     stepping: () => [...steps.keys()],
-    holding: async (owners, work) => {
+    holding: async (names, work) => {
       let release = () => {}
       const gate = new Promise<void>((resolve) => {
         release = resolve
       })
-      for (const owner of owners) {
-        held.set(owner, gate)
+      for (const name of names) {
+        held.set(name, gate)
       }
       try {
         return await work()
       } finally {
-        for (const owner of owners) {
-          held.delete(owner)
+        for (const name of names) {
+          held.delete(name)
         }
         release()
       }

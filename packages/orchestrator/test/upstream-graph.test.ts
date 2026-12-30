@@ -44,9 +44,9 @@ describe('an upstream graph in the feature machine', () => {
       actor.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
       await snapshotWhen(
         actor,
-        (s) => isAt(s, 'spec-review') && calls.filter((call) => call.step === 'spec').length === 2,
+        (s) => isAt(s, 'spec-review') && calls.filter((call) => call.ref.step === 'spec').length === 2,
       )
-      expect(calls.filter((call) => call.step === 'spec').at(-1)).toMatchObject({
+      expect(calls.filter((call) => call.ref.step === 'spec').at(-1)).toMatchObject({
         feedback: 'Split the second use case.',
       })
     })
@@ -58,7 +58,7 @@ describe('an upstream graph in the feature machine', () => {
 
       actor.send({ type: 'gate.approved' })
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.step === 'spec')).toHaveLength(1)
+      expect(calls.filter((call) => call.ref.step === 'spec')).toHaveLength(1)
     })
 
     it('passes on a merge, and records no merge of the feature', async () => {
@@ -135,7 +135,7 @@ describe('an upstream graph in the feature machine', () => {
       expect(parked.context.exhausted).toEqual(['spec'])
       actor.send({ type: 'retry' })
       await at(actor, 'delivering')
-      expect(calls.filter((call) => call.step === 'spec').map((call) => call.attempt)).toEqual([1, 2])
+      expect(calls.filter((call) => call.ref.step === 'spec').map((call) => call.ref.attempt)).toEqual([1, 2])
     })
   })
 
@@ -200,7 +200,7 @@ describe('an upstream graph in the feature machine', () => {
       const actor = start(upstream, runner)
 
       await at(actor, 'BLOCK')
-      expect(calls.filter((call) => call.step === 'spec')).toHaveLength(4)
+      expect(calls.filter((call) => call.ref.step === 'spec')).toHaveLength(4)
     })
   })
 
@@ -223,7 +223,7 @@ describe('an upstream graph in the feature machine', () => {
 
       await at(actor, 'delivering')
       expect(steps()).toEqual(['tickets', 'rework', 'tickets'])
-      const reworked = calls.find((call) => call.step === 'rework')
+      const reworked = calls.find((call) => call.ref.step === 'rework')
       expect(reworked?.failures?.[0]).toMatchObject({ class: 'invalid-tickets', error: 'ticket 01 depends on itself' })
       expect(actor.getSnapshot().context.tickets.map((ticket) => ticket.id)).toEqual([id.FIRST_TICKET])
     })

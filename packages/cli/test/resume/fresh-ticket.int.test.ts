@@ -41,7 +41,7 @@ async function parked({ onTestFinished }: TestContext, ...tickets: { id: string;
   project.claude.write('build', { path: '.github/workflows/x.yml', content: 'name: ci\n' })
   const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
   expect(status, output).toBe(1)
-  expect(output).toContain('ticket 01  build waiting for a retry: wrote outside its write scope')
+  expect(output).toContain('ticket 01: build waiting for a retry: wrote outside its write scope')
   return withProbes(project)
 }
 
@@ -89,19 +89,19 @@ describe.concurrent('bernard run -t <ticket> --fresh', () => {
     expect(lines).toContain('"type":"fresh"')
     expect(lines.indexOf('"type":"fresh"')).toBeGreaterThan(lines.indexOf('"step":"build"'))
 
-    await fresh.reached(async () => (await project.status()).includes('ticket 01  build #2 in progress'), {
+    await fresh.reached(async () => (await project.status()).includes('ticket 01: build #2 in progress'), {
       what: 'the second build of 01 on the remote',
       signals: project.signals,
     })
     claude.release('build', '01')
-    await fresh.reached(async () => (await project.status()).includes('ticket 01  waiting on a human at review'), {
+    await fresh.reached(async () => (await project.status()).includes('ticket 01: waiting on a human at review'), {
       what: 'ticket 01 back at review',
       signals: project.signals,
     })
     expect(recordCommits(project.cwd, 'invoices')).toContain('chore(pipeline): record build #2 of ticket 01')
     expect(claude.started('build', '02')).toBe(siblingBuilds)
     const status = await bernard(['status', 'invoices'])
-    expect(status.stdout).toContain('ticket 02  waiting on a human at review')
+    expect(status.stdout).toContain('ticket 02: waiting on a human at review')
   })
 
   it('starts one ticket afresh in the run session, leaving the sibling and the feature record alone', async (context) => {
@@ -163,7 +163,7 @@ describe.concurrent('bernard run -t <ticket> --fresh', () => {
     expect(resumed.status, resumed.output).toBe(1)
     expect(claude.started('build', '01')).toBe(2)
     expect(await project.status()).toBe(status)
-    expect(status).toContain('ticket 01  waiting on a human at review')
+    expect(status).toContain('ticket 01: waiting on a human at review')
   })
 
   it('is refused while another process drives the feature, and changes nothing', async (context) => {
@@ -211,7 +211,7 @@ describe.concurrent('bernard run -t <ticket> --fresh', () => {
     const sibling = { branch: project.head('ticket/invoices-02'), log: project.log('02') }
     const earlier = recordFile(project.cwd, 'docs/features/invoices/.pipeline/01/build-1/out-of-scope.patch')
     expect(earlier).toContain('x.yml')
-    expect(await project.status()).toContain('ticket 01  build waiting for a retry')
+    expect(await project.status()).toContain('ticket 01: build waiting for a retry')
     writeFileSync(join(project.worktree('01'), 'stale.txt'), 'left over\n')
     claude.hang('build', '01')
 
@@ -223,7 +223,7 @@ describe.concurrent('bernard run -t <ticket> --fresh', () => {
 
     expect(existsSync(join(project.worktree('01'), 'stale.txt'))).toBe(false)
     expect(project.head('ticket/invoices-01')).toBe(project.head('feat/invoices'))
-    await fresh.reached(async () => !(await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => !(await project.status()).includes('ticket 01: build waiting for a retry'), {
       what: 'status to stop showing ticket 01 as parked',
       signals: project.signals,
     })
@@ -231,7 +231,7 @@ describe.concurrent('bernard run -t <ticket> --fresh', () => {
     expect(project.log('02')).toBe(sibling.log)
     expect(recordFile(project.cwd, 'docs/features/invoices/.pipeline/01/build-1/out-of-scope.patch')).toBe(earlier)
     claude.release('build', '01')
-    await fresh.reached(async () => (await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => (await project.status()).includes('ticket 01: build waiting for a retry'), {
       what: 'the second build of 01 parked',
       signals: project.signals,
     })
@@ -252,8 +252,8 @@ describe.concurrent('bernard run -t <ticket> --fresh', () => {
     const parkedAgain = await project.bernard(['run', 'invoices', '-t', '01', '--fresh', '--foreground'])
     expect(parkedAgain.status, parkedAgain.output).toBe(1)
     const status = await project.status()
-    expect(status).toContain('ticket 01  build waiting for a retry')
-    expect(status).toContain('ticket 02  waiting on a human at review')
+    expect(status).toContain('ticket 01: build waiting for a retry')
+    expect(status).toContain('ticket 02: waiting on a human at review')
     const sibling = { branch: project.head('ticket/invoices-02'), log: project.log('02') }
     expect(existsSync(join(project.worktree('02'), 'src/built.txt'))).toBe(true)
     claude.hang('build', '01')
@@ -268,12 +268,12 @@ describe.concurrent('bernard run -t <ticket> --fresh', () => {
     expect(project.head('ticket/invoices-02')).toBe(sibling.branch)
     expect(existsSync(join(project.worktree('02'), 'src/built.txt'))).toBe(true)
     expect(project.log('02')).toBe(sibling.log)
-    await fresh.reached(async () => !(await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => !(await project.status()).includes('ticket 01: build waiting for a retry'), {
       what: 'status to stop showing ticket 01 as parked',
       signals: project.signals,
     })
     claude.release('build', '01')
-    await fresh.reached(async () => (await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => (await project.status()).includes('ticket 01: build waiting for a retry'), {
       what: 'the build of 01 parked again',
       signals: project.signals,
     })

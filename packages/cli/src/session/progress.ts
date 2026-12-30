@@ -1,7 +1,6 @@
 import { shownProse, spelledOut } from '@bernard/orchestrator/shown-text'
 import type { RunnerEvent, WorkEvent } from '#cli/runners/runner.ts'
 
-type StepEvent = Extract<RunnerEvent, { request: unknown }>
 type StepEnd = Extract<RunnerEvent, { type: 'step.end' }>
 
 /** The progress line of a runner event, with the step's handoff under it when `handoffs` asks for it. */
@@ -31,18 +30,13 @@ export function progressLine(event: Exclude<RunnerEvent, WorkEvent>, handoffs: b
 }
 
 function startLine(event: Extract<RunnerEvent, { type: 'step.start' }>): string {
+  const { ref } = event.request
   const modelText = event.model !== undefined ? `, model ${event.model}` : ''
   const sentBy = event.request.failures?.length
     ? `, sent by ${event.request.failures.map(({ step, class: failureClass }) => `${shownProse(step.id)} (${shownProse(failureClass ?? 'failed')})`).join(', ')}`
     : ''
-  const started = event.rejoined
-    ? `${event.request.step} rejoined #${event.request.attempt}`
-    : `${event.request.step} #${event.request.attempt} started`
-  return `${whoOf(event)}: ${started} in ${event.where}${sentBy}, supervisor ${event.supervisor}${modelText}, attempt ${event.attemptId}`
-}
-
-function whoOf(event: StepEvent): string {
-  return event.request.ticket ? `ticket ${event.request.ticket}` : `feature`
+  const started = event.rejoined ? `${ref.step} rejoined #${ref.attempt}` : `${ref.label} started`
+  return `${ref.actorId.label}: ${started} in ${event.where}${sentBy}, supervisor ${event.supervisor}${modelText}, attempt ${event.attemptId}`
 }
 
 function usageOf(event: StepEnd): string {
@@ -54,12 +48,12 @@ function usageOf(event: StepEnd): string {
 }
 
 function endLine(event: StepEnd): string {
-  const step = `${event.request.step} #${event.request.attempt}`
+  const { actorId, label: step } = event.request.ref
   const exitText = event.exitCode !== undefined ? `, exit ${event.exitCode}` : ''
   const modelText = event.model !== undefined ? `, model ${event.model}` : ''
   const usageText = usageOf(event)
   if (event.error) {
-    return `${whoOf(event)}: ${step} crashed${exitText}${modelText}${usageText}: ${shownProse(event.error)}`
+    return `${actorId.label}: ${step} crashed${exitText}${modelText}${usageText}: ${shownProse(event.error)}`
   }
   const outcome = event.outcome
   const detail = outcome?.failureClass
@@ -67,5 +61,5 @@ function endLine(event: StepEnd): string {
     : ''
   const tickets = outcome?.tickets ? `, tickets ${outcome.tickets.map((t) => t.id).join(' ')}` : ''
   const decisions = outcome?.decisions.length ? `, ${outcome.decisions.length} decision(s)` : ''
-  return `${whoOf(event)}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`
+  return `${actorId.label}: ${step} ${outcome?.result}${detail}${tickets}${decisions}${exitText}${modelText}${usageText}`
 }

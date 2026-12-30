@@ -1,6 +1,6 @@
 import { AttemptId, StepId } from '@bernard/contracts/ids'
 import { describe, expect, it } from 'vitest'
-import { activityLabel, duration, durationOfMs, money, tokens } from './format.ts'
+import { activityLabel, actorName, duration, durationOfMs, money, tokens } from './format.ts'
 
 const NOW = new Date('2026-01-01T01:00:00.000Z').getTime()
 
@@ -92,5 +92,16 @@ describe('wording what a live attempt last did', () => {
 
   it('words a last activity still ahead of now as 0 s', () => {
     expect(activityLabel(attempt({ lastActivityAt: secondsAgo(-5) }), NOW)).toBe('dernière activité il y a 0 s')
+  })
+})
+
+describe("an actor's name in the viewer", () => {
+  it.each([
+    ['ticket-01', '01'],
+    ['ticket-Not Kebab', 'Not Kebab'],
+    ['feature', 'feature'],
+    ['runStep', 'runStep'],
+  ])('names %s as %s', (actor, name) => {
+    expect(actorName(actor)).toBe(name)
   })
 })

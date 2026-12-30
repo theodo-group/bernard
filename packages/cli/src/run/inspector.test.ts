@@ -1,3 +1,4 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import type { RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import { aPipeline } from '@bernard/testing/feature'
@@ -8,7 +9,7 @@ import { pipelineInspector } from './inspector.ts'
 
 const implement = id.defaultStep('implement')
 
-const writer: RunWriter = {
+const silentWriter: RunWriter = {
   run: 'run',
   location: 'here',
   append: () => {},
@@ -18,13 +19,25 @@ const writer: RunWriter = {
   archive: async () => false,
 }
 
-const history: { step: string }[] = []
-const context = { feature: id.FEATURE, pipeline: aPipeline(), steps: {}, allowed: [], decisions: [], history }
+const history: { step: string; ticket: string }[] = []
+const context = {
+  actorId: ActorId.forTicket(id.FEATURE, id.FIRST_TICKET),
+  pipeline: aPipeline(),
+  steps: {},
+  allowed: [],
+  decisions: [],
+  history,
+}
 
-function ticketRun() {
+function actorRun(actorId: ActorId = context.actorId) {
   const traced: TraceEntry[] = []
+  const snapshots: { actor: string; json: unknown }[] = []
+  const writer: RunWriter = {
+    ...silentWriter,
+    snapshot: (actor, snapshot) => snapshots.push({ actor, json: JSON.parse(JSON.stringify(snapshot)) }),
+  }
   const machine = createMachine({
-    context,
+    context: { ...context, actorId },
     initial: 'graph',
     states: {
       graph: {
@@ -37,7 +50,9 @@ function ticketRun() {
                 on: {
                   noop: {},
                   again: {
-                    actions: assign({ history: ({ context: { history } }) => [...history, { step: implement }] }),
+                    actions: assign({
+                      history: ({ context: { history } }) => [...history, { step: implement, ticket: id.FIRST_TICKET }],
+                    }),
                   },
                 },
               },
@@ -48,16 +63,16 @@ function ticketRun() {
     },
   })
   const actor = createActor(machine, {
-    id: 'ticket-01',
+    id: actorId.machineId,
     inspect: pipelineInspector(writer, { trace: (event) => traced.push(event), say: () => {}, warn: () => {} }),
   })
   actor.start()
-  return { actor, traced }
+  return { actor, traced, snapshots }
 }
 
 describe('the states the run inspector traces', () => {
   it('traces the view of an actor with its paths', () => {
-    const { traced } = ticketRun()
+    const { traced } = actorRun()
 
     expect(traced).toEqual([
       {
@@ -69,8 +84,38 @@ describe('the states the run inspector traces', () => {
     ])
   })
 
+  it('writes the snapshot of an actor with its flat feature and ticket, and without its pipeline', () => {
+    const { snapshots } = actorRun()
+
+    expect(snapshots).toEqual([
+      {
+        actor: 'ticket-01',
+        json: {
+          status: 'active',
+          value: { graph: { implement: 'running' } },
+          context: { feature: 'invoices', ticket: '01', steps: {}, allowed: [], decisions: [], history: [] },
+        },
+      },
+    ])
+  })
+
+  it("writes the snapshot of the feature's actor with its flat feature, and no ticket", () => {
+    const { snapshots } = actorRun(new ActorId(id.FEATURE))
+
+    expect(snapshots).toEqual([
+      {
+        actor: 'feature',
+        json: {
+          status: 'active',
+          value: { graph: { implement: 'running' } },
+          context: { feature: 'invoices', steps: {}, allowed: [], decisions: [], history: [] },
+        },
+      },
+    ])
+  })
+
   it('traces again when only the attempt changes', () => {
-    const { actor, traced } = ticketRun()
+    const { actor, traced } = actorRun()
 
     actor.send({ type: 'again' })
 
@@ -81,7 +126,7 @@ describe('the states the run inspector traces', () => {
   })
 
   it('traces once when an event changes neither the paths nor the view', () => {
-    const { actor, traced } = ticketRun()
+    const { actor, traced } = actorRun()
 
     actor.send({ type: 'noop' })
 
@@ -90,7 +135,11 @@ describe('the states the run inspector traces', () => {
 
   it('traces nothing for an actor with no active path', () => {
     const traced: TraceEntry[] = []
-    const inspect = pipelineInspector(writer, { trace: (event) => traced.push(event), say: () => {}, warn: () => {} })
+    const inspect = pipelineInspector(silentWriter, {
+      trace: (event) => traced.push(event),
+      say: () => {},
+      warn: () => {},
+    })
 
     createActor(createMachine({ context, type: 'parallel' }), { id: 'feature', inspect }).start()
 

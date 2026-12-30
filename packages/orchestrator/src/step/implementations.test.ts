@@ -2,7 +2,7 @@ import { HandoffName } from '@bernard/contracts/ids'
 import { fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { anOutcome, aStepRequest } from '@bernard/testing/step'
+import { anAttemptRef, anOutcome, aStepRequest } from '@bernard/testing/step'
 import { idle } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { createActor, toPromise } from 'xstate'
@@ -14,7 +14,7 @@ const implement = id.defaultStep('implement')
 
 describe('running a step', () => {
   const request = (override: Partial<AgentRequest> = {}) =>
-    aStepRequest({ step: implement, handoff: HandoffName.parse('implement'), ...override })
+    aStepRequest({ ref: anAttemptRef({ step: implement }), handoff: HandoffName.parse('implement'), ...override })
   const run = (
     pipeline: ReturnType<typeof aPipeline>,
     { scripted, changes }: { scripted?: Parameters<typeof fakeRunner>[0]; changes: string[][] },

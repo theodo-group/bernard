@@ -107,7 +107,7 @@ describe('the scope check of a lane', () => {
   })
 
   it('restores nothing while a session of the same working copy runs', async () => {
-    const { workingCopy, restored } = fakeWorkingCopy({ [lane.step]: [['src/tmp.ts'], ['src/tmp.ts']] })
+    const { workingCopy, restored } = fakeWorkingCopy({ [lane.ref.step]: [['src/tmp.ts'], ['src/tmp.ts']] })
     const sessions = liveSessions()
     let end = () => {}
     const sibling = sessions.live(
@@ -134,7 +134,7 @@ describe('the scope check of a lane', () => {
   })
 
   it('restores the files of a crashed session only once no other session of the working copy runs', async () => {
-    const { workingCopy, restored } = fakeWorkingCopy({ [lane.step]: [['src/tmp.ts'], ['src/tmp.ts']] })
+    const { workingCopy, restored } = fakeWorkingCopy({ [lane.ref.step]: [['src/tmp.ts'], ['src/tmp.ts']] })
     const sessions = liveSessions()
     let end = () => {}
     const sibling = sessions.live(
@@ -165,7 +165,7 @@ describe('the scope check of a lane', () => {
   })
 
   it('says the patch was not saved, not that the restore failed, when a crashed session’s files are put back', async () => {
-    const { workingCopy, restored } = fakeWorkingCopy({ [lane.step]: [['src/tmp.ts']] })
+    const { workingCopy, restored } = fakeWorkingCopy({ [lane.ref.step]: [['src/tmp.ts']] })
 
     const crashed = runSession(lane, {
       run: async () => {

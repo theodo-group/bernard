@@ -1,6 +1,6 @@
 import { DecisionId, TicketId } from '@bernard/contracts/ids'
 import { literalGlob } from '@bernard/orchestrator/session/write-scope'
-import type { FeatureView } from '@bernard/orchestrator/status/status'
+import { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
 import { answerRefusal } from './answer-refusal.ts'
@@ -16,7 +16,7 @@ function answersOf(given: Record<string, string>): Record<DecisionId, string> {
   return answers
 }
 
-const view: FeatureView = {
+const view = new FeatureView({
   feature: id.FEATURE,
   upstream: { state: 'done' },
   tickets: [
@@ -59,7 +59,7 @@ const view: FeatureView = {
       restored: ['.github/ci.yml', 'src/routes/[id].tsx'],
     },
   ],
-}
+})
 
 describe('checking a viewer’s answer against the records', () => {
   it('takes the retry, the allowance of restored paths and the answers the actor waits on', () => {

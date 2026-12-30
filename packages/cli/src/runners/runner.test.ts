@@ -1,8 +1,10 @@
+import { ActorId } from '@bernard/contracts/actor-id'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { BranchName, StepId, type TicketId } from '@bernard/contracts/ids'
 import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { createFeatureMachine } from '@bernard/orchestrator/feature/feature'
-import { type FeatureView, featureView } from '@bernard/orchestrator/status/status'
+import { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { fakeRunner, type Scripted } from '@bernard/testing/doubles'
 import { aFeature, aLinearUpstream } from '@bernard/testing/feature'
@@ -27,19 +29,19 @@ async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: 
         run: async (request): Promise<StepRun> => {
           const step = withHandoffDirs('docs/features', request)
           requests.push(step)
-          if (step.step === 'tickets') {
+          if (step.ref.step === 'tickets') {
             return {
               outcome: { result: 'passed', decisions: [], tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] },
             }
           }
-          if (step.step === failing && ++failures === 1) {
+          if (step.ref.step === failing && ++failures === 1) {
             return { outcome: { result: 'failed', decisions: [] } }
           }
           return { outcome: { result: 'passed', decisions: [] } }
         },
       },
     }),
-    { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
+    { input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline } },
   ).start()
   await snapshotWhen(actor, (snapshot) => snapshot.status === 'done')
   return requests
@@ -47,12 +49,9 @@ async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: 
 
 describe('handoff directories', () => {
   const lintRequest: StepRequest = {
-    feature: id.FEATURE,
-    ticket: id.FIRST_TICKET,
-    step: StepId.parse('lint'),
+    ref: new AttemptRef(ActorId.forTicket(id.FEATURE, id.FIRST_TICKET), { step: StepId.parse('lint'), attempt: 2 }),
     command: 'pnpm lint',
     timeout: 600_000,
-    attempt: 2,
     branch: BranchName.parse('ticket/invoices-01'),
     baseBranch: BranchName.parse('feat/invoices'),
   }
@@ -67,8 +66,8 @@ describe('handoff directories', () => {
       'validate',
     )
 
-    const implement = requests.filter((request) => request.step === 'implement')
-    expect(implement.map(({ attempt, handoffDir, failures }) => ({ attempt, handoffDir, failures }))).toEqual([
+    const implement = requests.filter((request) => request.ref.step === 'implement')
+    expect(implement.map(({ ref, handoffDir, failures }) => ({ attempt: ref.attempt, handoffDir, failures }))).toEqual([
       { attempt: 1, handoffDir: 'docs/features/invoices/.pipeline/01/implement-1', failures: undefined },
       {
         attempt: 2,
@@ -113,12 +112,12 @@ describe('handoff directories', () => {
       'lint',
     )
 
-    const lint = requests.filter((request) => request.step === 'lint')
-    expect(lint.map(({ attempt, handoffDir }) => ({ attempt, handoffDir }))).toEqual([
+    const lint = requests.filter((request) => request.ref.step === 'lint')
+    expect(lint.map(({ ref, handoffDir }) => ({ attempt: ref.attempt, handoffDir }))).toEqual([
       { attempt: 1, handoffDir: 'docs/features/invoices/.pipeline/01/lint-1' },
       { attempt: 2, handoffDir: 'docs/features/invoices/.pipeline/01/lint-2' },
     ])
-    const implement = requests.filter((request) => request.step === 'implement')
+    const implement = requests.filter((request) => request.ref.step === 'implement')
     expect(implement[1]?.failures).toMatchObject([
       {
         step: { id: 'lint', attempt: 1 },
@@ -138,10 +137,10 @@ describe('handoff directories', () => {
       'check',
     )
 
-    const ticket = requests.filter((request) => request.ticket === '01')
+    const ticket = requests.filter((request) => request.ref.actorId.ticket === '01')
     expect(
       ticket.slice(0, 4).map((request) => ({
-        step: request.step,
+        step: request.ref.step,
         handoffDir: request.handoffDir,
       })),
     ).toEqual([
@@ -169,10 +168,10 @@ describe('a ticket that waits on a human', () => {
     })
     const { runner } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }], ...script })
     const actor = createActor(createFeatureMachine(pipeline, { runner }), {
-      input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline },
+      input: { actorId: new ActorId(id.FEATURE), naming: DEFAULT_BRANCH_NAMING, pipeline },
     }).start()
     // Warning: polled, as the feature's actor emits no snapshot when only its ticket's actor moves.
-    const view = () => featureView(id.FEATURE, actor.getSnapshot())
+    const view = () => FeatureView.of(actor.getSnapshot())
     await untilInMemory(() => view().tickets.some(settled))
     return ticketsToPark(view(), { parked: new Set(), busy: new Set() })
   }

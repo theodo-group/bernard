@@ -1,4 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import type { FeatureRun } from '@bernard/orchestrator/feature/feature-run'
+import type { FeatureSnapshot } from '@bernard/orchestrator/status/status'
 import { type AnyActorRef, type SnapshotFrom, waitFor } from 'xstate'
 
 const signals = new AsyncLocalStorage<AbortSignal>()
@@ -85,5 +87,21 @@ export function snapshotWhen<Actor extends AnyActorRef>(
       return `${done}, the actor being ${now.status} at ${JSON.stringify(now.value)}`
     },
     (signal) => waitFor(actor, done, { signal }),
+  )
+}
+
+export function reached(
+  run: Pick<FeatureRun, 'snapshot'>,
+  matches: (snapshot: FeatureSnapshot) => boolean,
+): Promise<FeatureSnapshot> {
+  return waiting(
+    () => `${matches}, the run being ${run.snapshot.status} at ${JSON.stringify(run.snapshot.value)}`,
+    async (stopped) => {
+      while (!matches(run.snapshot)) {
+        await idle()
+        stopped.throwIfAborted()
+      }
+      return run.snapshot
+    },
   )
 }
