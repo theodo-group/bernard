@@ -21,6 +21,13 @@ import {
   writeScenario,
 } from '#cli-test/helpers/fakes/forges.ts'
 
+vi.mock('#cli/time.ts', async (original) => ({
+  ...(await original<typeof import('#cli/time.ts')>()),
+  sleep: async (ms: number) => {
+    vi.setSystemTime(Date.now() + ms)
+  },
+}))
+
 /** Each forge, with its fake tool, and the state it gives each neutral state of a check in. */
 export interface ForgeUnderTest {
   tool: ForgeTool
@@ -190,7 +197,7 @@ export async function drive(
       pollMs: POLL_MS,
     },
   }
-  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] }).setTimerTickMode('nextTimerAsync')
+  vi.useFakeTimers({ toFake: ['Date'] })
   try {
     const { code, answer } = await COMMANDS[options.command ?? 'merge'](delivery)
     return { code, answer, stdout: stdout.join('\n'), stderr: stderr.join('\n') }
