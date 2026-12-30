@@ -1,0 +1,23 @@
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_68501ece01b233::t_794d58216b338d 186-188
+scripts/biome/sleep.grit
+  s_68501ece01b233::t_20c3092b827ab0 21
+scripts/biome/time-limit.grit
+  s_68501ece01b233::t_ec766a1d61e0c2 6-7,12,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e5a34cad312a0e92ca0269499c07de8c9add458d",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
