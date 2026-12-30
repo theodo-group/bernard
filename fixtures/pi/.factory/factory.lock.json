@@ -2,6 +2,7 @@
   "factoryVersion": "0.3.0-beta.0",
   "harness": "pi",
   "files": {
+    ".factory/README.md": "5cc1a8eb979379b76b5629ece4c68e19a2c1eee30a33d5a9a336d4bf9af1f336",
     ".pi/agents/review-quality.md": "cd55d37f7bebd9868420219a44c1d9eac0d82cbb4d598956b8b1d3fa7aa91a2a",
     ".pi/agents/review-security-bugs.md": "55bd9f07a5cb7e88b5c2ef988407b9abf50eabca37ffa1d384bf2aae122ef363",
     ".pi/agents/review-tests.md": "8543376b0bdb692bce6b9d12ff021808835c44f51090564bca77049a44020049",

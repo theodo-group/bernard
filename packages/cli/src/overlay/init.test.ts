@@ -41,7 +41,9 @@ describe('init', () => {
 
       const report = await sync({ cwd })
       expect(report.written.length).toBeGreaterThan(0)
-      expect(report.written.every((file) => file.startsWith(`${nativeDir}/`))).toBe(true)
+      expect(report.written.every((file) => file.startsWith(`${nativeDir}/`) || file === '.factory/README.md')).toBe(
+        true,
+      )
       expect((await sync({ cwd, check: true })).problems).toEqual([])
     },
   )

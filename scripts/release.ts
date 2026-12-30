@@ -1,7 +1,8 @@
-// Prepares a release: picks the next version, writes it to package.json and runs sync:all (CONTRIBUTING.md, Release).
+// Prepares a release: picks the next version, writes it to package.json, adds its section to CHANGELOG.md and runs sync:all (CONTRIBUTING.md, Release).
 // Usage: pnpm release
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { addSection } from './changelog.ts'
 import { ask, choose, done, fail } from './prompts.ts'
 
 const NO_BUMP = 'No version bumped.'
@@ -13,10 +14,11 @@ const parsed = parse(current) ?? fail(`package.json has a version release.ts can
 
 const next = await pickVersion(current, parsed)
 writeFileSync('package.json', manifest.replace(`"version": "${current}"`, `"version": "${next}"`))
+addSection(next)
 execFileSync('pnpm', ['sync:all'], { stdio: 'inherit' })
 
 done(
-  `package.json is at ${next}. Commit, open a pull request, and merge it: the Release workflow tags v${next} and publishes it.`,
+  `package.json is at ${next}. Fill its section of CHANGELOG.md from what was merged: git log --first-parent --format='%s%n%b' v${current}..HEAD. Then commit, open a pull request, and merge it: the Release workflow tags v${next} and publishes it.`,
 )
 
 async function pickVersion(current: string, parsed: Version): Promise<string> {

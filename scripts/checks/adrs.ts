@@ -8,8 +8,7 @@ const FOLDER = 'docs/adr'
 const FILE_NAME = /^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/
 const ADRS = 'ADR-\\d{4}(?:, ADR-\\d{4})*(?: and ADR-\\d{4})?'
 const DATE = '\\d{4}-\\d{2}-\\d{2}'
-// TODO: drop `amended by` once every ADR states its decision alone and the IDRs hold today's rules.
-const ACCEPTED = new RegExp(`^Accepted(?:, amended by ${ADRS})? · ${DATE}$`)
+const ACCEPTED = new RegExp(`^Accepted · ${DATE}$`)
 const SUPERSEDED = new RegExp(`^Superseded by ${ADRS} · ${DATE}$`)
 const PROPOSED = new RegExp(`^Proposed · ${DATE}$`)
 

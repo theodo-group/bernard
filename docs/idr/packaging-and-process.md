@@ -21,6 +21,7 @@ What the factory ships as, how a version is released, when code comes in, what t
 | `dist/viewer/`, `dist/docs/` | The run viewer's page and the documentation site (ADR-0035, ADR-0037) |
 | `core/` | The scripts the core's prompts run, and the reference Coder template |
 | `fixtures/starters/<forge>/` | What `bernard init` copies |
+| `CHANGELOG.md` | What each version changes for a project |
 | `LICENSE`, `NOTICE` | The license (ADR-0070) |
 
 - The `dependencies` of the root are installed, not bundled. The build of the CLI and of the config modules fails on any other third-party package it would bundle. The viewer's and the site's builds bundle theirs.
@@ -31,12 +32,14 @@ What the factory ships as, how a version is released, when code comes in, what t
 ## A release
 
 - A push to `main` that changes `package.json` releases its version, unless the tag `vX.Y.Z` exists (ADR-0035).
-- The workflow checks the sync and the package, rewrites the README for npm, packs, publishes, then installs the version from npm.
+- `CHANGELOG.md` has a section per version, pre-releases included, on what changed since the version before it: `Upgrade`, the steps in `.factory/`, then `Highlights`.
+- `pnpm check changelog` and the workflow fail when the section of `package.json`'s version misses either, or leaves it empty.
+- The workflow checks the changelog, the sync and the package, rewrites the README for npm, packs, publishes, then installs the version from npm.
 - It runs neither the repo's lint, nor its type check, nor its tests.
 - The GitHub release and its tag come last. A run that failed before them is finished by running it again: a version already on npm is not published again.
 - It publishes with npm's trusted publishing: no npm token is stored.
 - A version with a suffix goes under the dist-tag `next`, as a GitHub pre-release. Any other goes under `latest`.
-- The GitHub release holds the notes and the tag, with no file attached.
+- The GitHub release holds the tag and the notes, the version's section then GitHub's list of the merged pull requests, with no file attached.
 
 ## When code lands
 
@@ -80,7 +83,7 @@ What the factory ships as, how a version is released, when code comes in, what t
 
 - `package.json`, `tsdown.config.ts`, `pnpm-workspace.yaml`: the package, its contents and its dependencies.
 - `packages/cli/src/package.ts`: where the CLI finds the version, `core/`, the starters, the viewer and the site.
-- `.github/workflows/release.yml`, `scripts/release.ts`: the release.
+- `.github/workflows/release.yml`, `scripts/release.ts`, `scripts/changelog.ts`, `scripts/checks/changelog.ts`: the release and its changelog.
 - `.github/workflows/ci.yml`, `scripts/checks/package.sh`: the checks of the package and the secrets.
 - `scripts/checks/dependencies.ts`, `scripts/checks/knip-baseline.ts`, `scripts/checks/arrow-baseline.ts`, `knip.json`, `knip.testing.json`: the dependencies and the unused code.
 - `packages/docs/.vitepress/config.ts`, `packages/docs/npm-readme.ts`: the site and npm's README.
