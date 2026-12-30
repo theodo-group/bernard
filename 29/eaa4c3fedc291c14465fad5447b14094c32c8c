@@ -1,0 +1,19 @@
+packages/cli/test/answers/inbox.int.test.ts
+  s_03106822440474::t_ac2b21822c241a 175-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "29eaa4c3fedc291c14465fad5447b14094c32c8c",
+  "prompts": {},
+  "sessions": {
+    "s_03106822440474": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49734741-744b-4fd5-b293-671f612e7449",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
