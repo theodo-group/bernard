@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BRANCH_NAMING } from '@bernard/contracts/config/branch-naming'
 import { FeatureName } from '@bernard/contracts/ids'
@@ -12,6 +12,7 @@ import { type Exec, exec } from '#cli/processes/process.ts'
 import { RunnerError } from '#cli/records/records.ts'
 import type { RunHost, RunSession } from '#cli/runners/run-host.ts'
 import { coderEnv, fakeCoder, remoteOf, workspace } from '#cli-test/helpers/fakes/coder.ts'
+import { alive, killLeft } from '#cli-test/helpers/machine/processes.ts'
 import { written } from '#cli-test/helpers/runs/changes.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
@@ -39,10 +40,11 @@ exit 3
 
 const invoices = FeatureName.parse('invoices')
 const NAME = 'invoices-plan'
-const CAP = 60_000
+// WARNING: not the default cap, so that a cap the host does not pass on shows.
+const CAP = 30_000
 const start = { args: ['run', 'invoices'], forwarded: {} }
 
-const refusal = `workspace ${NAME}'s agent cannot be reached (coder ssh ${NAME} did not answer within 60 s): coder restart ${NAME} --yes, or coder delete ${NAME} --yes`
+const refusal = `workspace ${NAME}'s agent cannot be reached (coder ssh ${NAME} did not answer within 30 s): coder restart ${NAME} --yes, or coder delete ${NAME} --yes`
 
 const sessionOf = (host: RunHost): RunSession => ({
   host,
@@ -59,6 +61,7 @@ async function onCoder({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) 
   const work = workspace(dir, { name: NAME })
   onTestFinished(() => {
     killRunServer(work)
+    sshPids(dir).forEach(killLeft)
     rmSync(dir, { recursive: true, force: true })
   })
   const bin = join(work, '.factory/node_modules/.bin')
@@ -84,16 +87,8 @@ async function onCoder({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) 
 const hang = (dir: string, text = '') => writeFileSync(join(dir, 'hang'), text)
 
 function sshPids(dir: string): number[] {
-  return readFileSync(join(dir, 'ssh-pids'), 'utf8').trim().split('\n').map(Number)
-}
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
+  const file = join(dir, 'ssh-pids')
+  return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map(Number) : []
 }
 
 // WARNING: the caps run on a clock that stands still until the test moves it, so that a call that answers has all the time it needs, on any machine.
