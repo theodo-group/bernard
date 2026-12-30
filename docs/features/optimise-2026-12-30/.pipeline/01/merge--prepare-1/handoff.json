@@ -1,0 +1,3 @@
+{
+  "summary": "Committed the working copy as two atomic commits and left the tree clean. 0c4b6977 is `chore(factory)`: the checks, tests and tickets slots, the lock file and the re-rendered code-review skill. 7aaca33a is `chore(optimise)`: it records the analysis of 6 features (the six optimise.json files, formatted with biome). No conflict failure in the request, so I merged nothing and ran no check beyond the pre-commit hooks, which passed (16 and 15 of them). I wrote no description."
+}
