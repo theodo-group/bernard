@@ -1,0 +1,50 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. git grep of the French labels finds none in packages/viewer/README.md, docs/observability.md, docs/overlay/tracker.md, the started-by/stop/viewer demo scripts, nor elsewhere in docs/, demo/, README.md, packages/docs/",
+      "tests": [
+        "Scan of every French catalogue text that differs from English (multi-word or accented), git grep -F over docs demo README.md packages/docs packages/viewer/README.md: no match",
+        "git grep -w of single French labels (Tous, inconnu, Reprendre, Lancer, Relancer, Effacer, Approuver, Arrêter, Répondre, Reprises, oui, non, reprise, avant, après): only the dev bar's *Lancer simulé*, which is still French in the bar itself (decision dev-bar-labels)"
+      ]
+    },
+    {
+      "criterion": "2. pnpm demo:viewer-languages needs no Coder and no Claude token, serves the viewer on the fixture runs and passes: fr-CA shows French with lang=fr, de-DE shows English, the header switch changes text and dates without leaving the page, a reload keeps the choice",
+      "tests": [
+        "demo/scripts/viewer-languages.sh (demo/scripts/viewer-languages.ts): ran green, 16 claims ok, in 7.5 s"
+      ]
+    },
+    {
+      "criterion": "3. The script exits non-zero when one of those claims is false (checked by breaking one)",
+      "tests": [
+        "Expected English date changed to '11/3/26, 3:10 PM': 'FAIL de-DE: started …', exit=1",
+        "Expected French card changed to 'Reprisez': 3 claims false, exit=1"
+      ]
+    },
+    {
+      "criterion": "4. demo/README.md lists it under What it shows, and the demos check passes",
+      "tests": [
+        "node scripts/checks/demos.ts: ✓ the 36 demo commands are in demo/README.md",
+        "pnpm check green"
+      ]
+    },
+    {
+      "criterion": "5. Kept: the other demos and demo:screenshots still pass",
+      "tests": [
+        "pnpm demo:screenshots: 7 PNGs, exit 0",
+        "demo/scripts/viewer-generated.sh: English labels, exit 0",
+        "pnpm demo:started-by: exit 0",
+        "pnpm demo:stop: exit 0",
+        "pnpm demo:run-archive: exit 0",
+        "shoot.ts --shots packages/viewer/screenshots/sample-shots.json (ready text now 'Resumes'): exit 0",
+        "packages/viewer/test/shots.test.ts › parses the sample shot with the exported schema"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "shots": []
+}
