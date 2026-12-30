@@ -1,5 +1,16 @@
-import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import {
+  chmodSync,
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  writeSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
@@ -135,15 +146,19 @@ describe.concurrent("a gate's answer to a feature another process drives", () =>
     rmSync(join(project.cwd, INBOX), { recursive: true, force: true })
     const pushing = join(project.root, 'pushing')
     const release = join(project.root, 'release')
+    execFileSync('mkfifo', [release])
+    // WARNING: opened for both ends, so that neither side's open blocks, and closed with the test, which ends the hook's read.
+    const releasing = openSync(release, 'r+')
+    context.onTestFinished(() => closeSync(releasing))
     const hook = join(project.root, 'origin.git/hooks/pre-receive')
-    writeFileSync(hook, `#!/bin/sh\ntouch '${pushing}'\nwhile [ ! -e '${release}' ]; do sleep 0.2; done\n`)
+    writeFileSync(hook, `#!/bin/sh\ntouch '${pushing}'\nread -r _ < '${release}'\nexit 0\n`)
     chmodSync(hook, 0o755)
     const blocking = project.start(['block', 'invoices', '-t', '02', '--reason', 'wait for the design'])
     await blocking.reached(() => existsSync(pushing), { what: 'the push of the block', signals: [project.root] })
 
     const answered = await project.bernard(['resume', 'invoices', '-t', '01', '--approve'])
     const files = inboxFiles(project)
-    writeFileSync(release, '')
+    writeSync(releasing, '\n')
     await blocking.closed
 
     expect(answered.status, answered.output).toBe(1)
@@ -195,7 +210,7 @@ describe.concurrent("a gate's answer to a feature another process drives", () =>
 
   it('refuses an answer to a feature a process holds but that has no record yet, writing nothing', async (context) => {
     const project = cliProject(GATED, context.onTestFinished)
-    const holder = spawn('sleep', ['600'])
+    const holder = spawn('sleep', ['3600'])
     context.onTestFinished(() => void holder.kill())
     mkdirSync(join(project.cwd, 'tmp/factory/locks'), { recursive: true })
     writeFileSync(
