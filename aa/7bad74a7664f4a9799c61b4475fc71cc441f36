@@ -1,0 +1,473 @@
+CONTRIBUTING.md
+  s_68501ece01b233::t_88ba6d177e43a6 49-51
+biome.json
+  s_68501ece01b233::t_282d48a881630d 826,1038-1041
+demo/scripts/humans/inbox.ts
+  s_68501ece01b233::t_1e7cfe8ddfb254 5,48,54,56,70,76,78,80-82,84,86,94-95
+demo/scripts/records/old-records.ts
+  s_68501ece01b233::t_0a37740604b618 5,159,171-174,176
+demo/scripts/records/run-archive.ts
+  s_68501ece01b233::t_cf712f1ceffb9f 9,124-125,144,146
+demo/scripts/runs/left.ts
+  s_68501ece01b233::t_7bd90868c43834 5,8,23,26,43,45,76,78-81,93
+demo/scripts/runs/missing-variables.ts
+  s_68501ece01b233::t_1ebfddfff601cb 4,36,44
+demo/scripts/runs/preparing.ts
+  s_a2c7fa1451d06b::t_65a0fdee20adec 4,29,49
+demo/scripts/runs/stop.ts
+  s_68501ece01b233::t_eea920989f09e6 4,8,28,32,49,77,143,145-148
+demo/scripts/runs/workspaces/queue.ts
+  s_a2c7fa1451d06b::t_849c3621670878 7,77,82,89,94,99
+demo/scripts/viewer-generated.ts
+  s_68501ece01b233::t_124bf9122e704a 27,33-35,44
+docs/idr/handoffs-and-review.md
+  s_68501ece01b233::t_5900ef1599a3b7 43,98
+docs/idr/runner.md
+  s_68501ece01b233::t_839b1c99b89f78 48
+docs/idr/telemetry-and-viewer.md
+  s_68501ece01b233::t_d652e460fffc23 63
+docs/observability.md
+  s_68501ece01b233::t_afc54fb29d0b52 31-35,126
+docs/overlay/records.md
+  s_68501ece01b233::t_d568b9e265955d 43
+packages/cli/src/adapters/git/record-reads.ts
+  s_68501ece01b233::t_7a6c670adb7b71 93,100-104,121-127,167-168,179
+packages/cli/src/adapters/local/process-run-host.ts
+  s_a2c7fa1451d06b::t_86fc868e1a5bfd 2-13,16-26,32-33,35,38-40,49,76,83-85,91-95,98,100-122,125-126,160,176,183-186,188,200-202,204-205,211-214,221-222,225,236,251,254
+packages/cli/src/adapters/mongodb/record-reads.ts
+  s_68501ece01b233::t_9d22079b9caf80 28
+packages/cli/src/answers/inbox-drain.test.ts
+  s_68501ece01b233::t_bc03d9a97f716d 12-13,39,64,88-90
+packages/cli/src/processes/lock.ts
+  s_68501ece01b233::t_5af396c5f13f33 219
+packages/cli/src/processes/processes.test.ts
+  s_68501ece01b233::t_5c6da0705a268c 44-53
+packages/cli/src/processes/processes.ts
+  s_68501ece01b233::t_501c28353b77d4 71-72,76
+packages/cli/src/records/port.ts
+  s_68501ece01b233::t_fa0320d84343f2 8-9,25-26
+packages/cli/src/records/remote-records.ts
+  s_68501ece01b233::t_6774eaef3eb329 6,18,25,31-33,38-50,55,59,65,155,157,159,162
+packages/cli/src/run/attempt-reports.ts
+  s_a2c7fa1451d06b::t_370cb39b01dec7 1-37
+packages/cli/src/runners/awake-clock.ts
+  s_68501ece01b233::t_5e2d4fbcea2079 1-2,7-16,21-27,32
+packages/cli/src/runners/git/git.ts
+  s_68501ece01b233::t_c2681cc4193ff6 31-32
+packages/cli/src/runners/handoffs/ticket-step-handoffs.test.ts
+  s_68501ece01b233::t_e5529fd41b257e 1-132
+packages/cli/src/runners/handoffs/ticket-step-handoffs.ts
+  s_68501ece01b233::t_6eb42f7819fe22 1-57
+packages/cli/src/runners/handoffs/tickets-handoff.test.ts
+  s_68501ece01b233::t_35fac71ffd2d49 7
+packages/cli/src/runners/handoffs/tickets-handoff.ts
+  s_68501ece01b233::t_609d48dc35df81 6
+packages/cli/src/runners/left-on-fatal.test.ts
+  s_68501ece01b233::t_ddf8c35b69c82f 2,45
+packages/cli/src/runners/runner.test.ts
+  s_68501ece01b233::t_5f6ac19b104a89 12,14,44,176
+packages/cli/src/runners/supervised-attempt.test.ts
+  s_68501ece01b233::t_d8e0b853e6ea77 1-40
+packages/cli/src/runners/supervised-attempt.ts
+  s_68501ece01b233::t_8204dd0526a8d4 5,108,116,167,176,276,293
+packages/cli/src/runners/working-copy/launch-queue.test.ts
+  s_a2c7fa1451d06b::t_b6d6051264ae26 93-102,115,117-119,122,135,148,192,207,297,326
+packages/cli/src/runners/working-copy/workspace-slots.test.ts
+  s_a2c7fa1451d06b::t_1163d61b87a8c5 145,156,170,175-177,180,193,207,211-213,216,247,382,422,447-449,464
+packages/cli/src/session/drive.test.ts
+  s_68501ece01b233::t_89666a09655d1c 6,10,82-157
+packages/cli/src/session/flush.test.ts
+  s_68501ece01b233::t_8a534c13d7938c 1-32
+packages/cli/src/session/flush.ts
+  s_68501ece01b233::t_e99122c81fcac6 1-15
+packages/cli/src/session/session.ts
+  s_a2c7fa1451d06b::t_7e0f84f2ee92d1 15-16,19-20,22,29,115,210,222-240,242-246,280
+packages/cli/src/status.ts
+  s_68501ece01b233::t_bfaa3c1d7b0f75 126,128
+packages/cli/src/sync/lock.test.ts
+  s_68501ece01b233::t_97d6cbb2680d90 4,21
+packages/cli/src/trackers/mirror.test.ts
+  s_68501ece01b233::t_c5bee2a5c5a9c2 12,130,195,252,273-279
+packages/cli/test/answers/allow.int.test.ts
+  s_68501ece01b233::t_a4fa609e4d55f3 72
+packages/cli/test/answers/block.int.test.ts
+  s_68501ece01b233::t_51fc9cd2f1fc7a 71,73,76,81,159,361,363,365,367
+packages/cli/test/answers/inbox.int.test.ts
+  s_68501ece01b233::t_6e69a2099963a5 1-13,59,63,68,72,76,82,87-90,99-102,149-152,154,157,161,175,179,187,190,243,259
+packages/cli/test/bin/mongodb.int.test.ts
+  s_68501ece01b233::t_dceaef136ca73c 4,7-8,41,69,74-75,79,84-86,89-93,102-113,116,119-120,124,127,130-131,135
+packages/cli/test/coder/agent-wait.int.test.ts
+  s_68501ece01b233::t_b01239647d0a89 26-34,60,70,85
+packages/cli/test/coder/coder-run-host-timeouts.int.test.ts
+  s_68501ece01b233::t_91628c9c0c0067 1,5-7,11,15-16,27-29,35,43-44,47,64,84,90-91,94-95,97-102,106-109,127,139,153,164,174,181,187,189-194,201,204-218,220,226-239,252-255,262-264
+packages/cli/test/coder/local-coder-bootstrap.int.test.ts
+  s_68501ece01b233::t_3fc0fae2a542a0 103
+packages/cli/test/coder/queued-launch.int.test.ts
+  s_a2c7fa1451d06b::t_2e2f042273f1e6 34,44,46
+packages/cli/test/coder/release-host.int.test.ts
+  s_68501ece01b233::t_a411b7c8f57d5d 16,18,86,184,187,349,359,374,383,385-396,398,401,405,416
+packages/cli/test/coder/run-mirror.int.test.ts
+  s_68501ece01b233::t_b52378c868ee1e 17-18,23,25,67-68,158,192-213,307-313,323-327,331,337-344,349,356-357,364,372,378,390
+packages/cli/test/coder/sessions/stuck.int.test.ts
+  s_68501ece01b233::t_654a8bedfd79bd 10,17,20,43-46,54,71-73,78-82,84-87,90-95,98-99,103-106,108,111,124-127,145,147-148,161,164-165,167-173
+packages/cli/test/coder/sessions/supervisor.int.test.ts
+  s_68501ece01b233::t_d4db79fca1e70d 10,19,22,68,73,90-91,95,134,188
+packages/cli/test/coder/stopping-an-undone-run.int.test.ts
+  s_68501ece01b233::t_7807fe6298a3cd 77,126-129,142,174,190,192
+packages/cli/test/coder/workspace-slots.int.test.ts
+  s_a2c7fa1451d06b::t_28b742895cefc8 14,24,38,92-94,98-99,108,119,126,136,146,156,171,174,180,184,188
+packages/cli/test/credentials/harness-credentials.int.test.ts
+  s_68501ece01b233::t_b9dd53bc19dc00 4,17,31,400
+packages/cli/test/credentials/runner-secrets.int.test.ts
+  s_68501ece01b233::t_9fb05bac2a88ab 30
+packages/cli/test/credentials/vertex-run.int.test.ts
+  s_68501ece01b233::t_e6bb6a021b0d6f 21
+packages/cli/test/delivery/base-branch.int.test.ts
+  s_68501ece01b233::t_62d430c76c3971 25
+packages/cli/test/delivery/branch-names.int.test.ts
+  s_68501ece01b233::t_10b6394c03787c 24
+packages/cli/test/delivery/delivery.int.test.ts
+  s_68501ece01b233::t_bd68ed40660a9e 9,263
+packages/cli/test/delivery/forge-adapters.int.test.ts
+  s_68501ece01b233::t_d6db305eb28752 553
+packages/cli/test/delivery/recorded-merge.int.test.ts
+  s_68501ece01b233::t_39c6d282b8ea14 48
+packages/cli/test/delivery/suite.ts
+  s_68501ece01b233::t_f6f2db012e8f0d 7,24-30,153-155,161-162,194-205,210,389,396,398,475,478-485,504,510-511,525,592
+packages/cli/test/demo/asana-creates-tasks.int.test.ts
+  s_68501ece01b233::t_82f1c4a80b5432 1,6-7,55,58,426-430,432,435,439,441
+packages/cli/test/demo/github-creates-issues.int.test.ts
+  s_68501ece01b233::t_3003061235d98f 6,55,58,214,227
+packages/cli/test/demo/jira-creates-issues.int.test.ts
+  s_68501ece01b233::t_7ad70b9d8203c5 6,34-46
+packages/cli/test/demo/records.int.test.ts
+  s_68501ece01b233::t_c0888ea2b9021e 80
+packages/cli/test/demo/tracker-env.int.test.ts
+  s_68501ece01b233::t_60a47683c877aa 1-2,6-8,20-21,44-46,60,62-66,73-74,83-84,92-93,100,104,107-108,116,119,131,133,152,155,157,159,169,172,177,183-184,186,196,205,207-208,212,218-219,229,232,234
+packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_031f81b6cdead0 57,310
+packages/cli/test/feature/generated-feature-name.int.test.ts
+  s_68501ece01b233::t_f1d3554b6d2055 38,204
+packages/cli/test/feature/status-refusals.int.test.ts
+  s_a2c7fa1451d06b::t_5a9b56ec6e378b 47-72
+packages/cli/test/feature/status.int.test.ts
+  s_68501ece01b233::t_31049d4bcd3df3 64
+packages/cli/test/feature/worktree.int.test.ts
+  s_68501ece01b233::t_840a1d6995d594 18
+packages/cli/test/helpers/fakes/claude.ts
+  s_68501ece01b233::t_d1a9b827ccc9e3 52
+packages/cli/test/helpers/fakes/coder-checkout.ts
+  s_68501ece01b233::t_619dec4ea10a1c 95
+packages/cli/test/helpers/fakes/demo-stubs.ts
+  s_68501ece01b233::t_4e032b36bbda8e 6-7,12-14,29-30,41,49,56-60,62-86
+packages/cli/test/helpers/fakes/otel-backend.ts
+  s_68501ece01b233::t_ab7786e46f9852 2,21-22,36,47-49,65-68
+packages/cli/test/helpers/machine/processes.ts
+  s_68501ece01b233::t_a2d94bbf593de2 1-3,12-52
+packages/cli/test/helpers/projects/bin-fixtures.ts
+  s_68501ece01b233::t_6b48be474b067d 2,8-10,112-165,167,226-229,318-321,349-354,359,361,363-368,370,372
+packages/cli/test/helpers/projects/local-project.ts
+  s_68501ece01b233::t_6f63636e82fea2 13,87,104-109,120-127,131,144,162,185
+packages/cli/test/helpers/projects/status-project.ts
+  s_68501ece01b233::t_1d3bd73ae9953d 11,79
+packages/cli/test/helpers/records/merged-records.ts
+  s_68501ece01b233::t_48a49a8ae30dea 14,282,289,298,303,308,310
+packages/cli/test/helpers/records/records-on-remote.ts
+  s_68501ece01b233::t_43d3bdc0f0434b 24
+packages/cli/test/helpers/runs/bernard-cli.ts
+  s_68501ece01b233::t_c94f45e107196c 4-5,31,48,52,56-58,60-61,64-80,82,102-103,111
+packages/cli/test/helpers/runs/changes.ts
+  s_68501ece01b233::t_f513db4e7a8c71 2-4,6-10,13-31,33,35-54,57-85
+packages/cli/test/helpers/runs/stopped-run.ts
+  s_68501ece01b233::t_a5fdd2ce2a33d4 33,35,37,39
+packages/cli/test/helpers/runs/terminal.ts
+  s_68501ece01b233::t_3ff65cc52448c2 4,8,12,14,32,35-41,44-52,57-60
+packages/cli/test/helpers/runs/waiting-on-a-started-run.int.test.ts
+  s_68501ece01b233::t_ab6dca087ea65e 4,67-84
+packages/cli/test/helpers/runs/waiting-on-files.int.test.ts
+  s_68501ece01b233::t_d8e8ed04e9bd43 1-56
+packages/cli/test/helpers/suites/secrets-fixtures.ts
+  s_68501ece01b233::t_c863fa3867b3f6 85,128
+packages/cli/test/optimise/digest.int.test.ts
+  s_68501ece01b233::t_ed7a387cb1aff0 218,544,555,565,589,621,644,651,666,677,692,752,799,819,828,842,881,926,943,963,1053,1143,1195,1226
+packages/cli/test/optimise/interventions-export.int.test.ts
+  s_68501ece01b233::t_69c93541c53f08 55
+packages/cli/test/optimise/maintenance.int.test.ts
+  s_68501ece01b233::t_de745ba38487a9 63
+packages/cli/test/optimise/optimise.int.test.ts
+  s_68501ece01b233::t_192b3a57553d17 34
+packages/cli/test/records/branch.int.test.ts
+  s_68501ece01b233::t_335ea4087cfff9 388-406,652-669
+packages/cli/test/records/carry-usage.int.test.ts
+  s_68501ece01b233::t_00035a6a0096cd 40
+packages/cli/test/records/mongodb.int.test.ts
+  s_68501ece01b233::t_8e32a7bd90afaf 48
+packages/cli/test/records/past-records.int.test.ts
+  s_68501ece01b233::t_268a6f6b48955b 18,32,40,54,63
+packages/cli/test/records/writers.int.test.ts
+  s_68501ece01b233::t_755d1665d0def9 179,204
+packages/cli/test/repo/adr-detour.int.test.ts
+  s_68501ece01b233::t_e7459aeb1161da 92-95,106
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_68501ece01b233::t_036a56bd3c70ec 134-212
+packages/cli/test/resume/crash-visibility.int.test.ts
+  s_68501ece01b233::t_b1813b7f1ea3af 38
+packages/cli/test/resume/fresh-ticket.int.test.ts
+  s_68501ece01b233::t_901f2c095f8a98 65,77-80,97,99,137-140,147,149,219-222,226,228,234,236,262-265,271,273,276,278
+packages/cli/test/resume/interrupting-a-run.int.test.ts
+  s_68501ece01b233::t_b2cbaeb8ec56c5 3-5,7,20,28,30-32,34-42,45,47,49,54,57,61-62,65,67,69,81-82,85,87,89,94,97,101-102,111,113,115-118,123,130-134,136,140,142-145
+packages/cli/test/resume/lock-holder-stopped.int.test.ts
+  s_68501ece01b233::t_3f37e2465dc551 6,11,13-14,21-26
+packages/cli/test/resume/restart-feature-keeps-dependencies.int.test.ts
+  s_68501ece01b233::t_cfd77a88f64269 13
+packages/cli/test/resume/resuming-a-run-of-skills.int.test.ts
+  s_68501ece01b233::t_d5323489fb7549 114,175
+packages/cli/test/resume/resuming-a-running-step.int.test.ts
+  s_68501ece01b233::t_c41fe6934c1d1f 9,18,40,45,47,81-84,90,92,170,172,189,191,209,226,241,245,247
+packages/cli/test/resume/retry-from.int.test.ts
+  s_68501ece01b233::t_a8dd5cf260f532 37
+packages/cli/test/resume/stall.int.test.ts
+  s_68501ece01b233::t_9768b8191999c6 29,31-32,35-36,39,41-42,73,75,77,79,92,96,102
+packages/cli/test/resume/upstream-done.int.test.ts
+  s_68501ece01b233::t_6a61c63ee15c0b 29
+packages/cli/test/run/archives-its-trace.int.test.ts
+  s_68501ece01b233::t_507eeec85539bc 27
+packages/cli/test/run/local-harness.int.test.ts
+  s_68501ece01b233::t_1215a7a2447c95 67
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  s_68501ece01b233::t_f011f8c43fda04 32,64
+packages/cli/test/run/on-coder/on-coder.int.test.ts
+  s_68501ece01b233::t_0abad2e5ae11d3 26,32,51,67,72
+packages/cli/test/run/on-coder/workspaces.int.test.ts
+  s_68501ece01b233::t_ebc2fab2408206 25,40,52
+packages/cli/test/run/queued-launch.int.test.ts
+  s_a2c7fa1451d06b::t_7d5e219b4667d8 5,7,54,70,72,80,112,142
+packages/cli/test/run/records-its-factory.int.test.ts
+  s_68501ece01b233::t_8384e0b8cc0641 41
+packages/cli/test/run/sessions.int.test.ts
+  s_68501ece01b233::t_f5ea85d03d1861 1-3,5,8-9,106-109,114,119-130,139-144,146-151,153-165,167-183,186-187,189-192,195,197-198,200-202,204-205,207-211,213-216,218,220-222,224-227,229-230,232-234,236-356,358,394,409,563
+packages/cli/test/run/visible-from-launch.int.test.ts
+  s_68501ece01b233::t_ca0f2c93ae0cb2 5,81,133-152,157-158,160,162,168,171,173,179,181,183,185,191,193-204,206-215,219,221-232,234-243,247,249-254
+packages/cli/test/run/who-started-a-run.int.test.ts
+  s_a2c7fa1451d06b::t_9979f5ea4de028 6,20,37-43,94,180,202,206-207,209,217
+packages/cli/test/run/writes-how-it-ended.int.test.ts
+  s_68501ece01b233::t_c3d3553c03624f 2,6,19,21,34-35,38,40,42
+packages/cli/test/steps/agent-step-prompts.int.test.ts
+  s_68501ece01b233::t_4de1a7ad2fa56a 51
+packages/cli/test/steps/command-step.int.test.ts
+  s_68501ece01b233::t_4721d5e35711d5 16,24,148-150,152-159,164-165,168,172,176,180-184,187,191,295,312,324
+packages/cli/test/steps/out-of-scope-patch.int.test.ts
+  s_68501ece01b233::t_cb50f57054185a 21
+packages/cli/test/steps/parallel-step.int.test.ts
+  s_68501ece01b233::t_faa4ae2e7583b0 35
+packages/cli/test/steps/scope-check.int.test.ts
+  s_68501ece01b233::t_c97e322d852ac1 56
+packages/cli/test/steps/stopping-a-command.int.test.ts
+  s_68501ece01b233::t_81e42bcc68a7f9 3-4,6,10-15,17-29,31-33,35-43,45-46,49-53,55-58,60-81,83-84,89-93,98-99,114,133-134
+packages/cli/test/steps/supervised-steps.int.test.ts
+  s_68501ece01b233::t_951154017ed14f 1,15-22,26,38-45,75,77-84,86,88,131-132,135,144,148,151-153,156,165-168,300,310-311,317,332,344,350-352,357,364-366,370,378,384,395,410,413,421,424,427,429-430,443-444,458,466-470,482,490,497,504-505,518,544,557,596,712
+packages/cli/test/steps/ticket-step-handoffs.int.test.ts
+  s_68501ece01b233::t_8ba51598bdd20a 1-48
+packages/cli/test/steps/tickets-handoff.int.test.ts
+  s_68501ece01b233::t_424f2837fb391e 22,93,145,147,156,228,230,254
+packages/cli/test/telemetry/machine-usage-recorded.int.test.ts
+  s_68501ece01b233::t_8c86e6dac5422a 23
+packages/cli/test/telemetry/machine-usage.int.test.ts
+  s_68501ece01b233::t_f736150cec9b17 9,18,21,49,62,66,105,121,131-132,137,155-156,161,221
+packages/cli/test/telemetry/otel-writer.int.test.ts
+  s_68501ece01b233::t_5020910c8afaee 61,63-64,75,78
+packages/cli/test/telemetry/otel.int.test.ts
+  s_68501ece01b233::t_3070ca95f3a5bb 3-4,6,8,50,100-102,119,126-137,148-150,174,179-181,185,188
+packages/cli/test/ticket/file.int.test.ts
+  s_68501ece01b233::t_f7ba73584199eb 8
+packages/cli/test/ticket/queued-status.int.test.ts
+  s_a2c7fa1451d06b::t_acf5a2dedfb82c 40,45,62,64,70
+packages/cli/test/ticket/slow-timeout-check.int.test.ts
+  s_68501ece01b233::t_f967e9c7ae9670 1-14
+packages/cli/test/ticket/workspace-slots.int.test.ts
+  s_a2c7fa1451d06b::t_25bf3f1bc235bd 13,17,48,90,92-93,97-102,105,146,148-151,237-238,258
+packages/cli/test/ticket/worktree-release.int.test.ts
+  s_68501ece01b233::t_afcf20887e9e72 16
+packages/cli/test/ticket/worktree-setup.int.test.ts
+  s_68501ece01b233::t_811e4ecf88f1a7 12,157,193
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_68501ece01b233::t_21c179bf983181 20
+packages/cli/test/trackers/github-tracker.int.test.ts
+  s_68501ece01b233::t_4c0891ae3382cd 7,23,33-34,36
+packages/cli/test/trackers/tracking-issues.int.test.ts
+  s_68501ece01b233::t_b0bab15c8db29b 89,172
+packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_5993792a40637e 47,51,53-54,93
+packages/cli/test/viewer/launch-ended-at-once.int.test.ts
+  s_68501ece01b233::t_2677f5cc647c47 18
+packages/cli/test/viewer/listing-tracker-issues-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_218ecd8232d7f7 133
+packages/cli/test/viewer/project-page.int.test.ts
+  s_68501ece01b233::t_facbcf73edfb47 62,234,333,385
+packages/cli/test/viewer/queued-launch-from-the-viewer.int.test.ts
+  s_a2c7fa1451d06b::t_0127f9381f74b7 7,10,39,58,76,83,122,124,209,326,347,351-353,356-357,372,375
+packages/cli/test/viewer/stopping-a-run-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_63dfb2685e7e91 5,275-276,293-294,300-301
+packages/cli/test/viewer/tmux-gone-from-the-machine.int.test.ts
+  s_a2c7fa1451d06b::t_6675c0f19eddcb 1,4,12,17,32,72,93,102-104
+packages/cli/test/viewer/view-remote-runs.test.ts
+  s_68501ece01b233::t_7e7ddd7e2f7d20 8,44,48,55-59,183,232-233,257
+packages/cli/test/viewer/view-serves-project-page.int.test.ts
+  s_68501ece01b233::t_4eb3aef59039d5 78
+packages/cli/test/viewer/viewer-answers-against-records.int.test.ts
+  s_68501ece01b233::t_ed1ad0132bdd49 113
+packages/cli/test/viewer/viewer-without-tmux.int.test.ts
+  s_a2c7fa1451d06b::t_08b0f19ba6a44d 1,4,12,16,59
+packages/cli/test/viewer/viewing-archived-runs.int.test.ts
+  s_68501ece01b233::t_80977b40f70984 5,52-77,125-126,131,144-145,150
+packages/contracts/src/core/prompts/prepare.ts
+  s_68501ece01b233::t_c36471011b457e 21,52,54
+packages/contracts/src/step/answer.test.ts
+  s_68501ece01b233::t_b76bd60001a921 326
+packages/contracts/src/step/answer.ts
+  s_68501ece01b233::t_d22bc58ef73b5d 102
+packages/contracts/src/step/step-request.ts
+  s_68501ece01b233::t_7e29fa22b0f3d3 57
+packages/docs/test/search.test.ts
+  s_68501ece01b233::t_fa2ec83bc05688 4,10-12
+packages/orchestrator/src/feature/delivery.test.ts
+  s_68501ece01b233::t_789bd5631991ce 6,8,240
+packages/orchestrator/src/record/record.ts
+  s_68501ece01b233::t_356352c5f5b4ea 50,104-106,108-110,166
+packages/orchestrator/src/session/live-step.test.ts
+  s_68501ece01b233::t_240b81179e91a8 3,31
+packages/orchestrator/src/session/write-scope.test.ts
+  s_68501ece01b233::t_0f701aee13762f 4,128,157
+packages/orchestrator/src/step/implementations.test.ts
+  s_68501ece01b233::t_36197475f13572 6,112
+packages/orchestrator/src/step/node.test.ts
+  s_68501ece01b233::t_c53f67e09e726a 7,9,271
+packages/orchestrator/src/step/step.ts
+  s_68501ece01b233::t_34795b79706069 112
+packages/orchestrator/src/ticket/ticket.test.ts
+  s_68501ece01b233::t_d9fab57b05cba7 6,8,17,42
+packages/orchestrator/test/block-and-resume.test.ts
+  s_68501ece01b233::t_3263cfd019c8bf 8,12,15,92,121,140,185,216,299,304,321,373,425,480,483,486,524,529,578-579,629,674,817
+packages/orchestrator/test/feature-run.test.ts
+  s_68501ece01b233::t_4dba4e974a2813 9,11,31,51,486,865,947,1025,1044
+packages/orchestrator/test/feature-view.test.ts
+  s_68501ece01b233::t_f915bb1f462962 5,7,52
+packages/orchestrator/test/fresh-start.test.ts
+  s_68501ece01b233::t_10be0c42795e1f 6,11,47,51,65,72,96,109,113,129,133,183,211,288,312,328-329
+packages/orchestrator/test/helpers.ts
+  s_68501ece01b233::t_4b76f97f0af869 6,39-45,48,51-54,59-65
+packages/orchestrator/test/history-matches-replay.test.ts
+  s_68501ece01b233::t_8d46fd31f9f94e 7,143
+packages/orchestrator/test/intervention-steps.test.ts
+  s_68501ece01b233::t_3831e3f1f6b8eb 5,7,127,130
+packages/orchestrator/test/parallel-records.test.ts
+  s_68501ece01b233::t_b30718ac298d7d 6,10,63,113,124,129,144,149,160,211,213,215,218,220,223,245,250
+packages/orchestrator/test/parallel.test.ts
+  s_68501ece01b233::t_1ba116d271ec98 9,11,59-60,81,83,94,107,110,113,129,144,147,156,168,172,190,214,218,231,233,235,247,254,266,271,275,288,293,306,321,325,344,350,358,366,376,382,388,393,401,406,412,425,445,447,449,456,464,466,468,477,543,588,600,613,623,631,641,648,663,667,682,687,700,704,708,723,725,727,729,736,799,801,812,829,842,846,862,865,881
+packages/orchestrator/test/replay-from-record.test.ts
+  s_68501ece01b233::t_d7c1ecd1635e0a 8-9,17,130-131,165,193-194,252,257,269,274,306,312,341-342,415,448,496,503-504,538,560-561,572-573,585-586,594-596,618,644,679-709,782,853,891,927,953,973,1025,1028,1048,1051,1071-1072,1089,1223-1224,1243-1244,1288-1289,1339
+packages/orchestrator/test/retry-from.test.ts
+  s_68501ece01b233::t_a7e9584de8600a 7,12,34,41,82,96,105,111,122,154,166,171,180,205,221,230,236,248,281,299,309,320,343,356,361,379,381,388,399,402,407,416,419,431,439,457,468
+packages/orchestrator/test/stacking.test.ts
+  s_68501ece01b233::t_136a05d385c161 6,8,152,180,195,248,251,272,287,289,304-307,309,312,337
+packages/orchestrator/test/ticket-delivery.test.ts
+  s_68501ece01b233::t_04652ffc1d6ab5 5,8,45,72-73,87-88,213
+packages/orchestrator/test/ticket.test.ts
+  s_68501ece01b233::t_f65e0bc2879934 7,11,14,97,122,136,146,159,166,191,199,206,213,224,233,263,274,282
+packages/orchestrator/test/tracking.test.ts
+  s_68501ece01b233::t_39b5680ab31b7b 6,12,62,106,112,224,351
+packages/orchestrator/test/upstream-graph.test.ts
+  s_68501ece01b233::t_39387b121fa136 6,9,45-48,258,260,264,268,274,276,279,283
+packages/orchestrator/test/write-scopes.test.ts
+  s_68501ece01b233::t_76629e49347de6 7,10,320,336,358,388,410,425,454
+packages/telemetry/src/jsonl.test.ts
+  s_68501ece01b233::t_f8669ddb0c0ee2 2-3,5,9,13-14,24-33,37-38,216-230
+packages/telemetry/test/exporting-a-run.int.test.ts
+  s_68501ece01b233::t_beb1cfaec5c0ad 3,10,51,53,61,71-75,80,93-95
+packages/telemetry/test/following-a-run.int.test.ts
+  s_68501ece01b233::t_0ef74ebc3d5438 1-2,7-8,11-24,51-67,79,97
+packages/testing/package.json
+  s_68501ece01b233::t_894d13cf8010f6 15-16
+packages/testing/src/setup/explained-timeouts.ts
+  s_68501ece01b233::t_6b60b0129cdba8 1-16
+packages/testing/src/step.ts
+  s_68501ece01b233::t_621a46aa0fbfce 31
+packages/testing/src/waits.test.ts
+  s_68501ece01b233::t_eb42d5d542f110 1-64
+packages/testing/src/waits.ts
+  s_68501ece01b233::t_d4e5b1105f9a93 1-89
+packages/viewer/README.md
+  s_68501ece01b233::t_2b4ad39176c2e7 188
+packages/viewer/screenshots/shoot.ts
+  s_68501ece01b233::t_cbb7424563be8f 138
+packages/viewer/src/components/attempt/attempt.tsx
+  s_68501ece01b233::t_877c2da5ea2e3d 10,16,18
+packages/viewer/src/components/attempt/drawers.tsx
+  s_68501ece01b233::t_0411440e7f7a71 3,11-12,21,39,42,46-47,82-94,209-215,229,237-238,247
+packages/viewer/src/components/attempt/input-handoffs.tsx
+  s_68501ece01b233::t_6dd987bb082dc2 1-38
+packages/viewer/src/components/attempt/run-drawers.tsx
+  s_68501ece01b233::t_a8d24933c750b1 1-55
+packages/viewer/src/routes/features.$feature.tsx
+  s_68501ece01b233::t_6ec0cc20c8ba9a 9,17,23,27,38,243,252-257
+packages/viewer/src/run/attempt/input-attempts.test.ts
+  s_68501ece01b233::t_4d9bfe49c38b72 1-226
+packages/viewer/src/run/attempt/input-attempts.ts
+  s_68501ece01b233::t_999e2250b1f436 1-34
+packages/viewer/src/run/attempt/lane.ts
+  s_68501ece01b233::t_5893ee54033901 1-30
+packages/viewer/src/run/attempt/tab.ts
+  s_68501ece01b233::t_2ce3fed445dbb9 1-10
+packages/viewer/src/run/derive.test.ts
+  s_68501ece01b233::t_0453324bd4cb56 108-116
+packages/viewer/src/run/derive.ts
+  s_68501ece01b233::t_a70c2fc50a27f0 36,99
+packages/viewer/test/browser/recorder.ts
+  s_68501ece01b233::t_c42f52de0148b8 1-23
+packages/viewer/test/feature-page.int.test.ts
+  s_a2c7fa1451d06b::t_23ce9909d0c74b 9,13-14,54,57,61,82-94,145,155,162,169,174,179,183,192,194,198,200,204-205,208,215,218,221,227,231-235,238-243,247,249,260,262,267,276,288,310,315,318,323,325,378,396,406,410,428,431,449,465,469-470,474,478,480,484-485,487,491,493,497-498,560-562,569,578,581,589,592,600,603,607,610,624-625,627,637-638,640,650-651,656-657,662-663,665,700-701,703,706,708,728,737-738,742,746,749,766-767,769,772,783,785,788,795,797,799,803-804,806,808,810-813,817,820,825,828,846,849,852,857,859,863,866,868,872,875,877,882,887-888,892,897,900,908,927,936-1012,1035,1061,1066,1073-1076,1083-1084,1089,1098,1102,1105,1117,1119,1124,1130,1132,1136,1139-1140,1144-1146,1149,1151,1153,1156,1160-1161,1166,1168,1172,1175,1179-1180,1185,1188-1189,1194-1195,1197,1199,1204-1205,1209,1211-1212,1229,1231,1235,1246,1250,1253-1254,1256,1258,1268,1272,1276,1296,1298-1299,1305,1311,1314-1318,1321-1322,1324-1330,1332-1334,1337,1339,1346-1352,1354-1356,1361,1366
+packages/viewer/test/home-page.int.test.ts
+  s_a2c7fa1451d06b::t_0de5c1cbf0a581 11,67,79,82,84,90,94,97,99,103,106,108,112,115,122-124,126,134,141,145,148,161,163,236,242,256,266,283-284,295,305-307
+packages/viewer/test/new-run-card.int.test.ts
+  s_68501ece01b233::t_e4c486194f0a09 7-8,54-65,72,74,78,95-96,100-101,106,108-110,112,114,119,124,127,131,138,140-143,150,152,155,158-159,161,167,170,172-173,182,185-188,190,193-194,198,201-202,205,208,213,216-224,226,229,234-236,239,245,248-250,254,256,263,266,268,270,273-284,287,290,298-299,302,314,317-318,320,323-336,338-339,341,344-345,348,350,355,359,361,365-366,370,373,376,378,383,390-391,393,396-397,401,404,411,413,415,419,423,426,428,433,436-437,441,445-446,450,453,456,460,465,468
+packages/viewer/test/project-page.int.test.ts
+  s_68501ece01b233::t_27520fbf67a609 6-7,30-36,43,48,53-59,65-66,72,92,105,114,121,144,147,170,193,295,381,423,465,487,532,541
+packages/viewer/test/screenshots.int.test.ts
+  s_a2c7fa1451d06b::t_dbff31bf3effe2 1-2,16,18,20,24,260-267,307-308,317,319-320,324,326,330,342,344,347,350,352-353,358,360,362,366,387,408,417,425
+packages/viewer/test/server/runs.int.test.ts
+  s_a2c7fa1451d06b::t_5fff786c1af034 5,289-293,300,303
+packages/viewer/test/tail.test.ts
+  s_68501ece01b233::t_6d28c3e26733d6 2,66,78,86,95,98,102,109,118,122
+pnpm-lock.yaml
+  s_68501ece01b233::t_a0aa84f4b2f765 310-312
+scripts/biome/sleep.grit
+  s_68501ece01b233::t_a4561a387a4149 1-22
+scripts/biome/time-limit.grit
+  s_68501ece01b233::t_d55898d907074d 1-16
+vitest.config.ts
+  s_68501ece01b233::t_be4b4dcbe30a77 5-20,34-35,44,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa7bad74a7664f4a9799c61b4475fc71cc441f36",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_a2c7fa1451d06b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edeec7cb-d8c7-45a5-a560-85d66ec4f068",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
