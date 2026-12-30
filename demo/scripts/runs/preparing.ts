@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { join, resolve } from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { lockOf, takeFeature } from '../../../packages/cli/src/processes/lock.ts'
+import { listening } from '../../../packages/cli/test/helpers/fakes/demo-stubs.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { FeatureName } from '../../../packages/contracts/src/ids.ts'
 import { jsonlTelemetry } from '../../../packages/telemetry/src/jsonl.ts'
@@ -26,7 +26,7 @@ const project = scratchProject({
 
 const bin = resolve(import.meta.dirname, '..', '..', '..', 'dist', 'bin.mjs')
 const view = spawn(process.execPath, [bin, 'view', '--port', port, '-C', project.cwd], {
-  stdio: ['ignore', 'ignore', 'inherit'],
+  stdio: ['ignore', 'pipe', 'inherit'],
 })
 let release = () => {}
 const stop = () => {
@@ -46,17 +46,7 @@ const show = async (title: string) => {
 }
 
 try {
-  for (let waited = 0; ; waited += 200) {
-    try {
-      await runs()
-      break
-    } catch (error) {
-      if (view.exitCode !== null || waited > 20000) {
-        throw error
-      }
-      await sleep(200)
-    }
-  }
+  await listening(view)
 
   console.log(
     '==> bernard run opens its run, before its workspace is created: the run is in the telemetry from then on',

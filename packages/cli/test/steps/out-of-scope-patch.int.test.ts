@@ -18,7 +18,7 @@ async function ticketWorkingCopy(): Promise<{ workingCopy: WorkingCopy; work: st
   return { workingCopy, work: worktree(root, request.ticket), checkpoint }
 }
 
-describe('the patch of the changes a step wrote outside its write scope', { timeout: 60_000 }, () => {
+describe('the patch of the changes a step wrote outside its write scope', () => {
   it('fails to put back an attempt whose patch is missing, rather than putting nothing back', async () => {
     const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
     writeFileSync(join(work, 'README.md'), 'changed\n')

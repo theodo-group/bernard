@@ -123,7 +123,7 @@ bernard interventions export --from 2026-11-01 --to 2026-11-30 --feature PROJ-12
 - With no endpoint set, nothing is loaded, no connection opens, and the run behaves as it does today.
 - Only OTLP over HTTP with a JSON body is spoken, and `OTEL_EXPORTER_OTLP_PROTOCOL` is not read: a backend that takes protobuf only needs an OpenTelemetry collector in front.
 - A backend that refuses the export never stops the run: the failure is said once, the run goes on, and the JSONL trace `bernard view` reads is written whatever happens.
-- The run's last spans are flushed before the process exits, within five seconds.
+- The run's last spans are flushed before the process exits, within five seconds. Past that the run exits anyway, and says that some may be missing.
 
 ## The run's spans
 

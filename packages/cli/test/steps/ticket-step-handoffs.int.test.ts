@@ -34,7 +34,7 @@ const pipelines = `export default { pipelines: {
 } }
 `
 
-describe('the describe step of a feature', { timeout: 120_000 }, () => {
+describe('the describe step of a feature', () => {
   it('reads the screenshots a ticket handed off in its own working copy', async ({ onTestFinished }) => {
     const project = cliProject({ config, pipelines }, onTestFinished)
 

@@ -129,7 +129,7 @@ async function actionsWith(
       tickets: unused,
       features: unused,
       readAttempt: unused,
-      copyOf: () => undefined,
+      copyOf: async () => undefined,
     }),
     createTracker,
     findStranded: async () => [],

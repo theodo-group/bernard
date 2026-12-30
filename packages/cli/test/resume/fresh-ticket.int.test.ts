@@ -62,7 +62,7 @@ async function atReview({ onTestFinished }: TestContext) {
   return withProbes(project)
 }
 
-describe.concurrent('bernard run -t <ticket> --fresh', { timeout: 120_000 }, () => {
+describe.concurrent('bernard run -t <ticket> --fresh', () => {
   it('resets one ticket to its base and restarts it at its graph start, leaving the others and the earlier attempts alone', async (context) => {
     const project = await atReview(context)
     const { bernard, claude } = project
@@ -74,7 +74,10 @@ describe.concurrent('bernard run -t <ticket> --fresh', { timeout: 120_000 }, () 
     claude.hang('build', '01')
 
     const fresh = project.start(['run', 'invoices', '-t', '01', '--fresh', '--foreground'])
-    await fresh.until(() => claude.started('build', '01') === 2, { what: 'the second build of 01', timeout: 40_000 })
+    await fresh.reached(() => claude.started('build', '01') === 2, {
+      what: 'the second build of 01',
+      signals: project.signals,
+    })
 
     expect(project.head('ticket/invoices-01')).toBe(project.head('feat/invoices'))
     expect(project.git('-C', project.worktree('01'), 'rev-parse', 'HEAD')).toBe(project.head('feat/invoices'))
@@ -91,9 +94,9 @@ describe.concurrent('bernard run -t <ticket> --fresh', { timeout: 120_000 }, () 
       signals: project.signals,
     })
     claude.release('build', '01')
-    await fresh.until(async () => (await project.status()).includes('ticket 01  waiting on a human at review'), {
+    await fresh.reached(async () => (await project.status()).includes('ticket 01  waiting on a human at review'), {
       what: 'ticket 01 back at review',
-      timeout: 40_000,
+      signals: project.signals,
     })
     expect(recordCommits(project.cwd, 'invoices')).toContain('chore(pipeline): record build #2 of ticket 01')
     expect(claude.started('build', '02')).toBe(siblingBuilds)
@@ -131,16 +134,19 @@ describe.concurrent('bernard run -t <ticket> --fresh', { timeout: 120_000 }, () 
 
     const fresh = project.start(['run', 'invoices', '-t', '01', '--fresh', '--foreground'])
     const log = () => recordFile(project.cwd, 'docs/features/invoices/.pipeline/01/log.jsonl') ?? ''
-    await fresh.until(() => log().includes('"type":"fresh"'), { what: 'the fresh line of 01', timeout: 40_000 })
+    await fresh.reached(() => log().includes('"type":"fresh"'), {
+      what: 'the fresh line of 01',
+      signals: project.signals,
+    })
     const lines = log().split('\n')
     const crashes = lines.filter((line) => line.includes('"kind":"crash"'))
     // Warning: a fresh start sent before the rejoin of build #1 settles aborts it, and an aborted step records no crash.
     expect(crashes.length).toBeLessThanOrEqual(1)
     expect(crashes.every((line) => line.includes('"attempt":1,'))).toBe(true)
     expect(lines.some((line) => line.includes('"type":"fresh"'))).toBe(true)
-    await fresh.until(() => claude.started('build', '01') >= 2, {
+    await fresh.reached(() => claude.started('build', '01') >= 2, {
       what: 'the fresh build of 01 in claude',
-      timeout: 40_000,
+      signals: project.signals,
     })
   })
 
@@ -210,21 +216,24 @@ describe.concurrent('bernard run -t <ticket> --fresh', { timeout: 120_000 }, () 
     claude.hang('build', '01')
 
     const fresh = project.start(['run', 'invoices', '-t', '01', '--fresh', '--foreground'])
-    await fresh.until(() => claude.started('build', '01') === 2, { what: 'the second build of 01', timeout: 40_000 })
+    await fresh.reached(() => claude.started('build', '01') === 2, {
+      what: 'the second build of 01',
+      signals: project.signals,
+    })
 
     expect(existsSync(join(project.worktree('01'), 'stale.txt'))).toBe(false)
     expect(project.head('ticket/invoices-01')).toBe(project.head('feat/invoices'))
-    await fresh.until(async () => !(await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => !(await project.status()).includes('ticket 01  build waiting for a retry'), {
       what: 'status to stop showing ticket 01 as parked',
-      timeout: 40_000,
+      signals: project.signals,
     })
     expect(project.head('ticket/invoices-02')).toBe(sibling.branch)
     expect(project.log('02')).toBe(sibling.log)
     expect(recordFile(project.cwd, 'docs/features/invoices/.pipeline/01/build-1/out-of-scope.patch')).toBe(earlier)
     claude.release('build', '01')
-    await fresh.until(async () => (await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => (await project.status()).includes('ticket 01  build waiting for a retry'), {
       what: 'the second build of 01 parked',
-      timeout: 40_000,
+      signals: project.signals,
     })
     expect(recordFile(project.cwd, 'docs/features/invoices/.pipeline/01/build-2/out-of-scope.patch')).toContain('x.yml')
     expect(recordFile(project.cwd, 'docs/features/invoices/.pipeline/01/build-1/out-of-scope.patch')).toBe(earlier)
@@ -250,20 +259,23 @@ describe.concurrent('bernard run -t <ticket> --fresh', { timeout: 120_000 }, () 
     claude.hang('build', '01')
 
     const fresh = project.start(['run', 'invoices', '-t', '01', '--fresh', '--foreground'])
-    await fresh.until(() => claude.started('build', '01') === 3, { what: 'the third build of 01', timeout: 40_000 })
+    await fresh.reached(() => claude.started('build', '01') === 3, {
+      what: 'the third build of 01',
+      signals: project.signals,
+    })
 
     expect(project.head('ticket/invoices-01')).toBe(project.head('feat/invoices'))
     expect(project.head('ticket/invoices-02')).toBe(sibling.branch)
     expect(existsSync(join(project.worktree('02'), 'src/built.txt'))).toBe(true)
     expect(project.log('02')).toBe(sibling.log)
-    await fresh.until(async () => !(await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => !(await project.status()).includes('ticket 01  build waiting for a retry'), {
       what: 'status to stop showing ticket 01 as parked',
-      timeout: 40_000,
+      signals: project.signals,
     })
     claude.release('build', '01')
-    await fresh.until(async () => (await project.status()).includes('ticket 01  build waiting for a retry'), {
+    await fresh.reached(async () => (await project.status()).includes('ticket 01  build waiting for a retry'), {
       what: 'the build of 01 parked again',
-      timeout: 40_000,
+      signals: project.signals,
     })
   })
 

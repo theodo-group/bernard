@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { withSignal } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { bernardCli } from '#cli-test/helpers/runs/bernard-cli.ts'
 
@@ -61,5 +62,23 @@ describe('reached on a started bernard', () => {
 
     await waited
     expect(started.output()).toBe('')
+  })
+})
+
+describe('the end of a started bernard', () => {
+  it('is named, with what bernard printed, in the error of a test that hangs on it', async ({ onTestFinished }) => {
+    const cli = bernardCli(tempFolder('bernard-closed-'), {})
+    onTestFinished(cli.stopAll)
+    const started = cli.start(['--version'])
+    started.child.kill('SIGSTOP')
+    const test = new AbortController()
+    const timedOut = new Error('Test timed out')
+
+    await withSignal(test.signal, async () => {
+      void started.closed
+    })
+    test.abort(timedOut)
+
+    expect(timedOut.message).toContain('It was waiting for bernard --version to end')
   })
 })

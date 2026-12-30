@@ -1,11 +1,13 @@
 // The OTLP exporter against a real endpoint: it posts over HTTP, so it is an integration test, not a unit one.
 
+import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { heard, type Subscribe } from '@bernard/testing/waits'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from '#telemetry/jsonl.ts'
 import { otlpTracer, withSpans } from '#telemetry/otlp.ts'
@@ -46,8 +48,9 @@ interface Body {
   resourceSpans: { scopeSpans: { spans: Received['spans'] }[] }[]
 }
 
-async function endpoint(): Promise<{ url: string; received: Received[] }> {
+async function endpoint(): Promise<{ url: string; received: Received[]; onReceived: Subscribe }> {
   const received: Received[] = []
+  const events = new EventEmitter()
   server = createServer((request, response) => {
     const chunks: Buffer[] = []
     request.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -55,6 +58,7 @@ async function endpoint(): Promise<{ url: string; received: Received[] }> {
       const body: Body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       const spans = body.resourceSpans.flatMap((resource) => resource.scopeSpans.flatMap((scope) => scope.spans))
       received.push({ method: request.method, url: request.url, spans })
+      events.emit('received')
       response.setHeader('content-type', 'application/json')
       response.end('{}')
     })
@@ -64,12 +68,16 @@ async function endpoint(): Promise<{ url: string; received: Received[] }> {
   if (address === null || address === undefined || typeof address === 'string') {
     throw new Error('no address')
   }
-  return { url: `http://127.0.0.1:${address.port}/v1/traces`, received }
+  const onReceived: Subscribe = (changed) => {
+    events.on('received', changed)
+    return () => events.off('received', changed)
+  }
+  return { url: `http://127.0.0.1:${address.port}/v1/traces`, received, onReceived }
 }
 
 describe('exporting a run to an OTLP endpoint', () => {
   it('posts the spans to the endpoint, the open ones before they end, and returns once flushed', async () => {
-    const { url, received } = await endpoint()
+    const { url, received, onReceived } = await endpoint()
     const { tracer, shutdown } = await otlpTracer(url, { env: {}, version: '0.0.0', refused: () => {} })
     const writer = writerOf()
     const wrapped = withSpans(writer, {
@@ -82,9 +90,9 @@ describe('exporting a run to an OTLP endpoint', () => {
       wrapped.append(TRACE, line)
     }
     const names = () => received.flatMap((r) => r.spans.map((span) => span.name))
-    await vi.waitFor(() => {
-      expect(names()).toContain('attempt 1')
-      expect(names()).toContain('ticket 01')
+    await heard(() => ['attempt 1', 'ticket 01'].every((name) => names().includes(name)), {
+      what: () => `the spans of attempt 1 and ticket 01, the endpoint having received ${names().join(', ')}`,
+      subscribe: onReceived,
     })
     expect(
       received

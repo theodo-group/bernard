@@ -1036,6 +1036,10 @@
       "plugins": ["./scripts/biome/temp-folder.grit"]
     },
     {
+      "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/*/test/**", "packages/testing/src/**"],
+      "plugins": ["./scripts/biome/sleep.grit", "./scripts/biome/time-limit.grit"]
+    },
+    {
       "includes": ["packages/contracts/src/core/**", "!**/*.test.ts"],
       "plugins": ["./scripts/biome/core-prompt.grit"]
     },

@@ -14,7 +14,7 @@ const invoices = FeatureName.parse('invoices')
 
 const USAGE = Array.from({ length: 12 }, (_, line) => `  bernard command ${line}`).join('\n')
 
-describe.concurrent('a launch from the viewer whose run session ends at once', { timeout: 60_000 }, () => {
+describe.concurrent('a launch from the viewer whose run session ends at once', () => {
   const launched = (context: Pick<TestContext, 'onTestFinished'>, output: string) =>
     launchedWith(context, `#!/bin/sh\ncat <<'OUTPUT'\n${output}\nOUTPUT\nexit 2\n`)
 

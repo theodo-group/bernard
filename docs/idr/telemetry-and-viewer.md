@@ -60,7 +60,7 @@ What a run writes for whoever follows it, where it goes, and how the viewer read
 - Spans take the lines' own `at`. The run and feature spans open with the writer, at the identity's `startedAt` (ADR-0061).
 - A ticket's and an attempt's span are exported as they open, and again as they end.
 - No attribute comes from a prompt, a handoff, an output or an error's message (ADR-0042).
-- The closing of a run waits 5 s for the last spans. A signal or a failure ends the open spans as errors.
+- The closing of a run waits 5 s for the last spans, and says when it gives up on them. A signal or a failure ends the open spans as errors.
 
 ## The archive
 

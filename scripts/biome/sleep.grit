@@ -1,0 +1,22 @@
+language js
+
+or {
+  JsNewExpression() as $sleep where {
+    $sleep <: r"(?s)new\s+Promise\b.*",
+    $sleep <: contains or {
+      `setTimeout($...)`,
+      `$_.setTimeout($...)`
+    }
+  },
+  JsImport() as $sleep where {
+    or {
+      $sleep <: r"(?s).*[{,]\s*(?:setTimeout|scheduler)\b.*['\"](?:node:)?timers/promises['\"].*",
+      $sleep <: r"(?s).*[{,]\s*sleep\b.*\bfrom\b.*"
+    }
+  },
+  `await $_.setTimeout($...)` as $sleep,
+  `promisify(setTimeout)` as $sleep,
+  `$_.waitForTimeout($...)` as $sleep
+} where {
+  register_diagnostic(span=$sleep, message="A test waits on an event, never for a fixed time, which a loaded machine outlasts. Take the wait from @bernard/testing/waits, or for a run, a file or a process of the CLI from runs/changes.ts and machine/processes.ts in packages/cli/test/helpers/.", severity="error")
+}

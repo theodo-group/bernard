@@ -6,8 +6,9 @@ import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubl
 import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision, anOutcome } from '@bernard/testing/step'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
 import { StepCrash, type StepRunner } from '#orchestrator/ports.ts'
 import { attemptDir } from '#orchestrator/record/layout.ts'
@@ -25,10 +26,9 @@ import {
   startWith,
   TWO_TICKETS,
   ticketAt,
-  until,
 } from './helpers.ts'
 
-const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+const done = (actor: FeatureActor) => snapshotWhen(actor, (s) => s.status === 'done')
 
 const ROUND_HALF_UP = aDecision({
   id: DecisionId.parse('q1'),
@@ -48,7 +48,7 @@ describe('feature pipeline', () => {
 
     await at(actor, 'spec-review')
     actor.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
-    await waitFor(actor, (s) => isAt(s, 'spec-review') && calls.some((c) => c.feedback !== undefined))
+    await snapshotWhen(actor, (s) => isAt(s, 'spec-review') && calls.some((c) => c.feedback !== undefined))
     expect(calls.at(-1)).toMatchObject({ step: 'spec', feedback: 'Split the second use case.' })
 
     actor.send({ type: 'pr.merged' })
@@ -483,7 +483,7 @@ describe('feature pipeline', () => {
 
     actor.send({ type: 'block', reason: 'wait' })
     await at(actor, 'BLOCK')
-    await new Promise((resolve) => setTimeout(resolve))
+    await idle()
 
     expect(crashed).toEqual([])
   })
@@ -862,7 +862,7 @@ describe('several ticket graphs', () => {
       const actor = start(named, { ...runner, workingCopy: fakeWorkingCopy({}).workingCopy })
       await at(actor, 'delivering')
 
-      await until(() => calls.some((call) => call.ticket !== undefined && call.step === 'build'))
+      await untilInMemory(() => calls.some((call) => call.ticket !== undefined && call.step === 'build'))
       expect(calls.filter((call) => call.step !== 'tickets' && 'graphs' in call)).toEqual([])
       expect(calls.find((call) => call.ticket === undefined && call.step === 'tickets')?.graphs).toHaveLength(1)
     })
@@ -944,7 +944,7 @@ describe('several ticket graphs', () => {
     await at(actor, 'BLOCK')
 
     actor.send({ type: 'retry' })
-    await until(() => calls.filter((call) => call.step === 'tickets').length === 7)
+    await untilInMemory(() => calls.filter((call) => call.step === 'tickets').length === 7)
 
     const retried = calls.filter((call) => call.step === 'tickets').at(-1)
     expect(retried?.failures?.[0]).toMatchObject({ class: 'invalid-tickets' })
@@ -1022,7 +1022,7 @@ describe('the session of a step', () => {
       },
     }
     const run = await startRecorded(pipeline, { runner, records })
-    await until(() => records.lines('feature').some((line) => line.kind === 'crash'))
+    await untilInMemory(() => records.lines('feature').some((line) => line.kind === 'crash'))
     await run.settled()
     run.actor.stop()
 
@@ -1041,7 +1041,7 @@ describe('the session of a step', () => {
       },
     }
     const run = await startRecorded(pipeline, { runner, records })
-    await until(() => records.lines('feature').some((line) => line.kind === 'crash'))
+    await untilInMemory(() => records.lines('feature').some((line) => line.kind === 'crash'))
     await run.settled()
     run.actor.stop()
 

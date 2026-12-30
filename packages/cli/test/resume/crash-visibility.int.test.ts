@@ -35,7 +35,7 @@ const COMMAND_CONFIG = {
   ),
 }
 
-describe('a step that crashes outside its session', { timeout: 120_000 }, () => {
+describe('a step that crashes outside its session', () => {
   it('shows each crash in the progress and in the trace, and runs again as the next attempt', async ({
     onTestFinished,
   }) => {

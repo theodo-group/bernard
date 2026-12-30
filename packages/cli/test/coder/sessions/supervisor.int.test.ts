@@ -7,7 +7,7 @@ import { StepNotFoundError } from '@bernard/orchestrator/ports'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { id } from '@bernard/testing/ids'
 import { aLaunch, aStepRequest } from '@bernard/testing/step'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createCoderRunner } from '#cli/adapters/coder/runner.ts'
 import { exec } from '#cli/processes/process.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
@@ -16,8 +16,10 @@ import { createSecrets } from '#cli/secrets.ts'
 import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
 import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
 import { driver, outcome } from '#cli-test/helpers/fakes/driver.ts'
+import { gone, killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 
 let dir: string
 
@@ -63,12 +65,12 @@ const coderRunner = ({
   )
 
 describe('the Coder runner’s stopped sessions', () => {
-  it('kills the session when the step is blocked, and ends the step', async () => {
+  it('kills the session when the step is blocked, and ends the step', async ({ onTestFinished }) => {
     workspace('demo-01', 'ticket/demo-01')
     const pidFile = join(dir, 'session.pid')
     const hanging: HarnessDriver = {
       ...driver,
-      command: () => ['sh', '-c', `echo $$ > ${pidFile}; exec sleep 60`],
+      command: () => ['sh', '-c', `echo $$ > ${pidFile}; exec ${OUTLIVES_THE_TEST}`],
       answer: () => {
         throw new Error('the session was stopped')
       },
@@ -85,18 +87,12 @@ describe('the Coder runner’s stopped sessions', () => {
       }),
       { signal: blocked.signal },
     )
-    const pid = await vi.waitFor(
-      () => {
-        const written = existsSync(pidFile) ? Number(readFileSync(pidFile, 'utf8')) : 0
-        expect(written).toBeGreaterThan(0)
-        return written
-      },
-      { timeout: 10_000 },
-    )
+    const pid = Number(await written(pidFile))
+    onTestFinished(() => killLeft(pid))
     blocked.abort()
 
     await expect(running).rejects.toThrow('the session was stopped')
-    await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 10_000 })
+    await gone(pid)
   })
 })
 
@@ -135,7 +131,7 @@ describe('the Coder runner’s supervisor', () => {
       at: request,
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
-    }).start({ exports: {}, command: 'sleep 30', merged: false })
+    }).start({ exports: {}, command: OUTLIVES_THE_TEST, merged: false })
     withoutTmux()
     const events: RunnerEvent[] = []
 
@@ -189,9 +185,7 @@ describe('the Coder runner’s supervisor', () => {
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
     }).start({ exports: {}, command: 'echo done', merged: false })
-    await vi.waitFor(() => expect(existsSync(join(work, 'tmp/factory/steps/implement-1/exit'))).toBe(true), {
-      timeout: 10_000,
-    })
+    await written(join(work, 'tmp/factory/steps/implement-1/exit'))
     writeFileSync(join(dir, 'drop'), 'echo open')
     const events: RunnerEvent[] = []
 

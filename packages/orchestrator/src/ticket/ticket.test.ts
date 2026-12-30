@@ -3,8 +3,9 @@ import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { snapshotWhen } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { createTicketMachine } from './ticket.ts'
 
 describe('the ticket machine', () => {
@@ -13,10 +14,9 @@ describe('the ticket machine', () => {
     const actor = createActor(createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery) }), {
       input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
     })
-    const failed = await waitFor(
+    const failed = await snapshotWhen(
       actor.start(),
       (s) => s.context.steps[id.defaultStep('implement')]?.error !== undefined,
-      { timeout: 2000 },
     )
     expect(failed.context.steps[id.defaultStep('implement')]?.error).toContain('no step runner')
   })
@@ -39,7 +39,7 @@ describe('the ticket machine', () => {
     const actor = createActor(createTicketMachine(pipeline, { graphs: deliveryGraphs(pipeline.delivery), runner }), {
       input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
     })
-    const done = await waitFor(actor.start(), (s) => s.status === 'done', { timeout: 2000 })
+    const done = await snapshotWhen(actor.start(), (s) => s.status === 'done')
 
     expect(done.can({ type: 'fresh' })).toBe(false)
   })

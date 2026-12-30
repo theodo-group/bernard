@@ -3,12 +3,12 @@ import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
-import { skipsBrowserTests } from './browser.ts'
+import { skipsBrowserTests } from './browser/chromium.ts'
+import { recorder } from './browser/recorder.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
-const TIMEOUT_MS = 15_000
 
 let browser: Browser | undefined
 let close: (() => void) | undefined
@@ -27,36 +27,49 @@ async function open(
     beforeLoad,
     now,
   }: { timezoneId?: string; beforeLoad?: (projectFile: string) => void; now?: Date } = {},
-): Promise<{ page: Page; projectFile: string; projectRequests: () => number; projectQueries: () => string[] }> {
+): Promise<{
+  page: Page
+  projectFile: string
+  projectRequests: () => number
+  projectQueries: () => string[]
+  projectRequested: (count: number) => Promise<void>
+}> {
   const served = await serveFixture({ source: FIXTURE, dist: DIST })
   close = served.close
   const projectFile = join(served.fixture, 'project', 'project.json')
   beforeLoad?.(projectFile)
   browser = await chromium.launch()
   const page = await browser.newPage({ locale: 'en-US', timezoneId })
-  const queries: string[] = []
+  const { items: queries, record, reached } = recorder<string>()
   page.on('request', (request) => {
     const url = new URL(request.url())
     if (url.pathname === '/api/project') {
       url.searchParams.delete('reading')
-      queries.push(url.searchParams.toString())
+      record(url.searchParams.toString())
     }
   })
   await page.clock.install(now && { time: now })
   await page.goto(`${served.url}${path}`)
-  return { page, projectFile, projectRequests: () => queries.length, projectQueries: () => queries }
+  return {
+    page,
+    projectFile,
+    projectRequests: () => queries.length,
+    projectQueries: () => queries,
+    projectRequested: reached,
+  }
 }
 
 /** The project page with the fixture's features of every date, its requests counted from there. */
 async function openAll(path: string, options: Parameters<typeof open>[1] = {}) {
   const opened = await open(path, options)
-  await expect.poll(opened.projectRequests, { timeout: TIMEOUT_MS }).toBe(1)
+  await opened.projectRequested(1)
+  expect(opened.projectRequests()).toBe(1)
   opened.projectQueries().length = 0
   await pickAll(opened.page)
   return opened
 }
 
-const pickAll = (page: Page) => page.getByRole('radio', { name: 'All' }).click({ timeout: TIMEOUT_MS })
+const pickAll = (page: Page) => page.getByRole('radio', { name: 'All' }).click()
 
 const statValue = (page: Page, label: string) =>
   page.locator('dl[aria-label="Totals"] > div', { hasText: label }).first().locator('dd').first().innerText()
@@ -76,7 +89,7 @@ async function rowsOf(page: Page, table: string): Promise<string[]> {
 }
 
 const waitForRows = (page: Page, { table, count }: { table: string; count: number }) =>
-  expect.poll(async () => (await rowsOf(page, table)).length, { timeout: TIMEOUT_MS }).toBe(count)
+  expect.poll(async () => (await rowsOf(page, table)).length).toBe(count)
 
 const tab = (page: Page, name: string) =>
   page.getByRole('tablist', { name: 'Project views' }).getByRole('tab', { name, exact: true })
@@ -89,7 +102,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
   it('lists the runs on / and navigates to the project page and back through the nav', async () => {
     const { page } = await open('/')
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await page.getByText('expense-reports').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('expense-reports').first().waitFor()
     await nav.getByRole('link', { name: 'Project' }).click()
     await page.waitForURL(/\/project$/)
     await pickAll(page)
@@ -98,14 +111,14 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     expect(await nav.getByRole('link', { name: 'Features' }).getAttribute('aria-current')).toBeNull()
     await nav.getByRole('link', { name: 'Features' }).click()
     await page.waitForURL((url) => url.pathname === '/')
-    await page.getByText('expense-reports').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('expense-reports').first().waitFor()
     expect(await nav.getByRole('link', { name: 'Features' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('lists a feature whose records are read only in part on /, with its summary and a disabled name', async () => {
     const { page } = await open('/')
     const table = page.getByRole('table', { name: 'Anciennes features' })
-    await table.waitFor({ timeout: TIMEOUT_MS })
+    await table.waitFor()
     expect(await table.locator('tbody tr').count()).toBe(1)
     expect(await table.locator('tbody tr').locator('th, td').allInnerTexts()).toEqual([
       expect.stringMatching(/^Legacy billing\s*old-billing$/),
@@ -128,10 +141,10 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     await tab(page, 'Steps').click()
     await page.waitForURL(/\/project\/steps$/)
     await waitForRows(page, { table: 'Steps profile', count: 4 })
-    await region(page, 'Pipeline flow').waitFor({ timeout: TIMEOUT_MS })
+    await region(page, 'Pipeline flow').waitFor()
     await tab(page, 'Configuration').click()
     await page.waitForURL(/\/project\/config$/)
-    await region(page, 'Configuration').waitFor({ timeout: TIMEOUT_MS })
+    await region(page, 'Configuration').waitFor()
     expect(await page.getByLabel('State', { exact: true }).count()).toBe(0)
   })
 
@@ -154,7 +167,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
   it("draws the default pipeline's flow on the Steps tab, each step with its runs, median time and outcome bar, and another pipeline once picked", async () => {
     const { page } = await openAll('/project/steps')
     const flow = region(page, 'Pipeline flow')
-    await flow.waitFor({ timeout: TIMEOUT_MS })
+    await flow.waitFor()
     const node = (step: string) => flow.locator(`[data-step="${step}"]`)
     expect(
       await flow.locator('[data-step]').evaluateAll((all) => all.map((one) => one.getAttribute('data-step'))),
@@ -177,7 +190,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
 
   it('compares the cost of the steps in one unit at a time, never converted, and the time each step took', async () => {
     const { page } = await openAll('/project')
-    await region(page, 'Cost by step').waitFor({ timeout: TIMEOUT_MS })
+    await region(page, 'Cost by step').waitFor()
     expect(await textOf(page, 'Cost by step')).toContain('implement $9.50 validate $2.00')
     await region(page, 'Cost by step').getByRole('radio', { name: 'AI credits' }).click()
     await expect.poll(() => textOf(page, 'Cost by step')).toContain('implement 30.00 AIC spec 12.00 AIC')
@@ -279,7 +292,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
   it('draws the human interventions per week, and per month once picked', async () => {
     const { page } = await openAll('/project')
     const trend = region(page, 'Interventions over time')
-    await trend.waitFor({ timeout: TIMEOUT_MS })
+    await trend.waitFor()
     await expect
       .poll(() => textOf(page, 'Interventions over time'))
       .toContain('1 2026-W37 2 2026-W38 1 2026-W39 2 2026-W41 1 2026-W43 1 2026-W44 2 2026-W45')
@@ -365,7 +378,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
   it('shows the adapters with their logos, then the picked pipeline: its upstream, its graphs drawn with each step marked by its kind, then its steps', async () => {
     const { page } = await open('/project/config')
     const config = region(page, 'Configuration')
-    await page.locator('.diagram svg').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.locator('.diagram svg').first().waitFor()
     expect((await page.getByRole('definition').allInnerTexts()).slice(0, 5)).toEqual([
       '–',
       'github',
@@ -407,7 +420,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     expect(await page.getByRole('list', { name: 'Upstream steps' }).getByRole('listitem').allInnerTexts()).toEqual([
       'tickets',
     ])
-    await page.locator('.diagram svg').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.locator('.diagram svg').first().waitFor()
     expect(await page.locator('.diagram svg').count()).toBe(1)
   })
 
@@ -449,7 +462,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
 
   it('says that no feature matches the filters', async () => {
     const { page } = await open('/project', { now: new Date('2027-01-05T12:00:00.000Z') })
-    await page.getByText('No feature for these filters.').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('No feature for these filters.').waitFor()
   })
 
   it('sets the range to the last days with a preset, and clears it with All', async () => {
@@ -471,7 +484,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     await waitForRows(page, { table: 'Features', count: 13 })
     writeFileSync(projectFile, '{ not json')
     await page.getByLabel('State', { exact: true }).selectOption('blocked')
-    await page.getByText('the run could not be read').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('the run could not be read').waitFor()
     await page.getByLabel('State', { exact: true }).selectOption('all')
     await waitForRows(page, { table: 'Features', count: 13 })
   })
@@ -516,7 +529,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
 
   it('shows the error of a failed first read of the records, with no spinner', async () => {
     const { page } = await openAll('/project', { beforeLoad: (file) => writeFileSync(file, '{ not json') })
-    await page.getByText('the run could not be read').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('the run could not be read').waitFor()
     expect(await page.getByRole('status', { name: 'Loading' }).count()).toBe(0)
   })
 
@@ -525,7 +538,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     await waitForRows(page, { table: 'Features', count: 13 })
     writeFileSync(projectFile, '{ not json')
     await page.getByRole('button', { name: 'Refresh' }).click()
-    await page.getByText('the run could not be read').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('the run could not be read').waitFor()
     expect(await rowsOf(page, 'Features')).toHaveLength(13)
   })
 

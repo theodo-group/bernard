@@ -45,6 +45,7 @@ Where the orchestrator and each step run, what keeps them running, how a resumed
 - The run's pid and exit code are written beside its progress log, as the `bernard` that started it may be gone.
 - A start waits 60 s at most for the run to take the feature's [lock](records-and-resume.md#the-lock), and shows the log of a run that ended at once.
 - A second start is refused while the lock is held, or while the run session's process lives.
+- With `supervisor: 'none'`, a second start is also refused while the wrapper lives with no exit code written. The run counts as ended, with code 1, only once the process and the wrapper are both dead without one. A pid counts only for a process that started before its file was written.
 - The forwarded variables win over the host's own. A `tmux` session gets them through a file only its owner reads, removed once read.
 - On Coder, a call of the run host to the workspace gives up after 60 s, but the follow of `attach`, and names `coder restart <workspace> --yes`.
 

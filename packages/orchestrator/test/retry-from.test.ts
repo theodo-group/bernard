@@ -4,11 +4,12 @@ import { deliveryGraphs } from '@bernard/contracts/pipeline/pipeline'
 import { fakeRecords, fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { idle, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { createActor } from 'xstate'
 import { isAt } from '#orchestrator/status/status.ts'
 import { createTicketMachine } from '#orchestrator/ticket/ticket.ts'
-import { oneTicket, resumed, settle, startRecorded, ticketAt, until } from './helpers.ts'
+import { oneTicket, resumed, startRecorded, ticketAt } from './helpers.ts'
 
 const retryFrom = (step: string) => ({ type: 'retry' as const, from: StepId.parse(step) })
 
@@ -30,14 +31,14 @@ function startTicket({
   const actor = createActor(machine, {
     input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, ticket: id.FIRST_TICKET, graph: 'ticket', pipeline },
   }).start()
-  const at = (path: string) => until(() => isAt(actor.getSnapshot(), `ticket.${path}`))
+  const at = (path: string) => untilInMemory(() => isAt(actor.getSnapshot(), `ticket.${path}`))
   const answered: Record<string, number> = {}
   const run = async (
     step: string,
     { how, ...outcome }: { how: 'pass' | 'fail' | 'crash' } & Record<string, unknown>,
   ) => {
     answered[step] = (answered[step] ?? 0) + 1
-    await until(() => double.started(step) >= (answered[step] ?? 0))
+    await untilInMemory(() => double.started(step) >= (answered[step] ?? 0))
     return how === 'crash' ? double.crash(step) : double[how](step, outcome)
   }
   return { ...double, actor, at, run }
@@ -78,7 +79,7 @@ describe('a parked ticket retried from a step', () => {
       const ticket = await parkedInBlock()
 
       ticket.actor.send(retryFrom('implement'))
-      await until(() => ticket.started('implement') === 5)
+      await untilInMemory(() => ticket.started('implement') === 5)
 
       expect(ticket.calls.at(-1)).toMatchObject({
         step: 'implement',
@@ -92,7 +93,7 @@ describe('a parked ticket retried from a step', () => {
       const ticket = await parkedInBlock()
 
       ticket.actor.send(retryFrom('code-review'))
-      await until(() => ticket.started('code-review') === 1)
+      await untilInMemory(() => ticket.started('code-review') === 1)
 
       expect(ticket.calls.at(-1)?.failures).toBeUndefined()
       expect(ticket.actor.getSnapshot().context.failures).toBeUndefined()
@@ -101,13 +102,13 @@ describe('a parked ticket retried from a step', () => {
     it('clears the block and the resume point of a human block', async () => {
       const ticket = startTicket()
       await ticket.run('implement', { how: 'pass' })
-      await until(() => ticket.started('validate') === 1)
+      await untilInMemory(() => ticket.started('validate') === 1)
       ticket.actor.send({ type: 'block', reason: 'hold' })
       await ticket.at('BLOCK')
       expect(ticket.actor.getSnapshot().context.blocked).toEqual({ step: 'validate', reason: 'hold' })
 
       ticket.actor.send(retryFrom('implement'))
-      await until(() => ticket.started('implement') === 2)
+      await untilInMemory(() => ticket.started('implement') === 2)
 
       const { context } = ticket.actor.getSnapshot()
       expect(context.blocked).toBeUndefined()
@@ -118,7 +119,7 @@ describe('a parked ticket retried from a step', () => {
       const ticket = await parkedInBlock()
 
       ticket.actor.send(retryFrom('validate'))
-      await until(() => ticket.started('validate') === 2)
+      await untilInMemory(() => ticket.started('validate') === 2)
 
       const attempts = ticket.actor.getSnapshot().context.history.filter(({ step }) => step === 'validate')
       expect(attempts.map(({ attempt }) => attempt)).toEqual([1])
@@ -150,7 +151,7 @@ describe('a parked ticket retried from a step', () => {
       await ticket.at('BLOCK')
 
       ticket.actor.send(retryFrom('apply-review'))
-      await until(() => ticket.started('apply-review') === 1)
+      await untilInMemory(() => ticket.started('apply-review') === 1)
 
       expect(ticket.calls.at(-1)?.failures).toEqual([
         { step: { id: 'code-review', attempt: 1 }, class: 'major', error: 'one blocker' },
@@ -162,12 +163,12 @@ describe('a parked ticket retried from a step', () => {
       await ticket.run('implement', { how: 'fail', error: 'red' })
       await ticket.run('implement', { how: 'pass' })
       await ticket.run('validate', { how: 'pass' })
-      await until(() => ticket.started('code-review') === 1)
+      await untilInMemory(() => ticket.started('code-review') === 1)
       ticket.actor.send({ type: 'block', reason: 'hold' })
       await ticket.at('BLOCK')
 
       ticket.actor.send(retryFrom('implement'))
-      await until(() => ticket.started('implement') === 3)
+      await untilInMemory(() => ticket.started('implement') === 3)
 
       expect(ticket.calls.at(-1)?.failures).toEqual([{ step: { id: 'implement', attempt: 1 } }])
     })
@@ -176,7 +177,7 @@ describe('a parked ticket retried from a step', () => {
       const ticket = await parkedInBlock()
 
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('implement') === 5)
+      await untilInMemory(() => ticket.started('implement') === 5)
 
       expect(ticket.calls.at(-1)).toMatchObject({ step: 'implement', attempt: 5 })
     })
@@ -201,7 +202,7 @@ describe('a parked ticket retried from a step', () => {
 
       const before = ticket.calls.length
       ticket.actor.send(retryFrom('validate'))
-      await until(() => ticket.started('validate') === 1)
+      await untilInMemory(() => ticket.started('validate') === 1)
 
       expect(ticket.calls).toHaveLength(before + 1)
       expect(ticket.actor.getSnapshot().context.failureCounts).toEqual({})
@@ -217,7 +218,7 @@ describe('a parked ticket retried from a step', () => {
       await ticket.at('implement.blocked')
 
       ticket.actor.send(retryFrom('implement'))
-      await until(() => ticket.started('implement') === 3)
+      await untilInMemory(() => ticket.started('implement') === 3)
 
       expect(ticket.calls.at(-1)?.failures).toEqual([{ step: { id: 'validate', attempt: 1 }, error: 'rows differ' }])
       expect(ticket.actor.getSnapshot().context.history.filter(({ step }) => step === 'implement')).toHaveLength(2)
@@ -226,13 +227,13 @@ describe('a parked ticket retried from a step', () => {
     it('resets the crashes of the parked step', async () => {
       const ticket = startTicket({ maxCrashes: 1 })
       await ticket.run('implement', { how: 'crash' })
-      await until(() => ticket.started('implement') === 2)
+      await untilInMemory(() => ticket.started('implement') === 2)
       await ticket.run('implement', { how: 'crash' })
       await ticket.at('implement.failed')
       expect(ticket.actor.getSnapshot().context.steps[StepId.parse('implement')]?.crashes).toBe(1)
 
       ticket.actor.send(retryFrom('validate'))
-      await until(() => ticket.started('validate') === 1)
+      await untilInMemory(() => ticket.started('validate') === 1)
 
       expect(ticket.actor.getSnapshot().context.steps[StepId.parse('implement')]?.crashes).toBe(0)
     })
@@ -244,7 +245,7 @@ describe('a parked ticket retried from a step', () => {
       await ticket.at('implement.failed')
 
       ticket.actor.send({ type: 'retry' })
-      await until(() => ticket.started('implement') === 3)
+      await untilInMemory(() => ticket.started('implement') === 3)
     })
 
     it('takes no retry from a step outside the graph in a step parked failed', async () => {
@@ -277,7 +278,7 @@ describe('a parked ticket retried from a step', () => {
       await ticket.at('pull-request.failed')
 
       ticket.actor.send(retryFrom('pull-request'))
-      await until(() => ticket.started('pull-request') === 2)
+      await untilInMemory(() => ticket.started('pull-request') === 2)
 
       expect(ticket.calls.at(-1)?.failures).toBeUndefined()
     })
@@ -295,7 +296,7 @@ describe('a parked ticket retried from a step', () => {
       const ticket = startTicket({ steps })
       await ticket.run('implement', { how: 'pass' })
       await ticket.run('validate', { how: 'fail', failureClass: 'row-count', error: 'rows differ' })
-      await until(() => ticket.started('fix-data') === 1)
+      await untilInMemory(() => ticket.started('fix-data') === 1)
       ticket.actor.send({ type: 'block', reason: 'hold' })
       await ticket.at('BLOCK')
       return ticket
@@ -305,7 +306,7 @@ describe('a parked ticket retried from a step', () => {
       const ticket = await blockedAfterRowCount()
 
       ticket.actor.send(retryFrom('fix-data'))
-      await until(() => ticket.started('fix-data') === 2)
+      await untilInMemory(() => ticket.started('fix-data') === 2)
 
       expect(ticket.calls.at(-1)?.failures).toEqual([
         { step: { id: 'validate', attempt: 1 }, class: 'row-count', error: 'rows differ' },
@@ -316,7 +317,7 @@ describe('a parked ticket retried from a step', () => {
       const ticket = await blockedAfterRowCount()
 
       ticket.actor.send(retryFrom('validate'))
-      await until(() => ticket.started('validate') === 2)
+      await untilInMemory(() => ticket.started('validate') === 2)
 
       expect(ticket.calls.at(-1)?.failures).toBeUndefined()
     })
@@ -339,7 +340,7 @@ describe('a parked ticket retried from a step', () => {
       await ticket.at('BLOCK')
 
       ticket.actor.send(retryFrom('fix-data'))
-      await until(() => ticket.started('fix-data') === 2)
+      await untilInMemory(() => ticket.started('fix-data') === 2)
 
       expect(ticket.calls.at(-1)?.failures).toEqual([{ step: { id: 'validate', attempt: 1 }, class: 'row-count' }])
     })
@@ -352,12 +353,12 @@ describe('a parked ticket retried from a step', () => {
       await ticket.run('validate', { how: 'fail', failureClass: 'row-count', error: 'rows differ' })
       await ticket.run('implement', { how: 'pass' })
       await ticket.run('validate', { how: 'pass' })
-      await until(() => ticket.started('code-review') === 1)
+      await untilInMemory(() => ticket.started('code-review') === 1)
       ticket.actor.send({ type: 'block', reason: 'hold' })
       await ticket.at('BLOCK')
 
       ticket.actor.send(retryFrom('implement'))
-      await until(() => ticket.started('implement') === 3)
+      await untilInMemory(() => ticket.started('implement') === 3)
 
       expect(ticket.calls.at(-1)?.failures).toEqual([{ step: { id: 'validate', attempt: 1 }, class: 'row-count' }])
     })
@@ -375,16 +376,16 @@ describe('a parked ticket retried from a step', () => {
     it('enters a parallel step as a new entry, running every lane again, and takes no step of a lane', async () => {
       const ticket = startTicket({ steps })
       await ticket.run('implement', { how: 'pass' })
-      await until(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
+      await untilInMemory(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
       await ticket.run('validate', { how: 'pass' })
-      await settle()
+      await idle()
       ticket.actor.send({ type: 'block', reason: 'hold' })
       await ticket.at('BLOCK')
 
       expect(ticket.actor.getSnapshot().can(retryFrom('validate'))).toBe(false)
       ticket.actor.send(retryFrom('checks'))
 
-      await until(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
+      await untilInMemory(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
     })
 
     it('hands the step a parallel step routes to the failed attempt of a lane', async () => {
@@ -395,15 +396,15 @@ describe('a parked ticket retried from a step', () => {
         },
       })
       await ticket.run('implement', { how: 'pass' })
-      await until(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
+      await untilInMemory(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
       await ticket.run('validate', { how: 'fail', error: 'rows differ' })
       await ticket.run('review', { how: 'pass' })
-      await until(() => ticket.started('implement') === 2)
+      await untilInMemory(() => ticket.started('implement') === 2)
       ticket.actor.send({ type: 'block', reason: 'hold' })
       await ticket.at('BLOCK')
 
       ticket.actor.send(retryFrom('implement'))
-      await until(() => ticket.started('implement') === 3)
+      await untilInMemory(() => ticket.started('implement') === 3)
 
       expect(ticket.calls.at(-1)?.failures).toEqual([{ step: { id: 'validate', attempt: 1 }, error: 'rows differ' }])
     })
@@ -412,10 +413,10 @@ describe('a parked ticket retried from a step', () => {
       async function laneBlocked() {
         const ticket = startTicket({ steps })
         await ticket.run('implement', { how: 'pass' })
-        await until(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
+        await untilInMemory(() => ticket.started('validate') === 1 && ticket.started('review') === 1)
         await ticket.run('validate', { how: 'pass', result: 'blocked' })
         await ticket.run('review', { how: 'pass' })
-        await settle()
+        await idle()
         expect(ticket.actor.getSnapshot().value).toEqual({
           ticket: { checks: { validate: { validate: 'blocked' }, review: 'PASSED' } },
         })
@@ -427,7 +428,7 @@ describe('a parked ticket retried from a step', () => {
 
         ticket.actor.send(retryFrom('implement'))
 
-        await until(() => ticket.started('implement') === 2)
+        await untilInMemory(() => ticket.started('implement') === 2)
       })
 
       it('is retried from its parallel step, running every lane again', async () => {
@@ -435,7 +436,7 @@ describe('a parked ticket retried from a step', () => {
 
         ticket.actor.send(retryFrom('checks'))
 
-        await until(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
+        await untilInMemory(() => ticket.started('validate') === 2 && ticket.started('review') === 2)
       })
     })
   })
@@ -453,7 +454,7 @@ describe('a retry from a step in a record', () => {
     const run = await startRecorded(pipeline, { runner: first.runner, records })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: retryFrom('code-review') })
-    await until(() => first.calls.some((call) => call.step === 'code-review'))
+    await untilInMemory(() => first.calls.some((call) => call.step === 'code-review'))
     await run.settled()
     run.actor.stop()
 
@@ -464,7 +465,7 @@ describe('a retry from a step in a record', () => {
     const again = fakeRunner({ 'code-review': ['hang'] })
     const resumedRun = resumed(again.runner, { records })
     await ticketAt(resumedRun.actor, { ticket: id.FIRST_TICKET, path: 'code-review.running' })
-    await until(() => again.calls.length > 0)
+    await untilInMemory(() => again.calls.length > 0)
     expect(again.calls[0]).toMatchObject({ step: 'code-review', attempt: 2 })
     expect(again.calls.map((call) => call.step)).not.toContain('validate')
     resumedRun.actor.stop()
