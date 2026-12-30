@@ -12,12 +12,12 @@ vi.mock('node:timers/promises', () => ({
 const START = 1_000_000
 const awake = () => Date.now() - START
 
-async function followed({ writesAt = [], endsAt }: { writesAt?: number[]; endsAt?: number }) {
+async function followed({ writesAt = [], endsAt = 60_000 }: { writesAt?: number[]; endsAt?: number }) {
   const writes = [...writesAt]
   const attempt = supervisedAttempt(
     async () => {
       const wrote = writes[0] !== undefined && awake() >= writes[0] ? `line ${writes.shift()}` : ''
-      const status = endsAt !== undefined && awake() >= endsAt ? 'ended\n0' : 'running\n'
+      const status = awake() >= endsAt ? 'ended\n0' : 'running\n'
       const stdout = `${status}\n\n${Buffer.from(wrote).toString('base64')}`
       return { code: 0, stdout, stderr: '', timedOut: false }
     },
