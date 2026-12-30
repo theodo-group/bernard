@@ -1,0 +1,36 @@
+packages/cli/test/feature/status-refusals.int.test.ts
+  s_68501ece01b233::t_52c7d931a4322d 1,47-69
+  s_68501ece01b233::t_fff1ed86ea836b 70-72
+packages/cli/test/viewer/listing-tracker-issues-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_a2074ecb0746a8 132
+packages/cli/src/records/remote-records.ts
+  s_68501ece01b233::t_a2074ecb0746a8 6,18,25,31-33,38-46,51,55,61,151,153,155,158
+packages/cli/test/trackers/tracking-issues.int.test.ts
+  s_68501ece01b233::t_a2074ecb0746a8 89
+packages/cli/test/run/visible-from-launch.int.test.ts
+  s_68501ece01b233::t_a2074ecb0746a8 80
+packages/cli/src/adapters/mongodb/record-reads.ts
+  s_68501ece01b233::t_a2074ecb0746a8 28
+packages/cli/src/adapters/git/record-reads.ts
+  s_68501ece01b233::t_a2074ecb0746a8 15,93,100-104,121-127
+packages/cli/src/records/port.ts
+  s_68501ece01b233::t_a2074ecb0746a8 8-9,25-26
+packages/cli/src/status.ts
+  s_68501ece01b233::t_a2074ecb0746a8 125,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02697b726117f36e3fca5b3fe8121ee1ae8f34f6",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
