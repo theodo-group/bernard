@@ -52,7 +52,3 @@ This settles where the handoffs and the log live. Resuming an interrupted run fr
 - A project marks `.pipeline/` as generated in its `.gitattributes` (`linguist-generated`), so that its forge folds the record in pull request diffs.
 - A step that commits or pushes leaves `.pipeline/` to the orchestrator.
 - The runner needs to write and commit in the working copy, as it already reads and restores it for write scopes.
-
-Amended by ADR-0042: a secret leak in a record is fatal, not a warning.
-
-Amended on 2026-11-16: any record that cannot be written stops the run, not a warning. A lost result line of a feature's plan let its tickets step run and record, which left a record no resume could replay.
