@@ -1,0 +1,15 @@
+{
+  "shots": [
+    "feature-page",
+    "feature-machines",
+    "home",
+    "attempts"
+  ],
+  "screenshots": [
+    "tmp/ui-review/feature-page.png",
+    "tmp/ui-review/feature-machines.png",
+    "tmp/ui-review/home.png",
+    "tmp/ui-review/attempts.png"
+  ],
+  "findings": []
+}
