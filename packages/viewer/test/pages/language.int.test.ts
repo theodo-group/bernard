@@ -545,15 +545,16 @@ describe.skipIf(skipsBrowserTests)('the language of the feature page', () => {
     for (const name of expected.headings) {
       expect(await page.getByRole('heading', { name, exact: true }).count()).toBe(1)
     }
-    expect(await headerStatValue(page, expected.started).innerText()).toBe(expected.startedAt)
-    expect(await headerStatValue(page, expected.delivered).innerText()).toMatch(/^1 \/ 2/)
-    expect(await headerStatValue(page, 'usage').innerText()).toMatch(expected.usage)
-    expect(await headerStatValue(page, expected.peakLabel).innerText()).toContain(expected.machinePeak)
-    expect(await page.getByLabel(expected.stepLink, { exact: true }).count()).toBe(1)
-    expect(await page.getByText(expected.sessions, { exact: true }).count()).toBe(1)
-    expect(await page.getByText(expected.depends, { exact: true }).count()).toBe(1)
-    expect(await page.getByText(expected.chip, { exact: true }).count()).toBe(1)
-    expect(await page.getByRole('button', { name: /Run/ }).innerText()).toContain(expected.latest)
+    // Warning: the run's events stream in after the header first shows, so each value is polled.
+    await expect.poll(() => headerStatValue(page, expected.started).innerText()).toBe(expected.startedAt)
+    await expect.poll(() => headerStatValue(page, expected.delivered).innerText()).toMatch(/^1 \/ 2/)
+    await expect.poll(() => headerStatValue(page, 'usage').innerText()).toMatch(expected.usage)
+    await expect.poll(() => headerStatValue(page, expected.peakLabel).innerText()).toContain(expected.machinePeak)
+    await expect.poll(() => page.getByLabel(expected.stepLink, { exact: true }).count()).toBe(1)
+    await expect.poll(() => page.getByText(expected.sessions, { exact: true }).count()).toBe(1)
+    await expect.poll(() => page.getByText(expected.depends, { exact: true }).count()).toBe(1)
+    await expect.poll(() => page.getByText(expected.chip, { exact: true }).count()).toBe(1)
+    await expect.poll(() => page.getByRole('button', { name: /Run/ }).innerText()).toContain(expected.latest)
   })
 
   it.each([
