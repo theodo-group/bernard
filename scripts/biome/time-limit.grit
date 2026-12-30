@@ -3,12 +3,14 @@ language js
 or {
   `vi.waitFor($...)` as $limit,
   `vi.waitUntil($...)` as $limit,
+  `expect.poll($_, $limit)` where { $limit <: r"(?s)\{(?:.*[\s,{])?timeout\b.*" },
+  `waitFor($_, $_, $limit)` where { $limit <: r"(?s)\{(?:.*[\s,{])?timeout\b.*" },
   `$test($_, $limit, $_)` where {
     $test <: r"(?s)(?:it|test|describe)\b.*",
     $limit <: r"(?s)\{(?:.*[\s,{])?timeout\b.*"
   },
-  `$test($_, $_, $limit)` where { $test <: r"(?s)(?:it|test|describe)\b.*", $limit <: r"[\dA-Z][\dA-Z_]*" },
+  `$test($_, $_, $limit)` where { $test <: r"(?s)(?:it|test|describe)\b.*", $limit <: r"[\dA-Z][\dA-Z_ *]*" },
   `$hook($_, $limit)` where { $hook <: r"(?:before|after)(?:All|Each)" }
 } where {
-  register_diagnostic(span=$limit, message="A test has no time limit of its own, which a loaded machine outlasts: vitest's limit stops a hang. Wait on an event with @bernard/testing/waits, or for a run, a file or a process of the CLI with packages/cli/test/helpers/runs/changes.ts.", severity="error")
+  register_diagnostic(span=$limit, message="A test has no time limit of its own, which a loaded machine outlasts: vitest's limit stops a hang. Wait on an event with @bernard/testing/waits, or for a run, a file or a process of the CLI with runs/changes.ts and machine/processes.ts in packages/cli/test/helpers/.", severity="error")
 }

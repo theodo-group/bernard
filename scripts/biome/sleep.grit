@@ -18,5 +18,5 @@ or {
   `promisify(setTimeout)` as $sleep,
   `$_.waitForTimeout($...)` as $sleep
 } where {
-  register_diagnostic(span=$sleep, message="A test waits on an event, never for a fixed time, which a loaded machine outlasts. Take the wait from @bernard/testing/waits, or for a run, a file or a process of the CLI from packages/cli/test/helpers/runs/changes.ts.", severity="error")
+  register_diagnostic(span=$sleep, message="A test waits on an event, never for a fixed time, which a loaded machine outlasts. Take the wait from @bernard/testing/waits, or for a run, a file or a process of the CLI from runs/changes.ts and machine/processes.ts in packages/cli/test/helpers/.", severity="error")
 }
