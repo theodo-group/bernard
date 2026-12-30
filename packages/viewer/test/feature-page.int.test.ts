@@ -820,7 +820,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await page.waitForURL(/\/machines/)
     expect(new URL(page.url()).searchParams.get('run')).toBe(EARLIER)
     expect(new URL(page.url()).searchParams.get('attempt')).toBe(attempt)
-    // Warning: not Escape, which would be lost: after a dispatched click, react-aria leaves the focus out of the drawer for a while.
+    // Warning: not Escape: with the CPU throttled 20 times, it was seen landing on the body, between a blur of the drawer and its refocus, and was lost.
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
     await page.waitForURL((url) => !url.searchParams.has('attempt'))
     expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
