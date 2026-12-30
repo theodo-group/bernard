@@ -1,0 +1,317 @@
+{
+  "summary": "Analysed 6 features (all profiled). Three overlay changes, all in .factory/slots.ts: tests.writing (anchor event ordering and timing assertions on what the code emits), checks.command (also run the integration tests that drive the changed code), tickets.documents (return every ticket in `tickets`, and never the feature's own issue as a trackerKey). publish:ci-red and six usage steps end none (cap); other causes end none (minor). Two follow-ups are resolved and recorded fixed. The unproven causes are the test-branch review and exhausted:code-review. lint, typecheck, test and check are green after `bernard sync`, which re-rendered the code-review skill.",
+  "causes": [
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-security-bugs:bug",
+      "id": "code review: bugs",
+      "rank": "major",
+      "cost": "8.92 attempts lost (11 touched, 13 findings) in 3 features",
+      "change": "tests.writing slot: anchor event ordering and timing assertions on what the code emits, a periodic tick included.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "About 35 more words in the tests.writing slot, read by implement and apply-review.",
+      "expectedGain": "Fewer code-review rounds lost to bugs in event ordering and timing.",
+      "watch": "review:code-review:review-security-bugs:bug followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:int-tests:ci-red",
+      "id": "int-tests red CI",
+      "rank": "major",
+      "cost": "8 attempts lost in 3 features (first pass 40% of 13 attempts)",
+      "change": "checks.command slot: also run the integration tests that drive the commands or modules the diff changes.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "One more sentence in a slot every checking step reads; implement and apply-review run more integration files.",
+      "expectedGain": "Fewer int-tests attempts lost: reds caught before the suite runs.",
+      "watch": "failure:int-tests:ci-red followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:tickets:invalid-tickets",
+      "id": "tickets returned none",
+      "rank": "major",
+      "cost": "3 attempts lost in 2 features",
+      "change": "tickets.documents slot: return every ticket in `tickets`, one entry each.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "About 40 more words in a slot only the tickets step reads.",
+      "expectedGain": "No tickets attempt lost to an empty ticket list.",
+      "watch": "failure:tickets:invalid-tickets followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:tickets:unknown-tracker-key",
+      "id": "tickets own-issue tracker key",
+      "rank": "major",
+      "cost": "2 attempts lost in 2 features",
+      "change": "Same tickets.documents change: trackerKey is never the feature's own issue.",
+      "action": "changed",
+      "files": [
+        ".factory/slots.ts"
+      ],
+      "tradeoff": "None beyond the tickets.documents change.",
+      "expectedGain": "No tickets attempt lost to the feature's own issue as a tracker key.",
+      "watch": "failure:tickets:unknown-tracker-key followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "id": "code review: test branches",
+      "rank": "major",
+      "cost": "1.58 attempts lost (3 touched) in 1 feature",
+      "change": "Waits on 2e94204a: the tests.writing slot asks a scenario per branch and criterion.",
+      "action": "unproven",
+      "commit": "2e94204a",
+      "since": "2026-12-24T14:28:41Z",
+      "tradeoff": "None: no new change.",
+      "expectedGain": "No more review-tests rounds lost to unreached branches.",
+      "watch": "the key followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ready-for-review--publish:ci-red",
+      "id": "publish red CI",
+      "rank": "major",
+      "cost": "1 attempt lost in 1 feature",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "failures",
+      "key": "exhausted:code-review",
+      "id": "code review exhausted",
+      "rank": "minor",
+      "cost": "Costs nothing of its own: 2 tickets parked in 2 features",
+      "change": "Waits on 9dd44f02: a ticket merges once its review failed five times.",
+      "action": "unproven",
+      "commit": "9dd44f02",
+      "since": "2026-12-29T14:45:54Z",
+      "tradeoff": "None: no new change.",
+      "expectedGain": "Tickets no longer parked by an exhausted code review.",
+      "watch": "exhausted:code-review followed up resolved in the next digest"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:improve-app",
+      "id": "crash:improve-app",
+      "rank": "minor",
+      "cost": "3 crashes in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:improve-tests",
+      "id": "crash:improve-tests",
+      "rank": "minor",
+      "cost": "2 crashes in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:address-comments",
+      "id": "crash:address-comments",
+      "rank": "minor",
+      "cost": "2 crashes in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:ci-fix",
+      "id": "crash:ci-fix",
+      "rank": "minor",
+      "cost": "1 crash in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ready-for-review--publish:conflict",
+      "id": "publish conflict",
+      "rank": "minor",
+      "cost": "1 attempt lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:ui-review:ui-findings",
+      "id": "ui-review findings",
+      "rank": "minor",
+      "cost": "1 attempt lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "exhausted:review",
+      "id": "review exhausted",
+      "rank": "minor",
+      "cost": "1 ticket parked in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-security-bugs:security",
+      "id": "code review: security",
+      "rank": "minor",
+      "cost": "1 attempt lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:architecture:CONTRIBUTING.md § Tests",
+      "id": "code review: test helper layout",
+      "rank": "minor",
+      "cost": "1 attempt lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:standards:CONTRIBUTING.md § Checks",
+      "id": "code review: file size",
+      "rank": "minor",
+      "cost": "0.5 attempts lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:quality",
+      "id": "code review: quality",
+      "rank": "minor",
+      "cost": "0.33 attempts lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests",
+      "id": "code review: tests",
+      "rank": "minor",
+      "cost": "0.33 attempts lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-quality:architecture:CONTRIBUTING.md § The package",
+      "id": "code review: package layout",
+      "rank": "minor",
+      "cost": "0.33 attempts lost in 1 feature",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "action": "none",
+      "reason": "minor"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:implement",
+      "id": "usage implement",
+      "rank": "major",
+      "cost": "131 min in 10 attempts over the 6 profiled features, median 10.5 min, first pass 100%, $32.92 reported; coder/linux/pss-smaps CPU median 312 s, max 1338 s, peak memory median 2.38 GiB, max 2.68 GiB",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:code-review",
+      "id": "usage code-review",
+      "rank": "major",
+      "cost": "108 min in 27 attempts, median 3.7 min, first pass 60%, $64.86 reported; coder/linux/pss-smaps CPU median 170 s, max 383 s, peak memory median 2.32 GiB, max 2.58 GiB",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:apply-review",
+      "id": "usage apply-review",
+      "rank": "major",
+      "cost": "34 min in 12 attempts, median 1.8 min, first pass 100%, $3.38 reported; coder/linux/pss-smaps CPU median 186 s, max 448 s, peak memory median 2.32 GiB, max 2.71 GiB",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:improve-tests",
+      "id": "usage improve-tests",
+      "rank": "major",
+      "cost": "26 min in 4 attempts, median 11.1 min, first pass 0%, $0.20 reported; 2 attempts without usage or machine figures; coder/linux/pss-smaps CPU median 727 s, max 789 s",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:validate",
+      "id": "usage validate",
+      "rank": "major",
+      "cost": "21 min in 10 attempts, median 1.1 min, first pass 100%, $1.62 reported; coder/linux/pss-smaps CPU median 96 s, max 435 s, peak memory median 2.30 GiB, max 2.60 GiB",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "usage",
+      "key": "usage:improve-app",
+      "id": "usage improve-app",
+      "rank": "major",
+      "cost": "16 min in 5 attempts, median 6.8 min, first pass 0%, $0.18 reported; 3 attempts without usage or machine figures",
+      "change": "Left for a later run: the cap of 3 overlay changes is reached by the failures lens.",
+      "action": "none",
+      "reason": "cap"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:validate:acceptance-gap",
+      "id": "validate acceptance gap",
+      "rank": "major",
+      "cost": "resolved: 0 occurrences since the change",
+      "change": "Resolved after the tests.writing change.",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "watch": "none: resolved"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria",
+      "id": "code review: test criteria",
+      "rank": "major",
+      "cost": "resolved: 0 occurrences since the change",
+      "change": "Resolved after the tests.writing change.",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "watch": "none: resolved"
+    }
+  ]
+}
