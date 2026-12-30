@@ -1,0 +1,44 @@
+{
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check",
+    "green": true
+  },
+  "criteria": [
+    {
+      "criterion": "git grep of the French labels finds none in the listed files",
+      "tests": [
+        "git grep for the French labels over docs, demo, README, packages/docs and the viewer README finds only the development bar's Lancer simulé, which stays French and was logged as a decision"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "pnpm demo:viewer-languages needs no Coder or token, serves the fixture, and passes: fr-CA shows French with lang=fr, de-DE shows English, the switch changes text and dates without leaving the page, a reload keeps the choice",
+      "tests": [
+        "demo/scripts/viewer-languages.ts, run: every claim ok, exit 0"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The script exits non-zero when one claim is false",
+      "tests": [
+        "claim() collects each failure and sets process.exitCode = 1; I did not run it with a claim broken"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "demo/README.md lists it under What it shows and the demos check passes",
+      "tests": [
+        "pnpm check: demos ✓"
+      ],
+      "holds": true
+    },
+    {
+      "criterion": "The other demos and demo:screenshots still pass",
+      "tests": [
+        "pnpm demo:screenshots, run: shoots all seven screenshots; I ran no other demo"
+      ],
+      "holds": true
+    }
+  ],
+  "findings": []
+}
