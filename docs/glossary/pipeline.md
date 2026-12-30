@@ -1,5 +1,9 @@
 # Pipeline
 
+**Pipeline**:
+One of a project's named pipelines: the ordered steps that take a feature from its specification to pull requests the team has reviewed, with its upstream steps, ticket graphs and gates. A config declares one or more, and the core ships two, `optimise` and `maintenance`; `bernard run --pipeline` picks one. Its `feature` says whether `bernard run` needs a feature from the caller, `required` by default, or makes a **Generated feature name** when none is given.
+_Avoid_: workflow, flow
+
 **Generated feature name**:
 The name `bernard run` and the viewer's *Nouveau run* give a feature left out on a pipeline whose `feature` is `generated`, as `optimise` and `maintenance`: `<pipeline>-<YYYY-MM-DD>` on the UTC date, then `-2`, `-3`… past a name that has a record, records of its tickets, or a run holding it. It never touches the earlier feature of that name. `bernard run` prints it and asks nothing; a feature given is used as is, and `--fresh` needs one.
 _Avoid_: auto name, default feature, dated feature
