@@ -1,7 +1,7 @@
 import type { FeatureName } from '@bernard/contracts/ids'
 import { attemptDir, parseProgress } from '@bernard/orchestrator/record/layout'
 import { lastPassedAttempt } from '@bernard/orchestrator/record/records'
-import type { DependencyReport, StepRequest, StepRun } from '@bernard/orchestrator/step/step'
+import type { DependencyReport } from '@bernard/orchestrator/step/step'
 import type { RecordReads } from '#cli/records/port.ts'
 import type { Runner } from '#cli/runners/runner.ts'
 
@@ -61,9 +61,8 @@ export function withDependencyReports(
       return earlier
     }
   }
-  const reported =
-    (go: Runner['run']): Runner['run'] =>
-    async (request: StepRequest, options): Promise<StepRun> => {
+  function reported(go: Runner['run']): Runner['run'] {
+    return async (request, options) => {
       if (request.reports === undefined) {
         return go(request, options)
       }
@@ -82,5 +81,6 @@ export function withDependencyReports(
       const reports = copies.map(({ ticket, step, dir }) => ({ ticket, step, handoffDir: dir }))
       return go({ ...request, reports }, options)
     }
+  }
   return { ...runner, run: reported(runner.run), rejoin: reported(runner.rejoin) }
 }

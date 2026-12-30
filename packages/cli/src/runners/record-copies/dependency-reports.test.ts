@@ -19,8 +19,9 @@ const NOTES_HANDOFF = '{"summary":"the export reads the notes"}\n'
 const resultLine = (step: string, { attempt, result }: { attempt: number; result: 'passed' | 'failed' }) =>
   JSON.stringify({ kind: 'result', step, attempt, outcome: { result, decisions: [] } })
 
-const withReports = (...tickets: TicketId[]): StepRequest =>
-  aStepRequest({ reports: tickets.map((ticket) => ({ ticket, step: REPORT })) })
+function withReports(...tickets: TicketId[]): StepRequest {
+  return aStepRequest({ reports: tickets.map((ticket) => ({ ticket, step: REPORT })) })
+}
 
 /** The records of feature `invoices`: each ticket's log, and the handoffs its attempts wrote, by `<step>-<attempt>`. */
 function records(logs: Record<string, string>, handoffs: Record<string, Record<string, string>> = {}) {
